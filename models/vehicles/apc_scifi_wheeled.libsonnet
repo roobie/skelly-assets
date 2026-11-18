@@ -87,6 +87,11 @@ local fenderRun(id, x, y, cuts=[]) =
   (if x[0] < shoulderEnd then [hull(id + '_under', [x[0], std.min(x[1], shoulderEnd)], y, [inboard, b.half], cuts)] else [])
   + (if x[1] > shoulderEnd then [slab(id, [std.max(x[0], shoulderEnd), x[1]], y, [inboard, b.half], cuts + fenderEdges)] else []);
 
+local pushBar = if std.objectHas(f, 'bar') then
+  local r = f.bar;
+  [box('bar', 'frame', [r.x[0], r.y[0], -r.half], [r.x[1], r.y[1], r.half])]
+  + k.bothSides([box('bar_arm', 'frame', [f.fender, r.y[0], r.arm[0]], [r.x[0], r.y[1], r.arm[1]])])
+else [];
 local stubRadius = 0.11;
 local rearDoor = s.doors.rear;
 local sideDoor = s.doors.side;
@@ -173,7 +178,8 @@ taxonomy.inherit({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } }
   + fenderRun('front_well_top', front, [frontWellTop, fenderTop])
   + fenderRun('fender', [front[1], f.fender], [b.belly, fenderTop], [brow] + foot)
   + [hull('rear_well_corner_' + c.end, c.x, c.y, [b.core, b.half], [c.cut]) for c in wellCorners(s.axles[1])]
-  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0], f.travel)]))),
+  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0], f.travel)]))
+  + pushBar),
   part('roof', 'roof', 900, k.holed(hull('plate', [b.rear, front[0]], [b.top - wall, b.top], [-b.half, b.half], [glacis]), hatchHoles)),
   // The glacis is cut round the driver's slit, so the slit lies in the plate itself.
   part('glacis', 'glacis', 700, [

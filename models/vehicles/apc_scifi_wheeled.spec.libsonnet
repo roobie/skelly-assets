@@ -82,6 +82,16 @@ local radius = wheels[wheel].tyre.outer;
       cheek: [[3.3, 0, f.inboard], [3.3, 1, f.inboard], [4.0, 0, 0.55]],
       headlamp: { y: 0.8, z: 1.25 },
     }),
+    // The fender cut back to the wheel and a push bar across the whole front, low, on an arm off each fender, so the bar
+    // meets an obstacle before the nose or a wheel does.
+    bar: steering({
+      local f = self,
+      fender: 3.1,
+      brow: [[3.1, 1.5, 0], [3.1, 1.5, 1], [2.95, 1.845, 0]],
+      cheek: [[3.1, 0, f.inboard], [3.1, 1, f.inboard], [4.0, 0, 0.55]],
+      bar: { x: [3.7, 3.85], y: [0.55, 0.76], half: s.body.half - s.chamfer, arm: [1.1, 1.26] },
+      headlamp: { y: 1.15, z: 1.25 },
+    }),
   },
   // The driver's console under the glacis, half its width.
   controls: { half: 0.35 },
