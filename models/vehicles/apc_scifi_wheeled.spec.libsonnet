@@ -92,6 +92,16 @@ local radius = wheels[wheel].tyre.outer;
       bar: { x: [3.7, 3.85], y: [0.55, 0.76], half: s.body.half - s.chamfer, arm: [1.1, 1.26] },
       headlamp: { y: 1.15, z: 1.25 },
     }),
+    // The fenders run on nearly to the nose, their brows and feet raked to meet it, and the nose ends broader, so the
+    // fenders and the nose read as one long prow.
+    prow: steering({
+      local f = self,
+      fender: 3.75,
+      brow: [[3.75, 1.2, 0], [3.75, 1.2, 1], [3.1, 1.845, 0]],
+      foot: [[3.75, 0.75, 0], [3.75, 0.75, 1], [3.45, 0.52, 0]],
+      cheek: [[3.3, 0, f.inboard], [3.3, 1, f.inboard], [4.0, 0, 0.65]],
+      headlamp: { y: 0.86, z: 1.25 },
+    }),
   },
   // The driver's console under the glacis, half its width.
   controls: { half: 0.35 },
