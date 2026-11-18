@@ -13,34 +13,41 @@ local part(name, label, kg, pieces, motion=null) =
 local slab(id, x, y, z, cuts=[], slot='paint') =
   local piece = k.prism(id, slot, [[x[0], y[0]], [x[1], y[0]], [x[1], y[1]], [x[0], y[1]]], z);
   if cuts == [] then piece else k.clipped(piece, cuts);
-local plate(name) = k.plate(s.plates[name][0], s.plates[name][1], s.plates[name][2], b.inside);
+local plateThrough(corners) = k.plate(corners[0], corners[1], corners[2], b.inside);
+local plate(name) = plateThrough(s.plates[name]);
 
 local wall = b.wall;
 local floorTop = b.belly + wall;
 local glacis = plate('glacis');
 local noseFoot = plate('noseFoot');
-local cheek = plate('noseCheek');
+local f = s.front;
+local cheek = plateThrough(f.cheek);
 local cheeks = [cheek, k.farCut(cheek)];
-local brow = plate('fenderBrow');
+local brow = plateThrough(f.brow);
+local foot = if std.objectHas(f, 'foot') then [plateThrough(f.foot)] else [];
+// Ahead of the crew space the hull is as wide as the front wells' inboard walls leave it.
+local inboard = f.inboard;
 local glacisSkin = k.skin(glacis, wall);
 // The glacis runs forward from the roof's front edge; aft of it the roof covers its skin.
 local glacisFrom = s.plates.glacis[0][0];
 
 // Each wheel well is a box round its tyre, from the belly up to `wellTop`, outboard of the core, its top corners filled
-// at 45 degrees where they touch the air round the tyre, so its outline is half an octagon.
+// at 45 degrees where they touch the air round the tyre, so its outline is half an octagon. A front well is that air
+// swept up by the front wheels' travel.
 local w = s.wheel;
 local reach = w.radius + s.archGap;
 local wellTop = w.radius + reach;
-local fenderTop = wellTop + wall;
+local frontWellTop = wellTop + f.travel;
+local fenderTop = frontWellTop + wall;
 local front = [s.axles[0] - reach, s.axles[0] + reach];
 local rear = [s.axles[1] - reach, s.axles[1] + reach];
 local cornerSpan = reach * (std.sqrt(2) - 1);
-local wellCorners(axle) = [
+local wellCorners(axle, rise=0) = [
   {
     end: end[0],
     x: if end[1] > 0 then [axle - reach, axle - cornerSpan] else [axle + cornerSpan, axle + reach],
-    y: [w.radius + cornerSpan, wellTop],
-    cut: { normal: [end[1], -1, 0], offset: end[1] * axle - w.radius - reach * std.sqrt(2) },
+    y: [w.radius + rise + cornerSpan, wellTop + rise],
+    cut: { normal: [end[1], -1, 0], offset: end[1] * axle - w.radius - rise - reach * std.sqrt(2) },
   }
   for end in [['aft', 1], ['fore', -1]]
 ];
@@ -60,20 +67,27 @@ local glacisSide = bevel(glacis, sideFace);
 local hullEdges = [tail, bevel(roofFace, glacis)]
   + std.flattenArrays([[c, k.farCut(c)] for c in [eaves, bevel(sideFace, tailFace), glacisSide]]);
 local hull(id, x, y, z, cuts=[]) = slab(id, x, y, z, cuts + hullEdges);
-// The fenders stand above the glacis, so they take bevels of their own: their tops, brows and fronts against their
-// outer sides and the wedges' inner faces, wide enough that a bevel still leaves a wall's thickness behind it.
-local wedgeInside = b.core - leg - wall;
-local fenderTopFace = face([0, 1, 0], fenderTop);
-local fenderFront = face([1, 0, 0], b.fender);
-local fenderEdges = [bevel(a, c) for a in [fenderTopFace, brow, fenderFront] for c in [sideFace, face([0, 0, -1], -wedgeInside)]]
-  + [bevel(fenderTopFace, brow), bevel(brow, fenderFront)];
+// The fenders stand above the glacis, so they take bevels of their own: each face of their profile, from the top round
+// the front, against their outer sides and the wedges' inner faces and against the next face, wide enough that a bevel
+// still leaves a wall's thickness behind it.
+local wedgeInside = inboard - leg - wall;
+local fenderProfile = [face([0, 1, 0], fenderTop), brow, face([1, 0, 0], f.fender)] + foot;
+local fenderEdges = [bevel(a, c) for a in fenderProfile for c in [sideFace, face([0, 0, -1], -wedgeInside)]]
+  + [bevel(fenderProfile[i], fenderProfile[i + 1]) for i in std.range(0, std.length(fenderProfile) - 2)];
 // Where the glacis comes down to the fenders' top: aft of it the shoulder stands on a front well's top, so only what
 // lies ahead takes the fender's bevels.
 local shoulderEnd = (glacis.offset - glacis.normal[1] * fenderTop) / glacis.normal[0];
+// A slab across the hull's middle from aft of the front wells to ahead of them, as wide as the crew space aft and as
+// the nose ahead: one piece where the wells do not narrow the hull, since how a part is split into pieces moves the
+// voxels drawn at its seams.
+local middle(id, x, y, cuts=[]) =
+  if inboard == b.core then [hull(id, x, y, [-b.core, b.core], cuts)]
+  else [hull(id, [x[0], front[0]], y, [-b.core, b.core], cuts), hull(id + '_fore', [front[0], x[1]], y, [-inboard, inboard], cuts)];
 local fenderRun(id, x, y, cuts=[]) =
-  (if x[0] < shoulderEnd then [hull(id + '_under', [x[0], std.min(x[1], shoulderEnd)], y, [b.core, b.half], cuts)] else [])
-  + (if x[1] > shoulderEnd then [slab(id, [std.max(x[0], shoulderEnd), x[1]], y, [b.core, b.half], cuts + fenderEdges)] else []);
+  (if x[0] < shoulderEnd then [hull(id + '_under', [x[0], std.min(x[1], shoulderEnd)], y, [inboard, b.half], cuts)] else [])
+  + (if x[1] > shoulderEnd then [slab(id, [std.max(x[0], shoulderEnd), x[1]], y, [inboard, b.half], cuts + fenderEdges)] else []);
 
+local stubRadius = 0.11;
 local rearDoor = s.doors.rear;
 local sideDoor = s.doors.side;
 // Each door turns about its hinge bar's outer corner, so it swings out of the hull's way, and the hull's frame facing
@@ -125,9 +139,9 @@ taxonomy.inherit({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } }
   // The hull's shell: its floor and walls, the wheel wells boxed off from the crew space and the solid fenders round
   // them. The crew space runs the core's length and widens to the full width in the bay between the wells.
   part('hull', 'hull', 7000, [
-    hull('floor', [b.rear, b.nose], [b.belly, floorTop], [-b.core, b.core], [noseFoot] + cheeks),
+  ] + middle('floor', [b.rear, b.nose], [b.belly, floorTop], [noseFoot] + cheeks) + [
     hull('rear_lintel', [b.rear, b.rear + wall], [lintelFoot, b.top], [-rearDoor.half, rearDoor.half]),
-    hull('nose_foot', [b.rear, b.nose], [b.belly, b.top], [-b.core, b.core], [glacis] + cheeks + k.skin(noseFoot, wall)),
+    hull('nose_foot', [b.rear, b.nose], [b.belly, b.top], [-inboard, inboard], [glacis] + cheeks + k.skin(noseFoot, wall)),
     box('tow_eye', 'frame', [3.78, 0.78, -0.12], [3.92, 0.88, 0.12]),
     // The far side's bay wall is whole; the near side's frames the side door.
     hull('bay_wall_far', [rear[1], front[0]], [b.belly, b.top], [-b.half, wall - b.half], [glacis]),
@@ -143,27 +157,30 @@ taxonomy.inherit({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } }
     hull('rear_well_top', [rear[0], rear[1]], [wellTop, b.top], [b.core, b.half]),
     hull('side_wall_aft', [b.rear, rear[1]], [b.belly, b.top], [b.core - wall, b.core]),
     hull('bay_end_aft', [rear[1], rear[1] + wall], [b.belly, wellTop], [b.core, b.half]),
-    hull('bay_end_fore', [front[0] - wall, front[0]], [b.belly, wellTop], [b.core, b.half]),
-    hull('front_shoulder', [front[0], front[1]], [fenderTop, b.top], [b.core, b.half], [glacis]),
-    hull('side_wall_fore', [front[0], b.nose], [b.belly, b.top], [b.core - wall, b.core], [glacis, noseFoot, cheek]),
-    hull('nose_cheek', [front[0], b.nose], [b.belly, b.top], [0, b.core], [glacis, noseFoot] + k.skin(cheek, wall)),
+    // The front well's aft wall reaches in to its inboard wall, closing the crew space off where the hull narrows.
+    hull('bay_end_fore', [front[0] - wall, front[0]], [b.belly, frontWellTop], [inboard, b.half]),
+    hull('front_shoulder', [front[0], front[1]], [fenderTop, b.top], [inboard, b.half], [glacis]),
+    hull('side_wall_fore', [front[0], b.nose], [b.belly, b.top], [inboard - wall, inboard], [glacis, noseFoot, cheek]),
+    hull('nose_cheek', [front[0], b.nose], [b.belly, b.top], [0, inboard], [glacis, noseFoot] + k.skin(cheek, wall)),
     // The bevels along the top's outer edges, over the bay's thin walls, are skins of their own.
     hull('eave_bevel', [b.rear, glacisFrom], [b.top - leg, b.top], [b.half - leg, b.half], k.skin(eaves, wall)),
     hull('shoulder_bevel', [glacisFrom, front[0]], [b.belly, b.top], [b.half - leg, b.half], [glacis] + k.skin(glacisSide, wall)),
     // The well's inboard wall rises from the glacis to the fender's top, a wedge closing the well off from the nose.
-    slab('well_wedge', [front[0], b.fender], [b.belly, fenderTop], [wedgeInside, b.core], [k.beyond(k.inset(glacis, wall)), brow] + fenderEdges),
+    slab('well_wedge', [front[0], f.fender], [b.belly, fenderTop], [wedgeInside, inboard], [k.beyond(k.inset(glacis, wall)), brow] + foot + fenderEdges),
   ]
-  + fenderRun('front_well_top', front, [wellTop, fenderTop])
-  + fenderRun('fender', [front[1], b.fender], [b.belly, fenderTop], [brow])
+  // Where the front well's wall stands inboard of the core, a boss carries the front stub out to it.
+  + (if inboard < b.core then [k.turned('stub_boss', 'frame', 'z', k.disc(stubRadius, inboard, b.core), [s.axles[0], w.radius, 0]) + { sides: 24 }] else [])
+  + fenderRun('front_well_top', front, [frontWellTop, fenderTop])
+  + fenderRun('fender', [front[1], f.fender], [b.belly, fenderTop], [brow] + foot)
   + [hull('rear_well_corner_' + c.end, c.x, c.y, [b.core, b.half], [c.cut]) for c in wellCorners(s.axles[1])]
-  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0])]))),
+  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0], f.travel)]))),
   part('roof', 'roof', 900, k.holed(hull('plate', [b.rear, front[0]], [b.top - wall, b.top], [-b.half, b.half], [glacis]), hatchHoles)),
   // The glacis is cut round the driver's slit, so the slit lies in the plate itself.
   part('glacis', 'glacis', 700, [
-    hull('aft', [glacisFrom, sl.x[0]], [b.belly, b.top], [-b.core, b.core], glacisSkin),
-    hull('fore', [sl.x[1], b.nose], [b.belly, b.top], [-b.core, b.core], glacisSkin + [noseFoot] + cheeks),
+  ] + middle('aft', [glacisFrom, sl.x[0]], [b.belly, b.top], glacisSkin) + [
+    hull('fore', [sl.x[1], b.nose], [b.belly, b.top], [-inboard, inboard], glacisSkin + [noseFoot] + cheeks),
   ] + k.bothSides([
-    hull('slit_side', [sl.x[0], sl.x[1]], [b.belly, b.top], [sl.half, b.core], glacisSkin),
+    hull('slit_side', [sl.x[0], sl.x[1]], [b.belly, b.top], [sl.half, inboard], glacisSkin),
     hull('outer', [glacisFrom, front[0]], [b.belly, b.top], [b.core, b.half], glacisSkin),
   ])),
   // The slit's glass, set back from the glacis's face.
@@ -174,7 +191,7 @@ taxonomy.inherit({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } }
   part('axle', 'axle stubs', 120, k.bothSides([
     // The stub reaches out of the well wall to the face the brake disc's hat bolts to, inside the ring and clear of the
     // caliper.
-    k.turned('stub', 'frame', 'z', k.disc(0.11, b.core, w.z + w.face)) + { sides: 24 },
+    k.turned('stub', 'frame', 'z', k.disc(stubRadius, b.core, w.z + w.face)) + { sides: 24 },
   ])),
   part('ramp', 'ramp door', 400, [
     box('plate', 'paint', [b.rear, floorTop, -rearDoor.half], [b.rear + wall, rearDoor.top, rearDoor.half]),
@@ -210,7 +227,7 @@ taxonomy.inherit({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } }
   ]),
   // A console under the glacis with a screen toward the driver, a yoke on a column and two pedals.
   part('controls', 'driver controls', 30, [
-    box('console', 'frame', [1.45, floorTop, -0.35], [1.75, 1.25, 0.35]),
+    box('console', 'frame', [1.45, floorTop, -s.controls.half], [1.75, 1.25, s.controls.half]),
     box('screen', 'glass', [1.44, 1.0, -0.2], [1.45, 1.2, 0.2]),
     box('column', 'trim', [1.27, 1.05, -0.03], [1.45, 1.11, 0.03]),
     box('yoke', 'dark', [1.22, 1.05, -0.2], [1.27, 1.1, 0.2]),

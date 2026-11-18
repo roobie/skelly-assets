@@ -5,7 +5,8 @@ local one(id, at=site.origin) = site.one(id, 'apc_scifi_wheeled_' + id, at);
 local pair(id) = site.pair(id, 'apc_scifi_wheeled_' + id);
 local b = s.body;
 local w = s.wheel;
-local l = s.lamps;
+local f = s.front;
+local tail = s.tailLamp;
 local floorTop = b.belly + b.wall;
 local bench(id, x, z) = site.pair(id, 'apc_scifi_wheeled_bench', [x, floorTop, z]);
 {
@@ -25,8 +26,8 @@ local bench(id, x, z) = site.pair(id, 'apc_scifi_wheeled_bench', [x, floorTop, z
     ])
     + [h + { finish: s.paint } for h in site.pair('hatch', 'apc_hatch', [s.hatches.x, b.top, s.hatches.z])]
     + [site.one('side_step', 'door_step_walk_in', [s.doors.side.x[0], 0.42, b.half])]
-    + site.pair('headlamp', 'headlamp_large', [b.fender, l.y, l.z])
-    + site.pair('tail_lamp', 'tail_lamp_small', [b.rear, l.tailY, l.tailZ]),
+    + site.pair('headlamp', 'headlamp_large', [f.fender, f.headlamp.y, f.headlamp.z])
+    + site.pair('tail_lamp', 'tail_lamp_small', [b.rear, tail.y, tail.z]),
   tags: { 'vehicle-role': ['military'] },
   unjudged: [
     site.unjudged('hull', 'tail_lamp_near', 0.030,

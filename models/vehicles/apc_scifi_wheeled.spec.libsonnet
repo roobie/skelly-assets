@@ -30,20 +30,51 @@ local radius = wheels[wheel].tyre.outer;
     core: 1.05,
     // The armour's thickness, so the hull is a shell the crew sits inside.
     wall: 0.06,
-    // Where the fenders' upright front stands, ahead of the front wells.
-    fender: 3.5,
     // A point inside every plate, so each plate's cut keeps the hull's side of it.
     inside: [0, 1.2, 0],
   },
   // The hull's sloped plates, each through three (x, y, z) corners. The glacis rakes from the roof's front edge to the
-  // nose; the nose foot rakes back to the belly; the nose cheeks narrow the nose in plan and are mirrored onto the far
-  // side; the fender brow slopes each fender's front back to its top.
+  // nose; the nose foot rakes back to the belly.
   plates: {
     glacis: [[0.9, 2.0, 0], [0.9, 2.0, 1], [4.0, 1.05, 0]],
     noseFoot: [[4.0, 1.05, 0], [4.0, 1.05, 1], [3.55, 0.52, 0]],
-    noseCheek: [[3.2, 0, 1.05], [3.2, 1, 1.05], [4.0, 0, 0.55]],
-    fenderBrow: [[3.5, 1.4, 0], [3.5, 1.4, 1], [3.22, 1.75, 0]],
   },
+  // The front ends the owner is choosing between, ahead of the forward wheels; `front` is the one that ships. Each
+  // gives how far its front wheels steer (`steer`, degrees of lock either way about an upright through the wheel's
+  // centre) and rise (`travel`, m of bump), the front wells' inboard wall (`inboard`, z), the x of the fenders' upright
+  // front (`fender`), and its plates as the hull's are: the fender's `brow` slopes its front back to its top, an
+  // optional `foot` rakes its front back to the belly, and the nose's `cheek` narrows the nose in plan, mirrored onto
+  // the far side. The headlamps (`headlamp`, y and z) sit on the fender's upright front, between its bevels. A `bar` is
+  // a beam across the nose, low, on an arm off each fender's front.
+  front: s.fronts.v5,
+  // How far a tyre reaches inboard of its centre once steered to `lock`: a corner of its tread, where its radius and
+  // half its width meet.
+  local tyreHalf = wheels[wheel].tyre.width / 2,
+  local inboardSweep(lock) = radius * std.sin(lock * std.pi / 180) + tyreHalf * std.cos(lock * std.pi / 180),
+  // The new fronts steer like a wheeled carrier's front axle and ride over rough ground, so their wells' inboard wall
+  // stands as far in as the steered tyre reaches, with the well's air beyond it.
+  local steering(look) = {
+    local f = self,
+    steer: 25,
+    travel: 0.1,
+    inboard: s.wheel.z - inboardSweep(f.steer) - s.archGap,
+    assert f.inboard - s.body.wall - s.chamfer > s.slit.half : "the front wells' wedges reach into the driver's slit",
+    assert f.inboard - s.body.wall > s.controls.half : "the front wells' inboard walls reach into the driver's controls",
+  } + look,
+  fronts: {
+    // As approved: the wells hold the tyre straight ahead, and a tall square fender stands ahead of each.
+    v5: {
+      steer: 0,
+      travel: 0,
+      inboard: s.body.core,
+      fender: 3.5,
+      brow: [[3.5, 1.4, 0], [3.5, 1.4, 1], [3.22, 1.75, 0]],
+      cheek: [[3.2, 0, 1.05], [3.2, 1, 1.05], [4.0, 0, 0.55]],
+      headlamp: { y: 0.95, z: 1.3 },
+    },
+  },
+  // The driver's console under the glacis, half its width.
+  controls: { half: 0.35 },
   // The driver's vision slit across the glacis, at the seated driver's eye line: its fore-and-aft span, half its width
   // and how far its glass sits below the plate's face.
   slit: { x: [1.24, 1.44], half: 0.45, recess: 0.03 },
@@ -112,5 +143,5 @@ local radius = wheels[wheel].tyre.outer;
   // A stowage pannier on the far side between the arches, where the near side has its door.
   pannier: { x: [-0.9, 0.85], y: [0.98, 1.45], z: [1.55, 1.72] },
   hatches: { x: -2.2, z: 0.45 },
-  lamps: { y: 0.95, z: 1.3, tailY: 1.35, tailZ: 1.15 },
+  tailLamp: { y: 1.35, z: 1.15 },
 }
