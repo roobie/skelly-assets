@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { poseAt } from '../../site/motionPose.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { solid } from '../pieceSolid.mjs';
-import { meeting } from './pieces.mjs';
+import { placedShape } from '../swingSweep.mjs';
+import { meeting, solidsTouch } from './pieces.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 // Every site of the carrier with its part's pieces drawn where the site puts them, mirrored on the far side, and the
@@ -82,7 +84,50 @@ test('every wheel and brake turns clear of the hull and pannier', () => {
 
 test('a wheel raised by its well air rubs the well, so the clearance check can fail', () => {
   const wheel = site.front_wheel_near;
-  assert.ok(meeting(lift(wheel.pieces, spec.archGap + AIR), body, AIR).touches);
+  assert.ok(meeting(lift(wheel.pieces, spec.front.travel + spec.archGap + AIR), body, AIR).touches);
+});
+
+// A front wheel's running gear, with its brake, as solids steered `angle` degrees about an upright kingpin through the
+// wheel's centre and raised `rise` m: the steer and the bump the front end is drawn to leave room for.
+const bodySolids = body.map(solid);
+const steered = (side, angle, rise) => {
+  const z = side === 'near' ? spec.wheel.z : -spec.wheel.z;
+  const x = spec.axles[0];
+  const pose = poseAt(
+    [
+      [
+        { kind: 'slide', direction: [0, 1, 0], travel: rise, share: 0.5 },
+        { kind: 'hinge', axis: { from: [x, 0, z], to: [x, 1, z] }, angle, share: 0.5 },
+      ],
+    ],
+    1,
+  );
+  return running
+    .filter((s) => s.id.startsWith('front_wheel') && s.id.endsWith(side))
+    .flatMap((s) => s.pieces)
+    .map((p) => placedShape({ id: p.id, ...solid(p) }, pose));
+};
+// The inboard sweep grows all the way to the lock, the forward reach peaks short of it, so the steps between count.
+const STEER_STEPS = 4;
+const steerAngles = (lock) =>
+  Array.from({ length: 2 * STEER_STEPS + 1 }, (_, i) => (lock * (i - STEER_STEPS)) / STEER_STEPS);
+
+test('each front wheel steers to its lock either way, at rest and at full bump, clear of the body', () => {
+  const { steer, travel } = spec.front;
+  for (const side of sides) {
+    for (const angle of steerAngles(steer)) {
+      for (const rise of [0, travel]) {
+        assert.ok(
+          !solidsTouch(steered(side, angle, rise), bodySolids, AIR),
+          `the ${side} front wheel steered ${angle} degrees and raised ${rise} m meets the body`,
+        );
+      }
+    }
+  }
+});
+
+test('a front wheel steered well past its lock rubs its well, so the steer check can fail', () => {
+  assert.ok(solidsTouch(steered('near', spec.front.steer + 20, 0), bodySolids, AIR));
 });
 
 // Rays straight across the hull through the front wells, from the belly to the fender's top, and how many of them meet

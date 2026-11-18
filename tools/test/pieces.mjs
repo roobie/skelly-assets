@@ -11,13 +11,12 @@ const shape = (piece, finish) => {
 // Every shape that drawn parts draw, as a sorted list, so two fittings drawing the same things compare equal.
 export const shapes = (drawn) => drawn.flatMap((d) => d.pieces.map((p) => shape(p, d.finish))).sort();
 
-// Whether two drawn parts, sampled every `step` m, hold a point where `found(dp, dq)`, given each piece's distance there,
-// stopping at the first. Each pair of pieces is sampled on one grid from the corner of their boxes' meeting grown by a
-// step, whatever is asked, so every question sees the same points; it visits only the points within `reach` m of both
-// boxes, as a point further off lies further than that from one of the pieces.
-function holds(a, b, step, reach, found) {
-  const bs = b.map(solid);
-  for (const p of a.map(solid)) {
+// Whether two sets of solids (tools/pieceSolid.mjs), sampled every `step` m, hold a point where `found(dp, dq)`, given
+// each solid's distance there, stopping at the first. Each pair is sampled on one grid from the corner of their boxes'
+// meeting grown by a step, whatever is asked, so every question sees the same points; it visits only the points within
+// `reach` m of both boxes, as a point further off lies further than that from one of the solids.
+function holds(as, bs, step, reach, found) {
+  for (const p of as) {
     for (const q of bs) {
       const lo = [0, 1, 2].map((i) => Math.max(p.min[i], q.min[i]) - step);
       const from = [0, 1, 2].map((i) => Math.max(p.min[i], q.min[i]) - reach);
@@ -39,12 +38,16 @@ function holds(a, b, step, reach, found) {
 
 // Whether two drawn parts come within a step of each other, sampled every `step` m. Parts as big as a truck's wheel take
 // a coarser step to keep the sampling quick.
-export const touches = (a, b, step = 0.002) => holds(a, b, step, step, (dp, dq) => dp <= step && dq <= step);
+export const touches = (a, b, step = 0.002) => solidsTouch(a.map(solid), b.map(solid), step);
+
+// `touches` for solids, such as pieces turned out of the axes their kinds store.
+export const solidsTouch = (as, bs, step = 0.002) => holds(as, bs, step, step, (dp, dq) => dp <= step && dq <= step);
 
 // Whether two drawn parts share any space deeper than `DEPTH` m, which faces that only abut never do, sampled every
 // `step` m. A piece's distance is negative only inside its box, so only the boxes' meeting need be sampled.
 const DEPTH = 0.0005;
-export const overlaps = (a, b, step = 0.002) => holds(a, b, step, 0, (dp, dq) => dp < -DEPTH && dq < -DEPTH);
+export const overlaps = (a, b, step = 0.002) =>
+  holds(a.map(solid), b.map(solid), step, 0, (dp, dq) => dp < -DEPTH && dq < -DEPTH);
 
 // The pairs among drawn parts that share space, as [i, j] with i < j, from `{ parts, step }`: one fitting's whole scan as a
 // task, so a test can spread its fittings over a worker pool (tools/workerPool.mjs).
