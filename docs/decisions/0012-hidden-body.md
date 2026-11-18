@@ -51,8 +51,9 @@ check judge the doll as it is drawn.
 **The game reads what the export already carries.** Each region is a primitive marked by its `piece` in the
 primitive's extras, the shape a display piece already exports in, and `covers` rides in the model's sidecar and
 manifest entry as `paintable` does (`tools/manifest.mjs`, `_doc`). A game hides a region primitive of the part copy a
-worn model is attached to when that model's `covers` names it. The game's own figure entries keep naming whole parts,
-since it reads them by hand; moving it to read `covers` and regions is its own change.
+worn model is attached to when that model's `covers` names it. The figure entries the worn-fit templates write for the
+game hide the same as `covers`, not the whole part a shell sits on: hiding a part a shell only partly encloses opens a
+gap at the shell's hem, vamp or knuckle. Moving the game to read `covers` and regions is its own change.
 
 ## Consequences
 

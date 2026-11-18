@@ -60,20 +60,20 @@ local entry(model, frame, covers) = { model: model, frame: frame, covers: covers
 local pair(model, side, covers) = [entry(model, 'left_' + side, covers), entry(model, 'right_' + side, covers)];
 
 // A worn shell's row and its Deadvox entries. `covers` names the doll parts or regions the shell encloses at rest,
-// which a consumer stops drawing while it is worn, so it lists nothing the shell leaves showing. `figure` is what the
-// game's entries hide, which still names whole parts where a shell only partly encloses one. No upper sleeve encloses
+// which a consumer stops drawing while it is worn, so it lists nothing the shell leaves showing. The game's entries
+// hide the same, since hiding a part a shell only partly encloses opens a gap at its hem. No upper sleeve encloses
 // its part: the elbow's cap reaches below the sleeve's end, where the fore sleeve takes over.
 // A shell is titled for its garment and the part it covers, as `named(garment title, part label)`; the label is
 // authored beside the shell it names. A template given no garment title leaves its shells untitled.
 local named(garment, label) = if garment == null then null else garment + ', ' + label;
-local worn(model, pieces, finish, covers, figure, entries, title) = {
+local worn(model, pieces, finish, covers, entries, title) = {
   row: row(model, pieces, finish) + (if covers == [] then {} else { covers: covers }) + (if title == null then {} else { title: title }),
-  figureModels: entries(figure),
+  figureModels: entries(covers),
 };
-local shell(model, frame, pieces, finish, covers, figure=covers, title=null) =
-  worn(model, pieces, finish, covers, figure, function(c) [entry(model, frame, c)], title);
-local paired(model, side, pieces, finish, covers, figure=covers, title=null) =
-  worn(model, pieces, finish, covers, figure, function(c) pair(model, side, c), title);
+local shell(model, frame, pieces, finish, covers, title=null) =
+  worn(model, pieces, finish, covers, function(c) [entry(model, frame, c)], title);
+local paired(model, side, pieces, finish, covers, title=null) =
+  worn(model, pieces, finish, covers, function(c) pair(model, side, c), title);
 local fitted(shells) = { rows: [s.row for s in shells], figureModels: std.flattenArrays([s.figureModels for s in shells]) };
 
 // Where a torso shell's hem falls on the bust, from the hips' bottom.
@@ -198,7 +198,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     ];
     fitted([shell(id + '_worn_body', 'clothing_body', body, finish, if straps then ['trunk'] else ['torso'], title=named(title, 'body'))]
            + (if s.sleeves == 'none' then [] else [
-                paired(id + '_worn_upper', 'sleeve', upper, finish, [], ['upper'], title=named(title, 'upper sleeve')),
+                paired(id + '_worn_upper', 'sleeve', upper, finish, [], title=named(title, 'upper sleeve')),
                 paired(id + '_worn_fore', 'cuff', fore, finish, ['fore'], title=named(title, 'forearm sleeve')),
               ])),
 
@@ -304,10 +304,10 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     fitted([
       shell(id + '_worn_body', 'clothing_body', body, finish, ['torso'], title=named(title, 'body')),
       shell(id + '_worn_pelvis', 'clothing_body', pelvis, finish, ['pelvis'], title=named(title, 'hips')),
-      paired(id + '_worn_upper', 'sleeve', upper, finish, [], ['upper'], title=named(title, 'upper sleeve')),
+      paired(id + '_worn_upper', 'sleeve', upper, finish, [], title=named(title, 'upper sleeve')),
       paired(id + '_worn_fore', 'cuff', fore, finish, ['fore'], title=named(title, 'forearm sleeve')),
-      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], ['thigh'], title=named(title, 'thigh')),
-      paired(id + '_worn_shin', 'hem', shin, finish, [], ['shin'], title=named(title, 'shin')),
+      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], title=named(title, 'thigh')),
+      paired(id + '_worn_shin', 'hem', shin, finish, [], title=named(title, 'shin')),
     ]),
 
   // Plate armour: a closed breast and back over the ribs and chest, a gorget, `lames` faulds below the waist over a
@@ -375,10 +375,10 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
       oct('vambrace-rim', sl.rim, -arm.foreLength + 0.012, -arm.foreLength + 0.026, fw + 0.012, fd + 0.01, 0.02),
     ];
     // The vambrace stops short of the wrist.
-    fitted([shell(id + '_worn_body', 'clothing_body', body, finish, if skirtFoot <= bust.pelvisHeight then ['torso'] else ['shoulders'], ['torso'], title=named(title, 'body'))]
+    fitted([shell(id + '_worn_body', 'clothing_body', body, finish, if skirtFoot <= bust.pelvisHeight then ['torso'] else ['shoulders'], title=named(title, 'body'))]
            + (if s.arms then [
-                paired(id + '_worn_upper', 'sleeve', upper, finish, [], ['upper'], title=named(title, 'upper arm')),
-                paired(id + '_worn_fore', 'cuff', fore, finish, [], ['fore'], title=named(title, 'forearm')),
+                paired(id + '_worn_upper', 'sleeve', upper, finish, [], title=named(title, 'upper arm')),
+                paired(id + '_worn_fore', 'cuff', fore, finish, [], title=named(title, 'forearm')),
               ] else [])),
 
   // Heavy trooper armour: a broad cuirass of stacked belly bands under a slab breastplate with a chevron, a high
@@ -485,9 +485,9 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     // The vambrace stops short of the wrist. The body encloses the trunk but not the deltoid caps: the pauldrons over
     // them ride the upper arm, a different part copy, so the shoulders stay drawn.
     fitted([
-      shell(id + '_worn_body', 'clothing_body', body, finish, ['trunk'], ['torso'], title=named(title, 'body')),
-      paired(id + '_worn_upper', 'sleeve', upper, finish, [], ['upper'], title=named(title, 'upper arm')),
-      paired(id + '_worn_fore', 'cuff', fore, finish, [], ['fore'], title=named(title, 'forearm')),
+      shell(id + '_worn_body', 'clothing_body', body, finish, ['trunk'], title=named(title, 'body')),
+      paired(id + '_worn_upper', 'sleeve', upper, finish, [], title=named(title, 'upper arm')),
+      paired(id + '_worn_fore', 'cuff', fore, finish, [], title=named(title, 'forearm')),
     ]) + { ground: h.lifted(body, -(beltY - 0.13)) },
 
   // Heavy trooper leg armour: thick cuisses with a front plate, a square knee guard over a domed cop, and greaves with
@@ -519,7 +519,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     ];
     // The cuisse leaves the hip and the knee's cap bare.
     fitted([
-      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], ['thigh'], title=named(title, 'thigh')),
+      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], title=named(title, 'thigh')),
       paired(id + '_worn_shin', 'hem', shin, finish, ['shin'], title=named(title, 'shin')),
     ]) + { ground: h.lifted(shin, shinLength + leg.ankleOverlap) + h.lifted(thigh, shinLength + leg.ankleOverlap + leg.thighLength) },
 
@@ -551,8 +551,8 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     // neither leg encloses its part.
     fitted([
       shell(id + '_worn_pelvis', 'clothing_body', pelvis, finish, ['pelvis'], title=named(title, 'hips')),
-      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], ['thigh'], title=named(title, 'thigh')),
-      paired(id + '_worn_shin', 'hem', shin, finish, [], ['shin'], title=named(title, 'shin')),
+      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], title=named(title, 'thigh')),
+      paired(id + '_worn_shin', 'hem', shin, finish, [], title=named(title, 'shin')),
     ]),
 
   // Leg harness: cuisses on the thighs, knee cops and greaves on the shins. `slots` names the ground row's finish
@@ -581,7 +581,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     ] else []);
     // The cuisse leaves the hip and the knee's cap bare.
     fitted([
-      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], ['thigh'], title=named(title, 'thigh')),
+      paired(id + '_worn_thigh', 'trouser', thigh, finish, [], title=named(title, 'thigh')),
       paired(id + '_worn_shin', 'hem', shin, finish, if s.greaves then ['shin'] else [], title=named(title, 'shin')),
     ]),
 
@@ -641,7 +641,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     ] + (if s.fingers then [] else [h.box('stub-hem', sl.hem, [-fingerX - 0.001, -fingerLength - g, -arm.palmWidth / 2 - g - 0.001], [fingerX + 0.001, -fingerLength - g + 0.006, arm.palmWidth / 2 * arm.fingerFrontShare + g + 0.001])]);
     // No phalanx or thumb piece encloses its part: each doll bone reaches into the bone above past the piece's root.
     fitted([paired(id + '_worn_palm', 'glove', palm, finish, ['palm'], title=named(title, 'palm'))]
-           + [paired(piece.id, piece.frame, piece.pieces, finish, [], [piece.frame], title=named(title, piece.label)) for piece in thumbPieces + fingerPieces]) + {
+           + [paired(piece.id, piece.frame, piece.pieces, finish, [], title=named(title, piece.label)) for piece in thumbPieces + fingerPieces]) + {
       // One glove standing on its fingertips, cuff up, for a ground model; the fingers hang from the palm's end.
       ground: h.lifted(palm, fingerLength + g + arm.palmLength) + h.lifted(fingers, fingerLength + g),
     },
@@ -689,7 +689,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
       for i in std.range(0, b.laces - 1)
     ]);
     local shafted = top > ankle;
-    local shod = paired(id + '_worn_foot', 'boot', foot, { lining: 'paint-charcoal' } + finish, s.covers, ['foot'], title=named(title, 'foot'));
+    local shod = paired(id + '_worn_foot', 'boot', foot, { lining: 'paint-charcoal' } + finish, s.covers, title=named(title, 'foot'));
     fitted([shod { row+: { soleLift: b.s } }]
            + (if shafted then [paired(id + '_worn_shaft', 'hem', shaft, finish, [], title=named(title, 'shaft'))] else [])) + {
       // One boot on the floor, the shaft brought from the knee's frame to the ankle's, for a ground model.
