@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { coversProblems, readDressing } from '../dress.mjs';
+import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
@@ -42,4 +43,25 @@ test('every worn shell names in covers only its doll part or the regions the dre
 
 test("the combat boots' foot piece declares the sole below the ankle, which a consumer hides while they are worn", () => {
   assert.deepEqual(items.find(({ id }) => id === 'combat_boots_worn_foot')?.covers, ['sole']);
+});
+
+// The fitted garments' Deadvox entries beside their worn rows, from the templates that author both.
+const fitted = JSON.parse(
+  evaluateJsonnet(
+    `[{ rows: t.rows, figureModels: t.figureModels } for t in std.objectValues(import 'models/catalogue/worn.libsonnet')]`,
+  ),
+);
+
+test('a game figure entry hides only what its worn shell encloses', () => {
+  const hiddenBeyondCover = fitted.flatMap(({ rows, figureModels }) =>
+    figureModels.flatMap(({ model, frame, covers }) => {
+      const encloses = rows.find(({ id }) => id === model)?.covers ?? [];
+      return covers.filter((name) => !encloses.includes(name)).map((name) => `${model} on ${frame} hides ${name}`);
+    }),
+  );
+  assert.ok(
+    fitted.some(({ figureModels }) => figureModels.length > 0),
+    'no template wrote figure entries, so nothing was checked',
+  );
+  assert.deepEqual(hiddenBeyondCover, []);
 });
