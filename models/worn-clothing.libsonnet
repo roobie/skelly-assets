@@ -11,9 +11,10 @@ local hoodieShells = fit.torso('hoodie', { cloth: 'cloth-red', trim: 'cloth-char
   slots: { body: 'cloth', trim: 'trim', hood: 'cloth', lining: 'cloth' },
 }, worn.groundTitle('hoodie'));
 local jeansShells = fit.trousers('jeans', { cloth: 'cloth-pants-player', trim: 'cloth-charcoal' }, title=worn.groundTitle('jeans'));
-// Rubber boots stand loose over trousers.
+// Rubber boots stand loose over trousers. They stop a hand below the knee, since a bent knee swings the thigh's end
+// back out through a collar that rises near the joint.
 local rubberBoots = fit.feet('rubber_boots', { upper: 'rubber-black', toe: 'rubber-black', sole: 'rubber-offblack', collar: 'rubber-offblack' },
-                             { l: 0.3, w: 0.13, s: 0.025, toe: 0.085, instep: 0.11, top: 0.405, laces: 0 }, { ease: 0.016, covers: ['sole'] }, worn.groundTitle('rubber_boots'));
+                             { l: 0.3, w: 0.13, s: 0.025, toe: 0.085, instep: 0.11, top: 0.34, laces: 0 }, { ease: 0.016, covers: ['sole'] }, worn.groundTitle('rubber_boots'));
 // High-tops: a shoe that stopped below the ankle bone would pass beneath it, so the probe would take it as covered.
 local sneakers = fit.feet('sneakers', { upper: 'cloth-pants-player', toe: 'rubber-black', sole: 'rubber-black', collar: 'rubber-black' },
                           { l: 0.3, w: 0.13, s: 0.025, toe: 0.075, instep: 0.09, top: 0.18, laces: 0 }, title=worn.groundTitle('sneakers'));
