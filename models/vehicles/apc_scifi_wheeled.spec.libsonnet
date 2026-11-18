@@ -72,6 +72,16 @@ local radius = wheels[wheel].tyre.outer;
       cheek: [[3.2, 0, 1.05], [3.2, 1, 1.05], [4.0, 0, 0.55]],
       headlamp: { y: 0.95, z: 1.3 },
     },
+    // A short wedge of a fender, its brow raked long and low and its foot cut up, so the wheel stands out ahead of the
+    // hull's flank and the fender clears rough ground.
+    raked: steering({
+      local f = self,
+      fender: 3.3,
+      brow: [[3.3, 1.15, 0], [3.3, 1.15, 1], [2.95, 1.845, 0]],
+      foot: [[3.3, 0.68, 0], [3.3, 0.68, 1], [3.15, 0.52, 0]],
+      cheek: [[3.3, 0, f.inboard], [3.3, 1, f.inboard], [4.0, 0, 0.55]],
+      headlamp: { y: 0.8, z: 1.25 },
+    }),
   },
   // The driver's console under the glacis, half its width.
   controls: { half: 0.35 },
