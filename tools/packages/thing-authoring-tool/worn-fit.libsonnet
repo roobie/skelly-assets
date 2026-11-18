@@ -610,9 +610,11 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     local outline = [[arm.handOverlap, palmZ], [edgeY(0, 1, palmZ), palmZ]]
                     + [[knuckleY(i), hand.centre(i)] for i in std.range(1, last - 1)]
                     + [[edgeY(last, last - 1, -palmZ), -palmZ], [arm.handOverlap, -palmZ]];
+    // The palm is thinner than the wrist, so the cuff alone covers the wrist's end, and it reaches past the joint, as
+    // the wrist's end tilts off the cuff's floor when the hand turns.
     local palm = [
       h.prism('palm', sl.hand, 'x', outline, -palmX, palmX),
-      oct('cuff', sl.cuff, 0, s.cuff, 2 * (wristX + s.flare), 2 * (wristZ + s.flare), 0.012),
+      oct('cuff', sl.cuff, -arm.handOverlap, s.cuff, 2 * (wristX + s.flare), 2 * (wristZ + s.flare), 0.012),
     ] + (if s.hem > 0 then [oct('cuff-hem', sl.hem, s.cuff - s.hem, s.cuff + 0.002, 2 * (wristX + s.flare) + 0.004, 2 * (wristZ + s.flare) + 0.004, 0.012)] else [])
       + [
         h.box('ridge-%d' % i, sl.ridge, [-palmX - 0.003, -arm.palmLength + 0.02, -0.02 + i * 0.02 - 0.002], [-palmX, 0, -0.02 + i * 0.02 + 0.002])
