@@ -43,6 +43,10 @@ local ring(id, slot, y0, y1, w, d, c, wall) =
 local deltoidOuter = bust.chestWidth / 2 + bust.shoulderWidth - bust.deltoidInset;
 // Where the arm's inner face hangs, beside the chest, under the deltoid it is centred on.
 local armInner = deltoidOuter - bust.shoulderWidth / 2 - arm.upperWidth / 2;
+// Where an upper sleeve ends: past the ball the upper arm carries below the elbow, no wider than the forearm's depth
+// (src/families/avatarLimbs.ts, `elbow`). The forearm's sleeve swings off the ball as the elbow bends, so only a piece
+// on the upper arm keeps it covered.
+local upperSleeveEnd = -arm.upperLength - arm.foreWidth / 2 - arm.foreDepthExtra;
 
 // A hood lying down on the upper back, sunk a centimetre into the body shell, its lining showing at the open top.
 // A shallow hood's corners and lining shrink with it, so its outlines stay convex.
@@ -190,7 +194,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     ] else []) + (if s.hood == null then [] else hood(sl.hood, sl.lining, chestTop, l.chest.depth, s.hood));
     // The sleeve's head covers the deltoid, so its depth follows the shoulder's rather than the arm's.
     local gs = layers[s.sleeveLayer];
-    local upper = [oct('sleeve', sl.body, -arm.upperLength - arm.seamOverlap, 0.03, arm.upperWidth + 2 * gs + 0.01, bust.shoulderDepth + 2 * gs, 0.02 + s.round)];
+    local upper = [oct('sleeve', sl.body, upperSleeveEnd, 0.03, arm.upperWidth + 2 * gs + 0.01, bust.shoulderDepth + 2 * gs, 0.02 + s.round)];
     // The cuff reaches past the wrist, so its end does not lie on the forearm's.
     local fore = [
       oct('sleeve', sl.body, -arm.foreLength + 0.01, arm.seamOverlap, arm.foreWidth + 2 * gs + 0.008, arm.upperDepth + 2 * gs + 0.004, 0.02 + s.round),
@@ -257,7 +261,7 @@ local hems = { hip: 0.04, waist: 0.17, thigh: -0.1 };
     local uw = arm.upperWidth + 2 * g + 0.01, ud = bust.shoulderDepth + 2 * g;
     local upper = [
       oct('sleeve', sl.cloth, -arm.upperLength / 2, 0.03, uw, ud, 0.02),
-      oct('sleeve-flare', sl.cloth, -arm.upperLength - arm.seamOverlap, -arm.upperLength / 2 + 0.01, uw + 0.02, ud + 0.03, 0.025, cx=-0.01),
+      oct('sleeve-flare', sl.cloth, upperSleeveEnd, -arm.upperLength / 2 + 0.01, uw + 0.02, ud + 0.03, 0.025, cx=-0.01),
     ];
     // The forearm sleeve widens in tiers to a bell past the wrist; each tier keeps its body-side face just off the
     // forearm, so the hanging sleeve clears the hip.
