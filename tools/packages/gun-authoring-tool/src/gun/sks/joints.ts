@@ -9,6 +9,8 @@ interface BorrowedPart {
   readonly port: string;
   readonly gender: PortDef['gender'];
   readonly normal: Vec3;
+  /** The params that pick this gun's variant of the family. */
+  readonly params?: Readonly<Record<string, string>>;
 }
 
 /** A part's joint to the part it hangs from: that part's slot, the joint's mount and the point both ports share. */
@@ -49,7 +51,8 @@ export const SKS_JOINTS = {
   'front-sight': {
     on: 'barrel',
     mount: 'sight-block',
-    pos: [(P.frontSight.post.x[0] + P.frontSight.post.x[1]) / 2, P.barrel.sightBase.y[1], 0],
+    pos: [P.frontSight.x, 0, 0],
+    borrowed: { family: 'front-sight', port: 'base', gender: 'male', normal: X, params: { style: 'ak' } },
   },
 } as const satisfies Readonly<Record<string, SksJoint>>;
 
@@ -79,8 +82,17 @@ export const mountPort = (slot: SksSlot): PortDef => {
   return { id: 'mount', mount, gender: 'male', pos, normal: NEG_X, up: Y, required: true };
 };
 
-/** The family that builds each slot's part. */
-export const slotFamily = (slot: SksSlot): string => (SKS_JOINTS[slot] as SksJoint).borrowed?.family ?? `sks-${slot}`;
+/** The template's slots for every joint: a part drawn here, or a borrowed family with its params. */
+export const jointSlots = (): {
+  readonly id: string;
+  readonly family: string;
+  readonly params?: Record<string, string>;
+}[] =>
+  joints.map(([slot, { borrowed }]) => ({
+    id: slot,
+    family: borrowed?.family ?? `sks-${slot}`,
+    ...(borrowed?.params ? { params: { ...borrowed.params } } : {}),
+  }));
 
 /** The template's connections: every joint, from its site to the part's port, and the gas block closing the cylinder. */
 export const jointConnections = (): { readonly from: string; readonly to: string }[] => [

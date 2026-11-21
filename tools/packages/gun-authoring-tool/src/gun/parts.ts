@@ -3942,13 +3942,27 @@ const octagonalCollar = (id: string, flatRadius: number, along: readonly [number
   });
 };
 
+/** How high the AKM front sight's post and ears stand over a barrel's bore. */
+interface AkFrontSightFit {
+  readonly sightLineU: number;
+  readonly postBaseU: number;
+  readonly earBottomU: number;
+  readonly earTopU: number;
+}
+
+/** The AKM front sight on each gun that borrows it, keyed by the barrel's section; any other section takes the AKM's. */
+const AK_FRONT_SIGHT_FITS: Readonly<Record<string, AkFrontSightFit>> = {
+  ak: { sightLineU: AK_PROPORTIONS.sightLineU, ...AK_PROPORTIONS.frontSight },
+  sks: SKS_PROPORTIONS.frontSight,
+};
+
 /** A fixed A2 or AK front sight block and post, with the bore axis at y = 0. */
 const frontSight: PartFamily = {
   name: 'front-sight',
   params: {
     bore: { ...size, from: [{ port: 'base', param: 'bore' }] },
     section: {
-      ...choice(...MOUNT_SECTIONS),
+      ...choice(...MOUNT_SECTIONS, 'sks'),
       from: [{ port: 'base', param: 'section' }],
     },
     style: choice('ar', 'ak', 'sporting'),
@@ -3963,12 +3977,13 @@ const frontSight: PartFamily = {
     if (params.section === 'sporter') {
       conventionalPostTop = SPORTER_PROPORTIONS.frontSight.sightLineU;
     }
-    const postTop = ak ? AK_PROPORTIONS.sightLineU : conventionalPostTop;
-    const postBase = ak ? AK_PROPORTIONS.frontSight.postBaseU : postTop - 0.75;
+    const akFit = AK_FRONT_SIGHT_FITS[params.section!] ?? AK_FRONT_SIGHT_FITS.ak!;
+    const postTop = ak ? akFit.sightLineU : conventionalPostTop;
+    const postBase = ak ? akFit.postBaseU : postTop - 0.75;
     const post = solid('post', [-postHalf, postBase, -postHalfZ], [postHalf, postTop, postHalfZ]);
     const earInner = radius - GRID;
     const commonSolids = octagonalCollar('collar', radius, [-AR_FRONT_SIGHT_HALF_LENGTH, AR_FRONT_SIGHT_HALF_LENGTH]);
-    const { earBottomU, earTopU } = AK_PROPORTIONS.frontSight;
+    const { earBottomU, earTopU } = akFit;
     const solids = ak
       ? [
           ...commonSolids,

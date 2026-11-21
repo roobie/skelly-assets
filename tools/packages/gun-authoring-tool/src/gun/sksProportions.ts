@@ -10,6 +10,8 @@ const breechX = muzzleX - snap(mmToU(trace.values.barrelLengthMm.value));
 const heelX = muzzleX - snap(mmToU(trace.values.overallLengthMm.value));
 // The steel butt plate is raked: its toe stands this far ahead of its heel.
 const toeX = heelX + 1;
+// The sight line: the rear notch's top, which the front post's tip meets.
+const notchTopU = 2.75;
 
 /**
  * Side-photo trace estimates in the gun frame: x from the receiver's front face, y from the bore.
@@ -46,7 +48,6 @@ export const SKS_PROPORTIONS = {
     breechX,
     // The AKM's bore-S barrel, which the borrowed gas block and front sight collar.
     radiusU: 0.75,
-    sightBase: { x: [33.5, 36], y: [-1, 0.75], halfWidthU: 0.75 },
   },
   // The AKM's gas block and cylinder, fitted to this barrel: the cylinder runs from the receiver's front face to the
   // block, clear above the barrel, and carries the handguard at the band.
@@ -62,10 +63,9 @@ export const SKS_PROPORTIONS = {
     cover: { x: [0, 12], y: [0.5, 2.375], halfWidthU: 0.875, chamferU: 0.25 },
     band: { x: [12, 12.5], y: [0.5, 2.375], halfWidthU: 1, chamferU: 0.25 },
   },
-  frontSight: {
-    post: { x: [34.625, 34.875], y: [0.75, 2.75], halfWidthU: 0.125 },
-    hood: { x: [33.75, 35.75], y: [0.75, 3.5], wallZ: [0.5, 0.75], roofU: 0.25 },
-  },
+  // The AKM's front sight, fitted to this barrel: its post tops out level with the rear notch, its ears where the hood's
+  // sides stand.
+  frontSight: { x: 34.75, sightLineU: notchTopU, postBaseU: 2, earBottomU: 1.75, earTopU: 3.5 },
   rearSight: {
     base: { x: [-6.25, -0.5], y: [2, 2.25], halfWidthU: 0.625 },
     // The tangent leaf lies along the base, rising back to its notch block.
@@ -76,7 +76,7 @@ export const SKS_PROPORTIONS = {
       [-4.75, 2.5],
     ],
     leafHalfWidthU: 0.5,
-    notch: { x: [-4.75, -4.25], y: [2.5, 2.75], gapHalfU: 0.125 },
+    notch: { x: [-4.75, -4.25], y: [2.5, notchTopU], gapHalfU: 0.125 },
   },
   lower: {
     housing: { x: [-26, -6.5], y: [-4.25, -1.25], halfWidthU: 0.75 },

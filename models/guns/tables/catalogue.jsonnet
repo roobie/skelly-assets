@@ -233,7 +233,7 @@ local ar15Item(id, role, params) =
     // The skeleton stock is traced to one gun, so its length param does not change its build.
     row('stock-skeleton-folding', 'stock', { style: 'skeleton-folding' }, 0.3),
     item('rear_sight_ak', 'ak-rear-sight', [], {}, 0.05, 'ak') + { title: 'AK tangent rear sight' },
-    item('front_sight_ak', 'front-sight', ['style'], { style: 'ak', section: 'ak', bore: 'S' }, 0.05, 'ak') + { title: 'AK front sight' },
+    item('front_sight_ak', 'front-sight', ['style', 'section'], { style: 'ak', section: 'ak', bore: 'S' }, 0.05, 'ak') + { title: 'AK front sight' },
     // The AR sight block is built to its barrel's section and bore, so the narrow-section build is its own shape.
     item('front_sight_ar', 'front-sight', ['style', 'section'], { style: 'ar', section: 'ar', bore: 'M' }, 0.11, 'ar'),
     row('front-sight-ar-standard', 'front-sight', { style: 'ar', section: 'standard' }, 0.11),
@@ -308,13 +308,13 @@ local ar15Item(id, role, params) =
     // The SKS's parts share its cited 3.85 kg unloaded weight (https://en.wikipedia.org/wiki/SKS), less an estimated 0.3 kg for the bayonet it ships without.
     row('sks-receiver', 'sks-receiver', {}, 0.9),
     row('sks-bolt-carrier', 'sks-bolt-carrier', {}, 0.35),
-    row('sks-barrel', 'sks-barrel', {}, 0.58),
+    row('sks-barrel', 'sks-barrel', {}, 0.56),
     row('sks-handguard', 'sks-handguard', {}, 0.08),
-    // The AKM's gas block and cylinder, fitted to the SKS.
+    // The AKM's gas block, cylinder and front sight, fitted to the SKS.
     row('gas-block-sks', 'gas-block', { section: 'sks' }, 0.07),
     row('gas-cylinder-sks', 'gas-cylinder', { section: 'sks' }, 0.17),
+    row('front-sight-sks', 'front-sight', { style: 'ak', section: 'sks' }, 0.05),
     row('sks-lower', 'sks-lower', {}, 0.55),
-    row('sks-front-sight', 'sks-front-sight', {}, 0.03),
     row('sks-rear-sight', 'sks-rear-sight', {}, 0.07),
     row('sks-stock', 'sks-stock', {}, 0.75),
   ] + [

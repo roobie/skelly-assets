@@ -7,20 +7,19 @@ import { octagonalPrism, octagonalSectionChamfered } from '../octagon.ts';
 import { type SectionPocket, subtractAxialPockets } from '../receiverSection.ts';
 import { SKS_PROPORTIONS as P } from '../sksProportions.ts';
 import { mountPort, sitePorts } from './joints.ts';
-import { block } from './shapes.ts';
 
 /**
- * The exposed barrel from the breech to the muzzle, with the front sight's base. Its bore and section tell the
- * borrowed AKM gas block how to fit it.
+ * The exposed barrel from the breech to the muzzle. Its bore and section tell the borrowed AKM gas block and front
+ * sight how to fit it.
  */
 export const sksBarrel: GunPartFamily = {
   name: 'sks-barrel',
   params: { bore: choice('S'), section: choice('sks') },
   build(): PartDef {
-    const { breechX, muzzleX, radiusU, sightBase } = P.barrel;
+    const { breechX, muzzleX, radiusU } = P.barrel;
     return {
       family: 'barrel',
-      solids: [octagonalPrism('barrel', radiusU, [breechX, muzzleX]), block('front-sight-base', sightBase)],
+      solids: [octagonalPrism('barrel', radiusU, [breechX, muzzleX])],
       ports: [
         mountPort('barrel'),
         ...sitePorts('barrel'),
