@@ -1,5 +1,5 @@
 // Traced from one side photo; see `packages/gun-authoring-tool/docs/sks-export.md`. The gas block and cylinder and the
-// front sight are the AKM's, fitted to the SKS barrel through its section.
+// front sight are the AKM's families, drawn to the SKS's dimensions through its barrel's section.
 local own = {
   receiver: ['barrel', 'bolt-carrier', 'lower', 'stock', 'rear-sight'],
   'gas-cylinder': ['handguard'],

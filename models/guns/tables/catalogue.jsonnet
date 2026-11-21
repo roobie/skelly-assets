@@ -310,8 +310,9 @@ local ar15Item(id, role, params) =
     row('sks-bolt-carrier', 'sks-bolt-carrier', {}, 0.35),
     row('sks-barrel', 'sks-barrel', {}, 0.56),
     row('sks-handguard', 'sks-handguard', {}, 0.08),
-    // The AKM's gas block, cylinder and front sight, fitted to the SKS.
+    // The AKM's gas block, cylinder and front sight, drawn to the SKS's dimensions.
     row('gas-block-sks', 'gas-block', { section: 'sks' }, 0.07),
+    // The AKM cylinder's 0.18 kg scaled to this one: a third longer and a sixth narrower across its flats.
     row('gas-cylinder-sks', 'gas-cylinder', { section: 'sks' }, 0.17),
     row('front-sight-sks', 'front-sight', { style: 'ak', section: 'sks' }, 0.05),
     row('sks-lower', 'sks-lower', {}, 0.55),
