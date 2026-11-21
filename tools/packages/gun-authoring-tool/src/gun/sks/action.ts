@@ -7,6 +7,7 @@ import { box, choice, NEG_X } from '../antiMateriel/common.ts';
 import { HAND_CLEARANCE_U } from '../handClearance.ts';
 import { octagonalProfile, octagonalSectionChamfered } from '../octagon.ts';
 import { buildReceiverSection, subtractAxialPockets } from '../receiverSection.ts';
+import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../runningClearance.ts';
 import { SKS_PROPORTIONS as P } from '../sksProportions.ts';
 import { mountPort, sitePorts } from './joints.ts';
 
@@ -56,13 +57,19 @@ export const sksReceiver: GunPartFamily = {
 };
 
 /**
- * The bolt carrier in battery, its knob standing off its right side. It runs back through its stroke under the top
- * cover, so the path behind the knob, with room for the fingers around it, is kept clear under the knob's own name.
+ * The bolt carrier in battery, its knob standing off its right side. Its body fills the receiver's cavity, one running
+ * clearance in from each face, and runs back through its stroke under the top cover. Its top stands up into the open
+ * top to the receiver's roof line, but only over the length the stroke never carries under the cover. The path behind
+ * the knob, with room for the fingers around it, is kept clear under the knob's own name.
  */
 export const sksBoltCarrier: GunPartFamily = {
   name: 'sks-bolt-carrier',
   params: {},
   build(): PartDef {
+    const clearance = BOLT_CARRIER_RUNNING_CLEARANCE_U;
+    const halfWidth = R.cavity.halfWidthU - clearance;
+    const bodyTop = R.cavity.y[1] - clearance;
+    const topRear = R.window.x[0] + C.travelU + clearance;
     const knob: Solid = {
       id: SKS_KNOB_ID,
       kind: 'extruded-polygon',
@@ -72,7 +79,11 @@ export const sksBoltCarrier: GunPartFamily = {
     const [min, max] = localSolidBounds(knob);
     return {
       family: 'bolt-carrier',
-      solids: [box('carrier', [C.x[0], C.y[0], -C.halfWidthU], [C.x[1], C.y[1], C.halfWidthU]), knob],
+      solids: [
+        box('carrier', [C.x[0], R.cavity.y[0] + clearance, -halfWidth], [C.x[1], bodyTop, halfWidth]),
+        box('carrier-top', [topRear, bodyTop, -halfWidth], [C.x[1], R.y[1], halfWidth]),
+        knob,
+      ],
       ports: [mountPort('bolt-carrier')],
       keepOuts: [
         {

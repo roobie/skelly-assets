@@ -124,6 +124,7 @@ import {
   TRIGGER_BLADE_ID,
   triggerBlade,
 } from './roundedTriggerGuard.ts';
+import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from './runningClearance.ts';
 import { COMPACT_TRIGGER_PLATE, PUMP_FOREND_PROPORTIONS, TAPERED_STOCK_PROPORTIONS } from './shotgunProportions.ts';
 import { shroudFrontSightSolids } from './shroudFrontSight.ts';
 import { sightAxis } from './sightAxis.ts';
@@ -568,7 +569,6 @@ const HANDGUARD_WALL_THICKNESS = 0.5;
 const RECEIVER_FRONT_HALF_HEIGHT = 2.5;
 /** How high over the bore a conventional front post's top stands; a rail rear sight's aperture lines up with it. */
 const IRON_SIGHT_LINE_U = 5;
-export const BOLT_CARRIER_RUNNING_CLEARANCE_U = 0.1;
 const SMG_HANDLE_FRONT_CLEARANCE_U = 0.5;
 const BOLT_HANDLE_ARM_RADIUS_U = 0.375;
 const BOLT_RAIL_HALF_WIDTH_U = 1;

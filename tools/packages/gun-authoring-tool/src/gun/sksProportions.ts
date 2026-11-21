@@ -34,10 +34,9 @@ export const SKS_PROPORTIONS = {
     // The rear sight's base stands on the receiver's front roof.
     rearSightX: -3.5,
   },
+  // The carrier's section is the receiver's cavity, less the running clearance, so it has no size of its own here.
   carrier: {
     x: [-18, -8.75],
-    y: [-0.5, 1.25],
-    halfWidthU: 0.25,
     // Its rear runs under the top cover at full stroke, short of the receiver's rear wall.
     travelU: 7,
     // The knob stands off the carrier's right side; it reaches past the cut-away wall, not over the roof.
