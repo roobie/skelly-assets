@@ -1,12 +1,15 @@
 import type { PartDef } from '@skelly/construct/assembly/schema.ts';
-import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { GunPartFamily } from '../actionRoles.ts';
 import { choice, X, Y } from '../antiMateriel/common.ts';
 import { muzzleBlastKeepOut } from '../muzzleBlast.ts';
-import { octagonalPrism, octagonalSectionChamfered } from '../octagon.ts';
+import { octagonalPrism } from '../octagon.ts';
 import { type SectionPocket, subtractAxialPockets } from '../receiverSection.ts';
 import { SKS_PROPORTIONS as P } from '../sksProportions.ts';
 import { mountPort, sitePorts } from './joints.ts';
+import { chamferedSection } from './shapes.ts';
+
+/** The section the borrowed AKM gas block and front sight look up this gun's fit by. */
+export const SKS_SECTION = 'sks';
 
 /**
  * The exposed barrel from the breech to the muzzle. Its bore and section tell the borrowed AKM gas block and front
@@ -14,7 +17,7 @@ import { mountPort, sitePorts } from './joints.ts';
  */
 export const sksBarrel: GunPartFamily = {
   name: 'sks-barrel',
-  params: { bore: choice('S'), section: choice('sks') },
+  params: { bore: choice('S'), section: choice(SKS_SECTION) },
   build(): PartDef {
     const { breechX, muzzleX, radiusU } = P.barrel;
     return {
@@ -39,19 +42,6 @@ export const sksBarrel: GunPartFamily = {
     };
   },
 };
-
-type Span = readonly [number, number];
-
-const chamferedSection = (
-  id: string,
-  { x, y, halfWidthU, chamferU }: { x: Span; y: Span; halfWidthU: number; chamferU: number },
-): Solid => ({
-  id,
-  kind: 'extruded-polygon',
-  axis: 'x',
-  profile: octagonalSectionChamfered(y, [-halfWidthU, halfWidthU], chamferU),
-  z: x,
-});
 
 /** The wooden cover over the gas cylinder and the band that holds its front, both grooved underneath to take it. */
 export const sksHandguard: GunPartFamily = {

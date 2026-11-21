@@ -1,5 +1,6 @@
 import { GRID } from '@skelly/construct/foundation/conventions.ts';
 import trace from '../../../../../models/guns/references/sks-profile.trace.json' with { type: 'json' };
+import { BARREL_RADIUS } from './barrelRadius.ts';
 import { mmToU } from './units.ts';
 
 const snap = (value: number): number => Math.round(value / GRID) * GRID;
@@ -45,10 +46,10 @@ export const SKS_PROPORTIONS = {
   barrel: {
     muzzleX,
     breechX,
-    // The AKM's bore-S barrel, which the borrowed gas block and front sight collar.
-    radiusU: 0.75,
+    // Bore S's barrel, so the borrowed gas block and front sight collar it as they collar the AKM's.
+    radiusU: BARREL_RADIUS.S,
   },
-  // The AKM's gas block and cylinder, fitted to this barrel: the cylinder runs from the receiver's front face to the
+  // The AKM's gas block and cylinder, drawn to this gun's dimensions: the cylinder runs from the receiver's front face to the
   // block, clear above the barrel, and carries the handguard at the band.
   gas: {
     stationX: 21.25,
@@ -62,7 +63,7 @@ export const SKS_PROPORTIONS = {
     cover: { x: [0, 12], y: [0.5, 2.375], halfWidthU: 0.875, chamferU: 0.25 },
     band: { x: [12, 12.5], y: [0.5, 2.375], halfWidthU: 1, chamferU: 0.25 },
   },
-  // The AKM's front sight, fitted to this barrel: its post tops out level with the rear notch, its ears where the hood's
+  // The AKM's front sight, drawn to this gun's dimensions: its post tops out level with the rear notch, its ears where the hood's
   // sides stand.
   frontSight: { x: 34.75, sightLineU: notchTopU, postBaseU: 2, earBottomU: 1.75, earTopU: 3.5 },
   rearSight: {
