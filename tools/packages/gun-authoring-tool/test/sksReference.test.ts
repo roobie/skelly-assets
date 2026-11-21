@@ -12,6 +12,7 @@ import { DESIGNS } from '../src/cli/content.ts';
 import { GUN_ANCHORS } from '../src/gun/anchorData.ts';
 import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
+import { FAMILIES } from '../src/gun/parts.ts';
 import { SKS_TEMPLATE } from '../src/gun/sks/template.ts';
 import { SKS_PROPORTIONS } from '../src/gun/sksProportions.ts';
 import { sweepStops } from '../src/gun/stopSweep.ts';
@@ -88,6 +89,14 @@ it('grooves the handguard clear of the gas cylinder', () => {
     cylinder.filter((tube) => penetrationWorld(wood.shape, tube.shape) > 1e-9).map((tube) => `${wood.id}/${tube.id}`),
   );
   expect(overlaps).toEqual([]);
+});
+
+it('refuses the borrowed AKM parts on a section they have no fit for', () => {
+  const sight = FAMILIES['front-sight']!;
+  const unfitted = { bore: 'S', section: 'standard', style: 'ak' };
+  expect(sight.validateParams!(unfitted)).toMatch(/no fit/);
+  expect(() => sight.build(unfitted)).toThrow(/no fit/);
+  expect(() => FAMILIES['gas-cylinder']!.build({ barrelLength: 'M', section: 'standard' })).toThrow(/no fit/);
 });
 
 it('builds the design the template generates', () => {
