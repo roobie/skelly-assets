@@ -1,18 +1,11 @@
 import type { Resolved } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
-import { applyPoint, IDENTITY, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import {
-  boundsOfPoints,
-  localSolidBounds,
-  obbPolyhedron,
-  penetrationWorld,
-  type WorldSolid,
-  worldBox,
-  worldSolid,
-} from '@skelly/construct/shapes/geometry.ts';
+import { applyPoint } from '@skelly/construct/foundation/math.ts';
+import { localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { loadCorpus } from './helpers.ts';
+import { sightLineBlockers, sightOrigin, worldSolidsOf } from './sightLine.ts';
 
 const akCorpus = loadCorpus().filter(({ assembly }) =>
   Object.values(assembly.parts).some(({ family }) => family === 'ak-receiver'),
@@ -33,55 +26,15 @@ const resolvedOf = (label: string, assembly: (typeof akCorpus)[number]['assembly
 const partIdOf = (resolved: Resolved, family: string) =>
   Object.entries(resolved.assembly.parts).find(([, part]) => part.family === family)?.[0];
 
-const worldVertices = (shape: WorldSolid): readonly Vec3[] =>
-  'vertices' in shape ? shape.vertices : obbPolyhedron(shape).vertices;
-
-const worldSolidsOf = (resolved: Resolved, partId: string) => {
-  const placed = resolved.placed.get(partId)!;
-  return resolved.defs.get(partId)!.solids.map((solid) => {
-    const shape = worldSolid(placed, solid);
-    return { id: `${partId}.${solid.id}`, shape, bounds: boundsOfPoints(worldVertices(shape)) };
-  });
-};
-
-const sightOrigin = (resolved: Resolved, partId: string): Vec3 => {
-  const axis = resolved.defs.get(partId)!.axes.find(({ kind }) => kind === 'sight')!;
-  return applyPoint(resolved.placed.get(partId)!, axis.origin);
-};
-
 describe('AK archetype geometry', () => {
   it('runs the sight line from the rear notch to the front post with nothing above it', () => {
     expect(akCorpus.length).toBeGreaterThan(0);
-    // Probe cubes ride just above the line: a part that touches the line from below is the post or notch
-    // doing its job; one that rises into the probes blocks the shooter's view.
-    const lift = 0.1;
-    const half = 0.05;
     for (const { label, assembly } of akCorpus) {
       const resolved = resolvedOf(label, assembly);
       const rear = sightOrigin(resolved, partIdOf(resolved, 'ak-rear-sight')!);
       const front = sightOrigin(resolved, partIdOf(resolved, 'front-sight')!);
       expect(front[0], label).toBeGreaterThan(rear[0]);
-      const solids = [...resolved.defs.keys()].flatMap((partId) => worldSolidsOf(resolved, partId));
-      const steps = Math.ceil((front[0] - rear[0]) / half);
-      const blockers = new Set<string>();
-      for (let step = 0; step <= steps; step++) {
-        const t = step / steps;
-        const center: Vec3 = [
-          rear[0] + (front[0] - rear[0]) * t,
-          rear[1] + (front[1] - rear[1]) * t + lift,
-          rear[2] + (front[2] - rear[2]) * t,
-        ];
-        const probe = worldBox(IDENTITY, { center, half: [half, half, half] });
-        for (const { id, shape, bounds } of solids) {
-          const near = [0, 1, 2].every(
-            (axis) => bounds[0][axis]! <= center[axis]! + half && bounds[1][axis]! >= center[axis]! - half,
-          );
-          if (near && penetrationWorld(probe, shape) > 1e-9) {
-            blockers.add(id);
-          }
-        }
-      }
-      expect([...blockers], label).toEqual([]);
+      expect(sightLineBlockers(resolved, rear, front), label).toEqual([]);
     }
   });
 
