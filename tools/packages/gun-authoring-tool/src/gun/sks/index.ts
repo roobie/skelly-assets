@@ -22,8 +22,23 @@ export const SKS_AK_FITS: {
   readonly frontSight: Readonly<Record<string, AkFrontSightFit>>;
 } = {
   // The barrel is one length, so its gas port stands at the same station whatever length class asks.
-  gas: { [SKS_SECTION]: { ...P.gas, stationX: gasStationsByLength(() => P.gas.stationX) } },
-  frontSight: { [SKS_SECTION]: P.frontSight },
+  gas: {
+    [SKS_SECTION]: {
+      axisU: P.gas.axisU,
+      flatRadiusU: P.gas.flatRadiusU,
+      block: P.gas.block,
+      cylinder: P.gas.cylinder,
+      stationX: gasStationsByLength(() => P.gas.stationX),
+    },
+  },
+  frontSight: {
+    [SKS_SECTION]: {
+      sightLineU: P.frontSight.sightLineU,
+      postBaseU: P.frontSight.postBaseU,
+      earBottomU: P.frontSight.earBottomU,
+      earTopU: P.frontSight.earTopU,
+    },
+  },
 };
 
 export const SKS_FAMILIES: Readonly<Record<string, GunPartFamily>> = Object.fromEntries(

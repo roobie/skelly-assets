@@ -38,3 +38,14 @@ export const AK_HANGING_PORTS = {
   'gas-cylinder': { id: 'rear', mount: 'gas-cylinder', gender: 'male', normal: NEG_X },
   'front-sight': { id: 'base', mount: 'sight-block', gender: 'male', normal: X },
 } as const satisfies Readonly<Record<string, Pick<PortDef, 'id' | 'mount' | 'gender' | 'normal'>>>;
+
+/** The faces these families offer the parts that hang from them or close a loop onto them. */
+export const AK_SITE_PORTS = {
+  'gas-block': { cylinder: { id: 'gas-cylinder', mount: 'gas-block', gender: 'female', normal: NEG_X } },
+  'gas-cylinder': {
+    front: { id: 'front', mount: 'gas-block', gender: 'male', normal: X },
+    handguard: { id: 'handguard', mount: 'gas-cylinder', gender: 'female', normal: X },
+  },
+} as const satisfies Readonly<
+  Record<string, Readonly<Record<string, Pick<PortDef, 'id' | 'mount' | 'gender' | 'normal'>>>>
+>;

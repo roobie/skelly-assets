@@ -1,5 +1,4 @@
 import type { PartFamily } from '@skelly/construct/assembly/schema.ts';
-import { FAMILIES } from '../src/gun/parts.ts';
 import { isTracedSmgSection } from '../src/gun/tracedSmgSections.ts';
 import { fullProduct } from './coveringArray.ts';
 import { runSweeps } from './sweeps.ts';
@@ -55,9 +54,9 @@ export const withoutHandleStyle = (family: PartFamily) =>
 
 // Straight STANAG only accepts M, only the sporter lower (its section is not swept) is built without a well, a traced
 // SMG receiver carries its own rails, the skeleton stock has no fold pose, and the AK front sight stands only on the
-// sections it has a fit for; the rejected rows have dedicated contract tests.
+// AKM's and SKS's barrels and the others on every barrel but the SKS's; the rejected rows have dedicated contract tests.
 const ACCEPTS: Readonly<Record<string, (row: Record<string, string>) => boolean>> = {
-  'front-sight': (row) => FAMILIES['front-sight']!.validateParams!(row) === undefined,
+  'front-sight': ({ style, section }) => (style === 'ak' ? ['ak', 'sks'].includes(section!) : section !== 'sks'),
   magazine: ({ profile, length: lengthClass }) => profile !== 'stanag-straight' || lengthClass === 'M',
   lower: ({ magazineWell }) => magazineWell !== 'none',
   receiver: ({ section, rail }) => !isTracedSmgSection(section) || rail === 'none',

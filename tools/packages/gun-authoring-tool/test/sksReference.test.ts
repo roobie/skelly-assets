@@ -91,11 +91,12 @@ it('grooves the handguard clear of the gas cylinder', () => {
   expect(overlaps).toEqual([]);
 });
 
-it('refuses the borrowed AKM parts on a section they have no fit for', () => {
+it('refuses the front sights and the borrowed gas parts on a section they do not stand on', () => {
   const sight = FAMILIES['front-sight']!;
   const unfitted = { bore: 'S', section: 'standard', style: 'ak' };
   expect(sight.validateParams!(unfitted)).toMatch(/no fit/);
   expect(() => sight.build(unfitted)).toThrow(/no fit/);
+  expect(sight.validateParams!({ bore: 'S', section: 'sks', style: 'ar' })).toMatch(/no mount/);
   expect(() => FAMILIES['gas-cylinder']!.build({ barrelLength: 'M', section: 'standard' })).toThrow(/no fit/);
 });
 

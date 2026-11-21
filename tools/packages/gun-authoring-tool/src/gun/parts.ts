@@ -49,7 +49,7 @@ import pistolDimensions from '../../../../../models/guns/tables/pistolDimensions
 import { NOTCHED_STOP, UNLOCKED_STOP } from './actionMotion.ts';
 import { ACTION_CARRIER_ROLES, ACTION_PART_ROLES, type GunPartFamily } from './actionRoles.ts';
 import { akButtstockSolids, akStockTop } from './akButtstock.ts';
-import { AK_HANGING_PORTS, type AkFrontSightFit, type AkGasFit, gasStationsByLength } from './akFits.ts';
+import { AK_HANGING_PORTS, AK_SITE_PORTS, type AkFrontSightFit, type AkGasFit, gasStationsByLength } from './akFits.ts';
 import { AK_PROPORTIONS, akGasPortX } from './akProportions.ts';
 import { SHROUD_HALF_HEIGHT } from './antiMateriel/barrelShroud.ts';
 import { ANTI_MATERIEL_FAMILIES } from './antiMateriel/index.ts';
@@ -3944,15 +3944,31 @@ const octagonalCollar = (id: string, flatRadius: number, along: readonly [number
 
 /** The AKM front sight on its own barrels and on each gun that borrows it, keyed by the barrel's section. */
 const AK_FRONT_SIGHT_FITS: Readonly<Record<string, AkFrontSightFit>> = {
-  ak: { sightLineU: AK_PROPORTIONS.sightLineU, ...AK_PROPORTIONS.frontSight },
+  ak: {
+    sightLineU: AK_PROPORTIONS.sightLineU,
+    postBaseU: AK_PROPORTIONS.frontSight.postBaseU,
+    earBottomU: AK_PROPORTIONS.frontSight.earBottomU,
+    earTopU: AK_PROPORTIONS.frontSight.earTopU,
+  },
   ...SKS_AK_FITS.frontSight,
 };
 
-/** The AKM front sight's post and ears stand only as high as a fitted barrel's sight line puts them. */
-const akFrontSightRefusal = (params: Readonly<Record<string, string>>): string | undefined =>
-  params.style === 'ak' && !Object.hasOwn(AK_FRONT_SIGHT_FITS, params.section!)
-    ? `The AKM front sight has no fit for the '${params.section}' section.`
-    : undefined;
+/**
+ * The sections each front-sight style stands on: the AKM's post and ears only as high as a fitted barrel's sight line
+ * puts them, the others on any barrel that takes mounts.
+ */
+const FRONT_SIGHT_SECTIONS: Readonly<Record<string, readonly string[]>> = {
+  ar: MOUNT_SECTIONS,
+  ak: Object.keys(AK_FRONT_SIGHT_FITS),
+  sporting: MOUNT_SECTIONS,
+};
+
+const frontSightRefusal = (params: Readonly<Record<string, string>>): string | undefined =>
+  FRONT_SIGHT_SECTIONS[params.style!]!.includes(params.section!)
+    ? undefined
+    : params.style === 'ak'
+      ? `The AKM front sight has no fit for the '${params.section}' section.`
+      : `The ${params.style} front sight takes no mount on the '${params.section}' section.`;
 
 /** A fixed A2 or AK front sight block and post, with the bore axis at y = 0. */
 const frontSight: PartFamily = {
@@ -3960,15 +3976,15 @@ const frontSight: PartFamily = {
   params: {
     bore: { ...size, from: [{ port: 'base', param: 'bore' }] },
     section: {
-      ...choice(...new Set([...MOUNT_SECTIONS, ...Object.keys(AK_FRONT_SIGHT_FITS)])),
+      ...choice(...new Set(Object.values(FRONT_SIGHT_SECTIONS).flat())),
       from: [{ port: 'base', param: 'section' }],
     },
-    style: choice('ar', 'ak', 'sporting'),
+    style: choice(...Object.keys(FRONT_SIGHT_SECTIONS)),
     muzzleInsetRatio: choice(...sportingFrontSightParams.muzzleInsetRatios),
   },
-  validateParams: akFrontSightRefusal,
+  validateParams: frontSightRefusal,
   build(params): PartDef {
-    const refusal = akFrontSightRefusal(params);
+    const refusal = frontSightRefusal(params);
     if (refusal) {
       throw new Error(refusal);
     }
@@ -4194,7 +4210,8 @@ const shroudFrontSight: PartFamily = {
 /** The AKM's gas assembly on its own barrels and on each gun that borrows it, keyed by the barrel's section. */
 const AK_GAS_FITS: Readonly<Record<string, AkGasFit>> = {
   ak: {
-    ...AK_PROPORTIONS.gas,
+    axisU: AK_PROPORTIONS.gas.axisU,
+    flatRadiusU: AK_PROPORTIONS.gas.flatRadiusU,
     block: AK_PROPORTIONS.gasBlock,
     cylinder: { rearX: AK_PROPORTIONS.sightBase.frontX, handguardX: AK_PROPORTIONS.handguard.cylinderPortX },
     stationX: gasStationsByLength(akGasStationX),
@@ -4245,15 +4262,7 @@ const gasBlock: PartFamily = {
       ],
       ports: [
         { ...AK_HANGING_PORTS['gas-block'], size: cls(params, 'bore'), pos: [0, 0, 0], up: Y, required: true },
-        {
-          id: 'gas-cylinder',
-          mount: 'gas-block',
-          gender: 'female',
-          pos: [rearX, fit.axisU, 0],
-          normal: NEG_X,
-          up: Y,
-          required: true,
-        },
+        { ...AK_SITE_PORTS['gas-block'].cylinder, pos: [rearX, fit.axisU, 0], up: Y, required: true },
       ],
       keepOuts: [],
       axes: [],
@@ -4278,16 +4287,8 @@ const gasCylinder: PartFamily = {
       solids: [octagonalPrism('cylinder', fit.flatRadiusU, [0, len])],
       ports: [
         { ...AK_HANGING_PORTS['gas-cylinder'], pos: [0, 0, 0], up: Y, required: true },
-        {
-          id: 'handguard',
-          mount: 'gas-cylinder',
-          gender: 'female',
-          pos: [handguardX, 0, 0],
-          normal: X,
-          up: Y,
-          required: true,
-        },
-        { id: 'front', mount: 'gas-block', gender: 'male', pos: [len, 0, 0], normal: X, up: Y, required: true },
+        { ...AK_SITE_PORTS['gas-cylinder'].handguard, pos: [handguardX, 0, 0], up: Y, required: true },
+        { ...AK_SITE_PORTS['gas-cylinder'].front, pos: [len, 0, 0], up: Y, required: true },
       ],
       keepOuts: [],
       axes: [{ kind: 'gas-cylinder', origin: [0, 0, 0], dir: X }],

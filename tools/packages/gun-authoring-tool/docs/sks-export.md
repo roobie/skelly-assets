@@ -25,7 +25,7 @@ No existing archetype is a good base. The SKS's receiver, carrier and rear sight
 
 The gas block and cylinder and the front sight reuse the AKM's shapes with the SKS's own dimensions. The two guns' gas systems and front posts are the same kind of part, so a second copy of the shape would only drift from the first; the dimensions are traced from the SKS, since its gas cylinder and sight line both sit lower over the bore than the AKM's, and borrowing the AKM's would misplace both. The AKM's open ears stand in for the SKS's closed hood: from the side they read the same, and a hood would be a second front sight to keep. The barrel takes bore S's diameter so the borrowed collars, which are sized by bore, seat on it. The photo reads it a little thinner (about 14 mm against 17 mm), within the trace's error at that size.
 
-Every part is drawn where it sits in the gun frame, so a retrace moves a part and its joint together and no offset can drift between them (`src/gun/sks/joints.ts`).
+Every part drawn here is drawn where it sits in the gun frame, and a borrowed part is placed by its own port at the joint, so a retrace moves a part and its joint together and no offset can drift between them (`src/gun/sks/joints.ts`).
 
 The trigger group is an integral-magazine lower, since the SKS loads from above through the open action and has no well; the feed rule then accepts it as it would a lower over a well. The knob's stroke is kept clear under its own name so the action rules guard it as they do every charging handle's.
 
