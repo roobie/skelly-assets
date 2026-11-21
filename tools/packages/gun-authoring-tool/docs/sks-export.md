@@ -7,7 +7,7 @@ read_if:
 
 # SKS export
 
-The SKS carbine is traced from one side photo with simple shapes and built in the Gungen engine, as the hunting rifle and the compact SMG were. It must read as an SKS-45 from the side: the one-piece walnut stock with its straight wrist and raised comb, the fixed angular magazine ahead of a round trigger guard, the receiver with the carrier and its knob on the right, the wooden handguard over the gas tube, the tangent rear sight, the exposed barrel with its gas block and hooded front sight.
+The SKS carbine is traced from one side photo with simple shapes and built in the Gungen engine, as the hunting rifle and the compact SMG were. It must read as an SKS-45 from the side: the one-piece walnut stock with its straight wrist and raised comb, the fixed angular magazine ahead of a round trigger guard, the receiver with the carrier and its knob on the right, the wooden handguard over the gas cylinder, the tangent rear sight, the exposed barrel with its gas block and hooded front sight.
 
 ## Reference trace
 
@@ -21,9 +21,11 @@ A traced shape yields to a gun rule where the two disagree, since the rule guard
 
 ## Why its own parts
 
-No existing archetype is a good base. The SKS's receiver, carrier, gas tube and sights are their own, so they are built in `src/gun/sks/` from the table and not by bending the sporter or AK receivers toward it, which would tie those guns' geometry to this one. Only the hunting rifle's one-piece stock machinery is shared: the convex wood cells and the inlet cut that lets metal parts into the wood (`src/gun/stockWood.ts`).
+No existing archetype is a good base. The SKS's receiver, carrier and rear sight are their own, so they are built in `src/gun/sks/` from the table and not by bending the sporter or AK receivers toward it, which would tie those guns' geometry to this one. The hunting rifle's one-piece stock machinery is shared: the convex wood cells and the inlet cut that lets metal parts into the wood (`src/gun/stockWood.ts`).
 
-Every part is drawn where it sits in the gun frame, so a retrace moves a part and its joint together and no offset can drift between them (`src/gun/sks/joints.ts`).
+The gas block and cylinder are the AKM's parts, not drawn again. The two guns' gas systems are the same kind of part on the same cartridge, and a second copy would only drift from the first. They fit the SKS through the barrel's section, which selects the SKS's stations in the AKM gas parts' fit table, so the AKM's own geometry is untouched. The barrel is the AKM's bore-S barrel for the same reason: the borrowed collars seat on it. The photo reads it a little thinner (about 14 mm against 17 mm), within the trace's error at that size.
+
+Every part is drawn where it sits in the gun frame, so a retrace moves a part and its joint together and no offset can drift between them (`src/gun/sks/joints.ts`). A borrowed part is drawn in its own frame, so its joint names the port it hangs by and the site faces that port.
 
 The trigger group is an integral-magazine lower, since the SKS loads from above through the open action and has no well; the feed rule then accepts it as it would a lower over a well. The knob's stroke is kept clear under its own name so the action rules guard it as they do every charging handle's.
 

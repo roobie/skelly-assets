@@ -44,15 +44,23 @@ export const SKS_PROPORTIONS = {
   barrel: {
     muzzleX,
     breechX,
-    radiusU: 0.5,
-    gasBlock: { x: [20.5, 21.75], y: [-1, 2], halfWidthU: 0.75 },
+    // The AKM's bore-S barrel, which the borrowed gas block and front sight collar.
+    radiusU: 0.75,
     sightBase: { x: [33.5, 36], y: [-1, 0.75], halfWidthU: 0.75 },
   },
+  // The AKM's gas block and cylinder, fitted to this barrel: the cylinder runs from the receiver's front face to the
+  // block, clear above the barrel, and carries the handguard at the band.
+  gas: {
+    stationX: 21.25,
+    axisU: 1.5,
+    flatRadiusU: 0.625,
+    block: { rearX: -1.25, flatTopX: -1, collarHalfLengthU: 0.75, halfWidthU: 0.625 },
+    cylinder: { rearX: 0, handguardX: 12 },
+  },
   handguard: {
-    // The wooden cover rides on the gas tube from the receiver's front to the band.
-    cover: { x: [0, 12], y: [0.5, 2.25], halfWidthU: 0.875, chamferU: 0.25 },
-    band: { x: [12, 12.5], y: [0.5, 2.25], halfWidthU: 1 },
-    gasTube: { x: [12.5, 20.5], centreY: 1.25, radiusU: 0.625 },
+    // The wooden cover rides on the gas cylinder from the receiver's front to the band, grooved underneath to take it.
+    cover: { x: [0, 12], y: [0.5, 2.375], halfWidthU: 0.875, chamferU: 0.25 },
+    band: { x: [12, 12.5], y: [0.5, 2.375], halfWidthU: 1, chamferU: 0.25 },
   },
   frontSight: {
     post: { x: [34.625, 34.875], y: [0.75, 2.75], halfWidthU: 0.125 },
@@ -133,7 +141,7 @@ export const SKS_PROPORTIONS = {
     inlets: {
       receiver: { x: [-27.25, 0], above: -1.25, halfWidthU: 1 },
       triggerGroup: { x: [-26, -6.5], below: -1.25, halfWidthU: 0.75 },
-      barrel: { x: [0, 12], above: -0.75, halfWidthU: 0.625 },
+      barrel: { x: [0, 12], above: -1, halfWidthU: 0.875 },
     },
   },
 } as const;

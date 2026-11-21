@@ -1,26 +1,26 @@
 import type { PartDef } from '@skelly/construct/assembly/schema.ts';
-import type { Vec2 } from '@skelly/construct/shapes/solid.ts';
+import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { GunPartFamily } from '../actionRoles.ts';
-import { X, Y } from '../antiMateriel/common.ts';
+import { choice, X, Y } from '../antiMateriel/common.ts';
 import { muzzleBlastKeepOut } from '../muzzleBlast.ts';
-import { octagonalPrism, octagonalProfile, octagonalSectionChamfered } from '../octagon.ts';
+import { octagonalPrism, octagonalSectionChamfered } from '../octagon.ts';
+import { type SectionPocket, subtractAxialPockets } from '../receiverSection.ts';
 import { SKS_PROPORTIONS as P } from '../sksProportions.ts';
 import { mountPort, sitePorts } from './joints.ts';
 import { block } from './shapes.ts';
 
-/** The exposed barrel from the breech to the muzzle, with the gas block and the front sight's base. */
+/**
+ * The exposed barrel from the breech to the muzzle, with the front sight's base. Its bore and section tell the
+ * borrowed AKM gas block how to fit it.
+ */
 export const sksBarrel: GunPartFamily = {
   name: 'sks-barrel',
-  params: {},
+  params: { bore: choice('S'), section: choice('sks') },
   build(): PartDef {
-    const { breechX, muzzleX, radiusU, gasBlock, sightBase } = P.barrel;
+    const { breechX, muzzleX, radiusU, sightBase } = P.barrel;
     return {
       family: 'barrel',
-      solids: [
-        octagonalPrism('barrel', radiusU, [breechX, muzzleX]),
-        block('gas-block', gasBlock),
-        block('front-sight-base', sightBase),
-      ],
+      solids: [octagonalPrism('barrel', radiusU, [breechX, muzzleX]), block('front-sight-base', sightBase)],
       ports: [
         mountPort('barrel'),
         ...sitePorts('barrel'),
@@ -41,33 +41,36 @@ export const sksBarrel: GunPartFamily = {
   },
 };
 
-/** The wooden cover over the gas tube, the band that holds its front, and the tube running on to the gas block. */
+type Span = readonly [number, number];
+
+const chamferedSection = (
+  id: string,
+  { x, y, halfWidthU, chamferU }: { x: Span; y: Span; halfWidthU: number; chamferU: number },
+): Solid => ({
+  id,
+  kind: 'extruded-polygon',
+  axis: 'x',
+  profile: octagonalSectionChamfered(y, [-halfWidthU, halfWidthU], chamferU),
+  z: x,
+});
+
+/** The wooden cover over the gas cylinder and the band that holds its front, both grooved underneath to take it. */
 export const sksHandguard: GunPartFamily = {
   name: 'sks-handguard',
   params: {},
   build(): PartDef {
-    const { cover, band, gasTube } = P.handguard;
-    const tubeCentre: Vec2 = [gasTube.centreY, 0];
+    const { cover, band } = P.handguard;
+    const { axisU, flatRadiusU } = P.gas;
+    const groove: SectionPocket = {
+      x: [cover.x[0], band.x[1]],
+      y: [cover.y[0], axisU + flatRadiusU],
+      z: [-flatRadiusU, flatRadiusU],
+    };
     return {
       family: 'handguard',
       solids: [
-        {
-          id: 'cover',
-          kind: 'extruded-polygon',
-          axis: 'x',
-          profile: octagonalSectionChamfered(cover.y, [-cover.halfWidthU, cover.halfWidthU], cover.chamferU),
-          z: cover.x,
-          slot: 'furniture',
-        },
-        { ...block('band', band), slot: 'metal' },
-        {
-          id: 'gas-tube',
-          kind: 'extruded-polygon',
-          axis: 'x',
-          profile: octagonalProfile(gasTube.radiusU, tubeCentre),
-          z: gasTube.x,
-          slot: 'metal',
-        },
+        ...subtractAxialPockets({ ...chamferedSection('cover', cover), slot: 'furniture' }, [groove]),
+        ...subtractAxialPockets({ ...chamferedSection('band', band), slot: 'metal' }, [groove]),
       ],
       ports: [mountPort('handguard')],
       keepOuts: [],

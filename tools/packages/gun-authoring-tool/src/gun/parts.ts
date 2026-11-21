@@ -128,6 +128,7 @@ import { COMPACT_TRIGGER_PLATE, PUMP_FOREND_PROPORTIONS, TAPERED_STOCK_PROPORTIO
 import { shroudFrontSightSolids } from './shroudFrontSight.ts';
 import { sightAxis } from './sightAxis.ts';
 import { SKS_FAMILIES } from './sks/index.ts';
+import { SKS_PROPORTIONS } from './sksProportions.ts';
 import { SMG_HANDLE_PROPORTIONS } from './smgHandleProportions.ts';
 import {
   cutSporterAction,
@@ -4174,6 +4175,38 @@ const shroudFrontSight: PartFamily = {
   },
 };
 
+/** How the AKM's gas block and cylinder stand over a barrel, in its frame. */
+interface AkGasFit {
+  readonly axisU: number;
+  readonly flatRadiusU: number;
+  /** The block's stations, from the gas port. */
+  readonly block: {
+    readonly rearX: number;
+    readonly flatTopX: number;
+    readonly collarHalfLengthU: number;
+    readonly halfWidthU: number;
+  };
+  /** Where the cylinder seats at its rear and carries the handguard. */
+  readonly cylinder: { readonly rearX: number; readonly handguardX: number };
+  readonly stationX: (barrelLength: SizeClass) => number;
+}
+
+/** The AKM's gas assembly on its own barrels and on each gun that borrows it, keyed by the barrel's section. */
+const AK_GAS_FITS = {
+  ak: {
+    axisU: AK_GAS_CYLINDER_Y,
+    flatRadiusU: AK_GAS_CYLINDER_HALF_WIDTH,
+    block: AK_PROPORTIONS.gasBlock,
+    cylinder: { rearX: AK_PROPORTIONS.sightBase.frontX, handguardX: AK_PROPORTIONS.handguard.cylinderPortX },
+    stationX: akGasStationX,
+  },
+  sks: { ...SKS_PROPORTIONS.gas, stationX: () => SKS_PROPORTIONS.gas.stationX },
+} as const satisfies Readonly<Record<string, AkGasFit>>;
+
+const gasSection = choice(...Object.keys(AK_GAS_FITS));
+const akGasFit = (params: Readonly<Record<string, string>>): AkGasFit =>
+  AK_GAS_FITS[params.section as keyof typeof AK_GAS_FITS];
+
 /**
  * An AK gas block collars the barrel at the gas port and reaches back to the gas cylinder's end face: a
  * flat top over the cylinder, then a rake down to the collar's front.
@@ -4183,12 +4216,14 @@ const gasBlock: PartFamily = {
   params: {
     bore: { ...size, from: [{ port: 'barrel', param: 'bore' }] },
     barrelLength: { ...size, from: [{ port: 'barrel', param: 'length' }] },
+    section: { ...gasSection, from: [{ port: 'barrel', param: 'section' }] },
   },
   build(params): PartDef {
     const radius = BARREL_RADIUS[cls(params, 'bore')];
-    const { rearX, flatTopX, collarHalfLengthU, halfWidthU } = AK_PROPORTIONS.gasBlock;
-    const cylinderBottom = AK_GAS_CYLINDER_Y - AK_GAS_CYLINDER_HALF_WIDTH;
-    const cylinderTop = AK_GAS_CYLINDER_Y + AK_GAS_CYLINDER_HALF_WIDTH;
+    const fit = akGasFit(params);
+    const { rearX, flatTopX, collarHalfLengthU, halfWidthU } = fit.block;
+    const cylinderBottom = fit.axisU - fit.flatRadiusU;
+    const cylinderTop = fit.axisU + fit.flatRadiusU;
     return {
       family: 'gas-block',
       solids: [
@@ -4220,7 +4255,7 @@ const gasBlock: PartFamily = {
           id: 'gas-cylinder',
           mount: 'gas-block',
           gender: 'female',
-          pos: [rearX, AK_GAS_CYLINDER_Y, 0],
+          pos: [rearX, fit.axisU, 0],
           normal: NEG_X,
           up: Y,
           required: true,
@@ -4237,14 +4272,16 @@ const gasCylinder: PartFamily = {
   name: 'gas-cylinder',
   params: {
     barrelLength: { ...size, from: [{ port: 'front', param: 'barrelLength' }] },
+    section: { ...gasSection, from: [{ port: 'front', param: 'section' }] },
   },
   build(params): PartDef {
-    const rearX = AK_PROPORTIONS.sightBase.frontX;
-    const len = akGasStationX(cls(params, 'barrelLength')) + AK_PROPORTIONS.gasBlock.rearX - rearX;
-    const handguardX = AK_PROPORTIONS.handguard.cylinderPortX - rearX;
+    const fit = akGasFit(params);
+    const { rearX } = fit.cylinder;
+    const len = fit.stationX(cls(params, 'barrelLength')) + fit.block.rearX - rearX;
+    const handguardX = fit.cylinder.handguardX - rearX;
     return {
       family: 'gas-cylinder',
-      solids: [octagonalPrism('cylinder', AK_GAS_CYLINDER_HALF_WIDTH, [0, len])],
+      solids: [octagonalPrism('cylinder', fit.flatRadiusU, [0, len])],
       ports: [
         { id: 'rear', mount: 'gas-cylinder', gender: 'male', pos: [0, 0, 0], normal: NEG_X, up: Y, required: true },
         {
