@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import showcasePaint from '../../models/showcase-paint.json' with { type: 'json' };
 import { dollDressings, dollModels, readDressing } from '../dress.mjs';
+import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
 await installJsonnetSources();
@@ -28,9 +29,7 @@ test('each doll model declares skin, and every exposed skin part is repaintable'
 });
 
 test('ground models and their complete worn twins declare the same areas', () => {
-  const ground = new Map(
-    items.filter((item) => !item.id.includes('_worn') && areas(item).length).map((item) => [item.id, item]),
-  );
+  const ground = new Map(items.filter((item) => !item.id.includes('_worn')).map((item) => [item.id, item]));
   for (const [id, item] of ground) {
     const twins = items.filter((other) => other.id.startsWith(`${id}_worn`));
     if (!twins.length) continue;
@@ -46,6 +45,38 @@ test('ground models and their complete worn twins declare the same areas', () =>
     }
     assert.deepEqual([...new Set(twins.flatMap(areas))].sort(), areas(item), id);
   }
+});
+
+const selectAreas = (requested, drawn) =>
+  JSON.parse(
+    evaluateJsonnet(
+      `
+  local paint = import 'tools/packages/thing-authoring-tool/paintable.libsonnet';
+  paint.compound({
+    id: 'fixture',
+    parts: [{ params: { pieces: std.manifestJson([{ slot: ${JSON.stringify(drawn)} }]) } }],
+  }, ${JSON.stringify(requested)})
+`,
+      repo,
+    ),
+  );
+
+test('the compound selector refuses an unlisted requested area instead of dropping it', () => {
+  const listed = Object.keys(PAINT_AREAS)[0];
+  const unlisted = `${listed}_unlisted`;
+  assert.ok(!Object.hasOwn(PAINT_AREAS, unlisted));
+  assert.throws(
+    () => selectAreas([listed, unlisted], listed),
+    (error) => String(error.cause?.stderr).includes(unlisted),
+  );
+});
+
+test('the compound selector drops a listed area absent from a segment', () => {
+  const [drawn, absent] = Object.keys(PAINT_AREAS);
+  const row = selectAreas([drawn, absent], drawn);
+  assert.deepEqual(row.parts[0].paintable, [drawn]);
+  const empty = selectAreas([absent], drawn);
+  assert.ok(!Object.hasOwn(empty.parts[0], 'paintable'));
 });
 
 test('the shared showcase map gives independently marked surfaces contrasting finishes', () => {

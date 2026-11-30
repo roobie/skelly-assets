@@ -134,9 +134,11 @@ marks the glTF materials those slots draw. The mark sits on the material rather 
 name a consumer must recognise, so renaming a material never loses its paint. A paintable
 slot keeps a material of its own even where an unmarked slot shares its look, so painting
 the body never recolours trim drawn in the same colour. The build refuses a paintable slot
-that colours no solid, because its paint would land nowhere. Why a vehicle site seeds the
-paint is in `docs/decisions/0024-named-paint-areas.md`. See `src/catalogue.ts`, `buildPart`, and
-`tools/packages/thing-export/src/appearance.ts`, `resolveAppearance`.
+that colours no solid, because its paint would land nowhere, or whose name is outside
+`models/paint-areas.jsonnet`, because one finish map across worn models needs shared meanings.
+Why a vehicle site seeds the paint is in `docs/decisions/0024-named-paint-areas.md`.
+See `src/catalogue.ts`, `buildPart`, and `tools/packages/thing-export/src/appearance.ts`,
+`resolveAppearance`.
 
 ## Covers
 
