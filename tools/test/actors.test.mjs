@@ -1413,6 +1413,86 @@ test('pose interpolation uses shortest-arc spherical quaternion interpolation an
   assert.deepEqual(posed.t, sample.root);
 });
 
+test('opted-in actor vertices carry their own area table and shade without changing existing attributes', async () => {
+  const { actorGlb, SHADE_FACTORS } = await import('../actorBake.mjs');
+  const { glbJson, glbAccessor } = await import('../glb.mjs');
+  const { materialOf, shadeOf } = await import('../packages/mobgen/src/core/voxelize.ts');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  // Deliberately unrelated material keys: only the content map gives them area meaning.
+  const materials = ['outer', 'mottle', 'tuft', 'cloth', 'gore', 'cut'];
+  const voxels = {
+    size: 0.1,
+    origin: [0, 0, 0],
+    dims: [materials.length * 4, 1, 1],
+    materials,
+    owner: new Uint8Array(materials.length * 4).fill(1),
+    color: Uint8Array.from({ length: materials.length * 4 }, (_, i) => i),
+  };
+  const body = {
+    bones: [{ id: 'root' }],
+    materials: Object.fromEntries(materials.map((name) => [name, { color: [0.2, 0.3, 0.4], emissive: 0 }])),
+  };
+  const paint = { areas: { outer: 'skin', mottle: 'skin', tuft: 'hair' } };
+  const plain = { id: 'synthetic', fused: false };
+  const read = (bytes) => {
+    const json = glbJson(bytes);
+    const primitive = json.meshes[0].primitives[0];
+    return { json, primitive, attribute: (name) => glbAccessor(bytes, json, primitive.attributes[name]) };
+  };
+  for (const fused of [false, true]) {
+    const meshes = meshBones(voxels, 1, { perCell: fused });
+    const unpainted = actorGlb({ ...plain, fused }, { body, voxels }, meshes);
+    const painted = actorGlb({ ...plain, fused, paint }, { body, voxels }, meshes);
+    const before = read(unpainted);
+    const after = read(painted);
+    assert(!Object.hasOwn(before.json.nodes[0].extras, 'paintAreas'));
+    assert(!Object.hasOwn(before.primitive.attributes, 'TEXCOORD_4'));
+    for (const name of Object.keys(before.primitive.attributes))
+      assert.deepEqual(after.attribute(name), before.attribute(name), name);
+    assert.deepEqual(
+      glbAccessor(painted, after.json, after.primitive.indices),
+      glbAccessor(unpainted, before.json, before.primitive.indices),
+    );
+    const accessor = after.json.accessors[after.primitive.attributes.TEXCOORD_4];
+    assert.equal(accessor.type, 'VEC2');
+    assert.equal(accessor.componentType, 5126);
+    assert.equal(accessor.count, before.json.accessors[before.primitive.attributes.POSITION].count);
+    const areas = after.json.nodes[0].extras.paintAreas;
+    assert.equal(new Set(areas).size, areas.length);
+    const values = after.attribute('TEXCOORD_4');
+    let vertex = 0;
+    const seenShades = new Set();
+    for (const mesh of meshes.values())
+      for (const byte of mesh.colors) {
+        const area = paint.areas[materialOf(voxels, byte)];
+        const index = values[vertex * 2];
+        assert(index === 0 || (Number.isInteger(index) && index >= 1 && index <= areas.length));
+        if (area === undefined) assert.equal(index, 0);
+        else {
+          assert.equal(areas[index - 1], area);
+          seenShades.add(shadeOf(byte));
+        }
+        assert.equal(values[vertex * 2 + 1], Math.fround(area === undefined ? 1 : SHADE_FACTORS[shadeOf(byte)]));
+        vertex++;
+      }
+    assert.equal(vertex, accessor.count);
+    assert.equal(seenShades.size, SHADE_FACTORS.length);
+    const loaded = await new GLTFLoader().parseAsync(
+      painted.buffer.slice(painted.byteOffset, painted.byteOffset + painted.byteLength),
+      '',
+    );
+    assert.deepEqual(loaded.scene.children[0].userData.paintAreas, areas);
+    assert.deepEqual(Array.from(loaded.scene.children[0].geometry.getAttribute('texcoord_4').array), values);
+    // Type identity is not part of the geometry contract; indices and their table are.
+    const anotherType = actorGlb({ ...plain, fused, paint, type: 'another' }, { body, voxels }, meshes);
+    assert.deepEqual(anotherType, painted);
+    const changed = read(
+      actorGlb({ ...plain, fused, paint: { areas: { ...paint.areas, tuft: 'skin' } } }, { body, voxels }, meshes),
+    );
+    assert.notDeepEqual(changed.attribute('TEXCOORD_4'), values, 'different indices cannot merge as equal geometry');
+  }
+});
+
 test('a mob served from the cache writes the bytes a fresh bake does, without baking again', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

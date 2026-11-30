@@ -45,6 +45,12 @@ key alone does not establish a surface's meaning: the same key can draw exposed 
 rows. A row can use the sheet's shared map or author its own; without a map it keeps its existing baked colours and
 file layout.
 
+An opted-in crowd body carries the area on each vertex because its single primitive has no separate material
+surfaces to mark. Its `TEXCOORD_4` is a float pair: x is zero for an unpainted vertex or a one-based index into the
+node's `extras.paintAreas`; y carries the original voxel shade factor, or one for an unpainted vertex. The GLB owns
+its ordered name table so changing a shared vocabulary's order cannot change what an index means. Existing vertex
+colours remain the fallback. Carrying the shade does not decide whether a consumer applies it to painted skin.
+
 A zombie kind's body looks cover skin and hair together for each figure seed. Clothing belongs to independently
 chosen outfit items, not to the kind's body finish set, so baked shirt and trouser surfaces stay outside that map.
 Body paint does not provide clothing, armour, loot or garment coverage.
