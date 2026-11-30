@@ -42,6 +42,7 @@ local bustPart(id, massKg, finish) = {
   family: 'bust',
   massKg: massKg,
   params: params(girdle.bustParams { segment: bustSegments[id], hairRing: band.hairRingOf(bust, grain) }),
+  paintable: [slot for slot in ['skin', 'hair', 'underwear'] if std.objectHas(finish, slot)],
   finish: finish,
   ports: (if id == 'pelvis' then [] else [jointPin(id)]) + sockets(bustOrigins, id, bustChildren[id]),
 };
@@ -58,6 +59,7 @@ local armPart(id, massKg, segment, ports) = {
   family: 'avatarArm',
   massKg: massKg,
   params: params(arm + segment),
+  paintable: ['skin'],
   finish: skinned,
   ports: ports,
 };
@@ -89,6 +91,7 @@ local legPart(id, massKg, ports) = {
   family: 'avatarLeg',
   massKg: massKg,
   params: params(leg { segment: legSegments[id] }),
+  paintable: ['skin'],
   finish: skinned,
   ports: ports,
 };

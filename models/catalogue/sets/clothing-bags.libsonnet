@@ -1,6 +1,7 @@
 local b = import 'packages/thing-authoring-tool/clothing-bags.libsonnet';
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local atom = b.atom, garment = b.garment;
+local paint(row, areas) = row + { parts: [part + { paintable: areas } for part in row.parts] };
 local bags = import 'models/measures/bags.libsonnet';
 local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local hair = fit.headroom(0);
@@ -8,12 +9,12 @@ local worn(slot, material) = { category: 'clothing', tags: { slot: slot, materia
 // The garment models lie folded flat.
 local folded(slot, material) = worn(slot, material) + { tags+: { state: ['folded'] } };
 local bag(slot) = { category: 'containers', tags: { slot: slot, material: ['fabric'], setting: ['modern'] } };
-[
+local rows = [
   garment('jeans', 0.700, 'pants', 'cloth-denim', 'cloth-charcoal', {
     width: 0.38, height: 0.045, depth: 0.44, sleeveLength: 0, hoodDepth: 0, pocketDepth: 0, cargoDepth: 0, legGap: 0.025,
   }, folded(['legs'], ['fabric'])) + { title: 'Jeans' },
-  atom('rubber_boots', 'boots', 1.800, { width: 0.28, height: 0.22, depth: 0.34, gap: 0.025 }, { body: 'rubber-black', trim: 'steel-grey' }, 'shaft--1', worn(['feet'], ['rubber'])) + { title: 'Rubber boots' },
-  atom('sneakers', 'boots', 0.800, { width: 0.26, height: 0.13, depth: 0.32, gap: 0.02 }, { body: 'cloth-pants-player', trim: 'rubber-black' }, 'shaft--1', worn(['feet'], ['fabric', 'rubber'])) + { title: 'Sneakers' },
+  atom('rubber_boots', 'boots', 1.800, { width: 0.28, height: 0.22, depth: 0.34, gap: 0.025 }, { upper: 'rubber-black', sole: 'steel-grey' }, 'shaft--1', worn(['feet'], ['rubber'])) + { title: 'Rubber boots' },
+  atom('sneakers', 'boots', 0.800, { width: 0.26, height: 0.13, depth: 0.32, gap: 0.02 }, { upper: 'cloth-pants-player', sole: 'rubber-black' }, 'shaft--1', worn(['feet'], ['fabric', 'rubber'])) + { title: 'Sneakers' },
   garment('cargo_pants', 0.800, 'pants', 'cord-olive', 'cloth-charcoal', {
     width: 0.40, height: 0.05, depth: 0.46, sleeveLength: 0, hoodDepth: 0, pocketDepth: 0, cargoDepth: 0.035, legGap: 0.025,
   }, folded(['legs'], ['fabric'])) + { title: 'Cargo pants' },
@@ -37,4 +38,11 @@ local bag(slot) = { category: 'containers', tags: { slot: slot, material: ['fabr
     voxelGrain: 0.004,
     taxonomy: { category: 'clothing', tags: { slot: ['head'], setting: ['modern'] } },
   },
+];
+[
+  local areas = if row.parts[0].family == 'boots' then ['upper', 'sole']
+                else if row.id == 'jeans' then ['cloth']
+                else ['cloth', 'trim'];
+  if std.member(['baseball_cap', 'cargo_pants'], row.id) then row else paint(row, areas)
+  for row in rows
 ]

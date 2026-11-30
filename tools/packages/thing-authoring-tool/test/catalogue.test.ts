@@ -535,8 +535,14 @@ it('refuses a paintable slot that colours no solid', () => {
 });
 it('refuses an unlisted paint area by part and slot name', () => {
   const input = paintFixture();
-  const part = input.items[0]!.parts[0]!;
   const unlisted = 'unlisted_area';
+  const part = {
+    ...input.items[0]!.parts[0]!,
+    params: {
+      pieces: JSON.stringify([{ id: 'surface', slot: unlisted, kind: 'box', min: [0, 0, 0], max: [0.02, 0.02, 0.02] }]),
+    },
+    finish: { [unlisted]: material },
+  };
   expect(Object.hasOwn(PAINT_AREAS, unlisted)).toBe(false);
   expect(() =>
     loadCatalogue({

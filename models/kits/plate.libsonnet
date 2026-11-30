@@ -151,4 +151,5 @@ local set = {
     }],
   },
 };
-std.flattenArrays([armour.of('medieval', set[k].rows) for k in std.objectFields(set)])
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays([armour.of('medieval', set[k].rows) for k in std.objectFields(set)])]

@@ -35,7 +35,12 @@ const paintedMaterials = (finish) => {
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/unknown-material.json', import.meta.url)));
   const item = {
     ...fixture.item,
-    parts: fixture.item.parts.map((part) => ({ ...part, finish: { surface: finish }, paintable: ['surface'] })),
+    parts: fixture.item.parts.map((part) => ({
+      ...part,
+      params: { pieces: JSON.stringify(JSON.parse(part.params.pieces).map((piece) => ({ ...piece, slot: 'paint' }))) },
+      finish: { paint: finish },
+      paintable: ['paint'],
+    })),
   };
   const [row] = loadThingRecipe(fixture.recipe, { ...settings, items: [item] });
   return glbJson(row.generate().glb).materials.filter(({ extras }) => extras?.paintable);
@@ -64,7 +69,7 @@ test('a shipped finish is the material an export painted in it carries', () => {
   assert.ok(materials.length > 0, 'the fixture exports no paintable material');
   for (const material of materials) {
     const { paintable, ...extras } = material.extras;
-    assert.equal(paintable, 'surface');
+    assert.equal(paintable, 'paint');
     assert.deepEqual({ ...material, extras }, shipped[finish]);
   }
 });
