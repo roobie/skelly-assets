@@ -450,7 +450,7 @@ it('refuses a glow whose material the built GLB does not draw', () => {
     exportItem(loaded.items[0]!, loaded, { id: 'fixture', file: 'assets/models/fixture.glb' }, VOXEL),
   ).toThrow('fixture: emissive material');
 });
-type GltfMaterial = { extras: { paintable?: true } };
+type GltfMaterial = { extras: { paintable?: string } };
 type GltfJson = {
   meshes: { primitives: { material: number; extras: { slot?: string } }[] }[];
   materials: GltfMaterial[];
@@ -499,9 +499,28 @@ it("marks only the paintable slot's material, even when an unmarked slot shares 
   const trim = [...slotMaterials('trim')];
   expect(paint.length).toBeGreaterThan(0);
   expect(trim.length).toBeGreaterThan(0);
-  expect(paint.every(({ extras }) => extras.paintable === true)).toBe(true);
+  expect(paint.every(({ extras }) => extras.paintable === 'paint')).toBe(true);
   expect(trim.some(({ extras }) => extras.paintable)).toBe(false);
   expect(modelEntry.paintable).toEqual(['paint']);
+});
+it('exports two named paint areas separately even when both share one finish', () => {
+  const input = paintFixture();
+  const part = { ...input.items[0]!.parts[0]!, paintable: ['paint', 'trim'] };
+  const loaded = loadCatalogue({ ...input, items: [{ ...input.items[0], parts: [part] }] });
+  const { glb, modelEntry } = exportItem(
+    loaded.items[0]!,
+    loaded,
+    { id: 'fixture', file: 'assets/models/fixture.glb' },
+    VOXEL,
+  );
+  const json = glbJson(glb);
+  expect(json.materials.map(({ extras }) => extras.paintable).sort()).toEqual(['paint', 'trim']);
+  for (const slot of ['paint', 'trim']) {
+    const primitives = json.meshes.flatMap(({ primitives }) => primitives.filter(({ extras }) => extras.slot === slot));
+    expect(primitives.length).toBeGreaterThan(0);
+    expect(primitives.every(({ material }) => json.materials[material]!.extras.paintable === slot)).toBe(true);
+  }
+  expect(modelEntry.paintable).toEqual(['paint', 'trim']);
 });
 it('refuses a paintable slot that colours no solid', () => {
   const input = paintFixture();

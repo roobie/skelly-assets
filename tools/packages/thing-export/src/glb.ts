@@ -622,7 +622,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   const materialIndex = new Map<string, number>();
   const materialFor = (appearance: ReturnType<typeof resolveAppearance>): number => {
     const { color: srgb, material, shade, finish, paintable } = appearance;
-    // A paintable material never merges with an unmarked one of the same look, so a repaint reaches only its own.
+    // Different paint areas, and unmarked materials, stay separate even when they share one look.
     const key = JSON.stringify([material, shade, srgb.map(srgbToLinear), finish, paintable]);
     let index = materialIndex.get(key);
     if (index === undefined) {
