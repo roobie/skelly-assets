@@ -1,12 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { readPlacements } from '../placements.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
 await installJsonnetSources();
 const { readItems } = await import('../packages/thing-authoring-tool/src/cli/content.ts');
 const { exportItem } = await import('../packages/thing-authoring-tool/src/exports.ts');
 const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
+
+const repo = new URL('../..', import.meta.url).pathname;
+
+test('showcase vehicle sites seed contrasting finishes for each authored area', () => {
+  const placements = readPlacements(repo);
+  for (const [vehicle, area, sites] of [
+    ['police_car', 'roof_paint', ['shell']],
+    ['city_bus', 'band', ['shell']],
+    ['muscle_car', 'stripe', ['shell', 'bonnet', 'boot_lid']],
+  ]) {
+    for (const id of sites) {
+      const site = placements[vehicle].sites.find((site) => site.id === id);
+      assert.equal(typeof site.finish.paint, 'string', `${vehicle}/${id}: paint`);
+      assert.equal(typeof site.finish[area], 'string', `${vehicle}/${id}: ${area}`);
+      assert.notEqual(site.finish.paint, site.finish[area], `${vehicle}/${id}: contrasting finishes`);
+    }
+  }
+});
 
 for (const [id, area] of [
   ['police_car_shell', 'roof_paint'],
@@ -53,7 +72,7 @@ test('a borrowed pressing seeds all its independent finishes, not one shared col
       }] }],
       [{ id: 'shell', part: 'lender_shell', at: [0, 0, 0] }])
   `,
-      new URL('../..', import.meta.url).pathname,
+      repo,
     ),
   );
   assert.deepEqual(sites[0].finish, { paint: 'paint-police-blue', roof_paint: 'paint-white' });
