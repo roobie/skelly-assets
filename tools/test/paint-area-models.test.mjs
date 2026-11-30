@@ -35,6 +35,9 @@ test('ground models and their complete worn twins declare the same areas', () =>
     const twins = items.filter((other) => other.id.startsWith(`${id}_worn`));
     if (!twins.length) continue;
     for (const twin of twins) {
+      if (twin.id === `${id}_worn` || twin.id === `${id}_worn_jacket`) {
+        assert.deepEqual(areas(twin), areas(item), twin.id);
+      }
       // A posed sleeve or shaft can only declare the areas it actually draws.
       assert.ok(
         areas(twin).every((area) => areas(item).includes(area)),
