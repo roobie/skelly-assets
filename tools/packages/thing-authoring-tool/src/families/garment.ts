@@ -35,8 +35,8 @@ const pants = (d: Garment): BoxSolid[] => {
   }
   const legWidth = (d.width - d.legGap) / 2;
   const solids = [
-    box({ id: 'left-leg', size: [legWidth, d.height, d.depth * 0.72], y: 0, z: d.depth * 0.36, slot: 'body' }),
-    box({ id: 'right-leg', size: [legWidth, d.height, d.depth * 0.72], y: 0, z: -d.depth * 0.36, slot: 'body' }),
+    box({ id: 'left-leg', size: [legWidth, d.height, d.depth * 0.72], y: 0, z: d.depth * 0.36, slot: 'cloth' }),
+    box({ id: 'right-leg', size: [legWidth, d.height, d.depth * 0.72], y: 0, z: -d.depth * 0.36, slot: 'cloth' }),
   ];
   if (d.cargoDepth > 0) {
     solids.push(
@@ -69,7 +69,7 @@ const top = (d: Garment): BoxSolid[] => {
           x: (side * (d.width + d.sleeveLength)) / 2,
           y: d.height * 0.23,
           z: 0,
-          slot: 'body',
+          slot: 'cloth',
         }),
       );
     }
@@ -81,7 +81,7 @@ const top = (d: Garment): BoxSolid[] => {
         size: [d.width * 0.48, d.height * 0.42, d.hoodDepth],
         y: d.height,
         z: d.depth * 0.22,
-        slot: 'trim',
+        slot: 'cloth',
       }),
     );
   }
@@ -114,5 +114,5 @@ const vest = (d: Garment): BoxSolid[] =>
 export const foldedGarment = (params: Readonly<Record<string, string>>) => {
   const d = parse(GarmentSchema, params);
   const details = { pants, top, vest }[d.style](d);
-  return [box({ id: 'body', size: [d.width, d.height, d.depth], y: 0, z: 0, slot: 'body' }), ...details];
+  return [box({ id: 'body', size: [d.width, d.height, d.depth], y: 0, z: 0, slot: 'cloth' }), ...details];
 };

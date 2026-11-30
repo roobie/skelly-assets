@@ -19,6 +19,13 @@ The model declares which finish slots may be repainted. Each marked material car
 boolean, so areas remain independent even when their authored looks match. Unmarked surfaces retain their authored
 materials: only the model's author knows which surfaces belong together, and content chooses their colours.
 
+Area names have shared meanings because one figure's finish map is applied across every worn model. A jacket and
+trousers cannot silently call the same fabric different things, nor can one name mean fabric on a bag and a rigid
+casing elsewhere. One shared name-to-meaning list beside the material library makes that contract explicit, following
+the vocabulary pattern consumers already use for materials rather than introducing a second loading pattern. The
+list grows with the models: a new name ships in the same asset release as the model that needs it, so sharing does
+not require squeezing distinct surfaces into a few generic names or translating template slots into paint aliases.
+
 A placement site seeds a map from area to finish, and the spawned copy owns that map thereafter. Moving a door to
 another vehicle preserves its colours; repainting one copy changes no other. An omitted area keeps its authored look.
 An unknown area or finish is refused rather than silently painting nothing. Paint is cosmetic, changing no mass,

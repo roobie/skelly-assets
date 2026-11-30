@@ -2,6 +2,7 @@
 // figure's own worn colours rather than the ground rows'.
 local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local worn = import 'packages/thing-authoring-tool/worn-taxonomy.libsonnet';
+local paint = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // The ground rows these shells reuse the titles of.
 local ground = import 'models/catalogue/sets/clothing-bags.libsonnet';
 local jacket = import 'models/measures/jacket.libsonnet';
@@ -19,6 +20,7 @@ local rubberBoots = fit.feet('rubber_boots', { upper: 'rubber-black', toe: 'rubb
 // High-tops: a shoe that stopped below the ankle bone would pass beneath it, so the probe would take it as covered.
 local sneakers = fit.feet('sneakers', { upper: 'cloth-pants-player', toe: 'rubber-black', sole: 'rubber-black', collar: 'rubber-black' },
                           { room: 0.03, w: 0.13, s: 0.025, toe: 0.075, instep: 0, top: 0.065, laces: 0 }, title=worn.groundTitle(ground, 'sneakers'));
-worn.shells(clothing(['fabric']), jacketShells.rows + hoodieShells.rows + jeansShells.rows)
-+ worn.shells(clothing(['rubber']), rubberBoots.rows)
-+ worn.shells(clothing(['fabric', 'rubber']), sneakers.rows)
+[paint.compound(row, if std.startsWith(row.id, 'jeans_') then ['cloth'] else ['cloth', 'trim'])
+ for row in worn.shells(clothing(['fabric']), jacketShells.rows + hoodieShells.rows + jeansShells.rows)]
++ [paint.compound(row, ['upper', 'sole']) for row in worn.shells(clothing(['rubber']), rubberBoots.rows)
+   + worn.shells(clothing(['fabric', 'rubber']), sneakers.rows)]

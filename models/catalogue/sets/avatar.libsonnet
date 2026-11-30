@@ -13,6 +13,7 @@ local armSegment(id, massKg, finish, ports, segment={ segment: id }) = {
   family: 'avatarArm',
   massKg: massKg,
   params: params(arm + segment),
+  paintable: ['skin'],
   finish: finish,
   ports: ports,
 };
@@ -43,6 +44,7 @@ local legSegment(id, massKg, finish, ports) = {
   family: 'avatarLeg',
   massKg: massKg,
   params: params(leg { segment: id }),
+  paintable: ['skin'],
   finish: finish,
   ports: ports,
 };
@@ -62,6 +64,7 @@ local bustSegment(id, massKg, finish, ports, given={}) = {
   family: 'bust',
   massKg: massKg,
   params: params(girdle.bustParams { segment: id, hairRing: band.hairRing } + given),
+  paintable: [slot for slot in ['skin', 'hair', 'underwear'] if std.objectHas(finish, slot)],
   finish: finish,
   ports: ports,
 };

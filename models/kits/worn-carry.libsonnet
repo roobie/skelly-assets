@@ -5,6 +5,7 @@ local jacket = import 'models/measures/jacket.libsonnet';
 local wornFit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local bags = import 'models/measures/bags.libsonnet';
 local worn = import 'packages/thing-authoring-tool/worn-taxonomy.libsonnet';
+local paint = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // The ground rows these shells reuse the titles of.
 local ground = import 'models/catalogue/sets/clothing-bags.libsonnet';
 local params(values) = { [key]: std.toString(values[key]) for key in std.objectFields(values) };
@@ -137,14 +138,14 @@ local utilityVest =
   // A pouch with a flap over its top, standing out from the shell; the four pouches are the item's four pockets.
   local pouch(id, xs, ys, z, depth) =
     mirrored(id, 'trim', xs, ys, [z, z + depth])
-    + mirrored(id + '_flap', 'body', [xs[0] - 0.003, xs[1] + 0.003], [ys[1] - 0.025, ys[1] + 0.004], [z + depth, z + depth + 0.004]);
-  vestShell('vest', 'body', fit.vest, fit.vestWaist, fit.vestBottom, SIDES.flanks)
+    + mirrored(id + '_flap', 'cloth', [xs[0] - 0.003, xs[1] + 0.003], [ys[1] - 0.025, ys[1] + 0.004], [z + depth, z + depth + 0.004]);
+  vestShell('vest', 'cloth', fit.vest, fit.vestWaist, fit.vestBottom, SIDES.flanks)
   // The pouches keep inside the pack straps' lane, so a pack worn over the vest clears them.
   + pouch('pouch_low', [0.015, fit.packStrapLane[0] - 0.01], fit.pouchLow, front + 0.001, 0.034)
   + pouch('pouch_chest', [0.03, fit.packStrapLane[0] - 0.01], fit.pouchChest, chestFront + 0.001, 0.024);
 
 local stabVest =
-  vestShell('panel', 'body', fit.stabVest, fit.stabVestWaist, fit.vestBottom, [])
+  vestShell('panel', 'cloth', fit.stabVest, fit.stabVestWaist, fit.vestBottom, [])
   // Side straps close the open flanks at the waist, clear of the hanging arms.
   + ring('side_strap_low', 'trim', torso.waist, [fit.stabVestWaist[0], fit.stabVestWaist[0] + 0.006], fit.sideStraps[0], SIDES.flanks)
   + ring('side_strap_high', 'trim', torso.waist, [fit.stabVestWaist[0], fit.stabVestWaist[0] + 0.006], fit.sideStraps[1], SIDES.flanks);
@@ -154,10 +155,10 @@ local packStraps(backTo) =
   local o = fit.packStrap;
   local front = [torso.chest.hz + o[0], torso.chest.hz + o[1]];
   local back = [-(torso.chest.hz + o[1]), -(torso.chest.hz + o[0])];
-  slopedHung('strap_front', 'strap', fit.packStrapLane, front, fit.packStrapBottom, rise + o[1])
-  + sloped('strap_over', 'strap', fit.packStrapLane, [back[0], front[1]], [rise + o[0], rise + o[1]])
-  + slopedHung('strap_back', 'strap', fit.packStrapLane, back, backTo, rise + o[1])
-  + mirrored('buckle', 'trim', [fit.packStrapLane[0] - 0.004, fit.packStrapLane[1] + 0.004],
+  slopedHung('strap_front', 'trim', fit.packStrapLane, front, fit.packStrapBottom, rise + o[1])
+  + sloped('strap_over', 'trim', fit.packStrapLane, [back[0], front[1]], [rise + o[0], rise + o[1]])
+  + slopedHung('strap_back', 'trim', fit.packStrapLane, back, backTo, rise + o[1])
+  + mirrored('buckle', 'fastener', [fit.packStrapLane[0] - 0.004, fit.packStrapLane[1] + 0.004],
              [fit.packStrapBottom - 0.012, fit.packStrapBottom + 0.012], [front[1], front[1] + 0.008]);
 
 // A bag hangs from a socket on the straps; its own model's back panel, with its straps, faces the wearer.
@@ -176,10 +177,11 @@ local backpack(id, massKg, bottom) =
       {
         id: 'straps', family: 'compound', massKg: 0.1,
         params: params({ pieces: packStraps(bottom + d.height * 0.6) }),
-        finish: { strap: bags.finish[id].trim, trim: 'polymer-black' },
+        finish: { trim: bags.finish[id].trim, fastener: 'polymer-black' },
+        paintable: ['trim'],
         ports: [bagSocket([0, bottom, panel - d.depth / 2], [0, 0, 1])],
       },
-      { id: 'bag', family: 'bag', massKg: massKg, params: params(d), finish: bags.finish[id], ports: [bagPin([0, 0, 1])] },
+      { id: 'bag', family: 'bag', massKg: massKg, params: params(d), finish: bags.finish[id], paintable: ['cloth', 'trim'], ports: [bagPin([0, 0, 1])] },
     ],
     connections: [{ from: 'straps.bag', to: 'bag.bag' }],
   };
@@ -196,12 +198,13 @@ local fannyPack =
     parts: [
       {
         id: 'belt', family: 'compound', massKg: 0.05,
-        params: params({ pieces: ring('belt', 'strap', torso.pelvis, fit.belt, fit.beltBand, SIDES.all) }),
-        finish: { strap: bags.finish.fanny_pack.trim },
+        params: params({ pieces: ring('belt', 'trim', torso.pelvis, fit.belt, fit.beltBand, SIDES.all) }),
+        finish: { trim: bags.finish.fanny_pack.trim },
+        paintable: ['trim'],
         // Turned to face out from the belly, so the pouch's back panel lies on the belt.
         ports: [bagSocket([0, fit.fannyPackBottom, beltOuter + d.depth / 2], [0, 0, 1])],
       },
-      { id: 'bag', family: 'bag', massKg: 0.15, params: params(d), finish: bags.finish.fanny_pack, ports: [bagPin([0, 0, -1])] },
+      { id: 'bag', family: 'bag', massKg: 0.15, params: params(d), finish: bags.finish.fanny_pack, paintable: ['cloth', 'trim'], ports: [bagPin([0, 0, -1])] },
     ],
     connections: [{ from: 'belt.bag', to: 'bag.bag' }],
   };
@@ -236,8 +239,8 @@ local sling =
   ];
 
 [
-  wornAtom('utility_vest_worn', 'Utility vest', 0.9, utilityVest, { body: 'cloth-olive-drab', trim: 'cord-olive' }, tag('clothing', 'torso', 'fabric')),
-  wornAtom('stab_vest_worn', 'Stab vest', 2.5, stabVest, { body: 'paint-police-blue', trim: 'polymer-black' }, tag('armour', 'torso', 'fabric')),
+  paint.compound(wornAtom('utility_vest_worn', 'Utility vest', 0.9, utilityVest, { cloth: 'cloth-olive-drab', trim: 'cord-olive' }, tag('clothing', 'torso', 'fabric')), ['cloth', 'trim']),
+  paint.compound(wornAtom('stab_vest_worn', 'Stab vest', 2.5, stabVest, { cloth: 'paint-police-blue', trim: 'polymer-black' }, tag('armour', 'torso', 'fabric')), ['cloth', 'trim']),
   backpack('school_backpack', 0.6, 0.15),
   backpack('hiking_backpack', 1.4, 0.06),
   fannyPack,

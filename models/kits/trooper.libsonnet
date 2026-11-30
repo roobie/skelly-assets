@@ -55,4 +55,5 @@ local set = {
                                                     { room: 0.05, w: 0.125, s: 0.035, toe: 0.105, instep: 0.04, top: 0.18, laces: 0 }, { covers: ['sole'] }, title='Trooper boots')),
   legguard_trooper: suit('legguard_trooper', 'Trooper leg guards', 6.5, fit.trooperLegs('legguard_trooper', livery, title='Trooper leg guards')),
 };
-std.flattenArrays([armour.of(null, set[k].rows) for k in std.objectFields(set)])
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays([armour.of(null, set[k].rows) for k in std.objectFields(set)])]

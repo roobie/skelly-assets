@@ -178,4 +178,5 @@ local items = { [k]: armour.of(null, [heavy(r) for r in worn[k].rows]) for k in 
     anchors: { brow: fit.browAnchor('helmet_heavy', 'shell', shell.min, shell.max, fit.headroom(helmetBase).brow) },
   }]),
 };
-std.flattenArrays(std.objectValues(items))
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays(std.objectValues(items))]
