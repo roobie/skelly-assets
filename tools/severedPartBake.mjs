@@ -1,5 +1,6 @@
 // @ts-check
 /** @import { SeveredPlan } from './severedParts.mjs' */
+/** @import { MobPaint } from './layout.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
@@ -55,8 +56,9 @@ const toCut = (colour) => perAxis((a) => colour[a] + (CUT_FACE.color[a] - colour
  * @param {ReadonlySet<number>} stumps
  * @param {Vec3} centre
  * @param {Readonly<Record<string, string>>} materials
+ * @param {MobPaint} [paint]
  */
-function partGlb(id, realized, subtree, stumps, centre, materials) {
+export function partGlb(id, realized, subtree, stumps, centre, materials, paint) {
   /** @param {string} name */
   const drawnAs = (name) => {
     const drawn = Object.hasOwn(materials, name) ? materials[name] : undefined;
@@ -64,7 +66,7 @@ function partGlb(id, realized, subtree, stumps, centre, materials) {
       throw new Error(`models/mobs.json severed: materials does not draw ${name}, a material of ${id}`);
     return drawn;
   };
-  /** @typedef {{ positions: number[]; normals: number[]; colours: number[]; indices: number[]; seen: Map<string, number> }} Group */
+  /** @typedef {{ positions: number[]; normals: number[]; colours: number[]; indices: number[]; seen: Map<string, number>; area: string | undefined }} Group */
   /** @type {Map<string, Group>} */
   const groups = new Map();
   for (const owner of subtree) {
@@ -78,11 +80,17 @@ function partGlb(id, realized, subtree, stumps, centre, materials) {
       const neighbour = itemAt(mesh.neighbourBone, first, 'neighbour bone');
       if (subtree.has(neighbour)) continue;
       const cut = stumps.has(neighbour);
-      const name = drawnAs(cut ? CUT_MATERIAL : materialOf(realized.voxels, itemAt(mesh.colors, first, 'colour')));
+      const source = cut ? CUT_MATERIAL : materialOf(realized.voxels, itemAt(mesh.colors, first, 'colour'));
+      const name = drawnAs(source);
+      const area = cut || source === 'gore' || name === materials[CUT_MATERIAL] ? undefined : paint?.areas[source];
       let group = groups.get(name);
       if (!group) {
-        group = { positions: [], normals: [], colours: [], indices: [], seen: new Map() };
+        group = { positions: [], normals: [], colours: [], indices: [], seen: new Map(), area };
         groups.set(name, group);
+      } else if (group.area !== area) {
+        throw new Error(
+          `severed part ${id}: finish ${name} mixes paint areas ${group.area ?? 'unpainted'} and ${area ?? 'unpainted'} at material ${source}`,
+        );
       }
       for (const corner of corners) {
         let vertex = group.seen.get(`${owner}:${corner}`);
@@ -105,7 +113,7 @@ function partGlb(id, realized, subtree, stumps, centre, materials) {
     }
   }
   const drawn = [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const names = drawn.map(([name]) => name);
+  const paintable = [...new Set(drawn.flatMap(([, group]) => (group.area === undefined ? [] : [group.area])))];
   /** @type {ArrayBufferView[]} */
   const arrays = [];
   /** @type {object[]} */
@@ -133,21 +141,23 @@ function partGlb(id, realized, subtree, stumps, centre, materials) {
       mode: 4,
     };
   });
-  return writeGlb(
+  const glb = writeGlb(
     {
       asset: { version: '2.0', generator: 'skelly-assets tools/mobs.mjs' },
       scene: 0,
       scenes: [{ nodes: [0] }],
       nodes: [{ mesh: 0, name: id }],
       meshes: [{ primitives }],
-      materials: names.map((name) => ({
+      materials: drawn.map(([name, group]) => ({
         name,
         pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 },
+        ...(group.area === undefined ? {} : { extras: { paintable: group.area } }),
       })),
       accessors,
     },
     arrays,
   );
+  return { glb, paintable };
 }
 
 /**
@@ -156,7 +166,7 @@ function partGlb(id, realized, subtree, stumps, centre, materials) {
  * part under its id. A part is the cut bone with every bone below it, as a cut takes them (mobgen's dismember.ts,
  * severedBoneSet), less the bones already cut away, and weighs its template's share of the body mass for that bone
  * less the shares already gone (mobgen's templateMass.ts, templatePartMassProperties).
- * @param {Pick<SeveredPlan, 'parts' | 'materials'>} plan
+ * @param {Pick<SeveredPlan, 'parts' | 'materials' | 'source'>} plan
  * @param {Template} template
  * @param {Pick<Realized, 'meshes' | 'voxels' | 'body'>} realized
  * @returns {{ cuts: string } & Record<string, string | Uint8Array>}
@@ -191,12 +201,26 @@ export function bakeSeveredParts(plan, template, realized) {
       bones.findIndex((bone) => bone.id === parent),
       ...part.without.map((below) => bones.findIndex((bone) => bone.id === below)),
     ]);
-    files[part.id] = partGlb(part.id, realized, new Set(subtree), stumps, turnPoint(mass.center), plan.materials);
+    const { glb, paintable } = partGlb(
+      part.id,
+      realized,
+      new Set(subtree),
+      stumps,
+      turnPoint(mass.center),
+      plan.materials,
+      plan.source.paint,
+    );
+    files[part.id] = glb;
     const cutsHere = cuts[part.bone] ?? [];
     cuts[part.bone] = cutsHere;
     cutsHere.push({
       without: part.without,
-      model: { id: part.id, file: part.path, parts: { [part.bone]: { massKg: mass.mass, centreOfMass: [0, 0, 0] } } },
+      model: {
+        id: part.id,
+        file: part.path,
+        parts: { [part.bone]: { massKg: mass.mass, centreOfMass: [0, 0, 0] } },
+        ...(paintable.length ? { paintable } : {}),
+      },
     });
   }
   return { cuts: JSON.stringify(cuts), ...files };

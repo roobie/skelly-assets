@@ -55,6 +55,11 @@ A zombie kind's body looks cover skin and hair together for each figure seed. Cl
 chosen outfit items, not to the kind's body finish set, so baked shirt and trouser surfaces stay outside that map.
 Body paint does not provide clothing, armour, loot or garment coverage.
 
+A cut part marks its finish materials with the same area names as its source body. Each finish group must have one
+area, including whether it is unpainted, because one material cannot selectively repaint two surfaces within it.
+Cut faces and gore remain unmarked; a flesh chunk marks only its skin underside. Parts use the ordinary thing
+paint contract, not the body's vertex attribute. No extra part shade channel is implied.
+
 ## Consequences
 
 A consumer matches each marked surface to its own entry in the copy's finish map and keeps the surface's area when
