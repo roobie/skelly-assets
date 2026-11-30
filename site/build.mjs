@@ -209,7 +209,7 @@ const placedSites = (sites) =>
     at,
     ...(mirror ? { mirror } : {}),
     ...(rides ? { rides } : {}),
-    ...(finish ? { paint: paintOf(finish) } : {}),
+    ...(finish ? { paint: Object.fromEntries(Object.entries(finish).map(([area, id]) => [area, paintOf(id)])) } : {}),
   }));
 
 // The kit a vehicle's load-outs stow, as sites of their own `in` the locker's: each item seated in its slot

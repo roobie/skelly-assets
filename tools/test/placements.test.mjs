@@ -79,12 +79,27 @@ test('a site that cannot be assembled from the built models is a problem', () =>
 test('a site finish names a library material on a part that takes paint', () => {
   const paint = Object.keys(MATERIALS)[0];
   const sites = (site) => problems({ van: { title: 'Fixture Van', forward: '+z', sites: [body, site] } });
-  assert.equal(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish: paint }), '');
+  assert.equal(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish: { paint } }), '');
   assert.match(
-    sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish: 'fixture-unknown' }),
+    sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish: { paint: 'fixture-unknown' } }),
     /not in the finish library/,
   );
-  assert.match(sites({ id: 'engine', part: 'fixture_engine', at: [0, 0, 0], finish: paint }), /no paintable slot/);
+  assert.match(
+    sites({ id: 'engine', part: 'fixture_engine', at: [0, 0, 0], finish: { paint } }),
+    /unknown paint area paint/,
+  );
+  for (const finish of [paint, null, [], { paint: 42 }, { paint: null }]) {
+    assert.match(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish }), /finish/);
+  }
+});
+
+test('an unknown paint area is refused by name', () => {
+  const finish = { unknown_area: Object.keys(MATERIALS)[0] };
+  const site = { id: 'door', part: 'fixture_door', at: [0, 0, 0], finish };
+  assert.match(
+    problems({ van: { title: 'Fixture Van', forward: '+z', sites: [body, site] } }),
+    /unknown paint area unknown_area/,
+  );
 });
 
 // A copied part would drift from its source unseen; an undeclared reference would load without its pack.

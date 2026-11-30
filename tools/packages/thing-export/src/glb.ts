@@ -462,22 +462,19 @@ export const gltfMaterial = ({ color: srgb, material, shade, finish, paintable }
 const PAINT_SLOT = 'paint';
 
 /**
- * Every palette material as the glTF material a paintable surface finished in it is written with, so a host that
- * repaints a surface swaps in exactly what an export in that finish would carry.
+ * Every palette material in area-independent glTF form. A host keeps the target surface's area name when repainting.
  */
 export const paintMaterials = (palette: Palette): Record<string, Json> =>
   Object.fromEntries(
     Object.keys(palette.materials ?? {})
       .sort()
-      .map((id) => [
-        id,
-        gltfMaterial(
-          resolveAppearance(palette, PAINT_SLOT, '', {
-            context: { finish: { [PAINT_SLOT]: id }, paintable: [PAINT_SLOT] },
-            overrides: { partSlot: PAINT_SLOT },
-          }),
-        ),
-      ]),
+      .map((id) => {
+        const { paintable: _area, ...appearance } = resolveAppearance(palette, PAINT_SLOT, '', {
+          context: { finish: { [PAINT_SLOT]: id }, paintable: [PAINT_SLOT] },
+          overrides: { partSlot: PAINT_SLOT },
+        });
+        return [id, gltfMaterial(appearance)];
+      }),
   );
 
 /** Everything the writer needs from one part, once it has passed validation. */

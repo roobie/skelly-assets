@@ -1,0 +1,39 @@
+---
+read_if:
+  - declaring which surfaces of a model may be repainted
+  - applying a copy's paint or a placement site's finish
+  - consuming the finish library or model material extras
+---
+
+# 24. Named paint areas
+
+## Context
+
+One yes/no paint mark gives a copy only one colour. A two-tone vehicle needs independent colours on its body and roof,
+just as a holder's label must change without painting its container. Inferring those surfaces from material colours
+fails when two areas share a finish, and duplicating a model for every combination makes colour cost geometry.
+
+## Decision
+
+The model declares which finish slots may be repainted. Each marked material carries its area's name, rather than a
+boolean, so areas remain independent even when their authored looks match. Unmarked surfaces retain their authored
+materials: only the model's author knows which surfaces belong together, and content chooses their colours.
+
+A placement site seeds a map from area to finish, and the spawned copy owns that map thereafter. Moving a door to
+another vehicle preserves its colours; repainting one copy changes no other. An omitted area keeps its authored look.
+An unknown area or finish is refused rather than silently painting nothing. Paint is cosmetic, changing no mass,
+strength or collision.
+
+Finishes are area-independent. The whole library ships as glTF materials, so any declared area can take any library
+finish without a consumer translating colours through another path. Area identity stays with the model surface, not
+with a library entry that many unrelated surfaces share. The whole library ships because later repainting need not be
+limited to colours used by placement sites.
+
+Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
+vehicle-paint decision: the same ownership applies to every model that declares an area, not only vehicle panels.
+
+## Consequences
+
+A consumer matches each marked surface to its own entry in the copy's finish map and keeps the surface's area when
+replacing its look. Sidecars and pack indexes continue to list the model's areas. Adding colours costs data, not
+another geometry export; new areas require the model to declare the surfaces they affect.

@@ -18,7 +18,7 @@ const shipped = buildManifest({
   finishes: finishLibrary(settings),
 }).finishes;
 const named = [
-  ...new Set(Object.values(readPlacements(repo)).flatMap(({ sites }) => sites.flatMap(({ finish }) => finish ?? []))),
+  ...new Set(Object.values(readPlacements(repo)).flatMap(({ sites }) => sites.flatMap(({ finish }) => Object.values(finish ?? {})))),
 ];
 
 const glbJson = (bytes) => {
@@ -37,6 +37,13 @@ const paintedMaterials = (finish) => {
   return glbJson(row.generate().glb).materials.filter(({ extras }) => extras?.paintable);
 };
 
+test('shipped finishes are area-independent', () => {
+  assert.ok(Object.keys(shipped).length > 0);
+  for (const [id, material] of Object.entries(shipped)) {
+    assert.ok(!Object.hasOwn(material.extras, 'paintable'), id);
+  }
+});
+
 test('every finish a vehicle site names is in the shipped finish library', () => {
   assert.ok(named.length > 0, 'no site names a finish');
   assert.deepEqual(
@@ -51,5 +58,9 @@ test('a shipped finish is the material an export painted in it carries', () => {
   const finish = named.find((id) => id !== settings.defaultMaterial);
   const materials = paintedMaterials(finish);
   assert.ok(materials.length > 0, 'the fixture exports no paintable material');
-  for (const material of materials) assert.deepEqual(material, shipped[finish]);
+  for (const material of materials) {
+    const { paintable, ...extras } = material.extras;
+    assert.equal(paintable, 'surface');
+    assert.deepEqual({ ...material, extras }, shipped[finish]);
+  }
 });

@@ -54,7 +54,7 @@ function shown(part, finish) {
   const looks = Object.fromEntries(
     Object.entries(slots)
       .filter(([slot]) => drawn.has(slot))
-      .map(([slot, material]) => [slot, paintable.includes(slot) ? (finish ?? material) : material]),
+      .map(([slot, material]) => [slot, paintable.includes(slot) ? (finish?.[slot] ?? material) : material]),
   );
   return { ...rest, finish: looks };
 }
@@ -76,7 +76,7 @@ test('a merged vehicle still places a part at every former site', () => {
         assert.deepEqual(where, was, `${vehicle}/${site.id}`);
         // A site may paint its part itself; merging leaves that paint alone on a site it does not move.
         if (part !== own) moved.push({ where: `${vehicle}/${site.id}`, lender: part, own, finish, ownFinish });
-        else assert.equal(finish, ownFinish, `${vehicle}/${site.id}`);
+        else assert.deepEqual(finish, ownFinish, `${vehicle}/${site.id}`);
       }
     }
     assert.ok(moved.length > 0, 'no vehicle borrows a pressing, so nothing was merged');

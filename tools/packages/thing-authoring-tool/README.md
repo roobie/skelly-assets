@@ -135,7 +135,7 @@ name a consumer must recognise, so renaming a material never loses its paint. A 
 slot keeps a material of its own even where an unmarked slot shares its look, so painting
 the body never recolours trim drawn in the same colour. The build refuses a paintable slot
 that colours no solid, because its paint would land nowhere. Why a vehicle site seeds the
-paint is in `docs/decisions/0003-vehicle-paint.md`. See `src/catalogue.ts`, `buildPart`, and
+paint is in `docs/decisions/0024-named-paint-areas.md`. See `src/catalogue.ts`, `buildPart`, and
 `tools/packages/thing-export/src/appearance.ts`, `resolveAppearance`.
 
 ## Covers
