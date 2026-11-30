@@ -10,7 +10,7 @@ local part(suffix) = k.partId('police_car', s, suffix);
 {
   title: 'Police car',
   sites: k.painted('police_car', s, (import 'car-body.libsonnet').pressings('police_car', s), [
-    site.one('shell', part('_shell')),
+    site.one('shell', part('_shell')) + { finish: { paint: s.paint, roof_paint: s.roofPaint } },
     site.one('windscreen', part('_windscreen')),
     site.one('boot_lid', part('_boot_lid')),
     site.one('bonnet', part('_bonnet')),

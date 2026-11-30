@@ -161,7 +161,7 @@ const models = manifest.models
     }),
   );
 
-// A site's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
+// One area's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
 const paintOf = (finish) => {
   if (!Object.hasOwn(manifest.finishes, finish)) throw new Error(`finish ${finish} is not in the manifest's finishes`);
   const {
@@ -209,7 +209,7 @@ const placedSites = (sites) =>
     at,
     ...(mirror ? { mirror } : {}),
     ...(rides ? { rides } : {}),
-    ...(finish ? { paint: paintOf(finish) } : {}),
+    ...(finish ? { paint: Object.fromEntries(Object.entries(finish).map(([area, id]) => [area, paintOf(id)])) } : {}),
   }));
 
 // The kit a vehicle's load-outs stow, as sites of their own `in` the locker's: each item seated in its slot

@@ -13,8 +13,8 @@ export interface ResolvedAppearance {
   readonly color: SrgbColor;
   readonly shade: SrgbColor;
   readonly finish: MaterialAppearance['finish'];
-  /** Set when the material came from a paintable finish slot, so a host repaint may replace it. */
-  readonly paintable?: true;
+  /** The non-empty finish slot name a host may repaint on its copy. */
+  readonly paintable?: string;
 }
 
 export const srgbToHex = (color: SrgbColor): number =>
@@ -66,7 +66,8 @@ export const resolveAppearance = (
   const overridden = overrides.solidMaterial ?? overrides.partMaterial;
   const finished = slot ? own(context.finish, slot) : undefined;
   // A material a solid or part fixes is its own, so only one the finish slot supplies takes paint.
-  const paintable = overridden === undefined && finished !== undefined && context.paintable?.includes(slot!) === true;
+  const paintable =
+    slot && overridden === undefined && finished !== undefined && context.paintable?.includes(slot) ? slot : undefined;
   const material =
     overridden ??
     finished ??

@@ -462,22 +462,19 @@ export const gltfMaterial = ({ color: srgb, material, shade, finish, paintable }
 const PAINT_SLOT = 'paint';
 
 /**
- * Every palette material as the glTF material a paintable surface finished in it is written with, so a host that
- * repaints a surface swaps in exactly what an export in that finish would carry.
+ * Every palette material in area-independent glTF form. A host keeps the target surface's area name when repainting.
  */
 export const paintMaterials = (palette: Palette): Record<string, Json> =>
   Object.fromEntries(
     Object.keys(palette.materials ?? {})
       .sort()
-      .map((id) => [
-        id,
-        gltfMaterial(
-          resolveAppearance(palette, PAINT_SLOT, '', {
-            context: { finish: { [PAINT_SLOT]: id }, paintable: [PAINT_SLOT] },
-            overrides: { partSlot: PAINT_SLOT },
-          }),
-        ),
-      ]),
+      .map((id) => {
+        const { paintable: _area, ...appearance } = resolveAppearance(palette, PAINT_SLOT, '', {
+          context: { finish: { [PAINT_SLOT]: id }, paintable: [PAINT_SLOT] },
+          overrides: { partSlot: PAINT_SLOT },
+        });
+        return [id, gltfMaterial(appearance)];
+      }),
   );
 
 /** Everything the writer needs from one part, once it has passed validation. */
@@ -622,7 +619,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   const materialIndex = new Map<string, number>();
   const materialFor = (appearance: ReturnType<typeof resolveAppearance>): number => {
     const { color: srgb, material, shade, finish, paintable } = appearance;
-    // A paintable material never merges with an unmarked one of the same look, so a repaint reaches only its own.
+    // Different paint areas, and unmarked materials, stay separate even when they share one look.
     const key = JSON.stringify([material, shade, srgb.map(srgbToLinear), finish, paintable]);
     let index = materialIndex.get(key);
     if (index === undefined) {
