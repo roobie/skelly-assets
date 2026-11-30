@@ -39,6 +39,8 @@ function load(model) {
           model.clips ? fetch(`${siteRoot}built/${model.clips}`).then((r) => r.json()) : null,
           model.body ? fetch(`${siteRoot}built/${model.body}`).then((r) => r.json()) : null,
         ]);
+        // One example finish map is shared by loose models, worn copies and doll parts.
+        if (model.paint) repaint(gltf.scene, model.paint);
         let triangles = 0;
         const materials = new Map();
         gltf.scene.traverse((o) => {

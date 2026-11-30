@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import showcasePaint from '../models/showcase-paint.json' with { type: 'json' };
 import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } from '../tools/actorCompose.mjs';
 import { ASSEMBLY_SUFFIX, readAssemblies } from '../tools/assemblies.mjs';
 import { formOf, modelComponents } from '../tools/components.mjs';
@@ -75,11 +76,12 @@ const sidecars = new Map(
     files
       .filter((f) => f.endsWith('.model.json'))
       .map((f) => {
-        const { file, motion, gun } = JSON.parse(readFileSync(join(built, pack, f), 'utf8'));
+        const { file, motion, gun, paintable } = JSON.parse(readFileSync(join(built, pack, f), 'utf8'));
         return [
           `${pack}/${file}`,
           {
             sidecar: `${pack}/${f}`,
+            ...(paintable ? { paintable } : {}),
             ...(motion ? { motion } : {}),
             ...(gun?.action ? { action: gun.action } : {}),
             ...(gun?.moving ? { moving: gun.moving } : {}),
@@ -198,7 +200,17 @@ const shown = models.map((model) => {
   const entry = wearables.has(model)
     ? { ...model, worn: wornSites(model, { dressing, doll, models, boxOf, anchorsOf }) }
     : apart(model);
-  return { ...entry, form: formOf(entry), ...(history ? { history: stands[model.id] } : {}) };
+  const paint = Object.fromEntries(
+    Object.entries(showcasePaint)
+      .filter(([area]) => (model.paintable ?? []).includes(area))
+      .map(([area, finish]) => [area, paintOf(finish)]),
+  );
+  return {
+    ...entry,
+    form: formOf(entry),
+    ...(Object.keys(paint).length ? { paint } : {}),
+    ...(history ? { history: stands[model.id] } : {}),
+  };
 });
 const missingParts = (sites) =>
   sites.flatMap(({ part, stowed }) => [part, ...Object.values(stowed ?? {})]).filter((id) => !modelsById.has(id));
