@@ -14,7 +14,7 @@ import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { type Motion, type StageMove, shareStages } from '@skelly/motion/motion';
 import { BuildingSchema } from '@skelly/thing-core/building';
 import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing-core/frame';
-import { MATERIALS } from '@skelly/thing-core/materials';
+import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { centreOf, cornersOf, hingeSense, piecesBounds, pinAxis, TOWARD, TOWARDS } from '@skelly/thing-core/motion';
 import {
   ModelPartSchema,
@@ -384,6 +384,9 @@ const buildPart = (part: ToolPart, params = part.params, turnedSides?: number): 
     }
   }
   for (const slot of part.paintable ?? []) {
+    if (!Object.hasOwn(PAINT_AREAS, slot)) {
+      throw new Error(`${part.id}: unknown paint area ${slot}`);
+    }
     if (!solids.some((solid) => solid.slot === slot && solid.material === undefined)) {
       throw new Error(`${part.id}: paintable slot ${slot} colours no solid`);
     }

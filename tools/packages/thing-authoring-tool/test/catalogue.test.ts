@@ -1,5 +1,5 @@
 import { fromEulerXyzDegrees, mulMV, normalize, sub, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import { MATERIALS } from '@skelly/thing-core/materials';
+import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { NeutralModelSchema } from '@skelly/thing-core/schema';
 import { parse } from 'valibot';
 import { expect, it } from 'vitest';
@@ -526,12 +526,24 @@ it('refuses a paintable slot that colours no solid', () => {
   const input = paintFixture();
   const part = {
     ...input.items[0]!.parts[0]!,
-    paintable: ['glass'],
-    finish: { paint: material, trim: material, glass: material },
+    paintable: ['skin'],
+    finish: { paint: material, trim: material, skin: material },
   };
   expect(() => loadCatalogue({ ...input, items: [{ ...input.items[0], parts: [part] }] })).toThrow(
-    'paintable slot glass',
+    'paintable slot skin',
   );
+});
+it('refuses an unlisted paint area by part and slot name', () => {
+  const input = paintFixture();
+  const part = input.items[0]!.parts[0]!;
+  const unlisted = 'unlisted_area';
+  expect(Object.hasOwn(PAINT_AREAS, unlisted)).toBe(false);
+  expect(() =>
+    loadCatalogue({
+      ...input,
+      items: [{ ...input.items[0], parts: [{ ...part, paintable: [unlisted] }] }],
+    }),
+  ).toThrow(new RegExp(`${part.id}.*${unlisted}`));
 });
 it('carries what a worn shell covers into its model entry', () => {
   const input = fixture();
