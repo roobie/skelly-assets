@@ -90,6 +90,19 @@ const sidecars = new Map(
       }),
   ),
 );
+// Cut-part sidecars live inside their pack's shared index, not as .model.json files.
+const cutIndexes = new Set(manifest.models.flatMap(({ pack, cut }) => (cut ? [`${pack}/${cut.index}`] : [])));
+for (const index of cutIndexes) {
+  const pack = index.split('/')[0];
+  const types = JSON.parse(readFileSync(join(built, index), 'utf8'));
+  for (const cuts of Object.values(types))
+    for (const parts of Object.values(cuts))
+      for (const { model } of parts)
+        sidecars.set(`${pack}/${model.file}`, {
+          sidecar: index,
+          ...(model.paintable ? { paintable: model.paintable } : {}),
+        });
+}
 const models = manifest.models
   .filter(({ path }) => path.endsWith('.glb'))
   .map(

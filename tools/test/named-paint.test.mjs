@@ -17,7 +17,7 @@ const { repaint } = await import('../../site/render.mjs');
 test('showcase paints each named area independently and leaves other copies alone', () => {
   const original = new THREE.Group();
   for (const area of ['paint', 'roof_paint', 'label', undefined]) {
-    const material = new THREE.MeshStandardMaterial({ color: 0x777777 });
+    const material = new THREE.MeshStandardMaterial({ color: 0x777777, vertexColors: true });
     if (area) material.userData.paintable = area;
     original.add(new THREE.Mesh(new THREE.BoxGeometry(), material));
   }
@@ -29,7 +29,14 @@ test('showcase paints each named area independently and leaves other copies alon
   assert.deepEqual(copy.children[1].material.color.toArray(), blue.linear);
   assert.equal(copy.children[1].material.opacity, 0.5);
   assert.equal(copy.children[1].material.userData.paintable, 'roof_paint');
-  for (const i of [0, 1]) assert.notEqual(copy.children[i].material, original.children[i].material);
-  for (const i of [2, 3]) assert.equal(copy.children[i].material, original.children[i].material);
+  for (const i of [0, 1]) {
+    assert.notEqual(copy.children[i].material, original.children[i].material);
+    assert.equal(copy.children[i].material.vertexColors, false);
+    assert.equal(original.children[i].material.vertexColors, true);
+  }
+  for (const i of [2, 3]) {
+    assert.equal(copy.children[i].material, original.children[i].material);
+    assert.equal(copy.children[i].material.vertexColors, true);
+  }
   assert.notDeepEqual(original.children[0].material.color.toArray(), red.linear);
 });
