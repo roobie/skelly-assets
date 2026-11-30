@@ -10,7 +10,8 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * models/mobs.json as written.
  * @typedef {{ taxonomy?: Record<string, unknown> } & Record<string, unknown>} MobDefaults
  * @typedef {{ id?: string, pack: string, glb?: string, body?: string, clips?: string, genome?: string } & MobDefaults} MobSheetRow
- * @typedef {{ defaults?: MobDefaults, mobs: MobSheetRow[] }} MobSheet
+ * @typedef {{ areas: Readonly<Record<string, string>> }} MobPaint
+ * @typedef {{ defaults?: MobDefaults, paint?: MobPaint, mobs: MobSheetRow[] }} MobSheet
  */
 
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
@@ -48,6 +49,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {number} [budget_headroom]
  * @property {Partial<Template['budgets']>} [budgets]
  * @property {LookAtProfile} [lookAt]
+ * @property {MobPaint} [paint]
  */
 /** @typedef {MobRowFields & Record<string, unknown>} MobRow */
 
@@ -132,7 +134,14 @@ export function readRoster(root = repo) {
 const mergedMobRows = (root) => {
   /** @type {MobSheet} */
   const sheet = JSON.parse(readFileSync(join(root, 'models/mobs.json'), 'utf8'));
-  return sheet.mobs.map((row) => ({ row, defaults: sheet.defaults, merged: { ...sheet.defaults, ...row } }));
+  return sheet.mobs.map((row) => {
+    const merged = { ...sheet.defaults, ...row };
+    if (row.paint === true) {
+      if (!sheet.paint) throw new Error(`models/mobs.json: ${row.id ?? row.type} opts into a missing paint map`);
+      merged.paint = sheet.paint;
+    }
+    return { row, defaults: sheet.defaults, merged };
+  });
 };
 
 // models/mobs.json's rows with the sheet's defaults applied; a row's taxonomy inherits the defaults' by the taxonomy rule.
@@ -152,7 +161,18 @@ export function readMobRows(root = repo) {
       if (typeof value !== 'number') throw refuse(`a number ${field}`);
       return value;
     };
-    const { template, idle, crawls } = merged;
+    const { template, idle, crawls, paint } = merged;
+    if (
+      paint !== undefined &&
+      (typeof paint !== 'object' ||
+        paint === null ||
+        !('areas' in paint) ||
+        typeof paint.areas !== 'object' ||
+        paint.areas === null ||
+        Array.isArray(paint.areas) ||
+        !Object.values(paint.areas).every((area) => typeof area === 'string'))
+    )
+      throw refuse('a paint.areas map from material to area name');
     if (typeof template !== 'string') throw refuse('a template');
     if (typeof idle !== 'string') throw refuse('an idle');
     if (typeof crawls !== 'boolean') throw refuse('crawls, true or false');
@@ -162,6 +182,7 @@ export function readMobRows(root = repo) {
       template,
       idle,
       crawls,
+      ...(merged.paint === undefined ? {} : { paint: /** @type {MobPaint} */ (merged.paint) }),
       seed: number('seed'),
       scale: number('scale'),
       lod_divisor: number('lod_divisor'),

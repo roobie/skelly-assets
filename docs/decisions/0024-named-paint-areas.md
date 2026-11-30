@@ -40,6 +40,15 @@ differ from what an export in that finish carries.
 Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
 vehicle-paint decision: the same ownership applies to every model that declares an area, not only vehicle panels.
 
+Generated bodies opt in through their content rows, which name a map from generator material to area. A generator
+key alone does not establish a surface's meaning: the same key can draw exposed flesh, fur or water in different
+rows. A row can use the sheet's shared map or author its own; without a map it keeps its existing baked colours and
+file layout.
+
+A zombie kind's body looks cover skin and hair together for each figure seed. Clothing belongs to independently
+chosen outfit items, not to the kind's body finish set, so baked shirt and trouser surfaces stay outside that map.
+Body paint does not provide clothing, armour, loot or garment coverage.
+
 ## Consequences
 
 A consumer matches each marked surface to its own entry in the copy's finish map and keeps the surface's area when
