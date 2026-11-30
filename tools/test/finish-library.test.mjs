@@ -18,7 +18,11 @@ const shipped = buildManifest({
   finishes: finishLibrary(settings),
 }).finishes;
 const named = [
-  ...new Set(Object.values(readPlacements(repo)).flatMap(({ sites }) => sites.flatMap(({ finish }) => Object.values(finish ?? {})))),
+  ...new Set(
+    Object.values(readPlacements(repo)).flatMap(({ sites }) =>
+      sites.flatMap(({ finish }) => Object.values(finish ?? {})),
+    ),
+  ),
 ];
 
 const glbJson = (bytes) => {
