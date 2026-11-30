@@ -88,8 +88,11 @@ test('a site finish names a library material on a part that takes paint', () => 
     sites({ id: 'engine', part: 'fixture_engine', at: [0, 0, 0], finish: { paint } }),
     /unknown paint area paint/,
   );
-  for (const finish of [paint, null, [], { paint: 42 }, { paint: null }]) {
-    assert.match(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish }), /finish/);
+  for (const finish of [paint, null, []]) {
+    assert.match(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish }), /must be a map/);
+  }
+  for (const finish of [{ paint: 42 }, { paint: null }]) {
+    assert.match(sites({ id: 'door', part: 'fixture_door', at: [0, 0, 0], finish }), /not in the finish library/);
   }
 });
 

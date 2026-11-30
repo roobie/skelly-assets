@@ -161,7 +161,7 @@ const models = manifest.models
     }),
   );
 
-// A site's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
+// One area's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
 const paintOf = (finish) => {
   if (!Object.hasOwn(manifest.finishes, finish)) throw new Error(`finish ${finish} is not in the manifest's finishes`);
   const {

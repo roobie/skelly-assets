@@ -26,8 +26,9 @@ strength or collision.
 
 Finishes are area-independent. The whole library ships as glTF materials, so any declared area can take any library
 finish without a consumer translating colours through another path. Area identity stays with the model surface, not
-with a library entry that many unrelated surfaces share. The whole library ships because later repainting need not be
-limited to colours used by placement sites.
+with a library entry that many unrelated surfaces share. Later repainting need not be limited to colours used by
+placement sites. A paintable surface takes no role shade, because a shade would make the swapped library material
+differ from what an export in that finish carries.
 
 Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
 vehicle-paint decision: the same ownership applies to every model that declares an area, not only vehicle panels.

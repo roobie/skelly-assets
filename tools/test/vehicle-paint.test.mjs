@@ -47,7 +47,7 @@ const bodies = (indexImport, ids) =>
 const drawnSlots = (part) => new Set(JSON.parse(part.params.pieces).map((piece) => piece.slot));
 
 // A part as a vehicle shows it: its shape, mass and ports, and the material of each slot it draws, where a paintable
-// slot takes the site's finish when it has one.
+// slot takes its own area's entry in the site's finish map when present.
 function shown(part, finish) {
   const { finish: slots, paintable = [], ...rest } = part;
   const drawn = drawnSlots(part);
