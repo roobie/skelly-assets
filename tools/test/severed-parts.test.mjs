@@ -127,11 +127,6 @@ test('part finish groups inherit one body area, never cut faces or gore, and ref
     const expected = material.name === materials.outer ? 'skin' : material.name === materials.tuft ? 'hair' : undefined;
     assert.equal(material.extras?.paintable, expected);
   }
-  assert.deepEqual(
-    glbJson(bake(materials, { areas: { ...paint.areas, gore: 'skin', cut: 'skin' } }).glb),
-    json,
-    'gore and cuts cannot be made paintable even by a material map',
-  );
   assert.throws(
     () => bake({ ...materials, tuft: materials.outer }),
     /synthetic: finish skin-finish mixes paint areas skin and hair at material tuft/,

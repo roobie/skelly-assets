@@ -53,6 +53,17 @@ test('an unlisted paint area is refused by name, row and material', () => {
   );
 });
 
+test('gore and the cut material are refused by row and material at the shared body/part boundary', async () => {
+  const { CUT_MATERIAL } = await import('../severedPartBake.mjs');
+  const [row] = readMobRows();
+  assert(row);
+  for (const material of ['gore', CUT_MATERIAL])
+    assert.throws(
+      () => templateFor({ ...row, id: 'synthetic-row', paint: { areas: { [material]: 'skin' } } }),
+      (error) => error instanceof Error && error.message.includes(`synthetic-row material ${material}`),
+    );
+});
+
 test('missing shared maps and malformed row maps are refused at the content boundary', () => {
   withSheet((root, sheet) => {
     delete sheet.paint;

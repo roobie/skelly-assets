@@ -82,7 +82,7 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       const cut = stumps.has(neighbour);
       const source = cut ? CUT_MATERIAL : materialOf(realized.voxels, itemAt(mesh.colors, first, 'colour'));
       const name = drawnAs(source);
-      const area = cut || source === 'gore' || name === materials[CUT_MATERIAL] ? undefined : paint?.areas[source];
+      const area = paint?.areas[source];
       let group = groups.get(name);
       if (!group) {
         group = { positions: [], normals: [], colours: [], indices: [], seen: new Map(), area };
