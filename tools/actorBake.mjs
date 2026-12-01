@@ -67,7 +67,7 @@ const itemAt = (list, index, what) => {
  * @param {Pick<Realized, 'voxels' | 'body'>} realized
  * @param {ReadonlyMap<number, BoneMesh>} meshes
  */
-export function actorGlb(row, realized, meshes) {
+function actorGeometry(row, realized, meshes) {
   const nv = [...meshes.values()].reduce((n, mesh) => n + mesh.colors.length, 0);
   const ni = [...meshes.values()].reduce((n, mesh) => n + mesh.indices.length, 0);
   const pos = new Float32Array(nv * 3);
@@ -129,7 +129,7 @@ export function actorGlb(row, realized, meshes) {
     'SCALAR',
   ];
   const { min, max } = pointBounds(pos);
-  return writeGlb(
+  const glb = writeGlb(
     {
       asset: { version: '2.0', generator: 'skelly-assets tools/mobs.mjs' },
       scene: 0,
@@ -152,7 +152,11 @@ export function actorGlb(row, realized, meshes) {
     },
     parts,
   );
+  return { glb, paintable: paintAreas };
 }
+
+/** @param {Parameters<typeof actorGeometry>} args */
+export const actorGlb = (...args) => actorGeometry(...args).glb;
 
 /**
  * The actor's files by role, `body`, `clips`, `genome` and `glb`, which the row's fields of those names place. Every
@@ -185,10 +189,11 @@ export function bakeActor(row, template, generated) {
   const meshes = fused
     ? meshBones(generated.realized.voxels, body.bones.length, { perCell: true })
     : generated.realized.meshes;
+  const { glb, paintable } = actorGeometry({ ...row, fused }, generated.realized, meshes);
   return {
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, ...(paintable.length ? { paintable } : {}) }),
     clips: JSON.stringify(clips),
     genome: JSON.stringify(generated.genome),
-    glb: actorGlb({ ...row, fused }, generated.realized, meshes),
+    glb,
   };
 }

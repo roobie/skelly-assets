@@ -95,6 +95,8 @@ export function outputPath(packId, file) {
 
 /** The folder under a pack each recipe tool (tools/recipeTools.mjs) writes its model sidecars to, by tool. */
 export const SIDECAR_DIRECTORIES = { gun: 'gungen', thing: 'things' };
+// The mob pack's model entries, including the areas each baked body actually draws.
+export const MOB_INDEX = 'actors/index.json';
 
 // A model's sidecar at its logical path under its pack, in the folder its tool writes sidecars to; it holds what the
 // GLB does not, such as the anchors.

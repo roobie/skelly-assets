@@ -51,10 +51,10 @@ async function bakeFixture(model, options = {}) {
     ...options,
   };
   try {
-    exportMob(row, out);
+    const { model: indexModel } = exportMob(row, out);
     const bytes = (file) => readFileSync(join(out, outputPath(row.pack, file)));
     const read = (file) => JSON.parse(bytes(file));
-    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb) };
+    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb), indexModel };
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -1491,6 +1491,32 @@ test('opted-in actor vertices carry their own area table and shade without chang
     );
     assert.notDeepEqual(changed.attribute('TEXCOORD_4'), values, 'different indices cannot merge as equal geometry');
   }
+});
+
+test('body sidecars and pack indexes list only areas their geometry actually draws', async () => {
+  const { mobIndexFiles } = await import('../mobs.mjs');
+  const { glbJson } = await import('../glb.mjs');
+  const paint = { areas: { skin: 'skin', neverDrawn: 'hair' } };
+  const painted = await bakeFixture('humanoid', { paint });
+  const drawn = glbJson(painted.glb).nodes[0].extras.paintAreas;
+  assert(drawn.length > 0);
+  assert(!drawn.includes(paint.areas.neverDrawn));
+  assert.deepEqual(painted.body.paintable, drawn);
+  assert.deepEqual(painted.indexModel.paintable, drawn);
+  const plain = await bakeFixture('humanoid');
+  assert(!Object.hasOwn(plain.body, 'paintable'));
+  assert(!Object.hasOwn(plain.indexModel, 'paintable'));
+  const entries = [painted.indexModel, { ...plain.indexModel, id: 'plain' }];
+  const [[, json]] = mobIndexFiles(new Map([['fixture.pack', entries]]));
+  for (const entry of JSON.parse(json))
+    assert.deepEqual(
+      entry,
+      entries.find(({ id }) => id === entry.id),
+    );
+  assert.deepEqual(
+    mobIndexFiles(new Map([['fixture.pack', entries]])),
+    mobIndexFiles(new Map([['fixture.pack', [...entries].reverse()]])),
+  );
 });
 
 test('a mob served from the cache writes the bytes a fresh bake does, without baking again', async () => {
