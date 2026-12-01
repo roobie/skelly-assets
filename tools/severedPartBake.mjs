@@ -46,10 +46,10 @@ const toCut = (colour) => perAxis((a) => colour[a] + (CUT_FACE.color[a] - colour
 /**
  * One part's GLB: the faces of the part's bone meshes that face out of it, one primitive per catalogue material the
  * plan draws its mobgen materials and its cut faces as, named by it so a consumer classes its wear as it does any drawn
- * model's. A face between two bones of the part lies inside it and is left out. Only a face on the cut bone's parent,
+ * model's. Painted groups also separate source materials so their colour can live in the material while COLOR_0
+ * carries only voxel shade. A face between two bones of the part lies inside it and is left out. Only a face on the cut bone's parent,
  * or on a bone already cut away below, is a cut: another bone the part merely touches, such as a hanging hand against a
- * thigh, leaves skin there. The colours stay in the vertices, as the actor's do, and the origin is the part's centre of
- * mass.
+ * thigh, leaves skin there. Unpainted and cut colours stay in the vertices; the origin is the part's centre of mass.
  * @param {string} id
  * @param {Pick<Realized, 'meshes' | 'voxels' | 'body'>} realized
  * @param {ReadonlySet<number>} subtree
@@ -66,9 +66,11 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       throw new Error(`models/mobs.json severed: materials does not draw ${name}, a material of ${id}`);
     return drawn;
   };
-  /** @typedef {{ positions: number[]; normals: number[]; colours: number[]; indices: number[]; seen: Map<string, number>; area: string | undefined }} Group */
+  /** @typedef {{ name: string; colour: Vec3; positions: number[]; normals: number[]; colours: number[]; indices: number[]; seen: Map<string, number>; area: string | undefined }} Group */
   /** @type {Map<string, Group>} */
   const groups = new Map();
+  /** @type {Map<string, string | undefined>} */
+  const finishAreas = new Map();
   for (const owner of subtree) {
     const mesh = realized.meshes.get(owner);
     if (mesh === undefined) continue;
@@ -83,14 +85,32 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       const source = cut ? CUT_MATERIAL : materialOf(realized.voxels, itemAt(mesh.colors, first, 'colour'));
       const name = drawnAs(source);
       const area = paint?.areas[source];
-      let group = groups.get(name);
-      if (!group) {
-        group = { positions: [], normals: [], colours: [], indices: [], seen: new Map(), area };
-        groups.set(name, group);
-      } else if (group.area !== area) {
+      if (finishAreas.has(name) && finishAreas.get(name) !== area)
         throw new Error(
-          `severed part ${id}: finish ${name} mixes paint areas ${group.area ?? 'unpainted'} and ${area ?? 'unpainted'} at material ${source}`,
+          `severed part ${id}: finish ${name} mixes paint areas ${finishAreas.get(name) ?? 'unpainted'} and ${area ?? 'unpainted'} at material ${source}`,
         );
+      finishAreas.set(name, area);
+      const key = area === undefined ? name : JSON.stringify([name, source]);
+      let group = groups.get(key);
+      if (!group) {
+        /** @type {Vec3} */
+        let colour = [1, 1, 1];
+        if (area !== undefined) {
+          const drawn = realized.body.materials[source];
+          if (!drawn) throw new Error(`severed part mesh: the body has no material ${source}`);
+          colour = drawn.color;
+        }
+        group = {
+          name,
+          colour,
+          positions: [],
+          normals: [],
+          colours: [],
+          indices: [],
+          seen: new Map(),
+          area,
+        };
+        groups.set(key, group);
       }
       for (const corner of corners) {
         let vertex = group.seen.get(`${owner}:${corner}`);
@@ -105,8 +125,13 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
           const material = materialOf(realized.voxels, byte);
           const drawn = realized.body.materials[material];
           if (!drawn) throw new Error(`severed part mesh: the body has no material ${material}`);
-          const colour = shaded(drawn.color, byte);
-          group.colours.push(...(cut ? toCut(colour) : colour));
+          if (area !== undefined) {
+            const shade = itemAt(SHADE_FACTORS, shadeOf(byte), 'shade');
+            group.colours.push(shade, shade, shade);
+          } else {
+            const colour = shaded(drawn.color, byte);
+            group.colours.push(...(cut ? toCut(colour) : colour));
+          }
         }
         group.indices.push(vertex);
       }
@@ -148,9 +173,9 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       scenes: [{ nodes: [0] }],
       nodes: [{ mesh: 0, name: id }],
       meshes: [{ primitives }],
-      materials: drawn.map(([name, group]) => ({
-        name,
-        pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 },
+      materials: drawn.map(([, group]) => ({
+        name: group.name,
+        pbrMetallicRoughness: { baseColorFactor: [...group.colour, 1], metallicFactor: 0, roughnessFactor: 1 },
         ...(group.area === undefined ? {} : { extras: { paintable: group.area } }),
       })),
       accessors,
