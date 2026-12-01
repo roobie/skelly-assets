@@ -20,6 +20,7 @@ local charge = h.compound('breach_charge', 1.0, pieces, {
     title: 'Breach charge',
     parts: [p + { paintable: ['body'] } for p in charge.parts],
     handling: { part: 'breach_charge', solid: 'body', fraction: [0.5, 0.5, 0.5], turn: [0, -90, -90], hold: 'upright', roll: 0 },
+    anchors: { support: { part: 'breach_charge', solid: 'backing', fraction: [0.5, 0, 0.5] } },
     voxelGrain: 0.002,
     taxonomy: { category: 'weapons', tags: { weapon: ['explosive'], material: ['metal', 'rubber'], setting: ['modern'] } },
   },
