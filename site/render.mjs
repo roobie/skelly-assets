@@ -196,8 +196,6 @@ export function repaint(part, finishes) {
     if (!copies.has(material)) {
       const copy = material.clone();
       copy.color.setRGB(...paint.linear, THREE.LinearSRGBColorSpace);
-      // A swapped finish replaces the authored vertex colour too; it is not a tint over it.
-      copy.vertexColors = false;
       copy.metalness = paint.metallic;
       copy.roughness = paint.roughness;
       copy.opacity = paint.opacity;

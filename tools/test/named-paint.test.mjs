@@ -104,9 +104,15 @@ test('painted part primitives carry source colour in the material and unclamped 
 test('showcase paints each named area independently and leaves other copies alone', () => {
   const original = new THREE.Group();
   for (const area of ['paint', 'roof_paint', 'label', undefined]) {
-    const material = new THREE.MeshStandardMaterial({ color: 0x777777, vertexColors: true });
+    const material = new THREE.MeshStandardMaterial({ color: 0x777777, vertexColors: area !== 'roof_paint' });
     if (area) material.userData.paintable = area;
-    original.add(new THREE.Mesh(new THREE.BoxGeometry(), material));
+    const geometry = new THREE.BoxGeometry();
+    if (material.vertexColors)
+      geometry.setAttribute(
+        'color',
+        new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count * 3).fill(0.8), 3),
+      );
+    original.add(new THREE.Mesh(geometry, material));
   }
   const copy = original.clone(true);
   const red = { linear: [1, 0, 0], metallic: 0.2, roughness: 0.7, opacity: 1 };
@@ -118,8 +124,8 @@ test('showcase paints each named area independently and leaves other copies alon
   assert.equal(copy.children[1].material.userData.paintable, 'roof_paint');
   for (const i of [0, 1]) {
     assert.notEqual(copy.children[i].material, original.children[i].material);
-    assert.equal(copy.children[i].material.vertexColors, false);
-    assert.equal(original.children[i].material.vertexColors, true);
+    assert.equal(copy.children[i].material.vertexColors, original.children[i].geometry.hasAttribute('color'));
+    assert.equal(copy.children[i].material.vertexColors, original.children[i].material.vertexColors);
   }
   for (const i of [2, 3]) {
     assert.equal(copy.children[i].material, original.children[i].material);
