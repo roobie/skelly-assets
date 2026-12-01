@@ -89,7 +89,7 @@ test("every cut point of each named mob type bakes a part for each set of cut po
   }
 });
 
-test('part finish groups inherit one body area, never cut faces or gore, and refuse mixed areas', async () => {
+test('part finish groups inherit source body areas and refuse mixed-area finishes', async () => {
   const { partGlb } = await import('../severedPartBake.mjs');
   const { actorGlb } = await import('../actorBake.mjs');
   const { meshBones } = await import('../packages/mobgen/src/core/mesh.ts');
