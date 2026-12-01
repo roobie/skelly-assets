@@ -11,7 +11,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @typedef {{ taxonomy?: Record<string, unknown> } & Record<string, unknown>} MobDefaults
  * @typedef {{ id?: string, pack: string, glb?: string, body?: string, clips?: string, genome?: string } & MobDefaults} MobSheetRow
  * @typedef {{ areas: Readonly<Record<string, string>> }} MobPaint
- * @typedef {{ defaults?: MobDefaults, paint?: MobPaint, mobs: MobSheetRow[] }} MobSheet
+ * @typedef {{ defaults?: MobDefaults, paint?: Readonly<Record<string, MobPaint>>, mobs: MobSheetRow[] }} MobSheet
  */
 
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
@@ -136,9 +136,13 @@ const mergedMobRows = (root) => {
   const sheet = JSON.parse(readFileSync(join(root, 'models/mobs.json'), 'utf8'));
   return sheet.mobs.map((row) => {
     const merged = { ...sheet.defaults, ...row };
-    if (row.paint === true) {
-      if (!sheet.paint) throw new Error(`models/mobs.json: ${row.id ?? row.type} opts into a missing paint map`);
-      merged.paint = sheet.paint;
+    if (merged.paint !== undefined) {
+      const name = merged.paint;
+      const id = row.id ?? `${row.type}.${row.seed}`;
+      if (typeof name !== 'string') throw new Error(`models/mobs.json: ${id} needs a paint map name`);
+      if (!sheet.paint || !Object.hasOwn(sheet.paint, name))
+        throw new Error(`models/mobs.json: ${id} names missing paint map ${name}`);
+      merged.paint = sheet.paint[name];
     }
     return { row, defaults: sheet.defaults, merged };
   });

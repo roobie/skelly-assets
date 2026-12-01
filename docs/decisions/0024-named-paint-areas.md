@@ -42,8 +42,9 @@ vehicle-paint decision: the same ownership applies to every model that declares 
 
 Generated bodies opt in through their content rows, which name a map from generator material to area. A generator
 key alone does not establish a surface's meaning: the same key can draw exposed flesh, fur or water in different
-rows. A row can use the sheet's shared map or author its own; without a map it keeps its existing baked colours and
-file layout.
+rows. The sheet declares named maps and a row opts in by its map's name; another body can name another map without
+another row shape. Without a map it keeps its existing baked colours and file layout. A map cannot name gore or the
+cut material: the row boundary refuses those materials before either body or part export.
 
 An opted-in crowd body carries the area on each vertex because its single primitive has no separate material
 surfaces to mark. Its `TEXCOORD_4` is a float pair: x is zero for an unpainted vertex or a one-based index into the
