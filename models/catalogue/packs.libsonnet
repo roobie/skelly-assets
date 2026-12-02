@@ -42,8 +42,10 @@ local wornIn = {
 };
 // Shields are armour, but a game hands them out with the melee weapons they are carried with. Fuzes arm explosives,
 // not guns. A grenade, a disposable rocket launcher or a trap is a weapon but no melee weapon, so each keeps the shelf
-// of its own kind. A plant's service spares share its power shelf, rather than making a consumer load the machinery catalogue.
+// of its own kind. A mortar is a crew-served gun, so a game hands it out with the firearms and the rounds it fires. A
+// plant's service spares share its power shelf, rather than making a consumer load the machinery catalogue.
 local placed = {
+  'skelly.firearms': ['mortar_tube'],
   'skelly.melee': ['kite_shield', 'tower_shield'],
   'skelly.explosives': ['delay_fuze', 'frag_grenade', 'impact_fuze', 'rocket_launcher'],
   'skelly.traps': ['bear_trap'],
