@@ -214,6 +214,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/contents.libsonnet',
   import 'models/catalogue/sets/equipment.libsonnet',
   import 'models/catalogue/sets/firefighting-kit.libsonnet',
+  import 'models/catalogue/sets/flare-pistol.libsonnet',
   import 'models/catalogue/sets/flesh-chunks.libsonnet',
   import 'models/catalogue/sets/food-medical.libsonnet',
   import 'models/catalogue/sets/galvanised-trashcan.libsonnet',

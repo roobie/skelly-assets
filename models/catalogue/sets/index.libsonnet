@@ -214,6 +214,7 @@
   'contents': import 'models/catalogue/sets/contents.libsonnet',
   'equipment': import 'models/catalogue/sets/equipment.libsonnet',
   'firefighting-kit': import 'models/catalogue/sets/firefighting-kit.libsonnet',
+  'flare-pistol': import 'models/catalogue/sets/flare-pistol.libsonnet',
   'flesh-chunks': import 'models/catalogue/sets/flesh-chunks.libsonnet',
   'food-medical': import 'models/catalogue/sets/food-medical.libsonnet',
   'galvanised-trashcan': import 'models/catalogue/sets/galvanised-trashcan.libsonnet',
