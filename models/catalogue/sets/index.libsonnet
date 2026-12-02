@@ -212,6 +212,7 @@
   'cavalry-sabre': import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   'clothing-bags': import 'models/catalogue/sets/clothing-bags.libsonnet',
   'contents': import 'models/catalogue/sets/contents.libsonnet',
+  'czech-hedgehog': import 'models/catalogue/sets/czech-hedgehog.libsonnet',
   'equipment': import 'models/catalogue/sets/equipment.libsonnet',
   'firefighting-kit': import 'models/catalogue/sets/firefighting-kit.libsonnet',
   'flesh-chunks': import 'models/catalogue/sets/flesh-chunks.libsonnet',
