@@ -45,7 +45,7 @@ local wornIn = {
 // service spares share its power shelf, rather than making a consumer load the machinery catalogue.
 local placed = {
   'skelly.melee': ['kite_shield', 'tower_shield'],
-  'skelly.explosives': ['delay_fuze', 'frag_grenade', 'impact_fuze', 'smoke_grenade', 'stun_grenade'],
+  'skelly.explosives': ['delay_fuze', 'directional_mine', 'frag_grenade', 'impact_fuze', 'smoke_grenade', 'stun_grenade'],
   'skelly.traps': ['bear_trap'],
   'skelly.electric-power': ['exciter_brush_set', 'governor_linkage', 'field_fuse', 'bearing_oiler'],
 };

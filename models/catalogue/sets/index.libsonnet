@@ -212,6 +212,7 @@
   'cavalry-sabre': import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   'clothing-bags': import 'models/catalogue/sets/clothing-bags.libsonnet',
   'contents': import 'models/catalogue/sets/contents.libsonnet',
+  'directional-mine': import 'models/catalogue/sets/directional-mine.libsonnet',
   'equipment': import 'models/catalogue/sets/equipment.libsonnet',
   'firefighting-kit': import 'models/catalogue/sets/firefighting-kit.libsonnet',
   'flesh-chunks': import 'models/catalogue/sets/flesh-chunks.libsonnet',
