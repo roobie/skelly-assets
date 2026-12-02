@@ -110,6 +110,36 @@ local turnedExtent(p, i) =
   // an axis and cannot turn, so this is how a piece lies askew.
   clipped(id, slot, lo, hi, planes):
     $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
+  // A solid lofted along z through `stations`, each { z, section } with its section a convex outline of [x, y] points,
+  // for a hull, a fuselage or a nose that tapers and changes shape along its length rather than in steps. Prisms must
+  // be convex, so each pair of neighbouring stations makes one piece, the convex hull of the two sections; neighbours
+  // share their station's section as a face, so the solid reads as one. The hull is held as the planes through an edge
+  // of one section and a point of the other that leave every point of both on one side.
+  loft(prefix, slot, stations):
+    local v = $.vec, eps = 1e-9;
+    local points(s) = [[p[0], p[1], s.z] for p in s.section];
+    local edges(s) = local ps = points(s), n = std.length(ps); [[ps[j], ps[(j + 1) % n]] for j in std.range(0, n - 1)];
+    local hullOf(a, b) =
+      local all = points(a) + points(b);
+      // The plane through an edge and a point, facing away from both sections, or null if it parts them.
+      local face(e, q) =
+        local n = v.cross(v.sub(e[1], e[0]), v.sub(q, e[0]));
+        if v.dot(n, n) < 1e-18 then null
+        else
+          local u = v.unit(n), offset = v.dot(u, e[0]), side = [v.dot(u, p) - offset for p in all];
+          if std.all([d <= eps for d in side]) then { normal: u, offset: offset }
+          else if std.all([d >= -eps for d in side]) then { normal: v.mul(u, -1), offset: -offset }
+          else null;
+      local faces = [f for f in [face(e, q) for e in edges(a) for q in points(b)] + [face(e, q) for e in edges(b) for q in points(a)] if f != null];
+      // A face the hull holds as a quad comes from both of its triangles; one copy cuts the same.
+      local key(f) = std.join(',', ['%.6f' % c for c in f.normal + [f.offset]]);
+      local lo = [std.minArray([p[k] for p in all]) for k in [0, 1, 2]], hi = [std.maxArray([p[k] for p in all]) for k in [0, 1, 2]];
+      { lo: lo, hi: hi, planes: std.uniq(std.sort(faces, key), key) };
+    [
+      local hull = hullOf(stations[i], stations[i + 1]);
+      $.clipped('%s-%d' % [prefix, i], slot, hull.lo, hull.hi, hull.planes)
+      for i in std.range(0, std.length(stations) - 2)
+    ],
   // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
   // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
   slantBar(id, slot, p, q, width, thickness, normal):
