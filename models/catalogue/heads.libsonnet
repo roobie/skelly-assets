@@ -225,6 +225,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/holders.libsonnet': heads.of(import 'models/catalogue/sets/holders.libsonnet'),
   'models/catalogue/sets/jacks.libsonnet': heads.of(import 'models/catalogue/sets/jacks.libsonnet'),
   'models/catalogue/sets/jerry-can.libsonnet': heads.of(import 'models/catalogue/sets/jerry-can.libsonnet'),
+  'models/catalogue/sets/jon-boat.libsonnet': heads.of(import 'models/catalogue/sets/jon-boat.libsonnet'),
   'models/catalogue/sets/katana.libsonnet': heads.of(import 'models/catalogue/sets/katana.libsonnet'),
   'models/catalogue/sets/lights.libsonnet': heads.of(import 'models/catalogue/sets/lights.libsonnet'),
   'models/catalogue/sets/materials.libsonnet': heads.of(import 'models/catalogue/sets/materials.libsonnet'),

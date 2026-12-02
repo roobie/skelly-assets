@@ -224,6 +224,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/holders.libsonnet',
   import 'models/catalogue/sets/jacks.libsonnet',
   import 'models/catalogue/sets/jerry-can.libsonnet',
+  import 'models/catalogue/sets/jon-boat.libsonnet',
   import 'models/catalogue/sets/katana.libsonnet',
   import 'models/catalogue/sets/lights.libsonnet',
   import 'models/catalogue/sets/materials.libsonnet',
