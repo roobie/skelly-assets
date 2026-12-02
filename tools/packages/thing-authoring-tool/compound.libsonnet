@@ -150,26 +150,48 @@ local turnedExtent(p, i) =
                  width, thickness, if v.dot(plane, plane) > 1e-12 then plane else straight)
       for i in std.range(0, n - 2)
     ],
-  // A round tube of radius `r` (or one radius per point, for a taper) swept along [x, y, z] points, one clipped prism
-  // of `sides` faces per run. A turned piece lies only along an axis, so this is how a round section follows a curve
-  // off the axes, such as an inflatable boat's collar sweeping up into its bow. Each joint is mitred on the plane that
-  // halves its bend, so neighbours share their joint face; a chain's two ends are cut square. A run's faces are laid
-  // from its level side, so a flat face lies on top and under it, and a near-level chain's faces line up run to run.
+  // A round tube of radius `r` (or one radius per point, for a taper) swept along an open chain of [x, y, z] points,
+  // one clipped prism of `sides` faces per run; a closed loop is not supported. A turned piece lies only along an axis,
+  // so this is how a round section follows a curve off the axes, such as an inflatable boat's collar sweeping up into
+  // its bow. Each joint is mitred on the plane that halves its bend, so neighbours share their joint face; a chain's two
+  // ends are cut square. The first run's faces are laid from its level side, so with an even `sides` a flat face lies
+  // on top and under it; each later run carries the faces of the one before through the bend, so they line up across
+  // every joint. A taper leaves a small step at a sharp bend's mitre, where its two runs lean in by different slopes.
   sweptTube(prefix, slot, points, r, sides=12):
     local v = $.vec, n = std.length(points);
+    assert n >= 2 : 'swept tube %s: needs at least two points' % prefix;
     local rs = if std.isArray(r) then r else [r for p in points];
-    local dir(i) = v.unit(v.sub(points[i + 1], points[i]));
+    assert std.length(rs) == n : 'swept tube %s: has %d radii for %d points' % [prefix, std.length(rs), n];
+    local runs = std.range(0, n - 2);
+    local lengths = [std.sqrt(v.dot(v.sub(points[i + 1], points[i]), v.sub(points[i + 1], points[i]))) for i in runs];
+    assert std.all([lengths[i] > 1e-6 for i in runs]) : 'swept tube %s: repeats a point' % prefix;
+    local dirs = [v.mul(v.sub(points[i + 1], points[i]), 1 / lengths[i]) for i in runs];
+    // The cosine of the bend at point i, 1 at the chain's two ends.
+    local bend(i) = if i == 0 || i == n - 1 then 1 else v.dot(dirs[i - 1], dirs[i]);
+    // The sharpest bend whose mitre stays inside the box a run cuts its faces from: tan(70 degrees) < 3.
+    local sharpest = std.cos(140 * std.pi / 180);
+    assert std.all([bend(i) > sharpest for i in std.range(1, n - 2)]) : 'swept tube %s: bends past 140 degrees' % prefix;
+    // How far past point i, along a run, its mitre leans out at the tube's skin per unit of radius: tan(bend / 2).
+    local lean(i) = std.sqrt((1 - bend(i)) / (1 + bend(i)));
+    local thickest(i) = std.max(rs[i], rs[i + 1]);
+    local cramped = [i for i in runs if lengths[i] < thickest(i) * (lean(i) + lean(i + 1))];
+    assert cramped == [] : 'swept tube %s: run %d is too short for the mitres at its two ends' % [prefix, cramped[0]];
     // The plane a run ends on at point i, by the runs either side of it.
-    local mitre(i) = v.unit(v.add(dir(std.max(i - 1, 0)), dir(std.min(i, n - 2))));
+    local mitre(i) = v.unit(v.add(dirs[std.max(i - 1, 0)], dirs[std.min(i, n - 2)]));
+    // Turns `x` by the least rotation taking unit `from` onto unit `to`, which the bend limit keeps from reversing.
+    local carry(x, from, to) =
+      local axis = v.cross(from, to);
+      v.add(v.add(v.mul(x, v.dot(from, to)), v.cross(axis, x)), v.mul(axis, v.dot(axis, x) / (1 + v.dot(from, to))));
+    local first = v.unit(v.cross(dirs[0], if std.abs(dirs[0][1]) < 0.9 then [0, 1, 0] else [1, 0, 0]));
+    // Each run's side, the direction its faces are laid from.
+    local across = std.foldl(function(acc, i) acc + [v.unit(carry(acc[i - 1], dirs[i - 1], dirs[i]))], std.range(1, n - 2), [first]);
     [
-      local a = points[i], b = points[i + 1], d = dir(i);
-      local length = std.sqrt(v.dot(v.sub(b, a), v.sub(b, a)));
-      local level = v.cross(d, if std.abs(d[1]) < 0.9 then [0, 1, 0] else [1, 0, 0]);
-      local side = v.unit(level), up = v.cross(side, d);
+      local a = points[i], b = points[i + 1], d = dirs[i];
+      local side = across[i], up = v.cross(side, d);
       // A face's plane leans in along the run by the taper, so it meets the radius at both ends.
-      local taper = (rs[i + 1] - rs[i]) / length;
-      // The box the faces cut, with room for a mitre leaning past the run's ends on a bend of up to about 120 degrees.
-      local reach = std.max(rs[i], rs[i + 1]) * 3;
+      local taper = (rs[i + 1] - rs[i]) / lengths[i];
+      // The box the faces cut, with room for a mitre leaning past the run's ends on the sharpest bend allowed.
+      local reach = thickest(i) * 3;
       local faces = [
         local angle = 2 * std.pi * k / sides;
         local out = v.add(v.mul(up, std.cos(angle)), v.mul(side, std.sin(angle)));
@@ -184,7 +206,7 @@ local turnedExtent(p, i) =
                   { normal: v.mul(start, -1), offset: -v.dot(start, a) },
                   { normal: end, offset: v.dot(end, b) },
                 ])
-      for i in std.range(0, n - 2)
+      for i in runs
     ],
   // A syringe lying along x with its needle cap at +x, for a vaccine, an oil dose or a drawn injection. `dose` is the
   // filled share of the barrel. Slots: barrel, dose, stopper, plunger, hub, cap.
