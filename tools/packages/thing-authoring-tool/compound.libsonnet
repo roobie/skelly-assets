@@ -150,6 +150,42 @@ local turnedExtent(p, i) =
                  width, thickness, if v.dot(plane, plane) > 1e-12 then plane else straight)
       for i in std.range(0, n - 2)
     ],
+  // A round tube of radius `r` (or one radius per point, for a taper) swept along [x, y, z] points, one clipped prism
+  // of `sides` faces per run. A turned piece lies only along an axis, so this is how a round section follows a curve
+  // off the axes, such as an inflatable boat's collar sweeping up into its bow. Each joint is mitred on the plane that
+  // halves its bend, so neighbours share their joint face; a chain's two ends are cut square. A run's faces are laid
+  // from its level side, so a flat face lies on top and under it, and a near-level chain's faces line up run to run.
+  sweptTube(prefix, slot, points, r, sides=12):
+    local v = $.vec, n = std.length(points);
+    local rs = if std.isArray(r) then r else [r for p in points];
+    local dir(i) = v.unit(v.sub(points[i + 1], points[i]));
+    // The plane a run ends on at point i, by the runs either side of it.
+    local mitre(i) = v.unit(v.add(dir(std.max(i - 1, 0)), dir(std.min(i, n - 2))));
+    [
+      local a = points[i], b = points[i + 1], d = dir(i);
+      local length = std.sqrt(v.dot(v.sub(b, a), v.sub(b, a)));
+      local level = v.cross(d, if std.abs(d[1]) < 0.9 then [0, 1, 0] else [1, 0, 0]);
+      local side = v.unit(level), up = v.cross(side, d);
+      // A face's plane leans in along the run by the taper, so it meets the radius at both ends.
+      local taper = (rs[i + 1] - rs[i]) / length;
+      // The box the faces cut, with room for a mitre leaning past the run's ends on a bend of up to about 120 degrees.
+      local reach = std.max(rs[i], rs[i + 1]) * 3;
+      local faces = [
+        local angle = 2 * std.pi * k / sides;
+        local out = v.add(v.mul(up, std.cos(angle)), v.mul(side, std.sin(angle)));
+        local normal = v.sub(out, v.mul(d, taper));
+        { normal: normal, offset: v.dot(normal, a) + rs[i] }
+        for k in std.range(0, sides - 1)
+      ];
+      local start = mitre(i), end = mitre(i + 1);
+      $.clipped('%s-%d' % [prefix, i], slot,
+                [std.min(a[k], b[k]) - reach for k in [0, 1, 2]], [std.max(a[k], b[k]) + reach for k in [0, 1, 2]],
+                faces + [
+                  { normal: v.mul(start, -1), offset: -v.dot(start, a) },
+                  { normal: end, offset: v.dot(end, b) },
+                ])
+      for i in std.range(0, n - 2)
+    ],
   // A syringe lying along x with its needle cap at +x, for a vaccine, an oil dose or a drawn injection. `dose` is the
   // filled share of the barrel. Slots: barrel, dose, stopper, plunger, hub, cap.
   syringe(length, radius, dose=0.8, capLength=null):
