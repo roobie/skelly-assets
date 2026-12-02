@@ -25,7 +25,7 @@ const data = JSON.parse(
     own: [r.id for r in own],
     sites: [s + { pieces: pieces(s) } for s in placements.sites],
     bust: import 'models/measures/bust.libsonnet',
-    leg: import 'models/measures/leg.libsonnet',
+    leg: (import 'models/measures/leg.libsonnet') { hip::: super.hip },
     deltoid: (import 'models/girdle.libsonnet')(self.bust).deltoid,
   }`,
     root,
@@ -285,22 +285,31 @@ test('a rail bar pushed against the side meets it, so the rail clearance check c
   assert.ok(meeting(shifted(bar, [0, 0, -spec.rails.standoff]), drawn('hull'), 0.01).touches);
 });
 
-// The player's doll crouching, from its own measures: the thighs level, so the hips sit at the shin and foot's height
-// below the bust upright on them, and as wide as its shoulders. Its depth is a level thigh and the shin in front of it.
+// The player's doll crouching, from its own measures: the thighs level, so the hip joints sit at the shin and foot's
+// height, and the bust hinged forward at them, as a crouching body stoops to keep its head low. Its top is the back of
+// the crown, which the hinge lifts as it lowers the rest. It is as wide as its shoulders, and its depth is a level thigh
+// and the shin in front of it, which the hinged bust stays within.
+const CROUCH_HINGE_DEG = 20;
+const hinge = (CROUCH_HINGE_DEG * Math.PI) / 180;
+const hipJoint = leg.length - leg.thighLength;
+const bustAboveHip =
+  bust.pelvisHeight +
+  bust.waistHeight +
+  bust.ribHeight +
+  bust.chestHeight +
+  bust.neckHeight +
+  bust.headHeight +
+  bust.hairThickness -
+  leg.hip[1];
 const crouch = {
-  height:
-    leg.length -
-    leg.thighLength +
-    bust.pelvisHeight +
-    bust.waistHeight +
-    bust.ribHeight +
-    bust.chestHeight +
-    bust.neckHeight +
-    bust.headHeight +
-    bust.hairThickness,
+  height: hipJoint + bustAboveHip * Math.cos(hinge) + (bust.headDepth / 2) * Math.sin(hinge),
   width: 2 * (deltoid.x + deltoid.radius),
   depth: leg.thighLength + leg.shinDepth,
 };
+
+test('the crouching bust leans forward within the reach of its thighs', () => {
+  assert.ok(bustAboveHip * Math.sin(hinge) + (bust.headDepth / 2) * Math.cos(hinge) <= crouch.depth);
+});
 // How far the hull, its fittings and its seats may reach into the crouching doll on its way in: a little clipping
 // of a stooped head or a shoulder against a door frame passes, a blocked aisle does not.
 const CROUCH_OVERLAP_ALLOWED = 0.1;

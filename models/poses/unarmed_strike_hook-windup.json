@@ -1,22 +1,24 @@
 {
-  "rig": { "id": "doll", "revision": 8 },
+  "rig": { "id": "doll", "revision": 15 },
   "ground": true,
   "level": ["foot.R", "foot.L"],
   "angles": {
+    "clavicle.L": [0, 0, 0],
+    "clavicle.R": [0, 0, 0],
     "pelvis": [0, -15, 0],
     "shin.L": [12, 0, 0],
     "shin.R": [14, 0, 0],
     "spine": [8, -32, 0],
     "thigh.L": [18, 0, 4],
     "thigh.R": [-8, 0, -6],
-    "neck": [-2.6368, 27.3515, 0],
-    "head": [-2.6368, 20.5136, 0],
+    "neck": [-2.7136, 26.655, -7.0694],
+    "head": [-2.7136, 19.9913, -4.7129],
     "hand.L": [0, 0, 0],
     "hand.R": [0, 0, 0]
   },
   "hands": { "hand.L": "fist", "hand.R": "fist" },
   "reach": {
-    "hand.L": { "target": [-0.1456, 1.3718, 0.3696], "pole": [0.3, -1, 0], "twist": 0 },
-    "hand.R": { "target": [-0.3313, 1.3406, 0.0751], "pole": [-0.6, -1, 0], "twist": 0 }
+    "hand.L": { "target": [-0.1371, 1.4797, 0.2969], "pole": [0.3, -1, 0], "twist": 0 },
+    "hand.R": { "target": [-0.2695, 1.4484, 0.0597], "pole": [-0.6, -1, 0], "twist": 0 }
   }
 }

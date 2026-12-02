@@ -23,7 +23,7 @@ local bench(id, x, z) = site.pair(id, 'apc_scifi_wheeled_bench', [x, floorTop, z
       + wheelKit.pair(site.kit, name + '_wheel', w.name, [s.axles[i], w.radius, w.z], w.brake)
       for i in [0, 1] for name in [['front', 'rear'][i]]
     ])
-    + [h + { finish: s.paint } for h in site.pair('hatch', 'apc_hatch', [s.hatches.x, b.top, s.hatches.z])]
+    + [h + { finish: { paint: s.paint } } for h in site.pair('hatch', 'apc_hatch', [s.hatches.x, b.top, s.hatches.z])]
     + [site.one('side_step', 'door_step_walk_in', [s.doors.side.x[0], 0.42, b.half])]
     + site.pair('headlamp', 'headlamp_large', [b.fender, l.y, l.z])
     + site.pair('tail_lamp', 'tail_lamp_small', [b.rear, l.tailY, l.tailZ]),

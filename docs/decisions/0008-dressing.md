@@ -26,12 +26,18 @@ sites and cannot place a wearable differently.
 
 The doll is assembled from the avatar's own models and anchors, read from the built tree, so a change to the body
 moves every worn view with it and no copy of its measures is kept. Each limb hangs by its own anchor from the bust's
-anchor of the same name, so a limb authored with its joint off its origin still meets the bust.
+anchor of the same name, so a limb authored with its joint off its origin still meets the bust. A limb can hang from
+another limb's anchor the same way, as the thumb does from its hand's: a thumb leaves the hand at an angle, the
+voxel families draw every solid square to its model's axes, and its lean drawn in the arm's model was a stair of
+steps that read as no thumb, so it is a model of its own, drawn straight and rested turned.
 
 A worn piece is drawn in the frame of the doll part its segment names, in every copy of that part, because that is
 the frame the piece is authored in for the game. Pieces fitted over other clothing are left out, since the doll wears
-each item alone. A piece's frame is a doll part's origin, so a doll part turned off its model's axes is refused
-rather than drawn askew.
+each item alone. A piece's frame is a doll part's origin, so a doll part turned off its model's axes, such as an arm
+swung out at rest, turns its pieces with it: a piece is authored once against the part as it hangs, and fits however a
+doll rests the part. A wearable with no worn pieces is placed against such a part as it hangs and then turned with it,
+since the turned part's box is a looser bound at any angle but a quarter turn; across both copies of a turned part it
+is refused, as the copies turn apart and one model cannot follow both.
 
 A wearable with no worn pieces is placed by its slot: against the doll part its slot's place names, centred across
 and sunk into it by a share of its own depth. This shows where it belongs and roughly how big it is beside the body,
@@ -50,9 +56,11 @@ shows as such on the doll too.
 Every slot the vocabulary names needs a place on the doll, or the showcase build fails for the first wearable that
 names it; a test holds the content to that, see `tools/test/dress.test.mjs`. The doll part each worn piece and each
 wearable placed by its slot sits on is carried in its manifest entry, `wornOn`, from this same rule, so a game seats it
-on the bone of that part without a copy of the segment map or the places that could drift from it; the offsets the
-places rest a wearable by are left out, because they only show roughly where an item belongs and are no fit a game
-should copy. A wearable placed on a limb's part names the side of the copy it sits on, as the rig names it, rather
+on the bone of that part without a copy of the segment map or the places that could drift from it. The names are the
+player's on every doll, and a doll's rig says which of its bones answers to each
+(`docs/decisions/0023-ual-doll.md`). The offsets the places rest a wearable by are left out, because they only show
+roughly where an item belongs and are no fit a game should copy. A wearable placed on a limb's part names the side of
+the copy it sits on, as the rig names it, rather
 than leave a game to know which side the doll places it on. A piece fitted over other clothing, which the doll leaves out, still names a part for a game that layers
 it: its worn twin's, since it is that piece shaped one layer out. A worn-only set, with pieces but no loose
 model, is not a wearable here and stays shown as its pieces. A rigid head piece is placed by its slot rather than by

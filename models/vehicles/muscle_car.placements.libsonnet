@@ -4,10 +4,10 @@ local s = import 'muscle_car.spec.libsonnet';
 {
   title: 'Muscle car',
   sites: [
-    site.one('shell', 'muscle_car_shell'),
+    site.one('shell', 'muscle_car_shell') + { finish: { paint: s.paint, stripe: s.stripe } },
     site.one('windscreen', 'muscle_car_windscreen'),
-    site.one('boot_lid', 'muscle_car_boot_lid'),
-    site.one('bonnet', 'muscle_car_bonnet'),
+    site.one('boot_lid', 'muscle_car_boot_lid') + { finish: { paint: s.paint, stripe: s.stripe } },
+    site.one('bonnet', 'muscle_car_bonnet') + { finish: { paint: s.paint, stripe: s.stripe } },
     site.one('front_bumper', 'muscle_car_front_bumper'),
     site.one('rear_bumper', 'muscle_car_rear_bumper'),
     site.one('dashboard', 'muscle_car_dashboard'),

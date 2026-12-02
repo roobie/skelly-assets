@@ -239,9 +239,9 @@ When you move the pin, map every model id you saved through the release's `renam
 It holds every id any earlier release retired, renamed or merged into another model, mapped to its current id, so a
 jump over several releases is one lookup; a retired id never names a new model, so the lookup is never ambiguous.
 
-A vehicle site's `finish` names an entry of the release's `finishes.json`, the manifest's `finishes`: the glTF
-material a painted surface in that finish carries. Why the library ships and how a copy takes it is in
-`docs/decisions/0003-vehicle-paint.md`.
+A vehicle site's `finish` maps paint areas to entries of the release's `finishes.json`, the manifest's `finishes`:
+area-independent glTF materials. Model materials carry their area names in `extras.paintable`. Why the library ships
+and how a copy owns its paint is in `docs/decisions/0024-named-paint-areas.md`.
 
 A thing's model entry repeats its stowage ports as `stowage`, the slots a locker part holds kit in and the seat a
 stowable item stows by, so a game can open a locker as a container from the entry alone, without parsing the GLB's

@@ -39,6 +39,8 @@ function load(model) {
           model.clips ? fetch(`${siteRoot}built/${model.clips}`).then((r) => r.json()) : null,
           model.body ? fetch(`${siteRoot}built/${model.body}`).then((r) => r.json()) : null,
         ]);
+        // One example finish map is shared by loose models, worn copies and doll parts.
+        if (model.paint) repaint(gltf.scene, model.paint);
         let triangles = 0;
         const materials = new Map();
         gltf.scene.traverse((o) => {
@@ -183,12 +185,14 @@ export function atStop(obj, loaded, entry, name) {
   return obj;
 }
 
-// A site's finish paints that copy of its part, as a game spawning the vehicle would: only the materials the part marks
-// paintable take it, and the clone's other copies keep their own paint.
-function repaint(part, paint) {
+// A site's finish map paints that copy of its part, as a game spawning the vehicle would: each marked material takes
+// its own area's entry, omitted areas stay unchanged, and the clone's other copies keep their own paint.
+export function repaint(part, finishes) {
   const copies = new Map();
   const painted = (material) => {
-    if (!material.userData?.paintable) return material;
+    const area = material.userData?.paintable;
+    const paint = typeof area === 'string' && Object.hasOwn(finishes, area) ? finishes[area] : undefined;
+    if (!paint) return material;
     if (!copies.has(material)) {
       const copy = material.clone();
       copy.color.setRGB(...paint.linear, THREE.LinearSRGBColorSpace);

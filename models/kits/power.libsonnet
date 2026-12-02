@@ -38,26 +38,31 @@ local beltY = waistTop - 0.1;
 local lowD = bust.pelvisDepth + 2 * g;
 local chestD = bust.chestDepth + 2 * g + 0.03;
 local front = chestD / 2 + 0.012, back = -chestD / 2;
+// The breast, its light strips and the pack's vents keep their places from the chest's side.
+local chestSide = bust.chestWidth / 2;
 // The chest and its breast plate are cut to the shoulders' slope under the trooper's deltoid caps, which this set
 // keeps.
 local shoulderRise = fit.trooperChestRise;
-local bodyAdd = [
-  oct('chest', 'plate', ribTop - 0.03, chestTop + shoulderRise, 0.43, chestD, 0.07) + { clip: fit.trapezius(shoulderRise) },
+// The chest lies over the girdle, so its share past the neck's foot rides the clavicles.
+local girdle = fit.girdleShares('armor_power', [
+  oct('chest', 'plate', ribTop - 0.03, chestTop + shoulderRise, bust.chestWidth + 0.03, chestD, bust.chestBackCut) + { clip: fit.trapezius(shoulderRise) },
+]);
+local bodyAdd = girdle.trunk + [
   // Angular breast plate: a wedge that juts forward at the bottom of the chest.
-  h.prism('breast', 'plate', 'x', [[ribTop - 0.03, front - 0.01], [ribTop - 0.03, front + 0.04], [chestTop - 0.045, front + 0.012], [chestTop - 0.02, front - 0.01]], -0.19, 0.19)
+  h.prism('breast', 'plate', 'x', [[ribTop - 0.03, front - 0.01], [ribTop - 0.03, front + 0.04], [chestTop - 0.045, front + 0.012], [chestTop - 0.02, front - 0.01]], -(chestSide - 0.01), chestSide - 0.01)
   + { clip: fit.trapezius(shoulderRise) },
   h.prism('breast-lower', 'trim', 'x', [[ribTop - 0.07, front - 0.01], [ribTop - 0.07, front + 0.03], [ribTop - 0.025, front + 0.045], [ribTop - 0.03, front - 0.01]], -0.12, 0.12),
   // The core: a dark frame round a glowing diamond.
   h.prism('core-frame', 'trim', 'z', [[0, ribTop + 0.0], [0.07, ribTop + 0.065], [0, ribTop + 0.13], [-0.07, ribTop + 0.065]], front + 0.03, front + 0.05),
   h.prism('core', 'glow', 'z', [[0, ribTop + 0.025], [0.045, ribTop + 0.065], [0, ribTop + 0.105], [-0.045, ribTop + 0.065]], front + 0.05, front + 0.062),
-  h.box('breast-line-l', 'glow', [-0.165, ribTop + 0.0, front + 0.036], [-0.15, chestTop - 0.05, front + 0.046]),
-  h.box('breast-line-r', 'glow', [0.15, ribTop + 0.0, front + 0.036], [0.165, chestTop - 0.05, front + 0.046]),
+  h.box('breast-line-l', 'glow', [-(chestSide - 0.035), ribTop + 0.0, front + 0.036], [-(chestSide - 0.05), chestTop - 0.05, front + 0.046]),
+  h.box('breast-line-r', 'glow', [chestSide - 0.05, ribTop + 0.0, front + 0.036], [chestSide - 0.035, chestTop - 0.05, front + 0.046]),
   h.box('belt-line', 'glow', [-0.15, beltY + 0.03, lowD / 2 + 0.014], [0.15, beltY + 0.042, lowD / 2 + 0.022]),
   oct('belt', 'strap', beltY, beltY + 0.07, bust.pelvisWidth + 2 * g + 0.03, lowD + 0.03, 0.05),
   h.box('buckle', 'trim', [-0.05, beltY + 0.005, lowD / 2 + 0.012], [0.05, beltY + 0.065, lowD / 2 + 0.03]),
   // Pack: angular side vents, two glowing windows and exhaust vanes up past the shoulders.
-  h.box('pack-vent-l', 'trim', [-0.15, ribTop + 0.0, back - 0.09], [-0.13, chestTop - 0.02, back + 0.0]),
-  h.box('pack-vent-r', 'trim', [0.13, ribTop + 0.0, back - 0.09], [0.15, chestTop - 0.02, back + 0.0]),
+  h.box('pack-vent-l', 'trim', [-(chestSide - 0.05), ribTop + 0.0, back - 0.09], [-(chestSide - 0.07), chestTop - 0.02, back + 0.0]),
+  h.box('pack-vent-r', 'trim', [chestSide - 0.07, ribTop + 0.0, back - 0.09], [chestSide - 0.05, chestTop - 0.02, back + 0.0]),
 ] + [
   h.box('pack-cell-%d' % i, 'glow', [-0.09 + i * 0.1, ribTop + 0.02, back - 0.121], [-0.02 + i * 0.1, chestTop - 0.04, back - 0.109])
   for i in [0, 1]
@@ -97,38 +102,42 @@ local palmAdd = [
 ];
 
 // Thigh: a faceted cuisse with a glowing line down the front and hydraulic pistons at the sides. The hand hangs beside
-// the thigh's outer side at rest, its fingertips reaching mid-thigh (measures/arm.libsonnet), so the plates stop short
-// of it there and the outer piston runs only below the fingertips.
+// the thigh's outer side at rest, its fingertips reaching down the thigh, so the plates stop short of it there and the
+// outer piston runs only below the fingertips.
 local tw = leg.thighWidth + 2 * g, td = leg.thighDepth + 2 * g;
-local belowFingertips = -leg.thighLength / 2 - 0.02;
-local thighAdd = [
-  fit.besideHand('cuisse', 'plate', -leg.thighLength + 0.02, -0.04, tw + 0.03, td + 0.04, leg.thighChamfer / 2 + 0.02),
-  h.prism('cuisse-ridge', 'trim', 'y', [[(td + 0.04) / 2 - 0.002, -0.03], [(td + 0.04) / 2 + 0.03, 0], [(td + 0.04) / 2 - 0.002, 0.03]], -leg.thighLength + 0.06, -0.07),
-  h.box('cuisse-line', 'glow', [-0.008, -leg.thighLength + 0.09, (td + 0.04) / 2 + 0.028], [0.008, -0.1, (td + 0.04) / 2 + 0.034]),
-  fit.besideHand('cuisse-hip', 'trim', -0.075, -0.04, tw + 0.045, td + 0.05, leg.thighChamfer / 2 + 0.02),
+local belowFingertips = fit.fingertips - 0.02;
+local thighAdd = fit.onThigh([
+  fit.besideHand('cuisse', 'plate', -leg.thighLength + 0.02, fit.crotch - 0.02, tw + 0.03, td + 0.04, leg.thighChamfer / 2 + 0.02),
+  h.prism('cuisse-ridge', 'trim', 'y', [[(td + 0.04) / 2 - 0.002, -0.03], [(td + 0.04) / 2 + 0.03, 0], [(td + 0.04) / 2 - 0.002, 0.03]], -leg.thighLength + 0.06, fit.crotch - 0.05),
+  h.box('cuisse-line', 'glow', [-0.008, -leg.thighLength + 0.09, (td + 0.04) / 2 + 0.028], [0.008, fit.crotch - 0.08, (td + 0.04) / 2 + 0.034]),
+  fit.besideHand('cuisse-hip', 'trim', fit.crotch - 0.055, fit.crotch - 0.02, tw + 0.045, td + 0.05, leg.thighChamfer / 2 + 0.02),
 ] + piston('thigh-piston-l', -tw / 2 - 0.022, 0.02, -leg.thighLength + 0.03, belowFingertips)
-  + piston('thigh-piston-r', tw / 2 + 0.022, 0.02, -leg.thighLength + 0.03, -0.09);
+  + piston('thigh-piston-r', tw / 2 + 0.022, 0.02, -leg.thighLength + 0.03, fit.crotch - 0.07));
 
 // Shin: an angular knee guard, a greave with a front blade, a light line and a piston behind the calf.
 local shinLength = leg.length - leg.thighLength - leg.shoeHeight;
 local sw = leg.shinWidth + 2 * g, sd = leg.shinDepth + 2 * g;
 local kneeD = sd + 0.05;
-local shinAdd = [
+local shinAdd = fit.onShin([
   oct('knee', 'plate', -0.075, 0.07, sw + 0.05, kneeD, 0.03),
   h.prism('knee-guard', 'trim', 'x', [[-0.075, kneeD / 2 - 0.004], [0.0, kneeD / 2 + 0.05], [0.075, kneeD / 2 - 0.004]], -0.06, 0.06),
   oct('greave', 'plate', -shinLength - leg.ankleOverlap, -0.07, sw + 0.04, sd + 0.04, leg.shinChamfer / 2 + 0.02),
   h.prism('greave-ridge', 'trim', 'y', [[(sd + 0.04) / 2 - 0.002, -0.025], [(sd + 0.04) / 2 + 0.025, 0], [(sd + 0.04) / 2 - 0.002, 0.025]], -shinLength + 0.03, -0.11),
   h.box('greave-line', 'glow', [-0.008, -shinLength + 0.07, (sd + 0.04) / 2 + 0.022], [0.008, -0.12, (sd + 0.04) / 2 + 0.028]),
   oct('greave-rim', 'glow', -shinLength - leg.ankleOverlap, -shinLength + 0.01, sw + 0.05, sd + 0.05, leg.shinChamfer / 2 + 0.02),
-] + piston('shin-piston', 0, -(sd + 0.04) / 2 - 0.02, -shinLength + 0.03, -0.09);
+] + piston('shin-piston', 0, -(sd + 0.04) / 2 - 0.02, -shinLength + 0.03, -0.09));
 
 // The helm: an angular shell sloping in to a swept crown chamfered along its sides, a skirt flared out over the nape, a
 // glowing visor slit under a peaked brow, vents, light strips on the cheeks and a rear fin. Its brow anchor is the point
-// of its shell that a seat with the visor slit over the eyes puts at the hairline.
-local visor = { min: [-0.08, 0.155, 0.135], max: [0.08, 0.185, 0.15] };
-local shell = { min: [-0.125, 0.03, -0.14], max: [0.125, 0.25, 0.14] };
+// of its shell that a seat with the visor slit over the eyes puts at the hairline. The shell is drawn round the head
+// that seat puts it on (`fit.helmetBox`), stopping short of the hair's top, which the crown closes over, and each
+// fitting from the face of the shell it stands on, as the trooper's are (models/kits/trooper.libsonnet).
+local slit = [0.155, 0.185];
+local helmetBase = fit.eyesAt((slit[0] + slit[1]) / 2);
+local shell = fit.helmetBox(helmetBase, [0.0375, 0.031, 0.004, -0.025]);
+local side = shell.max[0], front = shell.max[2], back = shell.min[2], foot = shell.min[1], top = shell.max[1];
+local visor = { min: [-0.08, slit[0], front - 0.005], max: [0.08, slit[1], front + 0.01] };
 local taper = [0.015, 0.008, 0.015];
-local helmetBase = fit.eyesAt((visor.min[1] + visor.max[1]) / 2);
 local shellBlock = h.taperedBlock('shell', 'plate', shell.min, shell.max, 0.03, taper, 0);
 // The crown carries on the shell's own faces, so it reads as one moulding with it: the shell's sloped sides and cut
 // corners, and its 45-degree cuts in from the top's outline at the sides and front. Its back rises sheer from the
@@ -136,22 +145,22 @@ local shellBlock = h.taperedBlock('shell', 'plate', shell.min, shell.max, 0.03, 
 local backChamfer(plane) = plane.normal[1] == 1 && plane.normal[2] < 0;
 local crownCut = [plane for plane in shellBlock.clip if !backChamfer(plane)];
 local helmet = [
-  h.taperedBlock('skirt', 'trim', [-0.135, 0, -0.165], [0.135, 0.035, 0.15], 0.04, [0.01, 0.01, 0.025], 0),
+  h.taperedBlock('skirt', 'trim', [-(side + 0.01), foot - 0.03, back - 0.025], [side + 0.01, foot + 0.005, front + 0.01], 0.04, [0.01, 0.01, 0.025], 0),
   shellBlock,
-  h.prism('crown', 'plate', 'x', [[0.25, -0.14], [0.25, 0.14], [0.29, 0.07], [0.31, -0.06], [0.29, -0.14]], -0.115, 0.115)
+  h.prism('crown', 'plate', 'x', [[top, back], [top, front], [top + 0.04, 0.07], [top + 0.06, -0.06], [top + 0.04, back]], -(side - 0.01), side - 0.01)
   + { clip: crownCut },
-  h.prism('brow', 'trim', 'x', [[0.19, 0.12], [0.225, 0.1], [0.235, 0.17], [0.2, 0.17]], -0.075, 0.075),
+  h.prism('brow', 'trim', 'x', [[0.19, front - 0.02], [0.225, front - 0.04], [0.235, front + 0.03], [0.2, front + 0.03]], -0.075, 0.075),
   h.box('visor', 'glow', visor.min, visor.max),
-  h.prism('jaw', 'plate', 'x', [[0.035, 0.12], [0.15, 0.13], [0.15, 0.175], [0.05, 0.17]], -0.075, 0.075),
-  h.prism('fin', 'trim', 'x', [[0.28, -0.12], [0.34, -0.1], [0.37, -0.14], [0.27, -0.14]], -0.012, 0.012),
+  h.prism('jaw', 'plate', 'x', [[foot + 0.005, front - 0.02], [0.15, front - 0.01], [0.15, front + 0.035], [foot + 0.02, front + 0.03]], -0.075, 0.075),
+  h.prism('fin', 'trim', 'x', [[top + 0.03, back + 0.02], [top + 0.09, back + 0.04], [top + 0.12, back], [top + 0.02, back]], -0.012, 0.012),
 ] + [
-  h.box('vent-%d' % i, 'strap', [-0.04, 0.07 + i * 0.022, 0.17], [0.04, 0.081 + i * 0.022, 0.18])
+  h.box('vent-%d' % i, 'strap', [-0.04, foot + 0.04 + i * 0.022, front + 0.03], [0.04, foot + 0.051 + i * 0.022, front + 0.04])
   for i in [0, 1, 2]
 ] + [
-  h.box('cheek-%d' % i, 'trim', [[-0.14, 0.11][i], 0.06, -0.06], [[-0.11, 0.14][i], 0.2, 0.12])
+  h.box('cheek-%d' % i, 'trim', [[-(side + 0.015), side - 0.015][i], foot + 0.03, -0.06], [[-(side - 0.015), side + 0.015][i], 0.2, 0.12])
   for i in [0, 1]
 ] + [
-  h.box('cheek-light-%d' % i, 'glow', [[-0.146, 0.14][i], 0.1, 0.0], [[-0.14, 0.146][i], 0.16, 0.1])
+  h.box('cheek-light-%d' % i, 'glow', [[-(side + 0.021), side + 0.015][i], 0.1, 0.0], [[-(side + 0.015), side + 0.021][i], 0.16, 0.1])
   for i in [0, 1]
 ];
 
@@ -162,13 +171,14 @@ local gloves = fit.hands('gloves_power', gauntlet, {
   slots: { hand: 'hand', cuff: 'plate', hem: 'insignia', ridge: 'rivet' },
 }, 'Power gauntlets');
 local boots = fit.feet('boots_power', bootFinish,
-                       { l: 0.33, w: 0.135, s: 0.04, toe: 0.115, instep: 0.14, top: 0.315, shaft: 0.14, laces: 0 }, { covers: ['foot'] }, title='Power boots');
+                       { room: 0.06, w: 0.135, s: 0.04, toe: 0.115, instep: 0.05, top: 0.185, laces: 0 }, { covers: ['foot'] }, title='Power boots');
 local shaftGuard(row) =
   local shaft = find(row, 'shaft');
-  h.prism('shaft-guard', 'toe', 'z', [[-0.07, shaft.start + 0.015], [0.07, shaft.start + 0.015], [0.08, shaft.end - 0.01], [-0.08, shaft.end - 0.01]], 0.065, 0.085);
+  fit.onShin([h.prism('shaft-guard', 'toe', 'z', [[-0.07, shaft.start + 0.015], [0.07, shaft.start + 0.015], [0.08, shaft.end - 0.01], [-0.08, shaft.end - 0.01]], 0.065, 0.085)])[0];
 
 local forArmour = {
   body: function(r) remake(r, starts(['chest', 'slab', 'chevron', 'rivet', 'belt', 'buckle', 'stack', 'pouch']), bodyAdd),
+  clavicle: function(r) remake(r, starts(['chest']), girdle.clavicle),
   upper: function(r) remake(r, starts(['pauldron', 'comb', 'rerebrace']), upperAdd, 0.004),
   fore: function(r) remake(r, starts(['couter', 'vambrace']), foreAdd),
   palm: function(r) remake(r, starts([]), palmAdd),
@@ -186,4 +196,5 @@ local items = { [k]: armour.of('sci-fi', [powered(r) for r in worn[k].rows]) for
     anchors: { brow: fit.browAnchor('helmet_power', 'shell', shell.min, shell.max, fit.headroom(helmetBase).brow) },
   }]),
 };
-std.flattenArrays(std.objectValues(items))
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays(std.objectValues(items))]
