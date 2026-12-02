@@ -234,6 +234,7 @@
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
   'sandbag': import 'models/catalogue/sets/sandbag.libsonnet',
+  'sawhorse-barricade': import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
   'supplies': import 'models/catalogue/sets/supplies.libsonnet',
   'ual': import 'models/catalogue/sets/ual.libsonnet',

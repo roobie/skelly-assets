@@ -234,6 +234,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/packages.libsonnet',
   import 'models/catalogue/sets/plant-spares.libsonnet',
   import 'models/catalogue/sets/sandbag.libsonnet',
+  import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
   import 'models/catalogue/sets/stash-chest.libsonnet',
   import 'models/catalogue/sets/supplies.libsonnet',
   import 'models/catalogue/sets/ual.libsonnet',
