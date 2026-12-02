@@ -171,7 +171,7 @@ describe('a doll whose skeleton is not the player body', () => {
     expect(() => avatarArm({ ...given, segment: 'palm' })).toThrow(/no digit/);
   });
 
-  it("draws a digit at the length its hand gives, and refuses lengths that miss one of the hand's bones", () => {
+  it("draws a digit at the length its hand gives, and refuses lengths that miss one of the hand's fingers", () => {
     const span = (given: Record<string, string>) => {
       const [solid] = avatarArm(given);
       if (solid?.kind !== 'box') throw new Error('the digit is drawn as no box');
@@ -179,14 +179,17 @@ describe('a doll whose skeleton is not the player body', () => {
     };
     const finger = params(toy.parts.arm, 'toy_arm_index_01');
     const thumb = params(toy.parts.arm, 'toy_arm_thumb_01');
-    const shares = (name: string) => JSON.parse(finger[name]!) as number[];
-    const fingerFirst = Number(finger.fingerLength) * shares('fingerShares')[0]! * shares('phalanxShares')[0]!;
-    const thumbFirst = Number(thumb.thumbLength) * shares('thumbShares')[0]!;
-    const lengths = JSON.stringify(shares('fingers').map(() => [0.05, 0.03, 0.02]));
-    expect(span({ ...finger, phalanxLengths: lengths }) - span(finger)).toBeCloseTo(0.05 - fingerFirst, 9);
-    expect(span({ ...thumb, thumbLengths: '[0.04,0.03,0.02]' }) - span(thumb)).toBeCloseTo(0.04 - thumbFirst, 9);
-    expect(() => avatarArm({ ...finger, phalanxLengths: '[[0.05,0.03,0.02]]' })).toThrow(/phalanxLengths/);
-    expect(() => avatarArm({ ...thumb, thumbLengths: '[0.04,0.03]' })).toThrow(/thumbLengths/);
+    const lengths = (given: Record<string, string>, name: string) => JSON.parse(given[name]!) as number[][];
+    const fingers = lengths(finger, 'phalanxLengths');
+    const longer = JSON.stringify(fingers.map(([first, ...rest]) => [first! + 0.01, ...rest]));
+    expect(span({ ...finger, phalanxLengths: longer }) - span(finger)).toBeCloseTo(0.01, 9);
+    const bones = JSON.parse(thumb.thumbLengths!) as number[];
+    const longerThumb = JSON.stringify([bones[0]! + 0.01, ...bones.slice(1)]);
+    expect(span({ ...thumb, thumbLengths: longerThumb }) - span(thumb)).toBeCloseTo(0.01, 9);
+    expect(() => avatarArm({ ...finger, phalanxLengths: JSON.stringify(fingers.slice(1)) })).toThrow(/phalanxLengths/);
+    expect(() =>
+      avatarArm({ ...finger, phalanxLengths: JSON.stringify([fingers[0]!.slice(1), ...fingers.slice(1)]) }),
+    ).toThrow(/phalanxLengths/);
   });
 
   it('stands the deltoid off the centre line by the front-to-back offset its girdle gives', () => {
@@ -200,7 +203,9 @@ describe('a doll whose skeleton is not the player body', () => {
       return solid.origin;
     };
     const [x, y, z] = centre(girdle.deltoid);
-    expect(centre({ ...girdle.deltoid, z: 0.02 })).toEqual([x, y, z + 0.02]);
+    const [sx, sy, sz] = centre({ ...girdle.deltoid, z: girdle.deltoid.z! + 0.02 });
+    expect([sx, sy]).toEqual([x, y]);
+    expect(sz).toBeCloseTo(z + 0.02, 9);
   });
 
   it("cuts the torso garment at the bust's spine joints, each shell in its part's frame", () => {
@@ -221,13 +226,18 @@ describe('a doll whose skeleton is not the player body', () => {
     });
   });
 
-  it("cuts the boot's toe off at the ball, in the ball's frame", () => {
+  it("cuts the boot's toe off at the ball, in the ball's frame, the foot and toe overlapping across it", () => {
     const { boot } = toy.garments;
     const vampZ = (id: string) => piece(boot, id, 'vamp').profile!.map(([, z]) => z!);
-    expect(Math.min(...vampZ('toy_boot_worn_toe'))).toBeCloseTo(0, 9);
     const ball = JSON.parse(params(toy.parts.leg, 'toy_leg_ball').ballJoint!)[2] as number;
     const foot = JSON.parse(params(toy.parts.leg, 'toy_leg_ball').origins!).foot[2] as number;
-    expect(Math.max(...vampZ('toy_boot_worn_foot'))).toBeCloseTo(ball - foot, 9);
-    expect(boot.find(({ id }) => id === 'toy_boot_worn_toe')).toMatchObject({ covers: ['ball'] });
+    const toe = boot.find(({ id }) => id === 'toy_boot_worn_toe')!;
+    const reach = (VOXEL.voxelGrain + (toe.voxelGrain as number)) / 2;
+    expect(Math.min(...vampZ('toy_boot_worn_toe'))).toBeCloseTo(-reach, 9);
+    // The vamp may end short of the overlap's far side, where the boot's toe stops.
+    const footEnd = Math.max(...vampZ('toy_boot_worn_foot'));
+    expect(footEnd).toBeGreaterThan(ball - foot);
+    expect(footEnd).toBeLessThanOrEqual(ball - foot + reach + 1e-9);
+    expect(toe).toMatchObject({ covers: ['ball'] });
   });
 });

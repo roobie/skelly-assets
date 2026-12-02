@@ -1,24 +1,26 @@
 {
-  "rig": { "id": "doll", "revision": 8 },
+  "rig": { "id": "doll", "revision": 15 },
   "ground": true,
   "level": ["foot.R", "foot.L"],
   "angles": {
+    "clavicle.L": [0, 0, 0],
+    "clavicle.R": [0, 0, 0],
     "pelvis": [0, 12, 0],
     "shin.L": [14, 0, 0],
     "shin.R": [12, 0, 0],
     "spine": [10, 0, 0],
     "thigh.L": [-8, 0, 6],
     "thigh.R": [18, 0, -4],
-    "neck": [-3.6609, -7.0343, 0],
-    "head": [-3.6609, -5.2757, 0],
+    "neck": [-3.0082, -6.7969, 1.9152],
+    "head": [-3.0082, -5.0977, 1.2768],
     "hand.L": [0, 0, 0]
   },
   "hands": { "hand.R": "grip", "hand.L": "fist" },
-  "reach": { "hand.L": { "target": [0.2358, 1.1598, 0.1905], "pole": [0.4, -1, 0], "twist": 0 } },
+  "reach": { "hand.L": { "target": [0.1858, 1.2691, 0.1438], "pole": [0.4, -1, 0], "twist": 0 } },
   "hold": {
     "hand.R": {
       "model": "baseball_bat",
-      "at": [-0.115, 1.3631, 0.747],
+      "at": [-0.0885, 1.4724, 0.684],
       "turn": [-0.2762, 0.1244, 0.3177, 0.8985],
       "pole": [-0.57, -0.82, 0],
       "socket": { "at": [0, 0, -0.3], "into": [1, 0, 0], "axis": [0, 0, 1] },

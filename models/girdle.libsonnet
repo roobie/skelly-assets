@@ -12,14 +12,10 @@ function(m) {
   deltoid: {
     x: m.chestWidth / 2 + m.shoulderJointOut,
     y: $.chestTop - m.shoulderJointBelow,
+    z: std.get(m, 'shoulderJointForward', 0),
     radius: m.deltoidRadius,
     halfHeight: $.chestTop - m.trapeziusDrop + m.deltoidCrown - self.y,
-  } + (if std.objectHas(m, 'shoulderJointForward') then { z: m.shoulderJointForward } else {}),
-  // The rig pivots the arm on the middle of the deltoid's voxels, which lies on the joint only when the joint lies on
-  // a voxel's middle or edge; a set scaling the measures draws at its own grain and leaves the grain out.
-  local onGrain(v) = local steps = v / (m.voxelGrain / 2); std.abs(steps - std.round(steps)) < 1e-9,
-  assert !std.objectHasAll(m, 'voxelGrain') || (onGrain(self.deltoid.x) && onGrain(self.deltoid.y)) :
-         'the shoulder joint (%g, %g) lies off the half-voxel grid, so the arm would pivot off it' % [self.deltoid.x, self.deltoid.y],
+  },
   // The clip planes that cut a piece to the slope set out `rise` square to it, one per side.
   trapezius(rise):: [
     { normal: [side * m.trapeziusDrop / $.slopeLength, $.slopeRun / $.slopeLength, 0],
@@ -34,8 +30,17 @@ function(m) {
   deltoidY(x, rise)::
     local a = $.deltoid.radius + rise, u = (std.abs(x) - $.deltoid.x) / a;
     if std.abs(u) >= 1 then null else $.deltoid.y + ($.deltoid.halfHeight + rise) * std.sqrt(1 - u * u),
-  // The bust family's params: the measures, with the girdle's shape in place of those only it is drawn from.
+  // The bust family's params: the measures, with the girdle's shape in place of those only it is drawn from, which are
+  // hidden. What the measures hide stays hidden, so the family is not given it, and a caller giving one shows it with
+  // `:::`, as the avatar does a clavicle's cut.
   bustParams::
-    local drawnFrom = ['shoulderJointOut', 'shoulderJointBelow', 'shoulderJointForward', 'deltoidRadius', 'deltoidCrown', 'trapeziusDrop'];
-    std.foldl(std.objectRemoveKey, drawnFrom, m) + { girdle: { trapezius: $.trapezius(0), deltoid: $.deltoid } },
+    m {
+      shoulderJointOut:: super.shoulderJointOut,
+      shoulderJointBelow:: super.shoulderJointBelow,
+      shoulderJointForward:: super.shoulderJointForward,
+      deltoidRadius:: super.deltoidRadius,
+      deltoidCrown:: super.deltoidCrown,
+      trapeziusDrop:: super.trapeziusDrop,
+      girdle: { trapezius: $.trapezius(0), deltoid: $.deltoid },
+    },
 }

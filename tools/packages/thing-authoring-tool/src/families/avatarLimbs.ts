@@ -1,6 +1,18 @@
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import type { BoxSolid, ExtrudedPolygonSolid, RevolvedSolid, Vec2 } from '@skelly/construct/shapes/solid.ts';
-import { array, minValue, number, optional, parse, picklist, pipe, strictObject, string, transform } from 'valibot';
+import {
+  array,
+  maxValue,
+  minValue,
+  number,
+  optional,
+  parse,
+  picklist,
+  pipe,
+  strictObject,
+  string,
+  transform,
+} from 'valibot';
 import { block, cut, oval, region, taper, translate } from './body.ts';
 import { json, point3, positive, requireConvex, requireJointHeights, scalar, spheroid } from './shapes.ts';
 
@@ -48,13 +60,9 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
       segment: picklist(ARM_SEGMENTS),
       finger: optional(string()),
       phalanx: optional(scalar),
-      /** The fingers from the thumb's side, their lengths as shares of `fingerLength`, and the gap between them. */
+      /** The fingers from the thumb's side, and the gap between them. */
       fingers: names,
-      fingerShares: numbers,
       fingerGap: positive,
-      /** Each finger's phalanges as shares of its length, knuckle first; the thumb's bones as shares of its length. */
-      phalanxShares: numbers,
-      thumbShares: numbers,
       upperLength: positive,
       upperWidth: positive,
       upperDepth: positive,
@@ -64,8 +72,6 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
       palmLength: positive,
       palmWidth: positive,
       palmThickness: positive,
-      fingerLength: positive,
-      thumbLength: positive,
       /** How far each arm segment reaches into the one above it, so no gap opens between them. */
       seamOverlap: positive,
       /** How far the palm reaches into the wrist and the fingers into the palm. */
@@ -82,17 +88,11 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
       thumbThicknessShare: positive,
       /** How far forward the fingers reach, as a share of the palm's half width. */
       fingerFrontShare: positive,
-      /** Where the thumb's root sits down the palm, as a share of the palm length. */
-      thumbRootShare: positive,
-      /** How far the thumb sinks into the palm's front edge, and how far past it the thumb stands out. */
-      thumbInset: positive,
-      thumbProjection: positive,
-      /** How far the thumb's root sits toward the palm's face; the palm segment does not draw it, the thumb's socket does. */
-      thumbVolar: positive,
+      /** The thumb's root bone's width across the hand, and the share of the root's section the bones beyond it keep. */
+      thumbWidth: positive,
+      thumbSlimShare: positive,
       /** How far each finger's knuckle sits back from the palm's length toward the wrist, the index first. */
       knuckleBack: numbers,
-      /** How far the knuckles sit toward the palm's face; the fingers' sockets place them, the palm only ends there. */
-      knuckleVolar: positive,
       /** The shoulder's, elbow's and wrist's joints in the arm's frame; without them they lie on its centre line. */
       origins: optional(json(strictObject({ upper: point3, fore: point3, palm: point3 }))),
       /**
@@ -100,15 +100,12 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
        * does not describe; the palm ends along it.
        */
       knuckles: optional(json(array(point3))),
+      /** Each finger's phalanges' lengths, the index first and each from the knuckle, and the thumb's bones'. */
+      phalanxLengths: json(array(array(length))),
+      thumbLengths: json(array(length)),
       /**
-       * Each finger's phalanges' lengths, the index first and each from the knuckle, and the thumb's bones', for a hand
-       * whose digits the measures' shares do not describe, as a skeleton's do not.
-       */
-      phalanxLengths: optional(json(array(array(length)))),
-      thumbLengths: optional(json(array(length))),
-      /**
-       * A digit's far joint, or its tip, from its own joint in the arm's frame, for a digit that leans off hanging
-       * straight down, as a thumb reaching forward from the palm's edge does.
+       * A digit's far joint, or its tip, from its own joint in the digit's frame, for a digit whose bone runs a little
+       * off hanging straight down, as a skeleton's may.
        */
       tail: optional(json(point3)),
     }),
@@ -120,37 +117,33 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
   const halfPalm = d.palmWidth / 2;
   const halfThick = d.palmThickness / 2;
   const wristTop = wrist + d.foreLength * d.wristShare;
-  const thumbRoot = wrist - d.palmLength * d.thumbRootShare;
-  const thumbEdge = halfPalm - d.thumbInset;
   // The fingers across the palm, the index at the thumb's side, +z, each a shade shorter toward the little one.
   const span = halfPalm + halfPalm * d.fingerFrontShare;
   const fingerWidth = (span - (d.fingers.length - 1) * d.fingerGap) / d.fingers.length;
   const fingerCentre = (i: number) => halfPalm * d.fingerFrontShare - i * (fingerWidth + d.fingerGap) - fingerWidth / 2;
   const fingerAt = d.fingers.indexOf(d.finger ?? '');
   const phalanx = d.phalanx ?? 0;
-  if (d.segment === 'finger' && (fingerAt < 0 || !(phalanx >= 0 && phalanx < d.phalanxShares.length))) {
+  const phalanges = d.phalanxLengths[0]?.length ?? 0;
+  if (
+    d.phalanxLengths.length !== d.fingers.length ||
+    d.phalanxLengths.some((lengths) => lengths.length !== phalanges)
+  ) {
+    throw new Error(`The hand's phalanxLengths need the same number of phalanges for each of ${d.fingers.join(' ')}`);
+  }
+  if (d.segment === 'finger' && (fingerAt < 0 || !(phalanx >= 0 && phalanx < phalanges))) {
     throw new Error(
-      `finger segment needs a finger of ${d.fingers.join(' ')} and a phalanx below ${d.phalanxShares.length}, not ${d.finger} ${d.phalanx}`,
+      `finger segment needs a finger of ${d.fingers.join(' ')} and a phalanx below ${phalanges}, not ${d.finger} ${d.phalanx}`,
     );
   }
-  if (d.segment === 'thumb' && !(phalanx >= 0 && phalanx < d.thumbShares.length)) {
-    throw new Error(`thumb segment needs a phalanx below ${d.thumbShares.length}, not ${d.phalanx}`);
+  if (d.segment === 'thumb' && !(phalanx >= 0 && phalanx < d.thumbLengths.length)) {
+    throw new Error(`thumb segment needs a phalanx below ${d.thumbLengths.length}, not ${d.phalanx}`);
   }
-  if (
-    d.phalanxLengths &&
-    (d.phalanxLengths.length !== d.fingers.length ||
-      d.phalanxLengths.some((lengths) => lengths.length !== d.phalanxShares.length))
-  ) {
-    throw new Error(`The hand's phalanxLengths need ${d.phalanxShares.length} for each of ${d.fingers.join(' ')}`);
-  }
-  if (d.thumbLengths && d.thumbLengths.length !== d.thumbShares.length) {
-    throw new Error(`The hand's thumbLengths need one for each of the thumb's ${d.thumbShares.length} bones`);
-  }
-  const phalanxLength = (k: number) =>
-    d.phalanxLengths?.[fingerAt]?.[k] ?? d.fingerLength * (d.fingerShares[fingerAt] ?? 1) * (d.phalanxShares[k] ?? 0);
-  const phalanxTop = knuckles - d.phalanxShares.slice(0, phalanx).reduce((sum, _, k) => sum + phalanxLength(k), 0);
-  const thumbLength = (k: number) => d.thumbLengths?.[k] ?? d.thumbLength * (d.thumbShares[k] ?? 0);
-  const thumbTop = thumbRoot - d.thumbShares.slice(0, phalanx).reduce((sum, _, k) => sum + thumbLength(k), 0);
+  const ownLengths = d.phalanxLengths[fingerAt] ?? [];
+  const phalanxLength = (k: number) => ownLengths[k] ?? 0;
+  const phalanxTop = knuckles - ownLengths.slice(0, phalanx).reduce((sum, length) => sum + length, 0);
+  const thumbLength = (k: number) => d.thumbLengths[k] ?? 0;
+  // The thumb is drawn in its own frame, its root the origin, where a finger is drawn in the arm's.
+  const thumbTop = -d.thumbLengths.slice(0, phalanx).reduce((sum, length) => sum + length, 0);
   const measured = { upper: 0, fore: elbow, palm: wrist };
   if (d.origins) {
     requireJointHeights(d.origins, measured, 'arm');
@@ -165,7 +158,9 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
   /**
    * A digit's flesh, its section `xs` by `zs` about its joint, from `[bottom, top]` in its frame. One upright block for
    * a digit hanging straight; along a leaning one, upright steps, each moved across by no more than the flesh's half
-   * width from the last so that they overlap, since the voxel families draw no slanted solid.
+   * width from the last so that they overlap, since the voxel families draw no slanted solid. A digit that leans far,
+   * as a thumb does off its hand, is a limb of its own, drawn straight and rested turned, as a stair of steps reads as
+   * no thumb.
    */
   const digit = (id: string, xs: Vec2, [bottom, top]: Vec2, zs: Vec2): BoxSolid[] => {
     const [x, , z] = d.tail ?? [0, 0, 0];
@@ -307,7 +302,7 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
       }
       case 'finger': {
         // One phalanx, reaching into the one above it so the joint stays closed when it curls; the tip a shade slimmer.
-        const slim = phalanx === d.phalanxShares.length - 1 ? 0.85 : 1;
+        const slim = phalanx === phalanges - 1 ? 0.85 : 1;
         const thick = halfThick * d.fingerThicknessShare * slim;
         const half = (fingerWidth / 2) * slim;
         return digit(d.finger!, [-thick, thick], ys(phalanxTop - phalanxLength(phalanx), phalanxTop + d.handOverlap), [
@@ -316,24 +311,16 @@ export const avatarArm = (params: Readonly<Record<string, string>>): LimbSolid[]
         ]);
       }
       case 'thumb': {
-        // The metacarpal sinks into the palm's edge; the phalanges beyond it stand clear of the edge they hang beside,
-        // a shade slimmer, each reaching into the bone above it so the joint stays closed when it bends.
-        const slim = phalanx === 0 ? 1 : 0.8;
+        // Each bone is centred on its own line; the bones beyond the root are a shade slimmer, each reaching into the
+        // bone above it so the joint stays closed when it bends.
+        const slim = phalanx === 0 ? 1 : d.thumbSlimShare;
         const thick = halfThick * d.thumbThicknessShare * slim;
-        const zs: [number, number] =
-          phalanx === 0
-            ? [thumbEdge, halfPalm + d.thumbProjection]
-            : [halfPalm + 0.001, halfPalm + d.thumbProjection - 0.002];
-        // The measures' thumb joint lies on the palm's edge, the flesh in front of it; a skeleton's thumb bone, which
-        // a tail follows, runs through the flesh's middle.
-        const across: Vec2 = d.tail
-          ? [(zs[0] - zs[1]) / 2, (zs[1] - zs[0]) / 2]
-          : [zs[0] - thumbEdge, zs[1] - thumbEdge];
+        const half = (d.thumbWidth / 2) * slim;
         return digit(
           'thumb',
           [-thick, thick],
           ys(thumbTop - thumbLength(phalanx), thumbTop + (phalanx === 0 ? 0 : d.handOverlap)),
-          across,
+          [-half, half],
         );
       }
       default:
@@ -359,6 +346,8 @@ export const avatarLeg = (params: Readonly<Record<string, string>>): LimbSolid[]
       segment: picklist(LEG_SEGMENTS),
       length: positive,
       thighLength: positive,
+      /** Where the thigh's flesh ends, at or below the hip joint, for a joint that lies inside the hips. */
+      thighTop: pipe(scalar, maxValue(0)),
       thighWidth: positive,
       thighDepth: positive,
       shinWidth: positive,
@@ -424,7 +413,7 @@ export const avatarLeg = (params: Readonly<Record<string, string>>): LimbSolid[]
             ...taper(
               'thigh-flesh',
               'skin',
-              ys(knee + d.thighLength * 0.12, 0),
+              ys(knee + d.thighLength * 0.12, d.thighTop),
               [
                 { halfX: shinHalfX * 1.1, halfZ: shinHalfZ * 1.1 },
                 { halfX: thighHalfX, halfZ: thighHalfZ },

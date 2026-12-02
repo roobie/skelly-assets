@@ -82,11 +82,12 @@ local stretchTop(id, mass, w, d, ht, collarHt, seams, finishes) =
   // A cotton tank top folded, 240 mm by 280 mm and 20 mm tall: a deep scoop neck, wide-cut armholes with ribbed
   // binding and no sleeves.
   local w = 0.24, d = 0.28, ht = 0.02;
+  (import 'packages/thing-authoring-tool/paintable.libsonnet').compound(
   h.compound('tank_top', 0.19, h.foldedGarment(w, d, ht, 2)
-                               + neck(0.055, d / 2, ht, 'bind')
-                               + armholes(w, d / 2 - 0.045, 0.04, ht, 'bind')
-                               + [box('hem', 'bind', [-w / 2, ht, -d / 2 + 0.004], [w / 2, ht + 0.003, -d / 2 + 0.016])],
-             { cloth: 'cloth-heather-grey', bind: 'cloth-heather-grey', hole: 'cloth-charcoal' })
+                               + neck(0.055, d / 2, ht, 'trim')
+                               + armholes(w, d / 2 - 0.045, 0.04, ht, 'trim')
+                               + [box('hem', 'trim', [-w / 2, ht, -d / 2 + 0.004], [w / 2, ht + 0.003, -d / 2 + 0.016])],
+             { cloth: 'cloth-heather-grey', trim: 'cloth-heather-grey', hole: 'cloth-charcoal' }), ['cloth', 'trim'])
   + h.headEndOnPlusZ + { title: 'Tank top' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['torso'], state: ['folded'] } } },
 
   // A thermal undershirt folded, 280 mm by 290 mm and 22 mm tall: thin charcoal stretch knit with a black mock collar,

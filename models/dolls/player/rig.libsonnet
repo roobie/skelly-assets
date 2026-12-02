@@ -36,18 +36,20 @@
 // children folded into it, so the player's clips play on the doll: the doll's one torso part is mobgen's spine and chest.
 //
 // A finger bone names its `digit` and, at the knuckle, its `spread`, the share of a spread of the hand it takes along
-// positive abduction, which carries a finger toward the thumb (1 for the index, -1 for the little finger), so a pose
+// positive abduction, which carries a finger toward the thumb (1 for the index, -1 for the pinky), so a pose
 // file's hand shorthand (site/fingers.mjs) can curl and spread a hand without naming bones. A finger flexes about the
 // knuckle row, the axis chosen so positive flex curls it toward the palm.
 //
-// The thumb hangs beside the palm's front edge the way the fingers hang below it, so its bones share the fingers'
-// frame; what sets it apart is its root, the only digit joint with all three freedoms, which read as one motion in
-// the joint's order above: abduction swings the thumb in the palm's plane, negative across the palm toward the little
-// finger; twist rolls it about its own length, positive turning its pad from facing the way the palm faces toward
-// facing the fingers, which is opposition; flex then lifts it out of the palm's plane toward the palm side about the
-// hinge the roll has turned, so a lifted thumb leans the way its pad faces. Across, roll and lift together bring the
-// pad against a fingertip or over a gripped handle; the two joints beyond only bend toward the pad. `presets` names
-// hand shorthands (site/fingers.mjs, `handAngles`) a pose file can ask for by name.
+// The thumb is a limb of its own, which the doll rests on the palm's front edge leaning out from the palm and forward
+// as UAL's does (models/measures/hand.libsonnet). In its own frame its bones hang as a finger's do and flex about the
+// same axis, which that rest lays along the palm's normal, square to the thumb: its joints bend it in the plane of the
+// palm, across toward the fingers, its pad facing them. What sets it apart is its root, the only digit joint with all
+// three freedoms, which read as one motion in the joint's order above: flex swings the thumb across the palm, positive
+// toward the little finger; twist rolls it about its own length, positive turning its pad back toward the palm, which
+// is opposition; abduction lifts it off the palm's plane on the palm's side. Lifted, the thumb's knuckle stands before
+// the palm, and the two joints beyond, which only bend toward the pad, lay it over a closed fist or bring its pad
+// against a fingertip. `presets` names hand shorthands (site/fingers.mjs, `handAngles`) a pose file can ask for by
+// name.
 //
 // `nodeRotation` is the rest rotation of a bone's glTF node, a quaternion [x, y, z, w] of the node's axes in the model's,
 // or one per side for a sided bone. The player's joints are nodes at their heads turned by nothing, and a clip's
@@ -55,6 +57,9 @@
 // must then be baked as each node's local rotation, since today's bakes turn every bone on the model's axes, which only
 // an unturned node shares.
 local joints = import 'models/dolls/joints.libsonnet';
+local bust = import 'models/measures/bust.libsonnet';
+local armRest = import 'models/arm-rest.libsonnet';
+local clavicle = import 'models/dolls/player/clavicle.libsonnet';
 local unturned = [0, 0, 0, 1];
 local trunk = { nodeRotation: unturned };
 local arm = { nodeRotation: unturned, sided: true, parent: 'spine', along: [0, -1, 0], flexAxis: [-1, 0, 0] };
@@ -76,18 +81,19 @@ local thumbBones = {
   [hand.thumbPart(k)]: digit('thumb') {
     part: hand.thumbPart(k),
     parent: if k == 0 then 'hand' else hand.thumbPart(k - 1),
+    along: hand.thumbTail(k),
     limits: joints.thumb[std.min(k, 2)],
   }
   for k in std.range(0, hand.thumbBones - 1)
 };
 {
   id: 'doll',
-  revision: 8,
+  revision: 15,
   root: 'pelvis',
   reference: 'left',
   clips: 'player.1',
   // The eyes, from the head's joint in the head's frame, which a generated frame turns the head to look from.
-  eye: [0, 0.11, 0.08],
+  eye: bust.eye,
   bones: {
     pelvis: trunk { part: 'pelvis', parent: null, pivot: 'origin', along: [0, 1, 0], flexAxis: [1, 0, 0],
                     limits: joints.pelvis },
@@ -97,26 +103,35 @@ local thumbBones = {
                   limits: joints.neck },
     head: trunk { part: 'head', parent: 'neck', pivot: { anchor: 'head' }, along: [0, 1, 0], flexAxis: [1, 0, 0],
                   limits: joints.head },
-    upperArm: arm { part: 'upper', parent: 'spine', pivot: 'origin',
-                    limits: { flex: [-50, 170], twist: [-70, 90], abduct: [-30, 170] } },
+    // The clavicle carries the shoulder forward about the vertical through its joint by the breastbone, so a long gun's
+    // stock comes into the shoulder without the chest turning to it (models/dolls/player/clavicle.libsonnet). Its part
+    // is drawn as the right girdle, running out along -x.
+    clavicle: arm { part: 'clavicle', parent: 'spine', pivot: 'origin', along: [-1, 0, 0], flexAxis: [0, -1, 0],
+                    limits: clavicle.limits },
+    // The arm rests swung out from the trunk (models/arm-rest.libsonnet), and abduction is measured from that rest, so
+    // its range is the arm's from hanging straight, less the swing.
+    upperArm: arm { part: 'upper', parent: 'clavicle', pivot: 'origin',
+                    limits: { flex: [-50, 170], twist: [-70, 90], abduct: [-30 - armRest.degrees, 170 - armRest.degrees] } },
     forearm: arm { part: 'fore', parent: 'upperArm', pivot: 'origin', pronates: true, limits: joints.forearm },
     // The palm faces the body with the thumb forward, so the wrist flexes about the knuckle row, as the fingers do;
     // about the arm's flex axis a turn would move the hand in the palm's plane.
     // `grip`: where a handle held in a power grip crosses the palm's middle, as a share of its length from the wrist
-    // (site/fingers.mjs, `palmSocket`); a hold may seat its item elsewhere. A power grip seats the handle deep in the
-    // palm, in the wedge between the palm and the lifted thumb's root, so the palm's heel and the thumb's root both
-    // bear on it and the fingers wrap right round it into a fist; seated at the knuckle crease, the fingers only hook
-    // it and the palm stands beside it like a paddle. `gripSlant`: how far in degrees the handle turns from square
+    // (site/fingers.mjs, `palmSocket`); a hold may seat its item elsewhere. A power grip seats the handle across the
+    // palm short of the knuckle crease, where the fingers wrap right round it into a fist and the thumb wraps it from
+    // the other side (site/fingers.mjs, `closeHand`); further toward the wrist, where the thumb's root sits, the
+    // fingers cannot reach round, and at the crease they only hook it and the palm stands beside it like a paddle.
+    // `gripSlant`: how far in degrees the handle turns from square
     // across the palm, its thumb end toward the fingers, so it runs from the index finger's root to the heel of the
     // palm under the little finger. Each finger then reaches the same way round it; held square, as a bar is, the
     // little finger, whose knuckle sits furthest back, stands off a handle the others wrap. Much past a quarter turn
     // the index finger's root comes onto the handle and opens the fist from the other end.
-    hand: arm { part: 'palm', parent: 'forearm', pivot: 'origin', flexAxis: [0, 0, -1], reach: { pole: joints.poles.hand }, grip: 0.65, gripSlant: 20,
+    hand: arm { part: 'palm', parent: 'forearm', pivot: 'origin', flexAxis: [0, 0, -1], reach: { pole: joints.poles.hand }, grip: 0.72, gripSlant: 20,
                 limits: joints.wrist },
     thigh: leg { part: 'thigh', parent: 'pelvis', pivot: 'origin', flexAxis: [-1, 0, 0], limits: joints.thigh },
     shin: leg { part: 'shin', parent: 'thigh', pivot: 'origin', flexAxis: [1, 0, 0], limits: joints.knee },
     foot: leg { part: 'foot', parent: 'shin', pivot: 'origin', along: [0, 0, 1], flexAxis: [1, 0, 0], reach: { pole: joints.poles.foot },
                 limits: joints.ankle },
+    ball: leg { part: 'ball', parent: 'foot', pivot: 'origin', along: [0, 0, 1], flexAxis: [1, 0, 0], limits: joints.ball },
   } + thumbBones + fingerBones,
   presets: import 'models/poses/hands.libsonnet',
 }

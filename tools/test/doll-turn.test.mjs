@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { holdItem, padOf } from '../../site/fingers.mjs';
+import { padOf } from '../../site/fingers.mjs';
 import {
   add,
   applyPoint,
   boneTransforms,
+  boundBox,
   IDENTITY_M,
   jointRotation,
   mat3ToQuat,
@@ -22,6 +23,13 @@ import { dollOf, wornSites } from '../dress.mjs';
 // at its site, -90 degrees on the right and the mirrored left one by derivation, not by a second authoring. The rig's
 // nodes are rest-turned off the model's axes, as the UAL mannequin's are.
 const box = (min, max) => ({ min, max });
+// A toy part drawn as a box, whose vertices are its corners.
+const boxPart = (part, at, min, max) => ({
+  part,
+  at,
+  box: box(min, max),
+  points: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [0, 1, 2].map((a) => ((i >> a) & 1 ? max[a] : min[a]))),
+});
 const close = (actual, expected, message = '') =>
   actual.forEach((x, i) => assert.ok(Math.abs(x - expected[i]) < 1e-4, `${message} ${actual} is not ${expected}`));
 const mirrorX = ([x, y, z]) => [-x, y, z];
@@ -33,21 +41,22 @@ const dressing = {
   sides: ['right', 'left'],
   mirrored: 'left',
   boneSuffix: { right: '.R', left: '.L' },
-  piece: 'torso',
+  piece: 'body',
   slots: { cuff: { slot: 'arms', part: 'upper' } },
+  regions: {},
   places: [],
   layers: [],
   lying: [],
 };
 const figure = {
   bust: {
-    parts: [{ part: 'torso', at: [0, 0, 0], box: box([-0.1, 0, -0.1], [0.1, 0.5, 0.1]) }],
+    parts: [boxPart('torso', [0, 0, 0], [-0.1, 0, -0.1], [0.1, 0.5, 0.1])],
     anchors: { shoulder_right: [-0.1, 0.4, 0], shoulder_left: [0.1, 0.4, 0] },
   },
   arm: {
     parts: [
-      { part: 'upper', at: [0, 0, 0], box: box([-0.05, -0.4, -0.05], [0.05, 0, 0.05]) },
-      { part: 'fore', at: [0, -0.4, 0], box: box([-0.04, -0.8, -0.04], [0.04, -0.4, 0.04]) },
+      boxPart('upper', [0, 0, 0], [-0.05, -0.4, -0.05], [0.05, 0, 0.05]),
+      boxPart('fore', [0, -0.4, 0], [-0.04, -0.8, -0.04], [0.04, -0.4, 0.04]),
     ],
     anchors: { shoulder: [0, 0, 0] },
   },
@@ -384,6 +393,9 @@ const TURNS = {
   // A half turn is its own inverse and mirror image, so it cannot tell the mirror rule from a plain inverse; it only
   // checks the half turn itself.
   'about -x by a half turn': { axis: [-1, 0, 0], degrees: 180 },
+  // An arm swung a little clear of the hips, and a turn askew of every face, which no quarter turn can stand in for.
+  'about z by a few degrees': { axis: [0, 0, 1], degrees: 7 },
+  'about x by an oblique angle': { axis: [1, 0, 0], degrees: -35 },
 };
 // The reflection of a rotation across x = 0, and of a frame's polar axes; a rotation axis (flex) flips with it.
 const reflect = (m) => mulMM(mulMM([-1, 0, 0, 0, 1, 0, 0, 0, 1], m), [-1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -441,28 +453,160 @@ for (const [name, turn] of Object.entries(TURNS)) {
   }
 }
 
-test('a turn that is not a quarter turn about a doll axis is refused', () => {
+test("a turn by any angle reads the turned part's faces off its box as it hangs, swung about its anchor", () => {
+  const rigOf = (degrees) => {
+    const turned = { ...dressing, limbs: [{ ...dressing.limbs[0], turn: { axis: [0, 0, 1], degrees } }] };
+    return dollRig(dollOf(turned, figure), { ...turned, rig: rigContent });
+  };
+  const hanging = rigOf(0);
+  const swung = rigOf(-7);
+  const about = doll.anchors.shoulder_right;
+  const swing = (p) => add(mulMV(rotAxis([0, 0, 1], -7), sub(p, about)), about);
+  const of = (r, id) => r.bones.find((b) => b.id === id);
+  // A looser box, the turned one's bound, would carry the reach and the pad past the part's far face and off its side.
+  close(of(swung, 'fore.R').tail, swing(of(hanging, 'fore.R').tail), 'fore reach');
+  close(padOf(of(swung, 'fore.R')), swing(padOf(of(hanging, 'fore.R'))), 'pad');
+});
+
+test('a turn that is no angle about a doll axis is refused', () => {
   const refused = (turn) => () => dollOf({ ...dressing, limbs: [{ ...dressing.limbs[0], turn }] }, figure);
-  assert.throws(refused({ axis: [0, 0, 1], degrees: -70 }), /not a multiple of 90/);
-  assert.throws(refused({ axis: [0, 0, 1], degrees: Number.NaN }), /not a multiple of 90/);
+  assert.throws(refused({ axis: [0, 0, 1], degrees: Number.NaN }), /no angle/);
   assert.throws(refused({ axis: [0.4, 0.2, 1], degrees: 90 }), /not a doll axis/);
   assert.throws(refused({ axis: [0, 0, 0], degrees: 90 }), /not a doll axis/);
   assert.throws(refused({ axis: [0, 0, 2], degrees: 90 }), /not a doll axis/);
 });
 
-test('what reads a turned part as a hanging one, or places a loose wearable on it, is refused', () => {
+test('a loose wearable on a turned part rests against it as it hangs and swings with it about its anchor', () => {
+  const swung = { ...dressing, limbs: [{ ...dressing.limbs[0], turn: { axis: [0, 0, 1], degrees: -7 } }] };
+  const places = [{ slot: 'arms', part: 'upper', against: [-1, 0, 0], sink: 0.5 }];
+  const watch = box([-0.02, -0.1, -0.02], [0.02, 0, 0.02]);
+  const sites = wornSites(
+    { id: 'watch', tags: { slot: ['arms'] } },
+    { dressing: { ...swung, places }, doll: dollOf(swung, figure), models: [], boxOf: () => watch },
+  );
+  const { at, turn } = sites[sites.length - 1];
+  const about = doll.anchors.shoulder_right;
+  const swing = (p) => add(mulMV(rotAxis([0, 0, 1], -7), sub(p, about)), about);
+  // As the upper arm hangs it spans x -0.15 to -0.05 and y 0 to 0.4 here, so the watch rests half sunk on its outer face,
+  // at x -0.15, halfway down it.
+  const hung = (p) => add(p, [-0.15, 0.25, 0]);
+  for (const corner of [watch.min, watch.max, [0.02, -0.1, -0.02]])
+    close(add(mulMV(quatToMat3(turn), corner), at), swing(hung(corner)), 'watch');
+});
+
+test('a loose wearable across both copies of a turned part is refused, since they turn apart', () => {
   assert.throws(
     () =>
       wornSites(
-        { id: 'glove', tags: { slot: ['hands'] } },
+        { id: 'sleeves', tags: { slot: ['arms'] } },
         {
-          dressing: { ...dressing, places: [{ slot: 'hands', part: 'upper', against: [0, 0, 0], sink: 0 }] },
+          dressing: { ...dressing, places: [{ slot: 'arms', part: 'upper', both: true, against: [0, 0, 0], sink: 0 }] },
           doll,
           models: [],
         },
       ),
-    /rests turned/,
+    /turned apart/,
   );
-  assert.throws(() => padOf(bone('fore.R')), /rests this part turned/);
-  assert.throws(() => holdItem(rig, {}, 'fore.R', {}, {}), /rests this part turned/);
+});
+
+// ---- a limb hung on a limb, turned askew of every axis: a thumb on its hand ----
+
+// The thumb hangs down -y in its own model, and rests on the arm leaning 30 degrees toward the arm's -z: its frame's
+// axes in the arm's are the columns of that turn about x.
+const lean = rotAxis([1, 0, 0], 30);
+const leanFrame = { x: [lean[0], lean[3], lean[6]], y: [lean[1], lean[4], lean[7]], z: [lean[2], lean[5], lean[8]] };
+const thumbed = {
+  ...dressing,
+  limbs: [
+    ...dressing.limbs,
+    { name: 'thumb', model: 'thumb', anchor: 'thumb_root', on: 'arm', turn: { frame: leanFrame } },
+  ],
+};
+const thumbFigure = {
+  ...figure,
+  arm: { ...figure.arm, anchors: { ...figure.arm.anchors, thumb_root: [0, -0.6, 0.04] } },
+  thumb: {
+    parts: [boxPart('thumb', [0, 0, 0], [-0.01, -0.06, -0.01], [0.01, 0, 0.01])],
+    anchors: { thumb_root: [0, 0, 0] },
+  },
+};
+
+test("a limb hung on a limb hangs from that limb's anchor and takes its turn before its own, mirrored on the left", () => {
+  const hung = dollOf(thumbed, thumbFigure);
+  const [right, left] = hung.parts.get('thumb');
+  // The right arm's quarter turn carries the arm's (x, y, z) onto (y, -x, z) about the shoulder, [-0.1, 0.4, 0].
+  close(right.at, [-0.7, 0.4, 0.04], 'right root');
+  close(left.at, [0.7, 0.4, 0.04], 'left root');
+  // The tip lies on the thumb's own y, which a mirror across x leaves where it is.
+  const tip = (copy) => add(copy.at, mulMV(quatToMat3(copy.turn), [0, -0.06, 0]));
+  const along = [-0.06 * Math.cos(Math.PI / 6), 0, -0.06 * Math.sin(Math.PI / 6)];
+  close(tip(right), add([-0.7, 0.4, 0.04], along), 'right tip');
+  close(tip(left), add([0.7, 0.4, 0.04], mirrorX(along)), 'left tip');
+  close(right.turn, mat3ToQuat(mulMM(rotAxis([0, 0, 1], -90), lean)), 'right turn');
+  // The thumb's sites come after the limbs listed before it, so theirs keep their numbers.
+  assert.deepEqual(
+    hung.sites.map(({ model }) => model),
+    ['bust', 'arm', 'arm', 'thumb', 'thumb'],
+  );
+  close(hung.sites[3].at, right.at, 'right site');
+  assert.equal(hung.sites[4].mirror, true);
+  // Every drawn point of the left copy is the right one's mirrored.
+  right.points.forEach((p, i) => close(left.points[i], mirrorX(p), 'left point'));
+});
+
+test('a limb hung on a limb is refused one the doll has not hung before it, or an anchor that limb has not', () => {
+  const [arm, thumb] = thumbed.limbs;
+  assert.throws(() => dollOf({ ...thumbed, limbs: [thumb, arm] }, thumbFigure), /has not hung before it/);
+  assert.throws(() => dollOf({ ...thumbed, limbs: [arm, { ...thumb, on: 'leg' }] }, thumbFigure), /has not hung/);
+  assert.throws(() => dollOf(thumbed, { ...thumbFigure, arm: figure.arm }), /no thumb_root anchor/);
+});
+
+test('a turn frame that would shear or mirror the limb is refused', () => {
+  const [arm, thumb] = thumbed.limbs;
+  const refused = (frame) => () => dollOf({ ...thumbed, limbs: [arm, { ...thumb, turn: { frame } }] }, thumbFigure);
+  assert.throws(refused({ ...leanFrame, x: [2, 0, 0] }), /not three unit axes/);
+  assert.throws(refused({ ...leanFrame, y: leanFrame.z }), /not three unit axes/);
+  assert.throws(refused({ ...leanFrame, x: [-1, 0, 0] }), /right-handed/);
+  assert.throws(refused({ x: [1, 0, 0], y: [0, 1, 0] }), /needs x, y and z/);
+});
+
+test('a bone of a limb hung on a limb runs and flexes as its part is turned, and seats its part by its bind', () => {
+  const hung = dollOf(thumbed, thumbFigure);
+  const content = {
+    ...rigContent,
+    bones: {
+      ...rigContent.bones,
+      thumb: {
+        sided: true,
+        nodeRotation: [0, 0, 0, 1],
+        part: 'thumb',
+        parent: 'fore',
+        pivot: 'origin',
+        along: [0, -1, 0],
+        flexAxis: [0, 0, -1],
+        limits: { flex: [0, 60], twist: [0, 0], abduct: [0, 0] },
+      },
+    },
+  };
+  const thumbRig = dollRig(hung, { ...thumbed, rig: content });
+  const [right, left] = ['thumb.R', 'thumb.L'].map((id) => thumbRig.bones.find((b) => b.id === id));
+  close(right.head, [-0.7, 0.4, 0.04], 'right head');
+  close(right.frame.y, [-Math.cos(Math.PI / 6), 0, -Math.sin(Math.PI / 6)], 'right run');
+  close(left.frame.y, [Math.cos(Math.PI / 6), 0, -Math.sin(Math.PI / 6)], 'left run');
+  assert.equal(right.bind.model, 'thumb');
+  assert.equal(right.bind.site, 3);
+  // The part's tip, in its own model frame, lands on the bone's tail through bind.rest in the unturned node.
+  for (const b of [right, left]) {
+    const { translation, rotation, scale } = b.bind.rest;
+    const seated = add(
+      mulMV(
+        quatToMat3(rotation),
+        [0, -0.06, 0].map((c, i) => c * scale[i]),
+      ),
+      translation,
+    );
+    close(add(b.head, seated), b.tail, `${b.id} tip`);
+    // Its exact box is the part's own, before the arm's turn and the thumb's swing it about the root.
+    close(sub(boundBox(b.bind).box.max, boundBox(b.bind).box.min), [0.02, 0.06, 0.02], `${b.id} box`);
+  }
 });

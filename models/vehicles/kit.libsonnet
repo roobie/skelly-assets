@@ -42,7 +42,7 @@ local shoulderLugs(width, base, outer, count) = [
   for i in std.range(0, count - 1)
 ];
 local rad(degrees) = degrees * std.pi / 180;
-local vec = (import 'packages/thing-authoring-tool/compound.libsonnet').vec;
+local vec = (import '../../tools/packages/thing-authoring-tool/compound.libsonnet').vec;
 local add = vec.add, sub = vec.sub, dot = vec.dot, cross = vec.cross;
 local beyond(cut) = { normal: [-x for x in cut.normal], offset: -cut.offset };
 local inset(cut, depth) = cut { offset: cut.offset - depth * std.sqrt(dot(cut.normal, cut.normal)) };
@@ -387,6 +387,21 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   unborrowed(id, s, rows):
     local borrowed = [id + suffix for suffix in std.objectFields(std.get(s, 'borrow', {}))];
     [row for row in rows if !std.member(borrowed, row.id)],
+  // Expose only requested slots that already colour solids; the caller owns the model's declaration, not the kit.
+  namedPaintAreas(rows, areas): [
+    row { parts: [
+      local slots = std.set(std.get(body, 'paintable', []) + [
+        area for area in areas
+        if std.objectHas(body.finish, area) && std.any([
+          std.get(piece, 'slot') == area && !std.objectHas(piece, 'material')
+          for piece in std.parseJson(body.params.pieces)
+        ])
+      ]);
+      body + (if std.length(slots) > 0 then { paintable: slots } else {})
+      for body in row.parts
+    ] }
+    for row in rows
+  ],
   // A borrowed pressing may differ from the lender's row in its paint, so each fitting of the lender's row carries the
   // paint of the vehicle's own pressing as its finish. `pressings` are the kit's rows before `unborrowed`.
   painted(id, s, pressings, fittings):
@@ -394,13 +409,11 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
     local own = { [row.id]: row.parts[0] for row in pressings };
     local paintOf(suffix) =
       local body = own[id + suffix];
-      local paints = std.set([body.finish[slot] for slot in std.get(body, 'paintable', [])]);
-      assert std.length(paints) <= 1 : id + suffix + ' paints its slots in ' + std.join(' ', paints) + ', not one finish';
-      paints;
+      { [slot]: body.finish[slot] for slot in std.get(body, 'paintable', []) };
     local finish = {
-      [borrow[suffix]]: paintOf(suffix)[0]
+      [borrow[suffix]]: paintOf(suffix)
       for suffix in std.objectFields(borrow)
-      if std.objectHas(own, id + suffix) && std.length(paintOf(suffix)) == 1
+      if std.objectHas(own, id + suffix) && std.length(paintOf(suffix)) > 0
     };
     [fitting + (if std.objectHas(finish, fitting.part) then { finish: finish[fitting.part] } else {}) for fitting in fittings],
 }

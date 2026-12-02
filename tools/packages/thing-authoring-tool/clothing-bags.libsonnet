@@ -12,7 +12,7 @@ local garment(id, massKg, style, body, trim, dimensions, taxonomy) = atom(
   'folded-garment',
   massKg,
   { style: style } + dimensions,
-  { body: body, trim: trim },
+  { cloth: body, trim: trim },
   taxonomy=taxonomy,
 );
 { atom: atom, garment: garment }

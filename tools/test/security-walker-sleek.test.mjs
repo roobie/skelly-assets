@@ -113,7 +113,7 @@ test('an unpaintable optic keeps its own material instead of taking the walker p
   assert.ok(unpaintable.length > 0, 'vacuous: no optic is unpaintable');
   for (const o of unpaintable) assert.ok(!('finish' in bySite.get(o.id)), o.id);
   for (const o of spec.optics.filter((o) => !unpaintable.includes(o)))
-    assert.equal(bySite.get(o.id).finish, spec.paint, o.id);
+    assert.deepEqual(bySite.get(o.id).finish, { paint: spec.paint }, o.id);
 });
 
 test('each pod cassette and enclosed feed is one connected chute from cassette to receiver, clear of the pod and gun', () => {

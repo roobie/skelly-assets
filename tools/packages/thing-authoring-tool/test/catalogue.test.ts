@@ -1,5 +1,5 @@
 import { fromEulerXyzDegrees, mulMV, normalize, sub, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import { MATERIALS } from '@skelly/thing-core/materials';
+import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { NeutralModelSchema } from '@skelly/thing-core/schema';
 import { parse } from 'valibot';
 import { expect, it } from 'vitest';
@@ -273,6 +273,31 @@ it('exports a point anchor where its part frame puts it, off the grid and the dr
     }),
   ).toThrow();
 });
+it("stands the root at its authored point, its drawn voxels on the model frame's lattice", () => {
+  const input = fixture();
+  const rootAt: Vec3 = [0, 0.0013, 0];
+  const anchors = buildItem(
+    loadCatalogue({
+      ...input,
+      items: [
+        {
+          ...input.items[0],
+          rootAt,
+          anchors: {
+            root: { part: 'lower', at: [0, 0, 0] },
+            foot: { part: 'lower', solid: 'body', fraction: [0.5, 0, 0.5] },
+          },
+        },
+      ],
+    }).items[0]!,
+    loadCatalogue(input),
+    VOXEL,
+  ).handling.anchors!;
+  expect(anchors.root).toEqual(rootAt);
+  const layers = anchors.foot![1] / VOXEL.voxelGrain;
+  expect(layers).toBeCloseTo(Math.round(layers), 9);
+  expect(Math.abs(anchors.foot![1] - rootAt[1])).toBeLessThan(VOXEL.voxelGrain);
+});
 it('refuses baked collision on an inventory atom, whose export carries no parts', () => {
   const input = fixture();
   input.items[0]!.exportMass = 'inventory-atom';
@@ -425,7 +450,7 @@ it('refuses a glow whose material the built GLB does not draw', () => {
     exportItem(loaded.items[0]!, loaded, { id: 'fixture', file: 'assets/models/fixture.glb' }, VOXEL),
   ).toThrow('fixture: emissive material');
 });
-type GltfMaterial = { extras: { paintable?: true } };
+type GltfMaterial = { extras: { paintable?: string } };
 type GltfJson = {
   meshes: { primitives: { material: number; extras: { slot?: string } }[] }[];
   materials: GltfMaterial[];
@@ -474,20 +499,57 @@ it("marks only the paintable slot's material, even when an unmarked slot shares 
   const trim = [...slotMaterials('trim')];
   expect(paint.length).toBeGreaterThan(0);
   expect(trim.length).toBeGreaterThan(0);
-  expect(paint.every(({ extras }) => extras.paintable === true)).toBe(true);
+  expect(paint.every(({ extras }) => extras.paintable === 'paint')).toBe(true);
   expect(trim.some(({ extras }) => extras.paintable)).toBe(false);
   expect(modelEntry.paintable).toEqual(['paint']);
+});
+it('exports two named paint areas separately even when both share one finish', () => {
+  const input = paintFixture();
+  const part = { ...input.items[0]!.parts[0]!, paintable: ['paint', 'trim'] };
+  const loaded = loadCatalogue({ ...input, items: [{ ...input.items[0], parts: [part] }] });
+  const { glb, modelEntry } = exportItem(
+    loaded.items[0]!,
+    loaded,
+    { id: 'fixture', file: 'assets/models/fixture.glb' },
+    VOXEL,
+  );
+  const json = glbJson(glb);
+  expect(json.materials.map(({ extras }) => extras.paintable).sort()).toEqual(['paint', 'trim']);
+  for (const slot of ['paint', 'trim']) {
+    const primitives = json.meshes.flatMap(({ primitives }) => primitives.filter(({ extras }) => extras.slot === slot));
+    expect(primitives.length).toBeGreaterThan(0);
+    expect(primitives.every(({ material }) => json.materials[material]!.extras.paintable === slot)).toBe(true);
+  }
+  expect(modelEntry.paintable).toEqual(['paint', 'trim']);
 });
 it('refuses a paintable slot that colours no solid', () => {
   const input = paintFixture();
   const part = {
     ...input.items[0]!.parts[0]!,
-    paintable: ['glass'],
-    finish: { paint: material, trim: material, glass: material },
+    paintable: ['skin'],
+    finish: { paint: material, trim: material, skin: material },
   };
   expect(() => loadCatalogue({ ...input, items: [{ ...input.items[0], parts: [part] }] })).toThrow(
-    'paintable slot glass',
+    'paintable slot skin',
   );
+});
+it('refuses an unlisted paint area by part and slot name', () => {
+  const input = paintFixture();
+  const unlisted = 'unlisted_area';
+  const part = {
+    ...input.items[0]!.parts[0]!,
+    params: {
+      pieces: JSON.stringify([{ id: 'surface', slot: unlisted, kind: 'box', min: [0, 0, 0], max: [0.02, 0.02, 0.02] }]),
+    },
+    finish: { [unlisted]: material },
+  };
+  expect(Object.hasOwn(PAINT_AREAS, unlisted)).toBe(false);
+  expect(() =>
+    loadCatalogue({
+      ...input,
+      items: [{ ...input.items[0], parts: [{ ...part, paintable: [unlisted] }] }],
+    }),
+  ).toThrow(new RegExp(`${part.id}.*${unlisted}`));
 });
 it('carries what a worn shell covers into its model entry', () => {
   const input = fixture();
@@ -522,9 +584,9 @@ it('pivots the player bust arms on the shoulder joints its girdle draws the delt
   const row = thingRows().find((candidate) => candidate.id === 'player_bust')!;
   const anchors = row.generate().modelEntry.anchors!;
   const torso = catalogue.items.find(({ id }) => id === 'player_bust')!.parts.find(({ id }) => id === 'torso')!;
-  const { x, y } = JSON.parse(torso.params.girdle!).deltoid;
-  expect(anchors.shoulder_left).toEqual([x, y, 0]);
-  expect(anchors.shoulder_right).toEqual([-x, y, 0]);
+  const { x, y, z } = JSON.parse(torso.params.girdle!).deltoid;
+  expect(anchors.shoulder_left).toEqual([x, y, z]);
+  expect(anchors.shoulder_right).toEqual([-x, y, z]);
 });
 
 it.each([

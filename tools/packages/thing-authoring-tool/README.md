@@ -134,9 +134,11 @@ marks the glTF materials those slots draw. The mark sits on the material rather 
 name a consumer must recognise, so renaming a material never loses its paint. A paintable
 slot keeps a material of its own even where an unmarked slot shares its look, so painting
 the body never recolours trim drawn in the same colour. The build refuses a paintable slot
-that colours no solid, because its paint would land nowhere. Why a vehicle site seeds the
-paint is in `docs/decisions/0003-vehicle-paint.md`. See `src/catalogue.ts`, `buildPart`, and
-`tools/packages/thing-export/src/appearance.ts`, `resolveAppearance`.
+that colours no solid, because its paint would land nowhere, or whose name is outside
+`models/paint-areas.jsonnet`, because one finish map across worn models needs shared meanings.
+Why a vehicle site seeds the paint is in `docs/decisions/0024-named-paint-areas.md`.
+See `src/catalogue.ts`, `buildPart`, and `tools/packages/thing-export/src/appearance.ts`,
+`resolveAppearance`.
 
 ## Covers
 
@@ -148,7 +150,7 @@ holds no list of garments. The doll draws each region it may hide as its own pie
 garment that leaves the shoulders bare hides only the trunk, and a boot whose ankle cap
 rises into a shaft hides only the sole. A shell declares only what it encloses at rest, so
 hiding it never opens a hole; the build checks every declaring item for skin left outside
-its shell. The regions, and so the names `covers` may use besides the part, are
+its shell. The regions, and so the names `covers` may use besides the part, those drawn as a piece of it, are
 content in a doll's record, `models/dolls/<id>/doll.libsonnet`, `regions`. See `src/families/body.ts`, `region`,
 `tools/dollRig.mjs`, `coverGaps`, and `tools/packages/thing-core/src/schema.ts`,
 `NeutralModelSchema`.
@@ -163,19 +165,24 @@ they are.
 A joint is given whole, as the doll's skeleton has it, and its height must be the one the measures lay the flesh out
 from, or the part would turn about a point its flesh does not end at. A limb segment's flesh stands on the middle of
 its bone, so a bone that runs off the centre line carries its flesh with it; the flesh is drawn upright rather than
-leaning with the bone, because the voxel families draw no slanted solids. The round cap that lets a joint bend sits
+leaning with the bone, because the voxel families draw no slanted solids. That serves a bone a few millimetres off
+its line; a thumb, which leaves its hand at an angle, is a model of its own, drawn hanging straight and rested turned
+on the hand (`../../README.md`, the doll), as a stair of upright steps reads as no thumb. The round cap that lets a joint bend sits
 on the joint, and the part is handed over about its own joint, because that is the point its bone turns it about.
 A bust cut into spine and clavicle parts, or a foot cut at its ball, shares one drawn mass among the parts rather
 than drawing each anew, so the split body has the silhouette the whole one has; a spine's joints sit toward the back
 of the trunk, so the trunk is not moved onto them. The ribs and the chest are cut where their joints stand, so the
-cut and the joint cannot disagree. A region `covers` names is then a union of whole parts, which needs no piece of
-its own. The chest's joint must be the armpit, because a garment's trunk ends there and a region that ended
-elsewhere would hide skin it does not enclose. A clavicle lifts only the girdle's slope; the girdle's top under the
+cut and the joint cannot disagree. A region is then a union of whole parts, which needs no piece of its own: a shell
+over such a part names the part in `covers`, since a consumer hides by the names a part's primitives carry. The
+chest's joint must be the armpit, because a garment's trunk ends there and a region that ended elsewhere would hide
+skin it does not enclose. A clavicle lifts only the girdle's slope; the girdle's top under the
 neck stays on the chest, because the neck hangs from the chest and parts that are not joined may not overlap, so the
-neck could stand on nothing else. See
+neck could stand on nothing else. A torso whose trunk stays whole but whose arms hang from clavicles, as the player's
+do, is given the clavicles' cut alone, so the shoulder can come forward without the trunk turning. See
 `src/families/body.ts`, `cut` and `translate`, `src/families/bust.ts`, `bust`, and `src/families/avatarLimbs.ts`.
 
 A garment worn on such a body is cut where the body is, so each shell rides the bone whose flesh it encloses and
-bends with it; a shell that spanned a bend would leave the flesh under it uncovered or pierce it. A round piece goes
-whole to the side holding its middle, because halving a turned piece would leave it open. See `worn-fit.libsonnet`,
+bends with it; a shell that spanned a bend would leave the flesh under it uncovered or pierce it. Halving a turned
+piece would leave it open, so a cut refuses one it crosses unless the caller hands it whole to the side of the joint
+holding its middle, as the boot's round toe is. See `worn-fit.libsonnet`,
 the torso's `spine` and the feet's `ball`, and `compound.libsonnet`, `cut` and `moved`.

@@ -10,6 +10,8 @@ import { COINCIDENT, coveredSurface, posedSolid, runAlong, signedDepth } from '.
 import { hides } from '../site/hiding.mjs';
 import {
   add,
+  applyPoint,
+  boundBox,
   dot,
   frameAbout,
   IDENTITY_M,
@@ -22,7 +24,7 @@ import {
   sub,
   transpose,
 } from '../site/kinematics.mjs';
-import { dollDressings, modelMeshes, readDoll, readDressing } from './dress.mjs';
+import { dollDressings, exactBound, modelMeshes, readDoll, readDressing, wornCopies } from './dress.mjs';
 import { r4, unitQuat } from './keyFrames.mjs';
 import { outputPath } from './layout.mjs';
 
@@ -183,6 +185,12 @@ function checkSkeleton(bones, skeleton) {
   }
 }
 
+// The box a part copy fills exactly, `bound`, where its doll-frame box would bound more air than part: a copy its site
+// turns is boxed in its own axes before the turn. Contact is read off the faces of this box, so a fist closes on the
+// digit rather than on the corners of its turned box. The box lies in the doll frame turned about the bone's head,
+// `about`.
+const boundOf = ({ turn, points }, about) => (turn ? { bound: exactBound(points, turn, about) } : {});
+
 // Each bone of the content, once per side when sided, bound to its part copy in the doll. A bone's `along` and
 // `flexAxis` are written in its part's own frame, which the copy's mirror and site turn carry into the doll's, so a
 // limb rested off the way its model hangs has the same content on each side. `along` is a direction in the part, any
@@ -198,6 +206,7 @@ export function dollRig(doll, dressing) {
     throw new Error(`rig: limits are written for the ${content.reference}, which the doll has no side of`);
   const sided = (id, side) => (content.bones[id]?.sided ? `${id}${boneSuffix[side]}` : id);
   const bones = [];
+  const worn = wornCopies(doll, dressing);
   for (const [name, spec] of Object.entries(content.bones)) {
     checkLimits(name, spec.limits);
     const flexInPart = spec.flexAxis ?? [1, 0, 0];
@@ -211,7 +220,8 @@ export function dollRig(doll, dressing) {
       const mirrored = spec.sided && side !== content.reference;
       const turning = copy.turn && quatToMat3(copy.turn);
       const intoDoll = (axis) => (turning ? mulMV(turning, axis) : axis);
-      const along = normalize(intoDoll(copy.mirror ? [-spec.along[0], spec.along[1], spec.along[2]] : spec.along));
+      const inPart = normalize(copy.mirror ? [-spec.along[0], spec.along[1], spec.along[2]] : spec.along);
+      const along = intoDoll(inPart);
       const flexAxis = intoDoll(flexInPart);
       const sense = mirrored ? mirroredSense(flexInPart, name) : [1, 1, 1];
       const limits = Object.fromEntries(
@@ -235,8 +245,15 @@ export function dollRig(doll, dressing) {
           box: copy.box,
           mirror: Boolean(copy.mirror),
           ...(copy.turn ? { turn: copy.turn } : {}),
+          ...boundOf(copy, head),
         },
         at: copy.at,
+        worn: worn.get(`${copy.part}/${copy.side}`) ?? {
+          part: spec.part,
+          at: copy.at,
+          mirror: Boolean(copy.mirror),
+          hides: {},
+        },
         ...(spec.reach
           ? { pole: mirrored ? [-spec.reach.pole[0], spec.reach.pole[1], spec.reach.pole[2]] : spec.reach.pole }
           : {}),
@@ -265,17 +282,27 @@ export function dollRig(doll, dressing) {
     clips: content.clips,
     eye: content.eye,
     presets: content.presets ?? {},
-    bones: ordered.map(({ along, flexAxis, pole, at, nodeRotation, ...bone }) => {
+    bones: ordered.map(({ along, flexAxis, pole, at, worn: wearing, nodeRotation, ...bone }) => {
       // A bone with one child ends at that child's joint; otherwise it runs along its rest direction to its part's far face.
       const own = children.get(bone.id);
-      const reach = Math.max(...corners(bone.bind.box).map((corner) => dot(sub(corner, bone.head), along)));
+      const exact = boundBox(bone.bind);
+      const reach = Math.max(
+        ...corners(exact.box).map((corner) => dot(sub(applyPoint(exact.rest, corner), bone.head), along)),
+      );
       const tail = own.length === 1 ? own[0].head : add(bone.head, scale(along, reach));
       const reaching = pole && { reach: { chain: [byId.get(bone.parent)?.parent, bone.parent], pole } };
       if (reaching && !reaching.reach.chain.every(Boolean))
         throw new Error(`rig: ${bone.id} reaches by two-bone IK, so it needs a parent and a grandparent`);
       const frame = frameAbout(bone.head, tail, flexAxis);
-      const rest = restOffset({ at, mirror: bone.bind.mirror, turn: bone.bind.turn }, bone.head, nodeRotation);
-      return { ...bone, node: { rotation: nodeRotation }, bind: { ...bone.bind, rest }, tail, frame, ...reaching };
+      const { turn } = bone.bind;
+      const rest = restOffset({ at, mirror: bone.bind.mirror, turn }, bone.head, nodeRotation);
+      const wears = {
+        part: wearing.part,
+        rest: restOffset({ at: wearing.at, mirror: wearing.mirror, turn }, bone.head, nodeRotation),
+        hides: wearing.hides,
+      };
+      const bind = { ...bone.bind, rest, wears };
+      return { ...bone, node: { rotation: nodeRotation }, bind, tail, frame, ...reaching };
     }),
   };
 }
@@ -326,6 +353,7 @@ export function restMeshes(rig, sites, meshesOf) {
       piece: site.model,
       bone: boneOf(rig, site).id,
       covers: site.covers,
+      ...(site.bare ? { bare: site.bare } : {}),
       mesh: placed(wholeModel(meshesOf(site.model)), site),
     }));
   return { body, pieces };

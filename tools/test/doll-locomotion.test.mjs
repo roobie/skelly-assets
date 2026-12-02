@@ -53,7 +53,7 @@ test("each walk's planted foot runs back at a steady pace, half the stride over 
       const step = strideMetres / 2 / half;
       planted.slice(1).forEach((at, k) => {
         const moved = planted[k][2] - at[2];
-        assert.ok(Math.abs(moved - step) < 1e-3, `${name} ${foot} frame ${k}: moved ${moved} m, a steady step ${step}`);
+        assert.ok(Math.abs(moved - step) < 1e-5, `${name} ${foot} frame ${k}: moved ${moved} m, a steady step ${step}`);
         assert.ok(Math.abs(at[0] - planted[0][0]) < 1e-6, `${name} ${foot}: drifts sideways`);
       });
     });
@@ -84,20 +84,36 @@ test("each doll's rig is written at its record's path, the player's with the sit
       id: 'player',
       pack: 'skelly.body',
       rig: 'motions/doll.rig.json',
-      models: { bust: 'player_bust', arm: 'player_arm', leg: 'player_leg' },
+      models: {
+        bust: 'player_bust',
+        arm: 'player_arm',
+        leg: 'player_leg',
+        clavicle: 'player_clavicle',
+        thumb: 'player_thumb',
+      },
     },
     {
       id: 'ual',
       pack: 'skelly.body',
       rig: 'dolls/ual.rig.json',
-      models: { bust: 'ual_bust', arm: 'ual_arm', leg: 'ual_leg' },
+      models: { bust: 'ual_bust', arm: 'ual_arm', leg: 'ual_leg', thumb: 'ual_thumb' },
     },
   ]);
   const written = JSON.parse(readFileSync(join(built, files[0]), 'utf8'));
   assert.equal(written.id, rig.id);
   assert.deepEqual(
     written.doll.map(({ model }) => model),
-    ['player_bust', 'player_arm', 'player_arm', 'player_leg', 'player_leg'],
+    [
+      'player_bust',
+      'player_arm',
+      'player_arm',
+      'player_leg',
+      'player_leg',
+      'player_clavicle',
+      'player_clavicle',
+      'player_thumb',
+      'player_thumb',
+    ],
   );
 });
 
