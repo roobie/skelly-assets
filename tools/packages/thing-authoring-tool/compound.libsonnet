@@ -110,6 +110,34 @@ local turnedExtent(p, i) =
   // an axis and cannot turn, so this is how a piece lies askew.
   clipped(id, slot, lo, hi, planes):
     $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
+  // A solid lofted along x through `stations`, each { x, section } with its section a convex [z, y] outline of the same
+  // number of points as every other, in order round it: hulls, fuselages and nacelles whose section changes along their
+  // length. Each span between two stations is the convex hull of their sections, one clipped piece; each side quad of a
+  // span is cut into the two triangles that fold outward, so neighbouring spans share their station's section exactly
+  // and the loft closes without steps.
+  loft(prefix, slot, stations):
+    local v = $.vec, n = std.length(stations[0].section);
+    local at(s, i) = local p = s.section[i % n]; [s.x, p[1], p[0]];
+    [
+      local a = stations[j], b = stations[j + 1];
+      local points = [at(a, i) for i in std.range(0, n - 1)] + [at(b, i) for i in std.range(0, n - 1)];
+      local centre = v.mul(std.foldl(v.add, points, [0, 0, 0]), 1 / std.length(points));
+      // The plane through p, q and r, its normal turned away from the span's centre.
+      local plane(p, q, r) =
+        local normal = v.cross(v.sub(q, p), v.sub(r, p)), side = if v.dot(normal, v.sub(centre, p)) > 0 then -1 else 1;
+        { normal: v.mul(normal, side), offset: side * v.dot(normal, p) };
+      local outside(pl, p) = v.dot(pl.normal, p) > pl.offset + 1e-9;
+      local faces = std.flattenArrays([
+        local p = at(a, i), q = at(a, i + 1), r = at(b, i + 1), s = at(b, i);
+        local first = plane(p, q, r);
+        if outside(first, s) then [plane(p, q, s), plane(q, r, s)] else [first, plane(p, r, s)]
+        for i in std.range(0, n - 1)
+      ]);
+      // A side whose four points are flat, or a station point shared by the two sections, gives a degenerate triangle.
+      local planes = [f for f in faces if v.dot(f.normal, f.normal) > 1e-18];
+      $.clipped('%s-%d' % [prefix, j], slot, [std.minArray([p[k] for p in points]) for k in [0, 1, 2]], [std.maxArray([p[k] for p in points]) for k in [0, 1, 2]], planes)
+      for j in std.range(0, std.length(stations) - 2)
+    ],
   // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
   // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
   slantBar(id, slot, p, q, width, thickness, normal):
