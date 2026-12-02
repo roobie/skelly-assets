@@ -83,7 +83,7 @@ local pieces = [
 ])
 // The spread chain that keeps the legs from splaying, and the sight on the left of the yoke.
 + [
-  h.slantBar('spread-chain', 'bipod', legAt(-1, 0.45), legAt(1, 0.45), 0.012, 0.008, [0, 1, 0]),
+  h.slantBar('spread-chain', 'bipod', legAt(-1, 0.6), legAt(1, 0.6), 0.012, 0.008, [0, 1, 0]),
   h.box('sight-mount', 'bipod', v.add(traverse, [-0.012, -0.012, -0.15]), v.add(traverse, [0.012, 0.03, -0.12])),
   h.box('sight', 'sight', v.add(traverse, [-0.04, 0.03, -0.165]), v.add(traverse, [0.03, 0.075, -0.125])),
   h.rod('sight-scope', 'sight', 0.012, traverse[0] - 0.07, traverse[0] - 0.04, traverse[1] + 0.06, traverse[2] - 0.145),
