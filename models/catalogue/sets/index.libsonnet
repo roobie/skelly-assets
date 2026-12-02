@@ -214,6 +214,7 @@
   'clothing-bags': import 'models/catalogue/sets/clothing-bags.libsonnet',
   'contents': import 'models/catalogue/sets/contents.libsonnet',
   'equipment': import 'models/catalogue/sets/equipment.libsonnet',
+  'field-telephone': import 'models/catalogue/sets/field-telephone.libsonnet',
   'firefighting-kit': import 'models/catalogue/sets/firefighting-kit.libsonnet',
   'flesh-chunks': import 'models/catalogue/sets/flesh-chunks.libsonnet',
   'food-medical': import 'models/catalogue/sets/food-medical.libsonnet',
