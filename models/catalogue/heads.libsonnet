@@ -231,6 +231,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/materials.libsonnet': heads.of(import 'models/catalogue/sets/materials.libsonnet'),
   'models/catalogue/sets/medieval-stone.libsonnet': heads.of(import 'models/catalogue/sets/medieval-stone.libsonnet'),
   'models/catalogue/sets/medieval-timber.libsonnet': heads.of(import 'models/catalogue/sets/medieval-timber.libsonnet'),
+  'models/catalogue/sets/megaphone.libsonnet': heads.of(import 'models/catalogue/sets/megaphone.libsonnet'),
   'models/catalogue/sets/notebook.libsonnet': heads.of(import 'models/catalogue/sets/notebook.libsonnet'),
   'models/catalogue/sets/packages.libsonnet': heads.of(import 'models/catalogue/sets/packages.libsonnet'),
   'models/catalogue/sets/plant-spares.libsonnet': heads.of(import 'models/catalogue/sets/plant-spares.libsonnet'),

@@ -230,6 +230,7 @@
   'materials': import 'models/catalogue/sets/materials.libsonnet',
   'medieval-stone': import 'models/catalogue/sets/medieval-stone.libsonnet',
   'medieval-timber': import 'models/catalogue/sets/medieval-timber.libsonnet',
+  'megaphone': import 'models/catalogue/sets/megaphone.libsonnet',
   'notebook': import 'models/catalogue/sets/notebook.libsonnet',
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',

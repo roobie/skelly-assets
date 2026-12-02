@@ -230,6 +230,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/materials.libsonnet',
   import 'models/catalogue/sets/medieval-stone.libsonnet',
   import 'models/catalogue/sets/medieval-timber.libsonnet',
+  import 'models/catalogue/sets/megaphone.libsonnet',
   import 'models/catalogue/sets/notebook.libsonnet',
   import 'models/catalogue/sets/packages.libsonnet',
   import 'models/catalogue/sets/plant-spares.libsonnet',
