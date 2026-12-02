@@ -3,6 +3,7 @@
   'altars': import 'models/catalogue/sets/altars.libsonnet',
   'arming-sword': import 'models/catalogue/sets/arming-sword.libsonnet',
   'avatar': import 'models/catalogue/sets/avatar.libsonnet',
+  'ballistic-shield': import 'models/catalogue/sets/ballistic-shield.libsonnet',
   'batch-001': import 'models/catalogue/sets/batch-001.libsonnet',
   'batch-002': import 'models/catalogue/sets/batch-002.libsonnet',
   'batch-003': import 'models/catalogue/sets/batch-003.libsonnet',

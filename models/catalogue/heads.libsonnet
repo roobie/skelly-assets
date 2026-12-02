@@ -4,6 +4,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/altars.libsonnet': heads.of(import 'models/catalogue/sets/altars.libsonnet'),
   'models/catalogue/sets/arming-sword.libsonnet': heads.of(import 'models/catalogue/sets/arming-sword.libsonnet'),
   'models/catalogue/sets/avatar.libsonnet': heads.of(import 'models/catalogue/sets/avatar.libsonnet'),
+  'models/catalogue/sets/ballistic-shield.libsonnet': heads.of(import 'models/catalogue/sets/ballistic-shield.libsonnet'),
   'models/catalogue/sets/batch-001.libsonnet': heads.of(import 'models/catalogue/sets/batch-001.libsonnet'),
   'models/catalogue/sets/batch-002.libsonnet': heads.of(import 'models/catalogue/sets/batch-002.libsonnet'),
   'models/catalogue/sets/batch-003.libsonnet': heads.of(import 'models/catalogue/sets/batch-003.libsonnet'),

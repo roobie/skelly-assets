@@ -3,6 +3,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/altars.libsonnet',
   import 'models/catalogue/sets/arming-sword.libsonnet',
   import 'models/catalogue/sets/avatar.libsonnet',
+  import 'models/catalogue/sets/ballistic-shield.libsonnet',
   import 'models/catalogue/sets/batch-001.libsonnet',
   import 'models/catalogue/sets/batch-002.libsonnet',
   import 'models/catalogue/sets/batch-003.libsonnet',

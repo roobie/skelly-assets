@@ -44,7 +44,7 @@ local wornIn = {
 // not guns. A grenade or a trap is a weapon but no melee weapon, so each keeps the shelf of its own kind. A plant's
 // service spares share its power shelf, rather than making a consumer load the machinery catalogue.
 local placed = {
-  'skelly.melee': ['kite_shield', 'riot_shield', 'tower_shield'],
+  'skelly.melee': ['ballistic_shield', 'kite_shield', 'riot_shield', 'tower_shield'],
   'skelly.explosives': ['delay_fuze', 'frag_grenade', 'impact_fuze'],
   'skelly.traps': ['bear_trap'],
   'skelly.electric-power': ['exciter_brush_set', 'governor_linkage', 'field_fuse', 'bearing_oiler'],
