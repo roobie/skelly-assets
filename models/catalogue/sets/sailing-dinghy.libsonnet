@@ -72,7 +72,7 @@ local sideAt(st, v) =
 local strakeSection(st, s) =
   local foot = sideAt(st, measures.strake.from), top = [st.b, st.sheer], out = measures.strake.proud;
   [[s * p[0], p[1]] for p in [foot, [foot[0] + out, foot[1]], [top[0] + out, top[1]], top]];
-local stationsOf(section) = [{ z: st.z, section: section(st) } for st in measures.stations];
+local stationsOf(section) = [{ at: st.z, section: section(st) } for st in measures.stations];
 
 local c = measures.cockpit, bd = measures.board, m = measures.mast, bm = measures.boom, sl = measures.sail;
 local renamed(pieces, suffix) = [p { id: p.id + suffix } for p in pieces];
