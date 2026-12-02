@@ -46,7 +46,7 @@ local wornIn = {
 local placed = {
   'skelly.melee': ['kite_shield', 'tower_shield'],
   'skelly.explosives': ['delay_fuze', 'frag_grenade', 'impact_fuze'],
-  'skelly.traps': ['bear_trap'],
+  'skelly.traps': ['bear_trap', 'spike_strip'],
   'skelly.electric-power': ['exciter_brush_set', 'governor_linkage', 'field_fuse', 'bearing_oiler'],
 };
 local placedIn = { [id]: pack for pack in std.objectFields(placed) for id in placed[pack] };
