@@ -1,4 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
+local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // A flat-backed demolition slab, not a grenade can or a mine's pressure plate. The raised igniter and exposed
 // fuse stay on the outward face so the charge can sit flush against a door in the consumer's +Y-outward pose.
 local pieces = [
@@ -16,9 +17,8 @@ local charge = h.compound('breach_charge', 1.0, pieces, {
     igniter: 'paint-charcoal', metal: 'steel-bright', fuse: 'cord-olive',
 });
 [
-  charge + {
+  paintable.compound(charge, ['body']) + {
     title: 'Breach charge',
-    parts: [p + { paintable: ['body'] } for p in charge.parts],
     handling: { part: 'breach_charge', solid: 'body', fraction: [0.5, 0.5, 0.5], turn: [0, -90, -90], hold: 'upright', roll: 0 },
     anchors: { support: { part: 'breach_charge', solid: 'backing', fraction: [0.5, 0, 0.5] } },
     voxelGrain: 0.002,
