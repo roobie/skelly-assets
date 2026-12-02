@@ -212,6 +212,7 @@
   'cans': import 'models/catalogue/sets/cans.libsonnet',
   'cavalry-sabre': import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   'clothing-bags': import 'models/catalogue/sets/clothing-bags.libsonnet',
+  'conducted-energy-weapon': import 'models/catalogue/sets/conducted-energy-weapon.libsonnet',
   'contents': import 'models/catalogue/sets/contents.libsonnet',
   'equipment': import 'models/catalogue/sets/equipment.libsonnet',
   'firefighting-kit': import 'models/catalogue/sets/firefighting-kit.libsonnet',

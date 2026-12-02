@@ -212,6 +212,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/cans.libsonnet',
   import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   import 'models/catalogue/sets/clothing-bags.libsonnet',
+  import 'models/catalogue/sets/conducted-energy-weapon.libsonnet',
   import 'models/catalogue/sets/contents.libsonnet',
   import 'models/catalogue/sets/equipment.libsonnet',
   import 'models/catalogue/sets/firefighting-kit.libsonnet',
