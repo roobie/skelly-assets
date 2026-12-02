@@ -270,6 +270,7 @@ local flatCoat = { clearcoat: { amount: 0.15, roughness: 0.8, metallic: 0 } };
   'lycra-black': fabric([0.10, 0.10, 0.12], 'lycra'),
   'rubber-tread': fabric([0.20, 0.19, 0.18], 'rubber', { roughness: 0.95 }),
   'rubber-offblack': fabric([0.16, 0.16, 0.15], 'rubber', { roughness: 0.7 }),
+  'rubber-olive': fabric([0.25, 0.28, 0.18], 'rubber', { roughness: 0.85 }),
   'silk-cord-crimson': fabric([0.62, 0.10, 0.14], 'satin'),
   'chitin-black': material([0.07, 0.06, 0.08]) + { finish: { metallic: 0.2, roughness: 0.15 } },
   'jelly-teal': material([0.30, 0.68, 0.62]) + { finish: { metallic: 0, roughness: 0.08 } },
