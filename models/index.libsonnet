@@ -222,6 +222,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/handhelds.libsonnet',
   import 'models/catalogue/sets/head-gear.libsonnet',
   import 'models/catalogue/sets/holders.libsonnet',
+  import 'models/catalogue/sets/inflatable-boat.libsonnet',
   import 'models/catalogue/sets/jacks.libsonnet',
   import 'models/catalogue/sets/jerry-can.libsonnet',
   import 'models/catalogue/sets/katana.libsonnet',
