@@ -232,6 +232,7 @@
   'notebook': import 'models/catalogue/sets/notebook.libsonnet',
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
+  'smoke-grenade': import 'models/catalogue/sets/smoke-grenade.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
   'stun-grenade': import 'models/catalogue/sets/stun-grenade.libsonnet',
   'supplies': import 'models/catalogue/sets/supplies.libsonnet',

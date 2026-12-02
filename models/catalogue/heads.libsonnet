@@ -233,6 +233,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/notebook.libsonnet': heads.of(import 'models/catalogue/sets/notebook.libsonnet'),
   'models/catalogue/sets/packages.libsonnet': heads.of(import 'models/catalogue/sets/packages.libsonnet'),
   'models/catalogue/sets/plant-spares.libsonnet': heads.of(import 'models/catalogue/sets/plant-spares.libsonnet'),
+  'models/catalogue/sets/smoke-grenade.libsonnet': heads.of(import 'models/catalogue/sets/smoke-grenade.libsonnet'),
   'models/catalogue/sets/stash-chest.libsonnet': heads.of(import 'models/catalogue/sets/stash-chest.libsonnet'),
   'models/catalogue/sets/stun-grenade.libsonnet': heads.of(import 'models/catalogue/sets/stun-grenade.libsonnet'),
   'models/catalogue/sets/supplies.libsonnet': heads.of(import 'models/catalogue/sets/supplies.libsonnet'),
