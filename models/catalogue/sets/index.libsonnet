@@ -233,6 +233,7 @@
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
+  'stun-grenade': import 'models/catalogue/sets/stun-grenade.libsonnet',
   'supplies': import 'models/catalogue/sets/supplies.libsonnet',
   'ual': import 'models/catalogue/sets/ual.libsonnet',
   'warrior-statue': import 'models/catalogue/sets/warrior-statue.libsonnet',
