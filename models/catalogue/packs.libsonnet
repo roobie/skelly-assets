@@ -15,6 +15,7 @@ local byCategory = {
   ammunition: 'skelly.firearms',
   arcana: 'skelly.arcana',
   armour: 'skelly.wearables',
+  boats: 'skelly.boats',
   'body-parts': 'skelly.body',
   clothing: 'skelly.wearables',
   containers: 'skelly.containers',
