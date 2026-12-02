@@ -232,6 +232,7 @@
   'notebook': import 'models/catalogue/sets/notebook.libsonnet',
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
+  'riot-shield': import 'models/catalogue/sets/riot-shield.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
   'supplies': import 'models/catalogue/sets/supplies.libsonnet',
   'ual': import 'models/catalogue/sets/ual.libsonnet',
