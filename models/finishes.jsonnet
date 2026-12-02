@@ -189,6 +189,8 @@ local flatCoat = { clearcoat: { amount: 0.15, roughness: 0.8, metallic: 0 } };
   'brass-dull': material([0.6, 0.5, 0.3]) + { finish: { metallic: 0.8, roughness: 0.6 } },
   'chitin-brown': material([0.3, 0.2, 0.12]) + { finish: { metallic: 0.1, roughness: 0.25 } },
   'reflective-yellow': material([0.9, 0.85, 0.2]) + { finish: { metallic: 0.3, roughness: 0.3 } },
+  'reflective-orange': self['reflective-yellow'] + { colour: [0.95, 0.4, 0.06] },
+  'reflective-white': self['reflective-yellow'] + { colour: [0.92, 0.92, 0.9] },
   'cord-cotton': fabric([0.85, 0.8, 0.68], 'woven'),
   'leather-oxblood': fabric([0.32, 0.1, 0.08], 'leather', { roughness: 0.55 }),
   'leather-tan': fabric([0.7, 0.5, 0.3], 'leather', { roughness: 0.6 }),
