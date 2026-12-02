@@ -110,34 +110,57 @@ local turnedExtent(p, i) =
   // an axis and cannot turn, so this is how a piece lies askew.
   clipped(id, slot, lo, hi, planes):
     $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
-  // A solid lofted along x through `stations`, each { x, section } with its section a convex [z, y] outline of the same
-  // number of points as every other, in order round it: hulls, fuselages and nacelles whose section changes along their
-  // length. Each span between two stations is the convex hull of their sections, one clipped piece; each side quad of a
-  // span is cut into the two triangles that fold outward, so neighbouring spans share their station's section exactly
-  // and the loft closes without steps.
-  loft(prefix, slot, stations):
-    local v = $.vec, n = std.length(stations[0].section);
-    local at(s, i) = local p = s.section[i % n]; [s.x, p[1], p[0]];
-    [
-      local a = stations[j], b = stations[j + 1];
-      local points = [at(a, i) for i in std.range(0, n - 1)] + [at(b, i) for i in std.range(0, n - 1)];
-      local centre = v.mul(std.foldl(v.add, points, [0, 0, 0]), 1 / std.length(points));
-      // The plane through p, q and r, its normal turned away from the span's centre.
-      local plane(p, q, r) =
-        local normal = v.cross(v.sub(q, p), v.sub(r, p)), side = if v.dot(normal, v.sub(centre, p)) > 0 then -1 else 1;
-        { normal: v.mul(normal, side), offset: side * v.dot(normal, p) };
-      local outside(pl, p) = v.dot(pl.normal, p) > pl.offset + 1e-9;
-      local faces = std.flattenArrays([
-        local p = at(a, i), q = at(a, i + 1), r = at(b, i + 1), s = at(b, i);
-        local first = plane(p, q, r);
-        if outside(first, s) then [plane(p, q, s), plane(q, r, s)] else [first, plane(p, r, s)]
-        for i in std.range(0, n - 1)
-      ]);
-      // A side whose four points are flat, or a station point shared by the two sections, gives a degenerate triangle.
-      local planes = [f for f in faces if v.dot(f.normal, f.normal) > 1e-18];
-      $.clipped('%s-%d' % [prefix, j], slot, [std.minArray([p[k] for p in points]) for k in [0, 1, 2]], [std.maxArray([p[k] for p in points]) for k in [0, 1, 2]], planes)
-      for j in std.range(0, std.length(stations) - 2)
-    ],
+  // A solid lofted along `axis` through `stations`, each { at, section } with its section a convex outline in the
+  // axis's profile order (as `prism`'s: [x, y] along z, [y, z] along x, [z, x] along y), for a hull, a fuselage or a
+  // nose that tapers and changes shape along its length rather than in steps. Prisms must be convex, so each pair of
+  // neighbouring stations makes one piece, the convex hull of the two sections; neighbours share their station's
+  // section as a face, so the solid reads as one. A section may be a point or a line, where a hull closes to a stem.
+  // Two parallel convex sections' hull has a side face on each edge of either section, through the point of the other
+  // reaching furthest past that edge; an edge of each facing the same way makes one face, kept once.
+  loft(prefix, slot, stations, axis='z'):
+    local v = $.vec, eps = 1e-9, count = std.length(stations);
+    local name(i) = 'loft %s: station %d' % [prefix, i];
+    assert count >= 2 : 'loft %s needs at least two stations' % prefix;
+    local cross2(o, a, b) = (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    // Each section counterclockwise, whichever way it was given.
+    local outline(i) =
+      local s = stations[i].section, n = std.length(s);
+      assert n >= 1 : '%s has an empty section' % name(i);
+      local area = std.sum([cross2([0, 0], s[j], s[(j + 1) % n]) for j in std.range(0, n - 1)]);
+      local ccw = if area < 0 then std.reverse(s) else s;
+      assert n < 2 || std.all([std.abs(s[j][0] - s[(j + 1) % n][0]) + std.abs(s[j][1] - s[(j + 1) % n][1]) > eps for j in std.range(0, n - 1)]) : '%s repeats a point' % name(i);
+      assert n < 3 || std.all([cross2(ccw[j], ccw[(j + 1) % n], ccw[(j + 2) % n]) >= -eps for j in std.range(0, n - 1)]) : '%s has a section that is not convex' % name(i);
+      ccw;
+    local outlines = [outline(i) for i in std.range(0, count - 1)];
+    // Each station's outline in the piece's own frame: [u, v] across the axis and w along it.
+    local local3(i) = [[p[0], p[1], stations[i].at] for p in outlines[i]];
+    // A point or direction [u, v, w] in the row's [x, y, z].
+    local uvw = profileAxes[axis] + [axis];
+    local world(p) = [p[std.find(c, uvw)[0]] for c in ['x', 'y', 'z']];
+    // Each edge of a section with its outward direction across the axis, a line's both ways and a point's none.
+    local edges(ps) =
+      local n = std.length(ps);
+      if n < 2 then [] else [
+        local a = ps[j], b = ps[(j + 1) % n], d = [b[0] - a[0], b[1] - a[1]], l = std.sqrt(d[0] * d[0] + d[1] * d[1]);
+        { a: a, b: b, out: [d[1] / l, -d[0] / l] }
+        for j in std.range(0, n - 1)
+      ];
+    // The point of `ps` reaching furthest along the direction `out`.
+    local support(ps, out) = std.foldl(function(best, p) if p[0] * out[0] + p[1] * out[1] > best[0] * out[0] + best[1] * out[1] + eps then p else best, ps, ps[0]);
+    // The outward plane through edge `e` and point `q`; its across part leans the way the edge faces.
+    local face(e, q) =
+      local n = v.cross(v.sub(e.b, e.a), v.sub(q, e.a));
+      local u = v.unit(if n[0] * e.out[0] + n[1] * e.out[1] < 0 then v.mul(n, -1) else n);
+      { normal: world(u), offset: v.dot(u, e.a) };
+    local piece(i) =
+      assert stations[i + 1].at > stations[i].at : '%s does not lie past station %d' % [name(i + 1), i];
+      local a = local3(i), b = local3(i + 1), ea = edges(a), eb = edges(b);
+      local facing(e, f) = e.out[0] * f.out[0] + e.out[1] * f.out[1] > 1 - eps;
+      local planes = [face(e, support(b, e.out)) for e in ea]
+                     + [face(e, support(a, e.out)) for e in eb if !std.any([facing(e, f) for f in ea])];
+      local all = [world(p) for p in a + b];
+      $.clipped('%s-%d' % [prefix, i], slot, [std.minArray([p[k] for p in all]) for k in [0, 1, 2]], [std.maxArray([p[k] for p in all]) for k in [0, 1, 2]], planes);
+    [piece(i) for i in std.range(0, count - 2)],
   // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
   // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
   slantBar(id, slot, p, q, width, thickness, normal):

@@ -42,12 +42,13 @@ local sheerHalf(x) = along(function(st) st.sheer[0], x);
 local sheerY(x) = along(function(st) st.sheer[1], x);
 local aft = [st for st in stations if st.x <= hs.front];
 local fore = [st for st in stations if st.x >= hs.front];
-local lofted(prefix, slot, list, section) = h.loft(prefix, slot, [{ x: st.x, section: section(st) } for st in list]);
+// A solid lofted along x through the stations of `list`, each section an [y, z] outline `section` gives for it.
+local lofted(prefix, slot, list, section) = h.loft(prefix, slot, [{ at: st.x, section: section(st) } for st in list], 'x');
 // The hull's V section from the keel up to `top`.
-local vee(st, top) = [[0, st.keel], [st.chine[0], st.chine[1]], [side(st, top), top], [-side(st, top), top], [-st.chine[0], st.chine[1]]];
+local vee(st, top) = [[st.keel, 0], [st.chine[1], st.chine[0]], [top, side(st, top)], [top, -side(st, top)], [st.chine[1], -st.chine[0]]];
 // One side's strip of the topside between heights y0 and y1, `proud` outside it and `inset` inside it.
 local strip(st, sign, y0, y1, proud, inset) =
-  [[sign * (side(st, y0) - inset), y0], [sign * (side(st, y0) + proud), y0], [sign * (side(st, y1) + proud), y1], [sign * (side(st, y1) - inset), y1]];
+  [[y0, sign * (side(st, y0) - inset)], [y0, sign * (side(st, y0) + proud)], [y1, sign * (side(st, y1) + proud)], [y1, sign * (side(st, y1) - inset)]];
 // The pieces between heights y0 and y1, in `slot`, each named for it so the bands of one piece stay apart.
 local band(pieces, slot, y0, y1) = [p { id: '%s-%s' % [p.id, slot], slot: slot } for p in h.cut(h.cut(pieces, 'y', y0, 1), 'y', y1, -1)];
 local sides = [['port', -1], ['starboard', 1]];
@@ -58,14 +59,14 @@ local aftBody = lofted('aft-body', 'paint', aft, function(st) vee(st, s.sole));
 local hull = painted(aftBody, s.sole - s.deck)
              + band(aftBody, 'deck', s.sole - s.deck, s.sole)
              + painted(lofted('fore-body', 'paint', fore, function(st) vee(st, st.sheer[1])), 9)
-             + lofted('foredeck', 'deck', fore, function(st) [[-st.sheer[0] + 0.02, st.sheer[1]], [st.sheer[0] - 0.02, st.sheer[1]], [st.sheer[0] - 0.02, st.sheer[1] + s.deck], [-st.sheer[0] + 0.02, st.sheer[1] + s.deck]])
+             + lofted('foredeck', 'deck', fore, function(st) [[st.sheer[1], -st.sheer[0] + 0.02], [st.sheer[1], st.sheer[0] - 0.02], [st.sheer[1] + s.deck, st.sheer[0] - 0.02], [st.sheer[1] + s.deck, -st.sheer[0] + 0.02]])
              + std.flattenArrays([
                lofted('bulwark-' + sd[0], 'paint', aft, function(st) strip(st, sd[1], s.sole, st.sheer[1], 0, s.bulwark))
                + lofted('cap-' + sd[0], 'cap', [st for st in stations if st.x <= 3.0], function(st) [
-                 [sd[1] * (st.sheer[0] - s.bulwark - 0.01), st.sheer[1]],
-                 [sd[1] * (st.sheer[0] + 0.015), st.sheer[1]],
-                 [sd[1] * (st.sheer[0] + 0.015), st.sheer[1] + 0.04],
-                 [sd[1] * (st.sheer[0] - s.bulwark - 0.01), st.sheer[1] + 0.04],
+                 [st.sheer[1], sd[1] * (st.sheer[0] - s.bulwark - 0.01)],
+                 [st.sheer[1], sd[1] * (st.sheer[0] + 0.015)],
+                 [st.sheer[1] + 0.04, sd[1] * (st.sheer[0] + 0.015)],
+                 [st.sheer[1] + 0.04, sd[1] * (st.sheer[0] - s.bulwark - 0.01)],
                ])
                + lofted('strake-' + sd[0], 'fender', stations[:std.length(stations) - 1], function(st) strip(st, sd[1], st.sheer[1] - 0.13, st.sheer[1] - 0.04, 0.045, 0))
                for sd in sides

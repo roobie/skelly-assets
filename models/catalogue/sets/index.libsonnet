@@ -233,6 +233,7 @@
   'notebook': import 'models/catalogue/sets/notebook.libsonnet',
   'packages': import 'models/catalogue/sets/packages.libsonnet',
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
+  'sailing-dinghy': import 'models/catalogue/sets/sailing-dinghy.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
   'supplies': import 'models/catalogue/sets/supplies.libsonnet',
   'ual': import 'models/catalogue/sets/ual.libsonnet',
