@@ -9,8 +9,9 @@ local s = {
   // The collar's centreline: its sides `span` out from the keel at height `y`, round in section, `radius` thick.
   span: 0.635, y: 0.25, radius: 0.23,
   // The sides run straight from the stern cones to `bowStart`, then turn in on an arc through `bowTurn` degrees to
-  // meet at the bow, rising `bowRise` and thinning to `bowRadius` on the way.
-  bowStart: 0.51, bowTurn: 50, bowRise: 0.34, bowRadius: 0.18, arcStations: 8,
+  // meet at the bow, rising `bowRise` and thinning to `bowRadius` on the way, in `arcStations` runs: few enough that
+  // the last is long enough to hold the bow's sharp mitre.
+  bowStart: 0.51, bowTurn: 50, bowRise: 0.34, bowRadius: 0.18, arcStations: 7,
   // The cones the tubes end in behind the transom: from `coneBase` to their tip at `stern`, thinning to `coneRadius`.
   stern: -2.1, coneBase: -1.95, coneRadius: 0.15, coneLift: 0.05,
   // The transom's aft face, its thickness and top; the outboard's clamp hangs on its top.
