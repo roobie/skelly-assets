@@ -165,10 +165,10 @@ local paddle = {
 };
 local paddleRow =
   local z0 = -paddle.length / 2, z1 = paddle.length / 2, zt = z0 + paddle.throat, b = paddle.blade, g = paddle.grip;
-  local hw = b.width / 2, run = z1 - zt, shaft = zt + 0.06 - (z0 + g.depth);
+  local hw = b.width / 2, run = z1 - zt;
   h.compound('canoe_paddle', 0.9, [
     h.box('grip', 'wood', [-g.width / 2, -g.height / 2, z0], [g.width / 2, g.height / 2, z0 + g.depth]),
-    h.turned('shaft', 'wood', 'z', [[0, 0], [0, paddle.shaft], [shaft, paddle.shaft], [shaft, 0]], [0, 0, z0 + g.depth]),
+    h.cylinder('shaft', 'wood', 'z', paddle.shaft, z0 + g.depth, zt + 0.06),
     // The outline as [z, x] across y: a throat flaring to the full width, straight sides and a rounded tip.
     h.prism('blade', 'wood', 'y', [
       [zt, paddle.shaft], [zt, -paddle.shaft], [zt + run * 0.3, -hw], [zt + run * 0.82, -hw],
