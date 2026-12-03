@@ -11,6 +11,7 @@ const { outputPath, readMobRows, riggedPack } = await import('../layout.mjs');
 const { glbAccessor, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
 const { clipEntries, clipPlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
+const { rigTimelines } = await import('../actorRigClips.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
 const { quatToMat3, mulMM, mulMV } = await import('../packages/mobgen/src/core/math.ts');
 
@@ -168,8 +169,19 @@ const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('
 
 for (const id of MOBS) {
   const baked = bake(id);
-  const { body, clips, rigged } = baked;
+  const { row, body, clips, rigged } = baked;
   const animations = players(rigged);
+
+  // A clip that does not loop runs from its first frame to its last, which one frame cannot.
+  const overlay = [...clipEntries(clips)].find(([, clip]) => clip.kind === 'overlay');
+  if (overlay)
+    test(`a composed clip of ${id}'s with one frame fails its bake`, () => {
+      const [[stance, ...path], clip] = overlay;
+      const single = structuredClone(clips);
+      const parent = path.slice(0, -1).reduce((node, key) => node[key], single[stance]);
+      parent[path.at(-1)] = { ...clip, frames: clip.frames.slice(0, 1) };
+      assert.throws(() => rigTimelines(body, single, row), /a clip of 1 frames cannot run over/);
+    });
 
   test(`the rigged ${id} has an animation for each clip, named by its path through the clips file`, () => {
     assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));

@@ -81,13 +81,16 @@ const frameOf = (pose) => ({
 });
 
 /**
- * Key times through `span` for `count` evenly placed frames, with a loop's closing key.
+ * Key times through `span` for `count` evenly placed frames, with a loop's closing key. A clip that does not loop
+ * needs two frames to run through any time.
  * @param {number} count
  * @param {number} span
  * @param {boolean} loop
  */
-const evenTimes = (count, span, loop) =>
-  Array.from({ length: loop ? count + 1 : count }, (_, k) => (span * k) / (loop ? count : count - 1));
+function evenTimes(count, span, loop) {
+  if (count < (loop ? 1 : 2)) throw new Error(`a clip of ${count} frames cannot run over ${span} s`);
+  return Array.from({ length: loop ? count + 1 : count }, (_, k) => (span * k) / (loop ? count : count - 1));
+}
 
 /**
  * The seconds a clip plays over once, at the row's walk speed where it walks at no pace of its own.
