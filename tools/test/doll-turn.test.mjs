@@ -309,6 +309,20 @@ test('rest meshes and worn pieces turn with the arm they ride', () => {
   close(pointsOf(cuffs[1].mesh)[0], [0.1 + 0.05, 0.4 - 0.02, 0.03], 'left cuff');
 });
 
+test('a worn piece of more vertices than the stack has arguments is joined whole', () => {
+  const vertices = 70_000;
+  const big = (offset) => ({
+    part: 'upper',
+    positions: Array.from({ length: vertices * 3 }, (_, i) => (i % 3) * 0.01 + offset),
+    indices: Array.from({ length: vertices }, (_, i) => i),
+    pieces: Array.from({ length: vertices }, () => undefined),
+  });
+  const joined = restMeshes(rig, sites, (id) => (id === 'sleeve_worn_cuff' ? [big(0), big(1)] : models[id]));
+  const { positions, indices } = joined.pieces[0].mesh;
+  assert.equal(positions.length, 2 * vertices * 3);
+  assert.deepEqual(indices.slice(vertices - 1, vertices + 1), [vertices - 1, vertices], 'the second mesh is offset');
+});
+
 // A game's joint nodes, glTF-style: each a translation and a rotation under its parent, at rest the node's rest rotation.
 // The clip's turn of a bone about its head, `r` in the pose, is the node's local rotation Np^-1 * r * N, as a game that
 // plays a clip over the rest-turned nodes would write it.
