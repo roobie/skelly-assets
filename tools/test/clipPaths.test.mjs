@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { clipEntries } from '../../site/clipFrames.mjs';
+import { moveClips } from '../clipPaths.mjs';
+
+const clip = (kind) => ({ kind, loop: false, frames: [{ root: [0, 0, 0], rotations: {} }] });
+const clips = () => ({ standing: { idle: clip('pose'), walk: clip('pose'), attack: clip('overlay') } });
+const paths = (tree) => [...clipEntries(tree)].map(([path]) => path.join('/')).sort();
+
+test('a clip moves to its new path and is no longer at the old one', () => {
+  const moved = moveClips(clips(), { 'standing/walk': 'standing/move/trudge' });
+  assert.deepEqual(paths(moved), ['standing/attack', 'standing/idle', 'standing/move/trudge']);
+  assert.deepEqual(moved.standing.move.trudge, clip('pose'));
+});
+
+test('a clip moves under the path it was at, which is then a group', () => {
+  const moved = moveClips(clips(), { 'standing/attack': 'standing/attack/lunge-grab' });
+  assert.deepEqual(paths(moved), ['standing/attack/lunge-grab', 'standing/idle', 'standing/walk']);
+});
+
+test('moving leaves the clips it is given as they were', () => {
+  const given = clips();
+  moveClips(given, { 'standing/walk': 'standing/move/trudge' });
+  assert.deepEqual(given, clips());
+});
+
+test('a mapping that moves nothing leaves the clips as they were', () => {
+  assert.deepEqual(moveClips(clips()), clips());
+});
+
+test('a move is refused where there is no clip, where the path is taken, or where it runs through a clip', () => {
+  assert.throws(() => moveClips(clips(), { 'standing/run': 'standing/move/run' }), /standing\/run is no clip/);
+  assert.throws(() => moveClips(clips(), { 'standing/move': 'standing/x' }), /standing\/move is no clip/);
+  assert.throws(() => moveClips(clips(), { 'standing/walk': 'standing/idle' }), /standing\/idle is taken/);
+  assert.throws(() => moveClips(clips(), { 'standing/walk': 'standing/idle/walk' }), /runs through the clip idle/);
+});

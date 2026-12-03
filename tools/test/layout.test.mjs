@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { clipEntries, clipPlaySeconds, sampleClip } from '../../site/clipFrames.mjs';
+import { clipEntries, clipPlaySeconds, isClipNode, sampleClip } from '../../site/clipFrames.mjs';
 import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
 import {
@@ -241,6 +241,12 @@ test("the showcase lists every model of the manifest at its pack path, ships the
         // has none of.
         for (const [path, clip] of clipEntries(clips)) {
           const where = `${model.file} ${path.join('/')}`;
+          // raylib keeps 31 characters of a rigged animation's name, which is its clip's path.
+          assert.ok(path.join('/').length <= 31, `${where} is ${path.join('/').length} characters long`);
+          // A clip holds no clip, or a reader that plays it would hide what it holds from one that lists.
+          for (const [key, child] of Object.entries(clip))
+            if (typeof child === 'object' && child !== null)
+              assert.ok(!isClipNode(child), `${where} holds a clip at ${key}`);
           let seconds;
           assert.doesNotThrow(() => {
             seconds = clipPlaySeconds(clip, 1);
@@ -252,18 +258,16 @@ test("the showcase lists every model of the manifest at its pack path, ships the
           );
         }
         assert.ok(
-          Object.values(set).some((clip) => ['pose', 'overlay', 'jointDelta'].includes(clip?.kind)),
+          [...clipEntries(set)].some(([, clip]) => ['pose', 'overlay', 'jointDelta'].includes(clip.kind)),
           `${model.file} has no viewer-playable clip`,
         );
-        for (const name of ['walk', 'attack', 'idle'])
-          if (set[name]?.kind === 'pose')
-            for (const time of [0, 1.234]) {
-              const clip = set[name];
+        for (const [path, clip] of clipEntries(set))
+          if (clip.kind === 'pose')
+            for (const time of [0, 1.234])
               assert.ok(
                 sampleClip(clip, time, (a) => a),
-                `${model.file} has an unsampleable ${name} clip`,
+                `${model.file} has an unsampleable ${path.join('/')} clip`,
               );
-            }
         // Death falls run on the render clock, so its span key differs from every other finite clip's.
         for (const [direction, clip] of Object.entries(set.death ?? {}))
           for (const time of [0, 1.234]) {

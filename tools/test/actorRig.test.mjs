@@ -199,7 +199,13 @@ const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('
 
 // The names a consumer of a mob's clips already knows them by, written out rather than walked as the bake walks them.
 const NAMES = {
-  bogling: ['standing/attack', 'standing/flinch', 'standing/idle/aggravated', 'standing/idle/slack', 'standing/walk'],
+  bogling: [
+    'standing/attack/lunge-grab',
+    'standing/flinch/light',
+    'standing/idle/aggravated',
+    'standing/idle/slack',
+    'standing/move/trudge',
+  ],
 };
 
 for (const id of MOBS) {
