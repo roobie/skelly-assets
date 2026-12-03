@@ -212,6 +212,7 @@
   'bayonet': import 'models/catalogue/sets/bayonet.libsonnet',
   'binoculars': import 'models/catalogue/sets/binoculars.libsonnet',
   'breach-charge': import 'models/catalogue/sets/breach-charge.libsonnet',
+  'canoe': import 'models/catalogue/sets/canoe.libsonnet',
   'cans': import 'models/catalogue/sets/cans.libsonnet',
   'cavalry-sabre': import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   'clothing-bags': import 'models/catalogue/sets/clothing-bags.libsonnet',
