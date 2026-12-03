@@ -69,8 +69,21 @@ export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * @returns {Vec3}
  */
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/**
+ * The length of the vector with these components: the one place a length is taken.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ */
+export const norm = (x, y, z) => Math.hypot(x, y, z);
 /** @param {Vec3} a */
-export const length = (a) => Math.hypot(a[0], a[1], a[2]);
+export const length = (a) => norm(a[0], a[1], a[2]);
+// `length(sub(a, b))` without the array in between, for the inner loops that ask it millions of times.
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ */
+export const distance = (a, b) => norm(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /**
  * @param {Vec3} a
  * @returns {Vec3}
@@ -435,7 +448,7 @@ const SLACK = 1e-4;
  */
 const limbJoints = (start, target, l1, l2, pole) => {
   const axis = normalize(sub(target, start));
-  const span = clamp(length(sub(target, start)), Math.abs(l1 - l2) + SLACK, l1 + l2 - SLACK);
+  const span = clamp(distance(target, start), Math.abs(l1 - l2) + SLACK, l1 + l2 - SLACK);
   const bend = normalize(sub(pole, scale(axis, dot(pole, axis))));
   const along = (l1 * l1 - l2 * l2 + span * span) / (2 * span);
   const middle = add(add(start, scale(axis, along)), scale(bend, Math.sqrt(Math.max(0, l1 * l1 - along * along))));
@@ -469,8 +482,8 @@ export function solveTwoBone(rig, pose, [upperId, lowerId], target, pole, report
   const { middle, end } = limbJoints(
     start,
     target,
-    length(sub(upper.tail, upper.head)),
-    length(sub(lower.tail, lower.head)),
+    distance(upper.tail, upper.head),
+    distance(lower.tail, lower.head),
     mulMV(parent.r, pole),
   );
   const u1 = normalize(sub(middle, start)),
@@ -486,7 +499,7 @@ export function solveTwoBone(rig, pose, [upperId, lowerId], target, pole, report
     const lowerLocal = held(lower, mulMM(transpose(upperNow), lowerWorld), clamps);
     const posed = withRotation(withRotation(pose, upperId, upperLocal), lowerId, lowerLocal);
     const reached = applyPoint(transformOf(boneTransforms(rig.bones, posed), lowerId), lower.tail);
-    return { pose: posed, residual: length(sub(reached, target)), clamps };
+    return { pose: posed, residual: distance(reached, target), clamps };
   };
   // The upper bone carries its rest direction onto u1, then twists about u1 until the lower bone's flex axis is square
   // to the bend plane, so the lower bone's rotation is a pure flex. The axis can face either way along the bend
