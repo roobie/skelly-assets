@@ -157,8 +157,19 @@ jobs:
           else
             echo "::notice::no model is held to a release: there is no released model history to read"
           fi
-      # A report only; see docs/decisions/0020-smooth-copy.md.
-      - run: node tools/smooth-fit.mjs --built "$RUNNER_TEMP/fresh/built-1"
+
+  # A report only, so nothing waits on it; see docs/decisions/0020-smooth-copy.md.
+  smooth-fit:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/node
+      - uses: actions/download-artifact@v8
+        with:
+          name: built-1
+          path: ${{ runner.temp }}/built
+      - run: node tools/smooth-fit.mjs --built "$RUNNER_TEMP/built"
 
   # The viewers need no built tree, so they build while the models do.
   viewers:
