@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { exportDollRigs } from '../dollRig.mjs';
+import { exportDollRigs } from '../dollRigExport.mjs';
 import { dollDressing } from '../dress.mjs';
 import { thingEntryFile } from '../layout.mjs';
 import { partGlb } from './boxes.mjs';

@@ -1,11 +1,12 @@
 // @ts-check
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { closureCode, importClosure } from '../importClosure.mjs';
+import { closureCode, importClosure, pinnedClosure } from '../importClosure.mjs';
+import { codeFingerprint } from '../packages/thing-export/src/cache.ts';
 import { recipeTools } from '../recipeTools.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
@@ -175,7 +176,7 @@ test('a recipe tool is keyed by the workspace packages its exports import by nam
 });
 
 test('the swing check is keyed by the motion math and the model frame its sweeps pose by', () => {
-  const closure = closureOf('swingClearance.mjs');
+  const closure = closureOf('vehicleSweep.mjs');
   assert.ok(closure.includes('packages/motion/src/motion.ts'));
   assert.ok(closure.includes('../site/modelFrame.mjs'));
   assert.ok(closure.includes('swingSweep.mjs'));
@@ -188,8 +189,176 @@ test('the overlap check is keyed by the vector math its solids are built on', ()
 // A probe or a bake reads a model as its built bytes, so the code that built the model must not key it: a change to
 // that code which leaves the bytes alone costs no probe; see docs/decisions/0019-garment-rest-check.md.
 test('a check that reads built models is keyed by no authoring tool', () => {
-  for (const module of ['restPoke.mjs', 'wields.mjs', 'swingClearance.mjs', 'siteOverlap.mjs']) {
+  for (const module of ['garmentProbe.mjs', 'wields.mjs', 'vehicleSweep.mjs', 'siteOverlap.mjs']) {
     const authoring = closureOf(module).filter((file) => /^packages\/[a-z-]+-authoring-tool\//.test(file));
     assert.deepEqual(authoring, [], module);
   }
+});
+
+// A fixture project whose entry imports a package that needs another, which npm nests under it at another version, and
+// beside them a package nothing imports.
+/**
+ * @param {string} version
+ * @param {Readonly<Record<string, string>>} [dependencies]
+ */
+const lockEntry = (version, dependencies) => ({ version, ...(dependencies ? { dependencies } : {}) });
+/** @param {Readonly<Record<string, unknown>>} [overrides] lockfile entries to put over the fixture's, by key */
+const project = (overrides = {}) => ({
+  'entry.mjs': "import './inside.mjs';\nimport 'dep';\n",
+  'inside.mjs': "import './deeper.mjs';\n",
+  'deeper.mjs': 'export const deeper = 1;\n',
+  'outside.mjs': 'export const outside = 1;\n',
+  'node_modules/dep/package.json': JSON.stringify({ name: 'dep', main: 'index.js' }),
+  'node_modules/dep/index.js': '',
+  'node_modules/dep/node_modules/sub/package.json': JSON.stringify({ name: 'sub', main: 'index.js' }),
+  'node_modules/dep/node_modules/sub/index.js': '',
+  'node_modules/sub/package.json': JSON.stringify({ name: 'sub', main: 'index.js' }),
+  'node_modules/sub/index.js': '',
+  'node_modules/other/package.json': JSON.stringify({ name: 'other', main: 'index.js' }),
+  'node_modules/other/index.js': '',
+  'package-lock.json': JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': {},
+      'node_modules/dep': lockEntry('1.0.0', { sub: '^2' }),
+      'node_modules/dep/node_modules/sub': lockEntry('2.0.0'),
+      'node_modules/sub': lockEntry('1.0.0'),
+      'node_modules/other': lockEntry('1.0.0'),
+      ...overrides,
+    },
+  }),
+});
+
+/**
+ * What a check keyed by the fixture's entry is keyed by, after `edit` has changed the fixture's files.
+ * @param {Readonly<Record<string, unknown>>} [overrides]
+ * @param {Readonly<Record<string, string>>} [edits] files to write over the fixture's
+ */
+const keyOf = (overrides = {}, edits = {}) =>
+  inFolder({ ...project(overrides), ...edits }, (folder) => {
+    const { code, pins } = pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json'));
+    return codeFingerprint(folder, code, [], pins);
+  });
+
+test('a pinned closure is keyed by an edit anywhere inside it, and by nothing outside it', () => {
+  const key = keyOf();
+  assert.notEqual(keyOf({}, { 'deeper.mjs': 'export const deeper = 2;\n' }), key);
+  assert.notEqual(keyOf({}, { 'entry.mjs': "import './inside.mjs';\nimport 'dep';\n// edited\n" }), key);
+  assert.equal(keyOf({}, { 'outside.mjs': 'export const outside = 2;\n' }), key);
+});
+
+test('a pinned closure is keyed by the lockfile entries of the packages it imports and what they need', () => {
+  const key = keyOf();
+  assert.notEqual(keyOf({ 'node_modules/dep': lockEntry('1.0.1', { sub: '^2' }) }), key);
+  // The sub that dep needs is the one nested under it, not the hoisted one.
+  assert.notEqual(keyOf({ 'node_modules/dep/node_modules/sub': lockEntry('2.0.1') }), key);
+  assert.equal(keyOf({ 'node_modules/sub': lockEntry('1.0.1') }), key);
+  assert.equal(keyOf({ 'node_modules/other': lockEntry('9.9.9') }), key);
+});
+
+test('a pinned closure pins a package that exports only for import, which require cannot resolve', () => {
+  const files = {
+    'entry.mjs': "import 'esm-only';\n",
+    'node_modules/esm-only/package.json': JSON.stringify({
+      name: 'esm-only',
+      type: 'module',
+      exports: { '.': { import: './index.js' } },
+    }),
+    'node_modules/esm-only/index.js': '',
+    'package-lock.json': JSON.stringify({ packages: { '': {}, 'node_modules/esm-only': lockEntry('3.0.0') } }),
+  };
+  const pins = inFolder(
+    files,
+    (folder) => pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json')).pins,
+  );
+  assert.deepEqual(Object.keys(pins), ['node_modules/esm-only']);
+});
+
+test('a pinned closure pins only what names the installed bytes of a package', () => {
+  const entry = {
+    ...lockEntry('1.0.0'),
+    resolved: 'https://x/dep.tgz',
+    integrity: 'sha512-a',
+    license: 'MIT',
+    engines: {},
+  };
+  const pins = inFolder(
+    project({ 'node_modules/dep': entry }),
+    (folder) => pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json')).pins,
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(pins['node_modules/dep'])), {
+    version: '1.0.0',
+    resolved: 'https://x/dep.tgz',
+    integrity: 'sha512-a',
+  });
+});
+
+test('a pinned closure refuses a dependency the lockfile lacks, unless it is optional', () => {
+  const pinned = (/** @type {Record<string, unknown>} */ dep) =>
+    inFolder(project({ 'node_modules/dep': dep }), (folder) =>
+      pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json')),
+    );
+  assert.throws(
+    () => pinned({ version: '1.0.0', dependencies: { absent: '^1' } }),
+    /no entry for absent, which node_modules\/dep needs/,
+  );
+  assert.throws(() => pinned({ version: '1.0.0', peerDependencies: { absent: '^1' } }), /no entry for absent/);
+  assert.ok(pinned({ version: '1.0.0', optionalDependencies: { absent: '^1' } }));
+  assert.ok(
+    pinned({
+      version: '1.0.0',
+      peerDependencies: { absent: '^1' },
+      peerDependenciesMeta: { absent: { optional: true } },
+    }),
+  );
+});
+
+test('a pinned closure refuses a package the lockfile has no entry for', () => {
+  assert.throws(
+    () =>
+      inFolder({ ...project(), 'package-lock.json': JSON.stringify({ packages: { '': {} } }) }, (folder) =>
+        pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json')),
+      ),
+    /has no entry for node_modules\/dep/,
+  );
+});
+
+test('a pinned closure lists the modules of the runtime it imports, however they are written', () => {
+  const builtins = (/** @type {string} */ source) =>
+    inFolder(
+      { 'entry.mjs': source, 'package-lock.json': JSON.stringify({ packages: { '': {} } }) },
+      (folder) => pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json')).builtins,
+    );
+  assert.deepEqual(builtins("import { join } from 'node:path';\nimport 'fs';\n"), ['fs', 'node:path']);
+  assert.deepEqual(builtins('const fs = await import(`node:fs/promises`);\n'), ['node:fs/promises']);
+  assert.deepEqual(builtins("const fs = await import(  'node:fs' );\n"), ['node:fs']);
+  assert.deepEqual(builtins('export const none = 1;\n'), []);
+});
+
+// What an identifier is, not what prose says: comments and the text of strings are no code.
+const codeOf = (/** @type {string} */ text) =>
+  text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, '');
+
+// The compute of a cached check is a function of its task alone, so what keys it is its code: it imports no module of
+// the runtime and no npm package, and names no process, global or module location that could make it read the machine
+// it runs on.
+for (const compute of ['garmentProbe.mjs', 'vehicleSweep.mjs']) {
+  test(`${compute}, keyed by what it imports, is a function of its task alone`, () => {
+    const { code, pins, builtins } = pinnedClosure(tools, [join(tools, compute)]);
+    assert.deepEqual(pins, {});
+    assert.deepEqual(builtins, []);
+    for (const file of code) {
+      assert.doesNotMatch(
+        codeOf(readFileSync(join(tools, file), 'utf8')),
+        /(?<![.\w$])(?:process|globalThis|getBuiltinModule)\b|\bimport\.meta\b|\brequire\s*\(/,
+        file,
+      );
+    }
+  });
+}
+
+test('the probe of a garment is keyed by the kinematics and the dressing geometry it runs', () => {
+  const { code } = pinnedClosure(tools, [join(tools, 'garmentProbe.mjs')]);
+  assert.ok(code.includes('../site/kinematics.mjs'));
+  assert.ok(code.includes('dress.mjs'));
 });

@@ -12,7 +12,8 @@ import {
   sub,
   transpose,
 } from '../../site/kinematics.mjs';
-import { restMeshes, treeMeshes } from '../dollRig.mjs';
+import { restMeshes } from '../dollRig.mjs';
+import { treeMeshes } from '../dollRigExport.mjs';
 import { glbJson } from '../glb.mjs';
 import { modelGrain } from '../shapeProbe.mjs';
 import { boneMoves, ualClips } from '../ualClip.mjs';

@@ -6,7 +6,7 @@
 // With no row ids it first holds every model's title and taxonomy to their rules and every vehicle's parts at different
 // sites clear of each other (tools/check-sources.mjs), then builds every
 // id of the roster, models/export.json, every row of every recipe file in models/recipes/, every vehicle's placements
-// (tools/placements.mjs), each doll's rig (tools/dollRig.mjs, exportDollRigs), the player's baked wields and locomotion
+// (tools/placements.mjs), each doll's rig (tools/dollRigExport.mjs), the player's baked wields and locomotion
 // (tools/wields.mjs and tools/locomotion.mjs) and built/manifest.json over them,
 // the mob rows and the sound rows (tools/mobs.mjs and tools/sounds.mjs write their files), with each pack's
 // dependencies (tools/packs.mjs) and the finish library (tools/manifest.mjs); with ids it builds only those
@@ -30,8 +30,9 @@ import { parseArgs } from 'node:util';
 import { exportBuildingKits } from './buildingKits.mjs';
 import { modelSources, sourceReport, vehicleReport } from './check-sources.mjs';
 import { readDollParts } from './dollParts.mjs';
-import { exportDollRigs } from './dollRig.mjs';
-import { dollDressing, PLAYER, readDressing, wornOnParts } from './dress.mjs';
+import { exportDollRigs } from './dollRigExport.mjs';
+import { dollDressing, PLAYER, wornOnParts } from './dress.mjs';
+import { readDressing } from './dressingFiles.mjs';
 import { entryFolder } from './entryFolder.mjs';
 import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
 import { declaredPacks, outputPath, readMobRows, readRoster, readSoundRows, smoothPack } from './layout.mjs';
