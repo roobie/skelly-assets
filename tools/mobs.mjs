@@ -1,9 +1,10 @@
 // @ts-check
 // Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...], or node tools/mobs.mjs --shard i/n
 // [--cache dir] to only fill the cache with one shard of the mob rows. With no ids it builds every models/mobs.json row.
-// Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack. A
-// type's severed-part source row also bakes its parts (tools/severedParts.mjs), and a run over every row writes their
-// pack's index of them. The cache is tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
+// Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack,
+// and the rigged GLB at the GLB's path under the row's rigged pack. A type's severed-part source row also bakes its
+// parts (tools/severedParts.mjs), and a run over every row writes their pack's index of them. The cache is
+// tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
@@ -15,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
-import { outputPath, readMobRows } from './layout.mjs';
+import { MOB_INDEX, outputPath, readMobRows, riggedPack } from './layout.mjs';
 import { readSeveredParts, SEVERED_INDEX } from './severedParts.mjs';
 
 const here = import.meta.dirname;
@@ -76,6 +77,10 @@ const bakeMob = (row, severed) => {
 // actor modules here. Every module of this folder counts, since naming them one by one would miss a new one, and an
 // edit to another costs only a rebake of the mobs.
 const MOB_FILES = /** @type {const} */ (['body', 'clips', 'genome', 'glb']);
+// The rigged GLB, at the plain GLB's path in the row's rigged pack.
+const RIGGED_ROLE = 'rigged';
+/** @param {MobRow} row */
+const riggedFile = (row) => outputPath(riggedPack(row.pack), row.glb);
 /** @param {string} id */
 const partRole = (id) => `severed.${id}`;
 // A severed-part source row's parts by bone, which go into their pack's index rather than a file of their own.
@@ -88,6 +93,7 @@ const CUTS_ROLE = 'severed';
  */
 const mobFiles = (row, severed) => [
   ...MOB_FILES.map(/** @returns {[string, string]} */ (role) => [role, outputPath(row.pack, row[role])]),
+  [RIGGED_ROLE, riggedFile(row)],
   ...(severed === undefined
     ? []
     : severed.parts.map(
@@ -162,10 +168,32 @@ export function exportMob(row, out, store, severed) {
     return file;
   };
   for (const [role, file] of mobFiles(row, severed)) writeOut(out, file, fileOf(role));
+  const { paintable } = JSON.parse(String(fileOf('body')));
   return {
+    model: {
+      id: row.id,
+      file: row.glb,
+      body: row.body,
+      ...(paintable?.length ? { paintable } : {}),
+    },
     entry: stored && { key: stored.key, reused: stored.reused },
     cuts: severed && JSON.parse(String(fileOf(CUTS_ROLE))),
   };
+}
+
+/** @typedef {{ id: string; file: string; body: string; paintable?: readonly string[] }} MobIndexModel */
+
+// Like thing indexes, entries list only the areas the exported model draws, not all areas its source map admits.
+/** @param {ReadonlyMap<string, readonly MobIndexModel[]>} modelsByPack
+ * @returns {[file: string, json: string][]}
+ */
+export function mobIndexFiles(modelsByPack) {
+  return [...modelsByPack]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([pack, models]) => [
+      outputPath(pack, MOB_INDEX),
+      JSON.stringify([...models].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
+    ]);
 }
 
 // The severed parts index of every plan's pack, from each plan's parts by bone, by mob type.
@@ -221,12 +249,15 @@ async function main() {
   let reused = 0;
   /** @type {Map<string, unknown>} */
   const cutsByMob = new Map();
+  /** @type {Map<string, MobIndexModel[]>} */
+  const modelsByPack = new Map();
   for (const id of wanted) {
     try {
       const row = byId.get(id);
       if (!row) throw new Error('not in models/mobs.json');
       const plan = plans.get(id);
-      const { entry, cuts } = exportMob(row, out, store, plan);
+      const { entry, cuts, model } = exportMob(row, out, store, plan);
+      modelsByPack.set(row.pack, [...(modelsByPack.get(row.pack) ?? []), model]);
       if (plan && cuts) cutsByMob.set(plan.mob, cuts);
       if (entry) used.add(entry.key);
       if (entry?.reused) reused += 1;
@@ -239,7 +270,8 @@ async function main() {
   // severed parts, since an index of some types would hide the others.
   if (positionals.length === 0 && !failed) {
     if (store) store.prune(used);
-    for (const [file, json] of severedIndexFiles(plans.values(), cutsByMob)) writeOut(out, file, json);
+    for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)])
+      writeOut(out, file, json);
   }
   reportCache(reused, wanted.length);
   return failed ? 1 : 0;

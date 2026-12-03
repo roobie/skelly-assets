@@ -47,6 +47,8 @@ a modern carbine does not belong with sci-fi bolt guns, nor ordinary clothing wi
 families separate even when the same tool builds them. Pack declarations and path boundaries are cued by
 `tools/layout.mjs`, `declaredPacks` and `outputPath`. A model pack's smooth copy is its own pack beside it, so a
 product that draws voxels never loads it and one that draws smooth loads both; see `docs/decisions/0020-smooth-copy.md`.
+A mob pack's rigged GLBs are likewise their own pack, so a product that poses actors from their clips never loads
+them; see `docs/decisions/0025-rigged-actors.md`.
 
 For a new gun or thing, select its source in `models/recipes/<packId>.jsonnet`, choosing the pack by content,
 not by which game requested it. Keep one recipe file per pack, with owning tool selected by each row's kind;

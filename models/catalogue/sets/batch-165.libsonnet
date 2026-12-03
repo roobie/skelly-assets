@@ -171,16 +171,16 @@ local rucksack(id, massKg, o) =
   // with leather end caps, two wrap-round carry handles and a shoulder strap laid out in front of it.
   local len = 1.1, r = 0.13;
   h.compound('longarm_bag', 1, [
-    h.rod('body', 'body', r, -len / 2 + 0.02, len / 2 - 0.02, r),
-    h.rod('cap-l', 'trim', r - 0.008, -len / 2, -len / 2 + 0.02, r),
-    h.rod('cap-r', 'trim', r - 0.008, len / 2 - 0.02, len / 2, r),
+    h.cylinder('body', 'body', 'x', r, -len / 2 + 0.02, len / 2 - 0.02, [r, 0]),
+    h.cylinder('cap-l', 'trim', 'x', r - 0.008, -len / 2, -len / 2 + 0.02, [r, 0]),
+    h.cylinder('cap-r', 'trim', 'x', r - 0.008, len / 2 - 0.02, len / 2, [r, 0]),
     box('zip', 'zip', [-len / 2 + 0.06, 2 * r - 0.004, -0.004], [len / 2 - 0.02, 2 * r + 0.002, 0.004]),
     box('zip-end', 'zip', [len / 2 - 0.003, r, -0.004], [len / 2 + 0.002, 2 * r - 0.03, 0.004]),
     box('zip-pull', 'trim', [0.2, 2 * r - 0.002, 0.004], [0.225, 2 * r + 0.006, 0.012]),
     box('pocket', 'trim', [-0.3, 0.04, r - 0.02], [0.05, 0.2, r + 0.008]),
   ] + std.flattenArrays([
     [
-      h.tube('wrap-%d' % i, 'trim', r - 0.004, r + 0.004, x - 0.02, x + 0.02, r, 0),
+      h.hollowCylinder('wrap-%d' % i, 'trim', 'x', r - 0.004, r + 0.004, x - 0.02, x + 0.02, [r, 0]),
       box('handle-%d' % i, 'trim', [x - 0.02, 2 * r + 0.004, -0.04], [x + 0.02, 2 * r + 0.012, 0.04]),
     ]
     for i in [0, 1]
@@ -321,14 +321,14 @@ local rucksack(id, massKg, o) =
     box('base', 'trim', [-0.168, 0, -0.138], [0.168, 0.025, 0.138]),
     box('rim-top', 'trim', [-0.168, 0.41, -0.138], [0.168, 0.425, 0.138]),
     box('back-pad', 'trim', [-0.13, 0.04, -0.15], [0.13, 0.39, -0.135]),
-    turned('window-rim', 'trim', 'z', [[0, 0.11], [0, 0.125], [0.01, 0.125], [0.01, 0.11], [0, 0.11]], [0, 0.23, 0.135]),
+    h.hollowCylinder('window-rim', 'trim', 'z', 0.11, 0.125, 0.135, 0.145, [0, 0.23]),
     h.dome('window', 'window', 0.11, 0.06, 0.004, 'z', [0, 0.23, 0.135]),
     box('handle', 'trim', [-0.06, 0.425, -0.015], [0.06, 0.445, 0.015]),
     box('zip-top', 'zip', [-0.15, 0.425, 0.06], [0.15, 0.429, 0.066]),
     box('vent-l', 'mesh', [-0.168, 0.12, -0.08], [-0.165, 0.34, 0.08]),
     box('vent-r', 'mesh', [0.165, 0.12, -0.08], [0.168, 0.34, 0.08]),
   ] + [
-    h.turned('hole-%d' % i, 'hole', 'z', [[0, 0], [0, 0.006], [0.003, 0.006], [0.003, 0]], [0.145 * std.cos(a), 0.23 + 0.145 * std.sin(a), 0.135])
+    h.cylinder('hole-%d' % i, 'hole', 'z', 0.006, 0.135, 0.138, [0.145 * std.cos(a), 0.23 + 0.145 * std.sin(a)])
     for i in std.range(0, 11)
     for a in [i * std.pi / 6]
   ] + shoulderStraps('trim', 0.07, 0.06, 0.04, 0.4, -0.15), {

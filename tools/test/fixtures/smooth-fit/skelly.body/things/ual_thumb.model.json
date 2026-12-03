@@ -1,0 +1,43 @@
+{
+  "id": "ual_thumb",
+  "file": "assets/models/ual_thumb.glb",
+  "parts": {
+    "thumb_01": {
+      "node": "thumb_01:thumb_01",
+      "massKg": 0.016666666666666666,
+      "centreOfMass": [
+        0,
+        -0.021,
+        0
+      ]
+    },
+    "thumb_02": {
+      "node": "thumb_02:thumb_02",
+      "massKg": 0.016666666666666666,
+      "centreOfMass": [
+        -7.715199600065795e-18,
+        -0.063,
+        0
+      ]
+    },
+    "thumb_03": {
+      "node": "thumb_03:thumb_03",
+      "massKg": 0.016666666666666666,
+      "centreOfMass": [
+        -2.6454533008646308e-17,
+        -0.108,
+        0
+      ]
+    }
+  },
+  "anchors": {
+    "thumb_root": [
+      0,
+      0,
+      0
+    ]
+  },
+  "paintable": [
+    "skin"
+  ]
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sampleClip, slerp } from '../../site/clipFrames.mjs';
+import { clipPlaySeconds, sampleClip, slerp } from '../../site/clipFrames.mjs';
 
 test('sampling reads a bone missing from one frame as identity and hands the weight to the supplied slerp', () => {
   const clip = {
@@ -49,6 +49,17 @@ test('a clip listing an easing per move eases each move by its own', () => {
   assert.equal(x(0.5), 0.25);
   assert.equal(x(1.5), 1.75);
   assert.throws(() => sampleClip({ ...clip, easing: ['ease-in', 'lurch'] }, 1.5, (a) => a), /lurch is none of/);
+});
+
+test('a finite clip plays over its span or progress, one frame over none, and several frames need a span', () => {
+  const at = (x) => ({ root: [x, 0, 0], rotations: {} });
+  const two = { loop: false, frames: [at(0), at(1)] };
+  assert.equal(clipPlaySeconds({ ...two, durationSimSeconds: 3 }, 1), 3);
+  assert.equal(clipPlaySeconds({ ...two, cursor: 'progress' }, 1), 1);
+  assert.equal(clipPlaySeconds({ loop: false, frames: [at(0)] }, 1), 0);
+  assert.throws(() => clipPlaySeconds(two, 1), /exactly one of durationSimSeconds or durationRealSeconds/);
+  assert.throws(() => clipPlaySeconds({ ...two, cursor: 'progress', durationSimSeconds: 3 }, 1), /by its progress/);
+  assert.equal(sampleClip({ ...two, cursor: 'progress' }, 0.25, (a) => a).root[0], 0.25);
 });
 
 test('slerp matches three.js at the endpoints, across the shorter-arc flip and in the near-identical lerp case', async () => {

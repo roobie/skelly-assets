@@ -46,7 +46,7 @@ local sidePoint(prefix, slot, r, x0, x1, y, z) =
   h.compound('pale_bush_berries', 0.025,
              [ball('berry-%d' % i, 'berry', berries[i][3], berries[i][0], berries[i][1], berries[i][2]) for i in std.range(0, std.length(berries) - 1)]
              + [
-               h.rod('twig', 'twig', 0.0022, -0.05, -0.004, 0.018),
+               h.cylinder('twig', 'twig', 'x', 0.0022, -0.05, -0.004, [0.018, 0]),
                box('fork-a', 'twig', [-0.006, 0.016, -0.002], [-0.002, 0.03, 0.002]),
                box('fork-b', 'twig', [-0.022, 0.017, 0.002], [-0.018, 0.024, 0.012]),
                h.prism('leaf', 'leaf', 'y', [[-0.004, -0.06], [0.006, -0.052], [0.012, -0.04], [0.006, -0.034], [-0.006, -0.042]], 0.0, 0.002),
@@ -76,7 +76,7 @@ local sidePoint(prefix, slot, r, x0, x1, y, z) =
                for k in std.range(0, 7)
                for s in segs
              ]
-             + [h.disc('stalk', 'stalk', 0.014, 0.255, 0.285)]
+             + [h.cylinder('stalk', 'stalk', 'y', 0.014, 0.255, 0.285)]
              + [
                ball('knob-%d' % i, 'knob', 0.011, 0.035 * std.sin(2 * std.pi * i / 5), 0.262, 0.035 * std.cos(2 * std.pi * i / 5))
                for i in std.range(0, 4)
@@ -90,10 +90,10 @@ local sidePoint(prefix, slot, r, x0, x1, y, z) =
              [
                h.turned('flesh', 'flesh', 'x', [[0, 0], [0.006, 0.02], [0.016, 0.029], [0.032, 0.034], [0.05, 0.034], [0.068, 0.031], [0.082, 0.024], [0.092, 0.013], [0.096, 0], [0.096, 0]], [-0.048, 0.034, 0]),
                h.turned('core', 'core', 'x', [[0, 0], [0.008, 0.012], [0.03, 0.016], [0.046, 0.012], [0.054, 0]], [-0.024, 0.034, 0]),
-               h.rod('nub', 'nub', 0.004, 0.046, 0.054, 0.034),
+               h.cylinder('nub', 'nub', 'x', 0.004, 0.046, 0.054, [0.034, 0]),
                // A wet highlight along the top, and the cloudy core showing as a dark patch at the blunt end.
                box('shine', 'shine', [-0.024, 0.064, -0.013], [0.016, 0.068, -0.007]),
-               h.turned('core-end', 'core', 'x', [[0, 0], [0, 0.012], [0.003, 0.012], [0.003, 0]], [-0.046, 0.034, 0]),
+               h.cylinder('core-end', 'core', 'x', 0.012, -0.046, -0.043, [0.034, 0]),
              ],
              { flesh: 'jelly-teal', core: 'verdigris', nub: 'plant-dried', shine: 'crystal-glow-white' }) + { title: 'Jelly fruit' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'food', tags: { material: ['plant'] } } },
@@ -104,7 +104,7 @@ local sidePoint(prefix, slot, r, x0, x1, y, z) =
              [
                h.turned('powder', 'powder', 'y', [[0, 0], [0, 0.005], [0.002, 0.0075], [0.006, 0.009], [0.009, 0.0085], [0.009, 0]]),
                h.turned('glass', 'glass', 'y', [[0, 0.0084], [0, 0.0085], [0.004, 0.0075], [0.008, 0.004], [0.014, 0.0035], [0.014, 0.0028], [0, 0.0084]], [0, 0.009, 0]),
-               h.turned('neck', 'glass', 'y', [[0, 0.0028], [0, 0.0035], [0.004, 0.0035], [0.004, 0.0028], [0, 0.0028]], [0, 0.023, 0]),
+               h.hollowCylinder('neck', 'glass', 'y', 0.0028, 0.0035, 0.023, 0.027),
                h.turned('seal', 'seal', 'y', [[0, 0], [0, 0.0045], [0.003, 0.0048], [0.007, 0.004], [0.009, 0]], [0, 0.027, 0]),
              ],
              { powder: 'gem-pink', glass: 'glass-clear', seal: 'lacquer-black' }) + { title: 'Refined crystal powder phial' }
@@ -129,14 +129,14 @@ local sidePoint(prefix, slot, r, x0, x1, y, z) =
   // rubber stopper under a crimped aluminium cap, a white label band and a few pale crystal flecks settled in the bottom.
   h.compound('crystal_tonic_vial', 0.02,
              [
-               h.disc('base', 'glass', 0.01, 0, 0.001),
+               h.cylinder('base', 'glass', 'y', 0.01, 0, 0.001),
                h.turned('glass', 'glass', 'y', [[0, 0.0088], [0, 0.01], [0.04, 0.01], [0.044, 0.0065], [0.048, 0.0065], [0.048, 0.0053], [0.044, 0.0053], [0.04, 0.0088], [0, 0.0088]]),
-               h.disc('liquid', 'liquid', 0.0088, 0.001, 0.034),
+               h.cylinder('liquid', 'liquid', 'y', 0.0088, 0.001, 0.034),
                box('fleck-a', 'fleck', [-0.004, 0.001, -0.002], [-0.001, 0.003, 0.001]),
                box('fleck-b', 'fleck', [0.002, 0.001, 0.001], [0.005, 0.003, 0.004]),
-               h.turned('label', 'label', 'y', [[0, 0.0098], [0, 0.0103], [0.022, 0.0103], [0.022, 0.0098], [0, 0.0098]], [0, 0.01, 0]),
-               h.disc('stopper', 'stopper', 0.0062, 0.046, 0.05),
-               h.turned('cap', 'cap', 'y', [[0, 0], [0, 0.0072], [0.009, 0.0072], [0.009, 0]], [0, 0.046, 0]),
+               h.hollowCylinder('label', 'label', 'y', 0.0098, 0.0103, 0.01, 0.032),
+               h.cylinder('stopper', 'stopper', 'y', 0.0062, 0.046, 0.05),
+               h.cylinder('cap', 'cap', 'y', 0.0072, 0.046, 0.055),
              ],
              { glass: 'glass-clear', liquid: 'water', fleck: 'gem-clear', label: 'plastic-white', stopper: 'rubber-black', cap: 'foil-alu' }) + { title: 'Crystal tonic vial' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], setting: ['sci-fi'] } } },

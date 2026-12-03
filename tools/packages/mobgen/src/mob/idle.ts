@@ -227,7 +227,8 @@ export const idleBasePose = (actor: WalkActor, stance: IdleStance): Pose => {
 // legs (thigh/shin/foot): those are fixed by idleBasePose's own IK, so a standing actor's feet never slide
 // no matter how long it's been idling (the "weight shift" reads through the chest/spine lean instead of
 // the pelvis, exactly so it doesn't drag the legs — rotating the pelvis would move every leg bone with it).
-const BREATH_RATE = (2 * Math.PI) / 3.5;
+// The periods all come round together every 30 s, so a baked idle loops in that (tools/actorRigClips.mjs).
+const BREATH_RATE = (2 * Math.PI) / 3.75;
 const BREATH_AMPLITUDE_DEG = 2;
 const SWAY_RATE = (2 * Math.PI) / 5;
 const SWAY_AMPLITUDE_DEG = 2.5;

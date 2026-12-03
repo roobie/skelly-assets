@@ -1,8 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local rod = h.rod;
+local cylinder = h.cylinder;
 // A flat outline given as [x, z] points, laid on y from y0 to y1.
 local flat(id, slot, outline, y0, y1) = h.prism(id, slot, 'y', [[p[1], p[0]] for p in outline], y0, y1);
 // A flat outline given as [x, y] points, set on z from z0 to z1.
@@ -50,10 +49,10 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
     side('grip', 'stock', [[0.015, -0.01], [0.05, -0.01], [0.035, -0.11], [0.0, -0.11]], -0.015, 0.015),
     side('guard', 'trim', [[0.05, -0.04], [0.085, -0.03], [0.085, -0.026], [0.05, -0.036]], -0.004, 0.004),
     box('trigger', 'trim', [0.056, -0.034, -0.003], [0.062, -0.012, 0.003]),
-    rod('barrel', 'body', 0.031, 0.08, 0.33, 0.03),
-    rod('muzzle', 'muzzle', 0.034, 0.33, 0.35, 0.03),
-    rod('pump', 'trim', 0.014, 0.1, 0.28, -0.012),
-    rod('pump-handle', 'stock', 0.019, 0.17, 0.26, -0.012),
+    cylinder('barrel', 'body', 'x', 0.031, 0.08, 0.33, [0.03, 0]),
+    cylinder('muzzle', 'muzzle', 'x', 0.034, 0.33, 0.35, [0.03, 0]),
+    cylinder('pump', 'trim', 'x', 0.014, 0.1, 0.28, [-0.012, 0]),
+    cylinder('pump-handle', 'stock', 'x', 0.019, 0.17, 0.26, [-0.012, 0]),
     box('hinge', 'metal', [0.075, -0.004, -0.026], [0.09, 0.012, 0.026]),
     box('sight-front', 'trim', [0.31, 0.06, -0.003], [0.32, 0.072, 0.003]),
     box('sight-rear', 'trim', [0.08, 0.06, -0.008], [0.09, 0.074, 0.008]),
@@ -65,12 +64,12 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // push button on the cap; the horn's bell faces +z.
   h.compound('airhorn', 0.25, [
     turned('can', 'can', 'y', [[0, 0], [0, 0.031], [0.004, 0.033], [0.125, 0.033], [0.138, 0.022], [0.142, 0.012], [0.142, 0]]),
-    disc('band', 'label', 0.0335, 0.03, 0.1),
-    disc('collar', 'horn', 0.022, 0.142, 0.16),
+    cylinder('band', 'label', 'y', 0.0335, 0.03, 0.1),
+    cylinder('collar', 'horn', 'y', 0.022, 0.142, 0.16),
     box('button', 'button', [-0.012, 0.16, -0.014], [0.012, 0.172, 0.01]),
     turned('throat', 'horn', 'z', [[0, 0], [0, 0.012], [0.03, 0.01], [0.03, 0]], [0, 0.178, -0.03]),
     turned('bell', 'horn', 'z', [[0, 0], [0, 0.011], [0.03, 0.016], [0.05, 0.028], [0.058, 0.036], [0.058, 0]], [0, 0.178, 0]),
-    turned('mouth', 'mouth', 'z', [[0, 0], [0, 0.03], [0.001, 0.03], [0.001, 0]], [0, 0.178, 0.058]),
+    h.cylinder('mouth', 'mouth', 'z', 0.03, 0.058, 0.059, [0, 0.178]),
     box('stem', 'horn', [-0.008, 0.16, -0.03], [0.008, 0.178, -0.014]),
   ], { can: 'alu-bare', label: 'paint-white', horn: 'plastic-red', button: 'plastic-black', mouth: 'plastic-charcoal' }) + { title: 'Air horn' } + h.inHand('airhorn', 'can') + {
     voxelGrain: 0.002,
@@ -80,12 +79,12 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // feet, a cream dial behind glass, steel bells on top with the hammer between them and two keys at the back.
   h.compound('wind_up_alarm_clock', 0.5, [
     turned('case', 'case', 'z', [[0, 0], [0, 0.05], [0.004, 0.055], [0.04, 0.055], [0.044, 0.052], [0.044, 0]], [0, 0.07, -0.022]),
-    turned('bezel', 'bell', 'z', [[0, 0.044], [0, 0.054], [0.006, 0.054], [0.006, 0.044], [0, 0.044]], [0, 0.07, 0.022]),
-    disc('dial', 'dial', 0.046, 0, 0.001) + { axis: 'z', origin: [0, 0.07, 0.022] },
-    turned('glass', 'glass', 'z', [[0, 0], [0, 0.045], [0.002, 0.045], [0.002, 0]], [0, 0.07, 0.024]),
+    h.hollowCylinder('bezel', 'bell', 'z', 0.044, 0.054, 0.022, 0.028, [0, 0.07]),
+    cylinder('dial', 'dial', 'z', 0.046, 0.022, 0.023, [0, 0.07]),
+    h.cylinder('glass', 'glass', 'z', 0.045, 0.024, 0.026, [0, 0.07]),
     box('hand-hour', 'hands', [-0.0015, 0.07, 0.0232], [0.0015, 0.098, 0.0242]),
     box('hand-minute', 'hands', [0.0, 0.0685, 0.0242], [0.038, 0.0715, 0.0252]),
-    disc('hub', 'hands', 0.004, 0, 0.003) + { axis: 'z', origin: [0, 0.07, 0.023] },
+    cylinder('hub', 'hands', 'z', 0.004, 0.023, 0.026, [0, 0.07]),
   ] + [
     local a = std.pi * i / 6;
     dot('mark-%d' % i, 'hands', [0.04 * std.sin(a), 0.07 + 0.04 * std.cos(a), 0.0232], 0.004)
@@ -96,15 +95,15 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
     box('bell-post-l', 'bell', [-0.037, 0.112, -0.004], [-0.033, 0.124, 0.0]),
     box('bell-post-r', 'bell', [0.033, 0.112, -0.004], [0.037, 0.124, 0.0]),
     box('hammer-arm', 'bell', [-0.002, 0.12, -0.004], [0.002, 0.146, 0.0]),
-    disc('hammer', 'bell', 0.005, 0.142, 0.15, 0, -0.002),
-    disc('knob', 'bell', 0.006, 0.124, 0.132, 0, -0.002),
+    cylinder('hammer', 'bell', 'y', 0.005, 0.142, 0.15, [0, -0.002]),
+    cylinder('knob', 'bell', 'y', 0.006, 0.124, 0.132, [0, -0.002]),
     box('leg-l', 'bell', [-0.04, 0.0, -0.008], [-0.032, 0.03, 0.004]),
     box('leg-r', 'bell', [0.032, 0.0, -0.008], [0.04, 0.03, 0.004]),
-    disc('foot-l', 'bell', 0.008, 0, 0.004, -0.038, -0.002),
-    disc('foot-r', 'bell', 0.008, 0, 0.004, 0.038, -0.002),
-    turned('key-a', 'bell', 'z', [[0, 0], [0, 0.003], [0.01, 0.003], [0.01, 0]], [-0.018, 0.07, -0.032]),
+    cylinder('foot-l', 'bell', 'y', 0.008, 0, 0.004, [-0.038, -0.002]),
+    cylinder('foot-r', 'bell', 'y', 0.008, 0, 0.004, [0.038, -0.002]),
+    h.cylinder('key-a', 'bell', 'z', 0.003, -0.032, -0.022, [-0.018, 0.07]),
     box('key-a-wing', 'bell', [-0.03, 0.064, -0.038], [-0.006, 0.076, -0.034]),
-    turned('key-b', 'bell', 'z', [[0, 0], [0, 0.003], [0.01, 0.003], [0.01, 0]], [0.018, 0.07, -0.032]),
+    h.cylinder('key-b', 'bell', 'z', 0.003, -0.032, -0.022, [0.018, 0.07]),
     box('key-b-wing', 'bell', [0.006, 0.064, -0.038], [0.03, 0.076, -0.034]),
   ], { case: 'paint-red', bell: 'steel-stainless', dial: 'paint-cream', glass: 'glass-clear', hands: 'plastic-black' }) + { title: 'Wind-up alarm clock' } + h.inHand('wind_up_alarm_clock', 'case') + {
     voxelGrain: 0.002,
@@ -166,13 +165,13 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // short nylon lash at the tip (+x).
   h.compound('dressage_whip', 0.05, [
     turned('cap', 'cap', 'x', [[0, 0], [0, 0.011], [0.012, 0.012], [0.02, 0.009], [0.02, 0]], [0, 0, 0]),
-    rod('grip', 'grip', 0.0085, 0.02, 0.17, 0),
-    rod('collar', 'cap', 0.0095, 0.17, 0.18, 0),
+    cylinder('grip', 'grip', 'x', 0.0085, 0.02, 0.17),
+    cylinder('collar', 'cap', 'x', 0.0095, 0.17, 0.18),
     turned('shaft', 'shaft', 'x', [[0, 0], [0, 0.006], [0.4, 0.004], [0.89, 0.0015], [0.89, 0]], [0.18, 0, 0]),
-    rod('wrap', 'grip', 0.0022, 1.065, 1.072, 0),
+    cylinder('wrap', 'grip', 'x', 0.0022, 1.065, 1.072),
     box('lash', 'lash', [1.07, -0.001, -0.004], [1.1, 0.001, 0.004]),
   ] + [
-    rod('braid-%d' % i, 'cap', 0.009, 0.03 + 0.024 * i, 0.034 + 0.024 * i, 0)
+    cylinder('braid-%d' % i, 'cap', 'x', 0.009, 0.03 + 0.024 * i, 0.034 + 0.024 * i)
     for i in std.range(0, 5)
   ], { cap: 'rubber-black', grip: 'leather-black', shaft: 'lacquer-black', lash: 'nylon-black' }) + { title: 'Dressage whip' } + h.gripOn('dressage_whip', 'grip') + {
     voxelGrain: 0.002,
@@ -181,10 +180,10 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // A folding entrenching tool folded for carry, 23 cm long: an olive spade blade folded flat against a steel shaft,
   // the locking collar at the hinge (+x) and a rubber grip on the knob end.
   h.compound('folding_shovel', 0.69, [
-    rod('shaft', 'shaft', 0.013, -0.01, 0.175, 0.013),
-    rod('grip', 'grip', 0.017, -0.03, 0.05, 0.013),
+    cylinder('shaft', 'shaft', 'x', 0.013, -0.01, 0.175, [0.013, 0]),
+    cylinder('grip', 'grip', 'x', 0.017, -0.03, 0.05, [0.013, 0]),
     turned('knob', 'grip', 'x', [[0, 0], [0, 0.02], [0.008, 0.02], [0.012, 0]], [-0.042, 0.013, 0]),
-    rod('collar', 'collar', 0.018, 0.15, 0.175, 0.013),
+    cylinder('collar', 'collar', 'x', 0.018, 0.15, 0.175, [0.013, 0]),
     flat('blade', 'blade', [[0.185, -0.072], [0.185, 0.072], [0.08, 0.075], [0.02, 0.045], [-0.01, 0.0], [0.02, -0.045], [0.08, -0.075]], 0.028, 0.031),
     flat('rib', 'blade', [[0.185, -0.008], [0.185, 0.008], [0.04, 0.006], [0.04, -0.006]], 0.031, 0.034),
     flat('edge-a', 'edge', [[-0.01, 0.0], [0.02, 0.045], [0.026, 0.04], [0.0, 0.0]], 0.0305, 0.0315),
@@ -221,14 +220,14 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // A rolled fur sleeping mat, 50 cm long and 13 cm across the roll, tied with two hide thongs; the ends show the
   // spiral of fur and skin side.
   h.compound('fur_rollmat', 1.1, [
-    rod('roll', 'fur', 0.065, -0.25, 0.25, 0.065),
-    rod('tie-a', 'tie', 0.067, -0.15, -0.135, 0.065),
-    rod('tie-b', 'tie', 0.067, 0.135, 0.15, 0.065),
+    cylinder('roll', 'fur', 'x', 0.065, -0.25, 0.25, [0.065, 0]),
+    cylinder('tie-a', 'tie', 'x', 0.067, -0.15, -0.135, [0.065, 0]),
+    cylinder('tie-b', 'tie', 'x', 0.067, 0.135, 0.15, [0.065, 0]),
     box('knot', 'tie', [0.132, 0.12, -0.012], [0.153, 0.138, 0.012]),
     box('tail', 'tie', [0.14, 0.11, 0.012], [0.146, 0.122, 0.06]),
   ] + std.flattenArrays([
     [
-      h.tube('hide-%s-%d' % [e[0], i], 'hide', 0.012 + 0.018 * i, 0.016 + 0.018 * i, e[1], e[1] + 0.002, 0.065)
+      h.hollowCylinder('hide-%s-%d' % [e[0], i], 'hide', 'x', 0.012 + 0.018 * i, 0.016 + 0.018 * i, e[1], e[1] + 0.002, [0.065, 0])
       for i in std.range(0, 2)
     ]
     for e in [['a', -0.252], ['b', 0.25]]
@@ -238,13 +237,13 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // with breaking notches, and a steel wheel at the tip (+x).
   h.compound('glass_cutter', 0.041, [
     turned('cap', 'handle', 'x', [[0, 0], [0, 0.006], [0.004, 0.0075], [0.008, 0.0075], [0.008, 0]], [0, 0, 0]),
-    rod('handle', 'handle', 0.0075, 0.008, 0.11, 0),
-    rod('band', 'band', 0.008, 0.04, 0.07, 0),
+    cylinder('handle', 'handle', 'x', 0.0075, 0.008, 0.11),
+    cylinder('band', 'band', 'x', 0.008, 0.04, 0.07),
     turned('neck', 'head', 'x', [[0, 0], [0, 0.007], [0.008, 0.0045], [0.028, 0.004], [0.028, 0]], [0.11, 0, 0]),
     box('head', 'head', [0.136, -0.007, -0.0025], [0.154, 0.006, 0.0025]),
     box('notch-a', 'mark', [0.14, -0.0072, -0.0026], [0.143, -0.003, 0.0026]),
     box('notch-b', 'mark', [0.146, -0.0072, -0.0026], [0.149, -0.003, 0.0026]),
-    turned('wheel', 'wheel', 'z', [[0, 0], [0, 0.0035], [0.002, 0.0035], [0.002, 0]], [0.157, -0.004, -0.001]),
+    h.cylinder('wheel', 'wheel', 'z', 0.0035, -0.001, 0.001, [0.157, -0.004]),
   ], { handle: 'alu-bare', band: 'rubber-black', head: 'brass', mark: 'coal-black', wheel: 'steel-bright' }) + { title: 'Glass cutter' } + h.gripOn('glass_cutter', 'handle') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
@@ -252,13 +251,13 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // A mini hand pump for balls and tyres, 24 cm with the handle: an aluminium barrel, a T handle at -x, a black
   // head with a fold-out inflation needle at +x.
   h.compound('hand_pump', 0.061, [
-    rod('barrel', 'barrel', 0.012, 0.0, 0.18, 0.0),
-    rod('cap-tail', 'plastic', 0.0135, -0.008, 0.008, 0.0),
-    rod('shaft', 'shaft', 0.004, -0.03, -0.008, 0.0),
+    cylinder('barrel', 'barrel', 'x', 0.012, 0.0, 0.18, [0.0, 0]),
+    cylinder('cap-tail', 'plastic', 'x', 0.0135, -0.008, 0.008, [0.0, 0]),
+    cylinder('shaft', 'shaft', 'x', 0.004, -0.03, -0.008, [0.0, 0]),
     box('handle', 'plastic', [-0.048, -0.008, -0.04], [-0.03, 0.008, 0.04]),
-    rod('head', 'plastic', 0.0135, 0.172, 0.21, 0.0),
+    cylinder('head', 'plastic', 'x', 0.0135, 0.172, 0.21, [0.0, 0]),
     turned('nozzle', 'plastic', 'x', [[0, 0], [0, 0.009], [0.012, 0.005], [0.012, 0]], [0.21, 0, 0]),
-    rod('needle', 'needle', 0.0015, 0.222, 0.242, 0.0),
+    cylinder('needle', 'needle', 'x', 0.0015, 0.222, 0.242, [0.0, 0]),
     box('clip', 'plastic', [0.06, 0.011, -0.004], [0.12, 0.015, 0.004]),
   ], { barrel: 'alu-bare', plastic: 'plastic-black', shaft: 'steel-bright', needle: 'steel-stainless' }) + { title: 'Hand pump' } + h.gripOn('hand_pump', 'barrel') + {
     voxelGrain: 0.002,
@@ -272,8 +271,8 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
     box('foot-a', 'feet', [-0.15, 0.0, -0.09], [-0.09, 0.02, 0.09]),
     box('foot-b', 'feet', [0.09, 0.0, -0.09], [0.15, 0.02, 0.09]),
     box('panel', 'feet', [-0.11, 0.255, 0.08], [0.11, 0.29, 0.082]),
-    disc('knob-a', 'knob', 0.012, 0, 0.008) + { axis: 'z', origin: [-0.06, 0.272, 0.082] },
-    disc('knob-b', 'knob', 0.012, 0, 0.008) + { axis: 'z', origin: [-0.02, 0.272, 0.082] },
+    cylinder('knob-a', 'knob', 'z', 0.012, 0.082, 0.09, [-0.06, 0.272]),
+    cylinder('knob-b', 'knob', 'z', 0.012, 0.082, 0.09, [-0.02, 0.272]),
     box('lamp', 'lamp', [0.06, 0.266, 0.082], [0.08, 0.278, 0.084]),
     box('handle-l', 'feet', [-0.07, 0.3, -0.012], [-0.06, 0.33, 0.012]),
     box('handle-r', 'feet', [0.06, 0.3, -0.012], [0.07, 0.33, 0.012]),
@@ -309,8 +308,8 @@ local scaledOutline(outline, k) = [[p[0] * k, p[1] * k] for p in outline];
   // two used ones charred black.
   h.compound('notched_stick', 0.24, [
     turned('stick', 'bark', 'x', [[0, 0], [0, 0.022], [0.16, 0.024], [0.32, 0.021], [0.32, 0]], [0, 0.024, 0]),
-    turned('end-a', 'wood', 'x', [[0, 0], [0, 0.0205], [0.001, 0.0205], [0.001, 0]], [-0.001, 0.024, 0]),
-    turned('end-b', 'wood', 'x', [[0, 0], [0, 0.0195], [0.001, 0.0195], [0.001, 0]], [0.32, 0.024, 0]),
+    h.cylinder('end-a', 'wood', 'x', 0.0205, -0.001, 0, [0.024, 0]),
+    h.cylinder('end-b', 'wood', 'x', 0.0195, 0.32, 0.321, [0.024, 0]),
     flat('face', 'wood', [[0.02, -0.014], [0.3, -0.014], [0.3, 0.014], [0.02, 0.014]], 0.0465, 0.049),
   ] + std.flattenArrays([
     [

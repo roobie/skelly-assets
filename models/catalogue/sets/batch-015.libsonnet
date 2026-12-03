@@ -1,29 +1,18 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-// A solid or hollow cylinder segment on `axis` ('x' lying, 'y' standing) from `t0` to `t1`, radii `r0` to `r1`.
-// Lying segments run at height `c`. A hollow one ends its outline on its first point so the hole stays open.
-local seg(id, slot, axis, r0, r1, t0, t1, c=0) = turned(
-  id,
-  slot,
-  axis,
-  if r0 == 0 then [[0, 0], [0, r1], [t1 - t0, r1], [t1 - t0, 0]]
-  else [[0, r0], [0, r1], [t1 - t0, r1], [t1 - t0, r0], [0, r0]],
-  if axis == 'y' then [0, t0, 0] else [t0, c, 0],
-);
-// A flat ring standing on y from `y0` to `y1`, radii `r0` to `r1`.
-local ring(id, slot, r0, r1, y0, y1) = seg(id, slot, 'y', r0, r1, y0, y1);
+local cylinder = h.cylinder;
 // A military fibreboard round container on `axis`, `length` long and `radius` across its steel end caps:
 // a black tube, caps at both ends, tape over the lid seam and a yellow marking band at `band`.
 local fibreTube(axis, length, radius, band) =
-  local cap = 0.014, body = radius - 0.002, t0 = if axis == 'y' then 0 else -length / 2, c = radius;
+  local cap = 0.014, body = radius - 0.002, t0 = if axis == 'y' then 0 else -length / 2;
+  local at = if axis == 'y' then [0, 0] else [radius, 0];
   [
-    seg('cap-foot', 'cap', axis, 0, radius, t0, t0 + cap, c),
-    seg('tube', 'tube', axis, 0, body, t0 + cap, t0 + length - cap, c),
-    seg('cap-top', 'cap', axis, 0, radius, t0 + length - cap, t0 + length, c),
-    seg('tape', 'tape', axis, body, radius, t0 + length - cap - 0.014, t0 + length - cap, c),
-    seg('band', 'band', axis, body, radius, t0 + band, t0 + band + 0.008, c),
+    h.cylinder('cap-foot', 'cap', axis, radius, t0, t0 + cap, at),
+    h.cylinder('tube', 'tube', axis, body, t0 + cap, t0 + length - cap, at),
+    h.cylinder('cap-top', 'cap', axis, radius, t0 + length - cap, t0 + length, at),
+    h.hollowCylinder('tape', 'tape', axis, body, radius, t0 + length - cap - 0.014, t0 + length - cap, at),
+    h.hollowCylinder('band', 'band', axis, body, radius, t0 + band, t0 + band + 0.008, at),
   ];
 [
   // A cardboard carton for three stripper clips of rifle rounds, 92 mm long, 60 mm deep and 42 mm tall,
@@ -66,10 +55,10 @@ local fibreTube(axis, length, radius, band) =
   // tying the tubes together, a carry handle on top and a yellow round marking on each tube.
   local r = 0.058, cap = 0.064, len = 0.95, x0 = -len / 2, nose = 0.11, zs = [-0.062, 0.062];
   local tube(i, z) = [
-    turned('end-%d' % i, 'cap', 'x', [[0, 0], [0, cap], [0.05, cap], [0.05, 0]], [x0, cap, z]),
-    turned('tube-%d' % i, 'tube', 'x', [[0, 0], [0, r], [len - 0.05 - nose, r], [len - 0.05 - nose, 0]], [x0 + 0.05, cap, z]),
+    h.cylinder('end-%d' % i, 'cap', 'x', cap, x0, x0 + 0.05, [cap, z]),
+    h.cylinder('tube-%d' % i, 'tube', 'x', r, x0 + 0.05, x0 + 0.05 + (len - 0.05 - nose), [cap, z]),
     turned('nose-%d' % i, 'cap', 'x', [[0, 0], [0, cap], [0.04, cap], [nose, 0.042], [nose, 0]], [x0 + len - nose, cap, z]),
-    turned('mark-%d' % i, 'mark', 'x', [[0, r], [0, r + 0.002], [0.03, r + 0.002], [0.03, r], [0, r]], [0.2, cap, z]),
+    h.hollowCylinder('mark-%d' % i, 'mark', 'x', r, r + 0.002, 0.2, 0.23, [cap, z]),
   ];
   [
     h.compound('recoilless_round_container', 2.5, tube(0, zs[0]) + tube(1, zs[1]) + [
@@ -92,14 +81,14 @@ local fibreTube(axis, length, radius, band) =
     box('yoke-foot', 'yoke', [-0.05, 0.03, -0.034], [0.05, 0.034, 0.034]),
     box('yoke-left', 'yoke', [-0.05, 0.034, -0.034], [-0.046, 0.078, 0.034]),
     box('yoke-right', 'yoke', [0.046, 0.034, -0.034], [0.05, 0.078, 0.034]),
-    disc('magnet-low', 'magnet', 0.026, 0.034, 0.036),
+    cylinder('magnet-low', 'magnet', 'y', 0.026, 0.034, 0.036),
     box('core', 'yoke', [-0.016, 0.036, -0.016], [0.016, 0.078, 0.016]),
   ] + [
     box('fin-%d' % i, 'fin', [-0.044, 0.038 + 0.006 * i, -0.052], [0.044, 0.04 + 0.006 * i, 0.052])
     for i in std.range(0, 6)
   ] + [
     box('flange', 'flange', [-0.06, 0.078, -0.036], [0.06, 0.082, 0.036]),
-    disc('insulator', 'insulator', 0.011, 0.082, 0.096),
+    cylinder('insulator', 'insulator', 'y', 0.011, 0.082, 0.096),
     turned('antenna', 'cap', 'y', [[0, 0], [0, 0.013], [0.008, 0.013], [0.013, 0.008], [0.016, 0]], [0, 0.096, 0]),
   ], {
     box: 'steel-galvanised',
@@ -116,10 +105,10 @@ local fibreTube(axis, length, radius, band) =
   // A golden platter from a supercomputer's storage, lying flat: 400 mm across and 8 mm thick, with copper
   // circuit rings and radial traces on its face and a steel clamp hub round its spindle hole.
   h.compound('supercomputer_platter', 2.6, [
-    ring('disc', 'gold', 0.024, 0.2, 0, 0.008),
-    ring('hub', 'hub', 0.024, 0.05, 0.008, 0.014),
+    h.hollowCylinder('disc', 'gold', 'y', 0.024, 0.2, 0, 0.008),
+    h.hollowCylinder('hub', 'hub', 'y', 0.024, 0.05, 0.008, 0.014),
   ] + [
-    ring('trace-%d' % i, 'trace', 0.06 + 0.028 * i, 0.064 + 0.028 * i, 0.008, 0.01)
+    h.hollowCylinder('trace-%d' % i, 'trace', 'y', 0.06 + 0.028 * i, 0.064 + 0.028 * i, 0.008, 0.01)
     for i in std.range(0, 4)
   ] + [
     local a = std.pi / 4 * k, r0 = 0.05, r1 = 0.18;

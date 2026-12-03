@@ -16,7 +16,7 @@ local strand(id, slot, a, b, w, z0, z1) =
   h.prism(id, slot, 'z', [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]], z0, z1);
 // A toothed wheel facing +z: a disc of radius `r` from z0 to z1 with `n` square teeth round its rim.
 local gear(prefix, slot, r, n, x, y, z0, z1) =
-  [h.turned(prefix, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0])] + [
+  [h.cylinder(prefix, slot, 'z', r, z0, z1, [x, y])] + [
     local a = 2 * std.pi * i / n, t = r * 0.18;
     local cx = x + (r + t / 2) * std.cos(a), cy = y + (r + t / 2) * std.sin(a);
     box('%s-tooth-%d' % [prefix, i], slot, [cx - t / 2, cy - t / 2, z0], [cx + t / 2, cy + t / 2, z1])
@@ -27,8 +27,8 @@ local gear(prefix, slot, r, n, x, y, z0, z1) =
 local runeEngine = [
   box('case', 'steel', [-0.2, 0.0, -0.1], [0.2, 0.25, 0.1]),
   box('lid-seam', 'trim', [-0.202, 0.226, -0.102], [0.202, 0.232, 0.102]),
-  h.turned('port-rim', 'trim', 'z', [[0, 0.05], [0, 0.068], [0.008, 0.068], [0.008, 0.05], [0, 0.05]], [-0.06, 0.12, 0.1]),
-  h.turned('port-glass', 'glass', 'z', [[0, 0], [0, 0.05], [0.004, 0.05], [0.004, 0]], [-0.06, 0.12, 0.1]),
+  h.hollowCylinder('port-rim', 'trim', 'z', 0.05, 0.068, 0.1, 0.108, [-0.06, 0.12]),
+  h.cylinder('port-glass', 'glass', 'z', 0.05, 0.1, 0.104, [-0.06, 0.12]),
   ball('core', 'core', 0.03, -0.06, 0.12, 0.1, 0.8),
   box('core-mark-a', 'rune', [-0.066, 0.1, 0.13], [-0.054, 0.14, 0.134]),
   box('core-mark-b', 'rune', [-0.08, 0.114, 0.13], [-0.04, 0.126, 0.134]),
@@ -43,10 +43,10 @@ local runeEngine = [
   for i in [0, 1, 2]
 ] + [
   // Two electromagnet coils standing on the lid, wound in copper on dark cores.
-  h.disc('coil-a', 'copper', 0.032, 0.25, 0.31, -0.12, -0.03),
-  h.disc('coil-a-cap', 'dark', 0.036, 0.31, 0.318, -0.12, -0.03),
-  h.disc('coil-b', 'copper', 0.032, 0.25, 0.31, -0.03, -0.03),
-  h.disc('coil-b-cap', 'dark', 0.036, 0.31, 0.318, -0.03, -0.03),
+  h.cylinder('coil-a', 'copper', 'y', 0.032, 0.25, 0.31, [-0.12, -0.03]),
+  h.cylinder('coil-a-cap', 'dark', 'y', 0.036, 0.31, 0.318, [-0.12, -0.03]),
+  h.cylinder('coil-b', 'copper', 'y', 0.032, 0.25, 0.31, [-0.03, -0.03]),
+  h.cylinder('coil-b-cap', 'dark', 'y', 0.036, 0.31, 0.318, [-0.03, -0.03]),
   // A carry handle.
   box('handle-left', 'dark', [0.06, 0.25, -0.012], [0.072, 0.29, 0.012]),
   box('handle-right', 'dark', [0.148, 0.25, -0.012], [0.16, 0.29, 0.012]),
@@ -58,13 +58,13 @@ local runeEngine = [
   strand('cable-d', 'cable', [0.04, 0.26], [0.2, 0.2], 0.012, 0.06, 0.072),
 ] + [
   // A geared drum turning on the right side of the case.
-  h.turned('drum', 'trim', 'x', [[0, 0], [0, 0.05], [0.02, 0.05], [0.02, 0]], [0.2, 0.12, -0.02]),
+  h.cylinder('drum', 'trim', 'x', 0.05, 0.2, 0.22, [0.12, -0.02]),
 ] + [
   local a = 2 * std.pi * i / 12, r = 0.054;
   box('drum-tooth-%d' % i, 'trim', [0.2, 0.12 + r * std.sin(a) - 0.006, -0.02 + r * std.cos(a) - 0.006], [0.218, 0.12 + r * std.sin(a) + 0.006, -0.02 + r * std.cos(a) + 0.006])
   for i in std.range(0, 11)
 ] + [
-  h.turned('drum-hub', 'copper', 'x', [[0, 0], [0, 0.014], [0.03, 0.014], [0.03, 0]], [0.2, 0.12, -0.02]),
+  h.cylinder('drum-hub', 'copper', 'x', 0.014, 0.2, 0.23, [0.12, -0.02]),
   // Feet.
   box('foot-a', 'dark', [-0.19, -0.01, -0.09], [-0.15, 0.0, 0.09]),
   box('foot-b', 'dark', [0.15, -0.01, -0.09], [0.19, 0.0, 0.09]),
@@ -73,20 +73,20 @@ local runeEngine = [
   // A squat cast-iron oil lamp 220 mm across its two spouts, 100 mm wide and 70 mm tall, with a wick in each spout, a
   // ring handle at the back and a glowing rune on its belly.
   h.compound('twin_spout_rune_lamp', 2.3, [
-    h.disc('foot', 'iron', 0.032, 0, 0.008),
+    h.cylinder('foot', 'iron', 'y', 0.032, 0, 0.008),
     h.turned('body', 'iron', 'y', [[0, 0], [0, 0.03], [0.012, 0.048], [0.028, 0.05], [0.04, 0.04], [0.046, 0.02], [0.046, 0]], [0, 0.008, 0]),
-    h.disc('filler', 'iron', 0.014, 0.054, 0.062),
-    h.disc('filler-cap', 'trim', 0.009, 0.062, 0.068),
+    h.cylinder('filler', 'iron', 'y', 0.014, 0.054, 0.062),
+    h.cylinder('filler-cap', 'trim', 'y', 0.009, 0.062, 0.068),
     h.turned('spout-right', 'iron', 'x', [[0, 0], [0, 0.013], [0.07, 0.007], [0.07, 0]], [0.04, 0.036, 0]),
     h.turned('spout-left', 'iron', 'x', [[0, 0], [0, 0.007], [0.07, 0.013], [0.07, 0]], [-0.11, 0.036, 0]),
-    h.disc('wick-right', 'wick', 0.004, 0.04, 0.054, 0.104),
-    h.disc('wick-left', 'wick', 0.004, 0.04, 0.054, -0.104),
+    h.cylinder('wick-right', 'wick', 'y', 0.004, 0.04, 0.054, [0.104, 0]),
+    h.cylinder('wick-left', 'wick', 'y', 0.004, 0.04, 0.054, [-0.104, 0]),
     // Ring handle at the back.
     box('handle-top', 'iron', [-0.006, 0.044, -0.074], [0.006, 0.05, -0.04]),
     box('handle-back', 'iron', [-0.006, 0.02, -0.08], [0.006, 0.05, -0.074]),
     box('handle-low', 'iron', [-0.006, 0.02, -0.074], [0.006, 0.026, -0.044]),
     // A carved band round the shoulder and a rune of bars and chevrons on the front.
-    h.turned('band', 'rune', 'y', [[0, 0.047], [0, 0.0505], [0.004, 0.0505], [0.004, 0.047], [0, 0.047]], [0, 0.036, 0]),
+    h.hollowCylinder('band', 'rune', 'y', 0.047, 0.0505, 0.036, 0.04),
     box('rune-stem', 'rune', [-0.003, 0.012, 0.042], [0.003, 0.034, 0.05]),
     strand('rune-arm-left', 'rune', [-0.003, 0.03], [-0.016, 0.018], 0.005, 0.038, 0.048),
     strand('rune-arm-right', 'rune', [0.003, 0.03], [0.016, 0.018], 0.005, 0.038, 0.048),
@@ -121,21 +121,21 @@ local runeEngine = [
   // A round brass clockwork case 104 mm across and 50 mm deep on two feet, glazed on its front over a train of gears
   // and a caged rune crystal, with a wind-up key standing from its top.
   h.compound('clockwork_rune_case', 0.6, [
-    h.turned('rim', 'brass', 'z', [[0, 0.044], [0, 0.052], [0.05, 0.052], [0.05, 0.044], [0, 0.044]], [0, 0.058, -0.026]),
-    h.turned('back', 'brass', 'z', [[0, 0], [0, 0.046], [0.004, 0.046], [0.004, 0]], [0, 0.058, -0.026]),
-    h.turned('glass', 'glass', 'z', [[0, 0], [0, 0.046], [0.004, 0.046], [0.004, 0]], [0, 0.058, 0.02]),
-    h.turned('bezel', 'brass', 'z', [[0, 0.042], [0, 0.052], [0.004, 0.052], [0.004, 0.042], [0, 0.042]], [0, 0.058, 0.022]),
+    h.hollowCylinder('rim', 'brass', 'z', 0.044, 0.052, -0.026, 0.024, [0, 0.058]),
+    h.cylinder('back', 'brass', 'z', 0.046, -0.026, -0.022, [0, 0.058]),
+    h.cylinder('glass', 'glass', 'z', 0.046, 0.02, 0.024, [0, 0.058]),
+    h.hollowCylinder('bezel', 'brass', 'z', 0.042, 0.052, 0.022, 0.026, [0, 0.058]),
   ] + gear('gear-a', 'gear', 0.017, 12, -0.02, 0.07, 0.008, 0.024)
   + gear('gear-b', 'steel', 0.011, 9, 0.022, 0.078, 0.004, 0.024)
   + gear('gear-c', 'gear', 0.013, 10, 0.012, 0.036, 0.006, 0.024)
   + gear('gear-d', 'steel', 0.008, 8, -0.024, 0.036, 0.004, 0.024) + [
     // The rune crystal in the middle, held in a brass cage.
-    h.turned('rune-crystal', 'rune', 'z', [[0, 0], [0, 0.011], [0.018, 0.011], [0.018, 0]], [0, 0.058, 0.006]),
-    h.turned('cage-ring', 'brass', 'z', [[0, 0.011], [0, 0.014], [0.018, 0.014], [0.018, 0.011], [0, 0.011]], [0, 0.058, 0.006]),
+    h.cylinder('rune-crystal', 'rune', 'z', 0.011, 0.006, 0.024, [0, 0.058]),
+    h.hollowCylinder('cage-ring', 'brass', 'z', 0.011, 0.014, 0.006, 0.024, [0, 0.058]),
     box('cage-a', 'brass', [-0.011, 0.057, 0.02], [0.011, 0.059, 0.024]),
     box('cage-b', 'brass', [-0.001, 0.047, 0.02], [0.001, 0.069, 0.024]),
     // Wind-up key on top.
-    h.disc('key-stem', 'brass', 0.004, 0.108, 0.124),
+    h.cylinder('key-stem', 'brass', 'y', 0.004, 0.108, 0.124),
     box('key-bow', 'brass', [-0.016, 0.122, -0.003], [0.016, 0.136, 0.003]),
     box('foot-left', 'brass', [-0.04, 0.0, -0.016], [-0.026, 0.01, 0.016]),
     box('foot-right', 'brass', [0.026, 0.0, -0.016], [0.04, 0.01, 0.016]),
@@ -150,16 +150,16 @@ local runeEngine = [
     box('border-left', 'clay', [-0.074, 0.026, -0.05], [-0.068, 0.03, 0.05]),
     box('border-right', 'clay', [0.068, 0.026, -0.05], [0.074, 0.03, 0.05]),
     // The rune: a ring with a spine through it and three branching traces, each ending in a dot.
-    h.turned('rune-ring', 'rune', 'y', [[0, 0.016], [0, 0.022], [0.003, 0.022], [0.003, 0.016], [0, 0.016]], [0, 0.026, 0]),
+    h.hollowCylinder('rune-ring', 'rune', 'y', 0.016, 0.022, 0.026, 0.029),
     box('rune-spine', 'rune', [-0.003, 0.026, -0.036], [0.003, 0.029, 0.036]),
     box('trace-a', 'rune', [0.022, 0.026, -0.003], [0.052, 0.029, 0.003]),
     box('trace-a-up', 'rune', [0.046, 0.026, -0.03], [0.052, 0.029, 0.003]),
     box('trace-b', 'rune', [-0.052, 0.026, 0.012], [-0.022, 0.029, 0.018]),
     box('trace-b-down', 'rune', [-0.052, 0.026, 0.012], [-0.046, 0.029, 0.034]),
     box('trace-c', 'rune', [-0.05, 0.026, -0.026], [-0.018, 0.029, -0.02]),
-    h.disc('dot-a', 'rune', 0.005, 0.026, 0.03, 0.049, -0.032),
-    h.disc('dot-b', 'rune', 0.005, 0.026, 0.03, -0.049, 0.036),
-    h.disc('dot-c', 'rune', 0.005, 0.026, 0.03, -0.052, -0.023),
+    h.cylinder('dot-a', 'rune', 'y', 0.005, 0.026, 0.03, [0.049, -0.032]),
+    h.cylinder('dot-b', 'rune', 'y', 0.005, 0.026, 0.03, [-0.049, 0.036]),
+    h.cylinder('dot-c', 'rune', 'y', 0.005, 0.026, 0.03, [-0.052, -0.023]),
   ], { clay: 'clay-terracotta', rune: 'gem-aquamarine' }) + { title: 'Rune clay tablet' } + h.inHand('rune_clay_tablet', 'slab') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['ceramic'] } } },
 
   // A rune-inscribed steel engine case 400 mm wide, 320 mm tall to its coil caps and 200 mm deep, with its rune
@@ -197,12 +197,12 @@ local runeEngine = [
     h.turned('point', 'metal', 'y', [[0, 0], [0.01, 0.014], [0.04, 0.032], [0.07, 0.042], [0.09, 0.04], [0.09, 0]], [0, 0.0, 0]),
     ball('lobe-left', 'metal', 0.034, -0.022, 0.09, 0, 0.9),
     ball('lobe-right', 'metal', 0.034, 0.022, 0.09, 0, 0.9),
-    h.turned('seam', 'band', 'y', [[0, 0.036], [0, 0.0445], [0.006, 0.0445], [0.006, 0.036], [0, 0.036]], [0, 0.056, 0]),
-    h.disc('pipe-left', 'band', 0.012, 0.11, 0.132, -0.016, -0.006),
-    h.disc('pipe-left-rim', 'metal', 0.014, 0.128, 0.134, -0.016, -0.006),
-    h.disc('pipe-right', 'band', 0.009, 0.108, 0.126, 0.024, 0.008),
-    h.disc('pipe-right-rim', 'metal', 0.011, 0.122, 0.128, 0.024, 0.008),
-    h.turned('gem-rim', 'band', 'z', [[0, 0.012], [0, 0.017], [0.006, 0.017], [0.006, 0.012], [0, 0.012]], [0, 0.074, 0.036]),
+    h.hollowCylinder('seam', 'band', 'y', 0.036, 0.0445, 0.056, 0.062),
+    h.cylinder('pipe-left', 'band', 'y', 0.012, 0.11, 0.132, [-0.016, -0.006]),
+    h.cylinder('pipe-left-rim', 'metal', 'y', 0.014, 0.128, 0.134, [-0.016, -0.006]),
+    h.cylinder('pipe-right', 'band', 'y', 0.009, 0.108, 0.126, [0.024, 0.008]),
+    h.cylinder('pipe-right-rim', 'metal', 'y', 0.011, 0.122, 0.128, [0.024, 0.008]),
+    h.hollowCylinder('gem-rim', 'band', 'z', 0.012, 0.017, 0.036, 0.042, [0, 0.074]),
     h.turned('gem', 'crystal', 'z', [[0, 0], [0, 0.012], [0.008, 0.009], [0.011, 0]], [0, 0.074, 0.036]),
   ], { metal: 'bronze-polished', band: 'steel-blued', crystal: 'crystal-glow-violet' }) + { title: 'Golem heart' } + h.gripStanding('golem_heart', 'point') + { voxelGrain: 0.004 } + { taxonomy: { category: 'arcana', tags: { material: ['metal'], setting: ['fantasy'] } } },
 ]

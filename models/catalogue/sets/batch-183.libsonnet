@@ -35,7 +35,7 @@ local apron(id, mass, finish, o={}) =
     box('pocket-seam', 'binding', [-0.002, ht + t, -d / 2 + 0.02], [0.002, ht + t + 0.002, -0.055]),
     box('pocket-hem', 'binding', [-0.085, ht + t, -0.063], [0.085, ht + t + 0.002, -0.055]),
   ] + (if c.rivets then [
-         h.disc('rivet-%d-%d' % [i, j], 'rivet', 0.004, ht + t, ht + t + 0.003, x, z)
+         h.cylinder('rivet-%d-%d' % [i, j], 'rivet', 'y', 0.004, ht + t, ht + t + 0.003, [x, z])
          for i in [0, 1, 2]
          for j in [0, 1]
          for x in [[-0.08, 0, 0.08][i]]
@@ -59,7 +59,7 @@ local shirt(id, mass, finish, o={}) =
     buttonR: 0.0045,
     pockets: c.pockets,
   }) + (if c.collar then [
-          h.disc('neck', 'lining', 0.05, ht - 0.001, ht + 0.001, 0, cz),
+          h.cylinder('neck', 'lining', 'y', 0.05, ht - 0.001, ht + 0.001, [0, cz]),
           flat('collar-point-l', 'collar', [[-0.008, cz - 0.048], [-0.05, cz - 0.02], [-0.034, cz - 0.078]], ht, 0.007),
           flat('collar-point-r', 'collar', [[0.008, cz - 0.048], [0.034, cz - 0.078], [0.05, cz - 0.02]], ht, 0.007),
         ] else []) + std.get(c, 'extra', []), finish)
@@ -103,8 +103,8 @@ local dress(o) =
   ] + h.crescent('headband', 'wire', 0.055, 0.062, -120, 120, 12, ht + 0.006, ht + 0.012, 0, -0.06) + [
     strip('antenna-l', 'wire', [-0.03, -0.02], [-0.06, 0.06], ht + 0.012, 0.004, 0.004),
     strip('antenna-r', 'wire', [0.03, -0.02], [0.06, 0.06], ht + 0.012, 0.004, 0.004),
-    h.disc('antenna-tip-l', 'wire', 0.009, ht + 0.012, ht + 0.026, -0.06, 0.062),
-    h.disc('antenna-tip-r', 'wire', 0.009, ht + 0.012, ht + 0.026, 0.06, 0.062),
+    h.cylinder('antenna-tip-l', 'wire', 'y', 0.009, ht + 0.012, ht + 0.026, [-0.06, 0.062]),
+    h.cylinder('antenna-tip-r', 'wire', 'y', 0.009, ht + 0.012, ht + 0.026, [0.06, 0.062]),
   ], { cloth: 'cloth-yellow', stripe: 'cloth-black', lining: 'cloth-black', trim: 'cloth-black', wing: 'mesh-white', wire: 'plastic-matte-black' }) + { title: 'Bee dress' }
   + h.headEndOnPlusZ + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['costume'], tags: { material: ['fabric'], slot: ['torso'], setting: ['modern'] } } },
   // A navy wool blazer folded flat, 360 mm by 340 mm and 60 mm tall: crossed lapels, two brass buttons, flapped hip
@@ -180,7 +180,7 @@ local dress(o) =
     for s in [-1, 1]
   ]) + [
     box('pen-slot', 'flap', [-w / 2 + 0.06, ht + 0.006, -0.1], [-w / 2 + 0.075, ht + 0.01, -0.04]),
-    h.disc('pen-cap', 'zip', 0.004, ht + 0.01, ht + 0.016, -w / 2 + 0.0675, -0.04),
+    h.cylinder('pen-cap', 'zip', 'y', 0.004, ht + 0.01, ht + 0.016, [-w / 2 + 0.0675, -0.04]),
   ], { cloth: 'cloth-khaki', collar: 'cloth-khaki', front: 'cloth-khaki', button: 'cloth-khaki', sleeve: 'cloth-olive-drab', flap: 'cloth-olive-drab', patch: 'hook-loop-grey', zip: 'plastic-matte-black' }) + { title: 'Combat shirt' }
   + h.headEndOnPlusZ + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['military'], tags: { material: ['fabric'], slot: ['torso'], setting: ['modern'] } } },
 
@@ -221,7 +221,7 @@ local dress(o) =
     flat('cup-r', 'bodice', [[0.005, 0.2], [0.012, 0.18], [0.06, 0.155], [0.1, 0.17], [0.105, 0.2]], ht + 0.01, 0.008),
     box('waist', 'bodice', [-0.09, ht, 0.0], [0.09, ht + 0.014, 0.03]),
   ] + [
-    h.disc('pearl-%d' % i, 'pearl', 0.005, ht + 0.014, ht + 0.02, -0.075 + i * 0.025, 0.015)
+    h.cylinder('pearl-%d' % i, 'pearl', 'y', 0.005, ht + 0.014, ht + 0.02, [-0.075 + i * 0.025, 0.015])
     for i in std.range(0, 6)
   ] + [
     strip('seam-%d' % i, 'tulle', [x, 0.16], [x * 0.7, 0.035], ht + 0.01, 0.004, 0.002)
@@ -231,11 +231,11 @@ local dress(o) =
     flat('skirt', 'tulle', [[-0.2, 0.0], [0.2, 0.0], [0.26, -d / 2], [-0.26, -d / 2]], ht, 0.006),
   ] + g.quilt({ style: 'lattice', x0: -0.18, x1: 0.18, z0: -d / 2 + 0.02, z1: -0.02, y: ht + 0.006, pitch: 0.05, w: 0.005, t: 0.002, slot: 'lace', prefix: 'lace' }) + std.flattenArrays([
     [
-      h.turned('ruffle-hem-%d' % i, 'tulle', 'x', [[0, 0], [0, 0.022], [w + 0.02, 0.022], [w + 0.02, 0]], [-w / 2 - 0.01, ht * (i + 0.5) / 3, -d / 2 - 0.006]),
+      h.cylinder('ruffle-hem-%d' % i, 'tulle', 'x', 0.022, -w / 2 - 0.01, -w / 2 - 0.01 + (w + 0.02), [ht * (i + 0.5) / 3, -d / 2 - 0.006]),
     ]
     for i in [0, 1, 2]
   ]) + [
-    h.turned('ruffle-side-%d-%d' % [s + 1, i], 'tulle', 'z', [[0, 0], [0, 0.018], [d * 0.7, 0.018], [d * 0.7, 0]], [s * (w / 2 + 0.004), ht * (i + 0.5) / 3, -d / 2])
+    h.cylinder('ruffle-side-%d-%d' % [s + 1, i], 'tulle', 'z', 0.018, -d / 2, -d / 2 + d * 0.7, [s * (w / 2 + 0.004), ht * (i + 0.5) / 3])
     for s in [-1, 1]
     for i in [0, 1, 2]
   ], { cloth: 'cloth-cream', bodice: 'cloth-bright-white', pearl: 'pearl', tulle: 'mesh-white', lace: 'cloth-cream' }) + { title: 'Wedding dress' }

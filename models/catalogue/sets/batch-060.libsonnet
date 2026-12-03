@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A flat arc in the x-y plane, `t` thick on z about `z`, from angle a0 to a1 (degrees, 0 on +x, 90 on +y) between
 // radii r0 and r1 round (cx, cy), as convex quads.
 local arc(prefix, slot, cx, cy, r0, r1, a0, a1, steps, t, z=0) = [
@@ -20,12 +20,12 @@ local bail(prefix, slot, r, y, w=0.004) = arc(prefix, slot, 0, y, r - w, r, 0, 1
 // A pressure lantern's top from height `y`: posts either side of a glass globe `ht` tall and `r` round, under a vented
 // hood and a bail. Slots: globe, frame, hood, bail.
 local lanternTop(y, ht, r) = [
-  turned('globe', 'globe', 'y', [[y, 0], [y, r], [y + ht, r], [y + ht, 0]]),
+  h.cylinder('globe', 'globe', 'y', r, y, y + ht),
   box('post-l', 'frame', [-r - 0.004, y, -0.002], [-r - 0.001, y + ht, 0.002]),
   box('post-r', 'frame', [r + 0.001, y, -0.002], [r + 0.004, y + ht, 0.002]),
-  turned('gallery', 'frame', 'y', [[y + ht, 0], [y + ht, r + 0.006], [y + ht + 0.006, r + 0.006], [y + ht + 0.006, 0]]),
+  h.cylinder('gallery', 'frame', 'y', r + 0.006, y + ht, y + ht + 0.006),
   turned('hood', 'hood', 'y', [[y + ht + 0.006, 0], [y + ht + 0.006, r + 0.012], [y + ht + 0.012, r + 0.012], [y + ht + 0.03, 0.016], [y + ht + 0.03, 0]]),
-  turned('vent', 'frame', 'y', [[y + ht + 0.03, 0], [y + ht + 0.03, 0.01], [y + ht + 0.04, 0.01], [y + ht + 0.04, 0]]),
+  h.cylinder('vent', 'frame', 'y', 0.01, y + ht + 0.03, y + ht + 0.04),
 ] + bail('bail', 'bail', r + 0.012, y + ht + 0.012);
 // A torch lying along x, lens at +x: a list of [x, radius] stations for its body.
 local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]]);
@@ -33,7 +33,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // A thin dinner taper, 15 cm tall and 13 mm across at the foot, narrowing to the wick.
   h.compound('small_candle', 0.014, [
     turned('wax', 'wax', 'y', [[0, 0], [0, 0.0065], [0.135, 0.0058], [0.145, 0.004], [0.148, 0]]),
-    disc('wick', 'wick', 0.0008, 0.146, 0.152),
+    cylinder('wick', 'wick', 'y', 0.0008, 0.146, 0.152),
   ], { wax: 'wax-ivory', wick: 'cloth-charred' }) + { title: 'Small candle' } + h.inHand('small_candle', 'wax') + { voxelGrain: 0.002 } + { taxonomy: { category: 'lighting', tags: { material: ['wax'] } } },
 
   // A pocket diving torch, 10 cm long and 25 mm across: a knurled aluminium tube, a sealed tail cap and a
@@ -47,7 +47,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
     torchBody('head', 'body', [[0.074, 0.0125], [0.094, 0.0125]]),
     torchBody('o-ring', 'seal', [[0.092, 0.0132], [0.096, 0.0132]]),
     torchBody('bezel', 'bezel', [[0.096, 0.013], [0.1, 0.013]]),
-    turned('lens', 'lens', 'x', [[0, 0], [0, 0.01], [0.0012, 0.01], [0.0012, 0]], [0.1, 0, 0]),
+    h.cylinder('lens', 'lens', 'x', 0.01, 0.1, 0.1012),
     box('lanyard', 'cap', [0.001, -0.004, -0.0125], [0.008, 0.004, -0.010]),
   ], { body: 'alu-anodized-black', grip: 'alu-bare', cap: 'plastic-black', seal: 'plastic-orange', bezel: 'alu-bare', lens: 'glass-clear' }) + { title: 'Mini diving flashlight' } + h.gripOn('mini_diving_flashlight', 'tube') + {
     voxelGrain: 0.002,
@@ -62,7 +62,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
     torchBody('collar', 'collar', [[0.08, 0.02], [0.094, 0.02]]),
     torchBody('head', 'body', [[0.094, 0.021], [0.12, 0.024], [0.126, 0.024]]),
     torchBody('bezel', 'cap', [[0.126, 0.0245], [0.13, 0.0245]]),
-    turned('lens', 'lens', 'x', [[0, 0], [0, 0.02], [0.0015, 0.02], [0.0015, 0]], [0.13, 0, 0]),
+    h.cylinder('lens', 'lens', 'x', 0.02, 0.13, 0.1315),
     box('lug', 'cap', [0.03, -0.026, -0.006], [0.07, -0.016, 0.006]),
     box('mark', 'collar', [0.086, 0.019, -0.002], [0.09, 0.023, 0.002]),
   ], { body: 'plastic-yellow', grip: 'rubber-black', cap: 'plastic-black', collar: 'plastic-charcoal', lens: 'glass-clear' }) + { title: 'Variable-beam diving flashlight' } + h.gripOn('variable_diving_flashlight', 'barrel') + {
@@ -73,10 +73,10 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // diffuser and a vented top cap.
   h.compound('electric_lantern', 0.45, [
     turned('base', 'body', 'y', [[0, 0], [0, 0.052], [0.006, 0.055], [0.05, 0.05], [0.058, 0.044], [0.058, 0]]),
-    turned('diffuser', 'diffuser', 'y', [[0.058, 0], [0.058, 0.04], [0.14, 0.04], [0.14, 0]]),
+    cylinder('diffuser', 'diffuser', 'y', 0.04, 0.058, 0.14),
     turned('cap', 'body', 'y', [[0.14, 0], [0.14, 0.046], [0.152, 0.046], [0.162, 0.03], [0.165, 0]]),
-    disc('rib-a', 'body', 0.042, 0.08, 0.083),
-    disc('rib-b', 'body', 0.042, 0.115, 0.118),
+    cylinder('rib-a', 'body', 'y', 0.042, 0.08, 0.083),
+    cylinder('rib-b', 'body', 'y', 0.042, 0.115, 0.118),
     box('post-l', 'body', [-0.042, 0.058, -0.003], [-0.038, 0.14, 0.003]),
     box('post-r', 'body', [0.038, 0.058, -0.003], [0.042, 0.14, 0.003]),
     box('switch', 'switch', [-0.012, 0.022, 0.05], [0.012, 0.036, 0.056]),
@@ -90,10 +90,10 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // front, a glass globe between two posts and a vented hood.
   h.compound('gasoline_lantern', 0.88, [
     turned('fount', 'fount', 'y', [[0, 0], [0, 0.048], [0.004, 0.05], [0.055, 0.05], [0.068, 0.04], [0.074, 0.02], [0.074, 0]]),
-    turned('collar', 'frame', 'y', [[0.074, 0], [0.074, 0.024], [0.084, 0.024], [0.084, 0]]),
+    cylinder('collar', 'frame', 'y', 0.024, 0.074, 0.084),
     turned('pump', 'brass', 'z', [[0, 0], [0, 0.006], [0.016, 0.006], [0.016, 0.009], [0.022, 0.009], [0.022, 0]], [0.018, 0.03, 0.045]),
     turned('valve', 'brass', 'z', [[0, 0], [0, 0.004], [0.012, 0.004], [0.012, 0.01], [0.016, 0.01], [0.016, 0]], [-0.012, 0.064, 0.03]),
-    turned('filler', 'brass', 'y', [[0, 0], [0, 0.008], [0.008, 0.008], [0.008, 0]], [-0.03, 0.062, -0.012]),
+    h.cylinder('filler', 'brass', 'y', 0.008, 0.062, 0.07, [-0.03, -0.012]),
   ] + lanternTop(0.084, 0.08, 0.034), {
     fount: 'paint-red', frame: 'steel-grey', brass: 'brass', globe: 'glass-clear', hood: 'paint-red', bail: 'steel-grey',
   }) + { title: 'Gasoline lantern' } + h.inHand('gasoline_lantern', 'fount') + { voxelGrain: 0.004 } + { taxonomy: { category: 'lighting', keywords: ['camping'], tags: { material: ['metal', 'glass'], setting: ['modern'] } } },
@@ -101,7 +101,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // A propane lantern head, 20 cm tall to the bail, that screws onto a gas cylinder: a burner collar with its valve
   // knob and igniter button, a glass globe and a vented hood.
   h.compound('propane_lantern', 0.55, [
-    turned('thread', 'brass', 'y', [[0, 0], [0, 0.011], [0.016, 0.011], [0.016, 0]]),
+    cylinder('thread', 'brass', 'y', 0.011, 0, 0.016),
     turned('base', 'fount', 'y', [[0.016, 0], [0.016, 0.02], [0.022, 0.034], [0.046, 0.034], [0.05, 0.03], [0.05, 0]]),
     turned('valve', 'knob', 'z', [[0, 0], [0, 0.005], [0.012, 0.005], [0.012, 0.012], [0.02, 0.012], [0.02, 0]], [0, 0.032, 0.03]),
     box('igniter', 'knob', [0.024, 0.026, -0.008], [0.04, 0.04, 0.008]),
@@ -130,8 +130,8 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
     box('guard-l', 'body', [-0.022, 0.152, -0.01], [-0.016, 0.16, 0.01]),
     box('guard-r', 'body', [0.016, 0.152, -0.01], [0.022, 0.16, 0.01]),
     box('switch', 'switch', [-0.012, 0.152, -0.008], [0.012, 0.157, 0.008]),
-    turned('head', 'bezel', 'z', [[0, 0], [0, 0.026], [0.008, 0.026], [0.008, 0]], [0, 0.112, 0.026]),
-    turned('lens', 'lens', 'z', [[0, 0], [0, 0.021], [0.009, 0.021], [0.009, 0]], [0, 0.112, 0.026]),
+    h.cylinder('head', 'bezel', 'z', 0.026, 0.026, 0.034, [0, 0.112]),
+    h.cylinder('lens', 'lens', 'z', 0.021, 0.026, 0.035, [0, 0.112]),
     box('grip-a', 'grip', [-0.034, 0.02, -0.02], [-0.032, 0.08, 0.02]),
     box('grip-b', 'grip', [0.032, 0.02, -0.02], [0.034, 0.08, 0.02]),
     box('clip', 'clip', [-0.012, 0.03, -0.031], [0.012, 0.14, -0.027]),
@@ -141,12 +141,12 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
 
   // Eight metres of LED strip wound on a 9 cm reel with an open spoked front, the loose end hanging off with its plug.
   h.compound('led_strip', 0.15, [
-    turned('rim-front', 'reel', 'z', [[0, 0.041], [0, 0.045], [0.0015, 0.045], [0.0015, 0.041], [0, 0.041]], [0, 0.045, 0.005]),
+    h.hollowCylinder('rim-front', 'reel', 'z', 0.041, 0.045, 0.005, 0.0065, [0, 0.045]),
     box('spoke-v', 'reel', [-0.003, 0.004, 0.005], [0.003, 0.086, 0.0065]),
     box('spoke-h', 'reel', [-0.041, 0.042, 0.005], [0.041, 0.048, 0.0065]),
-    turned('flange-back', 'reel', 'z', [[0, 0], [0, 0.045], [0.0015, 0.045], [0.0015, 0]], [0, 0.045, -0.0065]),
-    turned('hub', 'reel', 'z', [[0, 0.008], [0, 0.016], [0.0115, 0.016], [0.0115, 0.008], [0, 0.008]], [0, 0.045, -0.005]),
-    turned('coil', 'strip', 'z', [[0, 0.016], [0, 0.036], [0.01, 0.036], [0.01, 0.016], [0, 0.016]], [0, 0.045, -0.005]),
+    h.cylinder('flange-back', 'reel', 'z', 0.045, -0.0065, -0.005, [0, 0.045]),
+    h.hollowCylinder('hub', 'reel', 'z', 0.008, 0.016, -0.005, 0.0065, [0, 0.045]),
+    h.hollowCylinder('coil', 'strip', 'z', 0.016, 0.036, -0.005, 0.005, [0, 0.045]),
   ] + [
     local a = 2 * std.pi * i / 16;
     box('led-%d' % i, 'led', [0.0365 * std.cos(a) - 0.002, 0.045 + 0.0365 * std.sin(a) - 0.002, -0.004], [0.0365 * std.cos(a) + 0.002, 0.045 + 0.0365 * std.sin(a) + 0.002, 0.004])
@@ -164,8 +164,8 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   local cup(id, x, y) = turned(id, 'metal', 'y', [[0, 0], [0, 0.003], [0.004, 0.0065], [0.012, 0.0065], [0.012, 0]], [x, y, 0]);
   h.compound('menorah', 0.65, [
     turned('base', 'metal', 'y', [[0, 0], [0, 0.045], [0.006, 0.045], [0.012, 0.03], [0.022, 0.008], [0.022, 0]]),
-    disc('stem', 'metal', 0.0045, 0.022, 0.17),
-    disc('knop', 'metal', 0.008, 0.06, 0.066),
+    cylinder('stem', 'metal', 'y', 0.0045, 0.022, 0.17),
+    cylinder('knop', 'metal', 'y', 0.008, 0.06, 0.066),
     cup('cup-centre', 0, 0.17),
   ] + std.flattenArrays([menorahArm(i) for i in std.range(1, 4)]) + [
     cup('cup-%s%d' % [if side < 0 then 'l' else 'r', i], side * 0.021 * i, 0.15)
@@ -176,13 +176,13 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // A wheel-thrown clay oil lamp, 14 cm long: a round closed bowl 9 cm across with a sunken top and fill hole, a
   // nozzle to +z for the wick and a tab handle at the back.
   h.compound('clay_oil_lamp', 0.14, [
-    turned('foot', 'clay', 'y', [[0, 0], [0, 0.028], [0.005, 0.028], [0.005, 0]]),
+    cylinder('foot', 'clay', 'y', 0.028, 0, 0.005),
     turned('bowl', 'clay', 'y', [[0.005, 0], [0.005, 0.034], [0.012, 0.044], [0.024, 0.045], [0.032, 0.04], [0.034, 0.032], [0.034, 0]]),
-    turned('discus', 'clay-dark', 'y', [[0, 0], [0, 0.026], [0.002, 0.026], [0.002, 0]], [0, 0.032, 0]),
-    disc('fill-hole', 'hole', 0.006, 0.0335, 0.0345),
+    h.cylinder('discus', 'clay-dark', 'y', 0.026, 0.032, 0.034),
+    cylinder('fill-hole', 'hole', 'y', 0.006, 0.0335, 0.0345),
     h.prism('nozzle', 'clay', 'y', [[0.03, -0.016], [0.03, 0.016], [0.07, 0.013], [0.085, 0.009], [0.088, 0], [0.085, -0.009], [0.07, -0.013]], 0.012, 0.03),
-    disc('wick-hole', 'hole', 0.005, 0.03, 0.031, 0, 0.074),
-    disc('wick', 'wick', 0.0025, 0.031, 0.035, 0, 0.074),
+    cylinder('wick-hole', 'hole', 'y', 0.005, 0.03, 0.031, [0, 0.074]),
+    cylinder('wick', 'wick', 'y', 0.0025, 0.031, 0.035, [0, 0.074]),
     box('handle', 'clay', [-0.004, 0.012, -0.058], [0.004, 0.044, -0.04]),
     box('handle-top', 'clay', [-0.004, 0.036, -0.052], [0.004, 0.048, -0.034]),
   ], { clay: 'clay-terracotta', 'clay-dark': 'brick-buff', hole: 'coal-black', wick: 'cloth-charred' }) + { title: 'Clay oil lamp' } + h.inHand('clay_oil_lamp', 'bowl') + { voxelGrain: 0.002 } + { taxonomy: { category: 'lighting', tags: { material: ['ceramic'], setting: ['ancient'] } } },
@@ -191,12 +191,12 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // reflector facing +z round the burner tip, and a hanging hook at the back.
   h.compound('acetylene_lamp', 0.53, [
     turned('chamber', 'brass', 'y', [[0, 0], [0, 0.034], [0.004, 0.036], [0.066, 0.036], [0.07, 0.033], [0.07, 0]]),
-    turned('joint', 'band', 'y', [[0.07, 0], [0.07, 0.038], [0.078, 0.038], [0.078, 0]]),
+    cylinder('joint', 'band', 'y', 0.038, 0.07, 0.078),
     turned('tank', 'brass', 'y', [[0.078, 0], [0.078, 0.034], [0.118, 0.034], [0.126, 0.022], [0.128, 0]]),
-    disc('valve-stem', 'band', 0.003, 0.128, 0.138),
+    cylinder('valve-stem', 'band', 'y', 0.003, 0.128, 0.138),
     box('valve-lever', 'band', [-0.016, 0.136, -0.003], [0.016, 0.141, 0.003]),
     turned('reflector', 'reflector', 'z', [[0, 0], [0, 0.012], [0.022, 0.045], [0.026, 0.047], [0.026, 0]], [0, 0.1, 0.03]),
-    turned('reflector-face', 'mirror', 'z', [[0, 0], [0, 0.04], [0.0012, 0.04], [0.0012, 0]], [0, 0.1, 0.056]),
+    h.cylinder('reflector-face', 'mirror', 'z', 0.04, 0.056, 0.0572, [0, 0.1]),
     turned('burner', 'band', 'z', [[0, 0], [0, 0.003], [0.012, 0.003], [0.012, 0.0045], [0.016, 0.0045], [0.016, 0]], [0, 0.1, 0.057]),
     box('hook-back', 'band', [-0.003, 0.06, -0.044], [0.003, 0.15, -0.04]),
     box('hook-top', 'band', [-0.003, 0.146, -0.04], [0.003, 0.15, -0.02]),
@@ -219,9 +219,9 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // shade with a frosted diffuser underneath.
   h.compound('smart_lamp', 0.6, [
     turned('base', 'body', 'y', [[0, 0], [0, 0.055], [0.01, 0.055], [0.016, 0.045], [0.016, 0]]),
-    disc('status', 'status', 0.003, 0.016, 0.0175, 0, 0.03),
-    disc('stem', 'stem', 0.006, 0.016, 0.175),
-    disc('diffuser', 'diffuser', 0.058, 0.172, 0.176),
+    cylinder('status', 'status', 'y', 0.003, 0.016, 0.0175, [0, 0.03]),
+    cylinder('stem', 'stem', 'y', 0.006, 0.016, 0.175),
+    cylinder('diffuser', 'diffuser', 'y', 0.058, 0.172, 0.176),
     turned('shade', 'body', 'y', [[0.176, 0], [0.176, 0.068], [0.184, 0.068], [0.205, 0.058], [0.222, 0.036], [0.23, 0.012], [0.231, 0]]),
   ], { body: 'plastic-gloss-white', stem: 'alu-bare', diffuser: 'plastic-frosted', status: 'plastic-clear-blue' }) + { title: 'Smart lamp' } + h.inHand('smart_lamp', 'base') + { voxelGrain: 0.004 } + { taxonomy: { category: 'lighting', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 ]
