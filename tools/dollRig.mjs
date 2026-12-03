@@ -1,10 +1,15 @@
+// @ts-check
 // A doll's rig from its record's rig content (models/dolls/<id>/rig.libsonnet) and the built doll (tools/dress.mjs,
 // `dollOf`): a bone per doll part copy in mobgen's bone shape (id, parent, head, tail, frame, limits, parents first),
 // with a `bind` naming the part copy it moves, the model that draws it and where it rests in the bone's node, so
 // site/kinematics.mjs poses the doll as it would pose a mob. Also the doll's rest meshes per bone, which the clearance
 // probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The export of
 // each doll's rig for a game is tools/dollRigExport.mjs.
-/** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { Mat3, Transform, Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { Bone, Quat } from '../site/kinematics.mjs' */
+/** @import { HandShape } from '../site/fingers.mjs' */
+/** @import { Rest, RestPiece } from '../site/clearance.mjs' */
+/** @import { Box, Doll, DollDressing, DollSite, PartMesh, PieceSite, Quaternion, Worn, WornSite } from './dress.mjs' */
 import { COINCIDENT, coveredSurface, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
 import { hides } from '../site/hiding.mjs';
 import {
@@ -23,20 +28,103 @@ import {
   sub,
   transpose,
 } from '../site/kinematics.mjs';
-import { exactBound, wornCopies } from './dress.mjs';
+import { corners, exactBound, pointAt, wornCopies } from './dress.mjs';
 import { r4, unitQuat } from './keyFrames.mjs';
 
-const AXES = ['flex', 'twist', 'abduct'];
-const corners = ({ min, max }) =>
-  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [0, 1, 2].map((a) => ((i >> a) & 1 ? max[a] : min[a])));
+/** @typedef {NonNullable<Bone['limits']>} Limits A bone's range in degrees [min, max] on each joint axis. */
+/**
+ * A bone of a doll's rig content, written for the reference side (models/dolls/<id>/rig.libsonnet).
+ * @typedef {object} BoneSpec
+ * @property {string} part the doll part it moves
+ * @property {string | null | Readonly<Record<string, string>>} parent the bone it hangs from, by side if it differs
+ * @property {'origin' | { anchor: string }} pivot
+ * @property {Vec3} along
+ * @property {Vec3} [flexAxis] the joint frame's x in the part's frame, [1, 0, 0] if not given
+ * @property {boolean} [sided]
+ * @property {Limits} limits
+ * @property {Quaternion | Readonly<Record<string, Quaternion>>} nodeRotation the node's rest rotation, by side if it differs
+ * @property {{ pole: Vec3 }} [reach]
+ * @property {string} [digit]
+ * @property {number} [spread]
+ * @property {readonly string[]} [absorbs]
+ * @property {boolean} [pronates]
+ * @property {number} [grip]
+ * @property {number} [gripSlant]
+ */
+/** @typedef {Readonly<Record<string, { parent: string | null; head: Vec3; rotation: Quaternion }>>} Skeleton */
+/**
+ * A doll's rig content, models/dolls/<id>/rig.libsonnet.
+ * @typedef {object} RigContent
+ * @property {string} id
+ * @property {number} revision
+ * @property {string} root
+ * @property {string} reference the side the limits are written for
+ * @property {string} clips
+ * @property {Vec3} eye
+ * @property {Readonly<Record<string, BoneSpec>>} bones
+ * @property {Skeleton} [skeleton]
+ * @property {Readonly<Record<string, HandShape>>} [presets]
+ */
+/**
+ * A bone bound to its part copy, before its tail and node frame are known.
+ * @typedef {object} BoneDraft
+ * @property {string} id
+ * @property {string | null} parent
+ * @property {Vec3} head
+ * @property {Vec3} along
+ * @property {Vec3} flexAxis
+ * @property {Limits} limits
+ * @property {Vec3} sense
+ * @property {Quaternion} nodeRotation
+ * @property {{ model: string; part: string; side: string; site: number; box: Box; mirror: boolean; turn?: Quaternion; bound?: ReturnType<typeof exactBound> }} bind
+ * @property {Vec3} at
+ * @property {Worn} worn
+ * @property {Vec3} [pole]
+ * @property {string} [digit]
+ * @property {number} [spread]
+ * @property {readonly string[]} [absorbs]
+ * @property {boolean} [pronates]
+ * @property {number} [grip]
+ * @property {number} [gripSlant]
+ */
+/** @typedef {{ side: string; along: Vec3; flexAxis: Vec3; sense: Vec3 }} SideCopy A sided bone's copy on one side, as it is turned in the doll. */
+/** @typedef {ReturnType<typeof dollRig>} BuiltRig */
+/** @typedef {BuiltRig['bones'][number]} BuiltBone */
+/** @typedef {(id: string, keep?: (part: string, piece: string | undefined) => boolean) => readonly PartMesh[]} MeshesOf */
+
+const AXES = /** @type {const} */ (['flex', 'twist', 'abduct']);
+/**
+ * @param {readonly [number, number]} range
+ * @returns {[number, number]}
+ */
 const mirrorRange = ([min, max]) => [-max, -min];
+/**
+ * The limits of a bone's side whose angles run `sense` off the reference side's.
+ * @param {Limits} limits
+ * @param {Vec3} sense
+ * @returns {Limits}
+ */
+const senseLimits = (limits, sense) => ({
+  flex: sense[0] < 0 ? mirrorRange(limits.flex) : limits.flex,
+  twist: sense[1] < 0 ? mirrorRange(limits.twist) : limits.twist,
+  abduct: sense[2] < 0 ? mirrorRange(limits.abduct) : limits.abduct,
+});
 
 // Parents before children, in the content's order otherwise; a missing parent or a cycle is refused.
+/**
+ * @template {{ id: string; parent: string | null }} T
+ * @param {readonly T[]} bones
+ * @returns {T[]}
+ */
 function parentsFirst(bones) {
   const byId = new Map(bones.map((bone) => [bone.id, bone]));
+  /** @type {Set<string>} */
   const placed = new Set();
+  /** @type {Set<string>} */
   const visiting = new Set();
+  /** @type {T[]} */
   const out = [];
+  /** @param {T} bone */
   const place = (bone) => {
     if (placed.has(bone.id)) return;
     if (visiting.has(bone.id)) throw new Error(`rig: bone ${bone.id} hangs from itself through its parents`);
@@ -53,6 +141,10 @@ function parentsFirst(bones) {
   return out;
 }
 
+/**
+ * @param {string} name
+ * @param {Limits} limits
+ */
 function checkLimits(name, limits) {
   for (const axis of AXES) {
     const range = limits?.[axis];
@@ -68,6 +160,11 @@ function checkLimits(name, limits) {
 // plane is its own mirror image, so flex reverses; one along x is its mirror image reversed, so flex keeps; the third
 // axis, square to both, does the opposite of flex. A flex axis neither in the plane nor along x has no mirror image
 // on the other side's frame, so the sides could not share limits, and is refused.
+/**
+ * @param {Vec3} flexAxis
+ * @param {string} name
+ * @returns {Vec3}
+ */
 const mirroredSense = (flexAxis, name) => {
   const [x, y, z] = flexAxis;
   if (Math.abs(x) < 1e-9) return [-1, -1, 1];
@@ -78,6 +175,11 @@ const mirroredSense = (flexAxis, name) => {
 };
 
 // A bone runs along a direction its flex axis leaves a joint frame about: not nothing, and not the flex axis itself.
+/**
+ * @param {string} name
+ * @param {Vec3} along
+ * @param {Vec3} flexAxis
+ */
 function checkAlong(name, along, flexAxis) {
   const size = Math.hypot(...along);
   if (!(size > 1e-9)) throw new Error(`rig: bone ${name} runs along no direction`);
@@ -89,8 +191,15 @@ function checkAlong(name, along, flexAxis) {
 // The sides of a sided bone are mirror images in the doll: its other copy's direction is the reference's mirrored
 // across x, and its flex axis the reference's mirrored, reversed where flex keeps its sense. A site turned otherwise
 // would pose the two sides apart under limits written for one.
+/**
+ * @param {string} name
+ * @param {SideCopy} reference
+ * @param {SideCopy} other
+ */
 function checkMirrored(name, reference, other) {
+  /** @type {(v: Vec3) => Vec3} */
   const mirror = ([x, y, z]) => [-x, y, z];
+  /** @type {(a: Vec3, b: Vec3) => boolean} */
   const apart = (a, b) => Math.hypot(...sub(a, b)) > 1e-6;
   if (
     apart(other.along, mirror(reference.along)) ||
@@ -101,6 +210,12 @@ function checkMirrored(name, reference, other) {
 
 // The rest rotation of a bone's node on a side, a quaternion [x, y, z, w] of the node's axes in the model's, which the
 // bone's content states for every side or each (models/dolls/player/rig.libsonnet, `nodeRotation`).
+/**
+ * @param {string} name
+ * @param {Pick<BoneSpec, 'nodeRotation'>} spec
+ * @param {string} side
+ * @returns {Quaternion}
+ */
 function nodeRotationOf(name, { nodeRotation }, side) {
   const rotation = Array.isArray(nodeRotation) ? nodeRotation : nodeRotation?.[side];
   if (rotation?.length !== 4 || !rotation.every(Number.isFinite))
@@ -110,6 +225,13 @@ function nodeRotationOf(name, { nodeRotation }, side) {
 
 // The bone a bone hangs from on a side: one named for every side, the sided one taking the side's suffix, or one per
 // side, as a limb hangs from a paired bust part that is a bone of its own on each side (models/dolls/ual/rig.libsonnet).
+/**
+ * @param {string} name
+ * @param {Pick<BoneSpec, 'parent'>} spec
+ * @param {string} side
+ * @param {(id: string, side: string) => string} sided
+ * @returns {string | null}
+ */
 function parentOf(name, { parent }, side, sided) {
   if (parent === null) return null;
   if (typeof parent === 'string') return sided(parent, side);
@@ -127,6 +249,10 @@ function parentOf(name, { parent }, side, sided) {
  * `scale` [-1, 1, 1], applied to the part's own coordinates before the rotation, as the copy is drawn mirrored in the
  * part's frame; an unmirrored copy's is [1, 1, 1]. A copy turned at its site (tools/dress.mjs, `turn`) is turned after
  * that reflection, so the rotation is the node's inverse after the turn. Values are rounded as a held seat's are.
+ * @param {{ at: Vec3; mirror?: boolean | undefined; turn?: Quaternion | undefined }} site
+ * @param {Vec3} head
+ * @param {Quaternion} nodeRotation
+ * @returns {{ translation: Vec3; rotation: Quat; scale: Vec3 }}
  */
 export function restOffset({ at, mirror, turn }, head, nodeRotation) {
   const back = transpose(quatToMat3(nodeRotation));
@@ -145,17 +271,22 @@ const SKELETON_TOLERANCE = 1e-4;
 /**
  * Each bone's node at rest in the model frame, from a skeleton's local rotations (models/dolls/ual/skeleton.json), its
  * root's included: the skeleton's heads are in the frame its root turns upright.
- * @param {Readonly<Record<string, { parent: string | null; rotation: number[] }>>} skeleton
+ * @param {Skeleton} skeleton
+ * @returns {(name: string) => Mat3}
  */
 function skeletonRotations(skeleton) {
+  /** @type {Map<string, Mat3>} */
   const world = new Map();
+  /** @type {(name: string) => Mat3} */
   const of = (name) => {
-    if (!world.has(name)) {
-      const { parent, rotation } = skeleton[name];
-      const local = quatToMat3(rotation);
-      world.set(name, parent === null ? local : mulMM(of(parent), local));
-    }
-    return world.get(name);
+    const known = world.get(name);
+    if (known) return known;
+    const joint = skeleton[name];
+    if (!joint) throw new Error(`rig: the skeleton has no bone ${name}`);
+    const local = quatToMat3(joint.rotation);
+    const rotation = joint.parent === null ? local : mulMM(of(joint.parent), local);
+    world.set(name, rotation);
+    return rotation;
   };
   return of;
 }
@@ -165,18 +296,28 @@ function skeletonRotations(skeleton) {
 // the joints they were measured from. Each bone hangs from the skeleton's parent too, since a clip turns a node about
 // its parent's, but the rig's root, which hangs from nothing whatever the skeleton holds above it. Rotations are
 // compared as matrices, which a quaternion's sign does not change.
+/**
+ * @param {readonly BoneDraft[]} bones
+ * @param {Skeleton} skeleton
+ */
 function checkSkeleton(bones, skeleton) {
   const rotationOf = skeletonRotations(skeleton);
   for (const { id, parent, at, nodeRotation } of bones) {
-    if (!skeleton[id]) throw new Error(`rig: bone ${id} is no bone of the skeleton it is measured off`);
-    if (parent !== null && parent !== skeleton[id].parent)
-      throw new Error(`rig: ${id} hangs from ${parent}, not ${skeleton[id].parent} as in the skeleton`);
-    const miss = Math.hypot(...sub(at, skeleton[id].head));
+    const joint = skeleton[id];
+    if (!joint) throw new Error(`rig: bone ${id} is no bone of the skeleton it is measured off`);
+    if (parent !== null && parent !== joint.parent)
+      throw new Error(`rig: ${id} hangs from ${parent}, not ${joint.parent} as in the skeleton`);
+    const miss = Math.hypot(...sub(at, joint.head));
     if (miss > SKELETON_TOLERANCE)
-      throw new Error(`rig: ${id}'s part lies ${miss.toFixed(5)} m from the skeleton's head, ${skeleton[id].head}`);
+      throw new Error(`rig: ${id}'s part lies ${miss.toFixed(5)} m from the skeleton's head, ${joint.head}`);
     const want = rotationOf(id);
     const given = quatToMat3(nodeRotation);
-    if (want.some((c, i) => Math.abs(c - given[i]) > SKELETON_TOLERANCE))
+    // A matrix is nine long, so a missing component is a miss.
+    const missed = (/** @type {number} */ c, /** @type {number} */ i) => {
+      const component = given[i];
+      return component === undefined || Math.abs(c - component) > SKELETON_TOLERANCE;
+    };
+    if (want.some(missed))
       throw new Error(`rig: ${id}'s node rests turned ${nodeRotation}, not ${mat3ToQuat(want)} as the skeleton's`);
   }
 }
@@ -185,7 +326,37 @@ function checkSkeleton(bones, skeleton) {
 // turns is boxed in its own axes before the turn. Contact is read off the faces of this box, so a fist closes on the
 // digit rather than on the corners of its turned box. The box lies in the doll frame turned about the bone's head,
 // `about`.
+/**
+ * @param {{ turn?: Quaternion | undefined; points: readonly Vec3[] }} copy
+ * @param {Vec3} about
+ */
 const boundOf = ({ turn, points }, about) => (turn ? { bound: exactBound(points, turn, about) } : {});
+
+/**
+ * The site at `index` of a doll's sites.
+ * @template T
+ * @param {readonly T[]} sites
+ * @param {number} index
+ * @returns {T}
+ */
+const siteAt = (sites, index) => {
+  const site = sites[index];
+  if (site === undefined) throw new Error(`rig: the doll has no site ${index}`);
+  return site;
+};
+
+/**
+ * The bones a two-bone IK reach bone turns: its grandparent, then its parent.
+ * @param {Pick<BoneDraft, 'id' | 'parent'>} bone
+ * @param {ReadonlyMap<string, Pick<BoneDraft, 'parent'>>} byId
+ * @returns {readonly [string, string]}
+ */
+const reachChain = ({ id, parent }, byId) => {
+  const grandparent = parent === null ? undefined : byId.get(parent)?.parent;
+  if (!parent || !grandparent)
+    throw new Error(`rig: ${id} reaches by two-bone IK, so it needs a parent and a grandparent`);
+  return [grandparent, parent];
+};
 
 // Each bone of the content, once per side when sided, bound to its part copy in the doll. A bone's `along` and
 // `flexAxis` are written in its part's own frame, which the copy's mirror and site turn carry into the doll's, so a
@@ -196,17 +367,24 @@ const boundOf = ({ turn, points }, about) => (turn ? { bound: exactBound(points,
 // pole across x, and carries the `sense` each angle takes there, 1 or -1 per axis, so a pose written for the reference
 // side is mirrored by multiplying. The sense is asked of the flex axis as written in the part, since the two sides'
 // turns are mirror images, which each bone's two copies are checked to be.
+/**
+ * @param {Doll} doll
+ * @param {DollDressing} dressing
+ */
 export function dollRig(doll, dressing) {
   const { sides, rig: content, boneSuffix } = dressing;
   if (!sides.includes(content.reference))
     throw new Error(`rig: limits are written for the ${content.reference}, which the doll has no side of`);
+  /** @type {(id: string, side: string) => string} */
   const sided = (id, side) => (content.bones[id]?.sided ? `${id}${boneSuffix[side]}` : id);
+  /** @type {BoneDraft[]} */
   const bones = [];
   const worn = wornCopies(doll, dressing);
   for (const [name, spec] of Object.entries(content.bones)) {
     checkLimits(name, spec.limits);
     const flexInPart = spec.flexAxis ?? [1, 0, 0];
     checkAlong(name, spec.along, flexInPart);
+    /** @type {SideCopy[]} */
     const copies = [];
     for (const side of spec.sided ? sides : ['centre']) {
       const copy = doll.parts.get(spec.part)?.find((c) => c.side === side);
@@ -215,14 +393,14 @@ export function dollRig(doll, dressing) {
       if (!head) throw new Error(`rig: no pivot for ${name}: ${JSON.stringify(spec.pivot)}`);
       const mirrored = spec.sided && side !== content.reference;
       const turning = copy.turn && quatToMat3(copy.turn);
+      /** @type {(axis: Vec3) => Vec3} */
       const intoDoll = (axis) => (turning ? mulMV(turning, axis) : axis);
       const inPart = normalize(copy.mirror ? [-spec.along[0], spec.along[1], spec.along[2]] : spec.along);
       const along = intoDoll(inPart);
       const flexAxis = intoDoll(flexInPart);
+      /** @type {Vec3} */
       const sense = mirrored ? mirroredSense(flexInPart, name) : [1, 1, 1];
-      const limits = Object.fromEntries(
-        AXES.map((axis, i) => [axis, sense[i] < 0 ? mirrorRange(spec.limits[axis]) : spec.limits[axis]]),
-      );
+      const limits = senseLimits(spec.limits, sense);
       copies.push({ side, along, flexAxis, sense });
       bones.push({
         id: sided(name, side),
@@ -234,7 +412,7 @@ export function dollRig(doll, dressing) {
         sense,
         nodeRotation: nodeRotationOf(name, spec, side),
         bind: {
-          model: doll.sites[copy.site].model,
+          model: siteAt(doll.sites, copy.site).model,
           part: spec.part,
           side,
           site: copy.site,
@@ -263,13 +441,13 @@ export function dollRig(doll, dressing) {
     }
     if (spec.sided) {
       const reference = copies.find(({ side }) => side === content.reference);
+      if (!reference) throw new Error(`rig: bone ${name} has no copy on the ${content.reference}`);
       for (const other of copies.filter((copy) => copy !== reference)) checkMirrored(name, reference, other);
     }
   }
   const ordered = parentsFirst(bones);
   if (content.skeleton) checkSkeleton(ordered, content.skeleton);
   const byId = new Map(ordered.map((bone) => [bone.id, bone]));
-  const children = new Map(ordered.map((bone) => [bone.id, ordered.filter((other) => other.parent === bone.id)]));
   return {
     id: content.id,
     revision: content.revision,
@@ -280,15 +458,14 @@ export function dollRig(doll, dressing) {
     presets: content.presets ?? {},
     bones: ordered.map(({ along, flexAxis, pole, at, worn: wearing, nodeRotation, ...bone }) => {
       // A bone with one child ends at that child's joint; otherwise it runs along its rest direction to its part's far face.
-      const own = children.get(bone.id);
+      const own = ordered.filter((other) => other.parent === bone.id);
+      const [only] = own;
       const exact = boundBox(bone.bind);
       const reach = Math.max(
         ...corners(exact.box).map((corner) => dot(sub(applyPoint(exact.rest, corner), bone.head), along)),
       );
-      const tail = own.length === 1 ? own[0].head : add(bone.head, scale(along, reach));
-      const reaching = pole && { reach: { chain: [byId.get(bone.parent)?.parent, bone.parent], pole } };
-      if (reaching && !reaching.reach.chain.every(Boolean))
-        throw new Error(`rig: ${bone.id} reaches by two-bone IK, so it needs a parent and a grandparent`);
+      const tail = own.length === 1 && only ? only.head : add(bone.head, scale(along, reach));
+      const reaching = pole ? { reach: { chain: reachChain(bone, byId), pole } } : {};
       const frame = frameAbout(bone.head, tail, flexAxis);
       const { turn } = bone.bind;
       const rest = restOffset({ at, mirror: bone.bind.mirror, turn }, bone.head, nodeRotation);
@@ -305,23 +482,40 @@ export function dollRig(doll, dressing) {
 
 // ---- rest meshes ----
 
+/** @type {Transform} */
 const STILL = { r: IDENTITY_M, t: [0, 0, 0] };
+/** @param {readonly number[]} positions */
 const mirrorX = (positions) => positions.map((x, i) => (i % 3 === 0 ? -x : x));
+/**
+ * @param {Quaternion} turn
+ * @param {readonly number[]} positions
+ */
 const turnedBy = (turn, positions) => {
   const r = quatToMat3(turn);
+  /** @type {number[]} */
   const out = [];
-  for (let i = 0; i < positions.length; i += 3) out.push(...mulMV(r, positions.slice(i, i + 3)));
+  for (let i = 0; i < positions.length; i += 3) out.push(...mulMV(r, pointAt(positions, i)));
   return out;
 };
 // A mesh in its model frame placed as a site places it: mirrored, then turned, then moved.
+/**
+ * @param {Pick<PartMesh, 'positions' | 'indices'> & { pieces?: PartMesh['pieces'] }} mesh
+ * @param {DollSite} site
+ */
 const placed = (mesh, { at, mirror, turn }) => {
   const flipped = mirror ? mirrorX(mesh.positions) : mesh.positions;
   const turned = turn ? turnedBy(turn, flipped) : flipped;
-  return { positions: turned.map((x, i) => x + at[i % 3]), indices: mesh.indices, pieces: mesh.pieces };
+  /** @type {number[]} */
+  const positions = [];
+  for (let i = 0; i < turned.length; i += 3) positions.push(...add(pointAt(turned, i), at));
+  return { positions, indices: mesh.indices, ...(mesh.pieces && { pieces: mesh.pieces }) };
 };
+/** @param {readonly PartMesh[]} meshes */
 const wholeModel = (meshes) => {
-  const positions = [],
-    indices = [];
+  /** @type {number[]} */
+  const positions = [];
+  /** @type {number[]} */
+  const indices = [];
   for (const mesh of meshes) {
     const base = positions.length / 3;
     positions.push(...mesh.positions);
@@ -335,26 +529,39 @@ const wholeModel = (meshes) => {
  * `pieces`, each worn piece site (tools/dress.mjs, `wornSites`) with the bone of the part copy it is drawn in. `meshesOf`
  * gives a model's part meshes (tools/dress.mjs, `modelMeshes`). A site no bone carries, such as a wearable placed whole,
  * has no part to ride and is left out.
+ * @param {BuiltRig} rig
+ * @param {readonly WornSite[]} sites
+ * @param {MeshesOf} meshesOf
+ * @returns {Rest}
  */
 export function restMeshes(rig, sites, meshesOf) {
   const body = rig.bones.map((bone) => {
-    const site = sites[bone.bind.site];
+    const site = siteAt(sites, bone.bind.site);
     const mesh = meshesOf(site.model).find(({ part }) => part === bone.bind.part);
     if (!mesh) throw new Error(`rig: ${site.model} has no part ${bone.bind.part} for ${bone.id}`);
     return { bone: bone.id, part: bone.bind.part, mesh: placed(mesh, site) };
   });
-  const pieces = sites
-    .filter((site) => site.part !== undefined)
-    .map((site) => ({
-      piece: site.model,
-      bone: boneOf(rig, site).id,
-      covers: site.covers,
-      ...(site.bare ? { bare: site.bare } : {}),
-      mesh: placed(wholeModel(meshesOf(site.model)), site),
-    }));
+  const pieces = sites.filter(isPieceSite).map((site) => ({
+    piece: site.model,
+    bone: boneOf(rig, site).id,
+    covers: site.covers,
+    ...(site.bare ? { bare: site.bare } : {}),
+    mesh: placed(wholeModel(meshesOf(site.model)), site),
+  }));
   return { body, pieces };
 }
 
+/**
+ * @param {WornSite} site
+ * @returns {site is PieceSite}
+ */
+const isPieceSite = (site) => site.part !== undefined;
+
+/**
+ * The bone that moves the part copy a piece site draws a piece in.
+ * @param {BuiltRig} rig
+ * @param {Pick<PieceSite, 'model' | 'part' | 'side'>} site
+ */
 const boneOf = (rig, { model, part, side }) => {
   const bone = rig.bones.find(({ bind }) => bind.part === part && bind.side === side);
   if (!bone) throw new Error(`rig: no bone moves the ${side} ${part} that ${model} is drawn in`);
@@ -373,14 +580,21 @@ const boneOf = (rig, { model, part, side }) => {
  * part copy, or { piece, side, name, open: 'nothing' } when the name hides nothing of the copy. Only the pieces riding
  * that copy count, since only they move with it in every pose. `meshesOf(id, keep?)` gives a model's part meshes
  * (tools/dress.mjs, `modelMeshes`) of the primitives `keep(part, piece)` picks.
+ * @param {BuiltRig} rig
+ * @param {readonly WornSite[]} sites
+ * @param {MeshesOf} meshesOf
  * @returns {CoverGap[]}
  */
 export function coverGaps(rig, sites, meshesOf) {
-  return declaredSurfaces(rig, sites, meshesOf).flatMap(({ declaration, samples }) => {
-    if (!samples) return [{ ...declaration, open: 'nothing' }];
-    const open = samples.filter(({ whole }) => !whole);
-    return open.length === 0 ? [] : [{ ...declaration, open: open.length, at: open[0].point }];
-  });
+  return declaredSurfaces(rig, sites, meshesOf).flatMap(
+    /** @returns {CoverGap[]} */
+    ({ declaration, samples }) => {
+      if (!samples) return [{ ...declaration, open: 'nothing' }];
+      const open = samples.filter(({ whole }) => !whole);
+      const [first] = open;
+      return first ? [{ ...declaration, open: open.length, at: first.point }] : [];
+    },
+  );
 }
 
 /**
@@ -393,6 +607,9 @@ export function coverGaps(rig, sites, meshesOf) {
  * the same along the bone, where a piece cut as its part ends meets the part's end face flush, so a longer part opens
  * it. `beneath` counts the samples that pass beneath alone, `open` those that fail. A declaration that names nothing of
  * its copy has samples 0.
+ * @param {BuiltRig} rig
+ * @param {readonly WornSite[]} sites
+ * @param {MeshesOf} meshesOf
  */
 export function coverMargins(rig, sites, meshesOf) {
   return declaredSurfaces(rig, sites, meshesOf).map(({ declaration, samples, pieces, bone }) => {
@@ -408,6 +625,10 @@ export function coverMargins(rig, sites, meshesOf) {
         endAt: null,
       };
     const solids = pieces.map(({ mesh }) => posedSolid(mesh, STILL));
+    /**
+     * @param {Vec3} point
+     * @param {Vec3} normal
+     */
     const depth = (point, normal) =>
       Math.max(
         ...solids.map((solid) => {
@@ -416,6 +637,7 @@ export function coverMargins(rig, sites, meshesOf) {
         }),
       );
     const axis = sub(bone.tail, bone.head);
+    /** @type {Record<'across' | 'along', { depth: number; at: Vec3 | null }>} */
     const least = { across: { depth: Infinity, at: null }, along: { depth: Infinity, at: null } };
     let beneath = 0;
     for (const { point, normal, whole } of samples) {
@@ -442,29 +664,38 @@ export function coverMargins(rig, sites, meshesOf) {
 // doll surface it names on its part copy, with whether each is wholly covered (site/clearance.mjs, `coveredSurface`), or
 // none when the name hides nothing of the copy, and the pieces riding that copy, which alone count since only they move
 // with it in every pose, and the bone that moves the copy.
+/**
+ * @param {BuiltRig} rig
+ * @param {readonly WornSite[]} sites
+ * @param {MeshesOf} meshesOf
+ */
 function declaredSurfaces(rig, sites, meshesOf) {
-  const riding = (site) => sites.filter((other) => other.part === site.part && other.side === site.side);
-  return sites
-    .filter(({ covers }) => covers)
-    .flatMap((site) => {
-      const bone = boneOf(rig, site);
-      const doll = sites[site.bodySite];
-      const pieces = riding(site).map((other) => ({
-        piece: other.model,
-        bone: bone.id,
-        covers: other.covers,
-        mesh: placed(wholeModel(meshesOf(other.model)), other),
-      }));
-      return site.covers.map((name) => {
-        const [hidden] = meshesOf(doll.model, (part, piece) => part === site.part && hides([name], part, piece));
-        const declaration = { piece: site.model, side: site.side, name };
-        if (!hidden) return { declaration, samples: null, pieces, bone };
-        const [{ samples }] = coveredSurface(
-          rig,
-          { body: [{ bone: bone.id, part: site.part, mesh: placed(hidden, doll) }], pieces },
-          { whole: true },
-        );
-        return { declaration, samples, pieces, bone };
-      });
+  const pieceSites = sites.filter(isPieceSite);
+  /** @param {PieceSite} site */
+  const riding = (site) => pieceSites.filter((other) => other.part === site.part && other.side === site.side);
+  return pieceSites.flatMap((site) => {
+    const { covers, bodySite } = site;
+    if (!covers) return [];
+    const bone = boneOf(rig, site);
+    const doll = siteAt(sites, bodySite);
+    /** @type {RestPiece[]} */
+    const pieces = riding(site).map((other) => ({
+      piece: other.model,
+      bone: bone.id,
+      covers: other.covers,
+      mesh: placed(wholeModel(meshesOf(other.model)), other),
+    }));
+    return covers.map((name) => {
+      const [hidden] = meshesOf(doll.model, (part, piece) => part === site.part && hides([name], part, piece));
+      const declaration = { piece: site.model, side: site.side, name };
+      if (!hidden) return { declaration, samples: null, pieces, bone };
+      const [surface] = coveredSurface(
+        rig,
+        { body: [{ bone: bone.id, part: site.part, mesh: placed(hidden, doll) }], pieces },
+        { whole: true },
+      );
+      if (!surface) throw new Error(`rig: no surface of the ${site.side} ${site.part} that ${site.model} covers`);
+      return { declaration, samples: surface.samples, pieces, bone };
     });
+  });
 }

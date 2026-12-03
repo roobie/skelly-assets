@@ -8,6 +8,7 @@
 // carries the lift its sole stands the figure on { soleLift }.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { GltfMesh, GltfNode } from './glb.mjs' */
+/** @import { RigContent } from './dollRig.mjs' */
 import { mat3ToQuat } from '../site/kinematics.mjs';
 import { facetTerms } from './facetTerms.mjs';
 import { glbAccessor, glbItem, glbJson } from './glb.mjs';
@@ -48,7 +49,7 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  * @property {readonly [string, string]} sides
  * @property {string} mirrored
  * @property {Readonly<Record<string, string>>} boneSuffix
- * @property {any} rig the rig's content (tools/dollRig.mjs)
+ * @property {RigContent} rig the rig's content (tools/dollRig.mjs)
  * @property {Readonly<Record<string, readonly string[]>>} regions each region by the surfaces that make it: a whole
  * part, or `<part>#<piece>`, a piece the export keeps of a part cut into regions
  * @property {Readonly<Record<string, PieceSlot & { slot: string }>>} slots
@@ -111,6 +112,22 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  * @property {Quaternion} [turn]
  */
 /** @typedef {ReturnType<typeof dollOf>} Doll */
+/** @typedef {ReturnType<typeof modelMeshes>[number]} PartMesh */
+/**
+ * A site of a worn view that places a whole model: a loose wearable, where `soleLift` is the lift footwear stands the
+ * figure on.
+ * @typedef {DollSite & { soleLift?: number; part?: undefined }} LooseSite
+ */
+/**
+ * A site that draws a worn piece on the doll part copy `part` of `side`; `covers` names what of that copy it hides, and
+ * `bodySite` the doll site that draws it, which a piece that covers names, `bare` the parts across its joints it leaves
+ * bare.
+ * @typedef {DollSite & { part: string; side: string; bare?: readonly string[]; soleLift?: number } & (
+ *   | { covers: readonly string[]; bodySite: number }
+ *   | { covers?: undefined; bodySite?: undefined }
+ * )} PieceSite
+ */
+/** @typedef {LooseSite | PieceSite} WornSite */
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
 /** @typedef {{ part: string; both?: boolean; side?: string; anchor?: string }} WornOn */
 
@@ -152,8 +169,13 @@ const union = (boxes) =>
     }),
     empty(),
   );
-/** @param {Box} box */
-const corners = ({ min, max }) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => perAxis((a) => ((i >> a) & 1 ? max[a] : min[a])));
+/**
+ * The eight corners of a box.
+ * @param {Box} box
+ * @returns {Vec3[]}
+ */
+export const corners = ({ min, max }) =>
+  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => perAxis((a) => ((i >> a) & 1 ? max[a] : min[a])));
 /** @param {readonly Vec3[]} points */
 const boxOf = (points) => union(points.map((p) => ({ min: p, max: p })));
 /**
@@ -315,7 +337,7 @@ const nodeTransform =
  * @param {readonly number[]} list
  * @param {number} at
  */
-const pointAt = (list, at) =>
+export const pointAt = (list, at) =>
   perAxis((a) => {
     const x = list[at + a];
     if (x === undefined) throw new Error(`a point list of ${list.length} numbers has no point at ${at}`);
@@ -1003,6 +1025,7 @@ export function wornRefusal(model, options) {
  * @param {readonly DressModel[]} options.models
  * @param {(id: string) => Box} options.boxOf
  * @param {(id: string) => Readonly<Record<string, Vec3>>} options.anchorsOf
+ * @returns {WornSite[]}
  */
 export function wornSites(model, { dressing, doll, models, boxOf: boxOfModel, anchorsOf }) {
   const plan = wornPlan(model, { dressing, doll, models });

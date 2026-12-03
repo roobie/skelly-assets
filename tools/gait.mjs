@@ -2,8 +2,23 @@
 // locomotion.libsonnet) alone. It reads no file and imports no plumbing, so a module that keys its cache by what it
 // imports can include it without keying by how the gait is read. The gait is arpg1's avatar gait as ahg3's FigureGait carries it, whose look its owner judged
 // there; see docs/decisions/0021-doll-locomotion.md.
+/** @import { BuiltRig } from './dollRig.mjs' */
+/**
+ * @typedef {object} Walk One walk of the gait: a loop of `frames` poses, as models/poses/locomotion.libsonnet gives it.
+ * @property {number} frames
+ * @property {number} speedMetresPerSecond
+ * @property {number} swingDeg
+ * @property {number} bendDeg
+ * @property {number} kneeDeg
+ * @property {number} armShare
+ * @property {number} elbowDeg
+ * @property {number} elbowFollow
+ * @property {number} leanDeg
+ */
+/** @typedef {{ legs: readonly string[]; knees: readonly string[]; feet: readonly string[]; arms: readonly string[]; elbows: readonly string[]; lean: readonly string[] }} GaitBones The bones each side of the body swings, left then right. */
+/** @typedef {{ bones: GaitBones; walks: Readonly<Record<string, Walk>> }} Gait What the walk's arithmetic reads of the gait. */
 import { add, clampJointAngles, cross, dot, jointRotation, length, mulMV, scale, sub } from '../site/kinematics.mjs';
-import { r4 } from './keyFrames.mjs';
+import { r4, round4 } from './keyFrames.mjs';
 
 const DEG = Math.PI / 180;
 const DOWN = [0, -1, 0];
@@ -89,11 +104,14 @@ export const walkAngles = (rig, gait, walk, k) => rounded(gaitAngles(rig, gait, 
  * What a clip of `walk` says beside its frames: a loop in place, both feet once over the frames, the ground it covers
  * and the pace it was drawn for. Every clip of a walk, empty-handed or holding something, says the same, since its legs
  * are the walk's.
+ * @param {BuiltRig} rig
+ * @param {Gait} gait
+ * @param {Walk} walk
  */
 export const walkLoop = (rig, gait, walk) => ({
   kind: 'pose',
   loop: true,
-  strideMetres: r4([strideMetres(rig, gait, walk)])[0],
+  strideMetres: round4(strideMetres(rig, gait, walk)),
   cycles: 1,
   speedMetresPerSecond: walk.speedMetresPerSecond,
 });
@@ -102,6 +120,10 @@ export const walkLoop = (rig, gait, walk) => ({
  * Of the joints compiling pose file `file` held at the rig's limits (`compilePose`'s `report.clamped`), those the file
  * asked past them. A foot held level (`standing`) stops where its ankle does, as the gait means it to: the crouch walk's
  * planted foot lifts at its ankle's limit.
+ * @template {{ bone: string }} T
+ * @param {{ level?: readonly string[]; angles?: Readonly<Record<string, unknown>> }} file
+ * @param {readonly T[]} clamped
+ * @returns {T[]}
  */
 export const askedClamps = (file, clamped) =>
   clamped.filter(({ bone }) => !(file.level?.includes(bone) && !file.angles?.[bone]));
