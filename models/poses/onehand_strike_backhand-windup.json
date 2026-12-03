@@ -16,7 +16,7 @@
     "hand.L": [0, 0, 0]
   },
   "hands": { "hand.R": "grip", "hand.L": "fist" },
-  "reach": { "hand.L": { "target": [0.2237, 1.2881, -0.0113], "pole": [0.4, -1, 0], "twist": 0 } },
+  "reach": { "hand.L": { "target": [0.3161, 1.2069, -0.0893], "pole": [0.4, -1, 0], "twist": 0 } },
   "hold": {
     "hand.R": {
       "model": "baseball_bat",
