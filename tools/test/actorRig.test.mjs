@@ -38,7 +38,7 @@ const SAMPLED_KEYS = 240;
 // root lifted by whichever part touches the ground, which bends it sharply as a hand comes down in a crawling attack.
 const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5', 'shambler.4'];
 
-/** The mob's row, body, clips and rigged GLB, baked from its row. */
+/** The mob's row, body, clips, plain GLB and rigged GLB, baked from its row. */
 function bake(id) {
   const row = readMobRows().find((candidate) => candidate.id === id);
   assert.ok(row, `models/mobs.json has ${id}`);
@@ -50,6 +50,7 @@ function bake(id) {
       row,
       body: JSON.parse(read(row.pack, row.body)),
       clips: JSON.parse(read(row.pack, row.clips)),
+      plain: read(row.pack, row.glb),
       rigged: read(riggedPack(row.pack), row.glb),
     };
   } finally {
@@ -244,6 +245,45 @@ for (const id of MOBS) {
   if (NAMES[id])
     test(`the rigged ${id}'s animations are named as its clips are known`, () => {
       assert.deepEqual([...animations.keys()].sort(), NAMES[id]);
+    });
+
+  // A consumer that switches to the rigged GLB keeps every vertex datum the plain one gave it, paint included.
+  test(`the rigged ${id} carries the plain GLB's vertex data under its own names`, () => {
+    const attributes = (glb) => {
+      const gltf = glbJson(glb);
+      const primitive = gltf.meshes[0].primitives[0];
+      const node = gltf.nodes.find((candidate) => candidate.mesh === 0);
+      const data = Object.fromEntries(
+        Object.entries(primitive.attributes).map(([name, accessor]) => [name, glbAccessor(glb, gltf, accessor)]),
+      );
+      return { data, indices: glbAccessor(glb, gltf, primitive.indices), extras: node.extras };
+    };
+    const plain = attributes(baked.plain);
+    const rig = attributes(rigged);
+    const { COLOR_0, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, ...shared } = plain.data;
+    const named = {
+      ...shared,
+      COLOR_0: COLOR_0.filter((_, i) => i % 4 !== 3),
+      _EMISSIVE: COLOR_0.filter((_, i) => i % 4 === 3),
+      _BONE: TEXCOORD_1,
+      _CROWD_EMISSION: TEXCOORD_2,
+      ...(TEXCOORD_3 ? { _CELL: TEXCOORD_3 } : {}),
+      ...(TEXCOORD_4 ? { _PAINT: TEXCOORD_4 } : {}),
+    };
+    const { JOINTS_0, WEIGHTS_0, ...carried } = rig.data;
+    assert.deepEqual(carried, named);
+    assert.deepEqual(rig.indices, plain.indices);
+    assert.deepEqual(rig.extras, plain.extras);
+  });
+
+  if (row.paint)
+    test(`the painted ${id}'s rigged GLB names the areas its paint indices point at`, () => {
+      const gltf = glbJson(rigged);
+      const { paintAreas } = gltf.nodes[0].extras;
+      assert.ok(paintAreas.length > 0);
+      const paint = glbAccessor(rigged, gltf, gltf.meshes[0].primitives[0].attributes._PAINT);
+      for (let v = 0; v < paint.length; v += 2) assert.ok(paint[v] <= paintAreas.length, `vertex ${v / 2}`);
+      assert.deepEqual(body.paintable, paintAreas);
     });
 
   test(`the rigged ${id}'s vertices each hang wholly on one joint, weighed in bytes`, () => {

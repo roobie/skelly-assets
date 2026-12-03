@@ -33,12 +33,12 @@ const clipEmitters = {
 /**
  * The plain GLB: the mesh at rest under one node, which a consumer poses from the body and clips itself. Its colour
  * carries the material's emissive in alpha, its bone and neighbour bone are TEXCOORD_1, its crowd emission
- * TEXCOORD_2 and a fused mass's cell TEXCOORD_3.
+ * TEXCOORD_2, a fused mass's cell TEXCOORD_3 and a painted body's paint TEXCOORD_4.
  * @param {string} id
  * @param {Pick<Realized, 'body'>} realized
  * @param {ActorMesh} mesh
  */
-function actorGlb(id, realized, mesh) {
+export function actorGlb(id, realized, mesh) {
   const glb = glbBuilder();
   const colors = new Float32Array(mesh.emissive.length * 4);
   mesh.emissive.forEach((emissive, v) => {
@@ -53,6 +53,7 @@ function actorGlb(id, realized, mesh) {
       ['TEXCOORD_1', 'VEC2', mesh.bones],
       ['TEXCOORD_2', 'VEC2', mesh.crowdEmission],
       ...(mesh.cells ? [/** @type {MeshAttribute} */ (['TEXCOORD_3', 'VEC2', mesh.cells])] : []),
+      ...(mesh.paint ? [/** @type {MeshAttribute} */ (['TEXCOORD_4', 'VEC2', mesh.paint])] : []),
     ],
     mesh.indices,
   );
@@ -60,7 +61,7 @@ function actorGlb(id, realized, mesh) {
     asset: GLB_ASSET,
     scene: 0,
     scenes: [{ nodes: [0] }],
-    nodes: [meshNode(id, realized.body.bones)],
+    nodes: [meshNode(id, realized.body.bones, mesh)],
     meshes: [{ primitives: [primitive] }],
   });
 }
@@ -98,9 +99,10 @@ export function bakeActor(row, template, generated) {
   const meshes = fused
     ? meshBones(generated.realized.voxels, body.bones.length, { perCell: true })
     : generated.realized.meshes;
-  const mesh = actorMesh({ fused }, generated.realized, meshes);
+  const mesh = actorMesh({ fused, paint: row.paint }, generated.realized, meshes);
+  const paintable = mesh.paintAreas;
   return {
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, ...(paintable.length ? { paintable } : {}) }),
     clips: JSON.stringify(clips),
     genome: JSON.stringify(generated.genome),
     glb: actorGlb(row.id, generated.realized, mesh),

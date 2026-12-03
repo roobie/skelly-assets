@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
-import { outputPath, readMobRows, riggedPack } from './layout.mjs';
+import { MOB_INDEX, outputPath, readMobRows, riggedPack } from './layout.mjs';
 import { readSeveredParts, SEVERED_INDEX } from './severedParts.mjs';
 
 const here = import.meta.dirname;
@@ -168,10 +168,32 @@ export function exportMob(row, out, store, severed) {
     return file;
   };
   for (const [role, file] of mobFiles(row, severed)) writeOut(out, file, fileOf(role));
+  const { paintable } = JSON.parse(String(fileOf('body')));
   return {
+    model: {
+      id: row.id,
+      file: row.glb,
+      body: row.body,
+      ...(paintable?.length ? { paintable } : {}),
+    },
     entry: stored && { key: stored.key, reused: stored.reused },
     cuts: severed && JSON.parse(String(fileOf(CUTS_ROLE))),
   };
+}
+
+/** @typedef {{ id: string; file: string; body: string; paintable?: readonly string[] }} MobIndexModel */
+
+// Like thing indexes, entries list only the areas the exported model draws, not all areas its source map admits.
+/** @param {ReadonlyMap<string, readonly MobIndexModel[]>} modelsByPack
+ * @returns {[file: string, json: string][]}
+ */
+export function mobIndexFiles(modelsByPack) {
+  return [...modelsByPack]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([pack, models]) => [
+      outputPath(pack, MOB_INDEX),
+      JSON.stringify([...models].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))),
+    ]);
 }
 
 // The severed parts index of every plan's pack, from each plan's parts by bone, by mob type.
@@ -227,12 +249,15 @@ async function main() {
   let reused = 0;
   /** @type {Map<string, unknown>} */
   const cutsByMob = new Map();
+  /** @type {Map<string, MobIndexModel[]>} */
+  const modelsByPack = new Map();
   for (const id of wanted) {
     try {
       const row = byId.get(id);
       if (!row) throw new Error('not in models/mobs.json');
       const plan = plans.get(id);
-      const { entry, cuts } = exportMob(row, out, store, plan);
+      const { entry, cuts, model } = exportMob(row, out, store, plan);
+      modelsByPack.set(row.pack, [...(modelsByPack.get(row.pack) ?? []), model]);
       if (plan && cuts) cutsByMob.set(plan.mob, cuts);
       if (entry) used.add(entry.key);
       if (entry?.reused) reused += 1;
@@ -245,7 +270,8 @@ async function main() {
   // severed parts, since an index of some types would hide the others.
   if (positionals.length === 0 && !failed) {
     if (store) store.prune(used);
-    for (const [file, json] of severedIndexFiles(plans.values(), cutsByMob)) writeOut(out, file, json);
+    for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)])
+      writeOut(out, file, json);
   }
   reportCache(reused, wanted.length);
   return failed ? 1 : 0;

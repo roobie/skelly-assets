@@ -202,6 +202,7 @@ export function riggedGlb(id, bones, mesh, timelines) {
       ['_BONE', 'VEC2', mesh.bones],
       ['_CROWD_EMISSION', 'VEC2', mesh.crowdEmission],
       ...(mesh.cells ? [/** @type {MeshAttribute} */ (['_CELL', 'VEC2', mesh.cells])] : []),
+      ...(mesh.paint ? [/** @type {MeshAttribute} */ (['_PAINT', 'VEC2', mesh.paint])] : []),
     ],
     mesh.indices,
   );
@@ -228,7 +229,7 @@ export function riggedGlb(id, bones, mesh, timelines) {
     asset: GLB_ASSET,
     scene: 0,
     scenes: [{ nodes: [MESH_NODE, ARMATURE_NODE] }],
-    nodes: [{ ...meshNode(id, bones), skin: 0 }, { name: 'armature', children: [FIRST_JOINT] }, ...jointNodes],
+    nodes: [{ ...meshNode(id, bones, mesh), skin: 0 }, { name: 'armature', children: [FIRST_JOINT] }, ...jointNodes],
     meshes: [{ primitives: [primitive] }],
     skins: [skin],
     animations,

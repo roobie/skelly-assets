@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { outputPath } from '../layout.mjs';
+import { MOB_INDEX, outputPath } from '../layout.mjs';
 import { buildManifest, manifestFiles, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
 
@@ -280,6 +280,7 @@ test('a mob row joins the manifest with its actor files, its rigged GLB and no p
     'fixture.mobs/fixture_mob.clips.json',
     'fixture.mobs/fixture_mob.genome.json',
     'fixture.mobs.rigged/fixture_mob.glb',
+    outputPath('fixture.mobs', MOB_INDEX),
   ]);
   assert.deepEqual(models, [
     {

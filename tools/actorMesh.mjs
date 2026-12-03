@@ -5,6 +5,7 @@
 /** @import { GlbBuilder } from './glb.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { BoneMesh } from './packages/mobgen/src/core/mesh.ts' */
+/** @import { MobRow } from './layout.mjs' */
 import { turnCellIndex, turnPointArray } from './actorFrame.mjs';
 import { materialOf, shadeOf } from './packages/mobgen/src/core/voxelize.ts';
 import { crowdEmission } from './packages/mobgen/src/mob/crowd.ts';
@@ -45,7 +46,8 @@ const itemAt = (list, index, what) => {
 
 /**
  * Per vertex: its place and normal, its colour (rgb by shade) and its material's emissive, the bone that owns it with
- * the neighbour bone beside it, its crowd emission and, in a fused mass, its cell; and the triangles' indices.
+ * the neighbour bone beside it, its crowd emission, in a fused mass its cell and, in a painted body, its paint area
+ * with its shade (docs/decisions/0024-named-paint-areas.md); and the triangles' indices.
  * @typedef {object} ActorMesh
  * @property {Float32Array} positions xyz
  * @property {Float32Array} normals xyz
@@ -55,11 +57,13 @@ const itemAt = (list, index, what) => {
  * @property {Uint16Array} owners owner bone index
  * @property {Float32Array} crowdEmission
  * @property {Float32Array | undefined} cells
+ * @property {Float32Array | undefined} paint one-based index into paintAreas, or 0, and the shade, or 1, unpainted
+ * @property {readonly string[]} paintAreas the areas drawn, in the order their indices name them
  * @property {Uint32Array} indices
  */
 
 /**
- * @param {{ fused: boolean }} row
+ * @param {{ fused: boolean; paint?: MobRow['paint'] }} row
  * @param {Pick<Realized, 'voxels' | 'body'>} realized
  * @param {ReadonlyMap<number, BoneMesh>} meshes
  * @returns {ActorMesh}
@@ -75,6 +79,9 @@ export function actorMesh(row, realized, meshes) {
   const owners = new Uint16Array(nv);
   const emission = new Float32Array(nv * 2);
   const cells = row.fused ? new Float32Array(nv * 2) : undefined;
+  const paint = row.paint ? new Float32Array(nv * 2) : undefined;
+  /** @type {string[]} */
+  const paintAreas = [];
   const cellIndex = turnCellIndex(realized.voxels.dims);
   const indices = new Uint32Array(ni);
   let vo = 0;
@@ -96,6 +103,12 @@ export function actorMesh(row, realized, meshes) {
         (base + v) * 3,
       );
       emissive[base + v] = material.emissive;
+      if (paint) {
+        const area = row.paint?.areas[name];
+        if (area !== undefined && !paintAreas.includes(area)) paintAreas.push(area);
+        const index = area === undefined ? 0 : paintAreas.indexOf(area) + 1;
+        paint.set([index, index === 0 ? 1 : shade], (base + v) * 2);
+      }
       bones.set([owner, itemAt(mesh.neighbourBone, v, 'neighbour bone')], (base + v) * 2);
       emission.set(crowdEmission(material), (base + v) * 2);
       if (cells && meshCells) cells[(base + v) * 2] = cellIndex(itemAt(meshCells, v, 'cell'));
@@ -103,7 +116,19 @@ export function actorMesh(row, realized, meshes) {
     for (const index of mesh.indices) indices[io++] = index + vo;
     vo += mesh.colors.length;
   }
-  return { positions, normals, colors, emissive, bones, owners, crowdEmission: emission, cells, indices };
+  return {
+    positions,
+    normals,
+    colors,
+    emissive,
+    bones,
+    owners,
+    crowdEmission: emission,
+    cells,
+    paint,
+    paintAreas,
+    indices,
+  };
 }
 
 /** @typedef {[name: string, type: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', data: Float32Array | Uint16Array | Uint8Array]} MeshAttribute */
@@ -137,10 +162,16 @@ export function meshPrimitive(glb, attributes, indices) {
 }
 
 /**
- * The node the mesh hangs from, named for the actor, with its bones in skeleton order.
+ * The node the mesh hangs from, named for the actor, with its bones in skeleton order and, on a painted body, the
+ * areas its paint indices name.
  * @param {string} id
  * @param {readonly { id: string }[]} bones
+ * @param {Pick<ActorMesh, 'paint' | 'paintAreas'>} mesh
  */
-export const meshNode = (id, bones) => ({ mesh: 0, name: id, extras: { bones: bones.map((bone) => bone.id) } });
+export const meshNode = (id, bones, { paint, paintAreas }) => ({
+  mesh: 0,
+  name: id,
+  extras: { bones: bones.map((bone) => bone.id), ...(paint ? { paintAreas } : {}) },
+});
 
 export const GLB_ASSET = { version: '2.0', generator: 'skelly-assets tools/mobs.mjs' };
