@@ -105,7 +105,7 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
     box('pan-right', 'pan', [0.185, yp, -0.14], [0.19, yp + 0.07, 0.14]),
     h.turned('firepot', 'pan', 'y', [[0, 0], [0, 0.05], [0.05, 0.09], [0.05, 0]], [0, yp - 0.045, 0]),
     h.turned('charcoal', 'coal', 'y', [[0, 0], [0, 0.09], [0.012, 0.075], [0.025, 0.04], [0.03, 0]], [0, yp + 0.005, 0]),
-    h.cylinder('ember', 'ember', 'y', 0.03, yp + 0.03, yp + 0.036, [0.01, 0.0]),
+    h.cylinder('ember', 'ember', 'y', 0.03, yp + 0.03, yp + 0.036, [0.01, 0]),
     h.cylinder('pipe', 'pipe', 'x', 0.016, 0.0, 0.25, [yp - 0.03, 0]),
     h.cylinder('blower', 'blower', 'z', 0.07, -0.03, 0.03, [0.3, yp + 0.02]),
     box('crank', 'pipe', [0.295, yp + 0.015, 0.03], [0.305, yp + 0.09, 0.04]),

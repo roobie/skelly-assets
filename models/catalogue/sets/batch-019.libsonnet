@@ -2,14 +2,12 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// The same ring standing on its edge, turned about `axis` ('x' or 'z'), centred at (x, y, z).
-local edgeRing(id, slot, axis, r0, r1, t, x, y, z) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]],
-                                                              if axis == 'x' then [x - t / 2, y, z] else [x, y, z - t / 2]);
 // Chain links of 8 mm stock, 40 mm across with a 24 mm opening, every other one standing on its edge.
 local linkR0 = 0.012, linkR1 = 0.020, linkT = 0.008, linkY = 0.020, pitch = 0.026;
 local chainRun(name, n, x0, z) = [
-  if i % 2 == 0 then h.hollowCylinder('%s-%d' % [name, i], 'link', 'y', linkR0, linkR1, linkY - linkT / 2, linkY - linkT / 2 + linkT, [x0 + i * pitch, z])
-  else edgeRing('%s-%d' % [name, i], 'link', 'z', linkR0, linkR1, linkT, x0 + i * pitch, linkY, z)
+  local x = x0 + i * pitch;
+  if i % 2 == 0 then h.hollowCylinder('%s-%d' % [name, i], 'link', 'y', linkR0, linkR1, linkY - linkT / 2, linkY + linkT / 2, [x, z])
+  else h.hollowCylinder('%s-%d' % [name, i], 'link', 'z', linkR0, linkR1, z - linkT / 2, z + linkT / 2, [x, linkY])
   for i in std.range(0, n - 1)
 ];
 // The top edge of a ceramic plate 250 mm wide with 60 mm shooter's cuts off its top corners, at `x`.
@@ -77,9 +75,9 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   h.compound('chain', 3.5,
              chainRun('a', 23, -0.286, -0.078) + chainRun('b', 23, -0.286, -0.026) + chainRun('c', 23, -0.286, 0.026) + chainRun('d', 23, -0.286, 0.078)
              + [
-               edgeRing('turn-ab', 'link', 'x', linkR0, linkR1, linkT, 0.286, linkY, -0.052),
-               edgeRing('turn-bc', 'link', 'x', linkR0, linkR1, linkT, -0.286, linkY, 0),
-               edgeRing('turn-cd', 'link', 'x', linkR0, linkR1, linkT, 0.286, linkY, 0.052),
+               h.hollowCylinder('turn-ab', 'link', 'x', linkR0, linkR1, 0.286 - linkT / 2, 0.286 + linkT / 2, [linkY, -0.052]),
+               h.hollowCylinder('turn-bc', 'link', 'x', linkR0, linkR1, -0.286 - linkT / 2, -0.286 + linkT / 2, [linkY, 0]),
+               h.hollowCylinder('turn-cd', 'link', 'x', linkR0, linkR1, 0.286 - linkT / 2, 0.286 + linkT / 2, [linkY, 0.052]),
              ], { link: 'steel-grey' }) + { title: 'Chain' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
@@ -206,8 +204,8 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   ] + [
     cylinder('lead-a', 'wire', 'x', 0.002, -0.140, -0.094, [0.004, 0]),
     cylinder('lead-b', 'wire', 'x', 0.002, 0.094, 0.140, [0.004, 0]),
-    edgeRing('eye-a', 'wire', 'z', 0.003, 0.006, 0.004, -0.146, 0.006, 0),
-    edgeRing('eye-b', 'wire', 'z', 0.003, 0.006, 0.004, 0.146, 0.006, 0),
+    h.hollowCylinder('eye-a', 'wire', 'z', 0.003, 0.006, -0.002, 0.002, [-0.146, 0.006]),
+    h.hollowCylinder('eye-b', 'wire', 'z', 0.003, 0.006, -0.002, 0.002, [0.146, 0.006]),
   ], { wire: 'steel-grey' }) + { title: 'Crude heating element' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['improvised'] } },
 
@@ -218,7 +216,7 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
     turned('body', 'body', 'x', [[0, 0], [0, 0.007], [0.022, 0.007], [0.026, 0.004], [0.026, 0]], [-0.012, 0.007, 0]),
     box('lever', 'steel', [-0.010, 0.012, -0.003], [0.012, 0.016, 0.003]),
     box('pin', 'steel', [0.004, 0.004, 0.006], [0.006, 0.010, 0.012]),
-    edgeRing('ring', 'steel', 'x', 0.004, 0.007, 0.002, 0.005, 0.007, 0.019),
+    h.hollowCylinder('ring', 'steel', 'x', 0.004, 0.007, 0.004, 0.006, [0.007, 0.019]),
   ], { steel: 'steel-grey', body: 'polymer-od-green' }) + { title: 'Delay fuze' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['metal', 'plastic'], setting: ['modern'], weapon: ['explosive'] } } },
 

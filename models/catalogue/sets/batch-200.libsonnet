@@ -57,8 +57,10 @@ local toolBelt(pouches) =
   + std.flattenArrays([
     toolPouch('pouch-%d' % i, pouches[i].x, pouches[i].w, pouches[i].l, 0.04, 0.005, pouches[i].s * 0.07, pouches[i].s, pouches[i].stone)
     + [
-      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.05 else pouches[i].s * 0.095; h.cylinder('pouch-%d-tool-a' % i, 'grip', 'z', 0.007, from, from + 0.05, [pouches[i].x - pouches[i].w * 0.33, 0.043]),
-      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.035 else pouches[i].s * 0.095; h.cylinder('pouch-%d-tool-b' % i, 'tool', 'z', 0.004, from, from + 0.035, [pouches[i].x + pouches[i].w * 0.33, 0.043]),
+      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.05 else pouches[i].s * 0.095;
+      h.cylinder('pouch-%d-tool-a' % i, 'grip', 'z', 0.007, from, from + 0.05, [pouches[i].x - pouches[i].w * 0.33, 0.043]),
+      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.035 else pouches[i].s * 0.095;
+      h.cylinder('pouch-%d-tool-b' % i, 'tool', 'z', 0.004, from, from + 0.035, [pouches[i].x + pouches[i].w * 0.33, 0.043]),
     ]
     for i in std.range(0, std.length(pouches) - 1)
   ]);

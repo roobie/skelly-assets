@@ -199,7 +199,7 @@ taxonomy.inherit({ keywords: ['music'] }, [
       box('master-l', 'master', [0.132, 0.06, 0.1], [0.148, 0.075, 0.114]),
       box('master-r', 'master', [0.172, 0.06, 0.1], [0.188, 0.075, 0.114]),
       h.cylinder('phones', 'knob', 'y', 0.009, 0.06, 0.075, [0.2, -0.1]),
-      h.cylinder('power', 'meter', 'y', 0.004, 0.06, 0.064, [0.2, 0.0]),
+      h.cylinder('power', 'meter', 'y', 0.004, 0.06, 0.064, [0.2, 0]),
     ] + [
       h.cylinder('jack-%d' % i, 'jack', 'z', 0.006, -0.184, -0.18, [-0.2 + i * 0.04, 0.08])
       for i in std.range(0, 7)

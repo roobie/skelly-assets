@@ -40,7 +40,8 @@ local keel(id, slot, r, yw, hd, out, w, a0, a1, n=12) =
   h.prism(id, slot, 'x', [[yw + (hd + out) * std.sin(rad(a0 + (a1 - a0) * i / n)), (r + out) * std.cos(rad(a0 + (a1 - a0) * i / n))] for i in std.range(0, n)], -w / 2, w / 2);
 // A boss on each side of the skull at height y: visor pivots and chin-strap rivets.
 local bosses(prefix, slot, r, y, z, br) = [
-  local from = if s > 0 then r - 0.004 else -r - 0.008; h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', br, from, from + 0.012, [y, z])
+  local from = if s > 0 then r - 0.004 else -r - 0.008;
+  h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', br, from, from + 0.012, [y, z])
   for s in [-1, 1]
 ];
 // Rows of overlapping scales round the skull from y0 up, each row a ring of separate curved tabs offset half a tab

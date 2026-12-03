@@ -25,7 +25,7 @@ local wheel(n, cx, cz) =
   [
     h.turned('w%d-tyre' % n, 'tyre', 'y', [[0, 0.024], [0, 0.032], [0.003, 0.035], [0.027, 0.035], [0.030, 0.032], [0.030, 0.024], [0, 0.024]], [cx, 0, cz]),
     h.cylinder('w%d-rim' % n, 'rim', 'y', 0.0245, 0.004, 0.022, [cx, cz]),
-    h.turned('w%d-lip' % n, 'rim', 'y', [[0.022, 0.021], [0.022, 0.0245], [0.027, 0.0245], [0.027, 0.021], [0.022, 0.021]], [cx, 0, cz]),
+    h.hollowCylinder('w%d-lip' % n, 'rim', 'y', 0.021, 0.0245, 0.022, 0.027, [cx, cz]),
     h.cylinder('w%d-hub' % n, 'hub', 'y', 0.009, 0.022, 0.031, [cx, cz]),
   ] + [spoke(i) for i in std.range(0, 4)]
   + std.flattenArrays([h.crescent('w%d-lug-%d' % [n, i], 'tyre', 0.034, 0.0375, i * 30, i * 30 + 14, 1, 0.005, 0.025, cx, cz) for i in std.range(0, 11)]);

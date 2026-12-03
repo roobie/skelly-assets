@@ -47,7 +47,6 @@ local arc(prefix, slot, r0, r1, a0, a1, steps, cx, cy, z0, z1) =
     for i in std.range(0, steps - 1)
   ];
 // A flat ring turned about `axis`, `t` thick from radius r0 to r1.
-local ring(id, slot, axis, r0, r1, t, origin) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin);
 // A chainsaw standing on its base with the bar to +x on the +z side: a powerhead, a closed rear handle with its
 // trigger, a wrap handle over the top, the chain brake guard in front of it, and a bar and chain 0.48 m long.
 // `engine` adds a pull starter and fuel cap; otherwise a battery sits in the top. Slots: body, cover, handle, grip,
@@ -121,8 +120,8 @@ local chainsaw(engine) =
   local r = 0.083, cx = 0.09, cy = 0.098, bz = 0.035;
   h.compound('cordless_circular_saw', 3, [
     box('shoe', 'shoe', [-0.12, 0.012, -0.075], [0.24, 0.018, 0.060]),
-    ring('blade', 'blade', 'z', 0.010, r, 0.0024, [cx, cy, bz - 0.0012]),
-    ring('arbor', 'guard', 'z', 0, 0.020, 0.024, [cx, cy, bz - 0.006]),
+    h.hollowCylinder('blade', 'blade', 'z', 0.010, r, bz - 0.0012, bz - 0.0012 + 0.0024, [cx, cy]),
+    h.hollowCylinder('arbor', 'guard', 'z', 0, 0.020, bz - 0.006, bz - 0.006 + 0.024, [cx, cy]),
   ] + arc('upper-rim', 'guard', r + 0.004, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz + 0.012)
     + arc('upper-face', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz + 0.007, bz + 0.012)
     + arc('upper-back', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz - 0.007)

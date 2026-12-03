@@ -122,8 +122,8 @@ local cylinder = h.cylinder;
     { id: 'back', dir: -1, r: [gr, 0.11, 0.07, 0.03], z: [-0.006, -0.016, -0.024, -0.028] },
   ];
   h.compound('desk_fan', 1.3, [
-    cylinder('base', 'body', 'y', 0.11, 0, 0.03, [0, 0.0]),
-    cylinder('base-top', 'body', 'y', 0.09, 0.03, 0.04, [0, 0.0]),
+    cylinder('base', 'body', 'y', 0.11, 0, 0.03, [0, 0]),
+    cylinder('base-top', 'body', 'y', 0.09, 0.03, 0.04, [0, 0]),
     box('switch', 'switch', [-0.05, 0.03, 0.07], [0.05, 0.045, 0.09]),
     cylinder('stem', 'body', 'y', 0.016, 0.04, hubY - 0.05, [0, -0.02]),
     box('yoke', 'body', [-0.02, hubY - 0.06, -0.04], [0.02, hubY - 0.02, 0.0]),

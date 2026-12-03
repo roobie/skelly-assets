@@ -258,8 +258,8 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('wall-back', 'box', [-0.06, 0, -0.04], [0.06, 0.025, -0.037]),
     box('wall-left', 'box', [-0.06, 0, -0.04], [-0.057, 0.025, 0.04]),
     box('wall-right', 'box', [0.057, 0, -0.04], [0.06, 0.025, 0.04]),
-    h.hollowCylinder('ring', 'steel', 'y', 0.029, 0.035, 0.003, 0.008, [-0.02, 0.0]),
-    cylinder('ring-arm', 'steel', 'x', 0.004, 0.012, 0.052, [0.007, 0.0]),
+    h.hollowCylinder('ring', 'steel', 'y', 0.029, 0.035, 0.003, 0.008, [-0.02, 0]),
+    cylinder('ring-arm', 'steel', 'x', 0.004, 0.012, 0.052, [0.007, 0]),
     box('boss-a', 'boss', [0.03, 0.003, -0.035], [0.052, 0.025, -0.013]),
     h.cylinder('boss-a-screw', 'steel', 'z', 0.003, -0.013, 0.0, [0.041, 0.014]),
     box('boss-a-wing', 'steel', [0.033, 0.025, -0.026], [0.049, 0.029, -0.022]),
@@ -310,7 +310,7 @@ local probe(id, slot, x, z0, y=0.006) = [
     h.cylinder('gauge', 'band', 'z', 0.04, 0.0, 0.025, [0.62, 0.24]),
     h.cylinder('gauge-face', 'face', 'z', 0.034, 0.025, 0.028, [0.62, 0.24]),
     box('gauge-needle', 'band', [0.618, 0.24, 0.028], [0.622, 0.268, 0.03]),
-    cylinder('gauge-stem', 'brass', 'y', 0.008, 0.2, 0.205, [0.62, 0.0]),
+    cylinder('gauge-stem', 'brass', 'y', 0.008, 0.2, 0.205, [0.62, 0]),
     cylinder('valve', 'brass', 'x', 0.014, 0.635, 0.7, [0.12, 0]),
     cylinder('valve-handle', 'handle', 'y', 0.025, 0.134, 0.142, [0.67, 0]),
     cylinder('valve-stem', 'brass', 'y', 0.004, 0.12, 0.134, [0.67, 0]),
@@ -319,7 +319,7 @@ local probe(id, slot, x, z0, y=0.006) = [
     cylinder('hose-b', 'hose', 'x', 0.014, -0.32, -0.14, [0.6, 0]),
     cylinder('hose-c', 'hose', 'y', 0.014, 0.2, 0.6, [-0.155, 0]),
     cylinder('hose-d', 'hose', 'x', 0.012, 0.52, 0.62, [0.2, 0]),
-    cylinder('hose-e', 'hose', 'x', 0.012, -0.405, -0.32, [0.16, 0.0]),
+    cylinder('hose-e', 'hose', 'x', 0.012, -0.405, -0.32, [0.16, 0]),
   ], { frame: 'steel-grey', deck: 'steel-galvanised', filter: 'plastic-black', band: 'plastic-charcoal', pleat: 'paper-white', dryer: 'steel-bright', salt: 'salt-white', membrane: 'plastic-white', brass: 'brass', face: 'paint-white', handle: 'paint-red', hose: 'rubber-black' }) + { title: 'Nitrogen generator' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 
   // A rotary evaporator 700 mm wide and 600 mm tall: a heated water bath on a grey base, a motor head on a tall

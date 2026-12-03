@@ -4,9 +4,8 @@ local turned = h.turned;
 local cylinder = h.cylinder;
 // A ring of radii r0 to r1 and `t` long about `axis`, starting at `origin`; it closes on its first point so the
 // hole stays open.
-local ring(id, slot, axis, r0, r1, t, origin) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin);
 // A loop handle on a cup's +x side: a ring about z, `w` wide, centred at (cx, cy).
-local loop(id, slot, cx, cy, r0, r1, w) = ring(id, slot, 'z', r0, r1, w, [cx, cy, -w / 2]);
+local loop(id, slot, cx, cy, r0, r1, w) = h.hollowCylinder(id, slot, 'z', r0, r1, -w / 2, w / 2, [cx, cy]);
 // A wire bail of `n` small blocks arched over a pot in the xy plane, radius `r` about (0, cy), `s` thick.
 local bail(prefix, slot, r, cy, s, n=14) = [
   local a = std.pi * i / n;
@@ -67,7 +66,7 @@ local forkPieces(t) = [
   // and a looped handle on its +x side, 200 mm over the handle.
   h.compound('coffeepot', 0.39, [
     turned('body', 'glass', 'y', [[0, 0], [0, 0.065], [0.01, 0.072], [0.06, 0.075], [0.11, 0.062], [0.14, 0.05], [0.14, 0.046], [0.11, 0.058], [0.06, 0.071], [0.01, 0.068], [0.005, 0.06], [0.005, 0]]),
-    ring('collar', 'plastic', 'y', 0.046, 0.056, 0.03, [0, 0.14, 0]),
+    h.hollowCylinder('collar', 'plastic', 'y', 0.046, 0.056, 0.14, 0.17),
     cylinder('lid', 'plastic', 'y', 0.05, 0.165, 0.172),
     cylinder('knob', 'plastic', 'y', 0.012, 0.172, 0.182),
     h.prism('spout', 'plastic', 'z', [[-0.058, 0.15], [-0.058, 0.17], [-0.072, 0.172], [-0.066, 0.15]], -0.012, 0.012),
@@ -81,8 +80,8 @@ local forkPieces(t) = [
   // 280 mm over the handles.
   h.compound('steel_colander', 0.4, [
     turned('mesh', 'mesh', 'y', [[0, 0], [0, 0.055], [0.03, 0.08], [0.06, 0.098], [0.09, 0.106], [0.09, 0.102], [0.06, 0.094], [0.03, 0.076], [0.004, 0.052], [0.004, 0]], [0, 0.014, 0]),
-    ring('foot', 'steel', 'y', 0.05, 0.057, 0.016, [0, 0, 0]),
-    ring('rim', 'steel', 'y', 0.1, 0.112, 0.008, [0, 0.1, 0]),
+    h.hollowCylinder('foot', 'steel', 'y', 0.05, 0.057, 0, 0.016),
+    h.hollowCylinder('rim', 'steel', 'y', 0.1, 0.112, 0.1, 0.108),
   ] + std.flattenArrays([
     [
       box('handle-%d' % i, 'steel', if i > 0 then [0.108, 0.098, -0.022] else [-0.14, 0.098, -0.022], if i > 0 then [0.14, 0.106, 0.022] else [-0.108, 0.106, 0.022]),
@@ -106,7 +105,7 @@ local forkPieces(t) = [
   h.compound('dutch_oven', 8.3, [
     turned('pot', 'iron', 'y', [[0, 0], [0, 0.13], [0.105, 0.13], [0.105, 0.124], [0.008, 0.124], [0.008, 0]], [0, 0.03, 0]),
     cylinder('lid', 'iron', 'y', 0.136, 0.135, 0.143),
-    ring('lid-rim', 'iron', 'y', 0.124, 0.136, 0.015, [0, 0.143, 0]),
+    h.hollowCylinder('lid-rim', 'iron', 'y', 0.124, 0.136, 0.143, 0.158),
     box('lid-post-a', 'iron', [-0.03, 0.143, -0.006], [-0.022, 0.165, 0.006]),
     box('lid-post-b', 'iron', [0.022, 0.143, -0.006], [0.03, 0.165, 0.006]),
     box('lid-bar', 'iron', [-0.03, 0.158, -0.006], [0.03, 0.166, 0.006]),
@@ -138,9 +137,9 @@ local forkPieces(t) = [
   // pebbles and a wire trivet inside and its lid pushed aside to show them; 250 mm over the side handles.
   h.compound('improvised_oven', 2.1, [
     turned('pot', 'steel', 'y', [[0, 0], [0, 0.11], [0.15, 0.11], [0.15, 0.106], [0.005, 0.106], [0.005, 0]], [0, 0.004, 0]),
-    ring('soot', 'soot', 'y', 0.106, 0.1105, 0.04, [0, 0, 0]),
+    h.hollowCylinder('soot', 'soot', 'y', 0.106, 0.1105, 0, 0.04),
     cylinder('soot-base', 'soot', 'y', 0.106, 0, 0.004),
-    ring('trivet', 'wire', 'y', 0.07, 0.08, 0.004, [0, 0.04, 0]),
+    h.hollowCylinder('trivet', 'wire', 'y', 0.07, 0.08, 0.04, 0.044),
     box('trivet-bar-a', 'wire', [-0.075, 0.04, -0.003], [0.075, 0.044, 0.003]),
     box('trivet-bar-b', 'wire', [-0.003, 0.04, -0.075], [0.003, 0.044, 0.075]),
     cylinder('lid', 'steel', 'y', 0.114, 0.154, 0.16, [0.02, -0.09]),

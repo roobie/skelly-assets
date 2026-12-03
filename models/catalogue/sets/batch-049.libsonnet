@@ -254,7 +254,7 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     box('clamp-top', 'bracket', [-0.03, 0.04, -0.03], [0.03, 0.05, 0.03]),
     box('clamp-back', 'bracket', [-0.03, -0.0, -0.03], [0.03, 0.05, -0.02]),
     box('clamp-jaw', 'bracket', [-0.03, 0, -0.03], [0.03, 0.008, 0.02]),
-    h.cylinder('clamp-screw', 'screw', 'y', 0.004, 0.005, 0.04, [0, 0.0]),
+    h.cylinder('clamp-screw', 'screw', 'y', 0.004, 0.005, 0.04, [0, 0]),
     box('saddle', 'bracket', [-0.02, 0.05, -0.012], [0.02, 0.075, 0.012]),
     h.cylinder('barrel', 'barrel', 'x', 0.022, -0.07, 0.06, [0.095, 0]),
     turned('nozzle', 'barrel', 'x', [[0, 0.022], [0.02, 0.012], [0.03, 0.01], [0.03, 0]], [0.06, 0.095, 0]),

@@ -14,7 +14,6 @@ local strip(a, b, w) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
   [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
 // A rod along z from `z0` to `z1`, its axis at (x, y).
-local rodZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[z0, 0], [z0, r], [z1, r], [z1, 0]], [x, y, 0]);
 // Frets from a nut at `nut` towards -x on a scale `scale` long, `half` either side of the middle, standing on `y`.
 local frets(n, nut, scale, half, y) = [
   box('fret-%d' % i, 'fret', [nut - scale * (1 - std.pow(2, -i / 12)) - 0.001, y, -half], [nut - scale * (1 - std.pow(2, -i / 12)) + 0.001, y + 0.002, half])
@@ -76,7 +75,7 @@ local frets(n, nut, scale, half, y) = [
     flatZ('string-%d' % i, 'string', strip([-0.04 + i * 0.016, bowlY - 0.12], [-0.2 + i * 0.08, 0.94], 0.004), 0.022, 0.026)
     for i in std.range(0, 5)
   ] + [
-    rodZ('peg-%d' % i, 'frame', 0.012, -0.075, 0.0, -0.2 + i * 0.08, 0.945)
+    h.cylinder('peg-%d' % i, 'frame', 'z', 0.012, -0.075, 0.0, [-0.2 + i * 0.08, 0.945])
     for i in std.range(0, 5)
   ], { bowl: 'metal-gold', skin: 'brass-polished', frame: 'metal-gold', string: 'steel-mirror' }) + { title: 'Golden lyre' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'recreation', keywords: ['music'], tags: { material: ['wood', 'metal'] } } },
@@ -132,10 +131,10 @@ local frets(n, nut, scale, half, y) = [
     flatY('fingerboard', 'ebony', [[-0.07, -0.021], [0.185, -0.012], [0.185, 0.012], [-0.07, 0.021]], 0.048, 0.056),
     box('nut', 'ebony', [0.185, 0.044, -0.013], [0.19, 0.06, 0.013]),
     box('pegbox', 'ribs', [0.19, 0.018, -0.012], [0.265, 0.046, 0.012]),
-    rodZ('scroll', 'ribs', 0.02, -0.012, 0.012, 0.28, 0.034),
-    rodZ('scroll-eye', 'top', 0.007, -0.014, 0.014, 0.28, 0.034),
+    h.cylinder('scroll', 'ribs', 'z', 0.02, -0.012, 0.012, [0.28, 0.034]),
+    h.cylinder('scroll-eye', 'top', 'z', 0.007, -0.014, 0.014, [0.28, 0.034]),
   ] + [
-    rodZ('peg-%d' % i, 'ebony', 0.004, -0.032, 0.032, 0.205 + i * 0.017, 0.034)
+    h.cylinder('peg-%d' % i, 'ebony', 'z', 0.004, -0.032, 0.032, [0.205 + i * 0.017, 0.034])
     for i in std.range(0, 3)
   ] + [
     flatY('string-%d' % i, 'string', strip([-0.18, -0.012 + i * 0.008], [0.186, -0.0075 + i * 0.005], 0.002), 0.058, 0.06)
@@ -150,7 +149,7 @@ local frets(n, nut, scale, half, y) = [
     h.cylinder('sleeve', 'sleeve', 'x', 0.0058, -0.024, -0.008, [0.006, 0]),
     box('mouth', 'body', [0.02, 0.003, -0.004], [0.034, 0.009, 0.004]),
     box('window', 'hole', [0.012, 0.0105, -0.002], [0.017, 0.0115, 0.002]),
-    turned('ring', 'body', 'z', [[-0.001, 0.0035], [-0.001, 0.0055], [0.001, 0.0055], [0.001, 0.0035], [-0.001, 0.0035]], [-0.031, 0.006, 0]),
+    h.hollowCylinder('ring', 'body', 'z', 0.0035, 0.0055, -0.001, 0.001, [-0.031, 0.006]),
   ], { body: 'steel-mirror', sleeve: 'steel-grey', hole: 'plastic-matte-black' }) + { title: 'Dog whistle' }
   + h.gripOn('dog_whistle', 'tube') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
 

@@ -34,7 +34,7 @@ local bottle(id, massKg, radius, height, neckRadius, capRadius, capHeight, finis
   // One cigar, 150 mm long and 18 mm thick, lying along x with its rounded head at +x and a red paper band.
   h.compound('cigar', 0.014, [
     turned('body', 'leaf', 'x', [[0, 0], [0, 0.008], [0.135, 0.009], [0.145, 0.0075], [0.15, 0.004], [0.15, 0]], [-0.075, 0.009, 0]),
-    turned('band', 'band', 'x', [[0.1, 0], [0.1, 0.0098], [0.114, 0.0098], [0.114, 0]], [-0.075, 0.009, 0]),
+    h.cylinder('band', 'band', 'x', 0.0098, 0.025, 0.039, [0.009, 0]),
   ], { leaf: 'leather-brown', band: 'paint-red' }) + { title: 'Cigar' } + h.gripOn('cigar', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plant'] }, keywords: ['tobacco'] } },
 
   // A 30 g squeeze tube of anaesthetic cream, 130 mm long and 26 mm across, lying flat along x with the
@@ -52,7 +52,7 @@ local bottle(id, massKg, radius, height, neckRadius, capRadius, capHeight, finis
     for i in std.range(0, 5)
   ] + [
     box('crimp', 'tube', [0.055, 0.0115, -0.0135], [0.07, 0.0145, 0.0135]),
-    turned('stripe', 'stripe', 'x', [[0.01, 0], [0.01, 0.0134], [0.034, 0.0134], [0.034, 0]], [-0.05, 0.013, 0]),
+    h.cylinder('stripe', 'stripe', 'x', 0.0134, -0.04, -0.016, [0.013, 0]),
     h.cylinder('cap', 'cap', 'x', 0.007, -0.065, -0.05, [0.013, 0]),
   ], { tube: 'plastic-white', stripe: 'plastic-red', cap: 'plastic-red' }) + { title: 'Anaesthetic cream' } + inHand('anaesthetic_cream', 'tube') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['painkiller'] } },
 

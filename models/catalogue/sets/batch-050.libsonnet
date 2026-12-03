@@ -157,7 +157,7 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     box('bail-top', 'wire', [-0.124, 0.16, -0.022], [0.024, 0.164, -0.018]),
     // The burner: a sooted fuel tank, a pump plunger, a brass head and three pot supports.
     h.cylinder('tank', 'tank', 'y', 0.045, 0, 0.06, [0.075, -0.03]),
-    h.cylinder('pump', 'brass', 'y', 0.006, 0.06, 0.085, [0.045, 0.0]),
+    h.cylinder('pump', 'brass', 'y', 0.006, 0.06, 0.085, [0.045, 0]),
     h.cylinder('riser', 'brass', 'y', 0.008, 0.06, 0.09, [0.075, -0.03]),
     h.cylinder('head', 'brass', 'y', 0.022, 0.09, 0.1, [0.075, -0.03]),
     h.cylinder('flame-ring', 'soot', 'y', 0.016, 0.1, 0.102, [0.075, -0.03]),

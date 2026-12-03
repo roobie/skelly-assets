@@ -67,13 +67,13 @@ local pieces = [
 ])
 + [
   h.slantBar('yoke', 'bipod', below(0.6, 0.03), traverse, 0.09, 0.03, [0, 0, 1]),
-  h.turned('traverse', 'bipod', 'z', [[0, 0], [0, 0.02], [0.24, 0.02], [0.24, 0]], v.add(traverse, [0, 0, -0.12])),
-  h.turned('traverse-wheel', 'bipod', 'z', [[0, 0], [0, 0.038], [0.01, 0.038], [0.01, 0]], v.add(traverse, [0, 0, 0.12])),
+  h.cylinder('traverse', 'bipod', 'z', 0.02, traverse[2] - 0.12, traverse[2] + 0.12, [traverse[0], traverse[1]]),
+  h.cylinder('traverse-wheel', 'bipod', 'z', 0.038, traverse[2] + 0.12, traverse[2] + 0.13, [traverse[0], traverse[1]]),
   h.box('traverse-crank', 'grip', v.add(traverse, [0.02, -0.004, 0.13]), v.add(traverse, [0.032, 0.008, 0.165])),
 ]
 + slantRod('elevation', 'bipod', traverse, joint, 0.017)
 + [
-  h.turned('elevation-wheel', 'bipod', 'y', [[0, 0], [0, 0.035], [0.01, 0.035], [0.01, 0]], v.add(joint, [0, 0.02, 0])),
+  h.cylinder('elevation-wheel', 'bipod', 'y', 0.035, joint[1] + 0.02, joint[1] + 0.03, [joint[0], joint[2]]),
   h.box('elevation-crank', 'grip', v.add(joint, [0.024, 0.03, -0.006]), v.add(joint, [0.036, 0.065, 0.006])),
 ]
 + std.flattenArrays([

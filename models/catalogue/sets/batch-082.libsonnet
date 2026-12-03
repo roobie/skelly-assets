@@ -243,8 +243,8 @@ local tray(w, d, ht, t) = [
     // Screwdrivers.
     h.cylinder('driver-a', 'grip', 'x', 0.01, -0.16, -0.09, [0.074, -0.03]),
     cylinder('driver-a-shaft', 'metal', 'x', 0.0025, -0.09, 0.0, [0.074, -0.03]),
-    h.cylinder('driver-b', 'grip', 'x', 0.01, -0.16, -0.09, [0.074, 0.0]),
-    cylinder('driver-b-shaft', 'metal', 'x', 0.0025, -0.09, -0.02, [0.074, 0.0]),
+    h.cylinder('driver-b', 'grip', 'x', 0.01, -0.16, -0.09, [0.074, 0]),
+    cylinder('driver-b-shaft', 'metal', 'x', 0.0025, -0.09, -0.02, [0.074, 0]),
     // Needle file and punch.
     box('file', 'metal', [-0.16, 0.07, 0.03], [0.0, 0.076, 0.038]),
     cylinder('punch', 'metal', 'x', 0.004, -0.16, -0.04, [0.074, 0.065]),

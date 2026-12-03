@@ -144,7 +144,7 @@ local kilt(o) =
        [
          box('pocket-%d' % i, 'pocket', [x - 0.045, ht, -0.09], [x + 0.045, ht + 0.012, 0.02]),
          box('flap-%d' % i, 'flap', [x - 0.048, ht + 0.012, -0.01], [x + 0.048, ht + 0.016, 0.024]),
-         h.cylinder('snap-%d' % i, 'metal', 'y', 0.005, ht + 0.016, ht + 0.019, [x, 0.0]),
+         h.cylinder('snap-%d' % i, 'metal', 'y', 0.005, ht + 0.016, ht + 0.019, [x, 0]),
        ]
        for i in [0]
        for x in [w / 4 + 0.005]

@@ -57,8 +57,8 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   // narrow neck and a domed lid with a knob.
   h.compound('porcelain_urn', 1.3, [
     standing('body', 'porcelain', [[0, 0.06], [0.012, 0.06], [0.02, 0.045], [0.06, 0.08], [0.12, 0.1], [0.17, 0.095], [0.22, 0.07], [0.245, 0.05], [0.26, 0.052]]),
-    turned('band', 'gold', 'y', [[0.115, 0.098], [0.115, 0.1015], [0.135, 0.1015], [0.135, 0.098], [0.115, 0.098]]),
-    turned('foot-ring', 'gold', 'y', [[0.012, 0.058], [0.012, 0.0615], [0.016, 0.0615], [0.016, 0.058], [0.012, 0.058]]),
+    h.hollowCylinder('band', 'gold', 'y', 0.098, 0.1015, 0.115, 0.135),
+    h.hollowCylinder('foot-ring', 'gold', 'y', 0.058, 0.0615, 0.012, 0.016),
     standing('lid', 'porcelain', [[0.26, 0.056], [0.268, 0.056], [0.28, 0.045], [0.29, 0.02]]),
     standing('knob', 'gold', [[0.288, 0.008], [0.294, 0.012], [0.302, 0.01], [0.306, 0.004]]),
   ], { porcelain: 'ceramic-white', gold: 'metal-gold' }) + { title: 'Porcelain urn' } + h.inHand('porcelain_urn', 'body') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['ceramic'] } } },
@@ -122,7 +122,7 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   // toy rake standing in it, their heads above the rim.
   h.compound('toy_bucket_and_spade', 0.2, [
     turned('bucket', 'bucket', 'y', [[0, 0], [0, 0.065], [0.13, 0.08], [0.13, 0.074], [0.004, 0.061], [0.004, 0]]),
-    turned('rim', 'bucket', 'y', [[0.122, 0.079], [0.122, 0.084], [0.132, 0.084], [0.132, 0.079], [0.122, 0.079]]),
+    h.hollowCylinder('rim', 'bucket', 'y', 0.079, 0.084, 0.122, 0.132),
     turned('stripe', 'stripe', 'y', [[0.05, 0.0705], [0.05, 0.0735], [0.065, 0.0755], [0.065, 0.0725], [0.05, 0.0705]]),
     box('lug-l', 'bucket', [-0.088, 0.11, -0.005], [-0.08, 0.124, 0.005]),
     box('lug-r', 'bucket', [0.08, 0.11, -0.005], [0.088, 0.124, 0.005]),

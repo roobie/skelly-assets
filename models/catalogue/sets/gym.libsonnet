@@ -15,8 +15,6 @@ local slant(id, slot, a, b, w, x0, x1) =
   local dy = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dy * dy + dz * dz);
   local ny = -dz / len * w / 2, nz = dy / len * w / 2;
   h.prism(id, slot, 'x', [[a[0] + ny, a[1] + nz], [b[0] + ny, b[1] + nz], [b[0] - ny, b[1] - nz], [a[0] - ny, a[1] - nz]], x0, x1);
-// A ring turned about `axis` between radii r0 and r1, `t` thick from `origin`: a plate with its bore.
-local ring(id, slot, axis, r0, r1, t, origin) = h.turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin) + round;
 // A box and its mirror across x = 0, named `id`-l and `id`-r; `min` and `max` give the +x one.
 local pair(id, slot, min, max) = [
   box(id + '-l', slot, min, max),
@@ -55,11 +53,12 @@ local barbell(y) = [
 // A weight plate `r` in radius and `t` thick turned about `axis` from `origin`, its 51 mm bore round a raised steel
 // hub; a bumper plate is rubber to its edge, an iron plate has a raised rim. Slots: plate, hub.
 local plate(prefix, axis, r, t, origin, rim=false) =
-  local along(d) = [origin[0] + (if axis == 'x' then d else 0), origin[1] + (if axis == 'y' then d else 0), origin[2]];
+  local from = if axis == 'x' then origin[0] else origin[1];
+  local at = if axis == 'x' then [origin[1], origin[2]] else [origin[0], origin[2]];
   [
-    ring(prefix + '-face', 'plate', axis, 0.0255, r, t, origin),
-    ring(prefix + '-hub', 'hub', axis, 0.0255, 0.05, t + 0.004, along(-0.002)),
-  ] + (if rim then [ring(prefix + '-rim', 'plate', axis, r - 0.012, r, t + 0.008, along(-0.004))] else []);
+    h.hollowCylinder(prefix + '-face', 'plate', axis, 0.0255, r, from, from + t, at) + round,
+    h.hollowCylinder(prefix + '-hub', 'hub', axis, 0.0255, 0.05, from - 0.002, from + t + 0.002, at) + round,
+  ] + (if rim then [h.hollowCylinder(prefix + '-rim', 'plate', axis, r - 0.012, r, from - 0.004, from + t + 0.004, at) + round] else []);
 
 // A cast kettlebell standing on its flat foot: a ball `r` in radius centred at `cy`, cut flat at the floor, and a
 // handle arching over it in the xy plane. Slots: bell, handle.
@@ -93,8 +92,8 @@ local kettlebell(r, cy) =
   // A loaded barbell, 60 kg: the 20 kg bar with a 20 kg bumper plate 450 mm across on each sleeve, held by
   // spring clips, standing on the plates.
   h.compound('loaded_barbell', 60, barbell(0.225) + plate('plate-l', 'x', 0.225, 0.065, [-0.752, 0.225, 0]) + plate('plate-r', 'x', 0.225, 0.065, [0.687, 0.225, 0]) + [
-    ring('clip-l', 'clip', 'x', 0.0255, 0.035, 0.018, [-0.775, 0.225, 0]),
-    ring('clip-r', 'clip', 'x', 0.0255, 0.035, 0.018, [0.757, 0.225, 0]),
+    h.hollowCylinder('clip-l', 'clip', 'x', 0.0255, 0.035, -0.775, -0.757, [0.225, 0]) + round,
+    h.hollowCylinder('clip-r', 'clip', 'x', 0.0255, 0.035, 0.757, 0.775, [0.225, 0]) + round,
   ], { shaft: 'steel-bright', knurl: 'steel-hardened', sleeve: 'steel-bright', plate: 'rubber-black', hub: 'steel-bright', clip: 'plastic-red' }) + { title: 'Loaded barbell' }
   + { voxelGrain: 0.004 } + gym('recreation', ['metal', 'rubber'], ['free-weights', 'weightlifting', 'strength-training']),
 
@@ -224,9 +223,9 @@ local kettlebell(r, cy) =
 
   // The exercise mat rolled up and strapped, 610 mm long and 150 mm across.
   h.compound('rolled_exercise_mat', 1.2, [
-    ring('roll', 'mat', 'x', 0.02, 0.075, 0.61, [-0.305, 0.075, 0]),
-    ring('strap-l', 'strap', 'x', 0.074, 0.079, 0.025, [0.17, 0.075, 0]),
-    ring('strap-r', 'strap', 'x', 0.074, 0.079, 0.025, [-0.195, 0.075, 0]),
+    h.hollowCylinder('roll', 'mat', 'x', 0.02, 0.075, -0.305, 0.305, [0.075, 0]) + round,
+    h.hollowCylinder('strap-l', 'strap', 'x', 0.074, 0.079, 0.17, 0.195, [0.075, 0]) + round,
+    h.hollowCylinder('strap-r', 'strap', 'x', 0.074, 0.079, -0.195, -0.17, [0.075, 0]) + round,
   ], { mat: 'foam-eva', strap: 'webbing-black' }) + { title: 'Rolled exercise mat' }
   + { voxelGrain: 0.004 } + gym('recreation', ['rubber'], ['yoga', 'fitness']) + { taxonomy+: { tags+: { state: ['folded'] } } },
 

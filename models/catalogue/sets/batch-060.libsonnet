@@ -20,12 +20,12 @@ local bail(prefix, slot, r, y, w=0.004) = arc(prefix, slot, 0, y, r - w, r, 0, 1
 // A pressure lantern's top from height `y`: posts either side of a glass globe `ht` tall and `r` round, under a vented
 // hood and a bail. Slots: globe, frame, hood, bail.
 local lanternTop(y, ht, r) = [
-  turned('globe', 'globe', 'y', [[y, 0], [y, r], [y + ht, r], [y + ht, 0]]),
+  h.cylinder('globe', 'globe', 'y', r, y, y + ht),
   box('post-l', 'frame', [-r - 0.004, y, -0.002], [-r - 0.001, y + ht, 0.002]),
   box('post-r', 'frame', [r + 0.001, y, -0.002], [r + 0.004, y + ht, 0.002]),
-  turned('gallery', 'frame', 'y', [[y + ht, 0], [y + ht, r + 0.006], [y + ht + 0.006, r + 0.006], [y + ht + 0.006, 0]]),
+  h.cylinder('gallery', 'frame', 'y', r + 0.006, y + ht, y + ht + 0.006),
   turned('hood', 'hood', 'y', [[y + ht + 0.006, 0], [y + ht + 0.006, r + 0.012], [y + ht + 0.012, r + 0.012], [y + ht + 0.03, 0.016], [y + ht + 0.03, 0]]),
-  turned('vent', 'frame', 'y', [[y + ht + 0.03, 0], [y + ht + 0.03, 0.01], [y + ht + 0.04, 0.01], [y + ht + 0.04, 0]]),
+  h.cylinder('vent', 'frame', 'y', 0.01, y + ht + 0.03, y + ht + 0.04),
 ] + bail('bail', 'bail', r + 0.012, y + ht + 0.012);
 // A torch lying along x, lens at +x: a list of [x, radius] stations for its body.
 local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]]);

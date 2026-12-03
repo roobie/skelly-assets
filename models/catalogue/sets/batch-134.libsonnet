@@ -230,8 +230,10 @@ local galea = {
              + slab('chin', 'trim', clip(ell(0.11, 0.126, 0), 0, -1, -0.06), 0.0, 0.045)
              + std.flattenArrays([
                [
-                 local from = if s > 0 then 0.098 else -0.11; h.hollowCylinder('ear-pad-%d' % s, 'trim', 'x', 0.016, 0.034, from, from + 0.012, [0.095, -0.005]),
-                 local from = if s > 0 then 0.098 else -0.106; h.cylinder('ear-hole-%d' % s, 'inside', 'x', 0.016, from, from + 0.008, [0.095, -0.005]),
+                 local from = if s > 0 then 0.098 else -0.11;
+                 h.hollowCylinder('ear-pad-%d' % s, 'trim', 'x', 0.016, 0.034, from, from + 0.012, [0.095, -0.005]),
+                 local from = if s > 0 then 0.098 else -0.106;
+                 h.cylinder('ear-hole-%d' % s, 'inside', 'x', 0.016, from, from + 0.008, [0.095, -0.005]),
                ]
                for s in [-1, 1]
              ])
@@ -290,8 +292,10 @@ local galea = {
              ]
              + std.flattenArrays([
                [
-                 local from = if s > 0 then 0.078 else -0.094; h.cylinder('eye-%d' % s, 'eye', 'x', 0.017, from, from + 0.016, [0.205, 0.075]),
-                 local from = if s > 0 then 0.092 else -0.098; h.cylinder('pupil-%d' % s, 'inside', 'x', 0.008, from, from + 0.006, [0.205, 0.075]),
+                 local from = if s > 0 then 0.078 else -0.094;
+                 h.cylinder('eye-%d' % s, 'eye', 'x', 0.017, from, from + 0.016, [0.205, 0.075]),
+                 local from = if s > 0 then 0.092 else -0.098;
+                 h.cylinder('pupil-%d' % s, 'inside', 'x', 0.008, from, from + 0.006, [0.205, 0.075]),
                ]
                for s in [-1, 1]
              ])
@@ -309,7 +313,10 @@ local galea = {
              shell('shell', batting.ys, batting.f, batting.cuts)
              + bill('peak', 'shell', 0.1, 0.19, 0.084, 0.081, 0.094)
              + std.flattenArrays([
-               [local from = if s > 0 then 0.094 else -0.104; h.cylinder('ear-%d' % s, 'inside', 'x', 0.014, from, from + 0.01, [0.06, -0.012])]
+               [
+                 local from = if s > 0 then 0.094 else -0.104;
+                 h.cylinder('ear-%d' % s, 'inside', 'x', 0.014, from, from + 0.01, [0.06, -0.012])
+               ]
                for s in [-1, 1]
              ])
              + [
@@ -395,7 +402,10 @@ local galea = {
   h.compound('football_helmet', 1.5,
              shell('shell', football.ys, football.f, football.cuts)
              + std.flattenArrays([
-               [local from = if s > 0 then 0.108 else -0.118; h.cylinder('ear-%d' % s, 'inside', 'x', 0.012, from, from + 0.01, [0.075, -0.02])]
+               [
+                 local from = if s > 0 then 0.108 else -0.118;
+                 h.cylinder('ear-%d' % s, 'inside', 'x', 0.012, from, from + 0.01, [0.075, -0.02])
+               ]
                for s in [-1, 1]
              ])
              + std.flattenArrays([h.crescent('bar-%d' % i, 'mask', 0.13, 0.138, -40, 40, 8, y, y + 0.009) for i in [0, 1, 2] for y in [[0.025, 0.06, 0.096][i]]])
@@ -414,8 +424,10 @@ local galea = {
              + std.flattenArrays([
                [
                  h.prism('cheek-%d' % s, 'shell', 'x', [[0.092, -0.03], [0.092, 0.07], [0.04, 0.082], [0.0, 0.05], [0.0, -0.012]], if s > 0 then 0.096 else -0.1, if s > 0 then 0.1 else -0.096),
-                 local from = if s > 0 then 0.099 else -0.104; h.cylinder('boss-%d' % s, 'trim', 'x', 0.008, from, from + 0.005, [0.05, 0.03]),
-                 local from = if s > 0 then 0.099 else -0.104; h.cylinder('hinge-%d' % s, 'trim', 'x', 0.006, from, from + 0.005, [0.088, 0.02]),
+                 local from = if s > 0 then 0.099 else -0.104;
+                 h.cylinder('boss-%d' % s, 'trim', 'x', 0.008, from, from + 0.005, [0.05, 0.03]),
+                 local from = if s > 0 then 0.099 else -0.104;
+                 h.cylinder('hinge-%d' % s, 'trim', 'x', 0.006, from, from + 0.005, [0.088, 0.02]),
                ]
                for s in [-1, 1]
              ])

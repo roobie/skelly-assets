@@ -11,7 +11,7 @@ local profileAxes = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] };
 local across(axis) = std.filter(function(a) a != axis, ['x', 'y', 'z']);
 // Holds when a cylinder along `axis` from `from` to `to` through `at` is well formed. The helpers assert it on the piece
 // they return, so a caller that edits the piece afterwards cannot skip it.
-local cylinderFits(what, id, axis, from, to, at) =
+local assertCylinder(what, id, axis, from, to, at) =
   assert std.member(['x', 'y', 'z'], axis) : '%s %s: axis %s is not x, y or z' % [what, id, axis];
   assert std.isArray(at) && std.length(at) == 2 && std.all([std.isNumber(v) for v in at]) : '%s %s: `at` is not two numbers' % [what, id];
   assert from != to : '%s %s: it has no length' % [what, id];
@@ -20,7 +20,7 @@ local cylinderFits(what, id, axis, from, to, at) =
 local cylinderOrigin(axis, from, at) = [if a == axis then from else at[std.find(a, across(axis))[0]] for a in ['x', 'y', 'z']];
 // A solid cylinder along `axis` from `from` to `to`, its axis through `at`: [y, z] for x, [x, z] for y, [x, y] for z.
 local cylinder(id, slot, axis, radius, from, to, at=[0, 0]) = {
-  assert cylinderFits('cylinder', id, axis, from, to, at),
+  assert assertCylinder('cylinder', id, axis, from, to, at),
   assert radius > 0 : 'cylinder %s: radius %g is not above 0' % [id, radius],
   id: id,
   slot: slot,
@@ -32,7 +32,7 @@ local cylinder(id, slot, axis, radius, from, to, at=[0, 0]) = {
 // A hollow cylinder along `axis`, placed as `cylinder` is, with the bore at radius `r0` and the wall out to `r1`. A turned
 // ring off its axis must close its outline on its first point, or the hole fills.
 local hollowCylinder(id, slot, axis, r0, r1, from, to, at=[0, 0]) = {
-  assert cylinderFits('hollow cylinder', id, axis, from, to, at),
+  assert assertCylinder('hollow cylinder', id, axis, from, to, at),
   assert r0 >= 0 : 'hollow cylinder %s: inner radius %g is below 0' % [id, r0],
   assert r0 < r1 : 'hollow cylinder %s: inner radius %g is not below outer radius %g' % [id, r0, r1],
   id: id,
@@ -256,7 +256,7 @@ local turnedExtent(p, i) =
       local inset = (i % 2) * std.min(0.006, width * 0.03);
       [
         { id: 'fold-%d' % i, slot: 'cloth', kind: 'box', min: [-width / 2 + inset, i * t, -depth / 2 + r], max: [width / 2 - inset, (i + 1) * t, depth / 2] },
-        { id: 'edge-%d' % i, slot: 'cloth', kind: 'turned', axis: 'x', profile: [[0, 0], [0, r], [width - 2 * inset, r], [width - 2 * inset, 0]], origin: [-width / 2 + inset, i * t + r, -depth / 2 + r] },
+        cylinder('edge-%d' % i, 'cloth', 'x', r, -width / 2 + inset, width / 2 - inset, [i * t + r, -depth / 2 + r]),
       ]
       for i in std.range(0, folds - 1)
     ]),
@@ -266,17 +266,18 @@ local turnedExtent(p, i) =
     local chime = std.min(0.012, radius * 0.05), lip = 0.02;
     [
       { id: 'body', slot: 'body', kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius - chime], [chime, radius], [height - chime, radius], [height, radius - chime], [height, 0]] },
-      { id: 'chime-top', slot: 'chime', kind: 'turned', axis: 'y', profile: [[0, radius * 0.92], [0, radius + 0.004], [lip, radius + 0.004], [lip, radius * 0.92], [0, radius * 0.92]], origin: [0, height - lip, 0] },
-      { id: 'chime-foot', slot: 'chime', kind: 'turned', axis: 'y', profile: [[0, radius * 0.92], [0, radius + 0.004], [lip * 0.7, radius + 0.004], [lip * 0.7, radius * 0.92], [0, radius * 0.92]] },
+      hollowCylinder('chime-top', 'chime', 'y', radius * 0.92, radius + 0.004, height - lip, height),
+      hollowCylinder('chime-foot', 'chime', 'y', radius * 0.92, radius + 0.004, 0, lip * 0.7),
     ] + [
-      { id: 'hoop-%d' % i, slot: 'body', kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius + 0.01], [0.02, radius + 0.01], [0.02, 0]], origin: [0, height * i / (hoops + 1) - 0.01, 0] }
+      local from = height * i / (hoops + 1) - 0.01;
+      cylinder('hoop-%d' % i, 'body', 'y', radius + 0.01, from, from + 0.02)
       for i in std.range(1, hoops)
     ] + (
       if closedHead then [
         cylinder('bung-large', 'bung', 'y', radius * 0.12, height - 0.01, height + 0.02, [radius * 0.6, 0]),
         cylinder('bung-small', 'bung', 'y', radius * 0.085, height - 0.01, height + 0.02, [-radius * 0.6, 0]),
       ] else [
-        { id: 'clamp', slot: 'clamp', kind: 'turned', axis: 'y', profile: [[0, radius * 0.95], [0, radius + 0.012], [0.03, radius + 0.012], [0.03, radius * 0.95], [0, radius * 0.95]], origin: [0, height - 0.03, 0] },
+        hollowCylinder('clamp', 'clamp', 'y', radius * 0.95, radius + 0.012, height - 0.03, height),
         { id: 'clamp-bolt', slot: 'clamp', kind: 'box', min: [radius, height - 0.035, -0.03], max: [radius + 0.04, height + 0.005, 0.03] },
       ]
     ),

@@ -24,7 +24,7 @@ local wavyBlade(name, side, deg, y0, y1) =
       h.hollowCylinder('loop-b', 'handle', 'y', 0.009, 0.015, -0.004, 0.002, [-0.048, -0.017]),
       h.prism('shank-a', 'handle', 'y', [[0.002, -0.034], [0.002, 0.004], [0.010, 0.004], [0.010, -0.036]], 0.002, 0.007),
       h.prism('shank-b', 'handle', 'y', [[-0.010, -0.036], [-0.010, 0.004], [-0.002, 0.004], [-0.002, -0.034]], -0.003, 0.002),
-      h.cylinder('pivot', 'pivot', 'y', 0.004, -0.004, 0.009, [0.0, 0.0]),
+      h.cylinder('pivot', 'pivot', 'y', 0.004, -0.004, 0.009, [0, 0]),
     ], { blade: 'steel-stainless', handle: 'plastic-orange', pivot: 'steel-grey' }) + { title: 'Pinking scissors' } + h.gripOn('pinking_scissors', 'loop-a') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'tools', keywords: ['sewing'], tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },
