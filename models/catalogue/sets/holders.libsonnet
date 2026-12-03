@@ -4,7 +4,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 local labelled = { parts: [part + { paintable: ['label'] } for part in super.parts] };
 local shelf(materials) = { voxelGrain: 0.002, taxonomy: { category: 'containers', tags: { material: materials, setting: ['modern'] } } };
 [
@@ -12,7 +12,7 @@ local shelf(materials) = { voxelGrain: 0.002, taxonomy: { category: 'containers'
   // push-and-turn cap.
   h.compound('pill_bottle', 0.015, [
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.022], [0.002, 0.024], [0.086, 0.024], [0.086, 0]]),
-    turned('label', 'label', 'y', [[0, 0], [0, 0.0244], [0.05, 0.0244], [0.05, 0]], [0, 0.016, 0]),
+    h.cylinder('label', 'label', 'y', 0.0244, 0.016, 0.066),
     turned('cap', 'cap', 'y', [[0, 0], [0, 0.026], [0.016, 0.026], [0.018, 0.024], [0.018, 0]], [0, 0.086, 0]),
   ] + [
     box('grip-%d' % i, 'cap', [0.0255 * std.cos(i * std.pi / 6) - 0.0015, 0.088, 0.0255 * std.sin(i * std.pi / 6) - 0.0015], [0.0255 * std.cos(i * std.pi / 6) + 0.0015, 0.102, 0.0255 * std.sin(i * std.pi / 6) + 0.0015])
@@ -23,7 +23,7 @@ local shelf(materials) = { voxelGrain: 0.002, taxonomy: { category: 'containers'
   // A small corked glass vial, 17 mm across and 48 mm tall with its cork, a paper label band round its middle.
   h.compound('glass_vial', 0.006, [
     turned('glass', 'glass', 'y', [[0, 0], [0, 0.008], [0.036, 0.008], [0.038, 0.0072], [0.039, 0.0085], [0.041, 0.0085], [0.041, 0]]),
-    turned('label', 'label', 'y', [[0, 0], [0, 0.0084], [0.02, 0.0084], [0.02, 0]], [0, 0.008, 0]),
+    h.cylinder('label', 'label', 'y', 0.0084, 0.008, 0.028),
     turned('cork', 'cork', 'y', [[0, 0], [0, 0.0062], [0.006, 0.0066], [0.011, 0.0072], [0.011, 0]], [0, 0.037, 0]),
   ], { glass: 'glass-clear', label: 'paper-white', cork: 'cork' }) + labelled + { title: 'Glass vial' }
   + h.inHand('glass_vial', 'glass') + shelf(['glass']),
@@ -42,9 +42,9 @@ local shelf(materials) = { voxelGrain: 0.002, taxonomy: { category: 'containers'
 
   // A round tin, 68 mm across and 22 mm tall, with a paper label on its lid.
   h.compound('small_tin', 0.03, [
-    disc('body', 'body', 0.033, 0, 0.016),
-    disc('lid', 'lid', 0.034, 0.014, 0.022),
-    disc('label', 'label', 0.024, 0.022, 0.024),
+    cylinder('body', 'body', 'y', 0.033, 0, 0.016),
+    cylinder('lid', 'lid', 'y', 0.034, 0.014, 0.022),
+    cylinder('label', 'label', 'y', 0.024, 0.022, 0.024),
   ], { body: 'steel-grey', lid: 'steel-stainless', label: 'paper-white' }) + labelled + { title: 'Small tin' }
   + h.inHand('small_tin', 'body') + shelf(['metal']),
 
@@ -53,7 +53,7 @@ local shelf(materials) = { voxelGrain: 0.002, taxonomy: { category: 'containers'
   h.compound('paper_sack', 0.05, [
     box('sack', 'paper', [-0.05, 0, -0.03], [0.05, 0.12, 0.03]),
     h.prism('shoulder', 'paper', 'x', [[0.12, -0.03], [0.12, 0.03], [0.135, 0.012], [0.135, -0.012]], -0.05, 0.05),
-    turned('roll', 'roll', 'x', [[0, 0], [0, 0.012], [0.102, 0.012], [0.102, 0]], [-0.051, 0.143, 0]),
+    h.cylinder('roll', 'roll', 'x', 0.012, -0.051, 0.051, [0.143, 0]),
     box('label', 'label', [-0.0505, 0.045, -0.0305], [0.0505, 0.085, 0.0305]),
   ], { paper: 'paper-butcher', roll: 'paperboard-tan', label: 'paper-white' }) + labelled + { title: 'Paper sack' }
   + shelf(['paper']),

@@ -11,7 +11,7 @@
 // length); `poles` point each holding elbow. A free hand's `at` is its wrist; `twist` rolls its forearm (pronation)
 // and `wrist` bends it [flex, deviation toward the thumb].
 //
-// A strike runs guard, `windup`, `hit`, `follow` and back to guard. Its phases (tools/wields.mjs, `PHASES`) take
+// A strike runs guard, `windup`, `hit`, `follow` and back to guard. Its phases (tools/wieldBake.mjs, `PHASES`) take
 // `shares` of its `seconds`: wind-up to the windup key, strike to the hit, follow-through to the follow key and recovery
 // back to guard, through a `drawn` key halfway if the strike names one, where blending the follow straight into the
 // guard would swing the weapon's end out past the hit. The hit falls where the strike phase ends, so a game scales the clip to its own cooldown and keeps the

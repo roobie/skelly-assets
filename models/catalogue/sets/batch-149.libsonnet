@@ -1,8 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local g = import 'packages/thing-authoring-tool/garments.libsonnet';
 local box = h.box;
-local tube = h.tube;
-local disc = h.disc;
+local cylinder = h.cylinder;
 
 // Leg armour and work trousers. Pairs of guards lie side by side along z, each leg running along x from the hip end at
 // -x to the ankle end at +x, plates crown up as they rest on a floor. Trousers fold on h.foldedGarment with the
@@ -46,7 +45,7 @@ local plateLeg(p, z, o) =
        h.prism(p + 'wing', 'plate', 'y', [[z - 0.05, -0.055], [z - 0.05, 0.055], [z - 0.095, 0.035], [z - 0.095, -0.035]], 0, 0.004),
      ] else [])
   + (if c.rivets then [
-       disc(p + 'rivet-%d' % i, 'rivet', 0.005, 0, 0.006 + c.t + c.tr * (1 - std.cos(c.a * std.pi / 180)) * 0.5, x, z + 0.045)
+       cylinder(p + 'rivet-%d' % i, 'rivet', 'y', 0.005, 0, 0.006 + c.t + c.tr * (1 - std.cos(c.a * std.pi / 180)) * 0.5, [x, z + 0.045])
        for i in [0, 1]
        for x in [if i == 0 then c.x0 + 0.02 else c.x1 - 0.02]
      ] else []);
@@ -280,7 +279,7 @@ local trousers(w, d, ht) = h.foldedGarment(w, d, ht, 3) + [
     local x = i * 0.092, y0 = 0.004 * std.abs(i);
     h.curvedPlate('plate-%d' % (i + 2), 'plate', [[-0.055, 0.14], [-0.065, -0.16], [0.065, -0.16], [0.055, 0.14]], y0, 0.003, 0.3, 3, x, -0.02)
     + [
-      disc('rivet-%d-%d' % [i + 2, k], 'rivet', 0.006, 0, y0 + 0.02, x + k * 0.03, 0.11)
+      cylinder('rivet-%d-%d' % [i + 2, k], 'rivet', 'y', 0.006, 0, y0 + 0.02, [x + k * 0.03, 0.11])
       for k in [-1, 1]
     ] + [
       box('hem-%d' % (i + 2), 'plate', [x - 0.065, y0, -0.18], [x + 0.065, y0 + 0.012, -0.172]),
@@ -299,7 +298,7 @@ local trousers(w, d, ht) = h.foldedGarment(w, d, ht, 3) + [
     [
       h.dome(p + 'cop', 'plate', 0.065, 0.05, 0.004, 'y', [x, 0, 0], 4),
       h.prism(p + 'wing', 'plate', 'y', [[-0.045, x + s * 0.05], [-0.03, x + s * 0.09], [0.03, x + s * 0.09], [0.045, x + s * 0.05]], 0, 0.004),
-      disc(p + 'rivet', 'rivet', 0.006, 0.045, 0.056, x, 0),
+      cylinder(p + 'rivet', 'rivet', 'y', 0.006, 0.045, 0.056, [x, 0]),
       box(p + 'strap-a', 'strap', [x - 0.012, 0, -0.25], [x + 0.012, 0.003, -0.06]),
       box(p + 'strap-b', 'strap', [x - 0.012, 0, 0.06], [x + 0.012, 0.003, 0.25]),
       box(p + 'buckle', 'buckle', [x - 0.016, 0, 0.2], [x + 0.016, 0.007, 0.212]),

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { sampleClip } from '../../site/clipFrames.mjs';
-import { dollDressing, isWearable, PLAYER, placeOf, readDressing, wornPieces } from '../dress.mjs';
+import { clipEntries, clipPlaySeconds, sampleClip } from '../../site/clipFrames.mjs';
+import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import {
   declaredPacks,
   outputPath,
@@ -44,7 +45,7 @@ function fixtureRoot() {
   return root;
 }
 
-test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy, and nothing else", () => {
+test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy and each mob pack's rigged one, and nothing else", () => {
   const root = fixtureRoot();
   try {
     assert.deepEqual(
@@ -56,6 +57,7 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
         'fixture.sounds',
         'fixture.recipe.smooth',
         'fixture.roster.smooth',
+        'fixture.mobs.rigged',
       ]),
     );
     assert.deepEqual(readRoster(root), [{ packId: 'fixture.roster', id: 'fixture_gun' }]);
@@ -64,15 +66,19 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
   }
 });
 
-test('a source naming a pack as a smooth copy is refused, so no smooth pack is two packs', () => {
-  const root = fixtureRoot();
-  try {
-    writeFileSync(join(root, 'models/export.json'), JSON.stringify({ 'fixture.roster.smooth': ['fixture_gun'] }));
-    assert.throws(() => declaredPacks(root), /smooth pack's name: fixture\.roster\.smooth/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+for (const companion of ['fixture.roster.smooth', 'fixture.mobs.rigged'])
+  test(`a source naming a pack as a companion, ${companion}, is refused, so no companion pack is two packs`, () => {
+    const root = fixtureRoot();
+    try {
+      writeFileSync(join(root, 'models/export.json'), JSON.stringify({ [companion]: ['fixture_gun'] }));
+      assert.throws(
+        () => declaredPacks(root),
+        new RegExp(`companion pack's name: ${companion.replaceAll('.', '\\.')}`),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
 test('a directory under built/ that no pack declares is reported; flat files are not directories', () => {
   const declared = new Set(['fixture.a']);
@@ -158,12 +164,18 @@ test('every roster wearable the doll seats by an anchor builds with that anchor,
 // One mob row per template bakes every clip shape the templates make, so the showcase must compose each of them.
 const mobRowPerTemplate = () => [...new Map(readMobRows().map((row) => [row.template, row])).values()];
 
-test("the showcase lists every model of the manifest at its pack path, ships the file there with any smooth copy and can play every template's clips", () => {
+test("the showcase lists every model of the manifest at its pack path, ships the file there with any smooth copy and can play every template's clips", async () => {
   const root = mkdtempSync(join(tmpdir(), 'site-'));
   const built = join(root, 'built');
   const out = join(root, 'site');
   try {
-    const rows = mobRowPerTemplate();
+    const { finishLibrary } = await import('../packages/thing-authoring-tool/src/exports.ts');
+    const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
+    const { readSeveredParts } = await import('../severedParts.mjs');
+    const { exportMob, severedIndexFiles } = await import('../mobs.mjs');
+    const paintedPlan = (await readSeveredParts()).find((plan) => plan.source.paint);
+    assert(paintedPlan, 'content exercises cut parts from an opted-in row');
+    const rows = [...new Map([...mobRowPerTemplate(), paintedPlan.source].map((row) => [row.id, row])).values()];
     execFileSync(
       process.execPath,
       [join(repo, 'tools/mobs.mjs'), '--no-cache', '--out', built, ...rows.map((row) => row.id)],
@@ -175,10 +187,16 @@ test("the showcase lists every model of the manifest at its pack path, ships the
       cwd: repo,
       stdio: 'pipe',
     });
+    const { cuts } = exportMob(paintedPlan.source, built, undefined, paintedPlan);
+    for (const [file, json] of severedIndexFiles([paintedPlan], new Map([[paintedPlan.mob, cuts]]))) {
+      mkdirSync(dirname(join(built, file)), { recursive: true });
+      writeFileSync(join(built, file), json);
+    }
     const path = `assets/models/${id}.glb`;
     const thing = { id, title: id, kind: 'thing', pack: packId, path, smooth: { pack: smoothPack(packId), path } };
     const manifest = buildManifest({
-      models: [...mobManifest(rows).models, thing],
+      models: [...mobManifest(rows, [paintedPlan]).models, thing],
+      finishes: finishLibrary(settings),
       files: filesUnder(built),
       credit: readCredits(repo),
     });
@@ -195,6 +213,15 @@ test("the showcase lists every model of the manifest at its pack path, ships the
       const smooth = row.smooth === undefined ? undefined : outputPath(row.smooth.pack, row.smooth.path);
       assert.equal(listed.get(file)?.smooth?.file, smooth, `${file} is not listed with its smooth copy`);
     }
+    let paintedParts = 0;
+    for (const parts of Object.values(cuts))
+      for (const { model } of parts) {
+        const shown = listed.get(outputPath(paintedPlan.pack, model.file));
+        assert.deepEqual(shown.paintable, model.paintable);
+        assert.deepEqual(Object.keys(shown.paint ?? {}).sort(), [...(model.paintable ?? [])].sort());
+        if (model.paintable?.length) paintedParts++;
+      }
+    assert(paintedParts > 0);
     assert.ok(models.some((model) => model.smooth) && models.some((model) => !model.smooth));
     for (const model of models)
       assert.ok(taxonomy.dimensions.form.terms[model.form], `${model.id} has a form with no meaning`);
@@ -210,6 +237,20 @@ test("the showcase lists every model of the manifest at its pack path, ships the
         assert.ok(model.body, `${model.file} has clips the viewer cannot pose`);
         const clips = JSON.parse(readFileSync(join(out, 'built', model.clips), 'utf8'));
         const set = clips.standing ?? clips.crawling ?? clips;
+        // The viewer times every clip by the seconds it plays over once (site/app.js clipTime), which a pose held still
+        // has none of.
+        for (const [path, clip] of clipEntries(clips)) {
+          const where = `${model.file} ${path.join('/')}`;
+          let seconds;
+          assert.doesNotThrow(() => {
+            seconds = clipPlaySeconds(clip, 1);
+          }, where);
+          const still = !clip.loop && clip.frames.length === 1;
+          assert.ok(
+            still ? seconds === 0 : seconds > 0 && Number.isFinite(seconds),
+            `${where} plays over ${seconds} s`,
+          );
+        }
         assert.ok(
           Object.values(set).some((clip) => ['pose', 'overlay', 'jointDelta'].includes(clip?.kind)),
           `${model.file} has no viewer-playable clip`,

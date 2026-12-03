@@ -133,7 +133,7 @@ local armouredJeans(id, mass, sheet) =
   h.compound(id, mass, h.foldedGarment(w, d, ht, 4) + [
     box('waistband', 'cloth', [-w / 2, ht, zb - 0.04], [w / 2, ht + 0.006, zb + 0.002]),
     box('waistband-seam', 'seam', [-w / 2, ht + 0.006, zb - 0.036], [w / 2, ht + 0.008, zb - 0.032]),
-    h.disc('button', 'rivet', 0.009, ht + 0.006, ht + 0.011, -w / 2 + 0.03, zb - 0.02),
+    h.cylinder('button', 'rivet', 'y', 0.009, ht + 0.006, ht + 0.011, [-w / 2 + 0.03, zb - 0.02]),
     g.strip('fly', 'seam', [-w / 2 + 0.045, zb - 0.04], [-w / 2 + 0.045, zb - 0.12], ht, 0.004, 0.002),
     g.strip('fly-curve', 'seam', [-w / 2 + 0.045, zb - 0.12], [-w / 2 + 0.012, zb - 0.145], ht, 0.004, 0.002),
     g.strip('pocket', 'seam', [w / 2 - 0.09, zb - 0.04], [w / 2, zb - 0.1], ht, 0.008, 0.003),
@@ -182,7 +182,7 @@ local greaveOutline(len, knee, calf, ankle) = [
 // A pressed cop standing dome up on y at (cx, cz): radius r, height ht and a rolled rim. Slots: cop, rim.
 local cop(p, cx, cz, r, ht, y=0) = [
   h.turned(p + 'dome', 'cop', 'y', [[0, 0], [0, r], [ht * 0.3, r * 0.94], [ht * 0.6, r * 0.76], [ht * 0.85, r * 0.48], [ht, r * 0.12], [ht, 0]], [cx, y, cz]),
-  h.turned(p + 'rim', 'rim', 'y', [[0, r - 0.004], [0, r + 0.003], [0.005, r + 0.003], [0.005, r - 0.004], [0, r - 0.004]], [cx, y, cz]),
+  h.hollowCylinder(p + 'rim', 'rim', 'y', r - 0.004, r + 0.003, y, y + 0.005, [cx, cz]),
 ];
 
 // One sculpted greave lying open side down along z, centred on (cx, cz): a metal shell over a leather lining that
@@ -298,7 +298,7 @@ local laminarLeg(p, cx, n, z0, pitch, w0, w1, r) =
     local o = greaveOutline(0.34, 0.12, 0.14, 0.09);
     greave(p, cx, 0.07, 0.34, 0.12, 0.14, 0.09, 0.07)
     + cop(p + 'knee-', cx, -0.17, 0.065, 0.04)
-    + [h.disc(p + 'knee-pad', 'lining', 0.072, 0, 0.004, cx, -0.17)]
+    + [h.cylinder(p + 'knee-pad', 'lining', 'y', 0.072, 0, 0.004, [cx, -0.17])]
     + std.flattenArrays([strap(p, 'strap-%d' % k, o, 0.011, 0.003, 0.07, cx, 0.07, [-0.09, 0.11][k], 0.058, 0.03) for k in [0, 1]])
     for p in ['l-', 'r-']
     for cx in [if p == 'l-' then -0.1 else 0.1]

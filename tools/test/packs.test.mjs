@@ -50,18 +50,20 @@ const withPacks = (packs, read) => {
   }
 };
 
-// A smooth pack's models are weighed and fitted by the sidecars of the pack it copies, and by nothing else.
-test('a smooth pack depends on the pack it is the copy of, which models/packs.json may not restate', () => {
-  const smooth = new Set([...declared, 'fixture.a.smooth']);
-  assert.deepEqual(
-    withPacks({ 'fixture.a': { dependsOn: ['fixture.b'] } }, (root) => readDependencies(smooth, root)),
-    {
-      'fixture.a': ['fixture.b'],
-      'fixture.a.smooth': ['fixture.a'],
-    },
-  );
-  assert.throws(
-    () => withPacks({ 'fixture.a.smooth': {} }, (root) => readDependencies(smooth, root)),
-    /depends only on fixture.a/,
-  );
-});
+// A companion pack's models are read by the files of the pack it accompanies, and by nothing else: a smooth copy's
+// by its sidecars, a rigged GLB's by its body and clips.
+for (const companion of ['fixture.a.smooth', 'fixture.a.rigged'])
+  test(`a companion pack, ${companion}, depends on the pack it accompanies, which models/packs.json may not restate`, () => {
+    const packs = new Set([...declared, companion]);
+    assert.deepEqual(
+      withPacks({ 'fixture.a': { dependsOn: ['fixture.b'] } }, (root) => readDependencies(packs, root)),
+      {
+        'fixture.a': ['fixture.b'],
+        [companion]: ['fixture.a'],
+      },
+    );
+    assert.throws(
+      () => withPacks({ [companion]: {} }, (root) => readDependencies(packs, root)),
+      /is a companion pack, which depends only on fixture.a/,
+    );
+  });

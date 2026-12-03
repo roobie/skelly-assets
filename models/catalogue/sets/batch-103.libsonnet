@@ -95,8 +95,8 @@ local lift(pieces, dy) = [
 // A wheel of radius `r` and width `wd` turning on an axle along x, centred at (x, z) and resting on y = y0, with a hub.
 // Slots: wheel, hub.
 local wheel(p, x, z, r, wd, y0=0) = [
-  h.turned(p, 'wheel', 'x', [[0, 0], [0, r], [wd, r], [wd, 0]], [x - wd / 2, y0 + r, z]),
-  h.turned(p + '-hub', 'hub', 'x', [[0, 0], [0, r * 0.45], [wd + 0.004, r * 0.45], [wd + 0.004, 0]], [x - wd / 2 - 0.002, y0 + r, z]),
+  h.cylinder(p, 'wheel', 'x', r, x - wd / 2, x - wd / 2 + wd, [y0 + r, z]),
+  h.cylinder(p + '-hub', 'hub', 'x', r * 0.45, x - wd / 2 - 0.002, x - wd / 2 - 0.002 + (wd + 0.004), [y0 + r, z]),
 ];
 // A mail chausse laid flat: a leg `legL` long along -z and a foot turning out along x to the side `s`, ridged across
 // with rows of rings. Slots: mail, ring, tie.
@@ -214,7 +214,7 @@ local slipper = { l: 0.27, w: 0.104, t: 0.012, layers: 4, ankle: 0.06, top: 0.06
   // on a thick white sole, the wheel's grey cap showing flush in the back of the heel.
   h.compound('heel_wheel_sneakers', 1.3, pair(sneaker, 0.03, function(p, cx)
     instepLaces(p, sneaker, cx, 4) + [
-      h.turned(p + 'wheel-cap', 'hub', 'z', [[0, 0], [0, 0.015], [0.004, 0.015], [0.004, 0]], [cx, 0.016, -0.149]),
+      h.cylinder(p + 'wheel-cap', 'hub', 'z', 0.015, -0.149, -0.145, [cx, 0.016]),
       box(p + 'stripe', 'stripe', [cx - sneaker.w * 0.5, 0.034, -0.08], [cx + sneaker.w * 0.5, 0.044, 0.06]),
     ]
   ), { sole: 'plastic-white', upper: 'cloth-black', shaft: 'cloth-black', collar: 'cloth-black', lining: 'paint-charcoal', tongue: 'cloth-black', lace: 'cloth-white', hub: 'plastic-grey', stripe: 'cloth-red' }) + { title: 'Heel-wheel sneakers', soleLift: soleLift(sneaker) }
