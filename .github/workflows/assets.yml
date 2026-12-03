@@ -2,12 +2,15 @@ name: assets
 
 # Builds the complete tree from source twice, holds the builds to each other and to the manifest, then publishes the
 # showcase from the build and a release of one archive per pack: a version's on a v* tag, with the model history that
-# tag extends, the rolling edge pre-release on a push to main.
+# tag extends, the rolling edge pre-release on a push to main. A pull request that changes only Markdown skips it: no
+# build reads prose. A push to main still runs, so the showcase and edge release follow every merge.
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
+    paths-ignore:
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
