@@ -4,6 +4,7 @@
 // site/kinematics.mjs poses the doll as it would pose a mob. Also the doll's rest meshes per bone, which the clearance
 // probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The export of
 // each doll's rig for a game is tools/dollRigExport.mjs.
+/** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 import { COINCIDENT, coveredSurface, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
 import { hides } from '../site/hiding.mjs';
 import {
@@ -361,12 +362,18 @@ const boneOf = (rig, { model, part, side }) => {
 };
 
 /**
+ * @typedef {{ piece: string; side: string; name: string }} Declaration
+ * @typedef {(Declaration & { open: 'nothing'; at?: undefined }) | (Declaration & { open: number; at: Vec3 })} CoverGap
+ */
+
+/**
  * What a wearable's worn pieces would open to view by hiding it: for each piece site of `sites` (tools/dress.mjs,
  * `wornSites`) and each name it covers (site/hiding.mjs), { piece, side, name, open, at } when `open` of the named
  * surface's samples, the first at `at`, are not wholly covered at rest by the wearable's pieces drawn on the same doll
  * part copy, or { piece, side, name, open: 'nothing' } when the name hides nothing of the copy. Only the pieces riding
  * that copy count, since only they move with it in every pose. `meshesOf(id, keep?)` gives a model's part meshes
  * (tools/dress.mjs, `modelMeshes`) of the primitives `keep(part, piece)` picks.
+ * @returns {CoverGap[]}
  */
 export function coverGaps(rig, sites, meshesOf) {
   return declaredSurfaces(rig, sites, meshesOf).flatMap(({ declaration, samples }) => {

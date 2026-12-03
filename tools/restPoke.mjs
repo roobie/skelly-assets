@@ -1,3 +1,4 @@
+// @ts-check
 // Proves that every fitted garment, a wearable drawn as worn pieces, leaves none of any doll poking through it at
 // rest, and encloses what its pieces declare they cover. The cover check (tools/dollRig.mjs, `coverGaps`)
 // counts a point a piece passes beneath as covered, so only the rest probe (site/clearance.mjs, `restClearance`) can
@@ -5,12 +6,19 @@
 // for one that is intended and says why, `unjudged` for one nobody has judged yet, which every run lists. Both name the
 // doll they were judged on and are capped at the depth they were written for, and an entry that no longer applies
 // fails. Why the check is a cached build check is in `docs/decisions/0019-garment-rest-check.md`.
+/** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { DollDressing, DressModel } from './dress.mjs' */
+/** @import { GarmentProbe, GarmentTask, probeGarment } from './garmentProbe.mjs' */
+/** @import { Shard } from './generation.mjs' */
+/** @import { ResultFolder } from './packages/thing-export/src/cache.ts' */
+/** @import { WorkerPool } from './workerPool.mjs' */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { dollDressings, dollModels, fittedGarments, wornPieces } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
+import { tagsOf } from './facetTerms.mjs';
 import { shardUnits } from './generation.mjs';
 import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
@@ -22,17 +30,46 @@ const repo = resolve(import.meta.dirname, '..');
 const EPSILON = 1e-9;
 // Caps are written to the millimetre, so one a millimetre above its poke is as tight as content can state it.
 const LOOSE = 1e-3;
+/** @param {number} metres */
 const millimetres = (metres) => (metres * 1e3).toFixed(1);
 
+/**
+ * A model's GLB and its things sidecar entry, as a built tree holds them or a build generates them.
+ * @typedef {object} ModelFiles
+ * @property {Buffer} glb
+ * @property {{ anchors?: Readonly<Record<string, Vec3>> | undefined } & Pick<DressModel, 'covers' | 'soleLift'>} entry
+ */
+
+/**
+ * A rest poke models/rest-pokes.libsonnet allows, to the `depth` (m) it was judged at on `doll`: one intended says why,
+ * and one nobody has judged yet says what is left to judge.
+ * @typedef {object} Allowance
+ * @property {string} doll
+ * @property {string} garment
+ * @property {string} bone
+ * @property {string} piece
+ * @property {number} depth
+ */
+/** @typedef {Allowance & { why: string }} JudgedPoke */
+/** @typedef {Allowance & { note: string }} Unjudged */
+/** @typedef {{ pokes: readonly JudgedPoke[]; unjudged: readonly Unjudged[] }} Allowances */
+
+/** @returns {Allowances} */
 export const readRestPokes = (root = repo) => JSON.parse(evaluateJsonnet("import 'models/rest-pokes.libsonnet'", root));
 
 // A doll and one garment's pieces as the probe takes them, plain data so a worker thread can run it: the dressing as
 // the doll wears it, which holds its rig, each doll model's GLB and anchors, and each piece's GLB with the tags and
 // declarations `wornPieces` reads.
-function garmentTask(garment, { models, dressing, doll }, files) {
+/**
+ * @param {string} garment
+ * @param {{ models: readonly DressModel[]; dressing: DollDressing; doll: GarmentTask['doll'] }} context
+ * @param {(id: string) => ModelFiles} filesOf
+ * @returns {GarmentTask}
+ */
+function garmentTask(garment, { models, dressing, doll }, filesOf) {
   const tags = new Map(models.map(({ id, tags: own }) => [id, own]));
   const pieces = wornPieces(garment, models, dressing).map(({ model: id }) => {
-    const { glb, entry } = files.get(id);
+    const { glb, entry } = filesOf(id);
     return {
       id,
       tags: tags.get(id),
@@ -51,11 +88,26 @@ const checkerHash = () => pinnedFingerprint(PROBE);
 const CACHE_FOLDER = 'rest-poke';
 
 // A GLB stands in the key by its digest: the key is what made the result, and the bytes are only how it was carried.
+/** @param {Uint8Array} bytes */
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+/** @param {GarmentTask} task */
 export const keyedTask = (task) =>
-  JSON.stringify(task, function bytesByDigest(name, value) {
-    return this[name] instanceof Uint8Array ? digest(this[name]) : value;
-  });
+  JSON.stringify(
+    task,
+    /**
+     * @this {Record<string, unknown>}
+     * @param {string} name
+     * @param {unknown} value
+     */
+    function bytesByDigest(name, value) {
+      const own = this[name];
+      return own instanceof Uint8Array ? digest(own) : value;
+    },
+  );
+/**
+ * @param {GarmentTask} task
+ * @param {string} checker
+ */
 const taskHash = (task, checker) =>
   createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 
@@ -65,16 +117,19 @@ const taskHash = (task, checker) =>
 // entry, from a built tree or as generated. With `shard`, only that shard of the garments is probed, so CI can spread a
 // clean build's probes over runners like its models (tools/build.mjs, fillCacheShard). With `prune`, entries no
 // garment uses any more go, as a full build is the only run that knows them all.
+/** @typedef {{ models: readonly DressModel[]; modelOf: (id: string) => Promise<ModelFiles> }} GeneratedModels */
+/** @typedef {Record<string, Record<string, GarmentProbe>>} RestResults each garment's probe, by doll then garment */
 /**
- * @param {{ models: readonly { id: string; tags?: unknown }[]; modelOf: (id: string) => Promise<{ glb: Buffer; entry: unknown }> }} generated
+ * @param {GeneratedModels} generated
  * @param {{
  *   root?: string;
  *   cache?: string | undefined;
  *   workers?: number;
  *   prune?: boolean;
- *   shard?: import('./generation.mjs').Shard | undefined;
+ *   shard?: Shard | undefined;
  *   checker?: string;
  * }} [options]
+ * @returns {Promise<{ results: RestResults; reused: number; probed: number }>}
  */
 export async function restPokeResults(
   { models, modelOf },
@@ -88,33 +143,53 @@ export async function restPokeResults(
     mine.flatMap((garment) => wornPieces(garment, models, dressing).map(({ model }) => model)),
   );
   const dollIds = dressings.flatMap(dollModels);
-  const files = new Map(
-    await Promise.all([...new Set([...dollIds, ...pieceIds])].map(async (id) => [id, await modelOf(id)])),
-  );
+  /**
+   * @param {string} id
+   * @returns {Promise<[string, ModelFiles]>}
+   */
+  const loaded = async (id) => [id, await modelOf(id)];
+  const files = new Map(await Promise.all([...new Set([...dollIds, ...pieceIds])].map(loaded)));
+  /** @param {string} id */
+  const filesOf = (id) => {
+    const found = files.get(id);
+    if (found === undefined) throw new Error(`rest check: no files of ${id}`);
+    return found;
+  };
+  /** @type {RestResults} */
+  const results = {};
   const tasks = dressings.flatMap((dressing) => {
     const doll = Object.fromEntries(
-      dollModels(dressing).map((id) => [id, { glb: files.get(id).glb, anchors: files.get(id).entry.anchors }]),
+      dollModels(dressing).map((id) => {
+        const { glb, entry } = filesOf(id);
+        if (entry.anchors === undefined) throw new Error(`rest check: doll model ${id} has no anchors`);
+        return [id, { glb, anchors: entry.anchors }];
+      }),
     );
+    /** @type {Record<string, GarmentProbe>} */
+    const own = {};
+    results[dressing.id] = own;
     return mine.map((garment) => {
-      const task = garmentTask(garment, { models, dressing, doll }, files);
-      return { doll: dressing.id, garment, task, hash: taskHash(task, checker) };
+      const task = garmentTask(garment, { models, dressing, doll }, filesOf);
+      return { into: own, garment, task, hash: taskHash(task, checker) };
     });
   });
+  /** @type {ResultFolder<GarmentProbe> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
-  const results = Object.fromEntries(dressings.map(({ id }) => [id, {}]));
   const missing = [];
   for (const entry of tasks) {
     const stored = folder?.get(entry.hash);
     if (stored === undefined) missing.push(entry);
-    else results[entry.doll][entry.garment] = stored;
+    else entry.into[entry.garment] = stored;
   }
   if (missing.length > 0) {
+    /** @type {WorkerPool<typeof probeGarment>} */
     const pool = workerPool(PROBE, 'probeGarment', Math.min(workers, missing.length));
     try {
       await Promise.all(
-        missing.map(async ({ doll, garment, task, hash }) => {
-          results[doll][garment] = await pool.run(task);
-          folder?.put(hash, results[doll][garment]);
+        missing.map(async ({ into, garment, task, hash }) => {
+          const probe = await pool.run(task);
+          into[garment] = probe;
+          folder?.put(hash, probe);
         }),
       );
     } finally {
@@ -126,6 +201,11 @@ export async function restPokeResults(
 }
 
 // A declaration a worn piece does not enclose, which a consumer hiding the body by it would open to view.
+/**
+ * @param {string} doll
+ * @param {string} garment
+ * @param {GarmentProbe['gaps'][number]} gap
+ */
 const gapProblem = (doll, garment, { piece, side, name, open, at }) =>
   `${garment} on ${doll}: ${piece} (${side}) covers ${name} but would hide body it does not enclose: ${
     open === 'nothing' ? 'it names nothing there' : `${open} samples show, one at [${at.map((x) => x.toFixed(3))}]`
@@ -136,12 +216,18 @@ const gapProblem = (doll, garment, { piece, side, name, open, at }) =>
 // entry allows, a poke that no entry covers to its depth, and an entry that is stale: its doll or garment is not among
 // the results or nothing pokes there any more, or it is listed twice or capped above what it measures by more than a
 // millimetre. A note is a poke marked `unjudged`, said again on every run.
+/**
+ * @param {RestResults} resultsByDoll
+ * @param {Allowances} allowances
+ */
 export function restPokeReport(resultsByDoll, { pokes: judged, unjudged }) {
   const results = Object.entries(resultsByDoll).flatMap(([doll, own]) =>
     Object.entries(own).map(([garment, result]) => ({ doll, garment, ...result })),
   );
   const problems = results.flatMap(({ doll, garment, gaps }) => gaps.map((gap) => gapProblem(doll, garment, gap)));
+  /** @type {string[]} */
   const notes = [];
+  /** @param {Pick<Allowance, 'doll' | 'garment' | 'bone' | 'piece'>} pair */
   const pairOf = ({ doll, garment, bone, piece }) => `${doll}\0${garment}\0${bone}\0${piece}`;
   const allowed = new Map([...judged, ...unjudged].map((entry) => [pairOf(entry), entry]));
   const found = new Map();
@@ -157,7 +243,11 @@ export function restPokeReport(resultsByDoll, { pokes: judged, unjudged }) {
     }
   }
   const seen = new Set();
-  for (const entry of [...judged, ...unjudged]) {
+  /**
+   * Holds the entry to what pokes, once; the poke it allows, if any.
+   * @param {Allowance} entry
+   */
+  const checked = (entry) => {
     const pair = pairOf(entry);
     const where = `${entry.garment} on ${entry.doll}: allowed rest poke of ${entry.bone} out of ${entry.piece}`;
     const poke = found.get(pair);
@@ -168,7 +258,12 @@ export function restPokeReport(resultsByDoll, { pokes: judged, unjudged }) {
         `${where} is capped at ${millimetres(entry.depth)} mm, far above the ${millimetres(poke.depth)} mm it measures`,
       );
     seen.add(pair);
-    if (poke && unjudged.includes(entry))
+    return poke;
+  };
+  for (const entry of judged) checked(entry);
+  for (const entry of unjudged) {
+    const poke = checked(entry);
+    if (poke)
       notes.push(
         `${entry.garment} on ${entry.doll}: the doll's ${entry.bone} pokes out of ${entry.piece} at rest by ${millimetres(poke.depth)} mm and is not judged: ${entry.note}`,
       );
@@ -178,23 +273,29 @@ export function restPokeReport(resultsByDoll, { pokes: judged, unjudged }) {
 
 // A built tree's models as `restPokeResults` reads them: `models` is the build's model list, each with its pack, GLB
 // path and taxonomy, and every model entry is the thing export's sidecar beside its GLB.
+/**
+ * @param {string} out
+ * @param {readonly { id: string; pack: string; path: string; taxonomy?: unknown }[]} models
+ * @returns {GeneratedModels}
+ */
 export const treeModels = (out, models) => {
   const byId = new Map(models.map((model) => [model.id, model]));
   return {
-    models: models.map(({ id, taxonomy }) => ({ id, tags: taxonomy?.tags })),
+    models: models.map(({ id, taxonomy }) => ({ id, tags: tagsOf(taxonomy) })),
     modelOf: async (id) => {
-      const { pack, path } = byId.get(id);
-      return {
-        glb: readFileSync(join(out, pack, path)),
-        entry: JSON.parse(readFileSync(join(out, thingEntryFile(pack, id)), 'utf8')),
-      };
+      const model = byId.get(id);
+      if (model === undefined) throw new Error(`rest check: ${id} is not among the built models`);
+      const { pack, path } = model;
+      /** @type {ModelFiles['entry']} */
+      const entry = JSON.parse(readFileSync(join(out, thingEntryFile(pack, id)), 'utf8'));
+      return { glb: readFileSync(join(out, pack, path)), entry };
     },
   };
 };
 
 // The check over a model set, as `restPokeReport` gives it, with every garment probed or reused from the cache.
 /**
- * @param {Parameters<typeof restPokeResults>[0]} generated
+ * @param {GeneratedModels} generated
  * @param {Parameters<typeof restPokeResults>[1]} [options]
  */
 export const restPokeCheck = async (generated, { root = repo, ...options } = {}) =>
