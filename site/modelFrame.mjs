@@ -1,7 +1,7 @@
 // @ts-check
 // The model frame every asset file is written in, glTF's, and the directions the pages look from in it. Plain arrays,
 // so the rule holds without three.js; see docs/decisions/0002-model-frame.md.
-/** @import { Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
+/** @import { AxisIndex, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @typedef {[name: string, from: Vec3]} View A view's name and the direction from the model toward its camera. */
 
 /** @type {Vec3} */
@@ -26,6 +26,8 @@ const unit = ([x, y, z]) => {
  * @returns {Vec3}
  */
 export const perAxis = (of) => [of(0), of(1), of(2)];
+/** @type {readonly AxisIndex[]} */
+export const AXES = [0, 1, 2];
 
 // A direction from the model toward the camera, weighted along forward, right and up.
 /**

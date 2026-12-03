@@ -7,13 +7,11 @@
 // centre. Moving along that line keeps each part in its own direction, so the view still reads as the assembly, and
 // clearing the parts within lets nothing hide inside another's bounds, such as an engine's accessories in its core or
 // a seat in a body shell. A part at the centre, which has no line of its own, is lifted.
-/** @import { AxisIndex, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
+/** @import { Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @import { Box } from './kinematics.mjs' */
 /** @import { View } from './modelFrame.mjs' */
-import { perAxis, UP } from './modelFrame.mjs';
+import { AXES, perAxis, UP } from './modelFrame.mjs';
 
-/** @type {readonly AxisIndex[]} */
-const AXES = [0, 1, 2];
 const SPREAD = 0.3; // the least a part moves, as a share of its distance from the assembly's centre
 const GAP = 0.02; // the clearance left between exploded parts, as a share of the assembly's longest side
 const CENTRED = 1e-6; // a part this close to the centre, as a share of the longest side, has no line of its own
