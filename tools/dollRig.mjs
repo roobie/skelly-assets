@@ -2,10 +2,8 @@
 // `dollOf`): a bone per doll part copy in mobgen's bone shape (id, parent, head, tail, frame, limits, parents first),
 // with a `bind` naming the part copy it moves, the model that draws it and where it rests in the bone's node, so
 // site/kinematics.mjs poses the doll as it would pose a mob. Also the doll's rest meshes per bone, which the clearance
-// probe (site/clearance.mjs) compares in a pose, the check that a worn piece encloses what it hides, and the export of
-// each doll's rig for a game.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+// probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The export of
+// each doll's rig for a game is tools/dollRigExport.mjs.
 import { COINCIDENT, coveredSurface, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
 import { hides } from '../site/hiding.mjs';
 import {
@@ -24,11 +22,8 @@ import {
   sub,
   transpose,
 } from '../site/kinematics.mjs';
-import { dollDressings, exactBound, modelMeshes, readDoll, readDressing, wornCopies } from './dress.mjs';
+import { exactBound, wornCopies } from './dress.mjs';
 import { r4, unitQuat } from './keyFrames.mjs';
-import { outputPath } from './layout.mjs';
-
-const repo = resolve(import.meta.dirname, '..');
 
 const AXES = ['flex', 'twist', 'abduct'];
 const corners = ({ min, max }) =>
@@ -465,49 +460,4 @@ function declaredSurfaces(rig, sites, meshesOf) {
         return { declaration, samples, pieces, bone };
       });
     });
-}
-
-// What the rig holds for authoring poses, not for playing clips: the pose page's clips, the eye a look aims, the hand
-// presets a pose file names.
-const AUTHORING = new Set(['clips', 'eye', 'presets']);
-
-/**
- * Writes each doll's rig into the built tree `out`, whose models `manifest` lists, for a game to pose it by: the rig a
- * clip's frames turn, with each part's site on it, at its record's path under its pack. Returns the files written,
- * under their packs, and the manifest's `dolls` entries (tools/manifest.mjs).
- * @param {string} out
- * @param {Parameters<typeof readDoll>[1]} manifest
- */
-export function exportDollRigs(out, manifest, root = repo) {
-  const written = dollDressings(readDressing(root)).map((dressing) => {
-    const doll = readDoll(out, manifest, dressing);
-    const posing = Object.entries(dollRig(doll, dressing)).filter(([key]) => !AUTHORING.has(key));
-    const models = {
-      bust: dressing.bust,
-      ...Object.fromEntries(dressing.limbs.map(({ name, model }) => [name, model])),
-    };
-    return {
-      file: outputPath(dressing.pack, dressing.rigPath),
-      content: { ...Object.fromEntries(posing), doll: doll.sites },
-      entry: { id: dressing.id, pack: dressing.pack, rig: dressing.rigPath, models },
-    };
-  });
-  for (const { file, content } of written) {
-    mkdirSync(dirname(join(out, file)), { recursive: true });
-    writeFileSync(join(out, file), `${JSON.stringify(content)}\n`);
-  }
-  return { files: written.map(({ file }) => file), dolls: written.map(({ entry }) => entry) };
-}
-
-// A built tree's part meshes by model id, read once each.
-export function treeMeshes(built, manifest) {
-  const cache = new Map();
-  return (id) => {
-    if (!cache.has(id)) {
-      const entry = manifest.models.find((model) => model.id === id && model.path.endsWith('.glb'));
-      if (!entry) throw new Error(`the built tree holds no ${id}`);
-      cache.set(id, modelMeshes(readFileSync(join(built, entry.pack, entry.path))));
-    }
-    return cache.get(id);
-  };
 }

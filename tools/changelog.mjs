@@ -167,10 +167,13 @@ export function release(root, version, date) {
   return notes;
 }
 
-/** The notes a commit range adds, so a PR's own note is told apart from those already pending. */
-export function addedNotes(root, base, env = process.env) {
+/**
+ * The notes a commit range adds or edits, so a PR's own note is told apart from those already pending. A release
+ * deletes the notes it gathers, so every note standing at the base is still pending and an edit to one is the PR's.
+ */
+export function touchedNotes(root, base, env = process.env) {
   const prefix = `${NOTES_DIR}/`;
-  const out = execFileSync('git', ['diff', '--name-only', '--diff-filter=A', base, 'HEAD', '--', prefix], {
+  const out = execFileSync('git', ['diff', '--name-only', '--diff-filter=AM', base, 'HEAD', '--', prefix], {
     cwd: root,
     env,
     encoding: 'utf8',
@@ -192,13 +195,13 @@ function main([command, arg]) {
       return;
     case 'require-note': {
       if (!arg) throw new Error('usage: require-note <base>');
-      const added = addedNotes(ROOT, arg);
-      if (!added.length) {
+      const touched = touchedNotes(ROOT, arg);
+      if (!touched.length) {
         throw new Error(
-          `add a change note under ${NOTES_DIR}/ (see ${NOTES_DIR}/${GUIDE}), or label the PR no-changelog if consumers notice nothing`,
+          `add or edit a change note under ${NOTES_DIR}/ (see ${NOTES_DIR}/${GUIDE}), or label the PR no-changelog if consumers notice nothing`,
         );
       }
-      console.log(`adds ${added.join(' ')}`);
+      console.log(`changes ${touched.join(' ')}`);
       return;
     }
     case 'unreleased':

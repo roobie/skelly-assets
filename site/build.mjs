@@ -23,16 +23,8 @@ import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } f
 import { ASSEMBLY_SUFFIX, readAssemblies } from '../tools/assemblies.mjs';
 import { formOf, modelComponents } from '../tools/components.mjs';
 import { dollRig } from '../tools/dollRig.mjs';
-import {
-  dollDressings,
-  isWearable,
-  modelBox,
-  PLAYER,
-  readDoll,
-  readDressing,
-  wornRefusal,
-  wornSites,
-} from '../tools/dress.mjs';
+import { dollDressings, isWearable, modelBox, PLAYER, wornRefusal, wornSites } from '../tools/dress.mjs';
+import { readDoll, readDressing } from '../tools/dressingFiles.mjs';
 import { outputPath, readMobRows } from '../tools/layout.mjs';
 import { hashModels, standings, vehicleStanding } from '../tools/model-history.mjs';
 import { mat3ToQuat } from '../tools/packages/mobgen/src/core/math.ts';

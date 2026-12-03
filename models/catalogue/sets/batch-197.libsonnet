@@ -19,7 +19,7 @@ local plates = 8;
   // with a fire grate and a bed of coals inside, an air pipe out of its right side and two carry handles.
   h.compound('spider_shell_forge', 11, [
     h.turned('bowl', 'cement', 'y', [[0, 0], [0, 0.125], [0.2, 0.125], [0.2, 0.095], [0.05, 0.085], [0.05, 0]], [0, 0.03, 0]),
-    h.turned('rim', 'shell', 'y', [[0, 0.092], [0, 0.142], [0.014, 0.142], [0.014, 0.092], [0, 0.092]], [0, 0.23, 0]),
+    h.hollowCylinder('rim', 'shell', 'y', 0.092, 0.142, 0.23, 0.244),
     h.turned('base', 'shell', 'y', [[0, 0], [0, 0.135], [0.03, 0.14], [0.03, 0]], [0, 0, 0]),
   ] + [
     local a = 2 * std.pi * i / plates;
@@ -37,8 +37,8 @@ local plates = 8;
     for i in std.range(0, 7)
     for c in [[[-0.05, -0.03], [0.0, -0.05], [0.05, -0.02], [-0.03, 0.03], [0.03, 0.04], [0.0, 0.0], [0.06, 0.04], [-0.06, 0.02]][i]]
   ] + [
-    h.tube('pipe', 'iron', 0.012, 0.02, 0.13, 0.22, 0.08, 0),
-    h.tube('pipe-mouth', 'iron', 0.018, 0.03, 0.22, 0.235, 0.08, 0),
+    h.hollowCylinder('pipe', 'iron', 'x', 0.012, 0.02, 0.13, 0.22, [0.08, 0]),
+    h.hollowCylinder('pipe-mouth', 'iron', 'x', 0.018, 0.03, 0.22, 0.235, [0.08, 0]),
   ] + std.flattenArrays([
     local n = side[0], s = side[1];
     [

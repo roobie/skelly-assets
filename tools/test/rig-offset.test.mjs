@@ -14,7 +14,8 @@ import {
   sub,
 } from '../../site/kinematics.mjs';
 import { encodeFrame } from '../../site/poseFile.mjs';
-import { restOffset, treeMeshes } from '../dollRig.mjs';
+import { restOffset } from '../dollRig.mjs';
+import { treeMeshes } from '../dollRigExport.mjs';
 import { dollTree, WEAR } from './doll-tree.mjs';
 
 const { built, manifest, rig, sitesIn } = dollTree({ wears: [WEAR] });

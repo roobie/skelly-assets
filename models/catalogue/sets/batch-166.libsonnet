@@ -60,7 +60,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
     box('tab-bl', 'metal', [-0.078, 0.185, -0.032], [-0.066, 0.196, -0.018]),
     box('tab-br', 'metal', [0.066, 0.185, -0.032], [0.078, 0.196, -0.018]),
   ] + [
-    h.disc('foot-%d' % i, 'metal', 0.006, 0, 0.006, x, z)
+    h.cylinder('foot-%d' % i, 'metal', 'y', 0.006, 0, 0.006, [x, z])
     for i in std.range(0, 3)
     for x in [if i % 2 == 0 then -0.11 else 0.11]
     for z in [if i < 2 then -0.035 else 0.035]
@@ -71,7 +71,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
   // frilled mouth, with mismatched patches and a cloth shoulder strap lying in a loop behind it.
   h.compound('rag_pouch', 0.15, [
     h.turned('sack', 'cloth', 'y', [[0, 0], [0, 0.07], [0.02, 0.09], [0.12, 0.095], [0.165, 0.06], [0.185, 0.026], [0.195, 0.026], [0.21, 0.04], [0.225, 0.05], [0.228, 0]]),
-    h.turned('draw', 'cord', 'y', [[0, 0], [0, 0.03], [0.012, 0.03], [0.012, 0]], [0, 0.183, 0]),
+    h.cylinder('draw', 'cord', 'y', 0.03, 0.183, 0.195),
     box('tie-a', 'cord', [0.0, 0.14, 0.024], [0.006, 0.19, 0.03]),
     box('tie-b', 'cord', [0.012, 0.15, 0.022], [0.018, 0.19, 0.028]),
     box('patch-a', 'patch-a', [-0.055, 0.05, 0.072], [0.01, 0.11, 0.096]),
@@ -187,10 +187,10 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
   // tall bail handle.
   h.compound('straw_basket', 0.35, [
     h.turned('basket', 'straw', 'y', [[0, 0], [0, 0.12], [0.19, 0.15], [0.19, 0.14], [0.012, 0.11], [0.012, 0]]),
-    h.turned('rim', 'band', 'y', [[0, 0.138], [0, 0.156], [0.016, 0.156], [0.016, 0.138], [0, 0.138]], [0, 0.18, 0]),
+    h.hollowCylinder('rim', 'band', 'y', 0.138, 0.156, 0.18, 0.196),
     h.turned('band-a', 'band', 'y', [[0, 0.121], [0, 0.126], [0.014, 0.1282], [0.014, 0.123], [0, 0.121]], [0, 0.03, 0]),
     h.turned('band-b', 'band', 'y', [[0, 0.1335], [0, 0.1395], [0.014, 0.1415], [0.014, 0.1355], [0, 0.1335]], [0, 0.11, 0]),
-    h.turned('base-ring', 'band', 'y', [[0, 0.1], [0, 0.122], [0.008, 0.122], [0.008, 0.1], [0, 0.1]]),
+    h.hollowCylinder('base-ring', 'band', 'y', 0.1, 0.122, 0, 0.008),
   ] + arch('bail', 'band', 0, 0.17, 0.135, 0.152, 0, 180, 12, -0.012, 0.012) + [
     box('lash-l', 'straw', [-0.158, 0.15, -0.016], [-0.128, 0.19, 0.016]),
     box('lash-r', 'straw', [0.128, 0.15, -0.016], [0.158, 0.19, 0.016]),
@@ -219,7 +219,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
   ] + std.flattenArrays([
     [
       box('wheel-housing-%d' % i, 'trim', [x - 0.03, 0.03, z - 0.03], [x + 0.03, 0.05, z + 0.03]),
-      h.turned('wheel-%d' % i, 'wheel', 'x', [[0, 0], [0, 0.022], [0.028, 0.022], [0.028, 0]], [x - 0.014, 0.022, z]),
+      h.cylinder('wheel-%d' % i, 'wheel', 'x', 0.022, x - 0.014, x - 0.014 + 0.028, [0.022, z]),
     ]
     for i in std.range(0, 3)
     for x in [if i % 2 == 0 then -0.21 else 0.21]
@@ -248,7 +248,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
     box('foot-r', 'trim', [0.12, 0, 0.06], [0.17, 0.03, 0.09]),
     box('wheel-guard-l', 'trim', [-0.205, 0.0, -0.115], [-0.15, 0.07, -0.06]),
     box('wheel-guard-r', 'trim', [0.15, 0.0, -0.115], [0.205, 0.07, -0.06]),
-    h.turned('wheel-l', 'wheel', 'x', [[0, 0], [0, 0.03], [0.024, 0.03], [0.024, 0]], [-0.212, 0.03, -0.085]),
-    h.turned('wheel-r', 'wheel', 'x', [[0, 0], [0, 0.03], [0.024, 0.03], [0.024, 0]], [0.188, 0.03, -0.085]),
+    h.cylinder('wheel-l', 'wheel', 'x', 0.03, -0.212, -0.188, [0.03, -0.085]),
+    h.cylinder('wheel-r', 'wheel', 'x', 0.03, 0.188, 0.212, [0.03, -0.085]),
   ], { body: 'cloth-navy', trim: 'plastic-matte-black', metal: 'steel-grey', wheel: 'rubber-black' }) + { title: 'Suitcase' } + { taxonomy: { category: 'containers', keywords: ['luggage'], tags: { material: ['fabric'], setting: ['modern'] } } },
 ]

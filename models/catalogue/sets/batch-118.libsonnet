@@ -102,8 +102,8 @@ local cupGoggles(rIn, rOut, depth, gap, strapW, vents=false) =
     local s = if side == 'l' then -1 else 1;
     [
       h.turned('cup-' + side, 'cup', 'z', [[0, rOut - 0.003], [0, rOut + 0.003], [depth - 0.004, rOut], [depth - 0.004, rIn], [0, rIn - 0.003], [0, rOut - 0.003]], [s * cx, y, -depth]),
-      h.turned('rim-' + side, 'rim', 'z', [[0, rIn - 0.002], [0, rOut + 0.002], [0.006, rOut + 0.002], [0.006, rIn - 0.002], [0, rIn - 0.002]], [s * cx, y, -0.006]),
-      h.turned('lens-' + side, 'lens', 'z', [[0, 0], [0, rIn], [0.002, rIn], [0.002, 0]], [s * cx, y, -0.004]),
+      h.hollowCylinder('rim-' + side, 'rim', 'z', rIn - 0.002, rOut + 0.002, -0.006, 0, [s * cx, y]),
+      h.cylinder('lens-' + side, 'lens', 'z', rIn, -0.004, -0.002, [s * cx, y]),
       sbox('lug-' + side, 'rim', [s * (cx + rOut - 0.002), y - strapW / 2, -depth + 0.002], [s * (cx + rOut + 0.006), y + strapW / 2, -depth + 0.012]),
     ]
     + (if vents then [
@@ -183,7 +183,7 @@ local cupGoggles(rIn, rOut, depth, gap, strapW, vents=false) =
   // A monocle lying flat: a round lens 32 mm across in a black rim with a small eye on one side, and a thin black
   // cord curled beside it.
   h.compound('monocle', 0.008,
-             [h.disc('lens', 'lens', 0.016, 0, 0.002)]
+             [h.cylinder('lens', 'lens', 'y', 0.016, 0, 0.002)]
              + h.crescent('rim', 'rim', 0.016, 0.019, 0, 360, 28, 0, 0.004)
              + h.crescent('eye', 'rim', 0.0025, 0.0045, 0, 360, 8, 0, 0.003, 0.0225, 0)
              + h.crescent('cord', 'cord', 0.039, 0.041, 270, 560, 30, 0, 0.002, 0.0645, 0)

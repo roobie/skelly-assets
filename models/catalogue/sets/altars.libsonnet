@@ -37,9 +37,9 @@ local block(m, y0, z) =
 // The roundel carved on a front face at `face` (its z), centred at (x, y): a raised disc, a ring standing out round
 // it and a bronze boss set in the middle, all in proportion to its radius `r`. Slots: carve, boss.
 local roundel(x, y, face, r) = [
-  h.turned('roundel-disc', 'carve', 'z', [[0, 0], [0, r * 0.8], [r * 0.06, r * 0.8], [r * 0.06, 0]], [x, y, face]) + round,
-  h.turned('roundel-ring', 'carve', 'z', [[0, r * 0.8], [0, r], [r * 0.14, r], [r * 0.14, r * 0.8], [0, r * 0.8]], [x, y, face]) + round,
-  h.turned('roundel-boss', 'boss', 'z', [[0, 0], [0, r * 0.28], [r * 0.18, r * 0.28], [r * 0.18, 0]], [x, y, face]) + round,
+  h.cylinder('roundel-disc', 'carve', 'z', r * 0.8, face, face + r * 0.06, [x, y]) + round,
+  h.hollowCylinder('roundel-ring', 'carve', 'z', r * 0.8, r, face, face + r * 0.14, [x, y]) + round,
+  h.cylinder('roundel-boss', 'boss', 'z', r * 0.28, face, face + r * 0.18, [x, y]) + round,
 ];
 
 // A candle `r` round and `tall` standing on y0 at (x, z), wax pooled at its foot and its flame lit. Slots: wax, flame.

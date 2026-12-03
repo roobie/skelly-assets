@@ -1,8 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local tube = h.tube;
-local disc = h.disc;
+local hollowCylinder = h.hollowCylinder;
 // A strap lying flat from (x0, z0) to (x1, z1), `w` wide, between heights y0 and y1.
 local strap(id, slot, x0, z0, x1, z1, w, y0, y1) =
   local dx = x1 - x0, dz = z1 - z0, len = std.sqrt(dx * dx + dz * dz), nx = -dz / len * w / 2, nz = dx / len * w / 2;
@@ -68,7 +67,7 @@ local quiverBody(length, rb, rm, wall) = turned('body', 'body', 'x', [
 // A ring round a quiver body from x to x + w, matching its taper.
 local band(id, slot, length, rb, rm, x, w, t) =
   local r = rm + (rb - rm) * (x + w / 2 + length / 2) / length;
-  tube(id, slot, r - 0.004, r + t, x, x + w, rm, 0);
+  hollowCylinder(id, slot, 'x', r - 0.004, r + t, x, x + w, [rm, 0]);
 // A shoulder strap laid in a long loop on the floor beside a quiver at +z, its ends tied to the quiver.
 local floorStrap(slot, length, rm, w) = [
   box('strap-run', slot, [-length * 0.4, 0, rm + 0.03], [length * 0.4, 0.004, rm + 0.03 + w]),
@@ -92,8 +91,8 @@ local birchQuiver(id, massKg, length, rb, rm, strapped) =
 // A pipe quiver: a steel pipe `length` long and `r` across with a cap on its base end at +x, so the iso view looks
 // into its open end.
 local pipe(id, slot, length, r, x0, y, z) = [
-  tube(id, slot, r - 0.003, r, x0, x0 + length, y, z),
-  turned(id + '-cap', 'cap', 'x', [[0, 0], [0, r + 0.002], [0.016, r + 0.002], [0.016, 0]], [x0 + length - 0.01, y, z]),
+  hollowCylinder(id, slot, 'x', r - 0.003, r, x0, x0 + length, [y, z]),
+  h.cylinder(id + '-cap', 'cap', 'x', r + 0.002, x0 + length - 0.01, x0 + length - 0.01 + 0.016, [y, z]),
 ];
 [
   // A heavy load-bearing vest laid flat, 540 mm wide with a padded cummerbund each side and 580 mm long, rows of
@@ -135,7 +134,7 @@ local pipe(id, slot, length, r, x0, y, z) = [
     box('flap', 'body', [-0.037, 0.08, 0.028], [0.037, 0.12, 0.032]),
     box('flap-top', 'body', [-0.037, 0.11, -0.002], [0.037, 0.12, 0.032]),
     box('tab', 'tab', [-0.025, 0.088, 0.032], [0.025, 0.1, 0.035]),
-    turned('strap', 'strap', 'y', [[0, 0.051], [0, 0.055], [0.035, 0.055], [0.035, 0.051], [0, 0.051]], [0, 0.03, -0.054]),
+    h.hollowCylinder('strap', 'strap', 'y', 0.051, 0.055, 0.03, 0.065, [0, -0.054]),
   ], { body: 'cloth-olive-drab', tab: 'plastic-black', strap: 'polymer-black' }) + { title: 'Ankle magazine pouch' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { slot: ['legs'], material: ['fabric'] } } },
 
@@ -152,8 +151,8 @@ local pipe(id, slot, length, r, x0, y, z) = [
     for s in [0, 1]
   ]) + [
     box('flap-top', 'body', [-0.05, 0.15, -0.002], [0.05, 0.16, 0.035]),
-    turned('strap-low', 'strap', 'y', [[0, 0.081], [0, 0.085], [0.03, 0.085], [0.03, 0.081], [0, 0.081]], [0, 0.015, -0.084]),
-    turned('strap-high', 'strap', 'y', [[0, 0.081], [0, 0.085], [0.03, 0.085], [0.03, 0.081], [0, 0.081]], [0, 0.1, -0.084]),
+    h.hollowCylinder('strap-low', 'strap', 'y', 0.081, 0.085, 0.015, 0.045, [0, -0.084]),
+    h.hollowCylinder('strap-high', 'strap', 'y', 0.081, 0.085, 0.1, 0.13, [0, -0.084]),
   ], { body: 'cloth-olive-drab', tab: 'plastic-black', strap: 'polymer-black' }) + { title: 'Thigh magazine pouch' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { slot: ['legs'], material: ['fabric'] } } },
 
@@ -176,8 +175,8 @@ local pipe(id, slot, length, r, x0, y, z) = [
   // its base end and a leather belt loop held by two hose clamps.
   local length = 0.5, r = 0.022;
   h.compound('pipe_quiver', 0.41, pipe('pipe', 'pipe', length, r, -length / 2, r + 0.002, 0) + [
-    tube('clamp-a', 'clamp', r, r + 0.003, -0.1, -0.088, r + 0.002, 0),
-    tube('clamp-b', 'clamp', r, r + 0.003, 0.1, 0.112, r + 0.002, 0),
+    hollowCylinder('clamp-a', 'clamp', 'x', r, r + 0.003, -0.1, -0.088, [r + 0.002, 0]),
+    hollowCylinder('clamp-b', 'clamp', 'x', r, r + 0.003, 0.1, 0.112, [r + 0.002, 0]),
     box('loop', 'loop', [-0.12, 2 * r + 0.002, -0.015], [0.13, 2 * r + 0.012, 0.015]),
   ], { pipe: 'steel-grey', cap: 'steel-galvanised', clamp: 'steel-galvanised', loop: 'leather-brown' }) + { title: 'Pipe quiver' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', keywords: ['archery', 'improvised'], tags: { slot: ['back'], material: ['metal'] } } },
@@ -189,7 +188,7 @@ local pipe(id, slot, length, r, x0, y, z) = [
     pipe('pipe-%d' % i, 'pipe', length, r, -length / 2 + i * 0.01 - 0.01, centres[i].y, centres[i].z)
     for i in [0, 1, 2]
   ]) + [
-    tube('clamp-%d' % i, 'clamp', 2.155 * r, 2.155 * r + 0.003, x, x + 0.014, cy, 0)
+    hollowCylinder('clamp-%d' % i, 'clamp', 'x', 2.155 * r, 2.155 * r + 0.003, x, x + 0.014, [cy, 0])
     for i in [0, 1]
     for x in [[-0.18, 0.16][i]]
   ] + floorStrap('strap', length, 2.2 * r, 0.035), { pipe: 'steel-grey', cap: 'steel-galvanised', clamp: 'steel-galvanised', strap: 'cloth-olive-drab' }) + { title: 'Triple pipe quiver' }
