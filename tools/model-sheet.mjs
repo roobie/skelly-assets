@@ -1,3 +1,4 @@
+// @ts-check
 // Draws models, assembled vehicles and kit assemblies of a built tree into tiles of four views, with the exploded view
 // of a vehicle, an assembly or a model that comes in components (tools/components.mjs), or a wearable worn on the doll
 // beside them and seen from above at a top-down game's sizes below them, and a contact sheet, so a reviewer, human or
@@ -17,10 +18,16 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+/** @import { LookAssembly, LookOptions } from './look.mjs' */
 import { viewSet } from '../site/lookOptions.mjs';
 import { LOOK_DIR, lookDigest, lookIds, lookName, mergeRows } from './look.mjs';
 import { MANIFEST } from './manifest.mjs';
 import { buildSite, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
+
+/** @typedef {{ sizeM: number[]; triangles: number; parts: number; beside: string | null; materials: string[]; grid: string }} LookFacts What the review page (site/look.mjs, `look`) reports of a tile it drew. */
+/** @typedef {{ png: string } & LookFacts} LookTile */
+/** @typedef {{ id: string; look: string; digest: string | undefined; error?: undefined } & LookFacts} DrawnRow */
+/** @typedef {{ id: string; look: string; error: string }} FailedRow */
 
 const repo = resolve(import.meta.dirname, '..');
 const { values, positionals } = parseArgs({
@@ -49,6 +56,10 @@ const built = resolve(values.built);
 const out = resolve(values.out);
 const size = Number(values.size);
 
+/**
+ * @param {string} path
+ * @param {string | Uint8Array} data
+ */
 const writeAtomic = (path, data) => {
   const scratch = `${path}.${process.pid}.tmp`;
   writeFileSync(scratch, data);
@@ -59,6 +70,7 @@ const writeAtomic = (path, data) => {
 
 const site = join(out, 'site');
 buildSite(built, site);
+/** @type {{ assemblies: LookAssembly[]; models: { id: string; worn?: { model: string }[] }[] }} */
 const { assemblies, models } = JSON.parse(readFileSync(join(site, 'models.json'), 'utf8'));
 const worn = Object.fromEntries(models.filter((model) => model.worn).map(({ id, worn: sites }) => [id, sites]));
 const manifest = { ...JSON.parse(readFileSync(join(built, MANIFEST), 'utf8')), assemblies, worn };
@@ -68,6 +80,7 @@ const server = await serveSite(site, built);
 // ---- drawing ----
 
 const browser = await launchBrowser();
+/** @type {(DrawnRow | FailedRow)[]} */
 const drawn = [];
 const started = performance.now();
 try {
@@ -77,13 +90,20 @@ try {
     const digest = lookDigest(built, manifest, id);
     try {
       const { png, ...facts } = await page.evaluate(
-        ([entry, pixels, asked]) => window.look(entry, pixels, asked),
+        /**
+         * @param {[string, number, LookOptions]} args
+         * @returns {Promise<LookTile>}
+         */
+        ([entry, pixels, asked]) =>
+          /** @type {Window & typeof globalThis & { look: (id: string, size: number, options: LookOptions) => Promise<LookTile> }} */ (
+            window
+          ).look(entry, pixels, asked),
         [id, size, options],
       );
       writeAtomic(join(out, 'tiles', `${id}.png`), Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));
       drawn.push({ id, look, ...facts, digest });
     } catch (error) {
-      drawn.push({ id, look, error: error.message.split('\n')[0] });
+      drawn.push({ id, look, error: (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '' });
     }
   }
 } finally {
@@ -97,9 +117,11 @@ const sheetPath = join(out, 'sheet.json');
 const known = new Set(lookIds(manifest));
 const rows = mergeRows(existsSync(sheetPath) ? JSON.parse(readFileSync(sheetPath, 'utf8')) : [], drawn, known, look);
 writeAtomic(sheetPath, `${JSON.stringify(rows, null, 1)}\n`);
+/** @param {unknown} s */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/** @param {DrawnRow | FailedRow} r */
 const figure = (r) =>
-  r.error
+  r.error !== undefined
     ? `<figure data-id="${esc(r.id)}"><figcaption><b>${esc(r.id)}</b><div class=err>${esc(r.error)}</div></figcaption></figure>`
     : `<figure data-id="${esc(r.id)}"${r.beside ? ' class=wide' : ''}><img loading=lazy src="tiles/${esc(r.id)}.png" alt="${esc(r.id)}, four views${r.beside ? ` and ${r.beside}` : ''}"><figcaption><b>${esc(r.id)}</b><br>${r.sizeM.join(' × ')} m · ${r.triangles} tris · ${r.parts} ${r.parts === 1 ? 'part' : 'parts'} · grid ${esc(r.grid)}<br>${esc(r.materials.join(', '))}</figcaption></figure>`;
 const html = `<!doctype html><meta charset="utf-8"><title>Model sheet</title>
