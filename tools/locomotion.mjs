@@ -2,6 +2,9 @@
 // walk loops and still poses, each frame a pose file compiled as the posing page compiles one. The walks are a gait
 // rather than key frames, because a planted foot keeps pace with the ground only for the legs it was worked out on, and
 // the doll's legs are measured off its built parts (tools/gait.mjs).
+/** @import { Angles } from '../site/kinematics.mjs' */
+/** @import { Gait } from './gait.mjs' */
+/** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { compilePose } from '../site/poseFile.mjs';
@@ -15,6 +18,12 @@ import { outputPath } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 
+/** @typedef {Gait & { stand: { elbowDeg: number; motion: readonly IdleOscillator[] }; poses: Readonly<Record<string, Readonly<Record<string, Angles>>>> }} Locomotion The gait of models/poses/locomotion.libsonnet, with its stand and held poses. */
+
+/**
+ * @param {string} [root]
+ * @returns {Locomotion}
+ */
 export const readLocomotion = (root = repo) =>
   JSON.parse(evaluateJsonnet("import 'models/poses/locomotion.libsonnet'", root));
 

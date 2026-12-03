@@ -1,3 +1,4 @@
+// @ts-check
 // The doll's wields, its melee weapons (models/poses/wields/wields.libsonnet) and its guns (models/poses/guns/
 // guns.libsonnet): each class's stances and strikes as pose files (models/poses/<class>_<action>_<kind>[-<key>].json),
 // as sequences the pose page plays, and as baked clips a game plays (`wieldClips`, tools/wieldBake.mjs). A key frame
@@ -5,8 +6,12 @@
 // would drift from the frame if written by hand, as the press check's do.
 // Usage: node tools/wields.mjs [--built built]
 /** @import { Mat3, Vec3 } from './packages/construct/src/foundation/math.ts' */
-/** @import { Solid } from '../site/clearance.mjs' */
-/** @import { bakeClass } from './wieldBake.mjs' */
+/** @import { Mesh, Solid } from '../site/clearance.mjs' */
+/** @import { Gait } from './gait.mjs' */
+/** @import { Shard } from './generation.mjs' */
+/** @import { BuiltRig } from './dollRig.mjs' */
+/** @import { BakeTask, bakeClass, HandSpec, KeyPose, Pressed, Seated, WieldClass, Wields } from './wieldBake.mjs' */
+/** @import { ResultFolder } from './packages/thing-export/src/cache.ts' */
 /** @import { WorkerPool } from './workerPool.mjs' */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,7 +31,7 @@ import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
 import { readLocomotion } from './locomotion.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { plain } from './plainData.mjs';
-import { anchorPoint, clipName, keyName, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
+import { anchorPoint, clipName, keyName, keyOf, lookup, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -35,25 +40,33 @@ const POSES = 'models/poses';
 /**
  * A set of wields: `{ classes, framesPerSecond, easing }` from its content file under models/poses, each class's stances
  * and, for a set that swings, its strikes.
+ * @param {string} [root]
+ * @param {string} [file]
+ * @returns {Wields}
  */
 export const readWields = (root = repo, file = 'wields/wields.libsonnet') =>
   JSON.parse(evaluateJsonnet(`import '${POSES}/${file}'`, root));
 
 // ---- a weapon in the hands ----
 
+/** @param {Vec3} turn */
 const fromEulerXyz = ([x, y, z]) => [rotX(x), rotY(y), rotZ(z)].reduce(mulMM);
 
 /** @typedef {{ eye: Vec3; direction: Vec3 }} Sight */
 /** @typedef {{ held: Mat3; at: Vec3; anchors: Readonly<Record<string, Vec3>>; sight?: Sight | undefined }} Weapon A held model: its turn into the held axes, its grip point and named points in its file. */
 /** @typedef {{ at: Vec3; into: Vec3; axis: Vec3 }} Socket */
 /** @typedef {Readonly<Record<string, Socket>>} Sockets */
+/** @typedef {Weapon & { solid: Solid }} HeldWeapon A held model with its solid, which the sockets are pressed onto. */
+/** @typedef {{ anchors?: Readonly<Record<string, Vec3>> | undefined; grip?: { turn?: Vec3 | undefined; at?: Vec3 | undefined } | undefined; roll?: number | undefined; gun?: { sight?: Sight | undefined } | undefined }} Sidecar What the wields read of a model's things sidecar. */
 
 /**
  * What the wields need of a held model, from its sidecar (`grip`, `roll`, `anchors`) and its mesh: the turn `held`
  * that carries its file's axes onto the held axes (working end +z, up +y), the grip point `at` in its file, its named
  * points in its file (`anchors`, the grip point among them as `grip`), a gun's sight (`sight`: the `eye` point and the
  * `direction` it looks along, in its file) and its solid.
- * @returns {Weapon & { solid: Solid }}
+ * @param {Sidecar} entry
+ * @param {Mesh} mesh
+ * @returns {HeldWeapon}
  */
 export function heldWeapon(entry, mesh) {
   const held = mulMM(fromEulerXyz(entry.grip?.turn ?? [0, 0, 0]), rotZ(entry.roll ?? 0));
@@ -72,6 +85,8 @@ export function heldWeapon(entry, mesh) {
  * working end, on the handle's axis, the palm facing it from the side `into` (held axes) points away from, the thumb
  * toward the working end. A game's figure holds an item with its grip point on the palm's face, so the doll's palm
  * meets the axis rather than the handle's surface, and a clip baked on the doll seats the weapon in the figure's fist.
+ * @param {HeldWeapon} weapon
+ * @param {Pick<Seated, 'seat' | 'into'>} hand
  * @returns {Socket}
  */
 export function gripSocket(weapon, { seat, into }) {
@@ -90,11 +105,14 @@ const PRESS_REACH = 0.03;
  * The socket a hand closes on at a named point of the weapon, in its file: the anchor `from` (`heldWeapon`'s
  * `anchors`), moved by `offset` (held axes, metres), pressed along `into` (held axes, from the palm into the weapon)
  * onto the weapon's surface, so a reshaped weapon carries the palm with it. `axis` is the way the thumb points.
+ * @param {HeldWeapon} weapon
+ * @param {Pick<Pressed, 'from' | 'offset' | 'into' | 'axis'>} hand
  * @returns {Socket}
  */
-export function anchorSocket(weapon, { from, offset, into, axis }) {
+export function anchorSocket(weapon, hand) {
+  const { from, into, axis } = hand;
   const toFile = transpose(weapon.held);
-  const start = anchorPoint(weapon, { from, offset });
+  const start = anchorPoint(weapon, hand);
   const inward = mulMV(toFile, normalize(into));
   const depth = signedDepth(weapon.solid, start);
   // Out to the surface from inside, in to it from outside; a point already on it stays.
@@ -108,12 +126,25 @@ export function anchorSocket(weapon, { from, offset, into, axis }) {
   return { at: r4(add(start, scale(inward, run))), into: r4(mulMV(toFile, into)), axis: r4(mulMV(toFile, axis)) };
 }
 
-/** A hand's socket on the weapon: from a named point (`anchorSocket`) when it names one, else a seat along the handle. */
-export const handSocket = (weapon, hand) => (hand.from ? anchorSocket : gripSocket)(weapon, hand);
+/**
+ * A hand's socket on the weapon: from a named point (`anchorSocket`) when it names one, else a seat along the handle.
+ * @param {HeldWeapon} weapon
+ * @param {HandSpec} hand
+ */
+export const handSocket = (weapon, hand) =>
+  hand.from === undefined ? gripSocket(weapon, hand) : anchorSocket(weapon, hand);
+
+/** @typedef {ReturnType<typeof wieldWeapons>[string]} Carrying What a class holds in its hands, with its solid: none of either for a class that holds nothing. */
+/** @typedef {Readonly<Record<string, Carrying>>} Weapons */
+/** @typedef {{ wields: Wields; weapons: Weapons; gait: Gait }} WieldSet One set of wields as the bake reads it: its classes, what they hold and the gait they walk. */
+/** @typedef {ReturnType<typeof bakeClass>} ClassBake One class's clips and the problems its frames show. */
 
 /**
  * What the wields need of the built tree: each class's weapon (`heldWeapon`) and its hands' sockets (`handSocket`),
  * by class. `entryOf(model)` gives a held model's things sidecar and `meshOf(model)` its closed mesh.
+ * @param {Wields} wields
+ * @param {(model: string) => Sidecar} entryOf
+ * @param {(model: string) => Mesh} meshOf
  */
 export function wieldWeapons(wields, entryOf, meshOf) {
   return mapValues(wields.classes, (cls) => {
@@ -123,23 +154,35 @@ export function wieldWeapons(wields, entryOf, meshOf) {
   });
 }
 
-/** Every wield's pose files by name: each stance, and each strike's key frames (`strikeMoves`). */
+/**
+ * Every wield's pose files by name: each stance, and each strike's key frames (`strikeMoves`).
+ * @param {BuiltRig} rig
+ * @param {Wields} wields
+ * @param {Weapons} weapons
+ */
 export function wieldPoses(rig, wields, weapons) {
+  /** @type {Record<string, KeyPose>} */
   const poses = {};
   for (const [name, cls] of Object.entries(wields.classes)) {
-    const { weapon, sockets } = weapons[name];
+    const { weapon, sockets } = lookup(weapons, name, 'wield class');
     for (const [stance, key] of Object.entries(cls.stances))
       poses[clipName(name, 'stance', stance)] = poseOf(rig, cls, key, weapon, sockets);
     for (const [strike, spec] of Object.entries(cls.strikes ?? {})) {
-      for (const { key } of strikeMoves(wields, spec).filter(({ key }) => key))
-        poses[keyName(clipName(name, 'strike', strike), key)] = poseOf(rig, cls, spec[key], weapon, sockets);
+      for (const { key } of strikeMoves(wields, spec)) {
+        if (key)
+          poses[keyName(clipName(name, 'strike', strike), key)] = poseOf(rig, cls, keyOf(spec, key), weapon, sockets);
+      }
     }
   }
   return poses;
 }
 
-/** Each strike as a sequence of its pose files for the pose page: guard, its keys (`strikeMoves`) and back. */
+/**
+ * Each strike as a sequence of its pose files for the pose page: guard, its keys (`strikeMoves`) and back.
+ * @param {Wields} wields
+ */
 export function wieldSequences(wields) {
+  /** @type {Record<string, { keys: { fixture: string; at: number }[]; easing: (string | undefined)[] }>} */
   const sequences = {};
   for (const [name, cls] of Object.entries(wields.classes)) {
     for (const [strike, spec] of Object.entries(cls.strikes ?? {})) {
@@ -163,30 +206,45 @@ const CACHE_FOLDER = 'wields';
 
 // What `bakeClass` reads, so its key changes with nothing else the wields or the gait say. The weapon's solid is its
 // mesh's, which the key holds. Plain, so the task keyed as JSON is the task the worker is posted.
-const bakeTask = (rig, { easing, framesPerSecond }, { bones, walks }, name, cls, { weapon, sockets }, meshOf) => {
-  const { solid, ...held } = weapon ?? {};
-  return plain({
-    rig,
-    easing,
-    framesPerSecond,
-    gait: { bones, walks },
-    name,
-    cls,
-    weapon: held,
-    sockets,
-    mesh: cls.weapon ? meshOf(cls.weapon.model) : null,
-  });
+/**
+ * @param {BuiltRig} rig
+ * @param {Pick<Wields, 'easing' | 'framesPerSecond'>} wields
+ * @param {Gait} gait
+ * @param {string} name
+ * @param {WieldClass} cls
+ * @param {Carrying} carrying
+ * @param {(model: string) => Mesh} meshOf
+ * @returns {BakeTask}
+ */
+const bakeTask = (rig, { easing, framesPerSecond }, { bones, walks }, name, cls, carrying, meshOf) => {
+  const head = { rig, easing, framesPerSecond, gait: { bones, walks }, name, cls };
+  const mesh = cls.weapon ? meshOf(cls.weapon.model) : null;
+  if (!carrying.weapon) return plain({ ...head, weapon: {}, mesh });
+  const { solid, ...held } = carrying.weapon;
+  return plain({ ...head, weapon: held, sockets: carrying.sockets, mesh });
 };
-/** The task of each class of `sets`, with the set it is in. */
+/**
+ * The task of each class of `sets`, with the set it is in.
+ * @param {BuiltRig} rig
+ * @param {Readonly<Record<string, WieldSet>>} sets
+ * @param {(model: string) => Mesh} meshOf
+ */
 export const wieldTasks = (rig, sets, meshOf) =>
   Object.entries(sets).flatMap(([set, { wields, weapons, gait }]) =>
     Object.entries(wields.classes).map(([name, cls]) => ({
       set,
-      task: bakeTask(rig, wields, gait, name, cls, weapons[name], meshOf),
+      task: bakeTask(rig, wields, gait, name, cls, lookup(weapons, name, 'wield class'), meshOf),
     })),
   );
-/** A class's task as the string its key hashes. */
+/**
+ * A class's task as the string its key hashes.
+ * @param {BakeTask} task
+ */
 export const keyedTask = (task) => JSON.stringify(task);
+/**
+ * @param {BakeTask} task
+ * @param {string} bake
+ */
 const taskHash = (task, bake) => createHash('sha256').update(bake).update(keyedTask(task)).digest('hex').slice(0, 32);
 
 /**
@@ -196,6 +254,10 @@ const taskHash = (task, bake) => createHash('sha256').update(bake).update(keyedT
  * the code that bakes, which a test may change. With `shard`, only that shard of the classes is baked, so CI can spread a clean build's bakes
  * over runners like its models (`wieldShard`), and each set holds only the shard's clips. With `prune`, entries none of
  * `sets` uses any more go, so only a run over every set may prune.
+ * @param {BuiltRig} rig
+ * @param {Readonly<Record<string, WieldSet>>} sets
+ * @param {(model: string) => Mesh} meshOf
+ * @param {{ cache?: string | undefined; workers?: number; prune?: boolean; shard?: Shard | undefined; bake?: string }} [options]
  */
 export async function wieldResults(
   rig,
@@ -203,11 +265,14 @@ export async function wieldResults(
   meshOf,
   { cache, workers = availableParallelism(), prune = false, shard, bake = bakeHash() } = {},
 ) {
+  /** @type {ResultFolder<ClassBake> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
   const classes = wieldTasks(rig, sets, meshOf).map(({ set, task }) => ({ set, task, hash: taskHash(task, bake) }));
   const mine = shard === undefined ? classes : shardUnits(classes, shard);
   // By hash, so classes that read the same are baked once.
+  /** @type {Map<string, ClassBake | undefined>} */
   const stored = new Map(mine.map(({ hash }) => [hash, folder?.get(hash)]));
+  /** @type {Map<string, BakeTask>} */
   const missing = new Map(
     mine.filter(({ hash }) => stored.get(hash) === undefined).map(({ hash, task }) => [hash, task]),
   );
@@ -229,9 +294,15 @@ export async function wieldResults(
   if (prune) folder?.prune(new Set(classes.map(({ hash }) => hash)));
   // By class, never by completion: the clips' order is the order they are written in.
   const results = mapValues(sets, (_, set) => {
-    const own = mine.filter(({ set: of }) => of === set).map(({ hash }) => stored.get(hash));
+    const own = mine
+      .filter(({ set: of }) => of === set)
+      .map(({ hash, task }) => {
+        const baked = stored.get(hash);
+        if (!baked) throw new Error(`class ${task.name} was neither kept nor baked`);
+        return baked;
+      });
     return {
-      clips: Object.assign({}, ...own.map(({ clips }) => clips)),
+      clips: Object.fromEntries(own.flatMap(({ clips }) => Object.entries(clips))),
       problems: own.flatMap(({ problems }) => problems),
     };
   });
@@ -242,8 +313,8 @@ export async function wieldResults(
  * Bakes one shard of every wield class into the cache, from `modelOf(id)`, a model's `{ glb, entry }` as a build
  * generates it (tools/build.mjs, fillCacheShard), so the classes are baked by the shards rather than by the build that
  * reads them all back. Every shard reads the doll and every weapon, since each class's key holds the rig and its seat.
- * @param {(id: string) => Promise<{ glb: Buffer; entry: unknown }>} modelOf
- * @param {{ root?: string; sets?: WieldSets | undefined; cache: string; shard: import('./generation.mjs').Shard }} options
+ * @param {(id: string) => Promise<ModelFiles>} modelOf
+ * @param {{ root?: string; sets?: WieldSets | undefined; cache: string; shard: Shard }} options
  */
 export async function wieldShard(modelOf, { root = repo, sets = WIELD_SETS, cache, shard }) {
   // With no set there is nothing to bake, and a root without sets, such as a test's, may have no doll.
@@ -252,22 +323,43 @@ export async function wieldShard(modelOf, { root = repo, sets = WIELD_SETS, cach
     Object.values(readWields(root, file).classes).flatMap(({ weapon }) => (weapon ? [weapon.model] : [])),
   );
   const ids = new Set([...dollModels(dollDressing(readDressing(root), PLAYER)), ...weapons]);
-  const files = new Map(await Promise.all([...ids].map(async (id) => [id, await modelOf(id)])));
-  const { rig, meshOf, sets: read } = wieldModels((id) => files.get(id), { root, sets });
+  /**
+   * @param {string} id
+   * @returns {Promise<[string, ModelFiles]>}
+   */
+  const loaded = async (id) => [id, await modelOf(id)];
+  const files = new Map(await Promise.all([...ids].map(loaded)));
+  /** @param {string} id */
+  const filesOf = (id) => {
+    const found = files.get(id);
+    if (found === undefined) throw new Error(`wield shard: no files of ${id}`);
+    return found;
+  };
+  const { rig, meshOf, sets: read } = wieldModels(filesOf, { root, sets });
   await wieldResults(rig, read, meshOf, { cache, shard });
 }
 
-/** The doll's rig and its parts' sites as the built tree holds them, with what the wields need of it. */
+/**
+ * The doll's rig and its parts' sites as the built tree holds them, with what the wields need of it.
+ * @param {string} built
+ * @param {string} [root]
+ */
 export function readWieldTree(built, root = repo) {
+  /** @type {Manifest} */
   const manifest = JSON.parse(readFileSync(join(built, 'manifest.json'), 'utf8'));
   return wieldModels(treeFiles(built, manifest), { root });
 }
+
+/** @typedef {{ models: readonly { id: string; pack: string; path: string }[] }} Manifest What a built tree's manifest lists of its models. */
+/** @typedef {{ glb: Buffer; entry: Sidecar }} ModelFiles A model's GLB and its sidecar. */
 
 /**
  * The player's rig and each of `sets` as `{ rig, dressing, meshOf, sets: { wields, weapons, gait } }`, from
  * `filesOf(id)`, a model's `{ glb, entry }`: its GLB and its sidecar, as a built tree holds them (`treeFiles`) or a
  * build generates them. Wields are authored for the player alone. `gait` is the player's (readLocomotion), whose walks
  * each set's classes walk holding what they hold.
+ * @param {(id: string) => ModelFiles} filesOf
+ * @param {{ root?: string; sets?: WieldSets }} [options]
  */
 export function wieldModels(filesOf, { root = repo, sets = WIELD_SETS } = {}) {
   const dressing = dollDressing(readDressing(root), PLAYER);
@@ -284,6 +376,9 @@ export function wieldModels(filesOf, { root = repo, sets = WIELD_SETS } = {}) {
 /**
  * Each model's `{ glb, entry }` in a built tree whose models `manifest` lists: its GLB and its sidecar, from whichever
  * tool's folder under its pack holds it.
+ * @param {string} built
+ * @param {Manifest} manifest
+ * @returns {(id: string) => ModelFiles}
  */
 export function treeFiles(built, manifest) {
   return (id) => {
@@ -294,35 +389,48 @@ export function treeFiles(built, manifest) {
     );
     const sidecar = sidecars.find((path) => existsSync(path));
     if (!sidecar) throw new Error(`${id}: no sidecar under ${model.pack}`);
-    return { glb: readFileSync(join(built, model.pack, model.path)), entry: JSON.parse(readFileSync(sidecar, 'utf8')) };
+    /** @type {Sidecar} */
+    const entry = JSON.parse(readFileSync(sidecar, 'utf8'));
+    return { glb: readFileSync(join(built, model.pack, model.path)), entry };
   };
 }
 
-/** What a hand needs of the models a built tree holds, as `heldModels` gives it. */
+/**
+ * What a hand needs of the models a built tree holds, as `heldModels` gives it.
+ * @param {string} built
+ * @param {Manifest} manifest
+ */
 export const heldItems = (built, manifest) => heldModels(treeFiles(built, manifest));
 
 /**
  * What a hand needs of the models `filesOf` gives (`wieldModels`): `meshOf(id)`, the model's parts at rest as one mesh,
  * and `entryOf(id)`, its sidecar.
+ * @param {(id: string) => ModelFiles} filesOf
  */
 export function heldModels(filesOf) {
+  /** @type {Map<string, ReturnType<typeof modelMeshes>>} */
   const parsed = new Map();
+  /** @param {string} id */
   const meshes = (id) => {
-    if (!parsed.has(id)) parsed.set(id, modelMeshes(filesOf(id).glb));
-    return parsed.get(id);
+    const known = parsed.get(id);
+    if (known) return known;
+    const made = modelMeshes(filesOf(id).glb);
+    parsed.set(id, made);
+    return made;
   };
-  const meshOf = (id) =>
-    meshes(id).reduce(
-      (mesh, part) => {
-        const base = mesh.positions.length / 3;
-        return {
-          positions: [...mesh.positions, ...part.positions],
-          indices: [...mesh.indices, ...part.indices.map((i) => base + i)],
-        };
-      },
-      { positions: [], indices: [] },
-    );
-  return { meshOf, entryOf: (id) => filesOf(id).entry };
+  /** @param {string} id */
+  const meshOf = (id) => {
+    /** @type {{ positions: number[]; indices: number[] }} */
+    const nothing = { positions: [], indices: [] };
+    return meshes(id).reduce((mesh, part) => {
+      const base = mesh.positions.length / 3;
+      return {
+        positions: [...mesh.positions, ...part.positions],
+        indices: [...mesh.indices, ...part.indices.map((i) => base + i)],
+      };
+    }, nothing);
+  };
+  return { meshOf, entryOf: /** @param {string} id */ (id) => filesOf(id).entry };
 }
 
 const MELEE_DOC =
@@ -361,12 +469,13 @@ export async function exportWields(out, manifest, { root = repo, sets = WIELD_SE
   const { results: baked } = await wieldResults(rig, read, meshOf, options);
   const problems = Object.values(baked).flatMap(({ problems }) => problems);
   if (problems.length > 0) throw new Error(`baked wields: ${problems.join('; ')}`);
+  /** @type {Map<string, { _doc: string; rig: Pick<BuiltRig, 'id' | 'revision'>; clips: ClassBake['clips'] }>} */
   const files = new Map();
   for (const [name, { motions, doc }] of Object.entries(sets)) {
     files.set(outputPath(dressing.pack, motions.path), {
       _doc: doc,
       rig: { id: rig.id, revision: rig.revision },
-      clips: baked[name].clips,
+      clips: lookup(baked, name, 'baked wield set').clips,
     });
   }
   for (const [file, value] of files) {
@@ -382,9 +491,8 @@ export async function exportWields(out, manifest, { root = repo, sets = WIELD_SE
 if (import.meta.main) {
   const { values } = parseArgs({ options: { built: { type: 'string', default: join(repo, 'built') } } });
   const { rig, sets } = readWieldTree(resolve(values.built));
-  const poses = Object.assign(
-    {},
-    ...Object.values(sets).map(({ wields, weapons }) => wieldPoses(rig, wields, weapons)),
+  const poses = Object.fromEntries(
+    Object.values(sets).flatMap(({ wields, weapons }) => Object.entries(wieldPoses(rig, wields, weapons))),
   );
   for (const [name, file] of Object.entries(poses))
     writeFileSync(join(repo, POSES, `${name}.json`), `${poseJson(file)}\n`);
