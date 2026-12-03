@@ -7,6 +7,9 @@
 // to the root joint's place. Each inverse bind matrix moves the head back to the origin, so a joint's skin matrix is
 // the bone's posed transform. Every vertex hangs wholly on the bone that owns it, as the body's posing moves it.
 //
+// The joints hang from an armature node that never moves, beside the mesh's node rather than under a joint, as a
+// Blender export lays them out: raylib reads the root joint's parent without asking whether it has one.
+//
 // A generic player reads every standard attribute for what glTF says it is, so the colour is only colour and the
 // data the plain GLB packs into its alpha and texture coordinates go under names of the application's own: alpha
 // would read the emissive as see-through, and a second UV set would read bone indices.
@@ -22,7 +25,8 @@ import { glbBuilder } from './glb.mjs';
 // long names that share their start, so a longer name is refused.
 const NAME_LIMIT = 31;
 const MESH_NODE = 0;
-const FIRST_JOINT = 1;
+const ARMATURE_NODE = 1;
+const FIRST_JOINT = 2;
 
 /**
  * The bones in skeleton order: one root first, each bone after its parent, as players that walk joints in order need.
@@ -66,11 +70,10 @@ function quatTrack(quats) {
 }
 
 /**
- * A channel's values: all of them, or one when they never change.
+ * Whether a channel's values never change.
  * @param {readonly (readonly number[])[]} values
  */
-const settled = (values) =>
-  values.every((value) => value.every((x, i) => x === values[0]?.[i])) ? values.slice(0, 1) : values;
+const isConstant = (values) => values.every((value) => value.every((x, i) => x === values[0]?.[i]));
 
 /**
  * An accessor of key times, which states its first and last as an animation input must.
@@ -84,19 +87,27 @@ const timeAccessor = (glb, times) => {
 
 /**
  * The animation of one timeline: a rotation channel per joint and a translation channel for the root, each keyed
- * at every time or, where it never moves, once.
+ * at every time or, where it never moves, at the first and last alike, since a player reads a channel only between
+ * two key times (raylib 5.5 leaves a joint of one key at rest).
  * @param {GlbBuilder} glb
  * @param {Timeline} timeline
  * @param {readonly Pick<Bone, 'id' | 'head'>[]} bones
- * @param {() => number} still the accessor of a single key at time zero
  */
-function animation(glb, timeline, bones, still) {
+function animation(glb, timeline, bones) {
   if (timeline.name.length > NAME_LIMIT) throw new Error(`rig: clip name ${timeline.name} is over ${NAME_LIMIT} long`);
+  const end = timeline.times.at(-1) ?? 0;
+  if (timeline.times[0] !== 0 || !(end > 0)) throw new Error(`rig: ${timeline.name} does not run on from time 0`);
   /** @type {number | undefined} */
   let input;
   const keyTimes = () => {
     input ??= timeAccessor(glb, timeline.times);
     return input;
+  };
+  /** @type {number | undefined} */
+  let ends;
+  const endTimes = () => {
+    ends ??= timeAccessor(glb, [0, end]);
+    return ends;
   };
   /** @type {object[]} */
   const samplers = [];
@@ -108,9 +119,10 @@ function animation(glb, timeline, bones, still) {
    * @param {readonly (readonly number[])[]} values
    */
   const channel = (joint, path, values) => {
-    const keys = settled(values);
+    const constant = isConstant(values);
+    const keys = constant ? [values[0] ?? [], values[0] ?? []] : values;
     samplers.push({
-      input: keys.length === 1 ? still() : keyTimes(),
+      input: constant ? endTimes() : keyTimes(),
       output: glb.accessor(Float32Array.from(keys.flat()), path === 'rotation' ? 'VEC4' : 'VEC3'),
       interpolation: 'LINEAR',
     });
@@ -146,7 +158,7 @@ export function riggedGlb(id, bones, mesh, timelines) {
   const joints = (bones.length > 256 ? Uint16Array : Uint8Array).from(
     [...mesh.owners].flatMap((owner) => [owner, 0, 0, 0]),
   );
-  const weights = Float32Array.from([...mesh.owners].flatMap(() => [1, 0, 0, 0]));
+  const weights = Uint8Array.from([...mesh.owners].flatMap(() => [255, 0, 0, 0]));
   const primitive = meshPrimitive(
     glb,
     [
@@ -168,7 +180,7 @@ export function riggedGlb(id, bones, mesh, timelines) {
   const skin = {
     joints: bones.map((_, joint) => FIRST_JOINT + joint),
     inverseBindMatrices: glb.accessor(inverseBind, 'MAT4'),
-    skeleton: FIRST_JOINT,
+    skeleton: ARMATURE_NODE,
   };
   const jointNodes = bones.map((bone, joint) => {
     const parent = parents[joint];
@@ -180,18 +192,12 @@ export function riggedGlb(id, bones, mesh, timelines) {
       ...(children.length > 0 ? { children } : {}),
     };
   });
-  /** @type {number | undefined} */
-  let still;
-  const stillKey = () => {
-    still ??= timeAccessor(glb, [0]);
-    return still;
-  };
-  const animations = timelines.map((timeline) => animation(glb, timeline, bones, stillKey));
+  const animations = timelines.map((timeline) => animation(glb, timeline, bones));
   return glb.write({
     asset: GLB_ASSET,
     scene: 0,
-    scenes: [{ nodes: [MESH_NODE, FIRST_JOINT] }],
-    nodes: [{ ...meshNode(id, bones), skin: 0 }, ...jointNodes],
+    scenes: [{ nodes: [MESH_NODE, ARMATURE_NODE] }],
+    nodes: [{ ...meshNode(id, bones), skin: 0 }, { name: 'armature', children: [FIRST_JOINT] }, ...jointNodes],
     meshes: [{ primitives: [primitive] }],
     skins: [skin],
     animations,

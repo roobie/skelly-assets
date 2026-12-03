@@ -35,6 +35,9 @@ const SIDE = 1;
 // composition by at most this many degrees at any joint, and the root by at most this many metres.
 const TOLERANCE_DEG = 0.25;
 const ROOT_TOLERANCE_METRES = 0.001;
+// A clip of one frame holds it this long: any time serves a pose that never changes, but a player plays an animation
+// only over time, and raylib 5.5 holds a joint at rest unless its keys span some.
+const STILL_SECONDS = 1;
 // What a timeline keyed by refinedKeys states it keeps to.
 const REFINED = { toleranceDeg: TOLERANCE_DEG, rootToleranceMetres: ROOT_TOLERANCE_METRES };
 // How many times a gap between keys may be halved to meet the tolerance. A composition that jumps never meets it,
@@ -78,9 +81,7 @@ const frameOf = (pose) => ({
  * @param {boolean} loop
  */
 const evenTimes = (count, span, loop) =>
-  count === 1
-    ? [0]
-    : Array.from({ length: loop ? count + 1 : count }, (_, k) => (span * k) / (loop ? count : count - 1));
+  Array.from({ length: loop ? count + 1 : count }, (_, k) => (span * k) / (loop ? count : count - 1));
 
 /**
  * The seconds a clip plays over once, at the row's walk speed where it walks at no pace of its own.
@@ -221,13 +222,13 @@ function poseTimeline(clip, row) {
   if (clip.keyPhases !== undefined || clip.easing !== undefined)
     throw new Error('a pose clip with key phases or easing cannot be keyed evenly');
   const loop = Boolean(clip.loop);
-  const span = clip.frames.length === 1 ? 0 : playSeconds(clip, row);
-  const frames = loop && clip.frames.length > 1 ? [...clip.frames, firstFrame(clip)] : clip.frames;
+  const still = clip.frames.length === 1;
+  const frames = loop || still ? [...clip.frames, firstFrame(clip)] : clip.frames;
   const fields = [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
     (key) => key !== 'root' && key !== 'rotations',
   );
   return {
-    times: evenTimes(clip.frames.length, span, loop),
+    times: still ? [0, STILL_SECONDS] : evenTimes(clip.frames.length, playSeconds(clip, row), loop),
     frames: frames.map(({ root, rotations }) => ({ root, rotations })),
     baked: {
       ...(clip.strideMetres !== undefined && loop ? { walkSpeed: clip.speedMetresPerSecond ?? row.walk_speed } : {}),
@@ -351,6 +352,11 @@ export function rigTimelines(body, clips, row) {
       throw new Error(`${name}: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
     const { baked, ...keys } = timeline;
-    return { name, ...keys, extras: { clip: clipFacts(node), baked: { loop: isLooped(node), ...baked } } };
+    const durationSeconds = keys.times.at(-1);
+    return {
+      name,
+      ...keys,
+      extras: { clip: clipFacts(node), baked: { loop: isLooped(node), durationSeconds, ...baked } },
+    };
   });
 }

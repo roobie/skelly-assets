@@ -109,6 +109,18 @@ export function actorMesh(row, realized, meshes) {
 /** @typedef {[name: string, type: 'SCALAR' | 'VEC2' | 'VEC3' | 'VEC4', data: Float32Array | Uint16Array | Uint8Array]} MeshAttribute */
 
 /**
+ * What an attribute's accessor states beside its data: positions their bounds, and integer weights that they are
+ * fractions of their type's range, as glTF reads them.
+ * @param {string} name
+ * @param {MeshAttribute[2]} data
+ */
+const attributeFields = (name, data) => {
+  if (name === 'POSITION' && data instanceof Float32Array) return pointBounds(data);
+  if (name.startsWith('WEIGHTS_') && !(data instanceof Float32Array)) return { normalized: true };
+  return {};
+};
+
+/**
  * A triangle primitive of the attributes, in their order, and the mesh's indices, its accessors added to `glb`.
  * @param {GlbBuilder} glb
  * @param {readonly MeshAttribute[]} attributes
@@ -117,10 +129,7 @@ export function actorMesh(row, realized, meshes) {
 export function meshPrimitive(glb, attributes, indices) {
   return {
     attributes: Object.fromEntries(
-      attributes.map(([name, type, data]) => [
-        name,
-        glb.accessor(data, type, name === 'POSITION' && data instanceof Float32Array ? pointBounds(data) : {}),
-      ]),
+      attributes.map(([name, type, data]) => [name, glb.accessor(data, type, attributeFields(name, data))]),
     ),
     indices: glb.accessor(indices, 'SCALAR'),
     mode: 4,

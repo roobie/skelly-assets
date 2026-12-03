@@ -183,6 +183,38 @@ for (const id of MOBS) {
     );
   });
 
+  // raylib reads the root joint's parent unasked, and a mesh under a joint would be moved twice.
+  test(`the rigged ${id}'s joints hang from a node outside the skin, beside the mesh's`, () => {
+    const gltf = glbJson(rigged);
+    const joints = new Set(gltf.skins[0].joints);
+    const parentOf = new Map(gltf.nodes.flatMap((node, index) => (node.children ?? []).map((child) => [child, index])));
+    const jointAbove = (node) => {
+      const parent = parentOf.get(node);
+      return parent === undefined || joints.has(parent) ? parent : jointAbove(parent);
+    };
+    for (const joint of joints) {
+      let node = joint;
+      while (joints.has(node)) node = parentOf.get(node);
+      assert.notEqual(node, undefined, `joint ${gltf.nodes[joint].name} reaches a scene root`);
+    }
+    const meshNode = gltf.nodes.findIndex((node) => node.mesh !== undefined);
+    assert.equal(jointAbove(meshNode), undefined, 'the mesh hangs under no joint');
+  });
+
+  // A player reads a channel only between two key times, so every channel spans its whole animation.
+  test(`every channel of the rigged ${id} is keyed from 0 to its animation's stated end`, () => {
+    const gltf = glbJson(rigged);
+    for (const animation of gltf.animations) {
+      const end = animation.extras.baked.durationSeconds;
+      assert.ok(end > 0, `${animation.name} lasts ${end} s`);
+      for (const { input } of animation.samplers) {
+        const { min, max, count } = gltf.accessors[input];
+        assert.ok(count >= 2, `${animation.name} has a channel of ${count} keys`);
+        assert.deepEqual([min[0], max[0]], [0, Math.fround(end)], `${animation.name} has a channel over ${min}–${max}`);
+      }
+    }
+  });
+
   for (const [name, animation] of animations)
     test(`the rigged ${id}'s ${name} places every bone as the clips file composes it`, () => {
       const { keys, extras } = animation;

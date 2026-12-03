@@ -37,6 +37,16 @@ and falls with whatever touches the ground. A gap is judged by its middle agains
 bend off the middle strays up to twice as far there, and a composition that no halving can follow fails the build.
 The extras state both tolerances. See `tools/actorRigClips.mjs`.
 
+The file is laid out for players that assume what a Blender export gives them, since those are what they are tested
+on: the root joint hangs from a still armature node beside the mesh's, because raylib reads the root joint's parent
+without asking whether it has one; a channel that never moves is still keyed at its animation's start and end, and a
+clip of one pose holds it for a second, because raylib 5.5 reads a channel only between two key times. Weights are
+whole bytes, as a vertex hangs on one bone.
+
+Each animation's extras state how long it truly lasts. A player that resamples at a fixed rate, as raylib does at 60
+frames a second, ends a loop on the last frame at or before that time, so a consumer that loops by counting frames
+drifts a little each round; one that loops plays at its own clock's time modulo the stated length.
+
 The data the plain GLB packs into colour alpha and texture coordinates go under attributes of the application's own
 names in the rigged file, because a generic player reads the standard ones for what glTF says they are: alpha as
 see-through and a second UV set as coordinates. glTF also refuses a texture set that does not start at 0.
