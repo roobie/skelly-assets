@@ -48,9 +48,9 @@ const JUDGED_SHARE = 0.5;
 // before; one that jumps never does, and would otherwise be halved without end.
 const REFINE_DEPTH = 16;
 // An idle's motion is keyed over the whole time its oscillators take to all come round together, which may be no
-// longer than this. A player that resamples at a fixed rate holds a pose per frame of the loop, 1801 for raylib at 60
-// frames a second, and the idles' periods (tools/packages/mobgen/src/mob/idle.ts) are chosen to meet here; periods
-// that stop meeting within it fail the build rather than make every mob's idles that much longer.
+// longer than this. A player that resamples at a fixed rate holds a pose per frame of the whole loop, and the idles'
+// periods (tools/packages/mobgen/src/mob/idle.ts) are chosen to meet here; periods that stop meeting within it fail
+// the build rather than make every mob's idles that much longer.
 const IDLE_LOOP_LIMIT_SECONDS = 30;
 
 /**

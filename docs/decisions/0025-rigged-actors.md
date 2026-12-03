@@ -41,11 +41,12 @@ The file is laid out for players that assume what a Blender export gives them, s
 on: the root joint hangs from a still armature node beside the mesh's, because raylib reads the root joint's parent
 without asking whether it has one; a channel that never moves is still keyed at its animation's start and end, and a
 clip of one pose holds it for a second, because raylib 5.5 reads a channel only between two key times. Weights are
-whole bytes, as a vertex hangs on one bone.
+normalised bytes, the smallest that glTF allows, because a vertex that hangs wholly on one bone needs only 0 and 1,
+which bytes hold exactly.
 
-Each animation's extras state how long it truly lasts. A player that resamples at a fixed rate, as raylib does at 60
-frames a second, ends a loop on the last frame at or before that time, so a consumer that loops by counting frames
-drifts a little each round; one that loops plays at its own clock's time modulo the stated length.
+Each animation's extras state how long it truly lasts. A player that resamples at a fixed rate, as raylib does,
+ends a loop on the last frame at or before that time, so a consumer that loops by counting frames drifts a little each
+round; one that loops plays at its own clock's time modulo the stated length.
 
 The data the plain GLB packs into colour alpha and texture coordinates go under attributes of the application's own
 names in the rigged file, because a generic player reads the standard ones for what glTF says they are: alpha as
@@ -57,7 +58,7 @@ A release holds a rigged archive beside each mob pack's, and every mob's history
 mob's hash now covers its rigged file (`tools/model-history.mjs`, `hashModels`).
 
 An idle loops only once all its waves come round together, and a player that resamples every animation at a fixed
-rate, as raylib does at 60 frames a second, holds a pose per frame of that. The shared breath takes 3.75 s rather than
+rate, as raylib does, holds a pose per frame of that. The shared breath takes 3.75 s rather than
 3.5 s so that it, the sway, the head's turn and the aggravated claw meet every 30 s rather than every 210 s, and an
 idle whose waves would take longer fails the build.
 
