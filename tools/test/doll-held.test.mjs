@@ -26,20 +26,8 @@ import { poseJson } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
 import { locomotionClips, readLocomotion } from '../locomotion.mjs';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
-import {
-  exportWields,
-  graspOf,
-  heldWeapon,
-  strikeMoves,
-  strikePhases,
-  strikeTiming,
-  WIELD_SETS,
-  wieldClips,
-  wieldPoses,
-  wieldProblems,
-  wieldResults,
-  wieldWeapons,
-} from '../wields.mjs';
+import { graspOf, strikeMoves, strikePhases, strikeTiming, wieldClips, wieldProblems } from '../wieldBake.mjs';
+import { exportWields, heldWeapon, WIELD_SETS, wieldPoses, wieldResults, wieldWeapons } from '../wields.mjs';
 import { dollTree, heldThings, repo, WEAR } from './doll-tree.mjs';
 
 // One garment dresses the doll, for the body a held gun must stand clear of.
