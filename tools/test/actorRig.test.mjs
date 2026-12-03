@@ -283,14 +283,11 @@ for (const id of MOBS) {
   });
 
   // raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and otherwise reads the first two
-  // keys at their second. It resamples up to the last key's time, its last frame at 5.5's 17 ms steps or 5.6's 60
-  // frames a second as its float arithmetic falls, so a frame on the stated end or on the last key would show that.
+  // keys at their second. It resamples every frame up to the last key's time, each at its own float time: 5.5 steps
+  // 17 ms, 5.6 takes 60 frames a second. Each frame from the stated end on must show the closing pose.
   test(`raylib reads the rigged ${id}'s closing pose on every frame from its end`, () => {
     const gltf = glbJson(rigged);
-    const lastFrames = [
-      (last) => Math.fround(Math.fround(Math.trunc(Math.fround(Math.fround(last * 1000) / 17)) * 17) / 1000),
-      (last) => Math.fround(Math.trunc(Math.fround(last * 60)) / 60),
-    ];
+    const frameTimes = { 5.5: (j) => Math.fround(Math.fround(j * 17) / 1000), 5.6: (j) => Math.fround(j / 60) };
     for (const animation of gltf.animations) {
       const end = Math.fround(animation.extras.baked.durationSeconds);
       for (const { input, output } of animation.samplers) {
@@ -299,10 +296,20 @@ for (const id of MOBS) {
         const size = values.length / times.length;
         const valueAt = (k) => [...values.slice(k * size, k * size + size)];
         const closing = valueAt(times.findLastIndex((t) => t <= end));
-        for (const time of [end, ...lastFrames.map((lastFrame) => lastFrame(times.at(-1)))].filter((t) => t >= end)) {
-          const gap = times.findIndex((t, k) => t <= time && time < (times[k + 1] ?? -Infinity));
-          const read = gap === -1 ? [valueAt(1)] : [valueAt(gap), valueAt(gap + 1)];
-          for (const value of read) assert.deepEqual(value, closing, `${animation.name} at ${time} s, from ${end} s`);
+        for (const [version, frameTime] of Object.entries(frameTimes)) {
+          let j = 0;
+          while (frameTime(j + 1) < end) j++;
+          for (; frameTime(j) <= times.at(-1); j++) {
+            const time = frameTime(j);
+            if (time < end) continue;
+            const gap = times.findIndex((t, k) => t <= time && time < (times[k + 1] ?? -Infinity));
+            for (const read of gap === -1 ? [valueAt(1)] : [valueAt(gap), valueAt(gap + 1)])
+              assert.deepEqual(
+                read,
+                closing,
+                `raylib ${version} ${animation.name} frame ${j} at ${time} s from ${end} s`,
+              );
+          }
         }
       }
     }
