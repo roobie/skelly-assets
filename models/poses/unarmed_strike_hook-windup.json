@@ -18,7 +18,7 @@
   },
   "hands": { "hand.L": "fist", "hand.R": "fist" },
   "reach": {
-    "hand.L": { "target": [-0.1371, 1.4797, 0.2969], "pole": [0.3, -1, 0], "twist": 0 },
+    "hand.L": { "target": [-0.2311, 1.4317, 0.2751], "pole": [0.3, -1, 0], "twist": 0 },
     "hand.R": { "target": [-0.2695, 1.4484, 0.0597], "pole": [-0.6, -1, 0], "twist": 0 }
   }
 }
