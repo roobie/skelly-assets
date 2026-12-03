@@ -16,17 +16,15 @@ local wavyBlade(name, side, deg, y0, y1) =
     h.prism(name + '-tooth-' + i, 'blade', 'y', [[p[1], p[0]] for p in tooth], y0, y1)
     for i in std.range(0, teeth - 2)
   ];
-// A finger loop lying flat, centred at (x, z).
-local loop(id, x, z, r0, r1, y0, y1) = h.turned(id, 'handle', 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 [
   // Craft scissors with a zigzag edge, 160 mm overall: 92 mm steel blades opened a little and two plastic finger loops.
   h.compound('pinking_scissors', 0.034,
     wavyBlade('blade-a', 1, 8, 0.002, 0.004) + wavyBlade('blade-b', -1, -8, 0, 0.002) + [
-      loop('loop-a', -0.048, 0.017, 0.009, 0.015, 0.002, 0.008),
-      loop('loop-b', -0.048, -0.017, 0.009, 0.015, -0.004, 0.002),
+      h.hollowCylinder('loop-a', 'handle', 'y', 0.009, 0.015, 0.002, 0.008, [-0.048, 0.017]),
+      h.hollowCylinder('loop-b', 'handle', 'y', 0.009, 0.015, -0.004, 0.002, [-0.048, -0.017]),
       h.prism('shank-a', 'handle', 'y', [[0.002, -0.034], [0.002, 0.004], [0.010, 0.004], [0.010, -0.036]], 0.002, 0.007),
       h.prism('shank-b', 'handle', 'y', [[-0.010, -0.036], [-0.010, 0.004], [-0.002, 0.004], [-0.002, -0.034]], -0.003, 0.002),
-      h.disc('pivot', 'pivot', 0.004, -0.004, 0.009, 0.0, 0.0),
+      h.cylinder('pivot', 'pivot', 'y', 0.004, -0.004, 0.009, [0, 0]),
     ], { blade: 'steel-stainless', handle: 'plastic-orange', pivot: 'steel-grey' }) + { title: 'Pinking scissors' } + h.gripOn('pinking_scissors', 'loop-a') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'tools', keywords: ['sewing'], tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },
@@ -66,7 +64,7 @@ local loop(id, x, z, r0, r1, y0, y1) = h.turned(id, 'handle', 'y', [[0, r0], [0,
   h.compound('stick_rock_drill', 0.076, [
     h.turned('spindle', 'wood', 'x', [[0, 0], [0, 0.012], [0.006, 0.015], [0.030, 0.015], [0.036, 0.011], [0.050, 0.011], [0.056, 0.015], [0.186, 0.015], [0.186, 0]], [-0.100, 0.015, 0]),
     h.turned('grit', 'grit', 'x', [[0, 0], [0, 0.0155], [0.010, 0.0155], [0.014, 0.0135], [0.014, 0]], [0.086, 0.015, 0]),
-    h.turned('cord', 'cord', 'x', [[0, 0], [0, 0.0125], [0.012, 0.0125], [0.012, 0]], [-0.067, 0.015, 0]),
+    h.cylinder('cord', 'cord', 'x', 0.0125, -0.067, -0.055, [0.015, 0]),
   ], { wood: 'wood-birch', grit: 'stone-grey', cord: 'cord-cotton' }) + { title: 'Stick and rock drill' } + h.gripOn('stick_rock_drill', 'spindle') + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'tools', tags: { material: ['wood', 'stone'], setting: ['prehistoric'] } } },

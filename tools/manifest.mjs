@@ -9,7 +9,7 @@
 // Credits come from REUSE.toml: the last annotation whose path matches the file names its author and licence.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { outputPath, undeclaredDirectories } from './layout.mjs';
+import { MOB_INDEX, outputPath, undeclaredDirectories } from './layout.mjs';
 import { SURFACE_CONTRACT } from './packages/surfaces/src/contract.ts';
 import { manifestTaxonomy } from './taxonomy.mjs';
 
@@ -214,6 +214,7 @@ export function mobManifest(rows, severed = []) {
     });
     files.push(...[row.glb, row.body, row.clips, row.genome].map((path) => outputPath(row.pack, path)));
   }
+  files.push(...[...new Set(rows.map((row) => row.pack))].map((pack) => outputPath(pack, MOB_INDEX)));
   for (const { mob, pack, index, parts } of severed) {
     files.push(outputPath(pack, index));
     for (const { bone, without, id, title, path, taxonomy } of parts) {

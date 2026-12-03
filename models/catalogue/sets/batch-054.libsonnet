@@ -25,10 +25,10 @@ local strip(id, slot, a, b, w, t, y0=0) =
     box('post-b', 'handle', [0.05, 0.1, -0.01], [0.06, 0.125, 0.01]),
     box('grip', 'handle', [-0.06, 0.125, -0.01], [0.06, 0.135, 0.01]),
   ] + [
-    h.turned('socket-%d' % i, 'socket', 'z', [[0, 0], [0, 0.009], [0.004, 0.009], [0.004, 0]], [-0.06 + i * 0.03, 0.03, 0.065])
+    h.cylinder('socket-%d' % i, 'socket', 'z', 0.009, 0.065, 0.069, [-0.06 + i * 0.03, 0.03])
     for i in [0, 1, 2, 3]
   ] + [
-    h.turned('pin-%d' % i, 'pin', 'z', [[0, 0], [0, 0.004], [0.005, 0.004], [0.005, 0]], [-0.06 + i * 0.03, 0.03, 0.065])
+    h.cylinder('pin-%d' % i, 'pin', 'z', 0.004, 0.065, 0.07, [-0.06 + i * 0.03, 0.03])
     for i in [0, 1, 2, 3]
   ], {
     body: 'polymer-od-green', guard: 'rubber-black', panel: 'plastic-charcoal', screen: 'lcd-green',
@@ -50,7 +50,7 @@ local strip(id, slot, a, b, w, t, y0=0) =
   // A corded-style wand massager 198 mm long: a 34 mm handle with a switch, a narrow neck and a 46 mm soft head.
   h.compound('vibrator', 0.13, [
     h.turned('handle', 'handle', 'x', [[0, 0], [0, 0.013], [0.006, 0.017], [0.125, 0.017], [0.145, 0.012], [0.155, 0.011], [0.155, 0]], [0, 0.023, 0]),
-    h.turned('band', 'band', 'x', [[0, 0], [0, 0.0175], [0.006, 0.0175], [0.006, 0]], [0.118, 0.023, 0]),
+    h.cylinder('band', 'band', 'x', 0.0175, 0.118, 0.124, [0.023, 0]),
     h.turned('head', 'head', 'x', [[0, 0], [0, 0.012], [0.006, 0.019], [0.014, 0.0225], [0.024, 0.023], [0.034, 0.0215], [0.040, 0.016], [0.043, 0.008], [0.043, 0]], [0.155, 0.023, 0]),
     box('switch', 'switch', [0.075, 0.038, -0.005], [0.093, 0.0415, 0.005]),
   ], { handle: 'plastic-gloss-white', band: 'alu-bare', head: 'plastic-pink', switch: 'plastic-charcoal' }) + { title: 'Vibrator' } + h.gripOn('vibrator', 'handle') + {

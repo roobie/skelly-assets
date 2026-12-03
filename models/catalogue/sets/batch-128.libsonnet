@@ -16,9 +16,6 @@ local crown(id, slot, r, ht, p, y0=0, x=0, z=0, n=10) =
 // That crown's radius at height y above its base.
 local crownR(r, ht, p, y) = r * std.pow(std.max(0, 1 - std.pow(std.min(1, y / ht), p)), 1 / p);
 
-// A turned ring on y from radius r0 to r1 and height y0 to y1.
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) =
-  h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // A flat band lying on y from y0 to y1 between a circle of radius rIn and an ellipse of half-widths rx (across x)
 // and rz (along z), over bearings a0 to a1 (0 faces +z), as convex quads: visors, brims, ear flaps. rIn may be an
@@ -69,7 +66,7 @@ local foldedScarf(w, d, ht, folds) =
   h.compound('hunting_cap', 0.14, [
     crown('crown', 'cloth', 0.094, 0.115, 2.4),
   ] + [
-    ring('check-%d' % i, 'check', crownR(0.094, 0.115, 2.4, y + 0.008) - 0.003, crownR(0.094, 0.115, 2.4, y) + 0.002, y, y + 0.008)
+    h.hollowCylinder('check-%d' % i, 'check', 'y', crownR(0.094, 0.115, 2.4, y + 0.008) - 0.003, crownR(0.094, 0.115, 2.4, y) + 0.002, y, y + 0.008)
     for i in std.range(0, 2)
     for y in [[0.055, 0.075, 0.093][i]]
   ] + ribs('check-v', 'check', 0.09, 0.096, 12, 4, 0.04, 0.075)
@@ -78,7 +75,7 @@ local foldedScarf(w, d, ht, folds) =
     + sector('flap-r', 'cloth', 0.093, 0.106, 0.106, 200, 310, 8, 0.008, 0.052)
     + ribs('flap-check', 'check', 0.104, 0.108, 12, 5, 0.008, 0.052, 2)
     + [
-      ring('flap-band', 'check', 0.102, 0.108, 0.026, 0.034),
+      h.hollowCylinder('flap-band', 'check', 'y', 0.102, 0.108, 0.026, 0.034),
       // The ties that hold the flaps up, knotted over the crown.
       box('tie', 'tie', [-0.004, 0.112, -0.03], [0.004, 0.118, 0.03]),
       box('tie-knot', 'tie', [-0.008, 0.112, -0.008], [0.008, 0.122, 0.008]),
@@ -89,11 +86,11 @@ local foldedScarf(w, d, ht, folds) =
   // cuff turned up round the brow.
   h.compound('knit_hat', 0.2, [
     crown('crown', 'knit', 0.086, 0.2, 2.2),
-    ring('cuff', 'cuff', 0.084, 0.093, 0, 0.06),
-    ring('cuff-roll', 'cuff', 0.08, 0.091, 0.06, 0.066),
+    h.hollowCylinder('cuff', 'cuff', 'y', 0.084, 0.093, 0, 0.06),
+    h.hollowCylinder('cuff-roll', 'cuff', 'y', 0.08, 0.091, 0.06, 0.066),
   ] + ribs('rib', 'cuff', 0.09, 0.097, 36, 5, 0, 0.06)
     + [
-      ring('course-%d' % i, 'knit', crownR(0.086, 0.2, 2.2, y + 0.004) - 0.003, crownR(0.086, 0.2, 2.2, y) + 0.002, y, y + 0.004)
+      h.hollowCylinder('course-%d' % i, 'knit', 'y', crownR(0.086, 0.2, 2.2, y + 0.004) - 0.003, crownR(0.086, 0.2, 2.2, y) + 0.002, y, y + 0.004)
       for i in std.range(0, 5)
       for y in [0.08 + 0.018 * i]
     ], { knit: 'wool-grey', cuff: 'felt-grey' }) + { title: 'Knit hat' }
@@ -107,7 +104,7 @@ local foldedScarf(w, d, ht, folds) =
       [0.122 * std.cos(rad(45 * i + 22.5)), 0.122 * std.sin(rad(45 * i + 22.5))]
       for i in std.range(0, 7)
     ], 0.09, 0.104),
-    ring('band', 'band', 0.087, 0.092, 0, 0.032),
+    h.hollowCylinder('band', 'band', 'y', 0.087, 0.092, 0, 0.032),
   ] + seams('seam', 'seam', 0.01, 0.118, 8, 0.104)
     + sector('peak', 'cloth', 0.085, 0.094, 0.16, -70, 70, 10, 0.02, 0.028)
     + sector('peak-edge', 'seam', [0.089, 0.152], 0.094, 0.162, -66, 66, 10, 0.028, 0.03),
@@ -117,9 +114,9 @@ local foldedScarf(w, d, ht, folds) =
   // A brown wool newsboy cap standing on its band, 250 mm across and 260 mm from back to peak, 95 mm tall: a full,
   // slouching crown of eight panels drawn to a cloth button, overhanging a short stiff peak.
   h.compound('newsboy_cap', 0.14, [
-    ring('band', 'band', 0.086, 0.092, 0, 0.03),
+    h.hollowCylinder('band', 'band', 'y', 0.086, 0.092, 0, 0.03),
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.09], [0.025, 0.118], [0.045, 0.126], [0.06, 0.12], [0.068, 0.095], [0.07, 0.075], [0.073, 0.03], [0.074, 0]], [0, 0.025, 0.012]),
-    h.disc('button', 'button', 0.012, 0.098, 0.106, 0, 0.012),
+    h.cylinder('button', 'button', 'y', 0.012, 0.098, 0.106, [0, 0.012]),
   ] + seams('seam', 'seam', 0.014, 0.075, 8, 0.096, 0.0025)
     + sector('peak', 'cloth', 0.08, 0.09, 0.15, -65, 65, 10, 0.022, 0.03),
     { cloth: 'cloth-brown', band: 'cloth-brown', seam: 'cloth-charcoal', button: 'cloth-brown' }) + { title: 'Newsboy cap' }
@@ -128,12 +125,12 @@ local foldedScarf(w, d, ht, folds) =
   // A pair of padded cotton ear pads laid flat, 280 mm across with their cord: two round pads 90 mm wide and 25 mm
   // thick, a cord running between them and a loose tie trailing from each.
   h.compound('ear_pads', 0.054, [
-    h.disc('pad-l', 'pad', 0.045, 0, 0.022, -0.09, 0),
-    h.disc('pad-r', 'pad', 0.045, 0, 0.022, 0.09, 0),
-    ring('rim-l', 'rim', 0.04, 0.047, 0, 0.024, -0.09, 0),
-    ring('rim-r', 'rim', 0.04, 0.047, 0, 0.024, 0.09, 0),
-    h.disc('stitch-l', 'rim', 0.02, 0.022, 0.024, -0.09, 0),
-    h.disc('stitch-r', 'rim', 0.02, 0.022, 0.024, 0.09, 0),
+    h.cylinder('pad-l', 'pad', 'y', 0.045, 0, 0.022, [-0.09, 0]),
+    h.cylinder('pad-r', 'pad', 'y', 0.045, 0, 0.022, [0.09, 0]),
+    h.hollowCylinder('rim-l', 'rim', 'y', 0.04, 0.047, 0, 0.024, [-0.09, 0]),
+    h.hollowCylinder('rim-r', 'rim', 'y', 0.04, 0.047, 0, 0.024, [0.09, 0]),
+    h.cylinder('stitch-l', 'rim', 'y', 0.02, 0.022, 0.024, [-0.09, 0]),
+    h.cylinder('stitch-r', 'rim', 'y', 0.02, 0.022, 0.024, [0.09, 0]),
     box('cord', 'cord', [-0.05, 0.008, -0.02], [0.05, 0.012, -0.016]),
     box('cord-back', 'cord', [-0.05, 0.008, -0.035], [0.05, 0.012, -0.031]),
     box('tie-l2', 'cord', [-0.15, 0.002, 0.01], [-0.132, 0.006, 0.014]),
@@ -149,11 +146,11 @@ local foldedScarf(w, d, ht, folds) =
       [0.03, 0.1], [0.2, 0.074], [0.24, 0.055], [0.255, 0.03], [0.26, 0],
     ]),
   ] + [
-    ring('brim-stitch-%d' % i, ['white', 'yellow'][i % 2], r, r + 0.008, 0.014, 0.019)
+    h.hollowCylinder('brim-stitch-%d' % i, ['white', 'yellow'][i % 2], 'y', r, r + 0.008, 0.014, 0.019)
     for i in std.range(0, 2)
     for r in [[0.145, 0.175, 0.205][i]]
   ] + [
-    ring('crown-stitch-%d' % i, ['yellow', 'white'][i % 2], 0.0, 0.1 - 0.026 * (y - 0.03) / 0.17 + 0.003, y, y + 0.01)
+    h.cylinder('crown-stitch-%d' % i, ['yellow', 'white'][i % 2], 'y', 0.1 - 0.026 * (y - 0.03) / 0.17 + 0.003, y, y + 0.01)
     for i in std.range(0, 2)
     for y in [[0.06, 0.11, 0.16][i]]
   ] + [
@@ -165,7 +162,7 @@ local foldedScarf(w, d, ht, folds) =
   // the corner.
   h.compound('hijab', 0.13, foldedScarf(0.22, 0.2, 0.025, 4) + [
     box('pin', 'pin', [0.06, 0.028, 0.06], [0.1, 0.031, 0.063]),
-    h.disc('pin-head', 'pin', 0.005, 0.026, 0.034, 0.058, 0.0615),
+    h.cylinder('pin-head', 'pin', 'y', 0.005, 0.026, 0.034, [0.058, 0.0615]),
   ], { cloth: 'cloth-navy', hem: 'cloth-navy', pin: 'metal-silver' }) + { title: 'Hijab' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 
@@ -173,7 +170,7 @@ local foldedScarf(w, d, ht, folds) =
   // white stitching near the rim.
   h.compound('kippah', 0.054, [
     crown('dome', 'cloth', 0.075, 0.032, 1.8),
-    ring('band', 'stitch', crownR(0.075, 0.032, 1.8, 0.012) - 0.003, crownR(0.075, 0.032, 1.8, 0.006) + 0.0015, 0.006, 0.012),
+    h.hollowCylinder('band', 'stitch', 'y', crownR(0.075, 0.032, 1.8, 0.012) - 0.003, crownR(0.075, 0.032, 1.8, 0.006) + 0.0015, 0.006, 0.012),
   ] + ribs('mark', 'stitch', crownR(0.075, 0.032, 1.8, 0.02) - 0.002, crownR(0.075, 0.032, 1.8, 0.016) + 0.0015, 12, 6, 0.014, 0.018),
     { cloth: 'cloth-black', stitch: 'cloth-cream' }) + { title: 'Kippah' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['religious'], tags: { material: ['fabric'], slot: ['head'] } } },
@@ -182,8 +179,8 @@ local foldedScarf(w, d, ht, folds) =
   // flat top, embroidered in a yellow band of diamonds round the side.
   h.compound('kufi_cap', 0.091, [
     h.turned('cap', 'cloth', 'y', [[0, 0], [0, 0.088], [0.07, 0.088], [0.082, 0.082], [0.088, 0.07], [0.09, 0]]),
-    ring('emb-top', 'emb', 0.086, 0.09, 0.05, 0.054),
-    ring('emb-bottom', 'emb', 0.086, 0.09, 0.012, 0.016),
+    h.hollowCylinder('emb-top', 'emb', 'y', 0.086, 0.09, 0.05, 0.054),
+    h.hollowCylinder('emb-bottom', 'emb', 'y', 0.086, 0.09, 0.012, 0.016),
   ] + ribs('emb', 'emb', 0.086, 0.09, 24, 5, 0.022, 0.044, 0)
     + h.crescent('top-ring', 'emb', 0.045, 0.05, 0, 360, 16, 0.09, 0.093),
     { cloth: 'cloth-cream', emb: 'cloth-yellow' }) + { title: 'Kufi cap' }
@@ -230,7 +227,7 @@ local foldedScarf(w, d, ht, folds) =
     h.turned('cone-2', 'cloth', 'y', [[0, 0], [0, 0.066], [0.1, 0.042], [0.1, 0]], [0.012, 0.132, 0]),
     h.turned('cone-3', 'cloth', 'y', [[0, 0], [0, 0.042], [0.07, 0.024], [0.07, 0]], [0.035, 0.232, 0]),
     coneX('tip', 'cloth', 0.024, 0.09, 0.05, 0.31),
-    ring('band', 'band', 0.0, 0.094, 0.012, 0.04),
+    h.cylinder('band', 'band', 'y', 0.094, 0.012, 0.04),
     box('buckle', 'buckle', [-0.018, 0.016, 0.088], [0.018, 0.038, 0.097]),
     box('buckle-hole', 'band', [-0.011, 0.022, 0.094], [0.011, 0.032, 0.098]),
   ], { cloth: 'cloth-charcoal', band: 'cloth-purple', buckle: 'brass-dull' }) + { title: 'Pointed hat' } + { taxonomy: { category: 'clothing', keywords: ['costume'], tags: { material: ['fabric'], setting: ['fantasy'], slot: ['head'] } } },
@@ -243,7 +240,7 @@ local foldedScarf(w, d, ht, folds) =
       [0, 0], [0, 0.092], [0.082, 0.09], [0.088, 0.086], [0.088, 0.078],
       [0.074, 0.072], [0.074, 0.062], [0.084, 0.058], [0.084, 0],
     ], [0, 0.008, 0]),
-    ring('band', 'band', 0.0, 0.094, 0.008, 0.032),
+    h.cylinder('band', 'band', 'y', 0.094, 0.008, 0.032),
     box('bow', 'band', [0.088, 0.014, -0.012], [0.098, 0.03, 0.012]),
   ], { cloth: 'felt-grey', band: 'satin-black' }) + { title: 'Pork pie hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
@@ -252,9 +249,9 @@ local foldedScarf(w, d, ht, folds) =
   // 105 mm tall: a broad flat top over a stiff band, a sewn eagle badge on the front above a glossy plastic peak, and
   // a strap across the band.
   h.compound('mail_carrier_cap', 0.15, [
-    ring('band', 'band', 0.0, 0.09, 0, 0.05),
+    h.cylinder('band', 'band', 'y', 0.09, 0, 0.05),
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.088], [0.035, 0.112], [0.045, 0.12], [0.055, 0.118], [0.057, 0]], [0, 0.045, -0.006]),
-    h.disc('top-seam', 'seam', 0.112, 0.1, 0.1035, 0, -0.006),
+    h.cylinder('top-seam', 'seam', 'y', 0.112, 0.1, 0.1035, [0, -0.006]),
   ] + sector('peak', 'peak', 0.085, 0.092, 0.16, -72, 72, 10, 0.016, 0.022)
     + sector('peak-2', 'peak', 0.085, 0.09, 0.14, -66, 66, 10, 0.022, 0.026)
     + sector('badge', 'badge', 0.088, 0.095, 0.095, -13, 13, 3, 0.031, 0.05)
@@ -270,8 +267,8 @@ local foldedScarf(w, d, ht, folds) =
   // A red cotton holiday hat standing on its trim, 220 mm across and 220 mm tall: a soft cone flopping over to one
   // side above a thick band of white faux fur, a fur pompom on its tip.
   h.compound('santa_hat', 0.19, [
-    ring('trim', 'fur', 0.08, 0.104, 0, 0.055),
-    ring('trim-roll', 'fur', 0.075, 0.098, 0.055, 0.064),
+    h.hollowCylinder('trim', 'fur', 'y', 0.08, 0.104, 0, 0.055),
+    h.hollowCylinder('trim-roll', 'fur', 'y', 0.075, 0.098, 0.055, 0.064),
     h.turned('cone', 'cloth', 'y', [[0, 0], [0, 0.092], [0.06, 0.08], [0.12, 0.05], [0.16, 0.028], [0.16, 0]], [0, 0.05, 0]),
     coneX('tip', 'cloth', 0.036, 0.14, 0.0, 0.178),
     // The tip's last stretch hangs down beside the cone, narrowing to the pompom.

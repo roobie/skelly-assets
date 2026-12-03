@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import { sampleClip } from '../../site/clipFrames.mjs';
-import { dollDressing, isWearable, PLAYER, placeOf, readDressing, wornPieces } from '../dress.mjs';
+import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import {
   declaredPacks,
   outputPath,
@@ -158,12 +159,18 @@ test('every roster wearable the doll seats by an anchor builds with that anchor,
 // One mob row per template bakes every clip shape the templates make, so the showcase must compose each of them.
 const mobRowPerTemplate = () => [...new Map(readMobRows().map((row) => [row.template, row])).values()];
 
-test("the showcase lists every model of the manifest at its pack path, ships the file there with any smooth copy and can play every template's clips", () => {
+test("the showcase lists every model of the manifest at its pack path, ships the file there with any smooth copy and can play every template's clips", async () => {
   const root = mkdtempSync(join(tmpdir(), 'site-'));
   const built = join(root, 'built');
   const out = join(root, 'site');
   try {
-    const rows = mobRowPerTemplate();
+    const { finishLibrary } = await import('../packages/thing-authoring-tool/src/exports.ts');
+    const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
+    const { readSeveredParts } = await import('../severedParts.mjs');
+    const { exportMob, severedIndexFiles } = await import('../mobs.mjs');
+    const paintedPlan = (await readSeveredParts()).find((plan) => plan.source.paint);
+    assert(paintedPlan, 'content exercises cut parts from an opted-in row');
+    const rows = [...new Map([...mobRowPerTemplate(), paintedPlan.source].map((row) => [row.id, row])).values()];
     execFileSync(
       process.execPath,
       [join(repo, 'tools/mobs.mjs'), '--no-cache', '--out', built, ...rows.map((row) => row.id)],
@@ -175,10 +182,16 @@ test("the showcase lists every model of the manifest at its pack path, ships the
       cwd: repo,
       stdio: 'pipe',
     });
+    const { cuts } = exportMob(paintedPlan.source, built, undefined, paintedPlan);
+    for (const [file, json] of severedIndexFiles([paintedPlan], new Map([[paintedPlan.mob, cuts]]))) {
+      mkdirSync(dirname(join(built, file)), { recursive: true });
+      writeFileSync(join(built, file), json);
+    }
     const path = `assets/models/${id}.glb`;
     const thing = { id, title: id, kind: 'thing', pack: packId, path, smooth: { pack: smoothPack(packId), path } };
     const manifest = buildManifest({
-      models: [...mobManifest(rows).models, thing],
+      models: [...mobManifest(rows, [paintedPlan]).models, thing],
+      finishes: finishLibrary(settings),
       files: filesUnder(built),
       credit: readCredits(repo),
     });
@@ -195,6 +208,15 @@ test("the showcase lists every model of the manifest at its pack path, ships the
       const smooth = row.smooth === undefined ? undefined : outputPath(row.smooth.pack, row.smooth.path);
       assert.equal(listed.get(file)?.smooth?.file, smooth, `${file} is not listed with its smooth copy`);
     }
+    let paintedParts = 0;
+    for (const parts of Object.values(cuts))
+      for (const { model } of parts) {
+        const shown = listed.get(outputPath(paintedPlan.pack, model.file));
+        assert.deepEqual(shown.paintable, model.paintable);
+        assert.deepEqual(Object.keys(shown.paint ?? {}).sort(), [...(model.paintable ?? [])].sort());
+        if (model.paintable?.length) paintedParts++;
+      }
+    assert(paintedParts > 0);
     assert.ok(models.some((model) => model.smooth) && models.some((model) => !model.smooth));
     for (const model of models)
       assert.ok(taxonomy.dimensions.form.terms[model.form], `${model.id} has a form with no meaning`);

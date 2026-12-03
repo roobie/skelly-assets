@@ -36,12 +36,12 @@ local trousers(o) =
   + (if c.fly == 'zip' then [
        strip('fly', 'stitch', [0.02, top - band], [0.02, top - c.crotch + 0.04], ht, 0.004),
        strip('fly-curve', 'stitch', [0.02, top - c.crotch + 0.04], [0.004, top - c.crotch + 0.015], ht, 0.004),
-       h.disc('button', 'metal', 0.008, ht + 0.005, ht + 0.009, 0, top - band / 2),
+       h.cylinder('button', 'metal', 'y', 0.008, ht + 0.005, ht + 0.009, [0, top - band / 2]),
      ] else if c.fly == 'buttons' then [
-       h.disc('fly-button-%d' % i, 'metal', 0.006, ht, ht + 0.005, 0.012, z)
+       h.cylinder('fly-button-%d' % i, 'metal', 'y', 0.006, ht, ht + 0.005, [0.012, z])
        for i in std.range(0, 3)
        for z in [spread(top - band - 0.02, top - c.crotch + 0.025, 4)[i]]
-     ] + [h.disc('button', 'metal', 0.007, ht + 0.005, ht + 0.009, 0.012, top - band / 2)]
+     ] + [h.cylinder('button', 'metal', 'y', 0.007, ht + 0.005, ht + 0.009, [0.012, top - band / 2])]
      else [])
   + (if c.pockets then [
        strip('pocket-' + s, 'stitch', [sx * (w / 2 - 0.1), top - band], [sx * w / 2, top - band - 0.09], ht, 0.005)
@@ -71,7 +71,7 @@ local trousers(o) =
   + (if c.kneeBands then std.flattenArrays([
        [
          box('knee-band-' + s, 'band', [if s == 'l' then -w / 2 else 0.006, ht, -d / 2 + 0.004], [if s == 'l' then -0.006 else w / 2, ht + 0.005, -d / 2 + 0.04]),
-         h.disc('knee-button-' + s, 'metal', 0.006, ht + 0.005, ht + 0.009, if s == 'l' then -w / 2 + 0.025 else w / 2 - 0.025, -d / 2 + 0.022),
+         h.cylinder('knee-button-' + s, 'metal', 'y', 0.006, ht + 0.005, ht + 0.009, [if s == 'l' then -w / 2 + 0.025 else w / 2 - 0.025, -d / 2 + 0.022]),
        ]
        for s in ['l', 'r']
      ]) else []);
@@ -125,7 +125,7 @@ local kilt(o) =
      ] else [])
   + (if c.pin then [
        strip('pin', 'metal', [w / 2 - 0.05, -d / 2 + 0.07], [w / 2 - 0.035, -d / 2 + 0.13], ht, 0.004, 0.004),
-       h.disc('pin-head', 'metal', 0.007, ht, ht + 0.006, w / 2 - 0.05, -d / 2 + 0.065),
+       h.cylinder('pin-head', 'metal', 'y', 0.007, ht, ht + 0.006, [w / 2 - 0.05, -d / 2 + 0.065]),
      ] else [])
   + (if c.tartan then [
        box('tartan-x-%d' % i, 'stripe', [0.005, ht, z - 0.005], [w / 2 - 0.008, ht + 0.003, z + 0.005])
@@ -144,7 +144,7 @@ local kilt(o) =
        [
          box('pocket-%d' % i, 'pocket', [x - 0.045, ht, -0.09], [x + 0.045, ht + 0.012, 0.02]),
          box('flap-%d' % i, 'flap', [x - 0.048, ht + 0.012, -0.01], [x + 0.048, ht + 0.016, 0.024]),
-         h.disc('snap-%d' % i, 'metal', 0.005, ht + 0.016, ht + 0.019, x, 0.0),
+         h.cylinder('snap-%d' % i, 'metal', 'y', 0.005, ht + 0.016, ht + 0.019, [x, 0]),
        ]
        for i in [0]
        for x in [w / 4 + 0.005]

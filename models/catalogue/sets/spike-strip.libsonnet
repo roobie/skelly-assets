@@ -10,9 +10,9 @@ local centre(i) = (i - (count - 1) / 2) * pitch;
 // Spike positions along a segment, one row either side of its ridge, staggered so no two meet a tread together.
 local rows = [[0.007, [-0.105, -0.015, 0.075]], [-0.007, [-0.075, 0.015, 0.105]]];
 local spike(id, x, z) = [
-  h.disc(id + '-holder', 'holder', 0.0048, top - 0.002, top + 0.004, x, z),
+  h.cylinder(id + '-holder', 'holder', 'y', 0.0048, top - 0.002, top + 0.004, [x, z]),
   h.turned(id, 'spike', 'y', [[0, 0], [0, 0.003], [0.042, 0.003], [0.050, 0.0018], [0.050, 0]], [x, top - 0.008, z]),
-  h.disc(id + '-bore', 'bore', 0.0012, top + 0.041, top + 0.0425, x, z),
+  h.cylinder(id + '-bore', 'bore', 'y', 0.0012, top + 0.041, top + 0.0425, [x, z]),
 ];
 local segment(i) =
   local x = centre(i);
@@ -26,7 +26,7 @@ local hinge(i) =
   [
     h.box('link-%d-near' % i, 'link', [x - 0.03, 0.004, halfWidth - 0.008], [x + 0.03, 0.013, halfWidth - 0.004]),
     h.box('link-%d-far' % i, 'link', [x - 0.03, 0.004, -halfWidth + 0.004], [x + 0.03, 0.013, -halfWidth + 0.008]),
-  ] + [h.turned('pin-%d' % i, 'link', 'z', [[0, 0], [0, 0.0045], [2 * halfWidth, 0.0045], [2 * halfWidth, 0]], [x, 0.0085, -halfWidth])];
+  ] + [h.cylinder('pin-%d' % i, 'link', 'z', 0.0045, -halfWidth, -halfWidth + 2 * halfWidth, [x, 0.0085])];
 local end = centre(0) - length / 2;
 local pieces = std.flattenArrays([segment(i) for i in std.range(0, count - 1)])
                + std.flattenArrays([hinge(i) for i in std.range(0, count - 2)])

@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // An open pot shell standing on y: radius `r` at the rim, `ht` tall, walls `t` thick, its floor `t` thick and its
 // rim rolled out by `roll`. The profile ends on the axis, so the floor is solid.
 local potShell(id, slot, r, ht, t, roll=0.003, base=0.008) = turned(id, slot, 'y', [
@@ -16,8 +16,8 @@ local loopHandle(prefix, slot, side, r, y, reach, w=0.04, t=0.006) = [
 // A lid sitting on a rim of radius `r` at height `y`: a low dome with a knob on top.
 local lid(prefix, slot, knobSlot, r, y, rise=0.02, knob=0.014) = [
   h.dome(prefix, slot, r + 0.004, rise, 0.004, 'y', [0, y, 0]),
-  disc(prefix + '-stem', knobSlot, knob * 0.5, y + rise - 0.002, y + rise + 0.012),
-  disc(prefix + '-knob', knobSlot, knob, y + rise + 0.01, y + rise + 0.022),
+  cylinder(prefix + '-stem', knobSlot, 'y', knob * 0.5, y + rise - 0.002, y + rise + 0.012),
+  cylinder(prefix + '-knob', knobSlot, 'y', knob, y + rise + 0.01, y + rise + 0.022),
 ];
 // A pot hammered out of one sheet: a lopsided shell with a crimped rim, hammer marks and a wire bail.
 local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
@@ -41,8 +41,8 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
   box('mark-%d' % i, 'mark', [std.cos(a) * rr - 0.008, y - 0.006, std.sin(a) * rr - 0.008], [std.cos(a) * rr + 0.008, y + 0.006, std.sin(a) * rr + 0.008])
   for i in std.range(0, 5)
 ] + [
-  h.rod('ear-a', 'metal', 0.006, 0.09, 0.104, 0.064),
-  h.rod('ear-b', 'metal', 0.006, -0.104, -0.09, 0.064),
+  cylinder('ear-a', 'metal', 'x', 0.006, 0.09, 0.104, [0.064, 0]),
+  cylinder('ear-b', 'metal', 'x', 0.006, -0.104, -0.09, [0.064, 0]),
   box('bail-a', 'wire', [0.1, 0.064, -0.002], [0.104, 0.15, 0.002]),
   box('bail-b', 'wire', [-0.104, 0.064, -0.002], [-0.1, 0.15, 0.002]),
   box('bail-top', 'wire', [-0.104, 0.15, -0.002], [0.104, 0.154, 0.002]),
@@ -62,7 +62,7 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
   h.compound('pan', 4.4, [
     turned('pan', 'iron', 'y', [[0, 0], [0, 0.118], [0.008, 0.128], [0.05, 0.135], [0.05, 0.128], [0.012, 0.118], [0.006, 0.112], [0.006, 0]]),
     h.prism('handle', 'iron', 'y', [[-0.015, 0.125], [0.015, 0.125], [0.012, 0.26], [0, 0.27], [-0.012, 0.26]], 0.034, 0.046),
-    disc('hole', 'hole', 0.006, 0.0455, 0.047, 0.245, 0),
+    cylinder('hole', 'hole', 'y', 0.006, 0.0455, 0.047, [0.245, 0]),
     h.prism('lug', 'iron', 'y', [[-0.03, -0.125], [-0.022, -0.16], [0.022, -0.16], [0.03, -0.125]], 0.04, 0.048),
   ], { iron: 'iron-cast', hole: 'coal-black' }) + { title: 'Frying pan' } + h.gripOn('pan', 'handle') + {
     voxelGrain: 0.004,
@@ -72,8 +72,8 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
   h.compound('pizza_cutter', 0.18, [
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.01], [0.01, 0.0125], [0.11, 0.0125], [0.125, 0.009], [0.13, 0.009], [0.13, 0]], [0, 0.0125, 0]),
     h.prism('fork', 'steel', 'y', [[-0.006, 0.128], [0.006, 0.128], [0.004, 0.18], [-0.004, 0.18]], 0.008, 0.012),
-    disc('wheel', 'steel', 0.05, 0.004, 0.006, 0.18, 0),
-    disc('hub', 'steel', 0.01, 0.002, 0.014, 0.18, 0),
+    cylinder('wheel', 'steel', 'y', 0.05, 0.004, 0.006, [0.18, 0]),
+    cylinder('hub', 'steel', 'y', 0.01, 0.002, 0.014, [0.18, 0]),
   ], { handle: 'plastic-red', steel: 'steel-stainless' }) + { title: 'Pizza cutter' } + h.gripOn('pizza_cutter', 'handle') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'household', tags: { material: ['metal', 'plastic'], place: ['kitchen'], setting: ['modern'] }, keywords: ['cooking'] } },
@@ -81,7 +81,7 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
   // A child's bowl 120 mm across and 45 mm deep in bright plastic, with a non-slip ring under its foot.
   h.compound('childs_plastic_bowl', 0.065, [
     turned('bowl', 'bowl', 'y', [[0, 0], [0, 0.04], [0.012, 0.05], [0.03, 0.057], [0.045, 0.06], [0.045, 0.054], [0.03, 0.052], [0.014, 0.045], [0.006, 0.036], [0.006, 0]], [0, 0.002, 0]),
-    turned('foot', 'foot', 'y', [[0, 0.03], [0, 0.04], [0.002, 0.04], [0.002, 0.03], [0, 0.03]]),
+    h.hollowCylinder('foot', 'foot', 'y', 0.03, 0.04, 0, 0.002),
   ], { bowl: 'plastic-orange', foot: 'plastic-white' }) + { title: 'Child\'s plastic bowl' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] } } },
 
   // A plastic patio plate 260 mm across and 22 mm deep: a flat well and a wide sloping rim.
@@ -91,13 +91,13 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
 
   // A bendy drinking straw 200 mm long and 6 mm across, its short end bent up after a ribbed elbow.
   h.compound('plastic_straw', 0.0005, [
-    h.tube('long', 'straw', 0.0016, 0.003, -0.15, 0.02, 0.003),
+    h.hollowCylinder('long', 'straw', 'x', 0.0016, 0.003, -0.15, 0.02, [0.003, 0]),
   ] + [
-    h.tube('rib-%d' % i, 'straw', 0.0016, 0.0036, 0.02 + i * 0.004, 0.022 + i * 0.004, 0.003)
+    h.hollowCylinder('rib-%d' % i, 'straw', 'x', 0.0016, 0.0036, 0.02 + i * 0.004, 0.022 + i * 0.004, [0.003, 0])
     for i in std.range(0, 3)
   ] + [
-    turned('short', 'straw', 'y', [[0, 0.0016], [0, 0.003], [0.04, 0.003], [0.04, 0.0016], [0, 0.0016]], [0.038, 0.003, 0]),
-    h.rod('elbow', 'straw', 0.003, 0.034, 0.041, 0.003),
+    h.hollowCylinder('short', 'straw', 'y', 0.0016, 0.003, 0.003, 0.043, [0.038, 0]),
+    cylinder('elbow', 'straw', 'x', 0.003, 0.034, 0.041, [0.003, 0]),
   ], { straw: 'plastic-red' }) + { title: 'Plastic straw' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] } } },
 
   // A steel stock pot 190 mm across and 130 mm deep with two riveted loop handles and a domed lid.
@@ -161,7 +161,7 @@ local makeshiftPot(id, massKg, metal, mark, t) = h.compound(id, massKg, [
     box('wire-z-%d' % i, 'mesh', [i * pitch - 0.001, 0.004, -half(i * pitch)], [i * pitch + 0.001, 0.006, half(i * pitch)])
     for i in std.range(-n, n)
   ] + [
-    turned('rim', 'steel', 'y', [[0, r - 0.004], [0, r + 0.004], [0.008, r + 0.004], [0.008, r - 0.004], [0, r - 0.004]]),
+    h.hollowCylinder('rim', 'steel', 'y', r - 0.004, r + 0.004, 0, 0.008),
     box('cross-a', 'steel', [-r, 0, -0.002], [r, 0.002, 0.002]),
     box('cross-b', 'steel', [-0.002, 0, -r], [0.002, 0.002, r]),
     h.prism('shank', 'steel', 'y', [[-0.005, r - 0.002], [0.005, r - 0.002], [0.005, r + 0.06], [-0.005, r + 0.06]], 0, 0.004),

@@ -39,7 +39,7 @@ local finLength = 0.015;
   // A deeper receiver than the carbine's.
   bolt.gun('bolt_plasma_caster', 12, 'energy', bolt.receiver(receiverFront, underside, top, w, ridge) + [
     // The coil: a glowing core with collars round it, then the emitter cup and its lens.
-    h.rod('core', 'glow', 0.045, receiverFront, 0.47, coreY) + { sides: 16 },
+    h.cylinder('core', 'glow', 'x', 0.045, receiverFront, 0.47, [coreY, 0]) + { sides: 16 },
     h.turned('emitter', 'trim', 'x', [[0, 0], [0, 0.065], [emitterFlare, 0.09], [emitterLength, 0.09], [emitterLength, 0]], [emitterX, coreY, 0]) + { sides: 8 },
     h.turned('lens', 'glow', 'x', [[0, 0], [0, 0.064], [muzzleX - lensX, 0.06], [muzzleX - lensX, 0]], [lensX, coreY, 0]) + { sides: 8 },
     h.prism('rail-top', 'metal', 'x', bolt.bevel(coreY + railInner, coreY + railOuter, railHalf, 0.004), railStart, railEnd),

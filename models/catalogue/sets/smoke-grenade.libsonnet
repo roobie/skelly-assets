@@ -5,7 +5,7 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // onto the dark filling, and the vents sit off the spoon so it lies over solid deck.
 local radius = 0.032, deck = [0.104, 0.112], vent = [0.0135, 0.0245], ventDegrees = 32;
 local round = { sides: null };
-local ring(id, slot, r0, r1, y0, y1) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [0, y0, 0]) + round;
+local ring(id, slot, r0, r1, y0, y1) = h.hollowCylinder(id, slot, 'y', r0, r1, y0, y1) + round;
 local spokes = std.flattenArrays([
   local mid = i * 90;
   // Each spoke reaches a millimetre into the hub and the rim, whose round edges its straight chords would leave gaps at.
@@ -13,18 +13,18 @@ local spokes = std.flattenArrays([
   for i in std.range(0, 3)
 ]);
 local pieces = [
-  h.disc('body', 'body', radius, 0, deck[0]) + round,
+  h.cylinder('body', 'body', 'y', radius, 0, deck[0]) + round,
   ring('foot-chime', 'body', radius - 0.003, radius + 0.0015, 0, 0.005),
   ring('deck-rim', 'body', vent[1], radius, deck[0], deck[1]),
   ring('top-chime', 'body', radius - 0.0025, radius + 0.0015, deck[0] + 0.002, deck[1] + 0.003),
-  h.disc('filling', 'filling', vent[1], deck[0], deck[0] + 0.002) + round,
-  h.disc('hub', 'body', vent[0], deck[0], deck[1]) + round,
-  h.disc('band', 'band', radius + 0.0005, 0.082, 0.094) + round,
-  h.disc('fuze-neck', 'fuze', 0.008, deck[1], 0.118) + round,
-  h.disc('fuze', 'fuze', 0.0115, 0.118, 0.136) + round,
-  h.disc('striker', 'fuze', 0.007, 0.136, 0.141) + round,
-  h.turned('pin', 'metal', 'z', [[0, 0], [0, 0.0015], [0.0245, 0.0015], [0.0245, 0]], [0.004, 0.128, -0.004]),
-  h.turned('pull-ring', 'metal', 'x', [[0, 0.008], [0, 0.0105], [0.0025, 0.0105], [0.0025, 0.008], [0, 0.008]], [0.003, 0.128, 0.0295]) + round,
+  h.cylinder('filling', 'filling', 'y', vent[1], deck[0], deck[0] + 0.002) + round,
+  h.cylinder('hub', 'body', 'y', vent[0], deck[0], deck[1]) + round,
+  h.cylinder('band', 'band', 'y', radius + 0.0005, 0.082, 0.094) + round,
+  h.cylinder('fuze-neck', 'fuze', 'y', 0.008, deck[1], 0.118) + round,
+  h.cylinder('fuze', 'fuze', 'y', 0.0115, 0.118, 0.136) + round,
+  h.cylinder('striker', 'fuze', 'y', 0.007, 0.136, 0.141) + round,
+  h.cylinder('pin', 'metal', 'z', 0.0015, -0.004, 0.0205, [0.004, 0.128]),
+  h.hollowCylinder('pull-ring', 'metal', 'x', 0.008, 0.0105, 0.003, 0.0055, [0.128, 0.0295]) + round,
 ] + spokes
 // The spoon runs from over the striker, past the top chime, down the can on +x.
 + h.bentBar('spoon', 'spoon', [[-0.007, 0.142, 0], [0.012, 0.142, 0], [0.0215, 0.128, 0], [0.0355, 0.116, 0], [0.0355, 0.050, 0]], 0.002, 0.013);

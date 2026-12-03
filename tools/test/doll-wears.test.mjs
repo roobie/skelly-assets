@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { add, length, mulMV, quatToMat3, sub } from '../../site/kinematics.mjs';
-import { dollDressing, dollDressings, PLAYER, readDressing, wornOnParts } from '../dress.mjs';
+import { dollDressing, dollDressings, PLAYER, wornOnParts } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import { dollTree, repo, shellsOf } from './doll-tree.mjs';
 
 // A garment over the trunk, the clavicles and the arms, one over the pelvis and the legs, boots with a shaft and a toe,

@@ -158,7 +158,7 @@ local batteryPieces =
     for s in std.objectFields(sides)
   ]);
 local canisterPart(id, slot, x, length, r, z) =
-  h.turned(id, slot, 'x', [[0, 0], [0, r], [length, r], [length, 0]], [x, canister.y, z]) + { sides: 8 };
+  h.cylinder(id, slot, 'x', r, x, x + length, [canister.y, z]) + { sides: 8 };
 [
   // The receiver's ridge rises to the fins' crest, so the fins carry it on over the shroud.
   bolt.gun('bolt_laser_gun', 12.5, 'energy', bolt.receiver(receiverFront, underside, top, w, { front: receiverFront - bandLength, top: top + fins.height, halfWidth: 0.045 }) + [

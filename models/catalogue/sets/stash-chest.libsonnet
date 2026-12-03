@@ -76,7 +76,6 @@ local corners(prefix, x, z, from, to) = std.flattenArrays([
 
 // A box between two corners given in any order.
 local span(id, slot, a, b) = h.box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 2]], [std.max(a[k], b[k]) for k in [0, 1, 2]]);
-local hingeKnuckle(id, x0, x1) = h.turned(id, 'iron', 'x', [[0, 0], [0, m.hinge.radius], [x1 - x0, m.hinge.radius], [x1 - x0, 0]], [x0, hinge.y, hinge.z]);
 
 // The chest, its lid swung `open` degrees up off the body about the hinge line, padlocked shut when `locked`.
 local chest(open, locked) =
@@ -92,8 +91,8 @@ local chest(open, locked) =
     [
       span('strap-%d-front' % k, 'iron', [x - sw, y0, deep], [x + sw, top, deep + i]),
       span('strap-%d-back' % k, 'iron', [x - sw, y0, -deep], [x + sw, top, -deep - i]),
-      hingeKnuckle('knuckle-%d-a' % k, x - sw - 0.005, x - sw * m.hinge.share),
-      hingeKnuckle('knuckle-%d-b' % k, x + sw * m.hinge.share, x + sw + 0.005),
+      h.cylinder('knuckle-%d-a' % k, 'iron', 'x', m.hinge.radius, x - sw - 0.005, x - sw * m.hinge.share, [hinge.y, hinge.z]),
+      h.cylinder('knuckle-%d-b' % k, 'iron', 'x', m.hinge.radius, x + sw * m.hinge.share, x + sw + 0.005, [hinge.y, hinge.z]),
     ]
     for k in std.range(0, std.length(m.straps.at) - 1)
     for x in [m.straps.at[k]]
@@ -103,7 +102,7 @@ local chest(open, locked) =
       span('handle-plate-%d' % s, 'iron', [s * half, hd.y - 0.03, -hd.span / 2 - hd.ear], [x, hd.y + 0.03, hd.span / 2 + hd.ear]),
       span('handle-ear-%d-front' % s, 'iron', [x, hd.y - hd.drop, hd.span / 2 - hd.ear], [bar, hd.y + 0.012, hd.span / 2]),
       span('handle-ear-%d-back' % s, 'iron', [x, hd.y - hd.drop, -hd.span / 2], [bar, hd.y + 0.012, -hd.span / 2 + hd.ear]),
-      h.turned('handle-bar-%d' % s, 'iron', 'z', [[0, 0], [0, hd.bar], [hd.span, hd.bar], [hd.span, 0]], [bar - s * hd.bar, hd.y - hd.drop + hd.bar, -hd.span / 2]),
+      h.cylinder('handle-bar-%d' % s, 'iron', 'z', hd.bar, -hd.span / 2, -hd.span / 2 + hd.span, [bar - s * hd.bar, hd.y - hd.drop + hd.bar]),
     ]
     for s in [-1, 1]
   ]) + [
@@ -137,7 +136,7 @@ local chest(open, locked) =
       span('strap-%d-top' % k, 'iron', [x - sw, lidTop, -lz - i], [x + sw, lidTop + i, lz + i]),
       span('strap-%d-front' % k, 'iron', [x - sw, top, lz], [x + sw, lidTop, lz + i]),
       span('strap-%d-back' % k, 'iron', [x - sw, top, -lz], [x + sw, lidTop, -lz - i]),
-      hingeKnuckle('knuckle-%d' % k, x - sw * m.hinge.share, x + sw * m.hinge.share),
+      h.cylinder('knuckle-%d' % k, 'iron', 'x', m.hinge.radius, x - sw * m.hinge.share, x + sw * m.hinge.share, [hinge.y, hinge.z]),
     ]
     for k in std.range(0, std.length(m.straps.at) - 1)
     for x in [m.straps.at[k]]

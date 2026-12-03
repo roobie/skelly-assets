@@ -111,7 +111,7 @@ local brimCurl(p, sx, r0, r1) =
   h.compound('ten_gallon_hat', 0.5, [
     h.turned('brim', 'felt', 'y', [[0, 0], [0, 0.15], [0.012, 0.19], [0.03, 0.22], [0.036, 0.22], [0.02, 0.19], [0.008, 0.15], [0.008, 0]]),
     h.turned('crown', 'felt', 'y', [[0, 0], [0, 0.085], [0.06, 0.088], [0.13, 0.082], [0.145, 0.072], [0.152, 0.05], [0.152, 0]], [0, 0.008, 0]),
-    h.turned('band', 'band', 'y', [[0, 0], [0, 0.0875], [0.03, 0.0875], [0.03, 0]], [0, 0.008, 0]),
+    h.cylinder('band', 'band', 'y', 0.0875, 0.008, 0.038),
     box('buckle', 'buckle', [0.08, 0.016, -0.012], [0.092, 0.03, 0.012]),
     h.turned('lobe-l', 'felt', 'z', [[0, 0], [0, 0.022], [0.03, 0.028], [0.11, 0.026], [0.14, 0.014], [0.14, 0]], [-0.034, 0.15, -0.072]),
     h.turned('lobe-r', 'felt', 'z', [[0, 0], [0, 0.022], [0.03, 0.028], [0.11, 0.026], [0.14, 0.014], [0.14, 0]], [0.034, 0.15, -0.072]),
@@ -127,7 +127,7 @@ local brimCurl(p, sx, r0, r1) =
     flat('border-c', 'print', [[0.27, 0], [0, 0.27], [0, 0.25], [0.246, 0.014]], 0.004, 0.006),
   ] + [
     local x = -0.18 + i * 0.045 + (j % 2) * 0.022, z = 0.03 + j * 0.04;
-    h.disc('dot-%d-%d' % [i, j], 'print', 0.006, 0.004, 0.006, x, z)
+    h.cylinder('dot-%d-%d' % [i, j], 'print', 'y', 0.006, 0.004, 0.006, [x, z])
     for j in std.range(0, 4)
     for i in std.range(0, 8)
     if std.abs(-0.18 + i * 0.045 + (j % 2) * 0.022) < 0.23 - (0.03 + j * 0.04)
@@ -137,9 +137,9 @@ local brimCurl(p, sx, r0, r1) =
   // A beret standing on its band: a soft round crown 270 mm across and 60 mm tall, swelling past a narrow leather
   // headband, with a short stalk at the centre of its top.
   h.compound('beret', 0.21, [
-    h.turned('band', 'band', 'y', [[0, 0], [0, 0.093], [0.014, 0.093], [0.014, 0]]),
+    h.cylinder('band', 'band', 'y', 0.093, 0, 0.014),
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.11], [0.012, 0.13], [0.024, 0.135], [0.034, 0.128], [0.042, 0.1], [0.046, 0.05], [0.046, 0]], [0.016, 0.012, 0]),
-    h.disc('stalk', 'cloth', 0.004, 0.056, 0.066, 0.016),
+    h.cylinder('stalk', 'cloth', 'y', 0.004, 0.056, 0.066, [0.016, 0]),
   ], { cloth: 'cloth-navy', band: 'leather-black' }) + { title: 'Beret' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 ]
