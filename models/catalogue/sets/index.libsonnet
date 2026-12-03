@@ -234,6 +234,7 @@
   'handhelds': import 'models/catalogue/sets/handhelds.libsonnet',
   'head-gear': import 'models/catalogue/sets/head-gear.libsonnet',
   'holders': import 'models/catalogue/sets/holders.libsonnet',
+  'inflatable-boat': import 'models/catalogue/sets/inflatable-boat.libsonnet',
   'jacks': import 'models/catalogue/sets/jacks.libsonnet',
   'jerry-can': import 'models/catalogue/sets/jerry-can.libsonnet',
   'jon-boat': import 'models/catalogue/sets/jon-boat.libsonnet',
