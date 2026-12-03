@@ -1,33 +1,47 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 local poses = import 'models/measures/handling.libsonnet';
-// One filled sandbag 610 mm long and 18 kg, lying flat along x as it is laid in a wall: a woven bag 300 mm wide filled
-// two thirds, slumped flat underneath and domed on top, its open end at +x gathered into a neck, tied with cord and
-// flaring above the tie. The body is a moulded block so it reads as a stuffed pillow rather than a crate.
-local neckY = 0.055;
-// The gathered shoulder, rising from inside the body and narrowing to the neck at x 0.26, so it comes out of the
-// body's rounded end already narrower than it: 120 mm either side and 125 mm high at x 0, 35 mm and 85 mm at the
-// neck, its underside lifting off the ground from x 0.16 and its top edges bevelled so the gathered cloth rounds into
-// the neck rather than boxing out of the body's crown. Each plane keeps one side.
-local shoulder = h.clipped('shoulder', 'cloth', [0, 0, -0.14], [0.26, 0.125, 0.14], [
-  { normal: [0.327, 0, 1], offset: 0.12 },
-  { normal: [0.327, 0, -1], offset: 0.12 },
-  { normal: [0.1538, 1, 0], offset: 0.125 },
-  { normal: [0.25, -1, 0], offset: 0.04 },
-  { normal: [0.442, 1, 1], offset: 0.215 },
-  { normal: [0.442, 1, -1], offset: 0.215 },
-]);
-local pieces = [
-  h.taperedBlock('bag', 'cloth', [-0.3, 0, -0.15], [0.15, 0.13, 0.15], 0.06, [0.03, 0.03, 0.03], 0.035),
-  shoulder,
-  h.rod('neck', 'cloth', 0.024, 0.25, 0.29, neckY),
-  h.rod('tie', 'tie', 0.03, 0.262, 0.276, neckY),
-  h.turned('tuft', 'cloth', 'x', [[0, 0], [0, 0.022], [0.03, 0.042], [0.04, 0.046], [0.045, 0.036], [0.045, 0]], [0.288, neckY, 0]),
-  // The tie's loose ends, hanging from its knot down the bag's shoulder.
-  h.box('tie-end-a', 'tie', [0.262, 0.012, 0.022], [0.27, neckY, 0.03]),
-  h.box('tie-end-b', 'tie', [0.268, 0.004, 0.03], [0.276, neckY - 0.01, 0.038]),
+// One filled sandbag lying along x as it is laid in a wall, 18 kg of sand in a woven bag: a slumped pillow 600 mm long,
+// 350 mm wide and 150 mm high, flat where it rests and domed on top. Its tied end at +x holds the unfilled third of
+// the bag, folded under so the bag sits on it and the course above lies on a closed end, so that end is lower,
+// narrower and blunter than the sewn end at -x.
+local length = 0.58, width = 0.35, height = 0.15, sewnEnd = -0.3, foldedEnd = sewnEnd + length;
+// How far the bag's section stands at `u` along it, -1 at the sewn end to 1 at the folded end, as a share of its
+// middle: a superellipse of power `sewn` toward one end and `folded` toward the other, the higher the blunter.
+local towardEnd(u, sewn, folded) = local p = if u < 0 then sewn else folded; std.pow(1 - std.pow(std.abs(u), p), 1 / p);
+local halfWidth(u) = width / 2 * (1 - 0.06 * (u + 1)) * towardEnd(u, 3, 4);
+local rise(u) = height * (1 - 0.12 * std.max(u, 0)) * towardEnd(u, 2.2, 4);
+// The section round a turn `t`, as [across, up] shares of its half width and rise: a rounded crown over sides bulging
+// widest at `bulge` of the rise, and a belly that would round under it but lies flattened on the ground.
+local bulge = 0.3, belly = 0.45, roundness = 2.5;
+local section(t) =
+  local c = std.cos(t), s = std.sin(t), e = 2 / roundness;
+  [
+    std.sign(c) * std.pow(std.abs(c), e),
+    if s >= 0 then bulge + (1 - bulge) * std.pow(s, e) else std.max(0, bulge - belly * std.pow(-s, e)),
+  ];
+// Sections bunched toward the ends, where the bag rounds fastest.
+local stations = 16, around = 24;
+local surface = [
+  local u = -std.cos(std.pi * i / stations), q = section(2 * std.pi * k / around);
+  [sewnEnd + (u + 1) / 2 * length, q[1] * rise(u), q[0] * halfWidth(u)]
+  for i in std.range(0, stations)
+  for k in std.range(0, around - 1)
 ];
-local bag = h.compound('sandbag', 18, pieces, { cloth: 'cloth-canvas', tie: 'cord-cotton' });
+// The folded cloth's rounded edge, showing under the folded end: 20 mm of doubled cloth 240 mm across, its corners
+// tucked in.
+local flap = 0.12, fold = 0.02;
+local pieces = [
+  h.hull('bag', 'cloth', surface, 9, 20),
+  h.prism('fold', 'cloth', 'z', [
+    [foldedEnd - 0.08, 0],
+    [foldedEnd + 0.012, 0],
+    [foldedEnd + fold, fold / 2],
+    [foldedEnd + 0.012, fold],
+    [foldedEnd - 0.08, fold],
+  ], -flap, flap) + { clip: [{ normal: [1, 0, s], offset: foldedEnd + flap - 0.03 } for s in [1, -1]] },
+];
+local bag = h.compound('sandbag', 18, pieces, { cloth: 'jute' });
 [
   paintable.compound(bag, ['cloth']) + {
     title: 'Sandbag',

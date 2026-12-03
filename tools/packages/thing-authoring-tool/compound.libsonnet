@@ -110,6 +110,23 @@ local turnedExtent(p, i) =
   // an axis and cannot turn, so this is how a piece lies askew.
   clipped(id, slot, lo, hi, planes):
     $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
+  // A convex solid wrapped round `points`, for a soft rounded body no primitive describes, such as a filled sack: the
+  // points' bounds cut by a plane touching the outermost point along each of `rings` x `segments` directions. The
+  // directions are spread evenly over the points' bounds rather than over a sphere, so a flat body is faceted as
+  // finely along its long sides as over its crown.
+  hull(id, slot, points, rings=8, segments=16):
+    local v = $.vec;
+    local lo = [std.minArray([p[k] for p in points]) for k in [0, 1, 2]];
+    local hi = [std.maxArray([p[k] for p in points]) for k in [0, 1, 2]];
+    local directions = [[0, -1, 0], [0, 1, 0]] + [
+      local lat = std.pi * (j / rings - 0.5), lon = 2 * std.pi * k / segments;
+      [std.cos(lat) * std.cos(lon), std.sin(lat), std.cos(lat) * std.sin(lon)]
+      for j in std.range(1, rings - 1)
+      for k in std.range(0, segments - 1)
+    ];
+    // Scaled by the bounds' half extents, the normal an ellipsoid has at each direction.
+    local normals = [v.unit([d[k] * 2 / (hi[k] - lo[k]) for k in [0, 1, 2]]) for d in directions];
+    $.clipped(id, slot, lo, hi, [{ normal: n, offset: std.maxArray([v.dot(n, p) for p in points]) } for n in normals]),
   // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
   // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
   slantBar(id, slot, p, q, width, thickness, normal):
