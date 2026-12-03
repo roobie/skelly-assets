@@ -1,0 +1,47 @@
+{
+  "sourceUrl": "https://static.wikia.nocookie.net/worldofjaymz/images/1/1e/Colonial_marine_apc.jpg/revision/latest?cb=20140306171126",
+  "retrievedUrl": "https://static.wikia.nocookie.net/worldofjaymz/images/1/1e/Colonial_marine_apc.jpg",
+  "imageSize": [500, 500],
+  "kind": "Paired perspective quarter and near-side rendered illustration; not a surveyed film-prop drawing",
+  "scale": {
+    "wheelDiameterPx": 69,
+    "nominalWheelDiameterM": 1.5,
+    "wheelDiameterHypothesisM": [1.35, 1.65],
+    "pixelPickAllowance": 3,
+    "note": "The metre scale is an explicit authoring hypothesis. Pixel pick allowances exclude perspective and source-design discrepancies."
+  },
+  "side": {
+    "crop": [40, 285, 460, 440],
+    "frontWheel": [166.5, 391.5],
+    "rearWheel": [374, 391.5],
+    "groundV": 426,
+    "noseTip": [54, 379],
+    "noseFoot": [65, 410],
+    "cabShoulder": [104, 352],
+    "shoulderStep": [218, 347],
+    "rearShoulder": [407, 344],
+    "rearBody": [417, 414],
+    "roofTurretTop": [349, 298],
+    "railFoot": [429, 414]
+  },
+  "quarter": {
+    "crop": [55, 45, 450, 250],
+    "frontWheel": [294, 189],
+    "rearWheel": [414, 158],
+    "frontWheelTop": [292, 144],
+    "frontWheelBottom": [295, 234],
+    "rearWheelTop": [412, 125],
+    "rearWheelBottom": [416, 192],
+    "noseNearTop": [154, 195],
+    "noseFarTop": [69, 170],
+    "noseNearFoot": [166, 238],
+    "noseFarFoot": [79, 208],
+    "cabShoulder": [216, 145]
+  },
+  "uncertain": [
+    "Exact physical size and correspondence of this illustration to the full-size prop or miniature",
+    "Body width, far-side door/access layout, underbody and suspension",
+    "Camera intrinsics, projection and small differences between the two illustrated views",
+    "Weapon and sliding roof-rail mechanics; only exterior envelopes are modelled"
+  ]
+}
