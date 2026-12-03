@@ -12,7 +12,9 @@ read_if:
 
 The modeling core shared by the thing and gun authoring tools. The neutral fields are
 `src/schema.ts`, `NeutralModelSchema`; the material content is `models/finishes.jsonnet`,
-validated by `src/materials.ts`, `MaterialSchema`. The boundary's reasons are in
+validated by `src/materials.ts`, `MaterialSchema`. Shared paint area meanings live beside it
+in `models/paint-areas.jsonnet`, validated by `src/materials.ts`, `PaintAreasSchema`, so one
+finish map means the same thing across worn models. The boundary's reasons are in
 https://github.com/roobie/skelly, `things/README.md`, and the remaining suite work in
 https://github.com/roobie/skelly, `things/WORK.md`, "Phases".
 

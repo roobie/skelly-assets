@@ -21,7 +21,7 @@ export type SrgbColor = readonly [red: number, green: number, blue: number];
 export interface AppearanceContext {
   readonly appearanceProfile?: string;
   readonly finish?: Readonly<Record<string, string>>;
-  /** Finish slots whose material a host may repaint; see `appearance.ts`, `resolveAppearance`. */
+  /** Area names (non-empty finish slots) a host may repaint; preserved by `appearance.ts`, `resolveAppearance`. */
   readonly paintable?: readonly string[];
 }
 

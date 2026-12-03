@@ -62,7 +62,8 @@ them alone, such as the build's finish library, must not load and check every ro
 `thing-authoring-tool/item-settings.jsonnet` and `src/settings.ts`.
 The catalogue's rows are not a twin at all but a file for each row, `thing-authoring-tool/items/<id>.json`, and a
 manifest of their ids in catalogue order, `item-ids.json`, both written from the stored fragments with no Jsonnet
-evaluated. One 40 MB file made every reader parse the whole catalogue and every edit rewrite it, while a reader wants one
+evaluated. The manifest groups the ids by the row file that makes them, so the dev server evaluates a viewed row from
+that one file rather than from the whole catalogue, whose every row is built to read its id. One 40 MB file made every reader parse the whole catalogue and every edit rewrite it, while a reader wants one
 row or a few and an edit reaches one or two. A row's file is written only when its bytes change, so a geometry edit moves
 the files of the rows it reaches and nothing a dev server watches but those. The manifest, not the folder, says which
 rows exist, because a refresh races its readers: it is written after the rows and before the sweep of the files it does
@@ -190,9 +191,12 @@ every export whose code and inputs are unchanged, so its cost follows what chang
 catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`. Keys are the
 content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose compiled
 rows it changes, and nothing has to be kept in step with the imports. A key that leaves out something an export reads
-would serve stale bytes, so a tool caches only rows that name their inputs, data its code imports whatever the row
+would serve stale bytes, so a tool caches only rows that name their inputs, data its code reads whatever the row
 counts whole beside the code (`recipeTools.mjs`, `recipeTools`, and `mobs.mjs`, `mobStore`), and an over-wide key
-costs only a miss. A complete build prunes the entries it did not use, so the cache holds what the next build can
+costs only a miss. The code in a key is the import closure of the module that does the work, never a list kept by
+hand, which misses the import nobody added to it; see `importClosure.mjs`, `importClosure`. The checks that cache
+their results are keyed the same way, so a module that reads built models as bytes keeps the tool that built them out
+of its imports, or every edit to that tool would cost the check again; see `dollParts.mjs`. A complete build prunes the entries it did not use, so the cache holds what the next build can
 reuse rather than an entry for every edit ever built. Worktrees and users on one host can share a cache, since a
 fresh worktree would otherwise regenerate the whole catalogue: `SKELLY_EXPORT_CACHE` names its folder, and a folder
 that is setgid and group-writable is treated as shared. One build there cannot name the entries the other builds
@@ -247,22 +251,45 @@ it becomes a clip. It draws through the posing page, `../site/pose.mjs`, which h
 the part it is drawn in, and compiles the file by `../site/poseFile.mjs`, `compilePose`, as the page does, so the
 sheet shows what the page shows. With `--probe` it marks where the pose shows the body through the garment
 (`../site/clearance.mjs`, `clearanceProbe`), and with `--skin` it draws what of the covered body each review view
-shows (`../site/skin.mjs`, `skinCheck`); see `../docs/decisions/0011-clearance-classified.md`. The clearance sweep,
+shows (`../site/skin.mjs`, `skinCheck`); see `../docs/decisions/0011-clearance-classified.md`. With `--doll` it draws
+another doll of the dressing, wearing the garments the player does, each piece placed on the part its doll's `slots` map
+its segment to: the garments are not fitted to that body, so what the sheet shows is how far they are from fitting
+it. A wearable the doll has no place for is refused with the reason, never stood on it as a loose prop; the fixtures
+name the player's bones, so such a doll stands at rest or takes a pose file written for its own rig. The clearance sweep,
 `clearance-sweep.mjs`, runs both on every wearable riding the doll's bones in every pose fixture, because a change
 to the doll or the rig moves every fit at once. The sheets and the sweep reach the showcase through one served site
 and one headless browser, `reviewSite.mjs`, so no tool serves it its own way.
 
-The doll is a named target, since a second body should be a record and not a second copy of the code. Each doll is a
+`node tools/joint-cover.mjs` reports what every fitted garment bares at the knee, the elbow and the neck as the UAL
+doll plays the mannequin's own walk, jog and sprint (`ualClip.mjs` poses the rig from the vendored GLB's clips). A
+rigid piece rides one bone, so two that meet over a joint part as it bends, which the rest check cannot see. The
+report is of skin seen from straight above, in pixels of a figure drawn 25 and 50 px tall, because that is rog1's
+camera and those are its sizes; it ranks the garments and gates nothing, since what reads at that size is judged by
+eye. It writes `look/joint-cover/report.md` and `report.json`.
+
+The doll is a named target, since a second body should be a record and not a second copy of the code; why there is a
+second doll, and one set of garments for both, is in `../docs/decisions/0023-ual-doll.md`. Each doll is a
 record in `../models/dolls/<id>/doll.libsonnet`, listed in `../models/dressing.libsonnet`; the build, the checks and
 `dollRig.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
-doll, and the manifest's `dolls` names each one's rig file. A garment's pieces are fitted to one doll
-(`dress.mjs`, `dollGarments`), and the rest-poke allowances name the doll they were judged on. What is still the
-player's alone, named so in the code (`PLAYER`) and not left to a first doll, is the baked wields and locomotion, the
-press check, the head-band fit and the showcase's whole worn view, because their content was worked out on the player's
-body, and a garment's `wornOn`, since fitting one garment to several dolls is not built. A limb a doll rests turned,
-such as a T-pose arm, is a `turn` on its site in the record and not a turn inside the model, so the models stay authored
-hanging as `docs/decisions/0008-dressing.md` has them; the code that reads a hand or a loose wearable off a hanging part
-refuses a turned one until it is taught to follow the turn.
+doll, and the manifest's `dolls` names each one's rig file. A garment's pieces are fitted to the player and checked on
+every doll, so the checks run each garment on each doll, and the rest-poke allowances name the doll they were judged
+on. What is still the player's alone, named so in the code (`PLAYER`) and not left to a first doll, is the baked wields
+and locomotion, the press check, the head-band fit and the showcase's whole worn view, because their content was worked
+out on the player's body, and the names in a garment's `wornOn` and `covers`, which are the player's parts and regions on every doll: each doll's rig says in its bones' `bind.wears` which bone answers to a name, where a piece rests on it and what the piece hides there. A limb a doll rests
+turned, such as a T-pose arm, is a `turn` on its site in the record and not a turn inside the model, so the models
+stay authored hanging as `docs/decisions/0008-dressing.md` has them. A limb may hang on another limb's anchor, and
+then takes that limb's turn before its own: the thumb is such a limb on the arm, hung from its hand's thumb root and
+turned by the frame its bones run in, since it leaves the hand askew of every axis and a part is drawn square to its
+model's. A hand or a loose wearable is read off a turned
+part as it hangs and swung with the turn, since the turned part's box is a looser one at any angle but a quarter turn.
+A loose wearable across both copies of a turned part is refused, as the copies turn apart and one model cannot follow both. A doll whose
+bones are not the player's gives its joints' places and its extra cuts to the body families as content
+(`packages/thing-authoring-tool/README.md`, Body families).
+A doll measured off a skeleton, such as UAL's, names that skeleton in its rig, and the rig is refused unless every
+part sits on its bone's head and every node rests turned as the skeleton's, to 0.1 mm and 1e-4: a game plays the
+skeleton's own clips on the doll, so a part off its joint would swing about the wrong point. The UAL doll's measures
+(`../models/dolls/ual/measures.libsonnet`) therefore read every joint off the skeleton rather than copying numbers,
+and only what a skeleton does not give, the girths, the face and the hair, is set by hand against the mannequin.
 
 Placements are flat, so an engine fitted as an assembly comes apart in its vehicle as its sites, each from the
 vehicle's centre. Each assembly a kit builds, such as an engine with its fittings, a turret with its weapons or a

@@ -96,6 +96,7 @@ import {
   octagonalProfile,
   octagonalSectionChamfered,
   octagonalTubeWalls,
+  taperedSectionChamfered,
 } from './octagon.ts';
 import { getOptic, OPTIC_TYPE_IDS } from './optics.ts';
 import { plankForeEndSolids, plankStockAxes, plankStockSolids } from './pipeRifle.ts';
@@ -143,7 +144,13 @@ import {
 import { SPORTER_PROPORTIONS } from './sporterProportions.ts';
 import { taperedStockSolids } from './taperedStock.ts';
 import { TOO_SMALL_TO_VOXELIZE } from './tooSmallToVoxelize.ts';
-import type { SkeletonStockProportions, TracedRail, TracedSmgProportions } from './tracedSmgProportions.ts';
+import {
+  leaningFrame,
+  type SkeletonStockProportions,
+  type TracedRail,
+  type TracedSmgProportions,
+  wellOpeningAtLevel,
+} from './tracedSmgProportions.ts';
 import {
   byTracedSmgSection,
   isTracedSmgSection,
@@ -310,6 +317,19 @@ const keepOut = (
     ...(options?.allowPort ? { allowPort: options.allowPort } : {}),
     ...(options?.allowFamilies ? { allowFamilies: options.allowFamilies } : {}),
   };
+};
+/** A keep-out over a convex prism along local z, its box the prism's bounds. */
+const prismKeepOut = (
+  id: string,
+  profile: readonly Vec2[],
+  z: readonly [number, number],
+  allowPort?: string,
+): KeepOut => {
+  const xs = profile.map(([x]) => x);
+  const ys = profile.map(([, y]) => y);
+  const min: Vec3 = [Math.min(...xs), Math.min(...ys), z[0]];
+  const max: Vec3 = [Math.max(...xs), Math.max(...ys), z[1]];
+  return { ...keepOut(id, min, max, allowPort), profile, z };
 };
 /** Who may stand in a volume the action enters by design: the carrier fitted to the receiver and any bolt-handle part. */
 const ACTION_ALLOWANCE = { allowPort: 'bolt-carrier', allowFamilies: ['bolt-handle'] } as const;
@@ -772,9 +792,32 @@ export const BOLT_CARRIER_ENVELOPES = {
   bolt: { x: [-2.5, 2.5], y: [-0.75, 0.75], z: [-0.75, 0.75] },
 } as const;
 type BoltCarrierPattern = keyof typeof BOLT_CARRIER_ENVELOPES;
-type CarrierEnvelope = (typeof BOLT_CARRIER_ENVELOPES)[BoltCarrierPattern];
-const carrierEnvelope = (pattern: BoltCarrierPattern, frameId: string | undefined): CarrierEnvelope =>
-  pattern === 'ar' ? arCarrierEnvelope(arLayoutFor(frameId)) : BOLT_CARRIER_ENVELOPES[pattern];
+interface CarrierEnvelope {
+  readonly x: readonly [number, number];
+  readonly y: readonly [number, number];
+  readonly z: readonly [number, number];
+}
+/** What a carrier's envelope follows besides its pattern: the AR frame, or the traced receiver it runs in. */
+interface CarrierFit {
+  readonly frameId?: string | undefined;
+  readonly section?: string | undefined;
+}
+/** The traced SMG whose bolt a carrier is: an SMG carrier in a traced section; any other carrier is undefined. */
+const tracedCarrier = (pattern: string | undefined, section: unknown): TracedSmgProportions | undefined =>
+  pattern === 'smg' ? tracedSmgFor(section) : undefined;
+/** A traced SMG's bolt, centred on the bore, with its origin on the bolt's face. */
+const tracedSmgCarrierEnvelope = ({ bolt }: TracedSmgProportions): CarrierEnvelope => ({
+  x: [0, bolt.lengthU],
+  y: [-bolt.halfHeightU, bolt.halfHeightU],
+  z: [-bolt.halfWidthU, bolt.halfWidthU],
+});
+const carrierEnvelope = (pattern: BoltCarrierPattern, { frameId, section }: CarrierFit = {}): CarrierEnvelope => {
+  const traced = tracedCarrier(pattern, section);
+  if (traced) {
+    return tracedSmgCarrierEnvelope(traced);
+  }
+  return pattern === 'ar' ? arCarrierEnvelope(arLayoutFor(frameId)) : BOLT_CARRIER_ENVELOPES[pattern];
+};
 
 export const CARRIER_HANDLE_STYLES = {
   ar: { shape: 'rear-t', owner: 'ar-charging-handle', motion: 'hand', handClearanceU: HAND_CLEARANCE_U },
@@ -819,13 +862,18 @@ export const EJECTION_PORT_RULES = {
   pumpShellMinimum: { lengthU: PUMP_SHELL_LOADED_LENGTH_U, endClearanceU: EJECTION_PORT_MARGIN_U },
 } as const;
 
+interface PortWindow {
+  readonly x: readonly [number, number];
+  readonly y: readonly [number, number];
+}
+
 const ejectionPortWindow = (
   pattern: BoltCarrierPattern,
   restX: number,
   carrierY: number,
   arLayout?: ARActionLayout,
-) => {
-  const envelope = carrierEnvelope(pattern, arLayout?.frameId);
+): PortWindow => {
+  const envelope = carrierEnvelope(pattern, { frameId: arLayout?.frameId });
   const margin = EJECTION_PORT_MARGIN_U;
   let xMin = restX - envelope.x[1] - margin;
   let xMax = restX - envelope.x[0] + margin;
@@ -852,11 +900,7 @@ const ejectionPortWindow = (
   };
 };
 
-export const akChargingHandleSlotWindow = (
-  carrierY: number,
-  port: ReturnType<typeof ejectionPortWindow>,
-  travel: number,
-) => {
+export const akChargingHandleSlotWindow = (carrierY: number, port: PortWindow, travel: number) => {
   const [handleMinimum, handleMaximum] = solidsBounds(akChargingHandleSolids());
   const margin = BOLT_CARRIER_RUNNING_CLEARANCE_U;
   return {
@@ -906,7 +950,9 @@ const carrierHandleStyleFor = (params: Readonly<Record<string, string>>): Carrie
 
 const carrierAxisY = (pattern: BoltCarrierPattern, receiverDrop: number, section?: string): number => {
   let y = 1.25;
-  if (pattern === 'ak') {
+  if (tracedCarrier(pattern, section)) {
+    y = 0;
+  } else if (pattern === 'ak') {
     y = AK_PROPORTIONS.carrierAxisU;
   } else if (pattern === 'ar') {
     y = 0;
@@ -920,8 +966,8 @@ const carrierAxisY = (pattern: BoltCarrierPattern, receiverDrop: number, section
   return y - receiverDrop;
 };
 
-export const carrierCavityBounds = (pattern: BoltCarrierPattern, carrierY: number, frameId?: string) => {
-  const envelope = carrierEnvelope(pattern, frameId);
+export const carrierCavityBounds = (pattern: BoltCarrierPattern, carrierY: number, fit: CarrierFit = {}) => {
+  const envelope = carrierEnvelope(pattern, fit);
   if (pattern === 'bolt') {
     const centreY = carrierY + (envelope.y[0] + envelope.y[1]) / 2;
     const centreZ = (envelope.z[0] + envelope.z[1]) / 2;
@@ -990,31 +1036,35 @@ export const arReceiverSection = (layout: ARActionLayout): ARReceiverSectionData
 };
 
 /**
- * A traced SMG's chamfered box, its end cap clipped along the traced slope. The cavity ends where the slope meets the
- * roof, so the rear wall carries the whole slope.
+ * A traced SMG receiver's right top corner in its section, as (y, z): from the top flat's edge down the shoulder to
+ * where the side stands upright.
  */
-const tracedSmgReceiverSection = ({ receiver }: TracedSmgProportions) => {
-  const { topU, bottomU, halfWidthU, chamferU, topFlatHalfWidthU, rearX, frontX, endCapSlope, magazineWellX } =
-    receiver;
-  const flatZ = halfWidthU - chamferU;
+const tracedSmgShoulder = ({ topU, halfWidthU, chamferU, taper }: TracedSmgProportions['receiver']) =>
+  taper
+    ? { top: [topU, halfWidthU * taper.topWidthShare] as const, side: [taper.fromY, halfWidthU] as const }
+    : { top: [topU, halfWidthU - chamferU] as const, side: [topU - chamferU, halfWidthU] as const };
+
+/**
+ * A traced SMG's chamfered box, narrowing toward its top where the table tapers it, its end cap clipped along the
+ * traced slope. The cavity ends where the slope meets the roof, so the rear wall carries the whole slope.
+ */
+const tracedSmgReceiverSection = ({ receiver, lower, magazine }: TracedSmgProportions) => {
+  const { topU, bottomU, halfWidthU, chamferU, taper, rearX, frontX, endCapSlope } = receiver;
+  const [y, z] = [[bottomU, topU] as const, [-halfWidthU, halfWidthU] as const];
+  const [, topFlatHalfWidth] = tracedSmgShoulder(receiver).top;
   const [[slopeX0, slopeY0], [slopeX1, slopeY1]] = [endCapSlope.from, endCapSlope.to];
   const slope = (slopeY1 - slopeY0) / (slopeX1 - slopeX0);
   return {
     clip: [{ normal: [-slope, 1, 0] as Vec3, offset: slopeY0 - slope * slopeX0 }],
     rearSlopeRun: slopeX1 - rearX,
-    outline: [
-      [topU, flatZ],
-      [topU - chamferU, halfWidthU],
-      [bottomU + chamferU, halfWidthU],
-      [bottomU, flatZ],
-      [bottomU, -flatZ],
-      [bottomU + chamferU, -halfWidthU],
-      [topU - chamferU, -halfWidthU],
-      [topU, -flatZ],
-    ] as readonly Vec2[],
-    ...(magazineWellX ? { magazineWellX } : {}),
+    outline: taper
+      ? taperedSectionChamfered(y, z, chamferU, taper.fromY, [-topFlatHalfWidth, topFlatHalfWidth])
+      : octagonalSectionChamfered(y, z, chamferU),
+    // The floor opens over the leaning well's opening where it meets the receiver, as wide as the opening.
+    magazineWellX: wellOpeningAtLevel(lower.magwell, magazine.port, bottomU),
+    magazineWellHalfWidthU: lower.magwell.opening.halfWidthU,
     faces: {
-      top: { y: topU, halfWidth: topFlatHalfWidthU },
+      top: { y: topU, halfWidth: topFlatHalfWidth },
       portSide: halfWidthU,
       handleSides: [-halfWidthU, halfWidthU],
       front: frontX,
@@ -1137,7 +1187,7 @@ const receiverShellSolids = ({
   receiverDrop: number;
   carrierPattern: BoltCarrierPattern;
   carrierY: number;
-  portWindow: ReturnType<typeof ejectionPortWindow>;
+  portWindow: PortWindow;
   portSlots?: readonly SectionWindow[];
   frontFaceX: number;
   internalPockets?: readonly SectionPocket[];
@@ -1150,7 +1200,7 @@ const receiverShellSolids = ({
   const resolvedSectionData: ReceiverSectionData | undefined =
     sectionData ?? (isSectionedReceiver(section) ? RECEIVER_SECTION[section] : undefined);
   const [xMin, xMax] = [resolvedSectionData ? resolvedSectionData.faces.rear : -16, frontFaceX] as const;
-  const cavity = carrierCavityBounds(carrierPattern, carrierY, arLayout?.frameId);
+  const cavity = carrierCavityBounds(carrierPattern, carrierY, { frameId: arLayout?.frameId, section });
   if (section === 'sporter') {
     return cutSporterAction({
       solids: octagonalTubeWalls(
@@ -1174,6 +1224,12 @@ const receiverShellSolids = ({
         : undefined;
     // End a sloped receiver's cavity in the full-height section; its rear wall carries the entire slope.
     const rearSlopeRun = 'rearSlopeRun' in data ? data.rearSlopeRun : undefined;
+    const magazineWellHalfWidth =
+      section === 'ar'
+        ? (arLayout ?? AR_ACTION_LAYOUT).magwellOpeningWidthU / 2
+        : 'magazineWellHalfWidthU' in data
+          ? data.magazineWellHalfWidthU
+          : 1.25;
     const spec: ReceiverSectionSpec = {
       id: `receiver-${section}`,
       outline: data.outline.map(([y, z]) => [y - receiverDrop, z] as const),
@@ -1196,13 +1252,7 @@ const receiverShellSolids = ({
             magazineWell: {
               x: 'magazineWellX' in data ? data.magazineWellX : ([-7, -1.5] as const),
               sectionAxis: 1 as const,
-              section:
-                section === 'ar'
-                  ? ([
-                      -(arLayout ?? AR_ACTION_LAYOUT).magwellOpeningWidthU / 2,
-                      (arLayout ?? AR_ACTION_LAYOUT).magwellOpeningWidthU / 2,
-                    ] as const)
-                  : ([-1.25, 1.25] as const),
+              section: [-magazineWellHalfWidth, magazineWellHalfWidth] as const,
             },
           }
         : {}),
@@ -1492,7 +1542,7 @@ interface ReceiverContext {
   readonly rearFaceX: number;
   readonly receiverBottom: number;
   readonly receiverTop: number;
-  readonly portWindow: ReturnType<typeof ejectionPortWindow>;
+  readonly portWindow: PortWindow;
   readonly travel: BoltTravel;
   readonly carrierPattern: BoltCarrierPattern;
   readonly carrierY: number;
@@ -1774,6 +1824,32 @@ interface RailFaces {
   readonly halfWidthU: number;
 }
 
+/** A box with axial pockets cut through it; one no pocket reaches stays a box. */
+const pocketedBox = (id: string, min: Vec3, max: Vec3, pockets: readonly SectionPocket[]): Solid[] => {
+  const reaching = pockets.filter(({ x, y, z }) =>
+    [x, y, z].every(([low, high], axis) => low < max[axis]! && high > min[axis]!),
+  );
+  if (reaching.length === 0) {
+    return [solid(id, min, max)];
+  }
+  const [[x0, y0, z0], [x1, y1, z1]] = [min, max];
+  return subtractAxialPockets(
+    {
+      id,
+      kind: 'extruded-polygon',
+      axis: 'x',
+      z: [x0, x1],
+      profile: [
+        [y0, z0],
+        [y1, z0],
+        [y1, z1],
+        [y0, z1],
+      ],
+    },
+    reaching,
+  );
+};
+
 /**
  * A traced rail's base strip and its teeth, standing out of one face of a body. Each tooth starts on the pitch
  * from the rail's rear end; one that would overhang the rail's front end is left off.
@@ -1799,13 +1875,71 @@ const tracedRailSolids = (id: string, rail: TracedRail, faces: RailFaces): Solid
 };
 
 /**
- * The rear lug the trigger housing pins to, the traced top rail, and the rear sight on its optional base, pierced
- * along the bore by its aperture.
+ * A rear sight's base clamped across a traced receiver's top: a plate over the top flat, as wide as the jaws that
+ * run down the shoulders on either side and bear on them.
+ */
+const tracedSmgSightClamp = (
+  receiver: TracedSmgProportions['receiver'],
+  { x, plateU, jawU, jawToY }: NonNullable<TracedSmgProportions['rearSight']['clamp']>,
+): Solid[] => {
+  const {
+    top: [topY, topZ],
+    side: [sideY, sideZ],
+  } = tracedSmgShoulder(receiver);
+  const jawFootZ = topZ + ((jawToY - topY) / (sideY - topY)) * (sideZ - topZ);
+  const outerZ = topZ + jawU;
+  const jaw = (side: string, sign: number): Solid => ({
+    id: `rear-sight-clamp-${side}`,
+    kind: 'extruded-polygon',
+    axis: 'x',
+    z: x,
+    profile: tracedProfile([
+      [topY, sign * topZ],
+      [topY, sign * outerZ],
+      [jawToY, sign * (jawFootZ + jawU)],
+      [jawToY, sign * jawFootZ],
+    ]),
+    slot: 'metal',
+  });
+  return [
+    metalSolid('rear-sight-clamp-plate', [x[0], topY, -outerZ], [x[1], topY + plateU, outerZ]),
+    jaw('left', -1),
+    jaw('right', 1),
+  ];
+};
+
+/** A rear sight's axle across the gun, one stub out of each side of the body it carries. */
+const tracedSmgSightAxle = (
+  bodyHalfWidth: number,
+  { centre: [x, y], radiusU, halfLengthU }: NonNullable<TracedSmgProportions['rearSight']['axle']>,
+): Solid[] =>
+  (
+    [
+      ['left', -halfLengthU, -bodyHalfWidth],
+      ['right', bodyHalfWidth, halfLengthU],
+    ] as const
+  ).map(([side, from, to]) => ({
+    id: `rear-sight-axle-${side}`,
+    kind: 'revolved',
+    axis: 'z',
+    origin: [x, y, 0],
+    profile: [
+      [from, 0],
+      [from, radiusU],
+      [to, radiusU],
+      [to, 0],
+    ],
+    slot: 'metal',
+  }));
+
+/**
+ * The rear lug the trigger housing pins to, the traced top rail, and the rear sight: its body pierced along the bore
+ * by its aperture, and the clamp, ears and axle a sight may carry.
  */
 const tracedSmgReceiverDetails = ({ receiver, lower, rearSight }: TracedSmgProportions): Solid[] => {
   const { rearLug } = receiver;
   const lugHalfWidth = lower.halfWidthU;
-  const { name, base, halfWidthU, aperture } = rearSight;
+  const { name, halfWidthU, aperture, clamp, ears, axle } = rearSight;
   const profile = tracedProfile(rearSight.profile);
   const cut = (plane: ClipPlane): Vec2[] =>
     clipPolygon(
@@ -1821,13 +1955,18 @@ const tracedSmgReceiverDetails = ({ receiver, lower, rearSight }: TracedSmgPropo
   return [
     solid('rear-lug', [rearLug.x[0], rearLug.y[0], -lugHalfWidth], [rearLug.x[1], rearLug.y[1], lugHalfWidth]),
     ...(receiver.rail ? tracedRailSolids('receiver-top-rail', receiver.rail, receiver) : []),
-    ...(base
-      ? [metalSolid('rear-sight-base', [base.x[0], base.y[0], -halfWidthU], [base.x[1], base.y[1], halfWidthU])]
-      : []),
     sightPiece('left', profile, [-halfWidthU, -aperture.halfU]),
     sightPiece('right', profile, [aperture.halfU, halfWidthU]),
     sightPiece('top', cut({ normal: [0, -1, 0], offset: -holeTop }), [-aperture.halfU, aperture.halfU]),
     sightPiece('bottom', cut({ normal: [0, 1, 0], offset: holeBottom }), [-aperture.halfU, aperture.halfU]),
+    ...(clamp ? tracedSmgSightClamp(receiver, clamp) : []),
+    ...(ears
+      ? [
+          sightPiece('ear-left', tracedProfile(ears.profile), [-ears.z[1], -ears.z[0]]),
+          sightPiece('ear-right', tracedProfile(ears.profile), ears.z),
+        ]
+      : []),
+    ...(axle ? tracedSmgSightAxle(halfWidthU, axle) : []),
   ];
 };
 
@@ -1878,6 +2017,11 @@ const receiverSolids = (context: ReceiverContext): Solid[] => {
       y: [receiverBottom, carrierCavityBounds(carrierPattern, carrierY).y[0]],
       z: [-PUMP_LOADING_PORT_HALF_WIDTH_U, PUMP_LOADING_PORT_HALF_WIDTH_U],
     });
+  }
+  // A cocking tube run back into the receiver leaves its channel open there.
+  const tracedTubeGun = tracedSmgFor(params.section);
+  if (tracedTubeGun && tubeEntersReceiver(params.section, handleStyleKey)) {
+    internalPockets.push(...tracedSmgCockingTube(tracedTubeGun, params.section).channel);
   }
   const shell = receiverShellSolids({
     section: params.section ?? 'standard',
@@ -2076,16 +2220,23 @@ const receiver: PartFamily = {
       throw new Error(`receiver ${params.section}: top flat is too narrow for its rail.`);
     }
     const carrierPattern = carrierPatternFor(params);
+    const carrierFit = { frameId: arLayout?.frameId, section: params.section };
+    const traced = tracedSmgFor(params.section);
+    const tracedBolt = tracedCarrier(carrierPattern, params.section);
+    // A carrier whose face closes on a known breech rests with its face there.
+    let breechX: number | undefined;
+    if (params.section === 'ar') {
+      breechX = frontFaceX - arLayout!.barrelExtensionLengthU;
+    } else if (tracedBolt) {
+      breechX = tracedBolt.barrel.breechU;
+    }
     const baseTravel = { ...BOLT_TRAVEL[receiverTravelClass(params)], length: carrierTravelLength(params) };
     const travel: BoltTravel =
-      params.section === 'ar'
-        ? {
-            ...baseTravel,
-            restX: frontFaceX - arLayout!.barrelExtensionLengthU + carrierEnvelope('ar', arLayout!.frameId).x[0],
-          }
-        : baseTravel;
+      breechX === undefined
+        ? baseTravel
+        : { ...baseTravel, restX: breechX + carrierEnvelope(carrierPattern, carrierFit).x[0] };
     const carrierY = carrierAxisY(carrierPattern, receiverDrop, params.section);
-    const traced = tracedSmgFor(params.section);
+    const portWindow = tracedBolt?.ejectionPort ?? ejectionPortWindow(carrierPattern, travel.restX, carrierY, arLayout);
     const context: ReceiverContext = {
       params,
       bore,
@@ -2097,7 +2248,7 @@ const receiver: PartFamily = {
       receiverBottom,
       receiverTop,
       carrierPattern,
-      portWindow: ejectionPortWindow(carrierPattern, travel.restX, carrierY, arLayout),
+      portWindow,
       travel,
       carrierY,
       arLayout,
@@ -2501,8 +2652,13 @@ const carrierHandleSolids = (styleKey: CarrierHandleStyle, pattern: BoltCarrierP
 };
 
 const carrierTravelLength = (params: Readonly<Record<string, string>>): number => {
-  if ((params.pattern ?? carrierPatternFor(params)) === 'bolt') {
+  const pattern = params.pattern ?? carrierPatternFor(params);
+  if (pattern === 'bolt') {
     return boltStrokeUnits(boltCartridge(params.boltCalibre));
+  }
+  const traced = tracedCarrier(pattern, params.section);
+  if (traced) {
+    return traced.bolt.travelU;
   }
   const klass = receiverTravelClass(params);
   return klass === 'ar' ? arLayoutFor(params.actionFrame).carrierTravelU : BOLT_TRAVEL[klass].length;
@@ -2563,26 +2719,46 @@ const SMG_HANDLE_STEM_SLOT_HALF_U = GRID;
 const SMG_HANDLE_STEM_HALF_U = GRID - BOLT_CARRIER_RUNNING_CLEARANCE_U;
 
 /**
- * The cocking tube's outer half-square, slot length and the wall left between the slot's front and the tube's.
- * A traced SMG's slot runs from its traced notch forward until the knob's hand space meets the front sight
- * block; other tubes keep a one-GRID wall round the handle's bore and at the slot's front.
+ * The cocking tube's outer half-square, rear end, slot length and the wall left between the slot's front and the
+ * tube's. A traced SMG's tube starts where its table puts it, and its slot runs from its traced notch forward until
+ * the knob's hand space meets the front sight block; other tubes start at the receiver's front face and keep a
+ * one-GRID wall round the handle's bore and at the slot's front.
  */
 const smgTubeFor = (
   section: string | undefined,
-): { readonly halfU: number; readonly slotLengthU: number; readonly frontWallU: number } => {
+): { readonly halfU: number; readonly rearX: number; readonly slotLengthU: number; readonly frontWallU: number } => {
   const traced = tracedSmgFor(section);
   if (!traced) {
-    return { halfU: 2 * GRID, slotLengthU: SMG_HANDLE_PROPORTIONS.generic.slotLengthU, frontWallU: GRID };
+    return { halfU: 2 * GRID, rearX: 0, slotLengthU: SMG_HANDLE_PROPORTIONS.generic.slotLengthU, frontWallU: GRID };
   }
   const { chargingHandle, frontSight, handguard } = traced;
   const restX = frontSight.block.x[0] - chargingHandle.knob.radiusU - CARRIER_HANDLE_STYLES.smg.handClearanceU;
   const slotFrontX = restX + SMG_HANDLE_STEM_SLOT_HALF_U;
   return {
     halfU: chargingHandle.tube.halfU,
+    rearX: chargingHandle.tube.rearX,
     slotLengthU: slotFrontX - (chargingHandle.notchX - SMG_HANDLE_STEM_SLOT_HALF_U),
     frontWallU: handguard.lengthU - slotFrontX,
   };
 };
+
+/** Whether a cocking-tube handle's tube runs back past the traced receiver's front face, its stem through the receiver. */
+const tubeEntersReceiver = (section: string | undefined, handleStyle: CarrierHandleStyle): boolean => {
+  const traced = tracedSmgFor(section);
+  return (
+    CARRIER_HANDLE_STYLES[handleStyle].shape === 'mp5-cocking-tube' &&
+    traced !== undefined &&
+    traced.chargingHandle.tube.rearX < traced.receiver.frontX
+  );
+};
+
+/**
+ * The stem's path volumes are boxes round its sweep. Where the tube runs into the receiver the stem rides the
+ * receiver's carved slot and notch, its real path there, so the receiver may stand inside those boxes; the stop sweep
+ * still certifies the real solids.
+ */
+const smgStemPathAllowance = (section: string | undefined, allowPort: string) =>
+  tubeEntersReceiver(section, 'smg') ? { allowPort, allowFamilies: ['receiver'] } : allowPort;
 
 /** Travel and notch turn; the stem's share takes its part of the slot's length. */
 const smgHandleTravel = (section: string | undefined): { readonly travelU: number; readonly turnDegrees: number } => {
@@ -2599,17 +2775,41 @@ const smgHandleTravel = (section: string | undefined): { readonly travelU: numbe
 };
 
 /**
- * A square cocking tube from the receiver's front face to `tubeEnd`, slotted on the shooter's left and
- * notched upward at the slot's rear end. `centre` is the bore axis's y and z in the handguard frame.
+ * Boxes over the stem's turn into the notch, along `x`: about the bore at `centre`, the stem fans up by `turnDegrees`
+ * from pointing out of the slot at the shooter's left, `reach` long and `half` wide either side of its axis. The slot
+ * already holds the band level with it; each GRID band of height above that spans what the fan sweeps across it, from
+ * the turned stem's upper edge out to its far corner's arc.
+ */
+const stemTurnPockets = (
+  x: readonly [number, number],
+  [y, z]: readonly [number, number],
+  reach: number,
+  half: number,
+  turnDegrees: number,
+): SectionPocket[] => {
+  const turn = (turnDegrees * Math.PI) / 180;
+  const corner = Math.hypot(reach, half);
+  const top = turn + Math.atan2(half, reach) >= Math.PI / 2 ? corner : reach * Math.sin(turn) + half * Math.cos(turn);
+  return Array.from({ length: Math.ceil((top - half) / GRID) }, (_, band) => {
+    const low = half + band * GRID;
+    const inner = low / Math.tan(turn) - half / Math.sin(turn);
+    const outer = Math.sqrt(corner ** 2 - low ** 2);
+    return { x, y: [y + low, y + Math.min(low + GRID, top)], z: [z - outer, z - inner] };
+  });
+};
+
+/**
+ * A square cocking tube from its rear end to `tubeEnd`, slotted on the shooter's left and notched upward at the
+ * slot's rear end. `centre` is the bore axis's y and z in the handguard frame.
  */
 const smgCockingTube = (tubeEnd: number, centre: readonly [number, number], section: string | undefined) => {
-  const { slotLengthU, halfU: half, frontWallU } = smgTubeFor(section);
-  const { travelU } = smgHandleTravel(section);
+  const { slotLengthU, halfU: half, rearX, frontWallU } = smgTubeFor(section);
+  const { travelU, turnDegrees } = smgHandleTravel(section);
   const [y, z] = centre;
   // A wall strip closes the slot's front end, so the handle rests inside the tube.
   const slotFrontX = tubeEnd - frontWallU;
   const slotRearX = slotFrontX - slotLengthU;
-  if (slotRearX < GRID) {
+  if (slotRearX < rearX + GRID) {
     throw new RangeError('The SMG handle slot does not fit its cocking tube.');
   }
   const notchFrontX = slotRearX + 2 * SMG_HANDLE_STEM_SLOT_HALF_U;
@@ -2618,13 +2818,15 @@ const smgCockingTube = (tubeEnd: number, centre: readonly [number, number], sect
     metalSolid(id, [from, y + half - GRID, z - half], [to, y + half, z + half - GRID]);
   const leftWall = (id: string, from: number, to: number) =>
     metalSolid(id, [from, y - half + GRID, z - half], [to, y + half - GRID, z - half + GRID]);
+  const stemReach = smgChargingHandleFor(section).knob.radial[0];
+  const stemSlot = [y - SMG_HANDLE_STEM_SLOT_HALF_U, y + SMG_HANDLE_STEM_SLOT_HALF_U] as const;
   return {
     solids: [
-      metalSolid('smg-cocking-tube-bottom', [0, y - half, z - half], [tubeEnd, y - half + GRID, z + half]),
-      metalSolid('smg-cocking-tube-far', [0, y - half + GRID, z + half - GRID], [tubeEnd, y + half, z + half]),
-      topWall('smg-cocking-tube-top-rear', 0, slotRearX),
+      metalSolid('smg-cocking-tube-bottom', [rearX, y - half, z - half], [tubeEnd, y - half + GRID, z + half]),
+      metalSolid('smg-cocking-tube-far', [rearX, y - half + GRID, z + half - GRID], [tubeEnd, y + half, z + half]),
+      topWall('smg-cocking-tube-top-rear', rearX, slotRearX),
       topWall('smg-cocking-tube-top-front', notchFrontX, tubeEnd),
-      leftWall('smg-cocking-tube-left-rear', 0, slotRearX),
+      leftWall('smg-cocking-tube-left-rear', rearX, slotRearX),
       leftWall('smg-cocking-tube-left-front', slotFrontX, tubeEnd),
     ],
     mount: [restX, y, z] as Vec3,
@@ -2633,10 +2835,21 @@ const smgCockingTube = (tubeEnd: number, centre: readonly [number, number], sect
       'smg-handle-travel',
       [restX - travelU, y - SMG_HANDLE_STEM_SLOT_HALF_U, z - half - 1],
       [restX, y + SMG_HANDLE_STEM_SLOT_HALF_U + 2 * GRID, z - half],
-      'smg-handle',
+      smgStemPathAllowance(section, 'smg-handle'),
     ),
+    // What a body built round the tube leaves open: the tube, the stem's slot out to the knob, and the notch, which
+    // holds only the stem's turn into it.
+    channel: [
+      { x: [rearX, tubeEnd], y: [y - half, y + half], z: [z - half, z + half] },
+      { x: [slotRearX, slotFrontX], y: stemSlot, z: [z - stemReach, z - half] },
+      ...stemTurnPockets([slotRearX, notchFrontX], centre, stemReach, SMG_HANDLE_STEM_SLOT_HALF_U, turnDegrees),
+    ] satisfies SectionPocket[],
   };
 };
+
+/** A traced SMG's cocking tube runs centred over the bore to its handguard's front, where the sight block caps it. */
+const tracedSmgCockingTube = (traced: TracedSmgProportions, section: string | undefined) =>
+  smgCockingTube(traced.handguard.lengthU, [traced.chargingHandle.tube.centreY, 0], section);
 
 const smgHandleShape = (section: string | undefined): Solid[] => {
   const { radiusU, radial, rimRoundU } = smgChargingHandleFor(section).knob;
@@ -2681,24 +2894,27 @@ const smgSlidingHandle: PartFamily = {
     const [minimum, maximum] = solidsBounds(solids);
     const clearance = CARRIER_HANDLE_STYLES.smg.handClearanceU;
     const { travelU: travel, turnDegrees } = smgHandleTravel(params.section);
+    const low = [minimum[0] - clearance, Math.max(minimum[1] - clearance, -0.25), minimum[2] - clearance] as const;
+    const high = [maximum[0] + clearance, maximum[1] + clearance, maximum[2] + clearance] as const;
+    const swept = (id: string, from: number, to: number, allowance: Parameters<typeof keepOut>[3]) =>
+      keepOut(id, [low[0], low[1], from], [high[0] + travel, high[1], to], allowance);
+    // Local z runs out from the bore. Where the tube runs into the receiver, only the stem's share of the sweep, inside
+    // the receiver's side, may pass through it; the knob and the hand round it stay clear of everything.
+    const receiverSide = tubeEntersReceiver(params.section, 'smg')
+      ? tracedSmgFor(params.section)!.receiver.halfWidthU
+      : undefined;
+    const sweeps =
+      receiverSide === undefined
+        ? [swept('smg-handle-sweep', low[2], high[2], 'mount')]
+        : [
+            swept('smg-handle-stem-sweep', low[2], receiverSide, smgStemPathAllowance(params.section, 'mount')),
+            swept('smg-handle-sweep', receiverSide, high[2], 'mount'),
+          ];
     return {
       family: 'smg-handle',
       solids,
       ports: [{ id: 'mount', mount: 'smg-handle', gender: 'male', pos: [0, 0, 0], normal: X, up: Y, required: true }],
-      keepOuts: [
-        keepOut(
-          'smg-handle-hand',
-          [minimum[0] - clearance, Math.max(minimum[1] - clearance, -0.25), minimum[2] - clearance],
-          [maximum[0] + clearance, maximum[1] + clearance, maximum[2] + clearance],
-          'mount',
-        ),
-        keepOut(
-          'smg-handle-sweep',
-          [minimum[0] - clearance, Math.max(minimum[1] - clearance, -0.25), minimum[2] - clearance],
-          [maximum[0] + travel + clearance, maximum[1] + clearance, maximum[2] + clearance],
-          'mount',
-        ),
-      ],
+      keepOuts: [keepOut('smg-handle-hand', low, high, 'mount'), ...sweeps],
       axes: [],
       tags: [ACTION_PART_ROLES.handle],
       motion: {
@@ -2749,7 +2965,7 @@ const boltCarrier: GunPartFamily = {
   build(params): PartDef {
     const pattern = (params.pattern ?? 'ar') as BoltCarrierPattern;
     const handleStyle = carrierHandleStyleFor(params);
-    const envelope = carrierEnvelope(pattern, params.actionFrame);
+    const envelope = carrierEnvelope(pattern, { frameId: params.actionFrame, section: params.section });
     let boreScale = 1;
     if (params.bore === 'L') {
       boreScale = 1.2;
@@ -2759,8 +2975,8 @@ const boltCarrier: GunPartFamily = {
     const snap = (n: number) => Math.round(n / GRID) * GRID;
     const block = (id: string, min: Vec3, max: Vec3): Solid =>
       solid(id, [snap(min[0]), snap(min[1]), snap(min[2])], [snap(max[0]), snap(max[1]), snap(max[2])]);
-    const bodyX: readonly [number, number] =
-      pattern === 'ar' || pattern === 'pump' || pattern === 'ak' ? envelope.x : [-1.5, 1.5];
+    // The Barrett's heavy block spans its envelope around a shorter body.
+    const bodyX: readonly [number, number] = pattern === 'barrett' ? [-1.5, 1.5] : envelope.x;
     const bodyZ = envelope.z;
     const solids: Solid[] = [
       pattern === 'bolt'
@@ -2870,8 +3086,11 @@ const boltCarrier: GunPartFamily = {
       tags: [ACTION_CARRIER_ROLES[pattern]],
     };
   },
-  // Only the AR pattern's frame table carries a cyclic rate.
-  cyclicRpm: (params) => (params.pattern === 'ar' ? AR_CYCLIC_RPM[arLayoutFor(params.actionFrame).frameId] : undefined),
+  // Only the AR pattern's frame table and a traced SMG's table carry a cyclic rate.
+  cyclicRpm: (params) =>
+    params.pattern === 'ar'
+      ? AR_CYCLIC_RPM[arLayoutFor(params.actionFrame).frameId]
+      : tracedCarrier(params.pattern, params.section)?.cyclicRpm,
 };
 
 // ---- lower ----
@@ -2883,6 +3102,26 @@ const boltCarrier: GunPartFamily = {
  *   conventional  magazine ahead of the grip
  *   trigger       trigger and grip anchor for tube-fed, top-fed, and revolver designs
  */
+/** Refuses a traced well whose walls would turn inside out or whose top would sink below its mouth. */
+const assertTracedWell = (
+  { x, y: [mouthY, topY], leanDegrees, opening }: TracedSmgProportions['lower']['magwell'],
+  lowerHalfWidthU: number,
+  { cos, leaned }: ReturnType<typeof leaningFrame>,
+): void => {
+  if (!(cos > 0)) {
+    throw new Error(`lower.magwell.leanDegrees ${leanDegrees} must lean less than a right angle.`);
+  }
+  if (x.some((face) => leaned(face, mouthY)[1] >= topY)) {
+    throw new Error('lower.magwell.y must keep its level top above its leaning mouth at both outer faces.');
+  }
+  if (!(x[0] < opening.x[0] && opening.x[0] < opening.x[1] && opening.x[1] < x[1])) {
+    throw new Error('lower.magwell.opening.x must lie strictly inside lower.magwell.x, rear to front.');
+  }
+  if (!(lowerHalfWidthU > opening.halfWidthU)) {
+    throw new Error('lower.halfWidthU must exceed lower.magwell.opening.halfWidthU to leave the side walls.');
+  }
+};
+
 /**
  * A traced SMG's trigger housing, magazine well, trigger and guard. The lower's frame hangs from the receiver's
  * bottom face, so a traced gun-frame y moves by that face's height.
@@ -2896,16 +3135,37 @@ const tracedSmgLower = (
   const fromGun = ([x, y]: readonly [number, number]): Vec3 => [x, y - origin[1], 0];
   const halfWidth = traced.halfWidthU;
   const { magwell, guard } = traced;
-  const [wellBottom, wellTop] = [magwell.y[0] - origin[1], magwell.y[1] - origin[1]];
-  const wellInner = magwell.innerHalfWidthU;
-  const wellRearX = magazine.pieces[0]![0]![0] - magwell.wallU;
-  const wellFrontX = magwell.x[1] - magwell.wallU;
+  const { opening } = magwell;
+  const [mouthY, topY] = magwell.y;
+  // The well is authored upright about the magazine port and leans forward with the magazine about it.
+  const portY = magazine.port[1];
+  const frame = leaningFrame(magazine.port, magwell.leanDegrees);
+  const { leaned, atLevel } = frame;
+  assertTracedWell(magwell, halfWidth, frame);
+  /** A strip of the well between upright `x0` and `x1`, from its square mouth to its level top. */
+  const wellStrip = (id: string, [x0, x1]: readonly [number, number], z: readonly [number, number]) =>
+    extrudedPolygon(
+      id,
+      tracedProfile([atLevel(x0, topY), leaned(x0, mouthY), leaned(x1, mouthY), atLevel(x1, topY)], origin),
+      z,
+    );
   const wellSolids = [
-    solid('well-rear', [magwell.x[0], wellBottom, -halfWidth], [wellRearX, wellTop, halfWidth]),
-    solid('well-front', [wellFrontX, wellBottom, -halfWidth], [magwell.x[1], wellTop, halfWidth]),
-    solid('well-wall-left', [wellRearX, wellBottom, -halfWidth], [wellFrontX, wellTop, -wellInner]),
-    solid('well-wall-right', [wellRearX, wellBottom, wellInner], [wellFrontX, wellTop, halfWidth]),
+    wellStrip('well-rear', [magwell.x[0], opening.x[0]], [-halfWidth, halfWidth]),
+    wellStrip('well-front', [opening.x[1], magwell.x[1]], [-halfWidth, halfWidth]),
+    wellStrip('well-wall-left', opening.x, [-halfWidth, -opening.halfWidthU]),
+    wellStrip('well-wall-right', opening.x, [opening.halfWidthU, halfWidth]),
   ];
+  // The magazine's path runs down the well's lean from the port, the magazine's top.
+  const magazinePathReachU = 40;
+  const magazinePath = tracedProfile(
+    [
+      leaned(opening.x[0], portY),
+      leaned(opening.x[0], portY - magazinePathReachU),
+      leaned(opening.x[1], portY - magazinePathReachU),
+      leaned(opening.x[1], portY),
+    ],
+    origin,
+  );
   // The trigger-guard rule reads four bars of one wall thickness; each sloped wall is the hull of its
   // traced corner, which stays clear of the finger space.
   const wall = TRIGGER_GUARD.verticalWall;
@@ -2947,12 +3207,7 @@ const tracedSmgLower = (
         [traced.triggerFinger.x[0], traced.triggerFinger.y[0] - origin[1], -1],
         [traced.triggerFinger.x[1], traced.triggerFinger.y[1] - origin[1], 1],
       ),
-      keepOut(
-        'magazine-path',
-        [wellRearX, -40, -wellInner],
-        [wellFrontX, magazine.port[1] - origin[1], wellInner],
-        'magazine',
-      ),
+      prismKeepOut('magazine-path', magazinePath, [-opening.halfWidthU, opening.halfWidthU], 'magazine'),
     ],
     axes: [],
   };
@@ -3033,7 +3288,7 @@ const lower: PartFamily = {
         portY = SPORTER_PROPORTIONS.magazine.feedPortY - SPORTER_PROPORTIONS.lower.mountY;
       } else if (layout === 'ar' && orientation.kind === 'straight') {
         const feedLipY = Math.min(
-          carrierEnvelope('ar', params.actionFrame).y[0] - BOLT_CARRIER_RUNNING_CLEARANCE_U,
+          carrierEnvelope('ar', { frameId: params.actionFrame }).y[0] - BOLT_CARRIER_RUNNING_CLEARANCE_U,
           -arLayout!.barrelExtensionDiameterU / 2 - BOLT_CARRIER_RUNNING_CLEARANCE_U,
         );
         const targetPortY = arLayout!.receiverBelowBoreU + feedLipY - MAGAZINE_INSERTION;
@@ -4447,12 +4702,11 @@ const handguard: PartFamily = {
     const handleStyleKey = (params.handleStyle ?? 'none') as keyof typeof CARRIER_HANDLE_STYLES;
     const handleStyle = CARRIER_HANDLE_STYLES[handleStyleKey];
     const hasCockingTube = handleStyle.owner === 'handguard' && handleStyle.shape === 'mp5-cocking-tube';
-    // A traced SMG's tube runs centred over the bore to the front sight block, which caps it.
     const { halfU: tubeHalf } = smgTubeFor(params.section);
-    const tracedTube = tracedSmgFor(params.section)?.chargingHandle.tube;
+    const tracedTubeGun = tracedSmgFor(params.section);
     let cockingTube: ReturnType<typeof smgCockingTube> | undefined;
-    if (hasCockingTube && tracedTube) {
-      cockingTube = smgCockingTube(len, [tracedTube.centreY, 0], params.section);
+    if (hasCockingTube && tracedTubeGun) {
+      cockingTube = tracedSmgCockingTube(tracedTubeGun, params.section);
     } else if (hasCockingTube) {
       cockingTube = smgCockingTube(
         len - SMG_HANDLE_FRONT_CLEARANCE_U,
@@ -4512,7 +4766,8 @@ const handguard: PartFamily = {
       bodySolids = akHandguardSolids(len);
     } else {
       bodySolids = [
-        solid('top', [0, inner, -outerZ], [len, topY, outerZ]),
+        // A cocking tube sunk into the top leaves its channel open.
+        ...pocketedBox('top', [0, inner, -outerZ], [len, topY, outerZ], cockingTube?.channel ?? []),
         solid('bottom', [0, bottomY, -outerZ], [len, -inner, outerZ]),
         solid('left', [0, -inner, -outerZ], [len, inner, -inner]),
         solid('right', [0, -inner, inner], [len, inner, outerZ]),

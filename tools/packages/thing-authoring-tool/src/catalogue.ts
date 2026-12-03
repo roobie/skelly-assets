@@ -1,11 +1,20 @@
 import type { Assembly, Domain, PartDef, PartFamily } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
-import { applyDir, applyPoint, dot, rotation, scale, type Vec3 } from '@skelly/construct/foundation/math.ts';
+import {
+  applyDir,
+  applyPoint,
+  compose,
+  dot,
+  rotation,
+  scale,
+  translation,
+  type Vec3,
+} from '@skelly/construct/foundation/math.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { type Motion, type StageMove, shareStages } from '@skelly/motion/motion';
 import { BuildingSchema } from '@skelly/thing-core/building';
 import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing-core/frame';
-import { MATERIALS } from '@skelly/thing-core/materials';
+import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { centreOf, cornersOf, hingeSense, piecesBounds, pinAxis, TOWARD, TOWARDS } from '@skelly/thing-core/motion';
 import {
   ModelPartSchema,
@@ -40,6 +49,7 @@ import {
   regex,
   strictObject,
   string,
+  union,
   unknown,
   variant,
 } from 'valibot';
@@ -152,6 +162,12 @@ const ItemSchema = pipe(
      * another axis names it once, and the build turns the model onto +z. Defaults to the family's, else +z.
      */
     forward: optional(picklist(FORWARDS)),
+    /**
+     * Where the root part's origin stands in the model frame, in the item's units, when not at the frame's origin: a
+     * model whose root turns about a joint off the frame it is worn in keeps that frame, and with it the voxel lattice
+     * its pieces are drawn on.
+     */
+    rootAt: optional(ModelPointSchema),
     skin: optional(SkinSchema),
     parts: pipe(
       array(PartSchema),
@@ -171,8 +187,16 @@ const ItemSchema = pipe(
     covers: optional(NeutralModelSchema.entries.covers),
     soleLift: NeutralModelSchema.entries.soleLift,
     building: optional(BuildingSchema),
-    /** Named datums on solids, exported as the model's anchors. */
-    anchors: optional(record(pipe(string(), regex(/^[a-z0-9_]+$/)), strictObject(SolidPointSchema))),
+    /**
+     * Named datums, exported as the model's anchors: on a solid, so a mount follows its geometry, or at a point of a
+     * part's own frame, for a joint that must land where a skeleton has it rather than on a voxel of the flesh.
+     */
+    anchors: optional(
+      record(
+        pipe(string(), regex(/^[a-z0-9_]+$/)),
+        union([strictObject(SolidPointSchema), strictObject({ part: name, at: ModelPointSchema })]),
+      ),
+    ),
     /**
      * How a compound part of the item moves on whatever carries it, from rest to its authored stop, in stages run one
      * after another: a hinge turning on pins drawn on the part, toward a direction, or a slide along one. Exported in
@@ -360,6 +384,9 @@ const buildPart = (part: ToolPart, params = part.params, turnedSides?: number): 
     }
   }
   for (const slot of part.paintable ?? []) {
+    if (!Object.hasOwn(PAINT_AREAS, slot)) {
+      throw new Error(`${part.id}: unknown paint area ${slot}`);
+    }
     if (!solids.some((solid) => solid.slot === slot && solid.material === undefined)) {
       throw new Error(`${part.id}: paintable slot ${slot} colours no solid`);
     }
@@ -500,7 +527,8 @@ export const itemBuilding = (item: ToolItem, settings: CatalogueSettings) => {
 export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: VoxelGrains) => {
   const first = item.parts[0]!;
   const forward = item.forward ?? FAMILY_FORWARDS[first.family] ?? '+z';
-  const rootPlacement = rotation(FRONT_TURNS[forward]);
+  const turned = rotation(FRONT_TURNS[forward]);
+  const rootPlacement = item.rootAt === undefined ? turned : compose(translation(item.rootAt), turned);
   let assembly: Assembly;
   let domain: Domain;
   let masses: Readonly<Record<string, number>>;
@@ -564,6 +592,13 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
     const point = min.map((value, axis) => value + datum.fraction[axis]! * (max[axis]! - value)) as unknown as Vec3;
     return scale(applyPoint(report.resolved.placed.get(datum.part)!, point), settings.units.metresPerUnit);
   };
+  const pointAt = ({ part, at }: { part: string; at: Vec3 }): Vec3 => {
+    const placed = report.resolved.placed.get(part);
+    if (!placed) {
+      throw new Error(`${item.id}: an anchor names part ${part}, which the item has not`);
+    }
+    return scale(applyPoint(placed, at), settings.units.metresPerUnit);
+  };
   const directionIn = (part: string, direction: Vec3): Vec3 => {
     const turned = applyDir(report.resolved.placed.get(part)!, direction);
     return scale(turned, 1 / Math.hypot(...turned));
@@ -581,7 +616,9 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
   if (item.anchors) {
     handling = {
       ...handling,
-      anchors: Object.fromEntries(Object.entries(item.anchors).map(([id, datum]) => [id, datumAt(datum)])),
+      anchors: Object.fromEntries(
+        Object.entries(item.anchors).map(([id, datum]) => [id, 'at' in datum ? pointAt(datum) : datumAt(datum)]),
+      ),
     };
   }
   // A flat rectangle on a solid, facing a part-frame direction: the solid's extent across and along its top.

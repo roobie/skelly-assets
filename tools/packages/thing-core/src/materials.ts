@@ -14,9 +14,11 @@ import {
   record,
   strictObject,
   string,
+  trim,
   tuple,
 } from 'valibot';
 import content from '../../../../models/finishes.json' with { type: 'json' };
+import paintAreas from '../../../../models/paint-areas.json' with { type: 'json' };
 
 const Fraction = pipe(number(), finite(), minValue(0), maxValue(1));
 const Colour = tuple([Fraction, Fraction, Fraction]);
@@ -79,6 +81,10 @@ const FinishSchema = pipe(
 export const MaterialSchema = strictObject({ colour: Colour, finish: FinishSchema });
 
 export const MATERIALS = parse(record(string(), MaterialSchema), content);
+
+/** Shared meanings of the finish slots a model may declare repaintable. */
+export const PaintAreasSchema = record(pipe(string(), trim(), nonEmpty()), pipe(string(), trim(), nonEmpty()));
+export const PAINT_AREAS = parse(PaintAreasSchema, paintAreas);
 export type MaterialDef = InferOutput<typeof MaterialSchema>;
 export type FabricDef = NonNullable<MaterialDef['finish']['fabric']>;
 export type SurfaceDef = NonNullable<MaterialDef['finish']['surface']>;

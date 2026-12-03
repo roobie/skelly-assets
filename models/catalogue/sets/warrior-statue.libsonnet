@@ -17,6 +17,9 @@ local arm = import 'models/measures/arm.libsonnet';
 local leg = import 'models/measures/leg.libsonnet';
 local hand = import 'models/measures/hand.libsonnet';
 local plate = import 'models/kits/plate.libsonnet';
+// The statue has no clavicles, so its harness is carved whole rather than from the worn rows that share it with them.
+local harness = import 'models/kits/plate-harness.libsonnet';
+local armetSeat = import 'models/armet-seat.libsonnet';
 
 // How much larger than life the figure is cut.
 local k = 1.25;
@@ -34,7 +37,8 @@ local plinthTop = plinth.base.height + plinth.die.height + plinth.cornice.height
 
 // Degrees, as turns in the world. The figure faces +z; its left is +x.
 local pose = {
-  // Each leg swings `stride` forward (left) or back (right) and `splay` out, and each foot turns `toeOut` out.
+  // Each leg's hip-to-ankle line swings `stride` forward (left) or back (right) and `splay` out, and each foot turns
+  // `toeOut` out.
   stride: 6,
   splay: 7,
   toeOut: 12,
@@ -42,10 +46,10 @@ local pose = {
   head: { turn: 14, lift: 6 },
   // The sword arm hangs `forward` and `abduct` out; the hand lies flat on the pommel, fingers forward and turned
   // `inward`, the wrist bent back `wrist` so the forearm slopes down to it.
-  sword: { abduct: 17, forward: 20, inward: 10, wrist: 35 },
+  sword: { abduct: 36, forward: 12, inward: 10, wrist: 35 },
   // The shield arm hangs `abduct` out, the palm flat to the shield's back; the shield turns `turn` to face out and
   // forward and leans its top `lean` in.
-  shield: { abduct: 20, turn: 50, lean: 4 },
+  shield: { abduct: 31, turn: 50, lean: 4 },
   // Each phalanx's curl, knuckle first, and the thumb's bones likewise: the sword hand's fingers droop over the
   // pommel, the shield hand's lie flat.
   swordFingers: [12, 10, 8],
@@ -69,9 +73,7 @@ local rot = {
   t(a):: [[a[j][i] for j in [0, 1, 2]] for i in [0, 1, 2]],
   apply(m, v):: [std.sum([m[i][n] * v[n] for n in [0, 1, 2]]) for i in [0, 1, 2]],
 };
-local add(a, b) = [a[i] + b[i] for i in [0, 1, 2]];
-local sub(a, b) = [a[i] - b[i] for i in [0, 1, 2]];
-local times(v, s) = [x * s for x in v];
+local add = h.vec.add, sub = h.vec.sub, times = h.vec.mul;
 
 // A part's frame in the world, and a point given life-size in that frame, in the world.
 local frame(turn, origin) = { turn: turn, origin: origin };
@@ -79,13 +81,12 @@ local at(f, p) = add(f.origin, rot.apply(f.turn, times(p, k)));
 
 // The doll's measures cut k times larger: every length scales, shares, powers and counts do not.
 local isShare(field) = std.endsWith(field, 'Share') || std.endsWith(field, 'Shares') || std.endsWith(field, 'Power') || std.endsWith(field, 'Count') || field == 'armpit';
-local scaledMeasures(m) = {
-  [f]: local v = m[f];
-    if std.type(v) == 'number' && !isShare(f) then v * k
-    else if f == 'knuckleBack' then times(v, k)
-    else v
-  for f in std.objectFields(m)
-};
+local scaled(v) =
+  if std.type(v) == 'number' then v * k
+  else if std.type(v) == 'array' then std.map(scaled, v)
+  else if std.type(v) == 'object' then { [f]: scaled(v[f]) for f in std.objectFields(v) }
+  else v;
+local scaledMeasures(m) = { [f]: if isShare(f) then m[f] else scaled(m[f]) for f in std.objectFields(m) };
 local ring = band.hairRing;
 local bustMeasures = girdle(scaledMeasures(bust)).bustParams { hairRing: { bottom: ring.bottom * k, top: ring.top * k, rows: [times(row, k) for row in ring.rows] } };
 local armMeasures = scaledMeasures(arm);
@@ -93,24 +94,28 @@ local legMeasures = scaledMeasures(leg);
 
 // The doll's joints in its own frames, life-size (models/catalogue/sets/avatar.libsonnet).
 local lifeGirdle = girdle(bust);
-local shoulderX = lifeGirdle.deltoid.x;
-local shoulderY = lifeGirdle.deltoid.y;
-local chestTop = lifeGirdle.chestTop;
-local hipX = bust.pelvisWidth / 4;
-local hipY = bust.pelvisHeight * 0.12;
-local ankleDrop = leg.length - leg.thighLength - leg.shoeHeight;
+local shoulder(side) = [side * lifeGirdle.deltoid.x, lifeGirdle.deltoid.y, lifeGirdle.deltoid.z];
+local hipX = leg.hip[0];
+local hipY = leg.hip[1];
 // The sabaton's sole lies under the bare foot, so the figure stands that much higher on the plinth.
 local soleLift = [r for r in plate if r.id == 'sabaton_plate_worn_foot'][0].soleLift;
-// The helmet's flange sits this far below the neck's top, so the armet's slit falls at the eyes.
-local helmetDrop = 0.04;
+// The head's joint, which the armet's seat is measured from, so its slit falls at the doll's eyes.
+local headJoint = bust.joints.head[1];
 // Where a flat hand meets what it rests on: the middle of the palm's face, a little to the little finger's side so
-// the thumb runs clear.
-local palmFace = [arm.palmThickness / 2, -arm.palmLength / 2, -0.01];
+// the thumb, which leans out towards it, runs clear.
+local palmFace = [arm.palmThickness / 2, -arm.palmLength / 2, -0.015];
 
-// The legs' turns; both swing the same angle, so the hips stand where both soles meet the plinth.
-local legTurn(side) = rot.mul(rot.x(-side * pose.stride), rot.z(side * pose.splay));
+// The legs' turns. The ankle stands behind the hip, so each leg turns back by the splayed hip-to-ankle line's rake as
+// well, and both lines swing the same angle: so the hips stand where both soles meet the plinth.
+local splayedAnkle = rot.apply(rot.z(pose.splay), leg.origins.foot);
+local rake = std.atan(splayedAnkle[2] / splayedAnkle[1]) * 180 / std.pi;
+local legTurn(side) = rot.mul(rot.x(-side * pose.stride - rake), rot.z(side * pose.splay));
 local footTurn(side) = rot.y(side * pose.toeOut);
-local legDrop = (leg.length - leg.shoeHeight) * rot.apply(legTurn(1), [0, 1, 0])[1];
+local legDrop = -rot.apply(legTurn(1), leg.origins.foot)[1];
+
+// The thumb's own frame in the palm's, its axes the columns: the doll draws the thumb hanging straight and rests it
+// turned on the hand (models/measures/hand.libsonnet).
+local thumbRest = local f = hand.thumbFrame; [[f.x[i], f.y[i], f.z[i]] for i in [0, 1, 2]];
 
 // Each side's arm turns: upper arm, forearm and palm.
 local armTurns = {
@@ -134,29 +139,30 @@ local frames =
   local harness = frame(rot.id, [0, plinthTop + k * (leg.shoeHeight + soleLift + legDrop - hipY), 0]);
   local legFrames(name, side) =
     local thigh = frame(legTurn(side), at(harness, [side * hipX, hipY, 0]));
-    local greave = frame(legTurn(side), at(thigh, [0, -leg.thighLength, 0]));
+    local greave = frame(legTurn(side), at(thigh, leg.thighBone));
     {
       ['thigh-' + name]: thigh,
       ['greave-' + name]: greave,
-      ['sabaton-' + name]: frame(footTurn(side), at(greave, [0, -ankleDrop, 0])),
+      ['sabaton-' + name]: frame(footTurn(side), at(greave, leg.shinBone)),
     };
   local armFrames(name, side, curl) =
     local turns = armTurns[name];
-    local pauldron = frame(turns.upper, at(harness, [side * shoulderX, shoulderY, 0]));
-    local vambrace = frame(turns.fore, at(pauldron, [0, -arm.upperLength, 0]));
-    local palm = frame(turns.palm, at(vambrace, [0, -arm.foreLength, 0]));
-    // A digit's bones down from its root, each curled about its own joint.
-    local digit(part, root, length, curls) =
+    local pauldron = frame(turns.upper, at(harness, shoulder(side)));
+    local vambrace = frame(turns.fore, at(pauldron, arm.upperBone));
+    local palm = frame(turns.palm, at(vambrace, arm.foreBone));
+    // A digit's bones down from its root, each at the last one's tail and curled about its own joint; `rest` is how
+    // the digit's own frame lies in the palm's, which only the thumb's is turned in.
+    local digit(part, root, tail, curls, rest=rot.id) =
       std.foldl(function(acc, b)
-        local f = if b == 0 then frame(rot.mul(palm.turn, rot.z(curls[0])), at(palm, root))
-          else local above = acc[part(b - 1) + '-' + name]; frame(rot.mul(above.turn, rot.z(curls[b])), at(above, [0, -length(b - 1), 0]));
+        local f = if b == 0 then frame(rot.mul(rot.mul(palm.turn, rest), rot.z(curls[0])), at(palm, root))
+          else local above = acc[part(b - 1) + '-' + name]; frame(rot.mul(above.turn, rot.z(curls[b])), at(above, tail(b - 1)));
         acc { [part(b) + '-' + name]: f }, std.range(0, std.length(curls) - 1), {});
     {
       ['pauldron-' + name]: pauldron,
       ['vambrace-' + name]: vambrace,
       ['palm-' + name]: palm,
-    } + digit(hand.thumbPart, hand.thumbRoot, hand.thumbLength, pose.thumb)
-    + std.foldl(function(acc, i) acc + digit(function(b) hand.part(hand.fingers[i], b), hand.knuckle(i), function(b) hand.length(i, b), curl),
+    } + digit(hand.thumbPart, hand.thumbRoot, hand.thumbTail, pose.thumb, thumbRest)
+    + std.foldl(function(acc, i) acc + digit(function(b) hand.part(hand.fingers[i], b), hand.knuckle(i), function(b) [0, -hand.length(i, b), 0], curl),
                 std.range(0, std.length(hand.fingers) - 1), {});
   local left = armFrames('left', 1, pose.shieldFingers), right = armFrames('right', -1, pose.swordFingers);
   local shieldPalm = left['palm-left'];
@@ -164,7 +170,7 @@ local frames =
     plinth: frame(rot.id, [0, 0, 0]),
     harness: harness,
     pelvis: harness,
-    armet: frame(rot.mul(rot.y(pose.head.turn), rot.x(-pose.head.lift)), at(harness, [0, chestTop + bust.neckHeight - helmetDrop, 0])),
+    armet: frame(rot.mul(rot.y(pose.head.turn), rot.x(-pose.head.lift)), at(harness, [0, headJoint + armetSeat.base, 0])),
     // The blade's flat faces forward.
     sword: frame(rot.y(90 + pose.sword.inward), at(right['palm-right'], palmFace)),
     shield: frame(shieldPalm.turn, at(shieldPalm, palmFace)),
@@ -310,7 +316,7 @@ local armParts(name) = [
   carved('vambrace-' + name, figureKg * 0.02, platePieces('armor_plate_worn_fore') + [core('core', 0.028, -0.2, -arm.foreLength - 0.005)]),
   segment('palm-' + name, 'avatarArm', armMeasures, { segment: 'palm' }, 0.006),
 ] + [
-  segment(hand.thumbPart(b) + '-' + name, 'avatarArm', armMeasures, { segment: 'thumb', phalanx: b }, 0.0005)
+  segment(hand.thumbPart(b) + '-' + name, 'avatarArm', armMeasures, { segment: 'thumb', phalanx: b, tail: times(hand.thumbTail(b), k) }, 0.0005)
   for b in std.range(0, hand.thumbBones - 1)
 ] + [
   segment(hand.part(hand.fingers[i], b) + '-' + name, 'avatarArm', armMeasures, { segment: 'finger', finger: hand.fingers[i], phalanx: b }, 0.0002)
@@ -318,11 +324,13 @@ local armParts(name) = [
   for b in std.range(0, hand.phalanges - 1)
 ];
 
-// One side's leg: the doll's thigh, the greave with the sabaton's shaft, and the sabaton.
+// One side's leg: the doll's thigh, the greave with the sabaton's shaft, and the sabaton, its toe brought back from
+// the ball onto the foot, since the stone's toes do not bend.
 local legParts(name) = [
   segment('thigh-' + name, 'avatarLeg', legMeasures, { segment: 'thigh' }, 0.1),
   carved('greave-' + name, figureKg * 0.05, platePieces('legguard_plate_worn_shin') + [p { id: 'shaft-' + p.id } for p in platePieces('sabaton_plate_worn_shaft')]),
-  carved('sabaton-' + name, figureKg * 0.02, platePieces('sabaton_plate_worn_foot')),
+  carved('sabaton-' + name, figureKg * 0.02, platePieces('sabaton_plate_worn_foot')
+                                             + [p { id: 'toe-' + p.id } for p in h.moved(platePieces('sabaton_plate_worn_toe'), times(leg.footBone, k))]),
 ];
 
 [
@@ -332,7 +340,7 @@ local legParts(name) = [
     exportMass: 'parts',
     parts: [
       carved('plinth', plinthKg, plinthPieces) + { finish: { plinth: darkStone, moulding: stone } },
-      carved('harness', figureKg * 0.5, platePieces('armor_plate_worn_body')),
+      carved('harness', figureKg * 0.5, h.scaled(harness.pieces + harness.over, k)),
       segment('pelvis', 'bust', bustMeasures, { segment: 'pelvis' }, 0.14),
       carved('armet', figureKg * 0.03, platePieces('helmet_plate_armet')),
       carved('sword', 60, sword),

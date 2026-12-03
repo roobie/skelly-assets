@@ -5,7 +5,29 @@ local params(values) = { [key]: if std.type(values[key]) == 'array' then std.man
 local part(id, family, massKg, dimensions, finish, ports=[]) = { id: id, family: family, massKg: massKg, params: params(dimensions), finish: finish, ports: ports };
 local item(id, family, massKg, dimensions, finish) = { id: id, exportMass: 'parts', parts: [part(id, family, massKg, dimensions, finish)], connections: [] };
 // A cylinder along x from `x0` to `x1`, its axis at height `y`.
-local rod(id, slot, radius, x0, x1, y) = { id: id, slot: slot, kind: 'turned', axis: 'x', profile: [[0, 0], [0, radius], [x1 - x0, radius], [x1 - x0, 0]], origin: [x0, y, 0] };
+local rod(id, slot, radius, x0, x1, y, z=0) = { id: id, slot: slot, kind: 'turned', axis: 'x', profile: [[0, 0], [0, radius], [x1 - x0, radius], [x1 - x0, 0]], origin: [x0, y, z] };
+local axisIndex(axis) = std.find(axis, ['x', 'y', 'z'])[0];
+// The axes a prism's profile points lie along, by the prism's own axis (see `prism`).
+local profileAxes = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] };
+local with(values, i, value) = [if j == i then value else values[j] for j in std.range(0, std.length(values) - 1)];
+// A convex counterclockwise profile cut to the half-plane `point[c] >= limit` (`<=` with `keep` -1).
+local cutProfile(profile, c, limit, keep) =
+  local n = std.length(profile);
+  local inside(p) = keep * (p[c] - limit) >= 0;
+  local crossing(p, q) = local t = (limit - p[c]) / (q[c] - p[c]); [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  local kept = std.flattenArrays([
+    local p = profile[i], q = profile[(i + 1) % n];
+    if inside(p) then (if inside(q) then [p] else [p, crossing(p, q)]) else (if inside(q) then [crossing(p, q)] else [])
+    for i in std.range(0, n - 1)
+  ]);
+  local m = std.length(kept);
+  // A point on the cut line is its own crossing, which would repeat it.
+  [kept[i] for i in std.range(0, m - 1) if std.abs(kept[i][0] - kept[(i + 1) % m][0]) + std.abs(kept[i][1] - kept[(i + 1) % m][1]) > 1e-9];
+// How far a turned piece reaches along axis `i`, as [from, to].
+local turnedExtent(p, i) =
+  local o = std.get(p, 'origin', [0, 0, 0])[i];
+  if axisIndex(p.axis) == i then [o + std.minArray([q[0] for q in p.profile]), o + std.maxArray([q[0] for q in p.profile])]
+  else local r = std.maxArray([q[1] for q in p.profile]); [o - r, o + r];
 {
   item: item,
   part: part,
@@ -75,6 +97,59 @@ local rod(id, slot, radius, x0, x1, y) = { id: id, slot: slot, kind: 'turned', a
     local c = std.cos(std.pi / 8), s = std.sin(std.pi / 8);
     $.bend(prefix + '-wide', slot, pts, [2 * c * q for q in rs], z - s * depth, z + s * depth)
     + $.bend(prefix + '-deep', slot, pts, [2 * s * q for q in rs], z - c * depth, z + c * depth),
+  // Arithmetic on [x, y, z] points and directions, for the rows that lay pieces askew.
+  vec: {
+    add(a, b): [a[i] + b[i] for i in [0, 1, 2]],
+    sub(a, b): [a[i] - b[i] for i in [0, 1, 2]],
+    mul(a, k): [v * k for v in a],
+    dot(a, b): std.sum([a[i] * b[i] for i in [0, 1, 2]]),
+    cross(a, b): [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    unit(a): self.mul(a, 1 / std.sqrt(self.dot(a, a))),
+  },
+  // A convex solid cut from the box `lo`..`hi` by `planes`, each keeping dot(normal, p) <= offset. A prism lies along
+  // an axis and cannot turn, so this is how a piece lies askew.
+  clipped(id, slot, lo, hi, planes):
+    $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
+  // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
+  // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
+  slantBar(id, slot, p, q, width, thickness, normal):
+    local v = $.vec;
+    local d = v.sub(q, p), length = std.sqrt(v.dot(d, d));
+    local along = v.unit(d), across = v.cross(along, normal);
+    assert v.dot(across, across) > 1e-12 * v.dot(normal, normal) : 'slant bar %s: its normal lies along it' % id;
+    local side = v.unit(across), up = v.cross(side, along);
+    local centre = v.mul(v.add(p, q), 0.5);
+    local faces = [[along, length / 2], [side, width / 2], [up, thickness / 2]];
+    local corners = [
+      v.add(centre, v.add(v.mul(along, a * length / 2), v.add(v.mul(side, b * width / 2), v.mul(up, c * thickness / 2))))
+      for a in [1, -1]
+      for b in [1, -1]
+      for c in [1, -1]
+    ];
+    $.clipped(id, slot, [std.minArray([c[k] for c in corners]) for k in [0, 1, 2]], [std.maxArray([c[k] for c in corners]) for k in [0, 1, 2]], [
+      local n = v.mul(f[0], s);
+      { normal: n, offset: v.dot(n, centre) + f[1] }
+      for f in faces
+      for s in [1, -1]
+    ]),
+  // A bar of rectangular section bent along [x, y, z] points, one slanted bar per run. Each run's width lies in the
+  // plane of it and its neighbours, so the width follows the curve, and runs overrun each inner joint by half the width
+  // so the joints close; the chain's two ends stop at their points, to seat inside what they meet. Where the chain runs
+  // straight its plane is any one holding the run.
+  bentBar(prefix, slot, points, width, thickness):
+    local v = $.vec, n = std.length(points);
+    [
+      local a = points[std.max(i - 1, 0)], b = points[i], c = points[i + 1], e = points[std.min(i + 2, n - 1)];
+      local d = v.unit(v.sub(c, b));
+      local plane = v.cross(d, v.sub(if i + 2 < n then e else c, a));
+      local straight = v.cross(d, if std.abs(d[2]) < 0.9 then [0, 0, 1] else [0, 1, 0]);
+      local overrun = v.mul(d, width / 2);
+      $.slantBar('%s-%d' % [prefix, i], slot,
+                 if i > 0 then v.sub(b, overrun) else b,
+                 if i + 2 < n then v.add(c, overrun) else c,
+                 width, thickness, if v.dot(plane, plane) > 1e-12 then plane else straight)
+      for i in std.range(0, n - 2)
+    ],
   // A syringe lying along x with its needle cap at +x, for a vaccine, an oil dose or a drawn injection. `dose` is the
   // filled share of the barrel. Slots: barrel, dose, stopper, plunger, hub, cap.
   syringe(length, radius, dose=0.8, capLength=null):
@@ -271,19 +346,53 @@ local rod(id, slot, radius, x0, x1, y) = { id: id, slot: slot, kind: 'turned', a
       for i in std.range(0, steps)
     ];
     $.turned(id, slot, 'y', [[0, 0]] + pts[1:std.length(pts) - 1] + [[2 * r * squash, 0]], [x, y - r * squash, z]),
-  // The same pieces raised `dy` along y, so a shell authored on a body frame stands on the floor as its ground model.
-  lifted(pieces, dy): [
+  // The same pieces moved by `by`, so pieces authored in one frame can be handed over in another. A clip plane moves
+  // with its piece, so it keeps cutting the same corner.
+  moved(pieces, by): [
+    local along(axis) = by[axisIndex(axis)];
     p + (
-      if p.kind == 'box' then { min: [p.min[0], p.min[1] + dy, p.min[2]], max: [p.max[0], p.max[1] + dy, p.max[2]] }
+      if p.kind == 'box' then { min: [p.min[i] + by[i] for i in [0, 1, 2]], max: [p.max[i] + by[i] for i in [0, 1, 2]] }
       else if p.kind == 'prism' then (
-        if p.axis == 'y' then { start: p.start + dy, end: p.end + dy }
-        else if p.axis == 'z' then { profile: [[q[0], q[1] + dy] for q in p.profile] }
-        else { profile: [[q[0] + dy, q[1]] for q in p.profile] }
+        local uv = profileAxes[p.axis];
+        { profile: [[q[0] + along(uv[0]), q[1] + along(uv[1])] for q in p.profile], start: p.start + along(p.axis), end: p.end + along(p.axis) }
       )
-      else { origin: local o = std.get(p, 'origin', [0, 0, 0]); [o[0], o[1] + dy, o[2]] }
-    ) + (if std.objectHas(p, 'clip') then { clip: [c { offset: c.offset + c.normal[1] * dy } for c in p.clip] } else {})
+      else { origin: local o = std.get(p, 'origin', [0, 0, 0]); [o[i] + by[i] for i in [0, 1, 2]] }
+    ) + (if std.objectHas(p, 'clip') then { clip: [c { offset: c.offset + std.sum([c.normal[i] * by[i] for i in [0, 1, 2]]) } for c in p.clip] } else {})
     for p in pieces
   ],
+  // The same pieces raised `dy` along y, so a shell authored on a body frame stands on the floor as its ground model.
+  lifted(pieces, dy): self.moved(pieces, [0, dy, 0]),
+  // The pieces cut to the side of the plane `axis = at` that `keep` names (1 keeps above, -1 below), dropping any left
+  // empty, so one shell can be shared out among the parts of a body that bends where the shell does not. A turned piece
+  // is not sliced, since its profile is not a section, so one the plane crosses is refused unless the caller hands such
+  // pieces whole: given `whole`, it goes to the side of the plane holding its middle.
+  cut(pieces, axis, at, keep, whole=false): std.flattenArrays([
+    local i = axisIndex(axis);
+    local clamp(lo, hi) = if keep > 0 then [std.max(lo, at), hi] else [lo, std.min(hi, at)];
+    if p.kind == 'box' then (
+      local r = clamp(p.min[i], p.max[i]);
+      if r[1] > r[0] then [p { min: with(p.min, i, r[0]), max: with(p.max, i, r[1]) }] else []
+    ) else if p.kind == 'turned' then (
+      local extent = turnedExtent(p, i);
+      // How far it reaches past the plane into the side kept and into the other.
+      local kept = if keep > 0 then extent[1] - at else at - extent[0];
+      local dropped = if keep > 0 then at - extent[0] else extent[1] - at;
+      if dropped <= 0 then [p]
+      else if kept <= 0 then []
+      else (
+        assert whole : '%s straddles the cut at %s = %g' % [p.id, axis, at];
+        local middle = (extent[0] + extent[1]) / 2;
+        if (if keep > 0 then middle >= at else middle < at) then [p] else []
+      )
+    ) else if p.axis == axis then (
+      local r = clamp(p.start, p.end);
+      if r[1] > r[0] then [p { start: r[0], end: r[1] }] else []
+    ) else (
+      local profile = cutProfile(p.profile, std.find(axis, profileAxes[p.axis])[0], at, keep);
+      if std.length(profile) >= 3 then [p { profile: profile }] else []
+    )
+    for p in pieces
+  ]),
   // The same pieces made k times larger about the origin, for oversized cuts of a model.
   scaled(pieces, k): [
     p + (

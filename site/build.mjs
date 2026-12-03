@@ -18,11 +18,21 @@ import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import showcasePaint from '../models/showcase-paint.json' with { type: 'json' };
 import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } from '../tools/actorCompose.mjs';
 import { ASSEMBLY_SUFFIX, readAssemblies } from '../tools/assemblies.mjs';
 import { formOf, modelComponents } from '../tools/components.mjs';
 import { dollRig } from '../tools/dollRig.mjs';
-import { dollDressing, isWearable, modelBox, PLAYER, readDoll, readDressing, wornSites } from '../tools/dress.mjs';
+import {
+  dollDressings,
+  isWearable,
+  modelBox,
+  PLAYER,
+  readDoll,
+  readDressing,
+  wornRefusal,
+  wornSites,
+} from '../tools/dress.mjs';
 import { outputPath, readMobRows } from '../tools/layout.mjs';
 import { hashModels, standings, vehicleStanding } from '../tools/model-history.mjs';
 import { mat3ToQuat } from '../tools/packages/mobgen/src/core/math.ts';
@@ -66,11 +76,12 @@ const sidecars = new Map(
     files
       .filter((f) => f.endsWith('.model.json'))
       .map((f) => {
-        const { file, motion, gun } = JSON.parse(readFileSync(join(built, pack, f), 'utf8'));
+        const { file, motion, gun, paintable } = JSON.parse(readFileSync(join(built, pack, f), 'utf8'));
         return [
           `${pack}/${file}`,
           {
             sidecar: `${pack}/${f}`,
+            ...(paintable ? { paintable } : {}),
             ...(motion ? { motion } : {}),
             ...(gun?.action ? { action: gun.action } : {}),
             ...(gun?.moving ? { moving: gun.moving } : {}),
@@ -152,7 +163,7 @@ const models = manifest.models
     }),
   );
 
-// A site's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
+// One area's finish as the browser repaints with it: the manifest's material for that finish, as a game reads it.
 const paintOf = (finish) => {
   if (!Object.hasOwn(manifest.finishes, finish)) throw new Error(`finish ${finish} is not in the manifest's finishes`);
   const {
@@ -167,9 +178,10 @@ const paintOf = (finish) => {
 const modelsById = new Map(models.map((model) => [model.id, model]));
 
 // Each wearable worn on the doll, as the sites the browser composes its worn view from (tools/dress.mjs). A tree with no
-// wearable, such as one of mobs alone, needs no doll. The pages show the player alone until they take a doll to show.
+// wearable, such as one of mobs alone, needs no doll. The player's are the pages' own; each other doll's go in `dolls/`.
 const wearables = new Set(models.filter((model) => isWearable(model, models)));
-const dressing = dollDressing(readDressing(root), PLAYER);
+const dressings = dollDressings(readDressing(root));
+const dressing = dressings.find(({ id }) => id === PLAYER);
 const doll = wearables.size > 0 ? readDoll(built, manifest, dressing) : undefined;
 const boxOf = (id) => modelBox(readFileSync(join(built, modelsById.get(id).file)));
 const anchorsOf = (id) => {
@@ -188,7 +200,17 @@ const shown = models.map((model) => {
   const entry = wearables.has(model)
     ? { ...model, worn: wornSites(model, { dressing, doll, models, boxOf, anchorsOf }) }
     : apart(model);
-  return { ...entry, form: formOf(entry), ...(history ? { history: stands[model.id] } : {}) };
+  const paint = Object.fromEntries(
+    Object.entries(showcasePaint)
+      .filter(([area]) => (model.paintable ?? []).includes(area))
+      .map(([area, finish]) => [area, paintOf(finish)]),
+  );
+  return {
+    ...entry,
+    form: formOf(entry),
+    ...(Object.keys(paint).length ? { paint } : {}),
+    ...(history ? { history: stands[model.id] } : {}),
+  };
 });
 const missingParts = (sites) =>
   sites.flatMap(({ part, stowed }) => [part, ...Object.values(stowed ?? {})]).filter((id) => !modelsById.has(id));
@@ -199,7 +221,7 @@ const placedSites = (sites) =>
     at,
     ...(mirror ? { mirror } : {}),
     ...(rides ? { rides } : {}),
-    ...(finish ? { paint: paintOf(finish) } : {}),
+    ...(finish ? { paint: Object.fromEntries(Object.entries(finish).map(([area, id]) => [area, paintOf(id)])) } : {}),
   }));
 
 // The kit a vehicle's load-outs stow, as sites of their own `in` the locker's: each item seated in its slot
@@ -407,6 +429,25 @@ if (doll) {
   );
   mkdirSync(join(out, 'poses'));
   for (const name of poses) cpSync(join(root, POSES, `${name}.json`), join(out, 'poses', `${name}.json`));
+  // Each other doll's rig, its bare sites and the sites of each wearable it can wear, for the pose page to show it at
+  // rest or in a pose file written for its rig; the poses, clips and sequences above are the player's, named by its
+  // bones. A wearable the doll has no place for is not drawn on it, and `skipped` says why, so the page names it rather
+  // than leave it out unseen.
+  mkdirSync(join(out, 'dolls'));
+  for (const other of dressings.filter(({ id }) => id !== PLAYER)) {
+    const otherDoll = readDoll(built, manifest, other);
+    const worn = {};
+    const skipped = {};
+    for (const model of wearables) {
+      const refusal = wornRefusal(model, { dressing: other, doll: otherDoll, models });
+      if (refusal) skipped[model.id] = refusal;
+      else worn[model.id] = wornSites(model, { dressing: other, doll: otherDoll, models, boxOf, anchorsOf });
+    }
+    writeFileSync(
+      join(out, 'dolls', `${other.id}.json`),
+      JSON.stringify({ ...dollRig(otherDoll, other), doll: otherDoll.sites, worn, skipped }),
+    );
+  }
 }
 if (!values['no-tree'])
   cpSync(built, join(out, 'built'), { recursive: true, filter: (src) => !src.endsWith('.import') });

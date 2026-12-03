@@ -1,0 +1,18 @@
+{
+  cloth: 'The main fabric, hide or rubber surface of a garment or soft bag, excluding its trim and fasteners.',
+  trim: 'Edging, straps, seams and other secondary detailing, distinct from the main surface.',
+  fastener: 'Closures and fastening hardware such as buttons, buckles and zips.',
+  body: 'The main rigid casing of an object, excluding separately named panels and detailing.',
+  plate: 'Protective armour plates, excluding their trim and insignia.',
+  insignia: 'Emblems and identification markings on armour or equipment.',
+  skin: 'The exposed flesh of a figure, excluding hair, eyes and mouth.',
+  hair: 'A figure’s hair, including facial hair.',
+  paint: 'The main painted vehicle panels, excluding separately named roof, band or stripe areas.',
+  roof_paint: 'The separately coloured painted roof panels of a vehicle.',
+  band: 'A broad contrasting band around a vehicle body.',
+  stripe: 'A contrasting stripe on vehicle panels or a barrier rail.',
+  label: 'The printed label surface of a container, independent of the container itself.',
+  underwear: 'The base undergarment drawn on a doll beneath removable clothing.',
+  upper: 'The main upper and shaft of footwear, above its sole and excluding a separately finished toe cap or collar.',
+  sole: 'The ground-contacting sole and heel of footwear.',
+}

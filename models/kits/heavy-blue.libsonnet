@@ -30,20 +30,25 @@ local ribTop = waistTop + bust.ribHeight;
 local chestTop = ribTop + bust.chestHeight;
 local beltY = waistTop - 0.1;
 local lowW = bust.pelvisWidth + 2 * g, lowD = bust.pelvisDepth + 2 * g;
-local chestDepth = 0.31;
+// The plate stands wide and deep off the chest, and its slab and rivets keep their places on it from the chest's side.
+local chestDepth = bust.chestDepth + 0.09;
+local chestSide = bust.chestWidth / 2;
 // The chest plate and its front slab are cut to the shoulders' slope under the trooper's deltoid caps, which this set
 // keeps.
 local shoulderRise = fit.trooperChestRise;
-local bodyAdd = [
-  oct('chest', 'plate', ribTop - 0.04, chestTop + shoulderRise, 0.5, chestDepth, 0.1) + { clip: fit.trapezius(shoulderRise) },
-  h.prism('slab', 'plate', 'z', [[-0.21, ribTop - 0.03], [0.21, ribTop - 0.03], [0.24, chestTop - 0.02], [-0.24, chestTop - 0.02]],
+// The chest lies over the girdle, so its share past the neck's foot rides the clavicles.
+local girdle = fit.girdleShares('armor_heavy', [
+  oct('chest', 'plate', ribTop - 0.04, chestTop + shoulderRise, bust.chestWidth + 0.1, chestDepth, 0.1) + { clip: fit.trapezius(shoulderRise) },
+]);
+local bodyAdd = girdle.trunk + [
+  h.prism('slab', 'plate', 'z', [[-(chestSide + 0.01), ribTop - 0.03], [chestSide + 0.01, ribTop - 0.03], [chestSide + 0.04, chestTop - 0.02], [-(chestSide + 0.04), chestTop - 0.02]],
           chestDepth / 2 - 0.006, chestDepth / 2 + 0.03) + { clip: fit.trapezius(shoulderRise) },
   h.box('panel-frame', 'trim', [-0.065, ribTop + 0.025, chestDepth / 2 + 0.03], [0.065, ribTop + 0.105, chestDepth / 2 + 0.036]),
   h.box('panel', 'insignia', [-0.045, ribTop + 0.04, chestDepth / 2 + 0.036], [0.045, ribTop + 0.09, chestDepth / 2 + 0.042]),
   oct('belt', 'strap', beltY, beltY + 0.085, lowW + 0.06, lowD + 0.06, bust.torsoChamfer / 2),
   h.box('buckle', 'insignia', [-0.055, beltY + 0.01, (lowD + 0.06) / 2], [0.055, beltY + 0.075, (lowD + 0.06) / 2 + 0.014]),
 ] + [
-  h.box('rivet-%d-%d' % [i, k], 'rivet', [[-0.2, 0.17][k], ribTop - 0.01 + i * 0.1, chestDepth / 2 + 0.03], [[-0.17, 0.2][k], ribTop + 0.02 + i * 0.1, chestDepth / 2 + 0.036])
+  h.box('rivet-%d-%d' % [i, k], 'rivet', [[-chestSide, chestSide - 0.03][k], ribTop - 0.01 + i * 0.1, chestDepth / 2 + 0.03], [[-(chestSide - 0.03), chestSide][k], ribTop + 0.02 + i * 0.1, chestDepth / 2 + 0.036])
   for i in [0, 1]
   for k in [0, 1]
 ];
@@ -83,21 +88,21 @@ local palmAdd = [
 // Thigh: a thick cuisse with a big front plate. Bulk goes front and back, as the legs stand close together and the
 // hand hangs beside them.
 local tw = leg.thighWidth + 2 * g, td = leg.thighDepth + 2 * g;
-local thighAdd = [
-  fit.besideHand('cuisse', 'plate', -leg.thighLength + 0.02, -0.04, tw + 0.045, td + 0.07, leg.thighChamfer / 2 + 0.03),
-  h.box('cuisse-plate', 'plate', [-tw * 0.45, -leg.thighLength + 0.06, (td + 0.07) / 2 - 0.004], [tw * 0.45, -0.075, (td + 0.07) / 2 + 0.02]),
-  fit.besideHand('cuisse-rim', 'insignia', -0.07, -0.04, tw + 0.055, td + 0.08, leg.thighChamfer / 2 + 0.03),
+local thighAdd = fit.onThigh([
+  fit.besideHand('cuisse', 'plate', -leg.thighLength + 0.02, fit.crotch - 0.02, tw + 0.045, td + 0.07, leg.thighChamfer / 2 + 0.03),
+  h.box('cuisse-plate', 'plate', [-tw * 0.45, -leg.thighLength + 0.06, (td + 0.07) / 2 - 0.004], [tw * 0.45, fit.crotch - 0.055, (td + 0.07) / 2 + 0.02]),
+  fit.besideHand('cuisse-rim', 'insignia', fit.crotch - 0.05, fit.crotch - 0.02, tw + 0.055, td + 0.08, leg.thighChamfer / 2 + 0.03),
 ] + [
   fit.besideHand('strap-%d' % i, 'strap', y, y + 0.03, tw + 0.055, td + 0.08, leg.thighChamfer / 2 + 0.03)
   for i in [0, 1]
-  for y in [[-0.18, -0.32][i]]
-];
+  for y in [fit.downThigh([0.4, 0.75][i])]
+]);
 
 // Shin: a big knee cop over a bulky greave.
 local shinLength = leg.length - leg.thighLength - leg.shoeHeight;
 local sw = leg.shinWidth + 2 * g, sd = leg.shinDepth + 2 * g;
 local kneeD = sd + 0.06;
-local shinAdd = [
+local shinAdd = fit.onShin([
   oct('knee', 'plate', -0.08, 0.075, sw + 0.075, kneeD, 0.035),
   h.box('knee-guard', 'plate', [-0.07, -0.085, kneeD / 2 - 0.004], [0.07, 0.09, kneeD / 2 + 0.024]),
   round(h.dome('knee-cop', 'trim', 0.045, 0.024, 0.008, 'z', [0, 0, kneeD / 2 + 0.024])),
@@ -105,36 +110,40 @@ local shinAdd = [
   h.prism('greave-ridge', 'trim', 'y', [[(sd + 0.05) / 2 - 0.002, -0.02], [(sd + 0.05) / 2 + 0.018, 0], [(sd + 0.05) / 2 - 0.002, 0.02]],
           -shinLength + 0.03, -0.1),
   oct('greave-rim', 'insignia', -shinLength - leg.ankleOverlap, -shinLength + 0.012, sw + 0.06, sd + 0.06, leg.shinChamfer / 2 + 0.02),
-];
+]);
 
 // The helm: wider and deeper than the trooper's, a moulded shell sloping in to a chamfered, domed crown under a tall
 // crest, a skirt flared out over the nape, cheek guards, ear discs and a heavy peaked brow. Its brow anchor is the point
-// of its shell that a seat with the visor over the eyes puts at the hairline.
-local visor = { min: [-0.085, 0.155, 0.145], max: [0.085, 0.19, 0.162] };
-local shell = { min: [-0.145, 0.035, -0.155], max: [0.145, 0.3, 0.155] };
-local helmetBase = fit.eyesAt((visor.min[1] + visor.max[1]) / 2);
+// of its shell that a seat with the visor over the eyes puts at the hairline. The shell is drawn round the head that
+// seat puts it on (`fit.helmetBox`), and each fitting from the face of the shell it stands on, as the trooper's are
+// (models/kits/trooper.libsonnet).
+local slit = [0.155, 0.19];
+local helmetBase = fit.eyesAt((slit[0] + slit[1]) / 2);
+local shell = fit.helmetBox(helmetBase, [0.0575, 0.046, 0.001, 0.023]);
+local side = shell.max[0], front = shell.max[2], back = shell.min[2], foot = shell.min[1], top = shell.max[1];
+local visor = { min: [-0.085, slit[0], front - 0.01], max: [0.085, slit[1], front + 0.007] };
 local helmet = [
-  h.taperedBlock('skirt', 'trim', [-0.158, 0, -0.185], [0.158, 0.04, 0.17], 0.05, [0.012, 0.012, 0.03], 0),
+  h.taperedBlock('skirt', 'trim', [-(side + 0.013), foot - 0.035, back - 0.03], [side + 0.013, foot + 0.005, front + 0.015], 0.05, [0.012, 0.012, 0.03], 0),
   h.taperedBlock('shell', 'plate', shell.min, shell.max, 0.035, [0.022, 0.012, 0.022], 0.05),
-  round(h.dome('crown', 'plate', 0.07, 0.03, 0.012, 'y', [0, 0.295, -0.005])),
-  h.prism('crest', 'insignia', 'x', [[0.27, 0.125], [0.335, 0.08], [0.35, -0.07], [0.27, -0.12]], -0.016, 0.016),
-  h.prism('brow', 'trim', 'x', [[0.186, 0.138], [0.19, 0.172], [0.21, 0.184], [0.226, 0.145]], -0.08, 0.08),
+  round(h.dome('crown', 'plate', 0.07, 0.03, 0.012, 'y', [0, top - 0.005, -0.005])),
+  h.prism('crest', 'insignia', 'x', [[top - 0.03, 0.125], [top + 0.035, 0.08], [top + 0.05, -0.07], [top - 0.03, -0.12]], -0.016, 0.016),
+  h.prism('brow', 'trim', 'x', [[0.186, front - 0.017], [0.19, front + 0.017], [0.21, front + 0.029], [0.226, front - 0.01]], -0.08, 0.08),
   h.box('visor', 'lens', visor.min, visor.max),
-  h.prism('faceplate', 'plate', 'x', [[0.04, 0.15], [0.17, 0.15], [0.145, 0.19], [0.06, 0.196]], -0.085, 0.085),
+  h.prism('faceplate', 'plate', 'x', [[foot + 0.005, front - 0.005], [0.17, front - 0.005], [0.145, front + 0.035], [foot + 0.025, front + 0.041]], -0.085, 0.085),
 ] + [
-  h.box('grille-%d' % i, 'grille', [-0.055, 0.07 + i * 0.022, 0.185], [0.055, 0.081 + i * 0.022, 0.2])
+  h.box('grille-%d' % i, 'grille', [-0.055, foot + 0.035 + i * 0.022, front + 0.03], [0.055, foot + 0.046 + i * 0.022, front + 0.045])
   for i in [0, 1, 2]
 ] + [
-  h.box('cheek-%d' % i, 'plate', [[-0.172, 0.125][i], 0.05, -0.04], [[-0.125, 0.172][i], 0.2, 0.14])
+  h.box('cheek-%d' % i, 'plate', [[-(side + 0.027), side - 0.02][i], foot + 0.015, -0.04], [[-(side - 0.02), side + 0.027][i], 0.2, front - 0.015])
   for i in [0, 1]
 ] + [
-  round(h.rod('ear-%d' % i, 'trim', 0.055, [-0.2, 0.17][i], [-0.17, 0.2][i], 0.13))
+  round(h.rod('ear-%d' % i, 'trim', 0.055, [-(side + 0.055), side + 0.025][i], [-(side + 0.025), side + 0.055][i], 0.13))
   for i in [0, 1]
 ] + [
-  h.box('bolt-%d' % i, 'rivet', [[-0.175, 0.145][i], 0.06, 0.1], [[-0.145, 0.175][i], 0.085, 0.12])
+  h.box('bolt-%d' % i, 'rivet', [[-(side + 0.03), side][i], foot + 0.025, 0.1], [[-side, side + 0.03][i], foot + 0.05, 0.12])
   for i in [0, 1]
 ] + [
-  round(h.rod('filter', 'trim', 0.03, 0.2, 0.26, 0.08)) + { origin: [-0.235, 0.08, 0.09] },
+  round(h.rod('filter', 'trim', 0.03, -(side + 0.09), -(side + 0.03), foot + 0.045, 0.09)),
 ];
 
 local body = fit.trooper('armor_heavy', livery, title='Heavy body armour');
@@ -144,13 +153,14 @@ local gloves = fit.hands('gloves_heavy', gauntlet, {
   slots: { hand: 'hand', cuff: 'plate', hem: 'insignia', ridge: 'rivet' },
 }, 'Heavy gauntlets');
 local boots = fit.feet('boots_heavy', bootFinish,
-                       { l: 0.34, w: 0.15, s: 0.045, toe: 0.13, instep: 0.155, top: 0.325, shaft: 0.15, laces: 0 }, { covers: ['foot'] }, title='Heavy boots');
+                       { room: 0.07, w: 0.15, s: 0.045, toe: 0.13, instep: 0.065, top: 0.19, laces: 0 }, { covers: ['foot'] }, title='Heavy boots');
 local shaftGuard(row) =
   local shaft = find(row, 'shaft');
-  oct('shaft-guard', 'toe', shaft.start + 0.015, shaft.end - 0.01, 0.185, 0.175, 0.03);
+  fit.onShin([oct('shaft-guard', 'toe', shaft.start + 0.015, shaft.end - 0.01, 0.185, 0.175, 0.03)])[0];
 
 local forArmour = {
   body: function(r) remake(r, starts(['chest', 'slab', 'chevron', 'rivet', 'belt', 'buckle']), bodyAdd),
+  clavicle: function(r) remake(r, starts(['chest']), girdle.clavicle),
   upper: function(r) remake(r, starts(['pauldron', 'comb', 'rerebrace']), upperAdd, 0.012),  // a coarser voxel grain (a multiple of 0.002) as the pauldron grew, so the triangle count holds
   fore: function(r) remake(r, starts(['couter', 'vambrace']), foreAdd),
   palm: function(r) remake(r, starts([]), palmAdd),
@@ -168,4 +178,5 @@ local items = { [k]: armour.of(null, [heavy(r) for r in worn[k].rows]) for k in 
     anchors: { brow: fit.browAnchor('helmet_heavy', 'shell', shell.min, shell.max, fit.headroom(helmetBase).brow) },
   }]),
 };
-std.flattenArrays(std.objectValues(items))
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays(std.objectValues(items))]

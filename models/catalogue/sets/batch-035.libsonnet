@@ -31,11 +31,15 @@ local segment(id, family, measures, segment, massKg, slots, ports) = {
   params: { [k]: std.toString((measures { segment: segment })[k]) for k in std.objectFields(measures { segment: segment }) },
   finish: { [slot]: plastic for slot in slots },
 };
-local shoulderX = girdle.deltoid.x;
-local shoulderY = girdle.deltoid.y;
-local hipX = bust.pelvisWidth / 4;
-local hipY = bust.pelvisHeight * 0.12;
+// The shoulder joint on the figure's `side`, 1 its left, which hangs the arm swung out as the player's rests it.
+local shoulder(side) = [side * girdle.deltoid.x, girdle.deltoid.y, girdle.deltoid.z];
+local armRest = import 'models/arm-rest.libsonnet';
+local hipX = leg.hip[0];
+local hipY = leg.hip[1];
 local plate = 0.012;
+// The way the thumb hangs from its root on the palm: the doll draws it hanging straight in its own frame and rests it
+// turned on the hand (models/measures/hand.libsonnet), so its socket faces down that frame's own y.
+local thumbDown = [-c for c in hand.thumbFrame.y];
 local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
   local sides = [['left', 1], ['right', -1]];
   // Held, the forearm runs forward and in from the elbow, thumb up; hanging, it falls straight.
@@ -54,19 +58,19 @@ local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
       segment('pelvis', 'bust', bustMeasures, 'pelvis', 1.2, ['underwear'], [pin('stand', [0, -1, 0]), pin('pelvis')]
         + [socket('hip-' + s[0], [s[1] * hipX, hipY, 0]) for s in sides]),
       segment('torso', 'bust', bustMeasures, 'torso', 4, ['skin'], [socket('pelvis', [0, 0, 0]), socket('neck', [0, 0, 0])]
-        + [socket('shoulder-' + s[0], [s[1] * shoulderX, shoulderY, 0]) for s in sides]
+        + [socket('shoulder-' + s[0], shoulder(s[1]), armRest.down(s[1])) for s in sides]
         + (if doll == null then [] else [socket('doll', [0, bust.pelvisHeight + 0.02, bust.waistDepth / 2], [0, 0, 1], [0, 1, 0])])),
-      segment('neck', 'bust', bustMeasures, 'neck', 0.2, ['skin'], [pin('neck'), socket('head', [0, bust.pelvisHeight + bust.waistHeight + bust.ribHeight + bust.chestHeight + bust.neckHeight + bust.neckOverlap, 0], [0, 1, 0])]),
+      segment('neck', 'bust', bustMeasures, 'neck', 0.2, ['skin'], [pin('neck'), socket('head', [0, bust.joints.head[1], 0], [0, 1, 0])]),
       // Faceless: the eyes, mouth and moulded hair are the same plastic as the rest.
       segment('head', 'bust', bustMeasures, 'head', 1, ['skin', 'hair', 'eye', 'white', 'mouth'], [pin('head', [0, -1, 0])]),
     ] + std.flattenArrays([[
-      segment('upper-' + s[0], 'avatarArm', arm, 'upper', 0.45, ['skin'], [pin('shoulder'), socket('elbow', [0, -arm.upperLength, 0]) + forearm(s[1])]),
-      segment('fore-' + s[0], 'avatarArm', arm, 'fore', 0.35, ['skin'], [pin('elbow'), socket('wrist', [0, -arm.foreLength, 0])]),
-      segment('palm-' + s[0], 'avatarArm', arm, 'palm', 0.15, ['skin'], [pin('wrist'), socket('thumb', hand.thumbRoot)]
-        + [socket(hand.fingers[i], hand.knuckle(i)) for i in std.range(0, std.length(hand.fingers) - 1)]),
+      segment('upper-' + s[0], 'avatarArm', arm, 'upper', 0.45, ['skin'], [pin('shoulder'), socket('elbow', arm.upperBone) + forearm(s[1])]),
+      segment('fore-' + s[0], 'avatarArm', arm, 'fore', 0.35, ['skin'], [pin('elbow'), socket('wrist', arm.foreBone)]),
+      segment('palm-' + s[0], 'avatarArm', arm, 'palm', 0.15, ['skin'], [pin('wrist'), socket(hand.thumbPart(0), hand.thumbRoot, thumbDown, hand.thumbFrame.z)]
+        + [socket(hand.part(hand.fingers[i], 0), hand.knuckle(i)) for i in std.range(0, std.length(hand.fingers) - 1)]),
     ] + [
-      segment(hand.thumbPart(k) + '-' + s[0], 'avatarArm', arm { phalanx: k }, 'thumb', 0.015 / hand.thumbBones, ['skin'],
-              [pin(hand.thumbPart(k))] + (if k + 1 < hand.thumbBones then [socket(hand.thumbPart(k + 1), [0, -hand.thumbLength(k), 0])] else []))
+      segment(hand.thumbPart(k) + '-' + s[0], 'avatarArm', arm { phalanx: k, tail: hand.thumbTail(k) }, 'thumb', 0.015 / hand.thumbBones, ['skin'],
+              [pin(hand.thumbPart(k))] + (if k + 1 < hand.thumbBones then [socket(hand.thumbPart(k + 1), hand.thumbTail(k))] else []))
       for k in std.range(0, hand.thumbBones - 1)
     ] + [
       segment(hand.part(hand.fingers[i], k) + '-' + s[0], 'avatarArm', arm { finger: hand.fingers[i], phalanx: k }, 'finger', 0.003, ['skin'],
@@ -74,9 +78,10 @@ local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
       for i in std.range(0, std.length(hand.fingers) - 1)
       for k in std.range(0, hand.phalanges - 1)
     ] + [
-      segment('thigh-' + s[0], 'avatarLeg', leg, 'thigh', 1, ['skin'], [pin('hip'), socket('knee', [0, -leg.thighLength, 0])]),
-      segment('shin-' + s[0], 'avatarLeg', leg, 'shin', 0.6, ['skin'], [pin('knee'), socket('ankle', [0, leg.shoeHeight - leg.length + leg.thighLength, 0])]),
-      segment('foot-' + s[0], 'avatarLeg', leg, 'foot', 0.2, ['skin'], [pin('ankle')]),
+      segment('thigh-' + s[0], 'avatarLeg', leg, 'thigh', 1, ['skin'], [pin('hip'), socket('knee', leg.thighBone)]),
+      segment('shin-' + s[0], 'avatarLeg', leg, 'shin', 0.6, ['skin'], [pin('knee'), socket('ankle', leg.shinBone)]),
+      segment('foot-' + s[0], 'avatarLeg', leg, 'foot', 0.16, ['skin'], [pin('ankle'), socket('ball', leg.footBone)]),
+      segment('ball-' + s[0], 'avatarLeg', leg, 'ball', 0.04, ['skin'], [pin('ball')]),
     ] for s in sides]) + (if doll == null then [] else [
       h.compound('doll', dollMassKg, doll, {}).parts[0] + { id: 'doll', item: 'talking_doll', finish: dollFinish, ports: [pin('back', [0, 0, -1], [0, 1, 0], [0, 0, -0.06])] },
     ]),
@@ -102,6 +107,7 @@ local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
       { from: 'pelvis.hip-%s' % s[0], to: 'thigh-%s.hip' % s[0] },
       { from: 'thigh-%s.knee' % s[0], to: 'shin-%s.knee' % s[0] },
       { from: 'shin-%s.ankle' % s[0], to: 'foot-%s.ankle' % s[0] },
+      { from: 'foot-%s.ball' % s[0], to: 'ball-%s.ball' % s[0] },
     ] for s in sides]) + (if doll == null then [] else [{ from: 'torso.doll', to: 'doll.back' }]),
     voxelGrain: 0.01,
   };
