@@ -5,7 +5,7 @@
 // Usage: node tools/cover-margins.mjs [--built built] [item ...]. Items default to every item whose worn pieces
 // declare covers; the built tree needs its manifest.
 /** @import { MeshesOf } from './dollRig.mjs' */
-/** @import { ManifestModel } from './manifest.mjs' */
+/** @import { Manifest } from './manifest.mjs' */
 /** @typedef {ReturnType<typeof coverMargins>[number]} Row */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -21,7 +21,7 @@ const { values, positionals } = parseArgs({
   options: { built: { type: 'string', default: join(repo, 'built') } },
 });
 const built = resolve(values.built);
-/** @type {{ models: ManifestModel[] }} */
+/** @type {Manifest} */
 const manifest = JSON.parse(readFileSync(join(built, MANIFEST), 'utf8'));
 const models = manifest.models.filter(({ path }) => path.endsWith('.glb'));
 const byId = new Map(models.map((model) => [model.id, model]));
@@ -43,6 +43,7 @@ const unplaced = () => {
 const order = (a, b) =>
   Math.min(a.margin, a.end) - Math.min(b.margin, b.end) || Math.max(a.margin, a.end) - Math.max(b.margin, b.end);
 // The worse side of each declaration, since a consumer hides it on both.
+/** @type {Map<string, Row & { doll: string }>} */
 const worst = new Map();
 for (const dressing of dollDressings(readDressing(repo))) {
   const doll = readDoll(built, manifest, dressing);
@@ -54,7 +55,8 @@ for (const dressing of dollDressings(readDressing(repo))) {
       meshesOf,
     )) {
       const key = `${dressing.id} ${row.piece} ${row.name}`;
-      if (!worst.has(key) || order(row, worst.get(key)) < 0) worst.set(key, { doll: dressing.id, ...row });
+      const seen = worst.get(key);
+      if (!seen || order(row, seen) < 0) worst.set(key, { doll: dressing.id, ...row });
     }
   }
 }
