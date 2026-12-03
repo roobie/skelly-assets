@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { dollDressing, isWearable, PLAYER, placeOf, readDressing, wornPieces } from '../dress.mjs';
+import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import { facetTerms } from '../facetTerms.mjs';
 import { solid } from '../pieceSolid.mjs';
 import { installJsonnetSources } from '../sources.mjs';

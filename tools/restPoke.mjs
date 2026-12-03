@@ -19,10 +19,10 @@ import {
   fittedGarments,
   modelMeshes,
   modelParts,
-  readDressing,
   wornPieces,
   wornSites,
 } from './dress.mjs';
+import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';

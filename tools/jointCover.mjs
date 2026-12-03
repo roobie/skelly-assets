@@ -9,7 +9,8 @@ import { coveredSurface, shownSkin } from '../site/clearance.mjs';
 import { length, sub } from '../site/kinematics.mjs';
 import { dollRig, restMeshes } from './dollRig.mjs';
 import { treeMeshes } from './dollRigExport.mjs';
-import { dollDressing, readDoll, readDressing, wornSites } from './dress.mjs';
+import { dollDressing, wornSites } from './dress.mjs';
+import { readDoll, readDressing } from './dressingFiles.mjs';
 import { boneMoves, ualClips } from './ualClip.mjs';
 
 /** The doll the report is of: the one that stands on the skeleton the gaits are clips of. */

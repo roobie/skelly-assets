@@ -3,7 +3,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { dollRig } from './dollRig.mjs';
-import { dollDressings, modelMeshes, readDoll, readDressing } from './dress.mjs';
+import { dollDressings, modelMeshes } from './dress.mjs';
+import { readDoll, readDressing } from './dressingFiles.mjs';
 import { outputPath } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

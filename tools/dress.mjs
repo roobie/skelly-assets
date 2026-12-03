@@ -8,13 +8,9 @@
 // carries the lift its sole stands the figure on { soleLift }.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { GltfMesh, GltfNode } from './glb.mjs' */
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { mat3ToQuat } from '../site/kinematics.mjs';
 import { facetTerms } from './facetTerms.mjs';
 import { glbAccessor, glbItem, glbJson } from './glb.mjs';
-import { evaluateJsonnet } from './jsonnet/index.mjs';
-import { thingEntryFile } from './layout.mjs';
 import { perAxis } from './packages/construct/src/foundation/math.ts';
 
 /** @typedef {[number, number, number, number]} Quaternion */
@@ -117,11 +113,6 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
 /** @typedef {ReturnType<typeof dollOf>} Doll */
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
 /** @typedef {{ part: string; both?: boolean; side?: string; anchor?: string }} WornOn */
-
-const repo = resolve(import.meta.dirname, '..');
-
-/** @returns {Dressing} */
-export const readDressing = (root = repo) => JSON.parse(evaluateJsonnet("import 'models/dressing.libsonnet'", root));
 
 // The doll a game's player is drawn as. The showcase's worn view, the wields, the locomotion and the pose checks are
 // all authored against that doll's rig and its bones' names, so they name it here, where they would otherwise each
@@ -1094,20 +1085,3 @@ export const dollFrom = (dressing, filesOf) =>
       }),
     ),
   );
-
-/**
- * The doll as the built tree holds it.
- * @param {string} built
- * @param {{ models: readonly { id: string; pack: string; path: string }[] }} manifest
- * @param {DollDressing} dressing
- */
-export function readDoll(built, manifest, dressing) {
-  return dollFrom(dressing, (id) => {
-    const model = manifest.models.find((entry) => entry.id === id && entry.path.endsWith('.glb'));
-    if (!model) throw new Error(`doll: the built tree holds no ${id}`);
-    return {
-      glb: readFileSync(join(built, model.pack, model.path)),
-      entry: JSON.parse(readFileSync(join(built, thingEntryFile(model.pack, id)), 'utf8')),
-    };
-  });
-}
