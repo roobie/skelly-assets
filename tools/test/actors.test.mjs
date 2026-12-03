@@ -530,6 +530,8 @@ test("a row's run is a second standing gait by motion params of its own at a pac
   assert.equal(run.speedMetresPerSecond, 2.4);
   assert(run.strideMetres > 0);
   assert.notDeepEqual(run.frames, walking.standing.walk.frames);
+  const styled = humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { armSwing: 30, lurch: 12 } } });
+  assert.notDeepEqual(styled.standing.run.frames, run.frames, 'a run takes gait styles no genome draws');
   assert.throws(
     () => humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { height: 3 } } }),
     /a run sets only motion params, not height/,

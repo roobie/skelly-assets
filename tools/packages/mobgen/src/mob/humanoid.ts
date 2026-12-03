@@ -82,12 +82,27 @@ export const HUMANOID_PARAM_ORDER = [
   ...HUMANOID_MOTION_PARAMS,
 ] as const;
 
-export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> & {
-  /** Explicit stance-width base (m, target ankle-to-ankle before sway/limp flavour) for a body whose
-   * template samples no bulk param — the skeleton's replacement for girth's width term (see mob/gait.ts,
-   * stanceWidthTarget). */
-  readonly stepWidth?: number;
-};
+/** Motion params no template samples, so naming one changes no genome: a figure without one moves without that
+ * motion, and a row's run sets them to give its gait a weight of its own (tools/actorClips.mjs; mob/gait.ts reads
+ * each). */
+export const HUMANOID_GAIT_STYLE_PARAMS = [
+  /** Degrees the trunk pitches forward over each landing, recovering by push-off. */
+  'lurch',
+  /** Degrees the head rolls toward the stance side, lagging the trunk as a loose weight would. */
+  'headSway',
+  /** Share of the stance foot's offset the body's weight shifts toward it at mid-stance, beyond the speed's own. */
+  'waddle',
+  /** Share of leg length the hips sink as each landing takes the body's weight, recovering by push-off. */
+  'sink',
+] as const;
+
+export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> &
+  Partial<Readonly<Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], number>>> & {
+    /** Explicit stance-width base (m, target ankle-to-ankle before sway/limp flavour) for a body whose
+     * template samples no bulk param — the skeleton's replacement for girth's width term (see mob/gait.ts,
+     * stanceWidthTarget). */
+    readonly stepWidth?: number;
+  };
 
 /** The proportion params the joint layout reads: a structural subset of HumanoidParams, so a body plan
  * that samples no bulk param still lays joints out (the skeleton owns no girth; its width lives in the

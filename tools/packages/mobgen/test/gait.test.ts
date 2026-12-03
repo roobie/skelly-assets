@@ -17,7 +17,7 @@ import {
   strideLength,
   walkPose,
 } from '../src/mob/gait.ts';
-import type { HumanoidParams } from '../src/mob/humanoid.ts';
+import { HUMANOID_GAIT_STYLE_PARAMS, type HumanoidParams } from '../src/mob/humanoid.ts';
 import { idleBasePose } from '../src/mob/idle.ts';
 import { type StepStyle, stepPlanFor } from '../src/mob/steps.ts';
 import { HUMANOID_TEMPLATES as TEMPLATES } from '../src/mob/templates.ts';
@@ -352,6 +352,90 @@ describe('walkPose', () => {
           expect(ankleGap(name, seed, [0.8, 1.4, 2.8], 40)).toBeGreaterThan(found.voxels.size);
         });
       }
+    }
+  });
+});
+
+describe('gait style params', () => {
+  const found = setup('humanoid');
+  const styled = (style: Partial<Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], number>>) => ({
+    bones: found.body.bones,
+    extents: found.extents,
+    params: { ...found.params, ...style },
+    seed: found.seed,
+    cache: createGaitCache(),
+  });
+  const plain = styled({});
+  const SPEED = 2.8;
+  const anglesAt = (actor: ReturnType<typeof styled>, clock: GaitClock) => walkPose(actor, clock, SPEED, true).angles!;
+  const clocks = Array.from({ length: 4 }, (_, k) =>
+    Array.from({ length: 9 }, (_, i): GaitClock => ({ stepIndex: k, progress: i / 8 })),
+  ).flat();
+
+  it('a style set to 0 poses bit for bit as a figure without it', () => {
+    const zero = styled(Object.fromEntries(HUMANOID_GAIT_STYLE_PARAMS.map((name) => [name, 0])));
+    for (const clock of clocks) expect(walkPose(zero, clock, SPEED)).toStrictEqual(walkPose(plain, clock, SPEED));
+  });
+
+  it('a lurch pitches the trunk forward, most soon after each footfall', () => {
+    const lurching = styled({ lurch: 10 });
+    for (const clock of clocks) {
+      expect(anglesAt(lurching, clock).spine![0]).toBeGreaterThanOrEqual(0);
+      expect(anglesAt(lurching, clock).chest![0]).toBeGreaterThanOrEqual(0);
+    }
+    for (let k = 0; k < 4; k++) {
+      const soonAfter = anglesAt(lurching, { stepIndex: k, progress: 0.1 }).spine![0];
+      expect(soonAfter).toBeGreaterThan(anglesAt(lurching, { stepIndex: k, progress: 0.6 }).spine![0]);
+    }
+  });
+
+  it('a swaying head rolls toward the side the trunk leans to at mid-stance', () => {
+    const swaying = styled({ headSway: 8 });
+    for (let k = 0; k < 4; k++) {
+      const clock = { stepIndex: k, progress: 0.5 };
+      const extra = anglesAt(swaying, clock).head![2] - anglesAt(plain, clock).head![2];
+      expect(Math.sign(extra)).toBe(Math.sign(anglesAt(plain, clock).spine![2]));
+    }
+  });
+
+  it('a waddle shifts the weight further toward the stance foot at mid-stance', () => {
+    const waddling = styled({ waddle: 0.25 });
+    for (let k = 0; k < 4; k++) {
+      const shift = (actor: ReturnType<typeof styled>) =>
+        walkPose(actor, { stepIndex: k, progress: 0.5 }, SPEED).root[0] -
+        walkPose(actor, { stepIndex: k, progress: 0 }, SPEED).root[0];
+      expect(Math.abs(shift(waddling))).toBeGreaterThan(Math.abs(shift(plain)));
+      expect(Math.sign(shift(waddling))).toBe(Math.sign(shift(plain)));
+    }
+  });
+
+  it('a sink lowers the body most soon after each footfall, its feet still on the ground', () => {
+    const sinking = styled({ sink: 0.08 });
+    for (let k = 0; k < 4; k++) {
+      const lowered = (progress: number) =>
+        walkPose(plain, { stepIndex: k, progress }, SPEED).root[1] -
+        walkPose(sinking, { stepIndex: k, progress }, SPEED).root[1];
+      expect(lowered(0.1)).toBeGreaterThan(0);
+      expect(lowered(0.1)).toBeGreaterThan(lowered(0.6));
+    }
+  });
+
+  it('every style runs on across footfalls without a jump and keeps the lowest foot point on the ground', () => {
+    const all = styled({ lurch: 10, headSway: 8, waddle: 0.25, sink: 0.08 });
+    for (let k = 0; k < 4; k++) {
+      const end = walkPose(all, { stepIndex: k, progress: 1 }, SPEED, true);
+      const start = walkPose(all, { stepIndex: k + 1, progress: 0 }, SPEED, true);
+      for (const bone of ['spine', 'chest', 'head'])
+        start.angles![bone]!.forEach((angle, axis) => expect(angle).toBeCloseTo(end.angles![bone]![axis]!, 9));
+      expect(start.root[0]).toBeCloseTo(end.root[0], 9);
+    }
+    for (const clock of clocks) {
+      const transforms = boneTransforms(found.body.bones, walkPose(all, clock, SPEED));
+      const lowest = Math.min(
+        contactPoint(found.extents, 'foot.L', transforms)[1],
+        contactPoint(found.extents, 'foot.R', transforms)[1],
+      );
+      expect(Math.abs(lowest)).toBeLessThanOrEqual(found.voxels.size / 2 + 1e-6);
     }
   });
 });

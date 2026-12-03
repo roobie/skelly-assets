@@ -49,7 +49,7 @@ import {
   stepLengthMeters,
   walkPose,
 } from './packages/mobgen/src/mob/gait.ts';
-import { HUMANOID_MOTION_PARAMS } from './packages/mobgen/src/mob/humanoid.ts';
+import { HUMANOID_GAIT_STYLE_PARAMS, HUMANOID_MOTION_PARAMS } from './packages/mobgen/src/mob/humanoid.ts';
 import { idleBasePose, idleMotion } from './packages/mobgen/src/mob/idle.ts';
 import {
   INSECT_LUNGE,
@@ -533,9 +533,10 @@ export function humanoidPoseClips(figure, row) {
       cache: mover.cache,
       planPeriodSteps: mover.planPeriodSteps,
     };
-    const loopMetres = Array.from({ length: mover.planPeriodSteps }, (_, step) =>
-      stepLengthMeters(basis, step),
-    ).reduce((sum, length) => sum + length, 0);
+    const loopMetres = Array.from({ length: mover.planPeriodSteps }, (_, step) => stepLengthMeters(basis, step)).reduce(
+      (sum, length) => sum + length,
+      0,
+    );
     /** @param {number} cursor */
     const clockAt = (cursor) => {
       if (row.step_timing === 'distance') return advanceClock(INITIAL_CLOCK, cursor * loopMetres, basis);
@@ -570,11 +571,13 @@ export function humanoidPoseClips(figure, row) {
   return crawling ? { standing, crawling } : { standing };
 }
 
-const MOTION_PARAMS = new Set(/** @type {readonly string[]} */ (HUMANOID_MOTION_PARAMS));
+const MOTION_PARAMS = new Set(
+  /** @type {readonly string[]} */ ([...HUMANOID_MOTION_PARAMS, ...HUMANOID_GAIT_STYLE_PARAMS]),
+);
 
 /**
- * The walker as it runs: the same body moving by the run's motion params, with a cache of its own, since the step
- * plans it keeps are drawn from the params.
+ * The walker as it runs: the same body moving by the run's motion params, gait styles included, with a cache of its
+ * own, since the step plans it keeps are drawn from the params.
  * @param {LoopingWalker} walker
  * @param {MobRun} run
  * @returns {LoopingWalker}
