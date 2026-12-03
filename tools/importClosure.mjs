@@ -156,7 +156,7 @@ const LOCKFILE = join(here, 'package-lock.json');
 /**
  * The code a cache keys the work of `entries` by, as paths from `root` for codeFingerprint: their import closure, and
  * the whole lockfile, which pins every package the closure takes from node_modules. The export path keeps it whole: the
- * width is the trade D-RWOSOEYLCPVPYW6M accepted, and B-SV5D5VT7NXJBQEER revisits it. A cache whose work runs few
+ * width is the trade D-NBITQMVDPI2ZH5LI accepted, and B-SV5D5VT7NXJBQEER revisits it. A cache whose work runs few
  * packages keys by `pinnedClosure` instead, so a lockfile change misses it only when it touches one of them.
  * @param {string} root
  * @param {readonly (string | URL)[]} entries
