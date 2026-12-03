@@ -1,7 +1,9 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateCompound } from './compound-harness.mjs';
 
+/** @param {string} call a call of `h.cut` */
 const cut = (call) =>
   evaluateCompound(`
   local cap = h.cylinder('cap', 'cap', 'y', 0.05, 0, 0.01, [0, 0.12]);

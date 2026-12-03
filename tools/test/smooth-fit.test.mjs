@@ -1,3 +1,5 @@
+// @ts-check
+/** @import { ManifestModel } from '../manifest.mjs' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +10,7 @@ import { smoothFindings } from '../smooth-fit.mjs';
 // piece, each in voxels and smooth. The other band-fitted model, the night vision goggles, is left out on purpose, so
 // the slice also holds the one finding a check that could not run leaves.
 const built = join(import.meta.dirname, 'fixtures/smooth-fit');
+/** @type {{ models: readonly ManifestModel[] }} */
 const manifest = JSON.parse(readFileSync(join(built, 'manifest.json'), 'utf8'));
 
 // A throw outside the per-model guard, in a check's walk over the models, fails this test, so a code bug blocks here
@@ -22,10 +25,9 @@ test('every smooth check reports over the slice', () => {
     'night_vision_goggles: not checked, the built tree holds no night_vision_goggles',
   ]);
   assert.equal(findings.covers.length, 4);
-  assert.match(
-    findings.covers[0],
-    /^leather_gloves_worn_palm \((left|right)\) covers hand, but \d+ samples show, one at \[/,
-  );
+  const [firstCover] = findings.covers;
+  assert.ok(firstCover, 'no cover finding');
+  assert.match(firstCover, /^leather_gloves_worn_palm \((left|right)\) covers hand, but \d+ samples show, one at \[/);
 });
 
 test('a built tree without a smooth copy has the one finding that says so', () => {

@@ -13,15 +13,18 @@ import { partGlb } from './boxes.mjs';
 import { assertHermetic } from './hermetic.mjs';
 
 /** @import { Allowances, ModelFiles } from '../restPoke.mjs' */
+/** @import { PointBounds } from './boxes.mjs' */
 
 // A doll of one torso on a one-bone rig, wearing a vest narrower than the torso across x, so each side of the torso
 // stands out of the vest it passes beneath by the difference. A second, toy doll of the same shape wears it too,
 // since a garment is fitted to every doll.
+/** @type {PointBounds} */
 const TORSO = [
   [-0.1, 0, -0.1],
   [0.1, 0.5, 0.1],
 ];
 const SIDE = 0.02;
+/** @type {PointBounds} */
 const VEST = [
   [-0.1 + SIDE, 0.1, -0.12],
   [0.1 - SIDE, 0.4, 0.12],

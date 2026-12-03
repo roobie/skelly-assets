@@ -1,9 +1,18 @@
+// @ts-check
+/** @import { boundsOfPoints } from '../packages/construct/src/shapes/geometry.ts' */
 import { writeGlb } from '../glb.mjs';
 
-// Closed axis-aligned boxes of 12 outward-wound triangles each, as one mesh.
+/** @typedef {ReturnType<typeof boundsOfPoints>} PointBounds The corners of an axis-aligned box. */
+
+/**
+ * Closed axis-aligned boxes of 12 outward-wound triangles each, as one mesh.
+ * @param {...PointBounds} spans
+ */
 export const boxes = (...spans) => {
-  const positions = [],
-    indices = [];
+  /** @type {number[]} */
+  const positions = [];
+  /** @type {number[]} */
+  const indices = [];
   for (const [min, max] of spans) {
     const base = positions.length / 3;
     for (const z of [min[2], max[2]])
@@ -17,7 +26,11 @@ export const boxes = (...spans) => {
   return { positions, indices };
 };
 
-// A GLB of one node, the part `part`, drawn as a box spanning `span`.
+/**
+ * A GLB of one node, the part `part`, drawn as a box spanning `span`.
+ * @param {string} part
+ * @param {PointBounds} span
+ */
 export const partGlb = (part, span) => {
   const { positions, indices } = boxes(span);
   return writeGlb(

@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,6 +18,7 @@ test("release archives depend only on the tree's names and bytes, not its file t
     utimesSync(join(tree, 'fixture.a/assets/one.glb'), 1, 1);
     chmodSync(join(tree, 'fixture.a/two.json'), 0o600);
     packRelease(tree, join(root, 'second'));
+    /** @param {string} out */
     const archive = (out) => readFileSync(join(root, out, `${first}.tar.gz`));
     assert.ok(archive('first').equals(archive('second')));
   } finally {

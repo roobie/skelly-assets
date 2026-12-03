@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
@@ -8,6 +9,7 @@ const repo = resolve(import.meta.dirname, '../..');
 // A saloon, whose engine is fitted as an assembly, made electric: every part an engine kit draws must go with the
 // engine, or the variant would carry a starter motor or an exhaust with nothing to serve.
 test("an electric variant fits no part of its parent's combustion drive", () => {
+  /** @type {{ left: string[]; kitParts: string[] }} */
   const { left, kitParts } = JSON.parse(
     evaluateJsonnet(
       `

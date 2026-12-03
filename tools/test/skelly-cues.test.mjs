@@ -1,8 +1,10 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cueIssues, SKELLY_URL, trackedCueIssues } from '../skelly-cues.mjs';
 
 // Built rather than written out, so this file holds no cue in the form it refuses.
+/** @param {string} product */
 const possessive = (product) => `${product}'s `;
 
 test('the canonical form passes, with a symbol, a section or a wrapped comment line', () => {

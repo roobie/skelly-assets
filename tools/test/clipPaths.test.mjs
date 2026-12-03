@@ -1,16 +1,29 @@
+// @ts-check
+/** @import { Clips, KindedClip } from '../actorFrame.mjs' */
+/** @import { Clip } from '../../site/clipFrames.mjs' */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { clipEntries } from '../../site/clipFrames.mjs';
+import { clipEntries, nodeAt } from '../../site/clipFrames.mjs';
 import { moveClips } from '../clipPaths.mjs';
 
-const clip = (kind) => ({ kind, loop: false, frames: [{ root: [0, 0, 0], rotations: {} }] });
+// A clip carries a field no kind needs, so a move that rebuilds a clip from the fields it knows is caught.
+/**
+ * @param {'pose' | 'overlay'} kind
+ * @returns {KindedClip & Pick<Clip, 'loop'>}
+ */
+const clip = (kind) =>
+  kind === 'pose'
+    ? { kind, loop: false, frames: [{ root: [0, 0, 0], rotations: {} }] }
+    : { kind, loop: false, frames: [{ angles: {} }] };
+/** @returns {Clips} */
 const clips = () => ({ standing: { idle: clip('pose'), walk: clip('pose'), attack: clip('overlay') } });
+/** @param {Clips} tree */
 const paths = (tree) => [...clipEntries(tree)].map(([path]) => path.join('/')).sort();
 
 test('a clip moves to its new path and is no longer at the old one', () => {
   const moved = moveClips(clips(), { 'standing/walk': 'standing/move/trudge' });
   assert.deepEqual(paths(moved), ['standing/attack', 'standing/idle', 'standing/move/trudge']);
-  assert.deepEqual(moved.standing.move.trudge, clip('pose'));
+  assert.deepEqual(nodeAt(moved, ['standing', 'move', 'trudge']), clip('pose'));
 });
 
 test('a clip moves under the path it was at, which is then a group', () => {

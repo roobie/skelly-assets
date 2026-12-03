@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import process from 'node:process';
@@ -16,6 +17,7 @@ const importedModules = `
 // models/finishes.json is the compiled twin of models/finishes.jsonnet. A module that reads it while the build's
 // modules are imported holds the colours of the previous build, so the manifest's finishes lag one build behind.
 test('the build reads no compiled finishes until its Jsonnet twins are regenerated', () => {
+  /** @type {string[]} */
   const loaded = JSON.parse(
     execFileSync(process.execPath, ['--input-type=module', '-e', importedModules], { encoding: 'utf8' }),
   );
