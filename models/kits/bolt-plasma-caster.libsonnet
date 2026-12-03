@@ -6,7 +6,7 @@ local box = h.box;
 // with collars and ending in a blunt flared emitter with a glowing lens instead of the rifled barrel, and an energy
 // cell with glowing windows instead of the magazine. Slot `glow` is the model's own light: crystal-glow-blue is a
 // stand-in colour, the game decides what colour the glow is. About 0.9 m long.
-// Laid out with the muzzle at +x, the axis `gripOn` names, so the built model's muzzle faces +z.
+// Laid out with the muzzle at +x, the axis bolt-gun.libsonnet's row names as its `forward`, so the built model's muzzle faces +z.
 
 local w = 0.07;  // half the receiver's width
 local underside = 0.14;

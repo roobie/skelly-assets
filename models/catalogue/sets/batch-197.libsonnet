@@ -58,7 +58,7 @@ local plates = 8;
     coal: 'plastic-charcoal',
     ember: 'glow-flame',
     rune: 'crystal-glow-blue',
-  }) + { title: 'Spider-shell forge' } + h.gripOn('spider_shell_forge', 'handle-front-grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', keywords: ['metalworking'], tags: { material: ['stone'], setting: ['fantasy'] } } },
+  }) + { title: 'Spider-shell forge' } + { forward: '+x' } + h.gripOn('spider_shell_forge', 'handle-front-grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', keywords: ['metalworking'], tags: { material: ['stone'], setting: ['fantasy'] } } },
 
   // A loose cluster of crimped wool about 150 mm long, 90 mm wide and 70 mm high, pale and faintly shimmering, its
   // locks ending in lighter tips.

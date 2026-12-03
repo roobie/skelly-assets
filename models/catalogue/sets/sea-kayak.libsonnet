@@ -161,7 +161,7 @@ local paddle = h.compound('kayak_paddle', 0.95, [
     anchors: { seat: { part: 'sea_kayak', solid: 'seat-pan', fraction: [0.5, 1, 0.5] } },
     taxonomy: { category: 'boats', tags: { material: ['plastic'], setting: ['modern'] } },
   },
-  paintable.compound(paddle, ['body']) + h.gripOn('kayak_paddle', 'shaft') + {
+  paintable.compound(paddle, ['body']) + { forward: '+x' } + h.gripOn('kayak_paddle', 'shaft') + {
     title: 'Kayak paddle',
     voxelGrain: 0.004,
     taxonomy: { category: 'boats', tags: { material: ['plastic'], setting: ['modern'] } },

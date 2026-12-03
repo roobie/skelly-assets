@@ -5,7 +5,7 @@ local box = h.box;
 // An oversized bolt carbine, about 0.94 m long and deep for its length: a slab receiver, an armoured barrel shroud
 // nearly as deep as the receiver, a fat barrel ending in a slotted muzzle brake, a magazine of rocket bolts ahead of
 // the grip and the family's skeleton stock. It comes with a straight box magazine or a rotary drum. Laid out with the
-// muzzle at +x, the axis `gripOn` names, so the built model's muzzle faces +z; the side view shows its profile.
+// muzzle at +x, the axis bolt-gun.libsonnet's row names as its `forward`, so the built model's muzzle faces +z; the side view shows its profile.
 
 local w = 0.055;  // half the receiver's width
 local underside = 0.15;  // the receiver's underside, where the magazine seats

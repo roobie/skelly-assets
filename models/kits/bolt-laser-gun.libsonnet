@@ -8,8 +8,8 @@ local box = h.box;
 // triangular emitter with a glowing lens. The shroud stands apex up so its underside stays flat for the off hand and
 // its ridge carries the fins on from the receiver's own. Slot `glow` is the model's own light, red so the laser reads
 // apart from the plasma caster's blue; the game may still recolour it.
-// About 1 m long, a little longer than the plasma caster. Laid out with the muzzle at +x, the axis `gripOn` names,
-// so the built model's muzzle faces +z.
+// About 1 m long, a little longer than the plasma caster. Laid out with the muzzle at +x, the axis bolt-gun.libsonnet's
+// row names as its `forward`, so the built model's muzzle faces +z.
 // Hand-guard point (the off hand's hold): under the emitter's head, midway along it. The canisters, their straps and
 // pipes all end behind the shroud's front band, so the hand there is clear of them.
 

@@ -41,7 +41,7 @@ local pommel = [
 [
   h.compound('bayonet', 0.4, blade + guard + handle + pommel, {
     blade: 'steel-parkerized', edge: 'steel-bright', metal: 'steel-parkerized', grip: 'polymer-black', latch: 'steel-grey',
-  }) + { title: 'Bayonet' } + h.gripOn('bayonet', 'handle') + {
+  }) + { title: 'Bayonet' } + { forward: '+x' } + h.gripOn('bayonet', 'handle') + {
     // Held point ahead with the edge down, as the other blades are; gripOn's raised hold and quarter roll suit a tool.
     handling+: { hold: 'forward', roll: 0 },
     anchors: {

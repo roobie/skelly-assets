@@ -52,7 +52,7 @@ local detector = h.compound('mine_detector', 3.6, pieces, {
   strap: 'webbing-olive-dark',
 });
 [
-  paintable.compound(detector, ['body']) + h.gripOn('mine_detector', 'grip') + {
+  paintable.compound(detector, ['body']) + { forward: '+x' } + h.gripOn('mine_detector', 'grip') + {
     // Swept low ahead of the user rather than raised like a tool, so it holds unrolled with its head forward.
     handling+: { hold: 'forward', roll: 0 },
     title: 'Mine detector',

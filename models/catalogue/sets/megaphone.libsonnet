@@ -28,7 +28,7 @@ local megaphone = h.compound('megaphone', 1.1, pieces, {
   control: 'plastic-black', switch: 'plastic-red', grip: 'plastic-charcoal', trigger: 'plastic-black',
 });
 [
-  paintable.compound(megaphone, ['body']) + h.gripOn('megaphone', 'grip') + {
+  paintable.compound(megaphone, ['body']) + { forward: '+x' } + h.gripOn('megaphone', 'grip') + {
     // Held as a pistol is, mouth ahead and the grip upright in the fist.
     handling+: { hold: 'forward', roll: 0 },
     title: 'Megaphone',

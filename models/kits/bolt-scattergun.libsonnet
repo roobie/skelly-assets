@@ -4,7 +4,8 @@ local box = h.box;
 
 // The bolt carbine's trench scattergun: the family's grip and stock kept, a shorter taller receiver, a long slim barrel
 // housed in a vented shroud with a magazine tube beneath it, and a ribbed brass pump handle wrapped round the tube.
-// About 1.4 m long. Laid out with the muzzle at +x, the axis `gripOn` names, so the built model's muzzle faces +z.
+// About 1.4 m long. Laid out with the muzzle at +x, the axis bolt-gun.libsonnet's row names as its `forward`, so the
+// built model's muzzle faces +z.
 // Hand-guard point (the off hand's hold): the pump handle's middle, on the magazine tube's axis.
 
 local w = 0.06;  // half the receiver's width

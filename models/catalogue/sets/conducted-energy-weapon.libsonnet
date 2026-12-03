@@ -33,7 +33,7 @@ local weapon = h.compound('conducted_energy_weapon', 0.2, pieces, {
   port: 'steel-gunmetal',
 });
 [
-  paintable.compound(weapon, ['body']) + { title: 'Conducted energy weapon' } + h.gripOn('conducted_energy_weapon', 'grip') + {
+  paintable.compound(weapon, ['body']) + { title: 'Conducted energy weapon' } + { forward: '+x' } + h.gripOn('conducted_energy_weapon', 'grip') + {
     voxelGrain: 0.002,
     taxonomy: { category: 'weapons', keywords: ['police'], tags: { weapon: ['handgun'], material: ['plastic', 'metal'], setting: ['modern'] } },
   },

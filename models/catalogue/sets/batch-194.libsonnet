@@ -134,7 +134,7 @@ local beetle(prefix, slot, r, side) =
     box('bit', 'gold', [0.024, 0.0, 0.0], [0.034, 0.004, 0.014]),
     box('bit-tooth', 'gold', [0.028, 0.0, 0.014], [0.03, 0.004, 0.018]),
     box('bit-tip', 'gold', [0.032, 0.0, 0.014], [0.036, 0.004, 0.018]),
-  ], { gold: 'metal-gold', crystal: 'crystal-glow-blue' }) + { title: 'Gold skeleton key' } + h.gripOn('gold_skeleton_key', 'bow') + { voxelGrain: 0.002 } + { taxonomy: { category: 'keys', tags: { material: ['metal'], setting: ['fantasy'] } } },
+  ], { gold: 'metal-gold', crystal: 'crystal-glow-blue' }) + { title: 'Gold skeleton key' } + { forward: '+x' } + h.gripOn('gold_skeleton_key', 'bow') + { voxelGrain: 0.002 } + { taxonomy: { category: 'keys', tags: { material: ['metal'], setting: ['fantasy'] } } },
 
   // An engraved wooden torch 500 mm long lying along x: a fluted grip bound with brass, and a brass cup at the head
   // holding a flame that never goes out.
@@ -180,7 +180,7 @@ local beetle(prefix, slot, r, side) =
   ] + [
     h.cylinder('grip-ring-%d' % i, 'carve', 'x', 0.0105, -0.13 + 0.02 * i, -0.124 + 0.02 * i)
     for i in std.range(0, 4)
-  ], { wood: 'wood-walnut', carve: 'wood-oak', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-socket wand' } + h.gripOn('crystal_socket_wand', 'grip') + {
+  ], { wood: 'wood-walnut', carve: 'wood-oak', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-socket wand' } + { forward: '+x' } + h.gripOn('crystal_socket_wand', 'grip') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'arcana', tags: { material: ['wood', 'metal'], setting: ['fantasy'] } } },
 ]

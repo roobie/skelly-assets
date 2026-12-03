@@ -209,7 +209,7 @@ local monouchi = 'hamon-%d' % stationAt(nagasa - monouchiFromTip);
     ito: 'satin-black',
     menuki: 'metal-gold',
     mekugi: 'wood-birch',
-  }) + { title: 'Katana' } + h.gripOn('katana', 'same') + {
+  }) + { title: 'Katana' } + { forward: '+x' } + h.gripOn('katana', 'same') + {
     // Held point ahead with the edge down, as the other blades are: gripOn's raised hold and quarter roll suit a tool
     // and would turn the edge to one side.
     handling+: { fraction: [rearHand / tsuka, 0.5, 0.5], hold: 'forward', roll: 0 },

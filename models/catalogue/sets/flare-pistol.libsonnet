@@ -31,7 +31,7 @@ local pistol = h.compound('flare_pistol', 0.32, pieces, {
   body: 'plastic-orange', trim: 'plastic-black', bore: 'void-black', metal: 'steel-grey',
 });
 [
-  paintable.compound(pistol, ['body']) + { title: 'Flare pistol' } + h.gripOn('flare_pistol', 'grip') + {
+  paintable.compound(pistol, ['body']) + { title: 'Flare pistol' } + { forward: '+x' } + h.gripOn('flare_pistol', 'grip') + {
     anchors: { muzzle: { part: 'flare_pistol', solid: 'muzzle', fraction: [1, 0.5, 0.5] } },
     voxelGrain: 0.002,
     taxonomy: { category: 'lighting', tags: { material: ['plastic'], setting: ['modern'] } },

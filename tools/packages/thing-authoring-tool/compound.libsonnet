@@ -706,11 +706,9 @@ local turnedExtent(p, i) =
        else []),
   // A small thing held upright in the hand by its named solid, as the medicine bottles in food-medical.libsonnet are.
   inHand(id, solid): { handling: poses.inHand + { part: id, solid: solid } },
-  // A held tool laid out along z with its working end at +z, gripped on a named solid.
-  gripAlongZ(id, solid): { handling: poses.grip + { part: id, solid: solid } },
-  // A held tool laid out along x with its working end at +x, gripped on a named solid. The row names that axis once,
-  // so the build turns the tool, and its grip turn, onto +z.
-  gripOn(id, solid): { forward: '+x' } + $.gripAlongZ(id, solid),
+  // A held tool gripped on a named solid, its working end at +z. A row authored with the working end on another axis
+  // names that axis as its `forward`, and the build turns the tool, and its grip turn, onto +z.
+  gripOn(id, solid): { handling: poses.grip + { part: id, solid: solid } },
   // A thing standing with its front on +z, held as gripOn holds a tool but turned to stand.
   gripStanding(id, solid): { handling: $.gripOn(id, solid).handling + poses.gripStanding },
   // Things lying on their back put their head end at -z; see docs/decisions/0002-model-frame.md. A row authored with

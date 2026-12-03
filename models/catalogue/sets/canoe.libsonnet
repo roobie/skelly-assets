@@ -181,6 +181,6 @@ local paddleRow =
     voxelGrain: 0.006,
     taxonomy: { category: 'boats', tags: { material: ['plastic', 'wood'], setting: ['modern'] } },
   },
-  paddleRow + { title: 'Canoe paddle', voxelGrain: 0.004 } + h.gripAlongZ('canoe_paddle', 'shaft')
+  paddleRow + { title: 'Canoe paddle', voxelGrain: 0.004 } + h.gripOn('canoe_paddle', 'shaft')
   + { taxonomy: { category: 'boats', tags: { material: ['wood'], setting: ['modern'] } } },
 ]

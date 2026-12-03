@@ -12,7 +12,7 @@ local cylinder = h.cylinder;
     box('handle', 'frame', [0.08, 0.001, -0.013], [0.21, 0.011, 0.013]),
     cylinder('knob', 'frame', 'y', 0.015, 0.001, 0.011, [0.205, 0]),
   ], { frame: 'wood-walnut', glass: 'mirror-silver' }) + { title: 'Mirror' }
-  + h.gripOn('mirror', 'handle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'glass'] } } },
+  + { forward: '+x' } + h.gripOn('mirror', 'handle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'glass'] } } },
 
   // A black builder's tub 140 mm across and 95 mm tall holding about a litre of mixed mortar, its top heaped and
   // rough. Lime and adobe mortar share it, recoloured.
@@ -154,7 +154,7 @@ local cylinder = h.cylinder;
     cylinder('brush', 'cotton', 'x', 0.009, 0.06, 0.16, [0.009, 0]),
     turned('tip', 'cotton', 'x', [[0, 0], [0, 0.009], [0.006, 0.007], [0.01, 0]], [0.16, 0.009, 0]),
   ], { wire: 'steel-galvanised', cotton: 'cloth-bright-white' }) + { title: 'Bore brush' }
-  + h.gripOn('bore_brush', 'shaft') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'fabric'] } } },
+  + { forward: '+x' } + h.gripOn('bore_brush', 'shaft') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'fabric'] } } },
 
   // A cheap plastic plant pot 180 mm across at the rim and 150 mm tall, tapering to 130 mm at the base, with a
   // rolled rim and a foot ring.

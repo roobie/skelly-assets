@@ -6,7 +6,7 @@
   // things, the small handhelds and compound.libsonnet's `inHand`.
   inHand: { fraction: [0.5, 0.5, 0.5], turn: [0, -90, -90], hold: 'upright', roll: 0 },
   // A tool laid along its front with its working end there, raised with a quarter roll about it: compound.libsonnet's
-  // `gripOn` and `gripAlongZ` and handhelds.libsonnet's `held`.
+  // `gripOn` and handhelds.libsonnet's `held`.
   grip: { fraction: [0.5, 0.5, 0.5], turn: [0, 0, 0], hold: 'upright', roll: 90 },
   // A thing standing with its front on +z, held as `grip` holds a tool but turned to stand it: compound.libsonnet's
   // `gripStanding`.

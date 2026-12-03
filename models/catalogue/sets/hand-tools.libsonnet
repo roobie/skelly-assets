@@ -16,7 +16,7 @@ local screw(name, z) = turned(name, 'screw', 'x', [[0, 0], [0, 0.0045], [0.003, 
     box('bottom', 'handle', [0.030, -0.015, -0.060], [0.100, 0.015, -0.040]),
     box('front', 'handle', [0.070, -0.015, -0.040], [0.100, 0.015, 0.040]),
     prism('blade', 'blade', 'y', [[-0.055, 0.100], [0.055, 0.100], [0.015, 0.500], [-0.015, 0.500]], -0.002, 0.002),
-  ], { handle: 'wood-walnut', blade: 'steel-grey' }) + { title: 'Hand saw' } + gripOn('hand_saw', 'rear') + {
+  ], { handle: 'wood-walnut', blade: 'steel-grey' }) + { title: 'Hand saw' } + { forward: '+x' } + gripOn('hand_saw', 'rear') + {
     voxelGrain: 0.004,
     taxonomy: { category: 'tools', keywords: ['woodworking'], tags: { material: ['metal', 'wood'], place: ['workshop'], setting: ['modern'] } },
   },
@@ -24,7 +24,7 @@ local screw(name, z) = turned(name, 'screw', 'x', [[0, 0], [0, 0.0045], [0.003, 
   compound('screwdriver', 0.160, [
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.010], [0.008, 0.015], [0.085, 0.016], [0.105, 0.011], [0.105, 0]]),
     turned('shaft', 'shaft', 'x', [[0.105, 0], [0.105, 0.0035], [0.250, 0.0035], [0.255, 0.002], [0.255, 0]]),
-  ], { handle: 'plastic-yellow', shaft: 'steel-blued' }) + { title: 'Screwdriver' } + gripOn('screwdriver', 'handle') + {
+  ], { handle: 'plastic-yellow', shaft: 'steel-blued' }) + { title: 'Screwdriver' } + { forward: '+x' } + gripOn('screwdriver', 'handle') + {
     voxelGrain: 0.002,
     taxonomy: { category: 'tools', tags: { material: ['metal', 'plastic'], place: ['workshop'], setting: ['modern'] } },
   },
