@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { after } from 'node:test';
 import { modelSources } from '../check-sources.mjs';
-import { dollRig, restMeshes, treeMeshes } from '../dollRig.mjs';
+import { dollRig, restMeshes } from '../dollRig.mjs';
+import { treeMeshes } from '../dollRigExport.mjs';
 import {
   dollDressing,
   dollDressings,

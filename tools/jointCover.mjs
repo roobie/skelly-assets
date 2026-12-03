@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { coveredSurface, shownSkin } from '../site/clearance.mjs';
 import { length, sub } from '../site/kinematics.mjs';
-import { dollRig, restMeshes, treeMeshes } from './dollRig.mjs';
+import { dollRig, restMeshes } from './dollRig.mjs';
+import { treeMeshes } from './dollRigExport.mjs';
 import { dollDressing, readDoll, readDressing, wornSites } from './dress.mjs';
 import { boneMoves, ualClips } from './ualClip.mjs';
 

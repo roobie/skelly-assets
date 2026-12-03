@@ -284,7 +284,7 @@ eye. It writes `look/joint-cover/report.md` and `report.json`.
 The doll is a named target, since a second body should be a record and not a second copy of the code; why there is a
 second doll, and one set of garments for both, is in `../docs/decisions/0023-ual-doll.md`. Each doll is a
 record in `../models/dolls/<id>/doll.libsonnet`, listed in `../models/dressing.libsonnet`; the build, the checks and
-`dollRig.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
+`dollRigExport.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
 doll, and the manifest's `dolls` names each one's rig file. A garment's pieces are fitted to the player and checked on
 every doll, so the checks run each garment on each doll, and the rest-poke allowances name the doll they were judged
 on. What is still the player's alone, named so in the code (`PLAYER`) and not left to a first doll, is the baked wields
