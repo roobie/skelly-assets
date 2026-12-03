@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { evenClocks, IDENTITY, poseAt } from '../../site/motionPose.mjs';
 import { key } from '../pairKey.mjs';
-import { foundContacts, sweepVehicle, swingReport, swingResults } from '../swingClearance.mjs';
+import { foundContacts, swingReport, swingResults } from '../swingClearance.mjs';
 import { shapeOf, sweepBody, sweepOpenPose } from '../swingSweep.mjs';
+import { sweepVehicle } from '../vehicleSweep.mjs';
 
 const GRAIN = 0.03125;
 const stops = [
