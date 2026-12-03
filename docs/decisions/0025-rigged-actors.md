@@ -33,9 +33,9 @@ over the time all its oscillators take to come round together, so the animation 
 clip is keyed within a quarter of a degree of its live composition at each joint: an idle at a step its oscillators
 bound, and overlays and joint deltas by halving a gap where keying it straight would stray further, since their
 curves are not known in closed form. Those also keep the root within a millimetre, because a crawler's root rises
-and falls with whatever touches the ground. A gap is judged by its middle against half the tolerance, since a sharp
-bend off the middle strays up to twice as far there, and a composition that no halving can follow fails the build.
-The extras state both tolerances. See `tools/actorRigClips.mjs`.
+and falls with whatever touches the ground. A gap is judged at many points with a margin, since such a root bends
+sharply and both ways within one, and a composition that no halving can follow fails the build. The extras state both
+tolerances. See `strays` in `tools/actorRigClips.mjs`.
 
 The file is laid out for players that assume what a Blender export gives them, since those are what they are tested
 on: the root joint hangs from a still armature node beside the mesh's, because raylib reads the root joint's parent

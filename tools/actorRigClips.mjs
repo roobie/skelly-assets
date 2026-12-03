@@ -40,9 +40,12 @@ const ROOT_TOLERANCE_METRES = 0.001;
 const STILL_SECONDS = 1;
 // What a timeline keyed by refinedKeys states it keeps to.
 const REFINED = { toleranceDeg: TOLERANCE_DEG, rootToleranceMetres: ROOT_TOLERANCE_METRES };
-// How many times a gap between keys may be halved to meet the tolerance. A composition that jumps never meets it,
-// and one that only bends meets it well before: the sharpest bend of any mob's, a crawler's root lifted where a hand
-// comes down, is met with keys a third of a millisecond apart, a 128th of its frames' gap.
+// How many parts a gap between keys is judged at the ends of, and the share of the tolerance each end is held to
+// (see strays).
+const GAP_PARTS = 8;
+const JUDGED_SHARE = 0.5;
+// How many times a gap between keys may be halved to meet the tolerance. A composition that only bends meets it long
+// before; one that jumps never does, and would otherwise be halved without end.
 const REFINE_DEPTH = 16;
 // An idle's motion is keyed over the whole time its oscillators take to all come round together, which may be no
 // longer than this. A player that resamples at a fixed rate holds a pose per frame of the loop, 1801 for raylib at 60
@@ -144,23 +147,35 @@ function motionStep(motion) {
 }
 
 /**
- * Whether keys `a` and `b`, read in a straight line, may stray beyond the tolerance, judged by the pose `mid`
- * halfway between them. Where the composition bends one way all through the gap, the straight line strays furthest
- * at most twice as far as it does halfway, wherever the bend is sharpest, so halfway is held to half the tolerance:
- * held to the whole, a sharp bend off the middle, as a crawler's root makes where a hand comes down, strays beyond it.
+ * Whether keys `a` and `b`, read in a straight line, stray beyond the tolerance from the composition's `pose` a
+ * fraction `w` of the way between them.
  * @param {Frame} a
  * @param {Frame} b
- * @param {Frame} mid
+ * @param {number} w
+ * @param {Frame} pose
  */
-function strays(a, b, mid) {
-  const root = mid.root.map((x, i) => x - ((a.root[i] ?? 0) + (b.root[i] ?? 0)) / 2);
-  if (Math.hypot(...root) > ROOT_TOLERANCE_METRES / 2) return true;
-  return Object.entries(mid.rotations).some(([id, q]) => {
-    const line = slerp(a.rotations[id] ?? IDENTITY_Q, b.rotations[id] ?? IDENTITY_Q, 0.5);
+function straysAt(a, b, w, pose) {
+  const root = pose.root.map((x, i) => x - ((a.root[i] ?? 0) + ((b.root[i] ?? 0) - (a.root[i] ?? 0)) * w));
+  if (Math.hypot(...root) > ROOT_TOLERANCE_METRES * JUDGED_SHARE) return true;
+  return Object.entries(pose.rotations).some(([id, q]) => {
+    const line = slerp(a.rotations[id] ?? IDENTITY_Q, b.rotations[id] ?? IDENTITY_Q, w);
     const cos = Math.min(1, Math.abs(line.reduce((dot, x, i) => dot + x * (q[i] ?? 0), 0)));
-    return (2 * Math.acos(cos) * 180) / Math.PI > TOLERANCE_DEG / 2;
+    return (2 * Math.acos(cos) * 180) / Math.PI > TOLERANCE_DEG * JUDGED_SHARE;
   });
 }
+
+/**
+ * Whether keys `a` and `b`, read in a straight line, may stray beyond the tolerance anywhere between them, as judged
+ * at the ends of each of the gap's GAP_PARTS. No one point of a gap bounds the rest: a root lifted by whatever touches
+ * the ground bends one way and back within a gap, its middle near the line while its quarters stray. Nor do the ends
+ * of the parts bound what lies between them, where a hand coming down turns the root sharply, so each end is held to
+ * a share of the tolerance and the rest is kept for the turns between. Each gap that strays is halved and judged
+ * again, so the composition is judged ever more finely where it bends.
+ * @param {{ time: number; frame: Frame }} a
+ * @param {{ time: number; frame: Frame }} b
+ * @param {readonly { time: number; frame: Frame }[]} inside the poses at the parts' inner ends
+ */
+const strays = (a, b, inside) => inside.some(({ frame }, k) => straysAt(a.frame, b.frame, (k + 1) / GAP_PARTS, frame));
 
 /**
  * Keys at `times` and, wherever keys read in a straight line would stray from `frameAt` beyond the tolerance, keys
@@ -178,10 +193,14 @@ function refinedKeys(times, frameAt) {
    * @param {number} depth
    */
   const fill = (a, b, depth) => {
-    const time = (a.time + b.time) / 2;
-    const mid = { time, frame: frameAt(time) };
-    if (!strays(a.frame, b.frame, mid.frame)) return;
-    if (depth >= REFINE_DEPTH) throw new Error(`a composition jumps near ${time} s, where no keys can follow it`);
+    const inside = Array.from({ length: GAP_PARTS - 1 }, (_, k) => {
+      const time = a.time + ((b.time - a.time) * (k + 1)) / GAP_PARTS;
+      return { time, frame: frameAt(time) };
+    });
+    if (!strays(a, b, inside)) return;
+    const mid = inside[GAP_PARTS / 2 - 1];
+    if (mid === undefined || depth >= REFINE_DEPTH)
+      throw new Error(`a composition jumps between ${a.time} s and ${b.time} s, where no keys can follow it`);
     fill(a, mid, depth + 1);
     refined.push(mid);
     fill(mid, b, depth + 1);

@@ -21,19 +21,20 @@ const { quatToMat3, mulMM, mulMV } = await import('../packages/mobgen/src/core/m
 // between keys to BETWEEN_TOLERANCE: a pose clip's frames interpolate the same way in both, while a composed clip's
 // live composition curves where its keys run straight, by up to a quarter of a degree at each joint and a millimetre
 // at the root (tools/actorRigClips.mjs), which over chains of under a metre is a few millimetres. Between keys is
-// sampled off the middle too, where a sharp bend strays most when it lies off it.
+// sampled all through each gap, where a bend may lie anywhere, and at ninths, which the bake never judges a gap at,
+// since it judges at eighths and halves.
 const KEY_TOLERANCE = 1e-5;
 const BETWEEN_TOLERANCE = { pose: 1e-5, composed: 5e-3 };
-const BETWEEN_KEYS = [0.25, 0.5, 0.75];
+const BETWEEN_KEYS = Array.from({ length: 8 }, (_, k) => (k + 1) / 9);
 // A composed clip also keeps, between keys, to the tolerances its extras state for each joint's turn and the root's
 // place, give or take the float32 rounding of its keys.
 const ROUNDING = { deg: 1e-3, metres: 1e-6 };
 // An idle's motion is keyed densely over many seconds; this many of its keys, spread through it, are sampled.
 const SAMPLED_KEYS = 240;
 
-// The bogling idles on motion and plays overlays; an acid zombie's clips are joint deltas; a brute shambler also
-// crawls, its root lifted by whichever part touches the ground.
-const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5'];
+// The bogling idles on motion and plays overlays; an acid zombie's clips are joint deltas; shamblers also crawl, their
+// root lifted by whichever part touches the ground, which bends it sharply as a hand comes down in a crawling attack.
+const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5', 'shambler.4'];
 
 /** The mob's row, body, clips and rigged GLB, baked from its row. */
 function bake(id) {
