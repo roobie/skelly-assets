@@ -32,12 +32,13 @@ import { compilePose, frameAngles } from '../site/poseFile.mjs';
 import { dollRig } from './dollRig.mjs';
 import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
+import { armSwing, askedClamps, framePhase, walkAngles, walkLoop } from './gait.mjs';
 import { shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { lookAt, posedAt, poseJson, r4, shoulderPoints, standing, unitQuat } from './keyFrames.mjs';
 import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
-import { armSwing, askedClamps, framePhase, readLocomotion, walkAngles, walkLoop } from './locomotion.mjs';
+import { readLocomotion } from './locomotion.mjs';
 import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
 
 const repo = resolve(import.meta.dirname, '..');

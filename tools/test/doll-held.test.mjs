@@ -21,9 +21,10 @@ import {
   transpose,
 } from '../../site/kinematics.mjs';
 import { compilePose } from '../../site/poseFile.mjs';
+import { walkLoop } from '../gait.mjs';
 import { poseJson } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
-import { locomotionClips, readLocomotion, walkLoop } from '../locomotion.mjs';
+import { locomotionClips, readLocomotion } from '../locomotion.mjs';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   exportWields,
