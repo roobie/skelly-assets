@@ -4,6 +4,8 @@ import { writeGlb } from '../glb.mjs';
 
 /** @typedef {ReturnType<typeof boundsOfPoints>} PointBounds The corners of an axis-aligned box. */
 
+/** @typedef {ReturnType<typeof boxes>} BoxesMesh The positions and indices of a mesh of boxes. */
+
 /**
  * Closed axis-aligned boxes of 12 outward-wound triangles each, as one mesh.
  * @param {...PointBounds} spans
