@@ -70,6 +70,13 @@ export function clipPlaySeconds(clip, walkSpeed) {
 export const isMotionClip = (node) => Array.isArray(node.motion);
 
 /**
+ * Whether a clip stores frames, as every clip but an idle's motion does. The frames' shape is the exporter's to keep.
+ * @param {Readonly<Record<string, unknown>>} node
+ * @returns {node is Clip}
+ */
+export const isFramedClip = (node) => Array.isArray(node.frames);
+
+/**
  * Whether a node of a clips file is a clip: one of a kind, or an idle's motion. Any other node groups clips under its
  * keys.
  * @param {Readonly<Record<string, unknown>>} node
