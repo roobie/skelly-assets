@@ -41,7 +41,7 @@ import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
-import { clipEntries, UNSTATED_SPAN_SECONDS } from './clipFrames.mjs';
+import { clipEntries, cursorSpan } from './clipFrames.mjs';
 import { MIRRORED_AXIS } from './modelFrame.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
@@ -320,14 +320,14 @@ const poseFrame = (pose) => ({
 const idleAt = (set, body, time) => {
   const idle = set.idle?.slack ?? set.idle?.aggravated ?? set.idle;
   if (idle.kind === 'pose')
-    return decodeFrame(sampleClip(idle, idle.loop ? time : time * (idle.durationSimSeconds ?? UNSTATED_SPAN_SECONDS)));
+    return decodeFrame(sampleClip(idle, idle.loop ? time : time * (idle.durationSimSeconds ?? 1)));
   return applyMotion(decodeFrame(idle.base), idle.motion, time, body.seed);
 };
 const plainClip = (clip, set, body, stance) => {
   if (clip.kind === 'pose') return clip;
   const frames = clip.frames.map((_, i) => {
     const normalized = clip.loop ? i / clip.frames.length : i / (clip.frames.length - 1);
-    const time = normalized * (clip.durationSimSeconds ?? UNSTATED_SPAN_SECONDS);
+    const time = clip.loop ? normalized : normalized * cursorSpan(clip);
     const base = idleAt(set, body, normalized);
     const pose =
       clip.kind === 'overlay'
@@ -343,9 +343,8 @@ const plainClip = (clip, set, body, stance) => {
     loop: Boolean(clip.loop),
     ...(clip.periodSimSeconds === undefined ? {} : { periodSimSeconds: clip.periodSimSeconds }),
     ...(clip.strideMetres === undefined ? {} : { strideMetres: clip.strideMetres }),
-    ...(clip.durationSimSeconds !== undefined || (!clip.loop && clip.durationRealSeconds === undefined)
-      ? { durationSimSeconds: clip.durationSimSeconds ?? UNSTATED_SPAN_SECONDS }
-      : {}),
+    ...(clip.cursor === 'progress' ? { cursor: clip.cursor } : {}),
+    ...(clip.durationSimSeconds === undefined ? {} : { durationSimSeconds: clip.durationSimSeconds }),
     ...(clip.durationRealSeconds === undefined ? {} : { durationRealSeconds: clip.durationRealSeconds }),
     ...(clip.cycles === undefined ? {} : { cycles: clip.cycles }),
     frames,
@@ -357,12 +356,7 @@ const plainSet = (set, body, stance) => {
   for (const [path, clip] of clipEntries(set)) {
     const motionIdle = path[0] === 'idle' && path.length > 1;
     const value = motionIdle
-      ? {
-          kind: 'pose',
-          loop: false,
-          durationSimSeconds: UNSTATED_SPAN_SECONDS,
-          frames: [(set.idle.slack ?? set.idle.aggravated).base],
-        }
+      ? { kind: 'pose', loop: false, frames: [(set.idle.slack ?? set.idle.aggravated).base] }
       : plainClip(clip, set, body, stance);
     const at = motionIdle ? ['idle'] : path;
     let group = plain;

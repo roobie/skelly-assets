@@ -10,7 +10,6 @@
 /** @import { HumanoidParams } from './packages/mobgen/src/mob/humanoid.ts' */
 /** @import { ClipDef, ClipFrame } from './packages/mobgen/src/mob/keyframes.ts' */
 /** @import { FrameOptions } from './packages/mobgen/src/mob/leaper/motion.ts' */
-import { UNSTATED_SPAN_SECONDS } from '../site/clipFrames.mjs';
 import { fusedFigure } from './actorFigure.mjs';
 import { clamp, mat3ToQuat, smoothstep } from './packages/mobgen/src/core/math.ts';
 import { consumableTemplate } from './packages/mobgen/src/core/template.ts';
@@ -102,8 +101,7 @@ export const poseFrame = (pose) => ({
 });
 
 /** Loop cursors are normalized; finite cursors are seconds. One frame is a static pose. The caller names the
- * finite span's clock, so a new clip cannot get one by accident; a finite clip that names none is a pose held over
- * the unstated span, and states it, since every player times a finite clip by its span. A walk loop states the distance of one stride
+ * finite span's clock, so a new clip cannot get one by accident. A walk loop states the distance of one stride
  * (`strideMetres`), because travel advances it and no clock does; an idle loop states `periodSimSeconds`, because
  * the live idle runs on the saved Sim wander clock.
  * @param {(cursor: number) => Pose} at
@@ -132,9 +130,7 @@ export function poseClip(
   if (period !== undefined) throw new TypeError('a loop period must name its clock: periodSimSeconds');
   if (periodSimSeconds !== undefined && strideMetres !== undefined)
     throw new TypeError('a loop states a period or a stride, not both');
-  const unstated = !loop && durationSimSeconds === undefined && durationRealSeconds === undefined;
-  const simSeconds = unstated ? UNSTATED_SPAN_SECONDS : durationSimSeconds;
-  const span = samplePeriod ?? periodSimSeconds ?? simSeconds ?? durationRealSeconds ?? UNSTATED_SPAN_SECONDS;
+  const span = samplePeriod ?? periodSimSeconds ?? durationSimSeconds ?? durationRealSeconds ?? 1;
   if (!(Number.isFinite(span) && span > 0)) throw new RangeError('clip span must be positive and finite');
   if (strideMetres !== undefined && !(Number.isFinite(strideMetres) && strideMetres > 0))
     throw new RangeError('strideMetres must be positive and finite');
@@ -142,7 +138,7 @@ export function poseClip(
     kind: /** @type {const} */ ('pose'),
     loop,
     ...metadata,
-    ...(simSeconds === undefined ? {} : { durationSimSeconds: simSeconds }),
+    ...(durationSimSeconds === undefined ? {} : { durationSimSeconds }),
     ...(durationRealSeconds === undefined ? {} : { durationRealSeconds }),
     ...(periodSimSeconds === undefined ? {} : { periodSimSeconds }),
     ...(strideMetres === undefined ? {} : { strideMetres }),

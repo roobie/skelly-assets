@@ -10,14 +10,7 @@
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 /** @import { MobRow } from './layout.mjs' */
 
-import {
-  clipEntries,
-  clipPlaySeconds,
-  isClipNode,
-  isMotionClip,
-  slerp,
-  UNSTATED_SPAN_SECONDS,
-} from '../site/clipFrames.mjs';
+import { clipEntries, clipPlaySeconds, cursorSpan, isClipNode, isMotionClip, slerp } from '../site/clipFrames.mjs';
 import { applyJointDelta, applyMotion, applyOverlay, decodeFrame } from './actorCompose.mjs';
 import { mat3ToQuat } from './packages/mobgen/src/core/math.ts';
 
@@ -42,6 +35,9 @@ const SIDE = 1;
 // composition by at most this many degrees at any joint, and the root by at most this many metres.
 const TOLERANCE_DEG = 0.25;
 const ROOT_TOLERANCE_METRES = 0.001;
+// A clip of one frame holds it this long: any time serves a pose that never changes, but a player plays an animation
+// only over time, and raylib 5.5 holds a joint at rest unless its keys span some.
+const STILL_SECONDS = 1;
 // What a timeline keyed by refinedKeys states it keeps to.
 const REFINED = { toleranceDeg: TOLERANCE_DEG, rootToleranceMetres: ROOT_TOLERANCE_METRES };
 // How many parts a gap between keys is judged at the ends of, and the share of the tolerance each end is held to
@@ -89,7 +85,7 @@ function evenTimes(count, span, loop) {
 
 /**
  * The seconds a clip plays over once, at the row's walk speed where it walks at no pace of its own.
- * @param {Omit<Clip, 'frames'>} clip
+ * @param {Omit<Clip, 'frames'> & { frames: readonly unknown[] }} clip
  * @param {RigRow} row
  */
 function playSeconds(clip, row) {
@@ -230,8 +226,7 @@ function stanceBase(set, stance, row) {
 
 /**
  * A pose clip's own frames at their times. Frames placed or eased by the clip are refused, since no clip has them
- * and keys between them would need resampling. A clip of one frame holds it over the unstated span whatever it states,
- * as raylib 5.5 holds a joint at rest unless its keys span some time and no time changes a pose held still.
+ * and keys between them would need resampling. A clip of one frame is held still, whatever span it states.
  * @param {Clip & Readonly<Record<string, unknown>>} clip
  * @param {RigRow} row
  */
@@ -245,7 +240,7 @@ function poseTimeline(clip, row) {
     (key) => key !== 'root' && key !== 'rotations',
   );
   return {
-    times: still ? [0, UNSTATED_SPAN_SECONDS] : evenTimes(clip.frames.length, playSeconds(clip, row), loop),
+    times: still ? [0, STILL_SECONDS] : evenTimes(clip.frames.length, playSeconds(clip, row), loop),
     frames: frames.map(({ root, rotations }) => ({ root, rotations })),
     loop,
     baked: {
@@ -297,8 +292,8 @@ function overlayTimeline(body, clip, stance, base) {
 
 /**
  * Joint deltas over the stance's base at their own frames' places: a gait's through its stride at the row's walk
- * speed, which also weights it, and a timed or progress clip's through its seconds, one where it states none. A clip
- * loops as any clip does, by its `loop`, and only a gait's cursor runs round to meet it.
+ * speed, which also weights it, a timed clip's through its seconds, and a progress clip's through its progress taken
+ * as seconds. A clip loops as any clip does, by its `loop`, and only a gait's cursor runs round to meet it.
  * @param {FileBody} body
  * @param {JointDeltaClip & { loop?: boolean }} clip
  * @param {{ name: string; pose: Pose }} base
@@ -308,7 +303,7 @@ function jointDeltaTimeline(body, clip, base, row) {
   const loop = Boolean(clip.loop);
   if (loop !== (clip.cursor === 'gaitPhase'))
     throw new Error(`a ${clip.cursor} cursor cannot run a clip whose loop is ${loop}`);
-  const span = loop ? playSeconds(clip, row) : (clip.durationSimSeconds ?? UNSTATED_SPAN_SECONDS);
+  const span = loop ? playSeconds(clip, row) : cursorSpan(clip);
   const live = { speed: row.walk_speed, side: SIDE };
   return {
     ...refinedKeys(evenTimes(clip.frames.length, span, loop), (time) =>

@@ -12,6 +12,7 @@ import { quatToMat3 } from './kinematics.mjs';
  * @typedef {object} Clip
  * @property {readonly Frame[]} frames
  * @property {boolean} [loop]
+ * @property {'gaitPhase' | 'time' | 'progress'} [cursor]
  * @property {readonly number[]} [keyPhases]
  * @property {string | readonly string[]} [easing]
  * @property {number} [durationSimSeconds]
@@ -21,10 +22,6 @@ import { quatToMat3 } from './kinematics.mjs';
  * @property {number} [cycles]
  * @property {number} [speedMetresPerSecond]
  */
-
-// The span a finite clip is given where its source states none, as a pose held still or a clip run by its progress
-// alone: any time serves either, but a player plays a clip only over time.
-export const UNSTATED_SPAN_SECONDS = 1;
 
 /**
  * A finite clip carries exactly one span key, named for the clock its caller samples it on; never guess.
@@ -39,14 +36,27 @@ export function clipSpanSeconds(clip) {
 }
 
 /**
+ * What a finite clip's cursor runs over to its end: a progress clip's is its whole progress, 1, since the game moves
+ * it on by a measure of its own and no clock; any other's is its span.
+ * @param {Pick<Clip, 'cursor' | 'durationSimSeconds' | 'durationRealSeconds'>} clip
+ */
+export function cursorSpan(clip) {
+  if (clip.cursor !== 'progress') return clipSpanSeconds(clip);
+  if (clip.durationSimSeconds !== undefined || clip.durationRealSeconds !== undefined)
+    throw new RangeError('a progress clip runs by its progress, not over seconds');
+  return 1;
+}
+
+/**
  * The seconds a clip plays over once: a walk by its strides at the pace it was drawn for, or else at `walkSpeed`, any
- * other loop by its period, a finite clip by its duration. A loop that states neither has none.
- * @param {Omit<Clip, 'frames'>} clip
+ * other loop by its period, a finite clip by its cursor's span, its progress taken as seconds. A loop that states
+ * neither has none, and a finite clip of one frame none to play, as its cursor never moves it.
+ * @param {Omit<Clip, 'frames'> & { frames: readonly unknown[] }} clip
  * @param {number} walkSpeed
  * @returns {number | undefined}
  */
 export function clipPlaySeconds(clip, walkSpeed) {
-  if (!clip.loop) return clipSpanSeconds(clip);
+  if (!clip.loop) return clip.frames.length === 1 ? 0 : cursorSpan(clip);
   if (clip.strideMetres !== undefined)
     return (clip.strideMetres * (clip.cycles ?? 1)) / (clip.speedMetresPerSecond ?? walkSpeed);
   return clip.periodSimSeconds;
@@ -129,7 +139,7 @@ export function clipKeys(clip, cursor) {
     throw new RangeError(`clip key phases [${phases}] are not ${count} rising places from 0`);
   }
   if (!clip.loop && phases[count - 1] !== 1) throw new RangeError("a finite clip's last key phase is 1");
-  const phase = clip.loop ? ((cursor % 1) + 1) % 1 : Math.max(0, Math.min(1, cursor / clipSpanSeconds(clip)));
+  const phase = clip.loop ? ((cursor % 1) + 1) % 1 : Math.max(0, Math.min(1, cursor / cursorSpan(clip)));
   const i = phases.findLastIndex((at) => at <= phase);
   if (!clip.loop && i === count - 1) return { i, j: i, w: 0 };
   const j = (i + 1) % count;

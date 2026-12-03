@@ -215,14 +215,19 @@ test("the showcase lists every model of the manifest at its pack path, ships the
         assert.ok(model.body, `${model.file} has clips the viewer cannot pose`);
         const clips = JSON.parse(readFileSync(join(out, 'built', model.clips), 'utf8'));
         const set = clips.standing ?? clips.crawling ?? clips;
-        // The viewer times every clip by the seconds it plays over once (site/app.js clipTime).
+        // The viewer times every clip by the seconds it plays over once (site/app.js clipTime), which a pose held still
+        // has none of.
         for (const [path, clip] of clipEntries(clips)) {
           const where = `${model.file} ${path.join('/')}`;
           let seconds;
           assert.doesNotThrow(() => {
             seconds = clipPlaySeconds(clip, 1);
           }, where);
-          assert.ok(seconds > 0 && Number.isFinite(seconds), `${where} plays over ${seconds} s`);
+          const still = !clip.loop && clip.frames.length === 1;
+          assert.ok(
+            still ? seconds === 0 : seconds > 0 && Number.isFinite(seconds),
+            `${where} plays over ${seconds} s`,
+          );
         }
         assert.ok(
           Object.values(set).some((clip) => ['pose', 'overlay', 'jointDelta'].includes(clip?.kind)),
