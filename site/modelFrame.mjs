@@ -25,7 +25,7 @@ const unit = ([x, y, z]) => {
  * @param {(axis: 0 | 1 | 2) => number} of
  * @returns {Vec3}
  */
-const perAxis = (of) => [of(0), of(1), of(2)];
+export const perAxis = (of) => [of(0), of(1), of(2)];
 
 // A direction from the model toward the camera, weighted along forward, right and up.
 /**
