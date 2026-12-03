@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,8 +6,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildManifest } from '../manifest.mjs';
 import { dependencyProblems, readDependencies } from '../packs.mjs';
+import { lookup } from '../wieldBake.mjs';
 
 const declared = new Set(['fixture.a', 'fixture.b', 'fixture.c']);
+const credit = () => ({ author: 'Fixture Author', licence: 'CC0-1.0' });
 
 test('dependencies on declared packs, without a cycle, are honoured', () => {
   assert.deepEqual(dependencyProblems({ 'fixture.a': ['fixture.b'], 'fixture.b': ['fixture.c'] }, declared), []);
@@ -31,14 +34,20 @@ test('a dependency on a missing pack or around a cycle is a problem', () => {
 
 test("the manifest carries each pack's dependencies and refuses one the tree does not hold", () => {
   const files = ['fixture.a/x.glb', 'fixture.b/y.glb'];
-  const manifest = buildManifest({ models: [], dependsOn: { 'fixture.a': ['fixture.b'] }, files, credit: () => ({}) });
-  assert.deepEqual(manifest.packs['fixture.a'].dependsOn, ['fixture.b']);
+  const manifest = buildManifest({ models: [], dependsOn: { 'fixture.a': ['fixture.b'] }, files, credit });
+  assert.deepEqual(lookup(manifest.packs, 'fixture.a', 'pack').dependsOn, ['fixture.b']);
   assert.throws(
-    () => buildManifest({ models: [], dependsOn: { 'fixture.a': ['fixture.c'] }, files, credit: () => ({}) }),
+    () => buildManifest({ models: [], dependsOn: { 'fixture.a': ['fixture.c'] }, files, credit }),
     /fixture.c/,
   );
 });
 
+/**
+ * @template T
+ * @param {Readonly<Record<string, object>>} packs what models/packs.json declares
+ * @param {(root: string) => T} read
+ * @returns {T}
+ */
 const withPacks = (packs, read) => {
   const root = mkdtempSync(join(tmpdir(), 'packs-'));
   try {

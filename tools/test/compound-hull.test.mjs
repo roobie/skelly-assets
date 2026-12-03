@@ -1,10 +1,14 @@
+// @ts-check
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { dot } from '../packages/construct/src/foundation/math.ts';
 
 const repo = resolve(import.meta.dirname, '../..');
 const epsilon = 1e-9;
+/** @type {Vec3[]} */
 const points = [
   [0, 0, 0],
   [1, 0, 0],
@@ -14,6 +18,11 @@ const points = [
   [0.5, 1, 1.5],
   [0.2, 1.9, 2.5],
 ];
+/**
+ * @param {readonly Vec3[]} pts
+ * @param {string} [args] the rings and segments, as the Jsonnet call's trailing arguments
+ * @returns {{ clip: { normal: Vec3; offset: number }[] }}
+ */
 const hull = (pts, args = '') =>
   JSON.parse(
     evaluateJsonnet(
@@ -23,7 +32,6 @@ const hull = (pts, args = '') =>
       repo,
     ),
   );
-const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
 
 test('a hull holds every point and its every plane touches one', () => {
   const { clip } = hull(points, ', 5, 12');
@@ -46,7 +54,8 @@ test('a hull leaves out the directions the bounds already serve', () => {
 
 test('a hull refuses points it cannot wrap', () => {
   assert.throws(() => hull(points.slice(0, 3)), /hull sack: points must be at least four/);
-  assert.throws(() => hull([...points.slice(0, 3), [1, 2]]), /hull sack: points must be at least four \[x, y, z\]/);
+  const short = /** @type {Vec3} */ (/** @type {unknown} */ ([1, 2])); // the one input the type rules out
+  assert.throws(() => hull([...points.slice(0, 3), short]), /hull sack: points must be at least four \[x, y, z\]/);
 });
 
 test('a hull refuses too few rings or segments, or a fraction of one', () => {
@@ -57,6 +66,7 @@ test('a hull refuses too few rings or segments, or a fraction of one', () => {
 });
 
 test('a hull refuses points lying in a plane', () => {
+  /** @type {Vec3[]} */
   const flat = [
     [0, 0, 0],
     [1, 0, 0],

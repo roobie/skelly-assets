@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,10 @@ const LOCALE_COLLATOR = `Intl.${'Coll'}${'ator'}`;
 // Assembled from parts so that this file is not its own finding.
 const LOCALE_ORDER = new RegExp(`\\.${LOCALE_CALL}\\b|${LOCALE_COLLATOR.replace('.', '\\.')}`);
 
-/** Lines of `text` that order strings by the runtime locale, which varies between machines and so would vary an export. */
+/**
+ * Lines of `text` that order strings by the runtime locale, which varies between machines and so would vary an export.
+ * @param {string} text
+ */
 const localeOrderedLines = (text) =>
   text.split('\n').flatMap((line, index) => (LOCALE_ORDER.test(line) ? [index + 1] : []));
 
