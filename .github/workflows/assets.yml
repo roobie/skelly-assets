@@ -2,15 +2,13 @@ name: assets
 
 # Builds the complete tree from source twice, holds the builds to each other and to the manifest, then publishes the
 # showcase from the build and a release of one archive per pack: a version's on a v* tag, with the model history that
-# tag extends, the rolling edge pre-release on a push to main. A pull request that changes only Markdown skips it: no
-# build reads prose. A push to main still runs, so the showcase and edge release follow every merge.
+# tag extends, the rolling edge pre-release on a push to main. A pull request that changes only Markdown skips the
+# builds: no build reads prose. A push to main still runs, so the showcase and edge release follow every merge.
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
-    paths-ignore:
-      - '**/*.md'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +19,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The workflow must start on every pull request, or the required gate would never report on one that changes only
+  # Markdown, and GitHub would wait on it forever. So the skip is made here, by the jobs that start the work.
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      # The PR's merge commit and its first parent, the base it merges into.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qv '\.md$'; then
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +59,8 @@ jobs:
   # hits. Every job takes a runner from the account's limited pool, where a PR's jobs wait longer for a runner than even
   # one runner takes over a whole copy, so a PR generates each copy in one shard. SHARDS is the length of the shard list.
   generate:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -158,7 +179,8 @@ jobs:
             echo "::notice::no model is held to a release: there is no released model history to read"
           fi
 
-  # A report only, so nothing waits on it; see docs/decisions/0020-smooth-copy.md.
+  # A report only, so nothing waits on it; see docs/decisions/0020-smooth-copy.md. A code bug in it fails the test job,
+  # so this job is red only for a tree it could not read.
   smooth-fit:
     needs: build
     runs-on: ubuntu-latest
@@ -173,6 +195,8 @@ jobs:
 
   # The viewers need no built tree, so they build while the models do.
   viewers:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -236,6 +260,29 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  # The one required check of this workflow (with changes.yml's `notes`), so the jobs above can be renamed, split or
+  # added without touching the branch protection. It runs whatever happened, because a job skipped behind a failed one
+  # counts as passing to GitHub, and holds every job a merge needs to have succeeded: the check and the pages need the
+  # build and the viewers, so those are held through them. It leaves out the smooth-fit report, which blocks nothing, and
+  # the deploy and release, which a PR never runs. Jobs skipped for want of code to build are no failure.
+  gate:
+    if: always()
+    needs: [scope, test, check, pages]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.scope.outputs.code }}
+        run: |
+          unsettled=$(jq -r --arg code "$CODE" '
+            to_entries[]
+            | select(.value.result != "success" and (.value.result != "skipped" or $code == "true"))
+            | "\(.key): \(.value.result)"' <<< "$NEEDS")
+          if [ -n "$unsettled" ]; then
+            echo "::error::$unsettled"
+            exit 1
+          fi
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
