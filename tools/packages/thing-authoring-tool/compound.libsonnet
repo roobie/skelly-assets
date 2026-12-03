@@ -89,14 +89,15 @@ local turnedExtent(p, i) =
       $.prism('%s-%d' % [prefix, i], slot, axis, [side(i, 1), side(i, -1), side(i + 1, -1), side(i + 1, 1)], z0, z1)
       for i in std.range(0, n - 2)
     ],
-  // A round pipe or wire of radius `r` (or one radius per point) bent along a polyline of [x, y] points at depth z:
-  // two crossed bends whose eight edges sit on the circle, the nearest a z-extruded bend comes to a round section.
-  pipe(prefix, slot, pts, r, z=0):
+  // A round pipe or wire of radius `r` (or one radius per point) bent along a polyline at depth `z` along `axis`, its
+  // points as `bend` takes them across that axis: two crossed bends whose eight edges sit on the circle, the nearest an
+  // extruded bend comes to a round section.
+  pipe(prefix, slot, pts, r, z=0, axis='z'):
     local rs = if std.isArray(r) then r else [r for p in pts];
     local depth = std.sum(rs) / std.length(rs);
     local c = std.cos(std.pi / 8), s = std.sin(std.pi / 8);
-    $.bend(prefix + '-wide', slot, pts, [2 * c * q for q in rs], z - s * depth, z + s * depth)
-    + $.bend(prefix + '-deep', slot, pts, [2 * s * q for q in rs], z - c * depth, z + c * depth),
+    $.bend(prefix + '-wide', slot, pts, [2 * c * q for q in rs], z - s * depth, z + s * depth, axis)
+    + $.bend(prefix + '-deep', slot, pts, [2 * s * q for q in rs], z - c * depth, z + c * depth, axis),
   // Arithmetic on [x, y, z] points and directions, for the rows that lay pieces askew.
   vec: {
     add(a, b): [a[i] + b[i] for i in [0, 1, 2]],
