@@ -163,7 +163,7 @@ local rowlock(s) =
   local z = fit.rowlockZ, y = sheer(z) + 0.02, x = s * (halfBeam(z) - hull.plank);
   [
     h.box('rowlock-socket-' + tag(s), 'metal', [x - 0.02, y - 0.01, z - 0.04], [x + 0.02, y + 0.005, z + 0.04]),
-    h.disc('rowlock-stem-' + tag(s), 'metal', 0.011, y, y + 0.025, x, z),
+    h.cylinder('rowlock-stem-' + tag(s), 'metal', 'y', 0.011, y, y + 0.025, [x, z]),
     h.box('rowlock-crotch-' + tag(s), 'metal', [x - 0.01, y + 0.025, z - 0.035], [x + 0.01, y + 0.035, z + 0.035]),
     h.box('rowlock-horn-a-' + tag(s), 'metal', [x - 0.01, y + 0.035, z - 0.035], [x + 0.01, y + 0.085, z - 0.025]),
     h.box('rowlock-horn-b-' + tag(s), 'metal', [x - 0.01, y + 0.035, z + 0.025], [x + 0.01, y + 0.085, z + 0.035]),
@@ -176,7 +176,7 @@ local oar(s) =
     h.turned('oar-shaft-' + tag(s), 'oar', 'z',
              [[0, 0], [0, 0.016], [0.13, 0.016], [0.15, 0.025], [0.85, 0.025], [o.length - o.blade, 0.018], [o.length - o.blade + 0.05, 0]],
              [x, y, o.from]),
-    h.turned('oar-leather-' + tag(s), 'leather', 'z', [[0, 0.024], [0, 0.029], [0.2, 0.029], [0.2, 0.024], [0, 0.024]], [x, y, o.from + 0.45]),
+    h.hollowCylinder('oar-leather-' + tag(s), 'leather', 'z', 0.024, 0.029, o.from + 0.45, o.from + 0.65, [x, y]),
     h.prism('oar-blade-' + tag(s), 'oar', 'y',
             [[neck, x - 0.02], [neck, x + 0.02], [neck + 0.2, x + o.bladeWidth / 2], [neck + o.blade, x + o.bladeWidth / 2 - 0.01],
              [neck + o.blade, x - o.bladeWidth / 2 + 0.01], [neck + 0.2, x - o.bladeWidth / 2]],
@@ -186,10 +186,10 @@ local oar(s) =
 local ring = { y: stemHead[1] - 0.08, z: stemHead[2] + 0.1 };
 local coil = { y: fit.thwartTop, z: fit.thwarts[2].z };
 local painter = [
-  h.turned('painter-bolt', 'metal', 'z', [[0, 0], [0, 0.008], [ring.z - 0.035 - stemHead[2], 0.008], [ring.z - 0.035 - stemHead[2], 0]], [0, ring.y, stemHead[2]]),
-  h.turned('painter-ring', 'metal', 'x', [[0, 0.028], [0, 0.04], [0.012, 0.04], [0.012, 0.028], [0, 0.028]], [-0.006, ring.y - 0.04, ring.z]),
-  h.turned('painter-coil-low', 'rope', 'y', [[0, 0.06], [0, 0.1], [0.02, 0.1], [0.02, 0.06], [0, 0.06]], [0, coil.y, coil.z]),
-  h.turned('painter-coil-high', 'rope', 'y', [[0, 0.055], [0, 0.09], [0.02, 0.09], [0.02, 0.055], [0, 0.055]], [0, coil.y + 0.02, coil.z]),
+  h.cylinder('painter-bolt', 'metal', 'z', 0.008, stemHead[2], ring.z - 0.035, [0, ring.y]),
+  h.hollowCylinder('painter-ring', 'metal', 'x', 0.028, 0.04, -0.006, 0.006, [ring.y - 0.04, ring.z]),
+  h.hollowCylinder('painter-coil-low', 'rope', 'y', 0.06, 0.1, coil.y, coil.y + 0.02, [0, coil.z]),
+  h.hollowCylinder('painter-coil-high', 'rope', 'y', 0.055, 0.09, coil.y + 0.02, coil.y + 0.04, [0, coil.z]),
 ] + h.pipe('painter', 'rope', [
   [ring.y - 0.075, ring.z],
   [stemHead[1] + 0.06, ring.z + 0.03],
