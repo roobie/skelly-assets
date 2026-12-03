@@ -14,7 +14,7 @@ import { GROUND_SMOOTHING, groundOffset } from './packages/mobgen/src/mob/gait.t
 /**
  * What these read of a body file (tools/actorBody.mjs) and of the clips beside it (tools/actorClips.mjs).
  * @typedef {object} FileBody
- * @property {readonly (Bone & { readonly hull?: readonly Vec3[] })[]} bones
+ * @property {readonly (Bone & { readonly hull?: readonly Vec3[] | undefined })[]} bones
  * @property {number} voxelSize
  * @property {readonly string[]} [groundContactBones]
  * @property {Readonly<Record<string, Extent>>} extents

@@ -1,0 +1,50 @@
+---
+read_if:
+  - a consumer wants to play a mob's clips as glTF animations rather than pose its body itself
+  - changing how a mob's clips are composed, or adding a clip kind
+  - a rigged GLB animates differently from the clips file
+---
+
+# 25. Every mob ships a rigged GLB in a pack of its own, its clips baked to glTF animations
+
+## Context
+
+A mob ships as a static mesh with a body and a clips file, which a consumer poses itself by the rules of
+`tools/actorCompose.mjs`. A game engine that plays glTF skins and animations, raylib among them, cannot use that
+without reimplementing the composition, and some clips are not keyframes at all: overlays and joint deltas are
+played over another pose, and an idle's motion is a set of oscillators on a live clock.
+
+## Decision
+
+Each mob pack has a parallel `<pack>.rigged` pack holding the mob's GLB skinned to a joint per bone, at the plain
+GLB's logical path, and each manifest entry names it under `rigged`. As with smooth copies (decision 20), a separate
+pack keeps the plain archives as they are, so a consumer that poses from clips loads nothing more, and an entry of its
+own would give one mob two ids. The pack depends only on its mob pack, whose body, clips and genome the rigged file
+is baked with. See `tools/layout.mjs`, `riggedPack`, and `tools/actorRig.mjs`.
+
+Every clip becomes one animation, named by its path through the clips file, since that path is the name a consumer
+of the clips already knows a clip by. A name over 31 characters fails the build, because raylib keeps no more and
+would confuse two names that share their start.
+
+A file of fixed keys can hold only one choice where a live consumer chooses at play time, so the bake states its
+choices and keeps them in each animation's extras: overlays and joint deltas are composed over the stance's idle at
+rest (the row's idle where a stance has several), with side 1, at the row's walk speed. An idle's motion is keyed
+over the time all its oscillators take to come round together, so the animation loops without a seam. Every composed
+clip is keyed within a quarter of a degree of its live composition at each joint: an idle at a step its oscillators
+bound, and overlays and joint deltas by halving a gap where keying it straight would stray further, since their
+curves are not known in closed form. See `tools/actorRigClips.mjs`.
+
+The data the plain GLB packs into colour alpha and texture coordinates go under attributes of the application's own
+names in the rigged file, because a generic player reads the standard ones for what glTF says they are: alpha as
+see-through and a second UV set as coordinates. glTF also refuses a texture set that does not start at 0.
+
+## Consequences
+
+A release holds a rigged archive beside each mob pack's, and every mob's history marks it updated once, since a
+mob's hash now covers its rigged file (`tools/model-history.mjs`, `hashModels`).
+
+An idle whose periods share little is long: the bogling's slack and aggravated idles each loop over 210 s. A player
+that resamples every animation at a fixed rate, as raylib does at 60 frames a second, holds that many poses in memory
+for each.
+
+A consumer that needs another side, base or speed for a composed clip still composes it from the clips file.
