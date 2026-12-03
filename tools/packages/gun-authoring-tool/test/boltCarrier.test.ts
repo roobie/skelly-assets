@@ -20,7 +20,6 @@ import { gunDomain } from '../src/gun/domain.ts';
 import {
   akChargingHandleSlotWindow,
   BOLT_CARRIER_ENVELOPES,
-  BOLT_CARRIER_RUNNING_CLEARANCE_U,
   CARRIER_HANDLE_STYLES,
   carrierCavityBounds,
   EJECTION_PORT_MARGIN_U,
@@ -30,6 +29,7 @@ import {
 } from '../src/gun/parts.ts';
 import { PUMP_SHELL_LOADED_LENGTH_U } from '../src/gun/pumpShell.ts';
 import { buildReceiverSection } from '../src/gun/receiverSection.ts';
+import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/runningClearance.ts';
 import { loadCorpus, loadFixture, motionOf, strokeOf } from './helpers.ts';
 
 // A private copy of the parts module (and, imported after it, of the domain), so a test may move an

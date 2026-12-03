@@ -3,7 +3,7 @@ import { GRID } from '@skelly/construct/foundation/conventions.ts';
 import { cross, dot, length } from '@skelly/construct/foundation/math.ts';
 import { expect, it } from 'vitest';
 import type { GunPartFamily } from '../src/gun/actionRoles.ts';
-import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/parts.ts';
+import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/runningClearance.ts';
 
 const onGrid = (n: number, step = GRID) => Math.abs(n / step - Math.round(n / step)) < 1e-9;
 
@@ -11,8 +11,9 @@ const onGridWithCarrierClearance = (value: number, step: number, family: PartFam
   if (onGrid(value, step)) {
     return true;
   }
-  // Receiver cavities and the SMG handle stem in its slot stand one running clearance off the grid.
-  if (family.name !== 'receiver' && family.name !== 'smg-handle') {
+  // Receiver cavities, the SMG handle stem in its slot and the SKS carrier sized from its receiver's on-grid interior
+  // stand one running clearance off the grid.
+  if (!['receiver', 'smg-handle', 'sks-bolt-carrier'].includes(family.name)) {
     return false;
   }
   const nearest = Math.round(value / step) * step;
@@ -35,6 +36,7 @@ export const definePartChecks = (family: GunPartFamily, cases: Record<string, st
       'shroud-front-sight',
       'ak-rear-sight',
       'sporting-rear-sight',
+      'sks-rear-sight',
     ].includes(family.name)
   ) {
     gridStep = GRID / 4;

@@ -60,7 +60,7 @@ describe('octagonal barrel and gas-system geometry', () => {
   });
 
   it('keeps the AK gas cylinder a regular octagon centred on its axis', () => {
-    const definition = FAMILIES['gas-cylinder']!.build({ barrelLength: 'M' });
+    const definition = FAMILIES['gas-cylinder']!.build({ barrelLength: 'M', section: 'ak' });
     const cylinder = requireOctagon(definition.solids[0]!);
     const [[, minY, minZ], [, maxY, maxZ]] = localSolidBounds(cylinder);
     expect(maxY - minY).toBeCloseTo(maxZ - minZ);

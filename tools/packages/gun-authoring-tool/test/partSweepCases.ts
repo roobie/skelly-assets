@@ -47,15 +47,16 @@ export const withoutHandleStyle = (family: PartFamily) =>
             'frontSightMuzzleInsetRatio',
             'wellBody',
           ].includes(name) ||
-          (name === 'section' && ['lower', 'stock', 'front-sight'].includes(family.name))
+          (name === 'section' && ['lower', 'stock'].includes(family.name))
         ),
     ),
   );
 
 // Straight STANAG only accepts M, only the sporter lower (its section is not swept) is built without a well, a traced
-// SMG receiver carries its own rails, and the skeleton stock has no fold pose; the rejected rows have dedicated
-// contract tests.
+// SMG receiver carries its own rails, the skeleton stock has no fold pose, and the AK front sight stands only on the
+// AKM's and SKS's barrels and the others on every barrel but the SKS's; the rejected rows have dedicated contract tests.
 const ACCEPTS: Readonly<Record<string, (row: Record<string, string>) => boolean>> = {
+  'front-sight': ({ style, section }) => (style === 'ak' ? ['ak', 'sks'].includes(section!) : section !== 'sks'),
   magazine: ({ profile, length: lengthClass }) => profile !== 'stanag-straight' || lengthClass === 'M',
   lower: ({ magazineWell }) => magazineWell !== 'none',
   receiver: ({ section, rail }) => !isTracedSmgSection(section) || rail === 'none',

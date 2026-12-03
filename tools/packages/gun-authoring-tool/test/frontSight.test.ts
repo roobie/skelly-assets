@@ -109,7 +109,7 @@ describe('front-sight families', () => {
       ['M', 1],
       ['L', 1.25],
     ] as const) {
-      const fixed = FAMILIES['front-sight']!.build({ bore, style: 'ar' });
+      const fixed = FAMILIES['front-sight']!.build({ bore, section: 'ar', style: 'ar' });
       const stem = polygon(fixed.solids.find(({ id }) => id === 'stem')!);
       const fixedPost = localSolidBounds(fixed.solids.find(({ id }) => id === 'post')!);
       const rail = FAMILIES['rail-front-sight']!.build({ bore, clearance: bore });

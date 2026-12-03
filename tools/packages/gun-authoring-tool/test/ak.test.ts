@@ -248,7 +248,7 @@ describe('AK-pattern archetype', () => {
         'gas-cylinder': {
           ...gasCylinder,
           build: () => {
-            const def = gasCylinder.build({});
+            const def = gasCylinder.build({ barrelLength: 'M', section: 'ak' });
             return { ...def, axes: [{ kind: 'gas-cylinder', origin: [0, 0, 0], dir: [0, 1, 0] }] };
           },
         },
