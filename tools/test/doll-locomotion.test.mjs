@@ -1,3 +1,5 @@
+// @ts-check
+/** @import { Frame } from '../../site/clipFrames.mjs' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,6 +9,7 @@ import { applyPoint, boneTransforms } from '../../site/kinematics.mjs';
 import { clipIssues, posedCorners } from '../../site/poseFile.mjs';
 import { exportDollRigs } from '../dollRigExport.mjs';
 import { gaitAngles } from '../gait.mjs';
+import { boneIn } from '../keyFrames.mjs';
 import { exportLocomotion, locomotionClips, locomotionProblems, readLocomotion } from '../locomotion.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 
@@ -14,8 +17,35 @@ import { dollTree, repo } from './doll-tree.mjs';
 const { built, manifest, rig } = dollTree({ everyDoll: true });
 const gait = readLocomotion(repo);
 const { clips, reports } = locomotionClips(rig, gait);
-const posed = (frame) => boneTransforms(rig.bones, decodeFrame(frame));
-const ankle = (frame, foot) => applyPoint(posed(frame).get(foot), rig.bones.find((bone) => bone.id === foot).head);
+
+/**
+ * The pose clip `name`, which every clip but the idle is.
+ * @param {string} name
+ */
+const posedClip = (name) => {
+  const clip = clips[name];
+  assert.ok(clip && 'frames' in clip, `${name} is not a pose clip`);
+  return clip;
+};
+/** The idle, the one clip that is a base and its motion. */
+const idleClip = () => {
+  const { idle } = clips;
+  assert.ok(idle && 'motion' in idle, 'the locomotion has no idle');
+  return idle;
+};
+/**
+ * Where the `foot` bone's ankle stands in frame `k` of `frames`, `k` counted round the loop.
+ * @param {readonly Frame[]} frames
+ * @param {number} k
+ * @param {string} foot
+ */
+const ankle = (frames, k, foot) => {
+  const frame = frames[k % frames.length];
+  assert.ok(frame, `no frame ${k}`);
+  const transform = boneTransforms(rig.bones, decodeFrame(frame)).get(foot);
+  assert.ok(transform, `${foot} is not posed`);
+  return applyPoint(transform, boneIn(rig, foot).head);
+};
 
 test('no baked frame asks a joint past its limit, the feet aside, which the gait holds as level as they go', () => {
   assert.deepEqual(locomotionProblems(reports), []);
@@ -23,7 +53,7 @@ test('no baked frame asks a joint past its limit, the feet aside, which the gait
 
 test('every clip poses the rig, and every frame stands the barefoot doll on the ground', () => {
   for (const [name, clip] of Object.entries(clips)) {
-    const poseClip = name === 'idle' ? { kind: 'pose', frames: [clip.base] } : clip;
+    const poseClip = 'base' in clip ? { kind: 'pose', frames: [clip.base] } : clip;
     assert.deepEqual(clipIssues(rig, poseClip), [], name);
     for (const frame of poseClip.frames) {
       const lowest = Math.min(...posedCorners(rig, decodeFrame(frame)).map((p) => p[1]));
@@ -33,9 +63,10 @@ test('every clip poses the rig, and every frame stands the barefoot doll on the 
 });
 
 test('the idle sways the stand by oscillators on the rig, on Sim seconds', () => {
-  assert.deepEqual(clips.idle.base, clips.stand.frames[0]);
+  const idle = idleClip();
+  assert.deepEqual(idle.base, posedClip('stand').frames[0]);
   const bones = new Set(rig.bones.map((bone) => bone.id));
-  for (const oscillator of clips.idle.motion) {
+  for (const oscillator of idle.motion) {
     assert.ok(oscillator.periodSimSeconds > 0);
     for (const { bone } of oscillator.bones) assert.ok(bones.has(bone), bone);
   }
@@ -43,19 +74,22 @@ test('the idle sways the stand by oscillators on the rig, on Sim seconds', () =>
 
 test("each walk's planted foot runs back at a steady pace, half the stride over its half of the loop", () => {
   for (const name of Object.keys(gait.walks)) {
-    const { frames, strideMetres, loop } = clips[name];
+    const { frames, strideMetres, loop } = posedClip(name);
     assert.equal(loop, true);
+    assert.ok(strideMetres !== undefined, `${name} states no stride`);
     const half = frames.length / 2;
     gait.bones.feet.forEach((foot, side) => {
       // The left foot plants at the loop's start, the right half a loop on.
-      const planted = Array.from({ length: half + 1 }, (_, k) =>
-        ankle(frames[(k + side * half) % frames.length], foot),
-      );
+      const planted = Array.from({ length: half + 1 }, (_, k) => ankle(frames, k + side * half, foot));
+      const [start] = planted;
+      assert.ok(start, `${name} ${foot} is never planted`);
       const step = strideMetres / 2 / half;
       planted.slice(1).forEach((at, k) => {
-        const moved = planted[k][2] - at[2];
+        const before = planted[k];
+        assert.ok(before, `${name} ${foot} frame ${k}`);
+        const moved = before[2] - at[2];
         assert.ok(Math.abs(moved - step) < 1e-5, `${name} ${foot} frame ${k}: moved ${moved} m, a steady step ${step}`);
-        assert.ok(Math.abs(at[0] - planted[0][0]) < 1e-6, `${name} ${foot}: drifts sideways`);
+        assert.ok(Math.abs(at[0] - start[0]) < 1e-6, `${name} ${foot}: drifts sideways`);
       });
     });
   }
@@ -70,11 +104,14 @@ test('each walk loop closes: the pose a loop on is the first', () => {
 });
 
 test("a lean is taken at the hips first, so the run's back swing stays within the hip's extension", () => {
-  const run = gaitAngles(rig, gait, gait.walks.run, Math.PI);
-  assert.equal(run.pelvis[0], gait.walks.run.leanDeg);
-  assert.equal(run.spine[0], 0);
-  const [extension] = rig.bones.find((bone) => bone.id === 'thigh.L').limits.flex;
-  assert.ok(run['thigh.L'][0] >= extension - 1e-9, `thigh.L flexes ${run['thigh.L'][0]}`);
+  const { run } = gait.walks;
+  assert.ok(run, 'the gait has no run');
+  const { pelvis, spine, 'thigh.L': thigh } = gaitAngles(rig, gait, run, Math.PI);
+  assert.ok(pelvis && spine && thigh, 'the run leaves the pelvis, spine or thigh unturned');
+  assert.equal(pelvis[0], run.leanDeg);
+  assert.equal(spine[0], 0);
+  const [extension] = boneIn(rig, 'thigh.L').limits.flex;
+  assert.ok(thigh[0] >= extension - 1e-9, `thigh.L flexes ${thigh[0]}`);
 });
 
 test("each doll's rig is written at its record's path, the player's with the site of each of its models", () => {
@@ -100,7 +137,10 @@ test("each doll's rig is written at its record's path, the player's with the sit
       models: { bust: 'ual_bust', arm: 'ual_arm', leg: 'ual_leg', thumb: 'ual_thumb' },
     },
   ]);
-  const written = JSON.parse(readFileSync(join(built, files[0]), 'utf8'));
+  const [file] = files;
+  assert.ok(file, 'no rig file written');
+  /** @type {{ id: string; doll: readonly { model: string }[] }} */
+  const written = JSON.parse(readFileSync(join(built, file), 'utf8'));
   assert.equal(written.id, rig.id);
   assert.deepEqual(
     written.doll.map(({ model }) => model),
@@ -129,7 +169,10 @@ test('the export writes the clips beside the rig, naming its revision, and the m
     },
   ]);
   assert.deepEqual(files, ['skelly.body/motions/doll.locomotion.json']);
-  const written = JSON.parse(readFileSync(join(built, files[0]), 'utf8'));
+  const [file] = files;
+  assert.ok(file, 'no clips file written');
+  /** @type {{ rig: unknown; clips: Record<string, unknown> }} */
+  const written = JSON.parse(readFileSync(join(built, file), 'utf8'));
   assert.deepEqual(written.rig, { id: rig.id, revision: rig.revision });
   assert.deepEqual(Object.keys(written.clips).sort(), Object.keys(clips).sort());
 });
