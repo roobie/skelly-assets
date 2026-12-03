@@ -17,15 +17,15 @@ local strip(i) =
     [mid(xa) + thick / 2, xa],
   ], bottom, top);
 local well(id, x) = [
-  h.disc(id + '-collar', 'body', 0.0085, top - 0.001, top + 0.004, x, mid(x)) + { sides: null },
-  h.disc(id + '-plug', 'plug', 0.0065, top + 0.004, top + 0.011, x, mid(x)) + { sides: null },
+  h.cylinder(id + '-collar', 'body', 'y', 0.0085, top - 0.001, top + 0.004, [x, mid(x)]) + { sides: null },
+  h.cylinder(id + '-plug', 'plug', 'y', 0.0065, top + 0.004, top + 0.011, [x, mid(x)]) + { sides: null },
 ];
 // Each pair of legs crosses at its pivot under the case and splays fore and aft to its feet.
 local legX = 0.084, pivot = bottom - 0.004, splay = 0.034;
 local legs(id, x) = [
   h.slantBar(id + '-fore', 'legs', [x, bottom + 0.006, mid(x) - 0.004], [x, 0, mid(x) + splay], 0.009, 0.003, [0, 0, 1]),
   h.slantBar(id + '-aft', 'legs', [x, bottom + 0.006, mid(x) + 0.004], [x, 0, mid(x) - splay], 0.009, 0.003, [0, 0, 1]),
-  h.rod(id + '-pivot', 'legs', 0.003, x - 0.007, x + 0.007, pivot, mid(x)) + { sides: null },
+  h.cylinder(id + '-pivot', 'legs', 'x', 0.003, x - 0.007, x + 0.007, [pivot, mid(x)]) + { sides: null },
 ];
 local pieces = [strip(i) for i in std.range(0, strips - 1)]
 + well('left-well', 0.062) + well('right-well', -0.062)

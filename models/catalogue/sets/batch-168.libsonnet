@@ -106,8 +106,8 @@ local overalls(o) =
     [
       g.strip('strap-%d' % i, 'strap', [s * (bw - 0.02), bz - bl + 0.02], [s * (bw - 0.035), -d + 0.03], ht + 0.011, 0.035, 0.004),
       box('buckle-%d' % i, 'metal', [s * (bw - 0.02) - 0.022, ht + 0.015, bz - bl + 0.005], [s * (bw - 0.02) + 0.022, ht + 0.022, bz - bl + 0.04]),
-      h.disc('bib-button-%d' % i, 'metal', 0.008, ht + 0.011, ht + 0.016, s * (bw - 0.02), bz - bl + 0.06),
-      h.disc('side-button-%d' % i, 'metal', 0.008, ht + 0.005, ht + 0.01, s * (w - 0.02), top - 0.06),
+      h.cylinder('bib-button-%d' % i, 'metal', 'y', 0.008, ht + 0.011, ht + 0.016, [s * (bw - 0.02), bz - bl + 0.06]),
+      h.cylinder('side-button-%d' % i, 'metal', 'y', 0.008, ht + 0.005, ht + 0.01, [s * (w - 0.02), top - 0.06]),
       g.strip('side-stitch-%d' % i, 'stitch', [s * (w - 0.005), top - 0.035], [s * (w - 0.005), -d + 0.005], ht, 0.004, 0.003),
       g.strip('pocket-%d' % i, 'stitch', [s * (bw + 0.005), top - 0.035], [s * w, top - 0.13], ht + 0.005, 0.005, 0.003),
     ]
@@ -128,11 +128,11 @@ local clownSuit =
   + [
     // Pleats of the ruff collar.
     local ang = 360 * i / 14, rr = 0.08;
-    h.disc('ruff-pleat-%d' % i, 'ruffle', 0.016, ht + 0.016, ht + 0.026, rr * std.sin(ang * std.pi / 180), cz + rr * std.cos(ang * std.pi / 180))
+    h.cylinder('ruff-pleat-%d' % i, 'ruffle', 'y', 0.016, ht + 0.016, ht + 0.026, [rr * std.sin(ang * std.pi / 180), cz + rr * std.cos(ang * std.pi / 180)])
     for i in std.range(0, 13)
   ]
   + [
-    h.disc('dot-%d' % i, 'dot', 0.012, ht + 0.008, ht + 0.011, p[0], p[1])
+    h.cylinder('dot-%d' % i, 'dot', 'y', 0.012, ht + 0.008, ht + 0.011, [p[0], p[1]])
     for i in std.range(0, 5)
     for p in [[[-0.12, 0.02], [-0.06, -0.05], [-0.12, -0.12], [0.07, 0.03], [0.13, -0.02], [0.06, 0.12]][i]]
   ];
@@ -153,7 +153,7 @@ local bondageSuit =
   ]
   + [
     box('zip-front-pull', 'metal', [-0.005, ht + 0.004, cz - 0.075], [0.005, ht + 0.008, cz - 0.055]),
-    h.turned('collar-ring', 'metal', 'z', [[0, 0.012], [0, 0.016], [0.004, 0.016], [0.004, 0.012], [0, 0.012]], [0, ht + 0.03, cz + 0.055]),
+    h.hollowCylinder('collar-ring', 'metal', 'z', 0.012, 0.016, cz + 0.055, cz + 0.055 + 0.004, [0, ht + 0.03]),
     box('strap-a', 'strap', [-w / 2 - 0.006, 0, -0.05], [w / 2 + 0.006, ht + 0.007, -0.03]),
     box('buckle-a', 'metal', [0.05, ht + 0.007, -0.054], [0.075, ht + 0.012, -0.026]),
   ];

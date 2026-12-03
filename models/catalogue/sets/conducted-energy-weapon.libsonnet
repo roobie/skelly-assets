@@ -20,12 +20,12 @@ local pieces = [
   h.box('rear-sight-left', 'switch', [-0.058, w.top - 0.001, 0.003], [-0.05, w.top + 0.005, 0.008]),
   h.box('rear-sight-right', 'switch', [-0.058, w.top - 0.001, -0.008], [-0.05, w.top + 0.005, -0.003]),
   h.box('front-sight', 'switch', [0.04, w.top - 0.001, -0.002], [0.046, w.top + 0.005, 0.002]),
-  h.rod('laser', 'laser', 0.003, cart.front - 0.003, cart.front, 0.036, -0.007),
-  h.rod('light', 'light', 0.003, cart.front - 0.003, cart.front, 0.036, 0.007),
+  h.cylinder('laser', 'laser', 'x', 0.003, cart.front - 0.003, cart.front, [0.036, -0.007]),
+  h.cylinder('light', 'light', 'x', 0.003, cart.front - 0.003, cart.front, [0.036, 0.007]),
   h.taperedBlock('cartridge', 'cartridge', [w.bay, cart.foot, -cart.half], [cart.front, cart.top, cart.half], 0.004, [0.001, 0.001, 0.001], 0.002),
   h.box('blast-doors', 'doors', [cart.front - 0.001, cart.foot + 0.004, -0.014], [cart.front + 0.0015, cart.top - 0.004, 0.014]),
-  h.rod('probe-upper', 'port', 0.0045, cart.front, cart.front + 0.003, 0.073),
-  h.rod('probe-lower', 'port', 0.0045, cart.front, cart.front + 0.003, 0.053),
+  h.cylinder('probe-upper', 'port', 'x', 0.0045, cart.front, cart.front + 0.003, [0.073, 0]),
+  h.cylinder('probe-lower', 'port', 'x', 0.0045, cart.front, cart.front + 0.003, [0.053, 0]),
 ] + h.bend('guard', 'body', [[-0.03, 0.016], [0.006, 0.016], [0.016, 0.026], [0.016, w.foot + 0.002]], 0.005, -0.006, 0.006);
 local weapon = h.compound('conducted_energy_weapon', 0.2, pieces, {
   body: 'plastic-yellow', grip: 'rubber-black', battery: 'plastic-charcoal', trigger: 'plastic-black', switch: 'plastic-black',

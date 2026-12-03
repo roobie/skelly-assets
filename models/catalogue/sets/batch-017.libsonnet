@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A curved strip of bark lying along x, `length` long, `width` across its curl and `thick` thick, built as
 // `n` convex slats round an arc of depth `rise`, arching skin up with the outer skin in slot bark and the
 // inner face in slot inner. `ragged` lists each slat's shortfall at the -x and +x ends, so the strip reads
@@ -54,10 +54,10 @@ local alderParts =
   // A thin copper aerial rod, 400 mm long and 5 mm across, with a brass threaded mounting foot at one end
   // and a small ball tip at the other, lying along x.
   h.compound('antenna', 0.072, [
-    h.rod('foot', 'foot', 0.006, -0.2, -0.185, 0.006),
-    h.rod('thread', 'foot', 0.004, -0.185, -0.17, 0.006),
-    h.rod('shaft', 'rod', 0.0025, -0.17, 0.195, 0.006),
-    turned('tip', 'rod', 'x', [[0, 0], [0, 0.0035], [0.005, 0.0035], [0.005, 0]], [0.195, 0.006, 0]),
+    cylinder('foot', 'foot', 'x', 0.006, -0.2, -0.185, [0.006, 0]),
+    cylinder('thread', 'foot', 'x', 0.004, -0.185, -0.17, [0.006, 0]),
+    cylinder('shaft', 'rod', 'x', 0.0025, -0.17, 0.195, [0.006, 0]),
+    h.cylinder('tip', 'rod', 'x', 0.0035, 0.195, 0.2, [0.006, 0]),
   ], { foot: 'brass', rod: 'copper' }) + { title: 'Antenna' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -73,15 +73,15 @@ local alderParts =
   ] + [
     box('chip', 'chip', [-0.03, 0.0016, 0.002], [-0.014, 0.012, 0.006]),
     box('chip-legs', 'pins', [-0.029, 0.0016, 0.006], [-0.015, 0.003, 0.012]),
-    disc('cap-a', 'cap', 0.005, 0.0016, 0.018, 0.006, -0.018),
-    disc('cap-a-top', 'cap-top', 0.0046, 0.018, 0.0186, 0.006, -0.018),
-    disc('cap-b', 'cap', 0.004, 0.0016, 0.014, 0.018, -0.018),
-    disc('cap-b-top', 'cap-top', 0.0036, 0.014, 0.0146, 0.018, -0.018),
+    cylinder('cap-a', 'cap', 'y', 0.005, 0.0016, 0.018, [0.006, -0.018]),
+    cylinder('cap-a-top', 'cap-top', 'y', 0.0046, 0.018, 0.0186, [0.006, -0.018]),
+    cylinder('cap-b', 'cap', 'y', 0.004, 0.0016, 0.014, [0.018, -0.018]),
+    cylinder('cap-b-top', 'cap-top', 'y', 0.0036, 0.014, 0.0146, [0.018, -0.018]),
     box('terminal', 'terminal', [0.026, 0.0016, -0.026], [0.038, 0.012, -0.006]),
     box('terminal-screws', 'pins', [0.028, 0.012, -0.024], [0.036, 0.013, -0.008]),
     box('pot', 'pot', [0.024, 0.0016, 0.008], [0.036, 0.01, 0.02]),
-    h.disc('pot-shaft', 'pins', 0.003, 0.01, 0.022, 0.03, 0.014),
-    disc('pot-knob', 'knob', 0.006, 0.016, 0.026, 0.03, 0.014),
+    cylinder('pot-shaft', 'pins', 'y', 0.003, 0.01, 0.022, [0.03, 0.014]),
+    cylinder('pot-knob', 'knob', 'y', 0.006, 0.016, 0.026, [0.03, 0.014]),
   ] + [
     box('resistor-%d' % i, 'resistor', [0.002 + 0.004 * i, 0.0016, 0.01], [0.004 + 0.004 * i, 0.004, 0.022])
     for i in std.range(0, 3)
@@ -133,8 +133,8 @@ local alderParts =
     plate('body', 'steel', [[-0.13, 0.022], [-0.13, -0.014], [0.25, -0.014], [0.18, 0.022]], 0, 0.003),
     plate('edge', 'edge', [[-0.12, -0.014], [-0.12, -0.022], [0.22, -0.022], [0.25, -0.014]], 0.0005, 0.0025),
     plate('tang', 'steel', [[-0.25, 0.01], [-0.25, -0.01], [-0.13, -0.012], [-0.13, 0.012]], 0, 0.003),
-    disc('hole-a', 'hole', 0.003, 0.0026, 0.0032, -0.22, 0),
-    disc('hole-b', 'hole', 0.003, 0.0026, 0.0032, -0.16, 0),
+    cylinder('hole-a', 'hole', 'y', 0.003, 0.0026, 0.0032, [-0.22, 0]),
+    cylinder('hole-b', 'hole', 'y', 0.003, 0.0026, 0.0032, [-0.16, 0]),
   ], { steel: 'steel', edge: 'steel-stainless', hole: 'paint-charcoal' }) + { title: 'Blade' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 ]
@@ -180,13 +180,13 @@ local alderParts =
     h.compound('bundle_branch', 6, std.flattenArrays([
       local s = sticks[k], a = -L + s[3], b = L - s[4], r = s[2];
       [
-        turned('stick-%d' % k, 'bark', 'x', [[0, 0], [0, r], [b - a - 0.004, r], [b - a - 0.004, 0]], [a + 0.002, s[1], s[0]]),
-        turned('end-a-%d' % k, 'wood', 'x', [[0, 0], [0, r * 0.9], [0.002, r * 0.9], [0.002, 0]], [a, s[1], s[0]]),
-        turned('end-b-%d' % k, 'wood', 'x', [[0, 0], [0, r * 0.9], [0.002, r * 0.9], [0.002, 0]], [b - 0.002, s[1], s[0]]),
+        h.cylinder('stick-%d' % k, 'bark', 'x', r, a + 0.002, a + 0.002 + (b - a - 0.004), [s[1], s[0]]),
+        h.cylinder('end-a-%d' % k, 'wood', 'x', r * 0.9, a, a + 0.002, [s[1], s[0]]),
+        h.cylinder('end-b-%d' % k, 'wood', 'x', r * 0.9, b - 0.002, b - 0.002 + 0.002, [s[1], s[0]]),
       ]
       for k in std.range(0, std.length(sticks) - 1)
     ]) + [
-      turned('tie-%d' % i, 'cord', 'x', [[0, 0.086], [0, 0.092], [0.012, 0.092], [0.012, 0.086], [0, 0.086]], [[-0.42, 0.4][i], 0.06, 0])
+      h.hollowCylinder('tie-%d' % i, 'cord', 'x', 0.086, 0.092, [-0.42, 0.4][i], [-0.42, 0.4][i] + 0.012, [0.06, 0])
       for i in [0, 1]
     ], { bark: 'wood-walnut', wood: 'wood-pine', cord: 'cord-olive' }) + { title: 'Branch bundle' } + { taxonomy: { category: 'materials', tags: { material: ['wood'] } } },
   ]
@@ -196,8 +196,8 @@ local alderParts =
   // stopper in its neck and a brown paper label round its middle.
   h.compound('bone_glue', 0.18, [
     turned('jar', 'glass', 'y', [[0, 0], [0, 0.025], [0.05, 0.025], [0.054, 0.016], [0.054, 0]]),
-    disc('glue', 'glue', 0.022, 0.003, 0.042),
-    turned('label', 'label', 'y', [[0, 0.025], [0, 0.0256], [0.03, 0.0256], [0.03, 0.025], [0, 0.025]], [0, 0.01, 0]),
+    cylinder('glue', 'glue', 'y', 0.022, 0.003, 0.042),
+    h.hollowCylinder('label', 'label', 'y', 0.025, 0.0256, 0.01, 0.04),
     turned('cork', 'cork', 'y', [[0, 0], [0, 0.014], [0.012, 0.0155], [0.012, 0]], [0, 0.052, 0]),
   ], { glass: 'glass-clear', glue: 'resin-honey', label: 'paper-butcher', cork: 'cork' }) + { title: 'Bone glue' }
   + h.inHand('bone_glue', 'jar') + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['glass'] } } },
@@ -212,9 +212,9 @@ local alderParts =
     box('panel', 'panel', [-0.27, 0.16, 0.115], [0.27, 0.235, 0.118]),
     box('lamp', 'lamp', [0.235, 0.19, 0.118], [0.25, 0.205, 0.126]),
     box('switch', 'pins', [0.205, 0.188, 0.118], [0.215, 0.208, 0.13]),
-    turned('jack', 'pins', 'z', [[0, 0], [0, 0.007], [0.008, 0.007], [0.008, 0]], [-0.245, 0.1975, 0.118]),
-    turned('handle-left', 'pins', 'y', [[0, 0], [0, 0.012], [0.008, 0.012], [0.008, 0]], [-0.1, 0.25, 0]),
-    turned('handle-right', 'pins', 'y', [[0, 0], [0, 0.012], [0.008, 0.012], [0.008, 0]], [0.1, 0.25, 0]),
+    h.cylinder('jack', 'pins', 'z', 0.007, 0.118, 0.126, [-0.245, 0.1975]),
+    h.cylinder('handle-left', 'pins', 'y', 0.012, 0.25, 0.258, [-0.1, 0]),
+    h.cylinder('handle-right', 'pins', 'y', 0.012, 0.25, 0.258, [0.1, 0]),
     box('handle', 'handle', [-0.11, 0.258, -0.016], [0.11, 0.272, 0.016]),
   ] + [
     turned('knob-%d' % i, 'knob', 'z', [[0, 0], [0, 0.011], [0.016, 0.009], [0.016, 0]], [-0.18 + 0.065 * i, 0.1975, 0.118])
@@ -250,8 +250,8 @@ local alderParts =
     box('stuffing-b', 'cloth', [0.12, 0.45, 0.045], [0.16, 0.458, 0.07]),
   ] + [
     local r = [0.2, 0.16, 0.12, 0.08, 0.04, 0][i], r0 = [0.2, 0.16, 0.12, 0.08, 0.04, 0][i + 1];
-    if r0 == 0 then turned('ring-%d' % i, 'ring-%d' % i, 'z', [[0, 0], [0, r], [0.002, r], [0.002, 0]], [0, 0.225, 0.095])
-    else turned('ring-%d' % i, 'ring-%d' % i, 'z', [[0, r0], [0, r], [0.002, r], [0.002, r0], [0, r0]], [0, 0.225, 0.095])
+    if r0 == 0 then h.cylinder('ring-%d' % i, 'ring-%d' % i, 'z', r, 0.095, 0.097, [0, 0.225])
+    else h.hollowCylinder('ring-%d' % i, 'ring-%d' % i, 'z', r0, r, 0.095, 0.097, [0, 0.225])
     for i in std.range(0, 4)
   ], {
     board: 'paperboard-tan',
@@ -269,14 +269,14 @@ local alderParts =
   h.compound('body_pillow', 1.7, [
     turned('roll', 'cover', 'x', [[0, 0], [0, 0.152], [0.01, 0.16], [0.6, 0.16], [0.61, 0.152], [0.61, 0]], [-0.305, 0.16, 0]),
   ] + [
-    turned('spiral-%d-%d' % [e, k], 'print', 'x', [[0, 0.03 + 0.04 * k], [0, 0.044 + 0.04 * k], [0.003, 0.044 + 0.04 * k], [0.003, 0.03 + 0.04 * k], [0, 0.03 + 0.04 * k]], [[-0.307, 0.304][e], 0.16, 0])
+    h.hollowCylinder('spiral-%d-%d' % [e, k], 'print', 'x', 0.03 + 0.04 * k, 0.044 + 0.04 * k, [-0.307, 0.304][e], [-0.307, 0.304][e] + 0.003, [0.16, 0])
     for e in [0, 1]
     for k in std.range(0, 2)
   ] + [
-    turned('print-band', 'print', 'x', [[0, 0.16], [0, 0.161], [0.16, 0.161], [0.16, 0.16], [0, 0.16]], [-0.06, 0.16, 0]),
+    h.hollowCylinder('print-band', 'print', 'x', 0.16, 0.161, -0.06, 0.1, [0.16, 0]),
   ] + std.flattenArrays([
     [
-      turned('strap-%d' % i, 'strap', 'x', [[0, 0.16], [0, 0.164], [0.03, 0.164], [0.03, 0.16], [0, 0.16]], [[-0.2, 0.17][i], 0.16, 0]),
+      h.hollowCylinder('strap-%d' % i, 'strap', 'x', 0.16, 0.164, [-0.2, 0.17][i], [-0.2, 0.17][i] + 0.03, [0.16, 0]),
       box('buckle-%d' % i, 'buckle', [[-0.2, 0.17][i] - 0.004, 0.318, -0.02], [[-0.2, 0.17][i] + 0.034, 0.328, 0.02]),
     ]
     for i in [0, 1]
@@ -332,11 +332,11 @@ local alderParts =
     ] + [
       ball('knot', 'tissue', -0.002, 0.03, 0.0, 0.016),
     ] + [
-      turned('vein-%d' % i, 'tissue', 'y', [[0, b[3]], [0, b[3] + 0.0015], [0.003, b[3] + 0.0015], [0.003, b[3]], [0, b[3]]], [b[0], b[1] - 0.0015, b[2]])
+      h.hollowCylinder('vein-%d' % i, 'tissue', 'y', b[3], b[3] + 0.0015, b[1] - 0.0015, b[1] - 0.0015 + 0.003, [b[0], b[2]])
       for i in std.range(0, std.length(bladders) - 1)
       for b in [bladders[i]]
     ] + [
-      h.rod('vessel-a', 'vessel', 0.004, -0.07, -0.02, 0.012),
+      cylinder('vessel-a', 'vessel', 'x', 0.004, -0.07, -0.02, [0.012, 0]),
       turned('vessel-b', 'vessel', 'z', [[0, 0], [0, 0.0035], [0.04, 0.003], [0.04, 0]], [0.004, 0.008, -0.06]),
     ], { bladder: 'jelly-pale', tissue: 'body-gore', vessel: 'body-gore' }) + { title: 'Float bladders' }
     + { voxelGrain: 0.002 } + { taxonomy: { category: 'body-parts', tags: { material: ['flesh'] } } },
@@ -348,7 +348,7 @@ local alderParts =
   h.compound('giant_flower_bud', 0.12, [
     turned('bud', 'petal', 'x', [[0, 0], [0, 0.022], [0.02, 0.028], [0.05, 0.026], [0.08, 0.016], [0.1, 0.006], [0.11, 0]], [-0.04, 0.028, 0]),
     turned('base', 'sepal', 'x', [[0, 0], [0, 0.008], [0.012, 0.02], [0.02, 0.024], [0.02, 0]], [-0.06, 0.028, 0]),
-    h.rod('stem', 'stem', 0.005, -0.1, -0.06, 0.028),
+    cylinder('stem', 'stem', 'x', 0.005, -0.1, -0.06, [0.028, 0]),
   ] + [
     local a = 2 * std.pi * k / 5, c = std.cos(a), s = std.sin(a);
     h.prism('sepal-%d' % k, 'sepal', 'x', [

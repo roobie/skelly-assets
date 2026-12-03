@@ -1,20 +1,12 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { evaluateCompound } from './compound-harness.mjs';
 
-const repo = resolve(import.meta.dirname, '../..');
 const cut = (call) =>
-  JSON.parse(
-    evaluateJsonnet(
-      `
-  local h = import 'tools/packages/thing-authoring-tool/compound.libsonnet';
-  local cap = h.disc('cap', 'cap', 0.05, 0, 0.01, 0, 0.12);
+  evaluateCompound(`
+  local cap = h.cylinder('cap', 'cap', 'y', 0.05, 0, 0.01, [0, 0.12]);
   local cut = h.cut;
-  [p.id for p in ${call}]`,
-      repo,
-    ),
-  );
+  [p.id for p in ${call}]`);
 
 // A turned piece's profile is not a section, so slicing one would leave it open; a cut must not pick its side unasked.
 test('a cut refuses a turned piece it crosses', () => {

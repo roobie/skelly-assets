@@ -65,8 +65,8 @@ local frog(p, x0, w, t) = [
   box(p + '-frog-wrap', 'loop', [x0 + 0.03, -0.001, -w / 2 - 0.002], [x0 + 0.075, t + 0.002, w / 2 + 0.002]),
   box(p + '-frog-tab', 'loop', [x0 + 0.025, t + 0.002, -w / 2 - 0.1], [x0 + 0.08, t + 0.006, w / 2 + 0.002]),
   box(p + '-frog-slot', 'mouth', [x0 + 0.035, t + 0.006, -w / 2 - 0.085], [x0 + 0.07, t + 0.007, -w / 2 - 0.07]),
-  h.disc(p + '-frog-rivet-a', 'stud', 0.004, t + 0.006, t + 0.008, x0 + 0.04, -w / 2 - 0.02),
-  h.disc(p + '-frog-rivet-b', 'stud', 0.004, t + 0.006, t + 0.008, x0 + 0.065, -w / 2 - 0.02),
+  h.cylinder(p + '-frog-rivet-a', 'stud', 'y', 0.004, t + 0.006, t + 0.008, [x0 + 0.04, -w / 2 - 0.02]),
+  h.cylinder(p + '-frog-rivet-b', 'stud', 'y', 0.004, t + 0.006, t + 0.008, [x0 + 0.065, -w / 2 - 0.02]),
 ];
 // A knife sheath with an ankle or thigh strap laid flat round it: a band `len` straight and `r` round the ends
 // lying under the sheath, closed by a buckle on its near run. Slots strap and buckle.
@@ -77,8 +77,8 @@ local legStrap(p, length, r, w, x=0) =
 // end. Slot handle and ring.
 local thinKnife(p, x, z, y) = [
   box(p + '-grip', 'handle', [x - 0.075, y, z - 0.008], [x, y + 0.004, z + 0.008]),
-  h.disc(p + '-ring', 'ring', 0.008, y, y + 0.004, x - 0.083, z),
-  h.disc(p + '-ring-hole', 'mouth', 0.004, y + 0.004, y + 0.0045, x - 0.083, z),
+  h.cylinder(p + '-ring', 'ring', 'y', 0.008, y, y + 0.004, [x - 0.083, z]),
+  h.cylinder(p + '-ring-hole', 'mouth', 'y', 0.004, y + 0.004, y + 0.0045, [x - 0.083, z]),
 ];
 [
   // A leather belt tab 140 mm long and 45 mm wide folded over a 90 mm steel ring that hangs off its end, laid flat:
@@ -87,9 +87,9 @@ local thinKnife(p, x, z, y) = [
     box('tab', 'body', [-0.07, 0, -0.0225], [0.04, 0.008, 0.0225]),
     box('tab-fold', 'loop', [-0.07, 0.008, -0.0225], [-0.02, 0.012, 0.0225]),
     box('tab-wrap', 'loop', [0.03, 0, -0.024], [0.055, 0.011, 0.024]),
-    h.disc('rivet-a', 'stud', 0.004, 0.012, 0.014, -0.035, -0.01),
-    h.disc('rivet-b', 'stud', 0.004, 0.012, 0.014, -0.035, 0.01),
-    h.disc('snap', 'stud', 0.006, 0.008, 0.011, 0.0, 0),
+    h.cylinder('rivet-a', 'stud', 'y', 0.004, 0.012, 0.014, [-0.035, -0.01]),
+    h.cylinder('rivet-b', 'stud', 'y', 0.004, 0.012, 0.014, [-0.035, 0.01]),
+    h.cylinder('snap', 'stud', 'y', 0.006, 0.008, 0.011, [0.0, 0]),
   ] + h.crescent('ring', 'ring', 0.039, 0.046, 0, 360, 16, 0, 0.008, 0.1, 0), leather { ring: 'steel-grey', body: 'leather-brown' }) + { title: 'Belt axe ring' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather', 'metal'], slot: ['waist'] } } },
 
@@ -115,7 +115,7 @@ local thinKnife(p, x, z, y) = [
     + sheathFlat('sheath', 0.18, 0.04, 0.016, 0.012, 0.07, -0.08, 0.0, 0.025, 0.003)
     + [
       box('snap-strap', 'strap', [-0.07, 0.015, -0.022], [-0.05, 0.019, 0.022]),
-      h.disc('snap', 'stud', 0.005, 0.019, 0.021, -0.06, 0.012),
+      h.cylinder('snap', 'stud', 'y', 0.005, 0.019, 0.021, [-0.06, 0.012]),
     ], leather) + { title: 'Boot sheath' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather'], setting: ['modern'], slot: ['legs'] } } },
 
@@ -124,7 +124,7 @@ local thinKnife(p, x, z, y) = [
   h.compound('birch_bark_boot_sheath', 0.03, h.strapLoop('ankle-band', 'strap', 0.04, 0.05, 0.025, 0.003, 0, 0, 0)
     + sheathFlat('sheath', 0.18, 0.045, 0.02, 0.012, 0.07, -0.08, 0.0, 0.025, 0.003)
     + weave('sheath', -0.06, 0.03, 0.045, 0.015)
-    + [h.rod('toggle', 'loop', 0.005, -0.015, 0.025, 0.007) + { origin: [-0.015, 0.007, 0.06] }], bark) + { title: 'Birch bark boot sheath' }
+    + [h.cylinder('toggle', 'loop', 'x', 0.005, -0.015, 0.025, [0.007, 0.06])], bark) + { title: 'Birch bark boot sheath' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['plant'], setting: ['prehistoric'], slot: ['legs'] } } },
 
   // A black leather back scabbard 1.05 m long and 60 mm wide at the mouth, laid flat with its 50 mm shoulder strap
@@ -136,8 +136,8 @@ local thinKnife(p, x, z, y) = [
       strapFlat('strap-a', 'strap', [-0.45, -0.03], [-0.2, -0.24], 0.05, 0.004),
       strapFlat('strap-b', 'strap', [-0.2, -0.24], [0.05, -0.27], 0.05, 0.004),
       strapFlat('strap-c', 'strap', [0.05, -0.27], [0.22, -0.03], 0.05, 0.004),
-      h.disc('rivet-a', 'stud', 0.005, 0.027, 0.029, -0.45, 0),
-      h.disc('rivet-b', 'stud', 0.005, 0.027, 0.029, 0.22, 0),
+      h.cylinder('rivet-a', 'stud', 'y', 0.005, 0.027, 0.029, [-0.45, 0]),
+      h.cylinder('rivet-b', 'stud', 'y', 0.005, 0.027, 0.029, [0.22, 0]),
     ] + buckleFrame('strap-buckle', -0.06, 0.03, 0.065, 0.006, 0.003, 0.009, -0.255), sword { loop: 'leather-brown' }) + { title: 'Back scabbard' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather', 'metal'], setting: ['medieval'], slot: ['back'] } } },
 
@@ -147,7 +147,7 @@ local thinKnife(p, x, z, y) = [
     + sheathFlat('sheath', 0.15, 0.032, 0.012, 0.01, 0.05, -0.06, 0.064, 0.02, 0.003)
     + [
       box('snap-strap', 'loop', [-0.05, 0.013, 0.046], [-0.035, 0.016, 0.082]),
-      h.disc('snap', 'stud', 0.004, 0.016, 0.018, -0.0425, 0.074),
+      h.cylinder('snap', 'stud', 'y', 0.004, 0.016, 0.018, [-0.0425, 0.074]),
     ], nylonKnife { strap: 'cloth-charcoal' }) + { title: 'Garter sheath' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['fabric'], setting: ['modern'], slot: ['legs'] } } },
 
@@ -158,9 +158,9 @@ local thinKnife(p, x, z, y) = [
     + sheathFlat('right', 0.15, 0.032, 0.012, 0.01, 0.05, -0.06, 0.085, 0.02, 0.003)
     + [
       box('snap-left', 'loop', [-0.07, 0.013, 0.032], [-0.055, 0.016, 0.068]),
-      h.disc('stud-left', 'stud', 0.004, 0.016, 0.018, -0.0625, 0.06),
+      h.cylinder('stud-left', 'stud', 'y', 0.004, 0.016, 0.018, [-0.0625, 0.06]),
       box('snap-right', 'loop', [-0.05, 0.013, 0.067], [-0.035, 0.016, 0.103]),
-      h.disc('stud-right', 'stud', 0.004, 0.016, 0.018, -0.0425, 0.095),
+      h.cylinder('stud-right', 'stud', 'y', 0.004, 0.016, 0.018, [-0.0425, 0.095]),
     ], nylonKnife { strap: 'cloth-charcoal' }) + { title: 'Double garter sheath' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['fabric'], setting: ['modern'], slot: ['legs'] } } },
 
@@ -195,7 +195,7 @@ local thinKnife(p, x, z, y) = [
     + beltLoop('sheath', -0.11, -0.04, 0.035, 0.016)
     + [
       box('snap-strap', 'strap', [-0.03, 0.016, -0.025], [-0.01, 0.02, 0.025]),
-      h.disc('snap', 'stud', 0.005, 0.02, 0.022, -0.02, 0.014),
+      h.cylinder('snap', 'stud', 'y', 0.005, 0.02, 0.022, [-0.02, 0.014]),
     ], leather)
   + { title: 'Sheath' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather'], slot: ['waist'] } } },
 
@@ -205,7 +205,7 @@ local thinKnife(p, x, z, y) = [
     + weave('sheath', -0.09, 0.05, 0.05, 0.014)
     + [
       strapFlat('strap', 'strap', [-0.1, 0.0], [-0.32, 0.07], 0.022, 0.003),
-      h.rod('toggle', 'loop', 0.005, -0.33, -0.29, 0.006) + { origin: [-0.33, 0.006, 0.075] },
+      h.cylinder('toggle', 'loop', 'x', 0.005, -0.33, -0.29, [0.006, 0.075]),
     ], bark) + { title: 'Birch bark sheath' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['plant'], setting: ['prehistoric'], slot: ['waist'] } } },
 
@@ -214,9 +214,9 @@ local thinKnife(p, x, z, y) = [
   h.compound('spear_sling', 0.15, h.strapLoop('band', 'strap', 0.3, 0.08, 0.04, 0.004)
     + buckleFrame('buckle', 0.02, 0.03, 0.05, 0.005, 0, 0.008, 0.08)
     + [
-      h.tube('cup', 'body', 0.016, 0.022, -0.27, -0.21, 0.022, -0.08),
-      h.disc('cup-end', 'body', 0.022, 0.0, 0.004, -0.27, -0.08) + { axis: 'x', profile: [[0, 0], [0, 0.022], [0.006, 0.022], [0.006, 0]], origin: [-0.276, 0.022, -0.08] },
-      h.tube('shaft-loop', 'body', 0.016, 0.021, 0.14, 0.17, 0.021, -0.08),
+      h.hollowCylinder('cup', 'body', 'x', 0.016, 0.022, -0.27, -0.21, [0.022, -0.08]),
+      h.cylinder('cup-end', 'body', 'x', 0.022, -0.276, -0.27, [0.022, -0.08]),
+      h.hollowCylinder('shaft-loop', 'body', 'x', 0.016, 0.021, 0.14, 0.17, [0.021, -0.08]),
     ], leather) + { title: 'Spear sling' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather'], slot: ['torso'] } } },
 ]

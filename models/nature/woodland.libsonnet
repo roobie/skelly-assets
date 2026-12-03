@@ -88,11 +88,11 @@ local row(id, title, kg, pieces, grain, materials, extra={}, keywords=[]) =
   };
 local stump(hollow) = roots(0.55, 1.1) + (if hollow then [
   h.turned('hollow-bole', 'trunk', 'y', [[-0.08, 0.57], [0.12, 0.5], [0.76, 0.42], [0.76, 0.27], [0.12, 0.34], [-0.08, 0.34], [-0.08, 0.57]], [0, 0, 0]) + { sides: 12 },
-  h.turned('cavity-bed', 'cavity', 'y', [[-0.08, 0], [-0.08, 0.35], [0.12, 0.35], [0.12, 0]], [0, 0, 0]) + { sides: 12 },
+  h.cylinder('cavity-bed', 'cavity', 'y', 0.35, -0.08, 0.12) + { sides: 12 },
   h.turned('broken-rim', 'cut', 'y', [[0.76, 0.42], [0.8, 0.4], [0.8, 0.28], [0.76, 0.27], [0.76, 0.42]], [0, 0, 0]) + { sides: 12 },
 ] else [
   h.turned('bole', 'trunk', 'y', [[-0.08, 0], [-0.08, 0.6], [0.18, 0.5], [0.56, 0.46], [0.56, 0]], [0, 0, 0]) + { sides: 12 },
-  h.turned('cut-face', 'cut', 'y', [[0.56, 0], [0.56, 0.41], [0.6, 0.41], [0.6, 0]], [0, 0, 0]) + { sides: 12 },
+  h.cylinder('cut-face', 'cut', 'y', 0.41, 0.56, 0.6) + { sides: 12 },
   h.turned('growth-ring', 'trunk', 'y', [[0.6, 0.24], [0.62, 0.24], [0.62, 0.21], [0.6, 0.21], [0.6, 0.24]], [0, 0, 0]) + { sides: 12 },
 ]);
 local fern = [lump('crown', 'trunk', [0, 0.06, 0], [0.08, 0.1, 0.08], 0, 0)] + std.flattenArrays([
@@ -159,7 +159,7 @@ local grassBlade(i) =
     row('woodland_fallen_log', 'Fallen woodland log', 280, [
       branch('bole-a', 'trunk', [-1.9, 0.3, 0], [0.1, 0.31, 0.06], 0.34, 0.31, 0),
       branch('bole-b', 'trunk', [0.1, 0.31, 0.06], [1.8, 0.28, 0.02], 0.31, 0.28, 0),
-      h.turned('cut-end', 'cut', 'x', [[0, 0], [0, 0.3], [0.04, 0.3], [0.04, 0]], [-1.94, 0.3, 0]) + { sides: 12 },
+      h.cylinder('cut-end', 'cut', 'x', 0.3, -1.94, -1.9, [0.3, 0]) + { sides: 12 },
       branch('branch-stub', 'trunk', [-0.25, 0.5, 0.1], [0.2, 1, 0.4], 0.12, 0.07, 0),
       branch('broken-stub', 'cut', [0.2, 1, 0.4], [0.22, 1.025, 0.415], 0.07, 0.06, 0),
     ], 0.04, ['wood'], keywords=s.keywords.deadwood),

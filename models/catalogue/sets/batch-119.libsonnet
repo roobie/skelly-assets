@@ -115,7 +115,7 @@ local coif =
     h.turned('crown', 'cloth', 'y', [[0, 0]] + crown, [0, neck, 0]),
   ] + [
     // Quilting rings round the crown.
-    h.turned('quilt-%d' % i, 'quilt', 'y', [[0, 0], [0, r + 0.003], [0.008, r + 0.003], [0.008, 0]], [0, neck + y0, 0])
+    h.cylinder('quilt-%d' % i, 'quilt', 'y', r + 0.003, neck + y0, neck + y0 + 0.008)
     for i in std.range(0, 3)
     for y0 in [[0.03, 0.07, 0.11, 0.15][i]]
     for r in [[0.082, 0.09, 0.09, 0.08][i]]
