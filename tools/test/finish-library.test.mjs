@@ -1,22 +1,33 @@
+// @ts-check
+/** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { buildManifest } from '../manifest.mjs';
+import { buildManifest, manifestJson } from '../manifest.mjs';
 import { readPlacements } from '../placements.mjs';
 import { installJsonnetSources } from '../sources.mjs';
+import { lookup } from '../wieldBake.mjs';
+
+/** @typedef {{ extras?: Record<string, unknown> }} ExportedMaterial A glTF material as the finish library and an export write it. */
 
 await installJsonnetSources();
 const { finishLibrary, loadThingRecipe } = await import('../packages/thing-authoring-tool/src/exports.ts');
 const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
 
 const repo = resolve(import.meta.dirname, '../..');
-const shipped = buildManifest({
-  models: [],
-  files: [],
-  credit: () => ({}),
-  finishes: finishLibrary(settings),
-}).finishes;
+// The finishes as the manifest writes them.
+/** @type {{ finishes: Record<string, ExportedMaterial> }} */
+const { finishes: shipped } = JSON.parse(
+  manifestJson(
+    buildManifest({
+      models: [],
+      files: [],
+      credit: () => ({ author: 'a', licence: 'l' }),
+      finishes: finishLibrary(settings),
+    }),
+  ),
+);
 const named = [
   ...new Set(
     Object.values(readPlacements(repo)).flatMap(({ sites }) =>
@@ -25,30 +36,48 @@ const named = [
   ),
 ];
 
+/** @param {Uint8Array} bytes */
 const glbJson = (bytes) => {
   const buffer = Buffer.from(bytes);
-  return JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());
+  /** @type {{ materials: ExportedMaterial[] }} */
+  const json = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());
+  return json;
 };
 
+/**
+ * @param {ExportedMaterial} material
+ * @returns {material is ExportedMaterial & { extras: Record<string, unknown> }}
+ */
+const isPaintable = (material) => Boolean(material.extras?.paintable);
+
 // One fixture surface that takes paint, finished in the given finish, exported as a catalogue part is.
+/** @param {string} finish */
 const paintedMaterials = (finish) => {
-  const fixture = JSON.parse(readFileSync(new URL('./fixtures/unknown-material.json', import.meta.url)));
+  /** @type {{ recipe: unknown; item: ToolItem }} */
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/unknown-material.json', import.meta.url), 'utf8'));
   const item = {
     ...fixture.item,
-    parts: fixture.item.parts.map((part) => ({
-      ...part,
-      params: { pieces: JSON.stringify(JSON.parse(part.params.pieces).map((piece) => ({ ...piece, slot: 'paint' }))) },
-      finish: { paint: finish },
-      paintable: ['paint'],
-    })),
+    parts: fixture.item.parts.map((part) => {
+      assert.ok(part.params?.pieces, `the fixture part ${part.id} draws pieces`);
+      /** @type {{ slot: string }[]} */
+      const pieces = JSON.parse(part.params.pieces);
+      return {
+        ...part,
+        params: { pieces: JSON.stringify(pieces.map((piece) => ({ ...piece, slot: 'paint' }))) },
+        finish: { paint: finish },
+        paintable: ['paint'],
+      };
+    }),
   };
   const [row] = loadThingRecipe(fixture.recipe, { ...settings, items: [item] });
-  return glbJson(row.generate().glb).materials.filter(({ extras }) => extras?.paintable);
+  assert.ok(row, 'the fixture recipe loads a row');
+  return glbJson(row.generate().glb).materials.filter(isPaintable);
 };
 
 test('shipped finishes are area-independent', () => {
   assert.ok(Object.keys(shipped).length > 0);
   for (const [id, material] of Object.entries(shipped)) {
+    assert.ok(material.extras, `${id} carries extras`);
     assert.ok(!Object.hasOwn(material.extras, 'paintable'), id);
   }
 });
@@ -65,11 +94,12 @@ test('every finish a vehicle site names is in the shipped finish library', () =>
 // writes; the default material is skipped, so an exporter falling back to it cannot pass.
 test('a shipped finish is the material an export painted in it carries', () => {
   const finish = named.find((id) => id !== settings.defaultMaterial);
+  assert.ok(finish, 'every finish a site names is the default material');
   const materials = paintedMaterials(finish);
   assert.ok(materials.length > 0, 'the fixture exports no paintable material');
   for (const material of materials) {
     const { paintable, ...extras } = material.extras;
     assert.equal(paintable, 'paint');
-    assert.deepEqual({ ...material, extras }, shipped[finish]);
+    assert.deepEqual({ ...material, extras }, lookup(shipped, finish, 'shipped finish'));
   }
 });
