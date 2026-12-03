@@ -518,8 +518,9 @@ const wholeModel = (meshes) => {
   const indices = [];
   for (const mesh of meshes) {
     const base = positions.length / 3;
-    positions.push(...mesh.positions);
-    indices.push(...mesh.indices.map((i) => base + i));
+    // Looped, as a spread passes each element as an argument and a robe's thigh overflows the stack.
+    for (const coordinate of mesh.positions) positions.push(coordinate);
+    for (const index of mesh.indices) indices.push(base + index);
   }
   return { positions, indices };
 };
