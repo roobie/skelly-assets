@@ -2,15 +2,12 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
-local disc = h.disc;
-local rod = h.rod;
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
-local zrod(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
+local cylinder = h.cylinder;
 // A flat ring of hose lying on y, centred at (x, z), its tube `t` thick; it closes on its first point to keep the hole.
 local hoseRing(id, slot, r, t, x=0, z=0) = turned(id, slot, 'y', [[0, r - t], [t, r - t * 1.4], [2 * t, r - t], [2 * t, r + t], [t, r + t * 1.4], [0, r + t], [0, r - t]], [x, 0, z]);
 // A needle file lying along x from `x0`, 0.14 m long: a 50 mm round handle and a 90 mm cut tapering to a point.
 local needleFile(id, z, cut) = [
-  rod(id + '-handle', 'handle', 0.0025, -0.07, -0.02, 0.006) + { origin: [-0.07, 0.006, z] },
+  cylinder(id + '-handle', 'handle', 'x', 0.0025, -0.07, -0.02, [0.006, z]),
   box(id + '-cut', 'file', [-0.02, 0.0035, z - cut], [0.06, 0.0075, z + cut]),
   box(id + '-tip', 'file', [0.06, 0.0045, z - cut * 0.5], [0.07, 0.0065, z + cut * 0.5]),
 ];
@@ -24,18 +21,18 @@ local pickArm(prefix, stations, y0, y1) = [
   // An L-shaped car lug wrench of 18 mm bar: a 0.40 m lever ending in a flattened tyre-lever blade, bent to a 0.12 m
   // leg carrying a 19 mm hex socket coaxial with it; 0.46 m along the diagonal.
   h.compound('lug_wrench', 1.1, [
-    rod('lever', 'bar', 0.009, -0.20, 0.17, 0.011),
+    cylinder('lever', 'bar', 'x', 0.009, -0.20, 0.17, [0.011, 0]),
     box('blade', 'bar', [-0.25, 0.007, -0.014], [-0.20, 0.014, 0.014]),
-    turned('bend', 'bar', 'y', [[0, 0], [0, 0.012], [0.022, 0.012], [0.022, 0]], [0.175, 0, 0]),
-    zrod('leg', 'bar', 0.009, 0.005, 0.10, 0.175, 0.011),
-    zrod('socket', 'socket', 0.0145, 0.10, 0.145, 0.175, 0.0145),
-    zrod('socket-mouth', 'mouth', 0.011, 0.145, 0.1455, 0.175, 0.0145),
+    h.cylinder('bend', 'bar', 'y', 0.012, 0, 0.022, [0.175, 0]),
+    h.cylinder('leg', 'bar', 'z', 0.009, 0.005, 0.10, [0.175, 0.011]),
+    h.cylinder('socket', 'socket', 'z', 0.0145, 0.10, 0.145, [0.175, 0.0145]),
+    h.cylinder('socket-mouth', 'mouth', 'z', 0.011, 0.145, 0.1455, [0.175, 0.0145]),
   ], { bar: 'steel-grey', socket: 'steel-bright', mouth: 'plastic-matte-black' }) + { title: 'Lug wrench' }
   + h.gripOn('lug_wrench', 'lever') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
 
   // A crude hammer: a 0.30 m sapling haft 28 mm thick with a 100 mm steel offcut lashed across its head end with wire.
   h.compound('makeshift_hammer', 1.1, [
-    rod('haft', 'haft', 0.014, -0.15, 0.15, 0.019),
+    cylinder('haft', 'haft', 'x', 0.014, -0.15, 0.15, [0.019, 0]),
     box('head', 'head', [0.10, 0.003, -0.045], [0.135, 0.035, 0.055]),
     box('face', 'face', [0.102, 0.005, 0.055], [0.133, 0.033, 0.062]),
     box('wrap-a', 'lashing', [0.093, 0.0, -0.018], [0.099, 0.038, 0.018]),
@@ -51,10 +48,10 @@ local pickArm(prefix, stations, y0, y1) = [
     hoseRing('loop-a', 'hose', 0.05, 0.009),
     hoseRing('loop-b', 'hose', 0.078, 0.009),
     hoseRing('loop-c', 'hose', 0.106, 0.009),
-    zrod('tail', 'hose', 0.009, 0.10, 0.145, 0.0, 0.009),
-    zrod('collar-a', 'collar', 0.0115, 0.145, 0.163, 0.0, 0.0115),
-    rod('end-in', 'hose', 0.009, -0.035, 0.01, 0.027),
-    rod('collar-b', 'collar', 0.0115, 0.01, 0.028, 0.029),
+    h.cylinder('tail', 'hose', 'z', 0.009, 0.10, 0.145, [0.0, 0.009]),
+    h.cylinder('collar-a', 'collar', 'z', 0.0115, 0.145, 0.163, [0.0, 0.0115]),
+    cylinder('end-in', 'hose', 'x', 0.009, -0.035, 0.01, [0.027, 0]),
+    cylinder('collar-b', 'collar', 'x', 0.0115, 0.01, 0.028, [0.029, 0]),
     box('seam', 'seam', [-0.12, 0.018, -0.0015], [-0.04, 0.0195, 0.0015]),
   ], { hose: 'leather-tan', collar: 'leather-chestnut', seam: 'cord-cotton' }) + { title: 'Leather hose' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['leather'] } } },
@@ -65,7 +62,7 @@ local pickArm(prefix, stations, y0, y1) = [
     box('base', 'box', [-0.15, 0, -0.12], [0.15, 0.07, 0.12]),
     box('platen', 'platen', [-0.13, 0.07, -0.10], [0.13, 0.074, 0.10]),
   ] + [
-    disc('hole-%d-%d' % [i, j], 'hole', 0.003, 0.0735, 0.0745, -0.11 + i * 0.0275, -0.08 + j * 0.032)
+    cylinder('hole-%d-%d' % [i, j], 'hole', 'y', 0.003, 0.0735, 0.0745, [-0.11 + i * 0.0275, -0.08 + j * 0.032])
     for i in std.range(0, 8)
     for j in std.range(0, 5)
   ] + [
@@ -73,7 +70,7 @@ local pickArm(prefix, stations, y0, y1) = [
     prism('frame-l', 'frame', 'x', [[0.08, -0.13], [0.07, -0.12], [0.14, 0.10], [0.15, 0.09]], -0.15, -0.13),
     prism('frame-r', 'frame', 'x', [[0.08, -0.13], [0.07, -0.12], [0.14, 0.10], [0.15, 0.09]], 0.13, 0.15),
     prism('sheet', 'sheet', 'x', [[0.08, -0.12], [0.077, -0.118], [0.142, 0.095], [0.145, 0.093]], -0.13, 0.13),
-    rod('hose', 'hose', 0.006, 0.15, 0.21, 0.035),
+    cylinder('hose', 'hose', 'x', 0.006, 0.15, 0.21, [0.035, 0]),
     turned('bulb', 'pump', 'x', [[0, 0], [0, 0.012], [0.02, 0.03], [0.07, 0.03], [0.09, 0.012], [0.09, 0]], [0.21, 0.035, 0]),
   ], { box: 'board-mdf', platen: 'wood-pine', hole: 'plastic-matte-black', frame: 'wood-pine', sheet: 'plastic-clear', hose: 'rubber-black', pump: 'rubber-black' }) + { title: 'Makeshift vacuum mold' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['improvised'], tags: { material: ['metal'] } } },
@@ -104,7 +101,7 @@ local pickArm(prefix, stations, y0, y1) = [
     box('foot-b', 'strap', [0.03, 0.003, -0.008], [0.06, 0.006, 0.008]),
     box('post-a', 'strap', [-0.036, 0.003, -0.008], [-0.03, 0.04, 0.008]),
     box('post-b', 'strap', [0.03, 0.003, -0.008], [0.036, 0.04, 0.008]),
-    rod('grip', 'grip', 0.012, -0.05, 0.05, 0.048),
+    cylinder('grip', 'grip', 'x', 0.012, -0.05, 0.05, [0.048, 0]),
   ], { blade: 'iron-dull', strap: 'iron-dull', grip: 'wood-oak' }) + { title: 'Concrete float' }
   + h.gripOn('concrete_float', 'grip') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -120,7 +117,7 @@ local pickArm(prefix, stations, y0, y1) = [
     prism('tooth-%d' % i, 'blade', 'y', [[0.029, -0.07 + i * 0.02], [0.033, -0.07 + i * 0.02], [0.033, -0.06 + i * 0.02]], 0.003, 0.0045)
     for i in std.range(0, 12)
   ] + [
-    rod('knife-body', 'knife', 0.0055, -0.18, -0.05, 0.0085) + { origin: [-0.18, 0.0085, -0.02] },
+    cylinder('knife-body', 'knife', 'x', 0.0055, -0.18, -0.05, [0.0085, -0.02]),
     prism('knife-blade', 'blade', 'y', [[-0.024, -0.05], [-0.016, -0.05], [-0.02, -0.025], [-0.024, -0.03]], 0.007, 0.008),
     box('patch', 'patch', [-0.02, 0.003, -0.06], [0.09, 0.008, 0.00]),
   ], { canvas: 'canvas-grey', tie: 'webbing-black', handle: 'plastic-orange', blade: 'steel-bright', knife: 'plastic-yellow', patch: 'cloth-yellow' }) + { title: 'Field repair kit' }
@@ -131,7 +128,7 @@ local pickArm(prefix, stations, y0, y1) = [
   h.compound('multitool', 0.32, [
     prism('jaw-a', 'jaw', 'y', [[0.003, 0.0], [0.010, 0.0], [0.004, 0.045], [0.001, 0.045]], 0.004, 0.012),
     prism('jaw-b', 'jaw', 'y', [[-0.010, 0.0], [-0.003, 0.0], [-0.001, 0.045], [-0.004, 0.045]], 0.004, 0.012),
-    disc('pivot', 'pivot', 0.008, 0.002, 0.014),
+    cylinder('pivot', 'pivot', 'y', 0.008, 0.002, 0.014),
     prism('handle-a', 'handle', 'y', [[0.004, -0.005], [0.017, -0.005], [0.032, -0.088], [0.018, -0.088]], 0.0, 0.016),
     prism('handle-b', 'handle', 'y', [[-0.017, -0.005], [-0.004, -0.005], [-0.018, -0.088], [-0.032, -0.088]], 0.0, 0.016),
     prism('tools-a', 'tools', 'y', [[0.009, -0.015], [0.014, -0.015], [0.026, -0.083], [0.021, -0.083]], 0.016, 0.0175),
@@ -156,15 +153,15 @@ local pickArm(prefix, stations, y0, y1) = [
   // An oxy-acetylene torch: a 250 mm brass handle with red and blue valve knobs at the hose end and a cutting
   // attachment 200 mm long with its oxygen lever and a 75 degree copper nozzle, two short hose tails.
   h.compound('oxyacetylene_torch', 0.91, [
-    rod('handle', 'handle', 0.014, -0.20, 0.03, 0.016),
+    cylinder('handle', 'handle', 'x', 0.014, -0.20, 0.03, [0.016, 0]),
     box('valve-block', 'body', [-0.22, 0.004, -0.018], [-0.20, 0.03, 0.018]),
-    zrod('knob-red', 'red', 0.009, 0.018, 0.03, -0.21, 0.017),
-    zrod('knob-blue', 'blue', 0.009, -0.03, -0.018, -0.21, 0.017),
-    rod('hose-red', 'red-hose', 0.006, -0.30, -0.22, 0.017) + { origin: [-0.30, 0.017, 0.009] },
-    rod('hose-blue', 'blue-hose', 0.006, -0.30, -0.22, 0.017) + { origin: [-0.30, 0.017, -0.009] },
-    rod('nut', 'body', 0.017, 0.03, 0.05, 0.017),
-    rod('tube-a', 'tube', 0.005, 0.05, 0.22, 0.012),
-    rod('tube-b', 'tube', 0.004, 0.05, 0.22, 0.024),
+    h.cylinder('knob-red', 'red', 'z', 0.009, 0.018, 0.03, [-0.21, 0.017]),
+    h.cylinder('knob-blue', 'blue', 'z', 0.009, -0.03, -0.018, [-0.21, 0.017]),
+    cylinder('hose-red', 'red-hose', 'x', 0.006, -0.30, -0.22, [0.017, 0.009]),
+    cylinder('hose-blue', 'blue-hose', 'x', 0.006, -0.30, -0.22, [0.017, -0.009]),
+    cylinder('nut', 'body', 'x', 0.017, 0.03, 0.05, [0.017, 0]),
+    cylinder('tube-a', 'tube', 'x', 0.005, 0.05, 0.22, [0.012, 0]),
+    cylinder('tube-b', 'tube', 'x', 0.004, 0.05, 0.22, [0.024, 0]),
     box('lever', 'body', [0.06, 0.028, -0.006], [0.17, 0.034, 0.006]),
     box('head', 'body', [0.22, 0.005, -0.009], [0.245, 0.03, 0.009]),
     prism('nozzle', 'nozzle', 'z', [[0.236, 0.004], [0.249, 0.006], [0.258, -0.005], [0.252, -0.009]], -0.0055, 0.0055),
@@ -174,7 +171,7 @@ local pickArm(prefix, stations, y0, y1) = [
   // A 100 mm wall brush, 210 mm long: a flat beavertail wooden handle, a steel ferrule and a block of bristle.
   h.compound('paint_brush', 0.2, [
     prism('handle', 'handle', 'y', [[-0.014, -0.11], [0.014, -0.11], [0.024, -0.06], [0.03, -0.025], [-0.03, -0.025], [-0.024, -0.06]], 0.006, 0.018),
-    disc('hang-hole', 'hole', 0.004, 0.0175, 0.0185, -0.095, 0),
+    cylinder('hang-hole', 'hole', 'y', 0.004, 0.0175, 0.0185, [-0.095, 0]),
     box('ferrule', 'ferrule', [-0.025, 0.002, -0.052], [0.005, 0.022, 0.052]),
     box('bristle', 'bristle', [0.005, 0.004, -0.05], [0.07, 0.020, 0.05]),
     box('tip', 'bristle', [0.07, 0.007, -0.049], [0.10, 0.017, 0.049]),
@@ -197,7 +194,7 @@ local pickArm(prefix, stations, y0, y1) = [
   h.compound('pin_reamer', 0.09, [
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.007], [0.004, 0.009], [0.041, 0.009], [0.045, 0.006], [0.045, 0]], [-0.065, 0.009, 0]),
   ] + [
-    h.tube('knurl-%d' % i, 'knurl', 0.0086, 0.0092, -0.059 + i * 0.006, -0.057 + i * 0.006, 0.009, 0)
+    h.hollowCylinder('knurl-%d' % i, 'knurl', 'x', 0.0086, 0.0092, -0.059 + i * 0.006, -0.057 + i * 0.006, [0.009, 0])
     for i in std.range(0, 5)
   ] + [
     turned('taper', 'reamer', 'x', [[0, 0], [0, 0.004]] + std.flattenArrays([

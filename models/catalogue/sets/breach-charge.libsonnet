@@ -6,11 +6,11 @@ local pieces = [
   h.box('backing', 'backing', [-0.09, 0, -0.055], [0.09, 0.006, 0.055]),
   h.taperedBlock('body', 'body', [-0.09, 0.006, -0.055], [0.09, 0.045, 0.055], 0.012, [0.004, 0.004, 0.004], 0.004),
   h.box('label', 'label', [-0.067, 0.045, -0.029], [-0.017, 0.047, 0.029]),
-  h.disc('igniter-seat', 'metal', 0.016, 0.043, 0.052, 0.045, 0.015),
-  h.disc('igniter', 'igniter', 0.011, 0.052, 0.078, 0.045, 0.015),
-  h.disc('igniter-cap', 'metal', 0.013, 0.078, 0.082, 0.045, 0.015),
-  h.rod('pin', 'metal', 0.002, 0.033, 0.071, 0.069, 0.015),
-  h.turned('pull-ring', 'metal', 'z', [[0, 0.010], [0, 0.014], [0.004, 0.014], [0.004, 0.010], [0, 0.010]], [0.078, 0.069, 0.013]),
+  h.cylinder('igniter-seat', 'metal', 'y', 0.016, 0.043, 0.052, [0.045, 0.015]),
+  h.cylinder('igniter', 'igniter', 'y', 0.011, 0.052, 0.078, [0.045, 0.015]),
+  h.cylinder('igniter-cap', 'metal', 'y', 0.013, 0.078, 0.082, [0.045, 0.015]),
+  h.cylinder('pin', 'metal', 'x', 0.002, 0.033, 0.071, [0.069, 0.015]),
+  h.hollowCylinder('pull-ring', 'metal', 'z', 0.010, 0.014, 0.013, 0.017, [0.078, 0.069]),
 ] + h.pipe('fuse', 'fuse', [[0.045, 0.059], [0.015, 0.067], [-0.004, 0.059], [-0.008, 0.045]], 0.003, 0.015);
 local charge = h.compound('breach_charge', 1.0, pieces, {
     body: 'paint-sand', backing: 'rubber-black', label: 'paint-signal-yellow',

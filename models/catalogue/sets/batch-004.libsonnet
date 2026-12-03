@@ -1,14 +1,12 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-// A short rod standing on y from `y0`, `height` tall.
-local post(id, slot, x, y0, z, radius, height) = turned(id, slot, 'y', [[0, 0], [0, radius], [height, radius], [height, 0]], [x, y0, z]);
 local inHand = h.inHand;
 // One caster: a steel plate and stem over a rubber wheel turning on x, wheel resting on the floor.
 local caster(i, x, z) = [
   box('caster-plate-%d' % i, 'caster', [x - 0.04, 0.11, z - 0.04], [x + 0.04, 0.12, z + 0.04]),
-  post('caster-stem-%d' % i, 'caster', x, 0.07, z, 0.012, 0.04),
-  turned('caster-wheel-%d' % i, 'wheel', 'x', [[0, 0], [0, 0.04], [0.03, 0.04], [0.03, 0]], [x - 0.015, 0.04, z]),
+  h.cylinder('caster-stem-%d' % i, 'caster', 'y', 0.012, 0.07, 0.11, [x, z]),
+  h.cylinder('caster-wheel-%d' % i, 'wheel', 'x', 0.04, x - 0.015, x - 0.015 + 0.03, [0.04, z]),
 ];
 [
   // A one-door commercial reach-in fridge, 0.74 m wide, 0.82 m deep and 2.15 m tall on casters, with the
@@ -34,7 +32,7 @@ local caster(i, x, z) = [
 
   // A cube minifridge, 0.48 m wide, 0.50 m deep and 0.84 m tall, door on +z and the condenser coil on its back.
   h.compound('minifridge', 25, [
-    post('foot-%d' % i, 'foot', [-1, 1, -1, 1][i] * 0.21, 0, [-1, -1, 1, 1][i] * 0.22, 0.015, 0.015)
+    h.cylinder('foot-%d' % i, 'foot', 'y', 0.015, 0, 0.015, [[-1, 1, -1, 1][i] * 0.21, [-1, -1, 1, 1][i] * 0.22])
     for i in std.range(0, 3)
   ] + [
     box('body', 'body', [-0.24, 0.015, -0.25], [0.24, 0.84, 0.21]),
@@ -45,7 +43,7 @@ local caster(i, x, z) = [
     box('coil-side-a', 'coil', [-0.20, 0.10, -0.265], [-0.19, 0.76, -0.25]),
     box('coil-side-b', 'coil', [0.19, 0.10, -0.265], [0.20, 0.76, -0.25]),
   ] + [
-    turned('coil-%d' % k, 'coil', 'x', [[0, 0], [0, 0.005], [0.40, 0.005], [0.40, 0]], [-0.20, 0.12 + k * 0.06, -0.26])
+    h.cylinder('coil-%d' % k, 'coil', 'x', 0.005, -0.20, 0.2, [0.12 + k * 0.06, -0.26])
     for k in std.range(0, 10)
   ] + [
     box('vent-slat-%d' % k, 'body', [-0.21 + k * 0.035, 0.03, 0.225], [-0.195 + k * 0.035, 0.07, 0.23])
@@ -54,8 +52,8 @@ local caster(i, x, z) = [
 
   // A shaker canister of wound powder, 42 mm across and 90 mm tall, with a sifter cap pierced on top.
   h.compound('antiseptic_powder', 0.055, [
-    turned('body', 'body', 'y', [[0, 0], [0, 0.02], [0.075, 0.02], [0.075, 0]]),
-    turned('label', 'label', 'y', [[0.012, 0], [0.012, 0.0204], [0.062, 0.0204], [0.062, 0]]),
+    h.cylinder('body', 'body', 'y', 0.02, 0, 0.075),
+    h.cylinder('label', 'label', 'y', 0.0204, 0.012, 0.062),
     turned('cap', 'cap', 'y', [[0.074, 0], [0.074, 0.021], [0.086, 0.021], [0.09, 0.017], [0.09, 0]]),
   ] + [
     box('hole-%d' % k, 'hole', [[-0.006, 0.002, -0.002][k], 0.09, [-0.002, -0.002, 0.004][k]], [[-0.004, 0.004, 0][k], 0.092, [0, 0, 0.006][k]])

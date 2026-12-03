@@ -16,13 +16,13 @@ import {
   modelParts,
   PLAYER,
   placeOf,
-  readDressing,
   wornOnParts,
   wornPiece,
   wornPieces,
   wornRefusal,
   wornSites,
 } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import { writeGlb } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 

@@ -6,7 +6,8 @@ import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import { clipEntries, clipPlaySeconds, sampleClip } from '../../site/clipFrames.mjs';
-import { dollDressing, isWearable, PLAYER, placeOf, readDressing, wornPieces } from '../dress.mjs';
+import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import {
   declaredPacks,
   outputPath,

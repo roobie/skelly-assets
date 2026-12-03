@@ -196,7 +196,10 @@ counts whole beside the code (`recipeTools.mjs`, `recipeTools`, and `mobs.mjs`, 
 costs only a miss. The code in a key is the import closure of the module that does the work, never a list kept by
 hand, which misses the import nobody added to it; see `importClosure.mjs`, `importClosure`. The checks that cache
 their results are keyed the same way, so a module that reads built models as bytes keeps the tool that built them out
-of its imports, or every edit to that tool would cost the check again; see `dollParts.mjs`. A complete build prunes the entries it did not use, so the cache holds what the next build can
+of its imports, or every edit to that tool would cost the check again; see `dollParts.mjs`. The rest and swing
+checks key by the closure of the function that computes their value, pinning only the lockfile entries of the
+packages it imports (`importClosure.mjs`, `pinnedClosure`), so a lockfile change misses them only when it touches one
+of those. A complete build prunes the entries it did not use, so the cache holds what the next build can
 reuse rather than an entry for every edit ever built. Worktrees and users on one host can share a cache, since a
 fresh worktree would otherwise regenerate the whole catalogue: `SKELLY_EXPORT_CACHE` names its folder, and a folder
 that is setgid and group-writable is treated as shared. One build there cannot name the entries the other builds
@@ -284,7 +287,7 @@ eye. It writes `look/joint-cover/report.md` and `report.json`.
 The doll is a named target, since a second body should be a record and not a second copy of the code; why there is a
 second doll, and one set of garments for both, is in `../docs/decisions/0023-ual-doll.md`. Each doll is a
 record in `../models/dolls/<id>/doll.libsonnet`, listed in `../models/dressing.libsonnet`; the build, the checks and
-`dollRig.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
+`dollRigExport.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
 doll, and the manifest's `dolls` names each one's rig file. A garment's pieces are fitted to the player and checked on
 every doll, so the checks run each garment on each doll, and the rest-poke allowances name the doll they were judged
 on. What is still the player's alone, named so in the code (`PLAYER`) and not left to a first doll, is the baked wields

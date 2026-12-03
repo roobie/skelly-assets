@@ -78,7 +78,7 @@ local drumMagazine = [
   h.turned('drum', 'body', 'x', [[0, 0], [0, drumRadius - 0.006], [0.006, drumRadius], [drumLength - 0.006, drumRadius], [drumLength, drumRadius - 0.006], [drumLength, 0]], [magBack, drumY, 0]) + { sides: 8 },
 ] + [
   local x = if end == 'back' then magBack + 0.014 else drumFront - 0.024;
-  h.turned('drum-band-%s' % end, 'trim', 'x', [[0, 0], [0, drumRadius + 0.003], [0.01, drumRadius + 0.003], [0.01, 0]], [x, drumY, 0]) + { sides: 8 }
+  h.cylinder('drum-band-%s' % end, 'trim', 'x', drumRadius + 0.003, x, x + 0.01, [drumY, 0]) + { sides: 8 }
   for end in ['back', 'front']
 ] + [
   onFace('drum-cover', 'metal', [[0, 0], [0, drumRadius - 0.014], [0.004, drumRadius - 0.014], [0.004, 0]]),
@@ -98,7 +98,7 @@ local carbine(id, massKg, magazine) =
     for s in ['l', 'r']
   ] + [
     // A fat barrel and a muzzle brake with three side ports and a dark bore.
-    h.rod('barrel', 'metal', 0.03, 0.38, 0.43, barrelY) + { sides: 48 },  // round, as at the commit this was authored on; turned shapes default to eight sides
+    h.cylinder('barrel', 'metal', 'x', 0.03, 0.38, 0.43, [barrelY, 0]) + { sides: 48 },  // round, as at the commit this was authored on; turned shapes default to eight sides
     h.prism('brake', 'metal', 'x', bolt.bevel(barrelY - 0.042, barrelY + 0.042, 0.046, 0.012), 0.43, 0.51),
     h.prism('brake-cap', 'metal', 'x', bolt.bevel(barrelY - 0.035, barrelY + 0.035, 0.04, 0.01), 0.51, 0.522),
   ] + [

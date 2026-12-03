@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A solid of revolution along x from a list of [x, radius] stations, closed on its axis at both ends.
 local alongX(id, slot, stations, y=0, z=0) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]], [0, y, z]);
 // A flat arc in the x-y plane, `t` thick on z about `z`, from angle a0 to a1 (degrees, 0 on +x, 90 on +y) between
@@ -39,12 +39,12 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   h.compound('pocket_watch', 0.073, [
     turned('case', 'case', 'y', [[0, 0], [0, 0.022], [0.003, 0.025], [0.009, 0.025], [0.011, 0.023], [0.011, 0]]),
     turned('bezel', 'case', 'y', [[0.011, 0.019], [0.011, 0.023], [0.013, 0.022], [0.013, 0.019], [0.011, 0.019]]),
-    disc('dial', 'dial', 0.0195, 0.01, 0.012),
-    disc('hub', 'hand', 0.0015, 0.012, 0.014),
+    cylinder('dial', 'dial', 'y', 0.0195, 0.01, 0.012),
+    cylinder('hub', 'hand', 'y', 0.0015, 0.012, 0.014),
     box('hand-hour', 'hand', [-0.001, 0.012, -0.001], [0.01, 0.014, 0.001]),
     box('hand-minute', 'hand', [-0.001, 0.012, 0], [0.001, 0.014, 0.016]),
-    turned('stem', 'case', 'z', [[0, 0], [0, 0.003], [0.004, 0.003], [0.004, 0]], [0, 0.0055, 0.0245]),
-    turned('crown', 'case', 'z', [[0, 0], [0, 0.004], [0.005, 0.004], [0.005, 0]], [0, 0.0055, 0.0285]),
+    h.cylinder('stem', 'case', 'z', 0.003, 0.0245, 0.0285, [0, 0.0055]),
+    h.cylinder('crown', 'case', 'z', 0.004, 0.0285, 0.0335, [0, 0.0055]),
   ] + [
     local a = std.pi * i / 6;
     box('mark-%d' % i, 'hand', [0.0165 * std.sin(a) - 0.001, 0.012, 0.0165 * std.cos(a) - 0.001], [0.0165 * std.sin(a) + 0.001, 0.0135, 0.0165 * std.cos(a) + 0.001])
@@ -57,8 +57,8 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   // narrow neck and a domed lid with a knob.
   h.compound('porcelain_urn', 1.3, [
     standing('body', 'porcelain', [[0, 0.06], [0.012, 0.06], [0.02, 0.045], [0.06, 0.08], [0.12, 0.1], [0.17, 0.095], [0.22, 0.07], [0.245, 0.05], [0.26, 0.052]]),
-    turned('band', 'gold', 'y', [[0.115, 0.098], [0.115, 0.1015], [0.135, 0.1015], [0.135, 0.098], [0.115, 0.098]]),
-    turned('foot-ring', 'gold', 'y', [[0.012, 0.058], [0.012, 0.0615], [0.016, 0.0615], [0.016, 0.058], [0.012, 0.058]]),
+    h.hollowCylinder('band', 'gold', 'y', 0.098, 0.1015, 0.115, 0.135),
+    h.hollowCylinder('foot-ring', 'gold', 'y', 0.058, 0.0615, 0.012, 0.016),
     standing('lid', 'porcelain', [[0.26, 0.056], [0.268, 0.056], [0.28, 0.045], [0.29, 0.02]]),
     standing('knob', 'gold', [[0.288, 0.008], [0.294, 0.012], [0.302, 0.01], [0.306, 0.004]]),
   ], { porcelain: 'ceramic-white', gold: 'metal-gold' }) + { title: 'Porcelain urn' } + h.inHand('porcelain_urn', 'body') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['ceramic'] } } },
@@ -78,15 +78,15 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   // A closed-cell foam sleeping mat rolled into a cylinder 55 cm long and 16 cm across, the spiral of its layers
   // showing on each end and two webbing straps round it.
   h.compound('rollmat', 0.4, [
-    h.rod('roll', 'foam', 0.08, -0.275, 0.275, 0.08),
+    cylinder('roll', 'foam', 'x', 0.08, -0.275, 0.275, [0.08, 0]),
   ] + [
-    h.tube('end-%d-%s' % [i, side], 'seam', r - 0.002, r, x, x + 0.002, 0.08, 0)
+    h.hollowCylinder('end-%d-%s' % [i, side], 'seam', 'x', r - 0.002, r, x, x + 0.002, [0.08, 0])
     for i in std.range(0, 4)
     for r in [0.018 + i * 0.014]
     for side in ['a', 'b']
     for x in [if side == 'a' then -0.277 else 0.275]
   ] + [
-    h.tube('strap-%d' % i, 'strap', 0.08, 0.083, x - 0.0125, x + 0.0125, 0.08, 0)
+    h.hollowCylinder('strap-%d' % i, 'strap', 'x', 0.08, 0.083, x - 0.0125, x + 0.0125, [0.08, 0])
     for i in [0, 1]
     for x in [[-0.16, 0.16][i]]
   ] + [
@@ -100,11 +100,11 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
     box('body', 'steel', [-0.12, 0.004, -0.07], [0.12, 0.09, 0.07]),
     box('lid', 'steel', [-0.122, 0.092, -0.072], [0.122, 0.124, 0.072]),
     box('seam', 'seam', [-0.12, 0.09, -0.07], [0.12, 0.092, 0.07]),
-    h.rod('hinge', 'metal', 0.004, -0.09, 0.09, 0.092) + { origin: [-0.09, 0.092, -0.073] },
-    turned('dial-plate', 'metal', 'z', [[0, 0], [0, 0.026], [0.002, 0.026], [0.002, 0]], [-0.04, 0.06, 0.072]),
+    cylinder('hinge', 'metal', 'x', 0.004, -0.09, 0.09, [0.092, -0.073]),
+    h.cylinder('dial-plate', 'metal', 'z', 0.026, 0.072, 0.074, [-0.04, 0.06]),
     turned('dial', 'dial', 'z', [[0, 0], [0, 0.019], [0.006, 0.018], [0.008, 0.012], [0.008, 0]], [-0.04, 0.06, 0.074]),
     box('dial-mark', 'mark', [-0.041, 0.081, 0.072], [-0.039, 0.086, 0.075]),
-    turned('handle-boss', 'metal', 'z', [[0, 0], [0, 0.01], [0.008, 0.01], [0.008, 0]], [0.05, 0.06, 0.072]),
+    h.cylinder('handle-boss', 'metal', 'z', 0.01, 0.072, 0.08, [0.05, 0.06]),
     box('handle', 'metal', [0.03, 0.056, 0.078], [0.07, 0.064, 0.086]),
     box('lid-lip', 'steel', [-0.03, 0.098, 0.072], [0.03, 0.112, 0.078]),
   ] + [
@@ -122,7 +122,7 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
   // toy rake standing in it, their heads above the rim.
   h.compound('toy_bucket_and_spade', 0.2, [
     turned('bucket', 'bucket', 'y', [[0, 0], [0, 0.065], [0.13, 0.08], [0.13, 0.074], [0.004, 0.061], [0.004, 0]]),
-    turned('rim', 'bucket', 'y', [[0.122, 0.079], [0.122, 0.084], [0.132, 0.084], [0.132, 0.079], [0.122, 0.079]]),
+    h.hollowCylinder('rim', 'bucket', 'y', 0.079, 0.084, 0.122, 0.132),
     turned('stripe', 'stripe', 'y', [[0.05, 0.0705], [0.05, 0.0735], [0.065, 0.0755], [0.065, 0.0725], [0.05, 0.0705]]),
     box('lug-l', 'bucket', [-0.088, 0.11, -0.005], [-0.08, 0.124, 0.005]),
     box('lug-r', 'bucket', [0.08, 0.11, -0.005], [0.088, 0.124, 0.005]),
@@ -166,7 +166,7 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
     turned('knob-b', 'knob', 'y', [[0, 0], [0, 0.011], [0.012, 0.01], [0.014, 0]], [0.06, 0.25, -0.02]),
     box('lamp', 'lamp', [-0.08, 0.215, 0.055], [-0.07, 0.225, 0.057]),
   ] + [
-    h.rod('element-%d' % i, 'element', 0.005, -0.075, 0.075, 0.06 + i * 0.04) + { origin: [-0.075, 0.06 + i * 0.04, 0.051] }
+    cylinder('element-%d' % i, 'element', 'x', 0.005, -0.075, 0.075, [0.06 + i * 0.04, 0.051])
     for i in std.range(0, 3)
   ] + [
     box('grille-%d' % i, 'trim', [-0.082, 0.042 + i * 0.016, 0.0575], [0.082, 0.045 + i * 0.016, 0.06])
@@ -253,7 +253,7 @@ local standing(id, slot, stations, x=0, z=0) = turned(id, slot, 'y', [[stations[
     standing('collar', 'actuator', [[0.066, 0.015], [0.074, 0.015]]),
     standing('actuator', 'actuator', [[0.074, 0.012], [0.086, 0.012], [0.09, 0.01]]),
     box('guard', 'actuator', [-0.008, 0.074, -0.016], [0.008, 0.09, -0.012]),
-    turned('nozzle', 'nozzle', 'z', [[0, 0], [0, 0.003], [0.003, 0.003], [0.003, 0]], [0, 0.082, 0.0115]),
+    h.cylinder('nozzle', 'nozzle', 'z', 0.003, 0.0115, 0.0145, [0, 0.082]),
     box('thumb', 'nozzle', [-0.006, 0.09, -0.006], [0.006, 0.092, 0.006]),
   ] + h.crescent('ring', 'ring', 0.007, 0.009, 0, 360, 12, 0.076, 0.078, 0, -0.026), { body: 'plastic-black', label: 'paint-police-blue', actuator: 'plastic-red', nozzle: 'plastic-black', ring: 'steel-stainless' }) + { title: 'Tear gas spray' } + h.inHand('tear_gas_spray', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapons', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 

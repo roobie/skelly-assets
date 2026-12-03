@@ -209,7 +209,7 @@ local coat(id, mass, w, d, ht, sleeveR, skirt) =
                                           + g.buttons('fall-button-r', 'button', 0.045, [d / 2 - 0.07, d / 2 - 0.11], ht + 0.004, 0.006)
                                           + g.buttons('waist-button', 'button', 0, [d / 2 - 0.022], ht + 0.005, 0.007)
                                           + [
-                                            h.disc('knee-button-%d' % i, 'button', 0.005, ht + 0.005, ht + 0.009, x, -d / 2 + 0.018)
+                                            h.cylinder('knee-button-%d' % i, 'button', 'y', 0.005, ht + 0.005, ht + 0.009, [x, -d / 2 + 0.018])
                                             for i in [0, 1, 2, 3]
                                             for x in [[-0.1, -0.08, 0.08, 0.1][i]]
                                           ], wool) + { title: 'Shimmering wool breeches' }

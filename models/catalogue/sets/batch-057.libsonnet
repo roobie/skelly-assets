@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local tube = h.tube;
+local hollowCylinder = h.hollowCylinder;
 local gripOn = h.gripOn;
 // A J hook lying flat on y from 0 to `t`, the bend centred on the origin with centre radius `r`, wire `w` wide: the
 // shank runs up +z on the +x side to an eye, the point leg up +z on the -x side with a barb turned in.
@@ -17,7 +17,7 @@ local hook(slot, r, w, t, shank, point, eye) =
 local guides(prefix, rings, y, z=0) = std.flattenArrays([
   [
     box('%s-foot-%d' % [prefix, i], 'guide', [rings[i][0] - 0.004, y - 0.001, z], [rings[i][0] + 0.004, y + 0.001, z + rings[i][2] + 0.004]),
-    tube('%s-ring-%d' % [prefix, i], 'guide', rings[i][1], rings[i][1] + 0.0015, rings[i][0] - 0.001, rings[i][0] + 0.001, y, z + rings[i][2] + 0.004 + rings[i][1]),
+    hollowCylinder('%s-ring-%d' % [prefix, i], 'guide', 'x', rings[i][1], rings[i][1] + 0.0015, rings[i][0] - 0.001, rings[i][0] + 0.001, [y, z + rings[i][2] + 0.004 + rings[i][1]]),
   ]
   for i in std.range(0, std.length(rings) - 1)
 ]);
@@ -30,10 +30,10 @@ local spinningReel(prefix, x, y, rodR) =
     box(prefix + '-stem', 'reel', [x - 0.006, y - 0.004, rodR + 0.004], [x + 0.006, y + 0.004, bz - 0.02]),
     turned(prefix + '-body', 'reel', 'x', [[0, 0], [0, 0.012], [0.006, 0.02], [0.04, 0.021], [0.05, 0.014], [0.05, 0]], [x - 0.035, y, bz]),
     turned(prefix + '-spool', 'spool', 'x', [[0, 0], [0, 0.016], [0.004, 0.023], [0.028, 0.023], [0.03, 0.016], [0.03, 0]], [x + 0.015, y, bz]),
-    turned(prefix + '-line', 'line', 'x', [[0, 0], [0, 0.0235], [0.02, 0.0235], [0.02, 0]], [x + 0.019, y, bz]),
+    h.cylinder(prefix + '-line', 'line', 'x', 0.0235, x + 0.019, x + 0.019 + 0.02, [y, bz]),
     box(prefix + '-bail', 'reel', [x + 0.012, y - 0.0015, bz + 0.024], [x + 0.03, y + 0.0015, bz + 0.027]),
     box(prefix + '-crank', 'reel', [x - 0.03, y + 0.02, bz - 0.003], [x - 0.024, y + 0.05, bz + 0.003]),
-    turned(prefix + '-knob', 'knob', 'x', [[0, 0], [0, 0.006], [0.018, 0.006], [0.018, 0]], [x - 0.045, y + 0.05, bz]),
+    h.cylinder(prefix + '-knob', 'knob', 'x', 0.006, x - 0.045, x - 0.045 + 0.018, [y + 0.05, bz]),
   ];
 // Moves a box or y-axis prism from `hook` by [dx, dy, dz].
 local shift(p, dx, dy, dz) =
@@ -69,7 +69,7 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
              [
                turned('butt-cap', 'cap', 'x', [[0, 0], [0, 0.011], [0.015, 0.012], [0.015, 0]], [-0.5, 0.012, 0]),
                turned('grip', 'cork', 'x', [[0, 0], [0, 0.012], [0.25, 0.011], [0.25, 0]], [-0.485, 0.012, 0]),
-               turned('seat', 'seat', 'x', [[0, 0], [0, 0.01], [0.1, 0.01], [0.1, 0]], [-0.235, 0.012, 0]),
+               h.cylinder('seat', 'seat', 'x', 0.01, -0.235, -0.135, [0.012, 0]),
                turned('fore-grip', 'cork', 'x', [[0, 0], [0, 0.011], [0.06, 0.009], [0.06, 0]], [-0.135, 0.012, 0]),
                blank('butt-blank', 'blank', 0.006, 0.0045, -0.075, 0.47, 0.012),
                blank('ferrule', 'wrap', 0.006, 0.006, 0.44, 0.5, 0.012),
@@ -98,7 +98,7 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
   h.compound('stick_fishing_rod', 0.38,
              [
                blank('stick', 'bark', 0.0225, 0.01, -0.45, 0.45, 0.0225),
-               turned('butt-cut', 'cut', 'x', [[0, 0], [0, 0.019], [0.002, 0.019], [0.002, 0]], [-0.452, 0.0225, 0]),
+               h.cylinder('butt-cut', 'cut', 'x', 0.019, -0.452, -0.45, [0.0225, 0]),
                turned('twig', 'bark', 'z', [[0, 0], [0, 0.006], [0.03, 0.004], [0.03, 0]], [0.07, 0.02, 0]),
                blank('tie', 'line', 0.012, 0.012, 0.43, 0.442, 0.0225),
              ]
@@ -118,8 +118,8 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
              [
                turned('butt-cap', 'cap', 'x', [[0, 0], [0, 0.012], [0.02, 0.013], [0.02, 0]], [-1, y, 0]),
                turned('grip', 'cork', 'x', [[0, 0], [0, 0.013], [0.3, 0.012], [0.3, 0]], [-0.98, y, 0]),
-               turned('seat', 'seat', 'x', [[0, 0], [0, 0.011], [0.12, 0.011], [0.12, 0]], [-0.68, y, 0]),
-               turned('seat-nut', 'wrap', 'x', [[0, 0], [0, 0.0125], [0.02, 0.0125], [0.02, 0]], [-0.6, y, 0]),
+               h.cylinder('seat', 'seat', 'x', 0.011, -0.68, -0.56, [y, 0]),
+               h.cylinder('seat-nut', 'wrap', 'x', 0.0125, -0.6, -0.58, [y, 0]),
                turned('fore-grip', 'cork', 'x', [[0, 0], [0, 0.011], [0.08, 0.009], [0.08, 0]], [-0.56, y, 0]),
                blank('blank', 'blank', 0.007, 0.0026, -0.48, 0.99, y),
                blank('tip-top', 'guide', 0.0035, 0.0035, 0.99, 1, y),
@@ -136,8 +136,8 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
              [
                turned('butt-cap', 'cap', 'x', [[0, 0], [0, 0.014], [0.02, 0.015], [0.02, 0]], [-0.25, y, 0]),
                turned('grip', 'foam', 'x', [[0, 0], [0, 0.015], [0.16, 0.014], [0.16, 0]], [-0.23, y, 0]),
-               turned('seat', 'seat', 'x', [[0, 0], [0, 0.0125], [0.11, 0.0125], [0.11, 0]], [-0.07, y, 0]),
-               turned('seat-nut', 'wrap', 'x', [[0, 0], [0, 0.014], [0.018, 0.014], [0.018, 0]], [0.04, y, 0]),
+               h.cylinder('seat', 'seat', 'x', 0.0125, -0.07, 0.04, [y, 0]),
+               h.cylinder('seat-nut', 'wrap', 'x', 0.014, 0.04, 0.058, [y, 0]),
                blank('butt', 'blank', 0.0125, 0.012, 0.058, 0.2, y),
              ]
              + [
@@ -151,7 +151,7 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
              + [
                turned('tip-cap', 'cap', 'x', [[0, 0], [0, 0.0065], [0.014, 0.005], [0.014, 0]], [0.232, y, 0]),
                box('guide-foot', 'guide', [0.17, y - 0.001, 0], [0.18, y + 0.001, 0.016]),
-               tube('guide-ring', 'guide', 0.006, 0.0075, 0.174, 0.176, y, 0.022),
+               hollowCylinder('guide-ring', 'guide', 'x', 0.006, 0.0075, 0.174, 0.176, [y, 0.022]),
              ]
              + spinningReel('reel', -0.015, y, 0.0125),
              { cap: 'rubber-black', foam: 'rubber-offblack', seat: 'plastic-charcoal', blank: 'polymer-black', wrap: 'alu-bare', guide: 'steel-stainless', reel: 'plastic-charcoal', spool: 'alu-bare', line: 'plastic-green', knob: 'plastic-black' }) + { title: 'Telescoping fishing rod, packed' }
@@ -162,10 +162,10 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
   h.compound('wooden_hand_reel', 0.093,
              [
                turned('handle', 'wood', 'x', [[0, 0], [0, 0.013], [0.004, 0.015], [0.07, 0.015], [0.07, 0]], [-0.075, 0.03, 0]),
-               turned('lip-a', 'wood', 'x', [[0, 0], [0, 0.03], [0.01, 0.03], [0.01, 0]], [-0.005, 0.03, 0]),
-               turned('core', 'wood', 'x', [[0, 0], [0, 0.017], [0.05, 0.017], [0.05, 0]], [0.005, 0.03, 0]),
-               turned('line', 'line', 'x', [[0, 0], [0, 0.024], [0.05, 0.024], [0.05, 0]], [0.005, 0.03, 0]),
-               turned('lip-b', 'wood', 'x', [[0, 0], [0, 0.03], [0.01, 0.03], [0.01, 0]], [0.055, 0.03, 0]),
+               h.cylinder('lip-a', 'wood', 'x', 0.03, -0.005, 0.005, [0.03, 0]),
+               h.cylinder('core', 'wood', 'x', 0.017, 0.005, 0.055, [0.03, 0]),
+               h.cylinder('line', 'line', 'x', 0.024, 0.005, 0.055, [0.03, 0]),
+               h.cylinder('lip-b', 'wood', 'x', 0.03, 0.055, 0.065, [0.03, 0]),
                box('prong-a', 'wood', [0.065, 0.016, -0.012], [0.075, 0.044, -0.003]),
                box('prong-b', 'wood', [0.065, 0.016, 0.003], [0.075, 0.044, 0.012]),
                box('notch', 'shadow', [0.065, 0.02, -0.003], [0.071, 0.04, 0.003]),
@@ -179,17 +179,17 @@ local blank(id, slot, r0, r1, x0, x1, y, z=0) = turned(id, slot, 'x', [[0, 0], [
   h.compound('plastic_hand_reel', 0.12,
              [
                turned('handle', 'handle', 'x', [[0, 0], [0, 0.012], [0.005, 0.016], [0.07, 0.016], [0.075, 0.02], [0.075, 0]], [-0.079, 0.04, 0]),
-               turned('flange-a', 'spool', 'x', [[0, 0], [0, 0.034], [0.005, 0.034], [0.005, 0]], [-0.004, 0.04, 0]),
-               turned('line', 'line', 'x', [[0, 0], [0, 0.029], [0.06, 0.029], [0.06, 0]], [0.001, 0.04, 0]),
-               turned('flange-b', 'spool', 'x', [[0, 0], [0, 0.034], [0.005, 0.034], [0.005, 0]], [0.061, 0.04, 0]),
+               h.cylinder('flange-a', 'spool', 'x', 0.034, -0.004, 0.001, [0.04, 0]),
+               h.cylinder('line', 'line', 'x', 0.029, 0.001, 0.061, [0.04, 0]),
+               h.cylinder('flange-b', 'spool', 'x', 0.034, 0.061, 0.066, [0.04, 0]),
                turned('cap', 'handle', 'x', [[0, 0], [0, 0.012], [0.013, 0.008], [0.013, 0]], [0.066, 0.04, 0]),
-               tube('hoop-a', 'guard', 0.037, 0.04, -0.012, -0.006, 0.04, 0),
-               tube('hoop-b', 'guard', 0.037, 0.04, 0.066, 0.072, 0.04, 0),
+               hollowCylinder('hoop-a', 'guard', 'x', 0.037, 0.04, -0.012, -0.006, [0.04, 0]),
+               hollowCylinder('hoop-b', 'guard', 'x', 0.037, 0.04, 0.066, 0.072, [0.04, 0]),
                box('bar-top', 'guard', [-0.012, 0.077, -0.004], [0.072, 0.08, 0.004]),
                box('bar-bottom', 'guard', [-0.012, 0, -0.004], [0.072, 0.003, 0.004]),
                box('bar-front', 'guard', [-0.012, 0.036, 0.037], [0.072, 0.044, 0.04]),
                box('bar-back', 'guard', [-0.012, 0.036, -0.04], [0.072, 0.044, -0.037]),
-               tube('eyelet', 'eyelet', 0.003, 0.0045, 0.028, 0.032, 0.0845, 0),
+               hollowCylinder('eyelet', 'eyelet', 'x', 0.003, 0.0045, 0.028, 0.032, [0.0845, 0]),
                box('eyelet-post', 'guard', [0.028, 0.08, -0.002], [0.032, 0.081, 0.002]),
              ],
              { handle: 'plastic-black', spool: 'plastic-red', line: 'plastic-green', guard: 'plastic-charcoal', eyelet: 'steel-stainless' }) + { title: 'Plastic hand reel' }

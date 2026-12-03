@@ -5,7 +5,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { addedNotes, NOTES_DIR, parseNote, readNotes, release, upgradesSince, versionSection } from '../changelog.mjs';
+import {
+  NOTES_DIR,
+  parseNote,
+  readNotes,
+  release,
+  touchedNotes,
+  upgradesSince,
+  versionSection,
+} from '../changelog.mjs';
 
 const note = (type, body) => `---\ntype: ${type}\n---\n${body}\n`;
 const breaking = (change, upgrade) => note('breaking', `${change}\n\nUpgrade:\n${upgrade}`);
@@ -95,7 +103,7 @@ test('a tag without its changelog section is refused rather than released with e
   );
 });
 
-test('only notes a range adds count for a PR, not edits to pending notes or to the guide', () => {
+test('a PR counts for the notes a range adds or edits, not for the guide or a deleted note', () => {
   withRoot((root) => {
     // Inherited GIT_* bindings would point the fixture's git at the repository running the test.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
@@ -107,11 +115,14 @@ test('only notes a range adds count for a PR, not edits to pending notes or to t
     git('commit', '-qm', 'base');
     writeNotes(root, { 'README.md': '# guide, edited\n', 'old.md': note('added', 'y') });
     git('commit', '-qam', 'edits');
-    assert.deepEqual(addedNotes(root, 'HEAD~1', env), []);
+    assert.deepEqual(touchedNotes(root, 'HEAD~1', env), ['old.md']);
     writeNotes(root, { 'new.md': note('fixed', 'z') });
     git('add', '.');
     git('commit', '-qm', 'note');
-    assert.deepEqual(addedNotes(root, 'HEAD~2', env), ['new.md']);
+    assert.deepEqual(touchedNotes(root, 'HEAD~2', env).sort(), ['new.md', 'old.md']);
+    rmSync(join(root, NOTES_DIR, 'old.md'));
+    git('commit', '-qam', 'release');
+    assert.deepEqual(touchedNotes(root, 'HEAD~1', env), []);
   });
 });
 

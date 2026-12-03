@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local rad(deg) = deg * std.pi / 180;
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // A torus about y: a tube of radius `r` bent round a circle of radius `R` at height y. Off-axis, so the outline closes.
 local torus(id, slot, R, r, y, n=10) =
@@ -39,7 +37,7 @@ local arcZ(prefix, slot, r0, r1, a0, a1, steps, w, cy=0, cz=0) = [
 
 // Vertical ribs of radius `r` round a circle of radius `R` from y0 to y1: pleats, knit ribbing, fur tufts.
 local ribs(prefix, slot, n, R, r, y0, y1) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y0, y1, R * std.sin(2 * std.pi * i / n), R * std.cos(2 * std.pi * i / n))
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y0, y1, [R * std.sin(2 * std.pi * i / n), R * std.cos(2 * std.pi * i / n)])
   for i in std.range(0, n - 1)
 ];
 
@@ -49,7 +47,7 @@ local hardHat(y0) =
   local a = 0.1, ht = 0.12, R = (a * a + ht * ht) / (2 * ht), c = ht - R;
   [
     h.dome('crown', 'shell', a, ht, 0.004, 'y', [0, y0, 0], 10),
-    ring('rim', 'shell', 0.096, 0.11, y0, y0 + 0.01),
+    h.hollowCylinder('rim', 'shell', 'y', 0.096, 0.11, y0, y0 + 0.01),
     bill('peak', 'shell', 0.1, 0.175, 0.095, y0 + 0.004, y0 + 0.012),
   ]
   + arcX('ridge', 'shell', R - 0.004, R + 0.01, -62, 62, 10, 0.018, y0 + c)
@@ -79,8 +77,8 @@ local furHat = [
   // a short stalk at the centre.
   h.compound('wool_beret', 0.091, [
     h.turned('crown', 'wool', 'y', [[0, 0], [0, 0.088], [0.006, 0.104], [0.018, 0.124], [0.03, 0.125], [0.04, 0.11], [0.047, 0.07], [0.05, 0]]),
-    ring('band', 'band', 0.084, 0.093, 0, 0.009),
-    h.disc('stalk', 'wool', 0.005, 0.048, 0.062),
+    h.hollowCylinder('band', 'band', 'y', 0.084, 0.093, 0, 0.009),
+    h.cylinder('stalk', 'wool', 'y', 0.005, 0.048, 0.062),
   ], { wool: 'cloth-crimson', band: 'leather-black' }) + { title: 'Wool beret' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 
@@ -89,7 +87,7 @@ local furHat = [
   h.compound('bowler_hat', 0.14, [
     h.turned('crown', 'felt', 'y', [[0, 0], [0, 0.084], [0.06, 0.088], [0.1, 0.082], [0.12, 0.066], [0.131, 0.04], [0.135, 0]]),
     h.turned('brim', 'felt', 'y', [[0, 0.08], [0, 0.128], [0.008, 0.138], [0.02, 0.142], [0.022, 0.136], [0.012, 0.128], [0.006, 0.08], [0, 0.08]]),
-    ring('band', 'band', 0.084, 0.0895, 0.006, 0.032),
+    h.hollowCylinder('band', 'band', 'y', 0.084, 0.0895, 0.006, 0.032),
   ], { felt: 'felt-charcoal', band: 'satin-black' }) + { title: 'Bowler hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 
@@ -101,7 +99,7 @@ local furHat = [
     leaf('leaf-%d' % i, 'leaf', 0.098 + (if i % 2 == 0 then 0.01 else -0.01), 2 * std.pi * i / 20, if i % 2 == 0 then 25 else -25, 0.04, 0.016, 0.016 + (i % 2) * 0.004)
     for i in std.range(0, 19)
   ] + [
-    h.disc('flower-%d' % i, 'flower', 0.009, 0.02, 0.028, 0.098 * std.sin(2 * std.pi * (i + 0.25) / 5), 0.098 * std.cos(2 * std.pi * (i + 0.25) / 5))
+    h.cylinder('flower-%d' % i, 'flower', 'y', 0.009, 0.02, 0.028, [0.098 * std.sin(2 * std.pi * (i + 0.25) / 5), 0.098 * std.cos(2 * std.pi * (i + 0.25) / 5)])
     for i in std.range(0, 4)
   ], { stem: 'plant-dried', leaf: 'leaf-green', flower: 'petal-dried' }) + { title: 'Chaplet' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plant'], slot: ['head'] } } },
@@ -111,7 +109,7 @@ local furHat = [
   h.compound('cowboy_hat', 0.32, [
     h.turned('crown', 'leather', 'y', [[0, 0], [0, 0.086], [0.1, 0.082], [0.122, 0.074], [0.13, 0.058], [0.112, 0.036], [0.09, 0.012], [0.088, 0]], [0, 0.018, 0]),
     h.turned('brim', 'leather', 'y', [[0, 0.08], [0, 0.15], [0.02, 0.178], [0.054, 0.19], [0.058, 0.184], [0.026, 0.168], [0.008, 0.15], [0.006, 0.08], [0, 0.08]], [0, 0.012, 0]),
-    ring('band', 'band', 0.084, 0.0895, 0.022, 0.042),
+    h.hollowCylinder('band', 'band', 'y', 0.084, 0.0895, 0.022, 0.042),
     h.turned('concho', 'concho', 'z', [[0, 0], [0, 0.012], [0.003, 0.01], [0.005, 0]], [0, 0.032, 0.088]),
   ], { leather: 'leather-chestnut', band: 'leather-black', concho: 'metal-silver' }) + { title: 'Cowboy hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], slot: ['head'] } } },
@@ -119,24 +117,24 @@ local furHat = [
   // A drinking hat standing upright, face on +z, 330 mm across: a cotton headband with a strap over the top, a small
   // plastic bottle wired upright at each side and a hose from each bottle running down the front to a mouthpiece.
   h.compound('drinking_hat', 0.92, [
-    ring('band', 'band', 0.092, 0.099, 0, 0.04),
+    h.hollowCylinder('band', 'band', 'y', 0.092, 0.099, 0, 0.04),
   ]
   + arcZ('strap', 'band', 0.092, 0.099, -90, 90, 10, 0.03, 0.02)
   + std.flattenArrays([
     [
       h.turned('bottle-' + side, 'bottle', 'y', [[0, 0], [0, 0.034], [0.12, 0.034], [0.14, 0.014], [0.15, 0.014], [0.15, 0]], [s * 0.135, 0.01, 0]),
-      h.disc('cap-' + side, 'cap', 0.016, 0.16, 0.172, s * 0.135, 0),
+      h.cylinder('cap-' + side, 'cap', 'y', 0.016, 0.16, 0.172, [s * 0.135, 0]),
       box('wire-lo-' + side, 'wire', [std.min(s * 0.098, s * 0.135), 0.018, -0.003], [std.max(s * 0.098, s * 0.135), 0.022, 0.003]),
       box('wire-hi-' + side, 'wire', [std.min(s * 0.098, s * 0.135), 0.1, -0.003], [std.max(s * 0.098, s * 0.135), 0.104, 0.003]),
-      ring('cord-' + side, 'cord', 0.033, 0.038, 0.058, 0.066, s * 0.135, 0),
-      h.turned('hose-run-' + side, 'hose', 'z', [[0, 0], [0, 0.005], [0.12, 0.005], [0.12, 0]], [s * 0.135, 0.168, 0]),
-      h.disc('hose-drop-' + side, 'hose', 0.005, 0.01, 0.173, s * 0.135, 0.12),
+      h.hollowCylinder('cord-' + side, 'cord', 'y', 0.033, 0.038, 0.058, 0.066, [s * 0.135, 0]),
+      h.cylinder('hose-run-' + side, 'hose', 'z', 0.005, 0, 0.12, [s * 0.135, 0.168]),
+      h.cylinder('hose-drop-' + side, 'hose', 'y', 0.005, 0.01, 0.173, [s * 0.135, 0.12]),
     ]
     for side in ['l', 'r']
     for s in [if side == 'l' then -1 else 1]
   ]) + [
-    h.rod('hose-join', 'hose', 0.005, -0.135, 0.135, 0.012) + { origin: [-0.135, 0.012, 0.12] },
-    h.disc('mouthpiece', 'cap', 0.009, 0.004, 0.03, 0, 0.12),
+    h.cylinder('hose-join', 'hose', 'x', 0.005, -0.135, 0.135, [0.012, 0.12]),
+    h.cylinder('mouthpiece', 'cap', 'y', 0.009, 0.004, 0.03, [0, 0.12]),
   ], { band: 'cloth-khaki', bottle: 'plastic-clear-blue', cap: 'plastic-white', wire: 'steel-bright', cord: 'cord-cotton', hose: 'rubber-black' }) + { title: 'Drinking hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric', 'plastic'], setting: ['modern'], slot: ['head'] } } },
 
@@ -146,7 +144,7 @@ local furHat = [
     h.turned('cap', 'lacquer', 'y', [[0, 0], [0, 0.09], [0.08, 0.088], [0.16, 0.074], [0.215, 0.05], [0.245, 0.026], [0.255, 0]]),
     box('fold', 'lacquer', [-0.024, 0.236, 0.0], [0.024, 0.252, 0.06]),
     box('fold-tip', 'lacquer', [-0.02, 0.222, 0.05], [0.02, 0.242, 0.066]),
-    ring('rim', 'cord', 0.089, 0.093, 0, 0.006),
+    h.hollowCylinder('rim', 'cord', 'y', 0.089, 0.093, 0, 0.006),
     box('cord-l', 'cord', [-0.094, 0, -0.004], [-0.088, 0.03, 0.004]),
     box('cord-r', 'cord', [0.088, 0, -0.004], [0.094, 0.03, 0.004]),
   ], { lacquer: 'leather-patent', cord: 'cord-cotton' }) + { title: 'Eboshi' }
@@ -157,10 +155,10 @@ local furHat = [
   h.compound('boonie_hat', 0.1, [
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.09], [0.072, 0.088], [0.084, 0.078], [0.09, 0]], [0, 0.02, 0]),
     h.turned('brim', 'cloth', 'y', [[0.026, 0.086], [0.032, 0.086], [0.006, 0.158], [0, 0.158], [0.026, 0.086]]),
-    ring('stitch-1', 'stitch', 0.11, 0.113, 0.0205, 0.0225),
-    ring('stitch-2', 'stitch', 0.132, 0.135, 0.0125, 0.0145),
-    ring('loop-band', 'band', 0.088, 0.092, 0.038, 0.062),
-    h.rod('eyelets', 'eyelet', 0.005, -0.091, 0.091, 0.082),
+    h.hollowCylinder('stitch-1', 'stitch', 'y', 0.11, 0.113, 0.0205, 0.0225),
+    h.hollowCylinder('stitch-2', 'stitch', 'y', 0.132, 0.135, 0.0125, 0.0145),
+    h.hollowCylinder('loop-band', 'band', 'y', 0.088, 0.092, 0.038, 0.062),
+    h.cylinder('eyelets', 'eyelet', 'x', 0.005, -0.091, 0.091, [0.082, 0]),
   ] + [
     box('loop-%d' % i, 'band', [0.092 * std.sin(2 * std.pi * i / 8) - 0.006, 0.036, 0.092 * std.cos(2 * std.pi * i / 8) - 0.006], [0.092 * std.sin(2 * std.pi * i / 8) + 0.006, 0.064, 0.092 * std.cos(2 * std.pi * i / 8) + 0.006])
     for i in std.range(0, 7)
@@ -170,7 +168,7 @@ local furHat = [
   // A chef's toque standing upright, 240 mm tall: a plain band 50 mm deep under a tall pleated body that puffs out
   // at the top.
   h.compound('chefs_toque', 0.08, [
-    ring('band', 'band', 0.08, 0.096, 0, 0.05),
+    h.hollowCylinder('band', 'band', 'y', 0.08, 0.096, 0, 0.05),
     h.turned('body', 'cloth', 'y', [[0, 0], [0, 0.094], [0.12, 0.104], [0.165, 0.11], [0.18, 0.106], [0.19, 0.08], [0.192, 0]], [0, 0.048, 0]),
   ] + ribs('pleat', 'cloth', 18, 0.1, 0.007, 0.05, 0.2), { band: 'cloth-cream', cloth: 'cloth-bright-white' }) + { title: 'Chef\'s toque' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], place: ['kitchen'], setting: ['modern'], slot: ['head'] } } },
@@ -178,7 +176,7 @@ local furHat = [
   // A snug cotton knit hat standing upright, 180 mm tall: a rounded crown over a ribbed cuff turned up at the brow.
   h.compound('cotton_hat', 0.08, [
     h.turned('crown', 'knit', 'y', [[0, 0], [0, 0.085], [0.1, 0.085], [0.148, 0.066], [0.172, 0.036], [0.18, 0]]),
-    ring('cuff', 'cuff', 0.084, 0.092, 0, 0.05),
+    h.hollowCylinder('cuff', 'cuff', 'y', 0.084, 0.092, 0, 0.05),
   ] + ribs('rib', 'cuff', 30, 0.092, 0.0035, 0, 0.05), { knit: 'cloth-red', cuff: 'cloth-red' }) + { title: 'Cotton hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 
@@ -192,7 +190,7 @@ local furHat = [
   h.compound('patrol_cap', 0.11, [
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.09], [0.088, 0.096], [0.095, 0.094], [0.096, 0]], [0, 0.004, 0]),
     bill('bill', 'cloth', 0.09, 0.165, 0.088, 0, 0.007),
-    ring('seam', 'seam', 0.096, 0.098, 0.088, 0.094),
+    h.hollowCylinder('seam', 'seam', 'y', 0.096, 0.098, 0.088, 0.094),
   ], { cloth: 'cloth-ucp', seam: 'webbing-olive-dark' }) + { title: 'Patrol cap' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['military'], tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
 
@@ -218,7 +216,7 @@ local furHat = [
   h.compound('summer_hard_hat', 0.36, hardHat(0.004)
     + h.crescent('shade', 'shade', 0.104, 0.19, 75, 285, 14, 0, 0.004)
     + [
-      h.disc('button-%d' % i, 'button', 0.006, 0.004, 0.016, 0.112 * std.sin(rad(a)), 0.112 * std.cos(rad(a)))
+      h.cylinder('button-%d' % i, 'button', 'y', 0.006, 0.004, 0.016, [0.112 * std.sin(rad(a)), 0.112 * std.cos(rad(a))])
       for i in std.range(0, 4)
       for a in [[90, 135, 180, 225, 270][i]]
     ], { shell: 'plastic-white', shade: 'cloth-khaki', button: 'plastic-matte-black' }) + { title: 'Summer hard hat' }

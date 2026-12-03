@@ -21,7 +21,7 @@ local pack(o) =
     box('back-pad', 'back', [-w / 2 + 0.02, ht * 0.08, -d / 2 - pad], [w / 2 - 0.02, ht * 0.85, -d / 2]),
     box('handle', 'strap', [-0.04, ht - 0.005, if round then -0.0125 else -d / 2 + 0.01], [0.04, ht + 0.02, if round then 0.0125 else -d / 2 + 0.035]),
   ]
-  + (if round then [h.rod('top', 'body', r, -w / 2, w / 2, ht - r)] else [])
+  + (if round then [h.cylinder('top', 'body', 'x', r, -w / 2, w / 2, [ht - r, 0])] else [])
   + std.flattenArrays([
     [
       box('shoulder-%d' % i, 'strap', [x - sw / 2, ht * 0.3, -d / 2 - pad - 0.025], [x + sw / 2, ht * 0.9, -d / 2 - pad]),
@@ -229,7 +229,7 @@ local daypack = { w: 0.3, ht: 0.42, d: 0.15, cinch: [] };
     box('handle-plate', 'handle', [-0.06, 0.008, -0.015], [0.06, 0.012, 0.015]),
     box('handle-post-a', 'handle', [-0.06, 0.012, -0.012], [-0.045, 0.03, 0.012]),
     box('handle-post-b', 'handle', [0.045, 0.012, -0.012], [0.06, 0.03, 0.012]),
-    h.rod('handle-grip', 'handle', 0.01, -0.06, 0.06, 0.035),
+    h.cylinder('handle-grip', 'handle', 'x', 0.01, -0.06, 0.06, [0.035, 0]),
   ], { strap: 'leather-tan', buckle: 'brass-dull', handle: 'leather-brown' }) + { title: 'Book strap' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['leather'] } } },
 
@@ -271,7 +271,7 @@ local daypack = { w: 0.3, ht: 0.42, d: 0.15, cinch: [] };
     box('seam-right', 'seam', [0.228, 0.006, -0.006], [0.233, 0.349, 0.006]),
     box('handle-post-a', 'handle', [-0.07, 0.346, -0.012], [-0.052, 0.366, 0.012]),
     box('handle-post-b', 'handle', [0.052, 0.346, -0.012], [0.07, 0.366, 0.012]),
-    h.rod('handle-grip', 'handle', 0.012, -0.07, 0.07, 0.374),
+    h.cylinder('handle-grip', 'handle', 'x', 0.012, -0.07, 0.07, [0.374, 0]),
   ] + [
     box('latch-%d' % i, 'metal', [x - 0.018, 0.322, 0.04], [x + 0.018, 0.35, 0.059])
     for i in [0, 1]

@@ -124,7 +124,7 @@ local whiteGlove(p, cx, s) =
     sbox(p + 'stitch-%d' % i, 'stitch', [x(v - 0.0015), t, 0.02], [x(v + 0.0015), t + 0.002, 0.08])
     for i in [0, 1, 2]
     for v in [[-0.02, 0.0, 0.02][i]]
-  ] + [h.disc(p + 'snap', 'snap', 0.005, t * 0.9, t * 0.9 + 0.003, x(0.03), -0.04)];
+  ] + [h.cylinder(p + 'snap', 'snap', 'y', 0.005, t * 0.9, t * 0.9 + 0.003, [x(0.03), -0.04])];
 
 // A padded winter glove: thick insulated shell quilted across the back in baffles, puffed fingers and a long gathered
 // knit cuff. Slots: glove, cuff, quilt.
@@ -198,12 +198,12 @@ local demiGauntlet(p, cx, s) =
 // A hand wrap rolled up for storage and lying on its side: the roll along x, a tail unrolled towards +z ending in a
 // thumb loop, and an optional cord tied round the roll. Slots: wrap, end, loop, and tie when `tie` is set.
 local wrapRoll(p, cx, r, w, tail, t, tie=false) = [
-  h.turned(p + 'roll', 'wrap', 'x', [[0, 0], [0, r], [w, r], [w, 0]], [cx - w / 2, r, 0]),
-  h.turned(p + 'end-a', 'end', 'x', [[0, 0], [0, r * 0.45], [0.002, r * 0.45], [0.002, 0]], [cx - w / 2 - 0.002, r, 0]),
-  h.turned(p + 'end-b', 'end', 'x', [[0, 0], [0, r * 0.45], [0.002, r * 0.45], [0.002, 0]], [cx + w / 2, r, 0]),
+  h.cylinder(p + 'roll', 'wrap', 'x', r, cx - w / 2, cx - w / 2 + w, [r, 0]),
+  h.cylinder(p + 'end-a', 'end', 'x', r * 0.45, cx - w / 2 - 0.002, cx - w / 2 - 0.002 + 0.002, [r, 0]),
+  h.cylinder(p + 'end-b', 'end', 'x', r * 0.45, cx + w / 2, cx + w / 2 + 0.002, [r, 0]),
   box(p + 'tail', 'wrap', [cx - w / 2, 0, 0], [cx + w / 2, t, r + tail]),
 ] + h.strapLoop(p + 'loop', 'loop', 0.012, 0.016, 0.008, t, 0, cx, r + tail + 0.016)
-  + (if tie then [h.tube(p + 'tie', 'tie', r, r + 0.003, cx - 0.004, cx + 0.004, r, 0)] else []);
+  + (if tie then [h.hollowCylinder(p + 'tie', 'tie', 'x', r, r + 0.003, cx - 0.004, cx + 0.004, [r, 0])] else []);
 local wrapPair(r, w, tail, t, tie=false) = wrapRoll('l-', -0.045, r, w, tail, t, tie) + wrapRoll('r-', 0.045, r, w, tail, t, tie);
 [
   // A pair of steel gauntlets laid flat side by side, backs up, each 290 mm from cuff to fingertip and 100 mm across

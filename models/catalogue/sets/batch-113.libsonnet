@@ -10,7 +10,7 @@ local pocket(id, x0, x1, z0, z1, top, t=0.004, flap=0) =
   + (if flap > 0 then [box(id + '-flap', 'flap', [x0 - 0.003, top + t, z0], [x1 + 0.003, top + t + 0.003, z0 + flap])] else []);
 // A row of round buttons standing on the top face at x, from z0 to z1. Slot: button.
 local buttons(prefix, x, z0, z1, n, top, r=0.007) = [
-  h.disc('%s-%d' % [prefix, i], 'button', r, top, top + 0.004, x, z0 + (z1 - z0) * i / (n - 1))
+  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, top, top + 0.004, [x, z0 + (z1 - z0) * i / (n - 1)])
   for i in std.range(0, n - 1)
 ];
 // A hood folded down flat on the top face, its crown at the back: a rounded panel `w` across, from z0 to z1 and
@@ -21,10 +21,8 @@ local hood(w, z0, z1, top, t, rimT=0.008) =
     h.prism('hood', 'hood', 'y', [
       [z0, -hw * 0.6], [z0 + d * 0.3, -hw], [z1, -hw], [z1, hw], [z0 + d * 0.3, hw], [z0, hw * 0.6],
     ], top, top + t),
-    h.turned('hood-rim', 'rim', 'x', [[0, 0], [0, rimT], [w, rimT], [w, 0]], [-hw, top + t * 0.6, z1 - rimT * 0.5]),
+    h.cylinder('hood-rim', 'rim', 'x', rimT, -hw, -hw + w, [top + t * 0.6, z1 - rimT * 0.5]),
   ];
-// A collar rolled along the back edge on top of a garment `w` across. Slot: collar.
-local collar(w, z, top, r) = h.turned('collar', 'collar', 'x', [[0, 0], [0, r], [w, r], [w, 0]], [-w / 2, top + r * 0.4, z]);
 // Raised seams or quilting ridges across x at the given z. Slot given.
 local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   box('%s-%d' % [prefix, i], slot, [x0, top, zs[i] - w / 2], [x1, top + t, zs[i] + w / 2])
@@ -51,7 +49,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   local top = 0.06;
   h.compound('faux_fur_coat', 1.4,
     h.foldedGarment(0.38, 0.32, top, 3)
-    + [collar(0.3, -0.13, top, 0.022)]
+    + [h.cylinder('collar', 'collar', 'x', 0.022, -0.3 / 2, -0.3 / 2 + 0.3, [top + 0.022 * 0.4, -0.13])]
     + pocket('pocket-l', -0.16, -0.06, 0.04, 0.13, top, 0.006)
     + pocket('pocket-r', 0.06, 0.16, 0.04, 0.13, top, 0.006)
     + [box('edge', 'lining', [-0.012, top, -0.1], [0.012, top + 0.003, 0.16])]
@@ -64,7 +62,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   local top = 0.06;
   h.compound('fur_coat', 1.5,
     h.foldedGarment(0.38, 0.32, top, 3)
-    + [collar(0.32, -0.13, top, 0.026)]
+    + [h.cylinder('collar', 'collar', 'x', 0.026, -0.32 / 2, -0.32 / 2 + 0.32, [top + 0.026 * 0.4, -0.13])]
     + pocket('pocket-l', -0.16, -0.06, 0.04, 0.13, top, 0.006)
     + pocket('pocket-r', 0.06, 0.16, 0.04, 0.13, top, 0.006)
     + [box('edge', 'lining', [-0.01, top, -0.1], [0.01, top + 0.003, 0.16])]
@@ -97,8 +95,8 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
     + pocket('breast', 0.04, 0.11, -0.07, -0.01, top)
     + [
       box('protector', 'protector', [0.05, top + 0.004, -0.075], [0.1, top + 0.008, -0.04]),
-      h.turned('pen-a', 'pen', 'z', [[0, 0], [0, 0.0045], [0.05, 0.0045], [0.05, 0]], [0.062, top + 0.012, -0.1]),
-      h.turned('pen-b', 'pen-b', 'z', [[0, 0], [0, 0.0045], [0.05, 0.0045], [0.05, 0]], [0.085, top + 0.012, -0.1]),
+      h.cylinder('pen-a', 'pen', 'z', 0.0045, -0.1, -0.05, [0.062, top + 0.012]),
+      h.cylinder('pen-b', 'pen-b', 'z', 0.0045, -0.1, -0.05, [0.085, top + 0.012]),
     ],
     { cloth: 'cloth-cream', lapel: 'cloth-cream', pocket: 'cloth-cream', button: 'plastic-clear', protector: 'plastic-clear', pen: 'plastic-blue', 'pen-b': 'plastic-red' }) + { title: 'Lab coat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], place: ['laboratory'], setting: ['modern'], slot: ['torso'], state: ['folded'] } } },
@@ -134,7 +132,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   h.compound('duster', 1.8,
     h.foldedGarment(0.38, 0.32, top, 5)
     + [h.prism('cape', 'cape', 'y', [[-0.16, -0.19], [-0.16, 0.19], [-0.02, 0.19], [0.02, 0.12], [0.02, -0.12], [-0.02, -0.19]], top, top + 0.006)]
-    + [collar(0.24, -0.14, top + 0.006, 0.014)]
+    + [h.cylinder('collar', 'collar', 'x', 0.014, -0.24 / 2, -0.24 / 2 + 0.24, [(top + 0.006) + 0.014 * 0.4, -0.14])]
     + buttons('button', 0, 0.04, 0.14, 3, top, 0.007)
     + pocket('pocket-l', -0.17, -0.06, 0.05, 0.14, top, 0.004, 0.03)
     + pocket('pocket-r', 0.06, 0.17, 0.05, 0.14, top, 0.004, 0.03),
@@ -146,7 +144,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   local top = 0.08;
   h.compound('faux_fur_duster', 2.4,
     h.foldedGarment(0.42, 0.36, top, 5)
-    + [collar(0.34, -0.15, top, 0.028)]
+    + [h.cylinder('collar', 'collar', 'x', 0.028, -0.34 / 2, -0.34 / 2 + 0.34, [top + 0.028 * 0.4, -0.15])]
     + [box('edge', 'lining', [-0.014, top, -0.11], [0.014, top + 0.003, 0.18])]
     + pocket('pocket-l', -0.19, -0.07, 0.06, 0.16, top, 0.006, 0.03)
     + pocket('pocket-r', 0.07, 0.19, 0.06, 0.16, top, 0.006, 0.03)
@@ -159,7 +157,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   local top = 0.08;
   h.compound('fur_duster', 2.4,
     h.foldedGarment(0.42, 0.36, top, 5)
-    + [collar(0.36, -0.15, top, 0.032)]
+    + [h.cylinder('collar', 'collar', 'x', 0.032, -0.36 / 2, -0.36 / 2 + 0.36, [top + 0.032 * 0.4, -0.15])]
     + [box('edge', 'lining', [-0.012, top, -0.11], [0.012, top + 0.003, 0.18])]
     + pocket('pocket-l', -0.19, -0.07, 0.06, 0.16, top, 0.006, 0.03)
     + pocket('pocket-r', 0.07, 0.19, 0.06, 0.16, top, 0.006, 0.03)
@@ -173,7 +171,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   h.compound('leather_duster', 2.6,
     h.foldedGarment(0.4, 0.34, top, 5)
     + [h.prism('cape', 'cape', 'y', [[-0.17, -0.2], [-0.17, 0.2], [-0.03, 0.2], [0.01, 0.13], [0.01, -0.13], [-0.03, -0.2]], top, top + 0.006)]
-    + [collar(0.26, -0.15, top + 0.006, 0.016)]
+    + [h.cylinder('collar', 'collar', 'x', 0.016, -0.26 / 2, -0.26 / 2 + 0.26, [(top + 0.006) + 0.016 * 0.4, -0.15])]
     + buttons('button', 0, 0.03, 0.15, 4, top, 0.007)
     + pocket('pocket-l', -0.18, -0.06, 0.05, 0.15, top, 0.004, 0.03)
     + pocket('pocket-r', 0.06, 0.18, 0.05, 0.15, top, 0.004, 0.03),
@@ -194,8 +192,8 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   h.compound('bedsheet_ghost_costume', 0.6,
     h.foldedGarment(0.3, 0.24, top, 4)
     + [
-      h.turned('eye-l', 'hole', 'y', [[0, 0], [0, 0.016], [0.001, 0.016], [0.001, 0]], [-0.045, top - 0.0008, -0.01]),
-      h.turned('eye-r', 'hole', 'y', [[0, 0], [0, 0.016], [0.001, 0.016], [0.001, 0]], [0.045, top - 0.0008, -0.01]),
+      h.cylinder('eye-l', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [-0.045, -0.01]),
+      h.cylinder('eye-r', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [0.045, -0.01]),
     ],
     { cloth: 'cloth-cream', hole: 'cloth-black' }) + { title: 'Bedsheet ghost costume' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['torso'], state: ['folded'] } } },
@@ -208,7 +206,7 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
     + [
       h.prism('lapel-l', 'collar', 'y', [[-0.16, -0.15], [-0.16, -0.02], [-0.06, -0.06]], top, top + 0.006),
       h.prism('lapel-r', 'collar', 'y', [[-0.16, 0.02], [-0.16, 0.15], [-0.06, 0.06]], top, top + 0.006),
-      collar(0.3, -0.155, top, 0.016),
+      h.cylinder('collar', 'collar', 'x', 0.016, -0.3 / 2, -0.3 / 2 + 0.3, [top + 0.016 * 0.4, -0.155]),
     ]
     + buttons('button-l', -0.05, -0.03, 0.15, 4, top, 0.01)
     + buttons('button-r', 0.05, -0.03, 0.15, 4, top, 0.01)
