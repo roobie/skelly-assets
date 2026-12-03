@@ -70,12 +70,12 @@ export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  */
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /**
- * The length of the vector with these components: the one place a length is taken.
+ * The length of the vector with these components. Every Vec3 length goes through here, so its rounding is chosen once.
  * @param {number} x
  * @param {number} y
  * @param {number} z
  */
-export const norm = (x, y, z) => Math.hypot(x, y, z);
+export const norm = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 /** @param {Vec3} a */
 export const length = (a) => norm(a[0], a[1], a[2]);
 // `length(sub(a, b))` without the array in between, for the inner loops that ask it millions of times.
