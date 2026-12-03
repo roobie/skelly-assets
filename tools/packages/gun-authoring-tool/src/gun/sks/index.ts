@@ -14,16 +14,9 @@ import { SKS_TEMPLATE } from './template.ts';
 export { SKS_ANCHORS } from './anchors.ts';
 
 export const SKS_FAMILIES: Readonly<Record<string, GunPartFamily>> = Object.fromEntries(
-  [
-    sksReceiver,
-    sksBoltCarrier,
-    sksBarrel,
-    sksHandguard,
-    sksLower,
-    sksFrontSight,
-    sksRearSight,
-    sksStock,
-  ].map((family) => [family.name, family]),
+  [sksReceiver, sksBoltCarrier, sksBarrel, sksHandguard, sksLower, sksFrontSight, sksRearSight, sksStock].map(
+    (family) => [family.name, family],
+  ),
 );
 
 export const SKS_TEMPLATES: readonly Template[] = [SKS_TEMPLATE];
