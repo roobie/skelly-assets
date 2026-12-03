@@ -5,8 +5,8 @@
   // A small thing held upright by its top: the turn carries +y onto the held working end. Packaged, tinned and folded
   // things, the small handhelds and compound.libsonnet's `inHand`.
   inHand: { fraction: [0.5, 0.5, 0.5], turn: [0, -90, -90], hold: 'upright', roll: 0 },
-  // A tool laid along x with its working end at +x, raised with a quarter roll about it: compound.libsonnet's `gripOn`
-  // and handhelds.libsonnet's `held`.
+  // A tool laid along its front with its working end there, raised with a quarter roll about it: compound.libsonnet's
+  // `gripOn` and `gripAlongZ` and handhelds.libsonnet's `held`.
   grip: { fraction: [0.5, 0.5, 0.5], turn: [0, 0, 0], hold: 'upright', roll: 90 },
   // A thing standing with its front on +z, held as `grip` holds a tool but turned to stand it: compound.libsonnet's
   // `gripStanding`.
