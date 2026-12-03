@@ -44,7 +44,7 @@ const GAS_CYLINDER = AK_SITE_PORTS['gas-cylinder'];
  * a joint stand at the same point facing each other, so each goes on where it was drawn; a borrowed part is drawn
  * about its own port, which places it at the joint.
  */
-export const SKS_JOINTS = {
+const SKS_JOINTS = {
   barrel: { on: 'receiver', mount: 'barrel', pos: [P.barrel.breechX, 0, 0] },
   'bolt-carrier': { on: 'receiver', mount: 'bolt-carrier', pos: [P.carrier.x[1], 0, 0] },
   lower: { on: 'receiver', mount: 'lower', pos: [P.receiver.triggerGroupX, P.receiver.y[0], 0] },
@@ -66,7 +66,7 @@ export const SKS_JOINTS = {
   },
 } as const satisfies Readonly<Record<string, SksJoint>>;
 
-export type SksSlot = keyof typeof SKS_JOINTS;
+type SksSlot = keyof typeof SKS_JOINTS;
 
 /** The slots whose part is drawn here, not borrowed. */
 type OwnSlot = {
