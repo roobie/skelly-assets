@@ -22,6 +22,10 @@ import { quatToMat3 } from './kinematics.mjs';
  * @property {number} [speedMetresPerSecond]
  */
 
+// The span a finite clip is given where its source states none, as a pose held still or a clip run by its progress
+// alone: any time serves either, but a player plays a clip only over time.
+export const UNSTATED_SPAN_SECONDS = 1;
+
 /**
  * A finite clip carries exactly one span key, named for the clock its caller samples it on; never guess.
  * @param {Pick<Clip, 'durationSimSeconds' | 'durationRealSeconds'>} clip
