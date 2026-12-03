@@ -196,7 +196,7 @@ function renameProblems(renames, models) {
 // (tools/severedParts.mjs) adds its pack's index and a model per part, which names the mob type and bone it is cut at
 // and the cut points below already gone.
 /**
- * @param {readonly MobRow[]} rows
+ * @param {readonly Pick<MobRow, 'id' | 'title' | 'pack' | 'glb' | 'clips' | 'body' | 'genome'>[]} rows
  * @param {readonly SeveredPlan[]} [severed]
  */
 export function mobManifest(rows, severed = []) {
@@ -357,12 +357,8 @@ export function buildManifest({
         kind: model.kind,
         pack: model.pack,
         path: model.path,
-        ...Object.fromEntries(
-          COMPANIONS.flatMap((role) => {
-            const companion = model[role];
-            return companion === undefined ? [] : [[role, { pack: companion.pack, path: companion.path }]];
-          }),
-        ),
+        ...(model.smooth === undefined ? {} : { smooth: { pack: model.smooth.pack, path: model.smooth.path } }),
+        ...(model.rigged === undefined ? {} : { rigged: { pack: model.rigged.pack, path: model.rigged.path } }),
         ...manifestTaxonomy(model.taxonomy),
         ...(model.nodes === undefined ? {} : { nodes: [...model.nodes] }),
         ...(model.building === undefined ? {} : { building: model.building }),
