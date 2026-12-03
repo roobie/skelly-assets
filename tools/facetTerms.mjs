@@ -9,6 +9,12 @@
  */
 export const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 /**
+ * A model's taxonomy tags, whatever its row holds; the vocabulary check holds them to their rules.
+ * @param {unknown} taxonomy
+ */
+export const tagsOf = (taxonomy) =>
+  typeof taxonomy === 'object' && taxonomy !== null && 'tags' in taxonomy ? taxonomy.tags : undefined;
+/**
  * @param {unknown} value
  * @returns {value is readonly string[]}
  */

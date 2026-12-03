@@ -35,6 +35,7 @@ import { exportDollRigs } from './dollRigExport.mjs';
 import { dollDressing, PLAYER, wornOnParts } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
 import { entryFolder } from './entryFolder.mjs';
+import { tagsOf } from './facetTerms.mjs';
 import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
 import { declaredPacks, outputPath, readMobRows, readRoster, readSoundRows, smoothPack } from './layout.mjs';
 import { exportLocomotion } from './locomotion.mjs';
@@ -236,13 +237,6 @@ const withTasks = (tools, units) =>
       return { ...unit, rows: /** @type {readonly RecipeRow[]} */ (unit.rows), tasks };
     }),
   );
-
-/**
- * A model's taxonomy tags, whatever its row holds; the vocabulary check holds them to their rules.
- * @param {unknown} taxonomy
- */
-const tagsOf = (taxonomy) =>
-  typeof taxonomy === 'object' && taxonomy !== null && 'tags' in taxonomy ? taxonomy.tags : undefined;
 
 /**
  * The units' models as tools/restPoke.mjs reads them, generated through the pool, so a shard checks garments with no

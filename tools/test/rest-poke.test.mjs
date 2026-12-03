@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,8 @@ import { probeGarment } from '../garmentProbe.mjs';
 import { keyedTask, restPokeReport, restPokeResults } from '../restPoke.mjs';
 import { partGlb } from './boxes.mjs';
 import { assertHermetic } from './hermetic.mjs';
+
+/** @import { Allowances, ModelFiles } from '../restPoke.mjs' */
 
 // A doll of one torso on a one-bone rig, wearing a vest narrower than the torso across x, so each side of the torso
 // stands out of the vest it passes beneath by the difference. A second, toy doll of the same shape wears it too,
@@ -74,41 +77,58 @@ const files = {
   toybust: { glb: partGlb('torso', TORSO), entry: { anchors: {} } },
   vest_worn: { glb: partGlb('torso', VEST), entry: {} },
 };
+/** @type {Map<string, ModelFiles>} */
+const fileMap = new Map(Object.entries(files));
+/** @param {string} id */
+const fileOf = (id) => {
+  const found = fileMap.get(id);
+  assert.ok(found, `${id} is not a fixture model`);
+  return found;
+};
 const generated = {
   models: [{ id: 'bust' }, { id: 'toybust' }, { id: 'vest_worn', tags: { fit: ['worn'] } }],
-  modelOf: async (id) => files[id],
+  modelOf: async (/** @type {string} */ id) => fileOf(id),
 };
 const cache = join(root, 'cache');
 const probed = await restPokeResults(generated, { root, cache, workers: 1 });
+const { player: onPlayer, toy: onToy } = probed.results;
+assert.ok(onPlayer && onToy, 'the vest is probed on both dolls');
+const vestOnPlayer = onPlayer.vest;
+assert.ok(vestOnPlayer, 'the vest is probed on the player');
+const [player] = dollDressings(readDressing(root));
+assert.ok(player, 'the dressing has a doll');
 
 test('the check finds the body poking out of the piece meant to cover it, by its depth', () => {
-  const [poke, ...others] = probed.results.player.vest.pokes;
+  const [poke, ...others] = vestOnPlayer.pokes;
+  assert.ok(poke, 'the vest pokes');
   assert.deepEqual(others, []);
   assert.equal(`${poke.bone} out of ${poke.piece}`, 'spine out of vest_worn');
   assert.ok(Math.abs(poke.depth - SIDE) < 1e-6, `pokes by ${poke.depth} m, not ${SIDE} m`);
 });
 
 test('a garment keeps what probeGarment returns for it', () => {
-  const [player] = dollDressings(readDressing(root));
   const direct = probeGarment({
     garment: 'vest',
     dressing: player,
     doll: { bust: { glb: files.bust.glb, anchors: {} } },
     pieces: [{ id: 'vest_worn', tags: { fit: ['worn'] }, glb: files.vest_worn.glb }],
   });
-  assert.deepEqual(probed.results.player.vest, direct);
+  assert.deepEqual(vestOnPlayer, direct);
 });
 
 // A probe is keyed by its task as JSON with the GLBs as digests, so the key holds all of what the worker is posted: the
 // task must come back from JSON as the task it was, but for the bytes.
 test('the task a probe is keyed by holds all of what the worker is posted', () => {
-  const [player] = dollDressings(readDressing(root));
   const task = {
     garment: 'vest',
     dressing: player,
     doll: { bust: { glb: files.bust.glb, anchors: {} } },
     pieces: [{ id: 'vest_worn', tags: { fit: ['worn'] }, glb: files.vest_worn.glb }],
   };
+  /**
+   * @param {unknown} value
+   * @returns {unknown}
+   */
   const digested = (value) =>
     value instanceof Uint8Array
       ? createHash('sha256').update(value).digest('hex')
@@ -121,7 +141,6 @@ test('the task a probe is keyed by holds all of what the worker is posted', () =
 });
 
 test('a probe returns the same from the files its key lists alone', async () => {
-  const [player] = dollDressings(readDressing(root));
   await assertHermetic('garmentProbe.mjs', 'probeGarment', {
     garment: 'vest',
     dressing: player,
@@ -132,8 +151,8 @@ test('a probe returns the same from the files its key lists alone', async () => 
 
 test('a garment is probed on every doll', () => {
   assert.deepEqual(Object.keys(probed.results), ['player', 'toy']);
-  assert.deepEqual(Object.keys(probed.results.player), ['vest']);
-  assert.deepEqual(probed.results.toy, probed.results.player);
+  assert.deepEqual(Object.keys(onPlayer), ['vest']);
+  assert.deepEqual(onToy, onPlayer);
 });
 
 test('a garment whose inputs are unchanged is not probed again', async () => {
@@ -146,17 +165,23 @@ test('a garment whose inputs are unchanged is not probed again', async () => {
 });
 
 // Content writes a cap as the depth rounded up to the millimetre.
-const entry = (depth, extra = { why: 'fixture' }) => ({
-  doll: 'player',
-  garment: 'vest',
-  bone: 'spine',
-  piece: 'vest_worn',
-  depth,
-  ...extra,
-});
+/** @param {number} depth */
+const allowance = (depth) => ({ doll: 'player', garment: 'vest', bone: 'spine', piece: 'vest_worn', depth });
+/** @param {number} depth */
+const entry = (depth) => ({ ...allowance(depth), why: 'fixture' });
+/**
+ * @param {number} depth
+ * @param {string} note
+ */
+const unjudgedEntry = (depth, note) => ({ ...allowance(depth), note });
+/** @type {Allowances} */
 const none = { pokes: [], unjudged: [] };
 // The entries for the doll's poke on each doll.
-const onBoth = (depth, extra) => ['player', 'toy'].map((doll) => ({ ...entry(depth, extra), doll }));
+/**
+ * @template {object} Entry
+ * @param {Entry} own
+ */
+const onBoth = (own) => ['player', 'toy'].map((doll) => ({ ...own, doll }));
 
 test('a poke fails unless an entry allows it to its depth', () => {
   assert.match(
@@ -164,16 +189,19 @@ test('a poke fails unless an entry allows it to its depth', () => {
     /vest on player: the doll's spine pokes out of vest_worn at rest by 20\.0 mm\nvest on toy: /,
   );
   assert.match(
-    restPokeReport(probed.results, { ...none, pokes: onBoth(0.015) }).problems.join('\n'),
+    restPokeReport(probed.results, { ...none, pokes: onBoth(entry(0.015)) }).problems.join('\n'),
     /more than the 15\.0 mm allowed/,
   );
-  assert.deepEqual(restPokeReport(probed.results, { ...none, pokes: onBoth(0.021) }), { problems: [], notes: [] });
+  assert.deepEqual(restPokeReport(probed.results, { ...none, pokes: onBoth(entry(0.021)) }), {
+    problems: [],
+    notes: [],
+  });
 });
 
 test('an unjudged poke passes and is said on every run', () => {
   const { problems, notes } = restPokeReport(probed.results, {
     ...none,
-    unjudged: onBoth(0.021, { note: 'awaiting a refit' }),
+    unjudged: onBoth(unjudgedEntry(0.021, 'awaiting a refit')),
   });
   assert.deepEqual(problems, []);
   assert.match(
@@ -183,13 +211,14 @@ test('an unjudged poke passes and is said on every run', () => {
 });
 
 test('an entry that is stale, doubled or capped loose fails', () => {
+  /** @param {Partial<Allowances>} allowances */
   const problems = (allowances) => restPokeReport(probed.results, { ...none, ...allowances }).problems.join('\n');
   assert.match(
-    problems({ pokes: [...onBoth(0.021), { ...entry(0.01), bone: 'neck' }] }),
+    problems({ pokes: [...onBoth(entry(0.021)), { ...entry(0.01), bone: 'neck' }] }),
     /neck out of vest_worn is stale/,
   );
-  assert.match(problems({ pokes: onBoth(0.021), unjudged: [entry(0.021, { note: 'twice' })] }), /listed twice/);
-  assert.match(problems({ pokes: onBoth(0.025) }), /capped at 25\.0 mm, far above the 20\.0 mm it measures/);
+  assert.match(problems({ pokes: onBoth(entry(0.021)), unjudged: [unjudgedEntry(0.021, 'twice')] }), /listed twice/);
+  assert.match(problems({ pokes: onBoth(entry(0.025)) }), /capped at 25\.0 mm, far above the 20\.0 mm it measures/);
 });
 
 test('an entry is judged against the doll it names', () => {
@@ -200,12 +229,13 @@ test('an entry is judged against the doll it names', () => {
 test('a piece that declares it covers body it does not enclose fails, whatever the entries allow', async () => {
   const declaring = {
     ...generated,
-    modelOf: async (id) => (id === 'vest_worn' ? { ...files.vest_worn, entry: { covers: ['torso'] } } : files[id]),
+    modelOf: async (/** @type {string} */ id) =>
+      id === 'vest_worn' ? { ...files.vest_worn, entry: { covers: ['torso'] } } : fileOf(id),
   };
   const { results } = await restPokeResults(declaring, { root, workers: 1 });
-  assert.deepEqual(probed.results.player.vest.gaps, []);
+  assert.deepEqual(vestOnPlayer.gaps, []);
   assert.match(
-    restPokeReport(results, { ...none, pokes: onBoth(0.021) }).problems.join('\n'),
+    restPokeReport(results, { ...none, pokes: onBoth(entry(0.021)) }).problems.join('\n'),
     /^vest on player: vest_worn \(\w+\) covers torso but would hide body it does not enclose: \d+ samples show/,
   );
 });
