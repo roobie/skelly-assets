@@ -33,7 +33,7 @@ local launcher = h.compound('rocket_launcher', 2.3, pieces, {
   housing: 'plastic-matte-black', trigger: 'rubber-black', sight: 'steel-parkerized',
 });
 [
-  paintable.compound(launcher, ['body']) + h.gripOn('rocket_launcher', 'tube') + {
+  paintable.compound(launcher, ['body']) + { forward: '+x' } + h.gripOn('rocket_launcher', 'tube') + {
     // Aimed from the shoulder, not swung, so it holds pointed ahead and unrolled with its sights up; the forward hand
     // takes the tube under the trigger bar.
     handling+: { fraction: [0.45, 0.5, 0.5], hold: 'forward', roll: 0 },

@@ -11,7 +11,7 @@ local inHand = h.inHand;
     turned('mouth', 'mouth', 'x', [[0, 0], [0, 0.0045], [0.02, 0.004], [0.0245, 0.003], [0.0245, 0]], [0.028, 0.0045, 0]),
     h.cylinder('band', 'band', 'x', 0.0047, 0.012, 0.02, [0.0045, 0]),
     h.cylinder('tip', 'tip', 'x', 0.004, -0.0525, -0.0505, [0.0045, 0]),
-  ], { body: 'alu-anodized-black', mouth: 'plastic-black', band: 'steel-stainless', tip: 'plastic-clear-red' }) + { title: 'Disposable vape' } + h.gripOn('disposable_vape', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['metal', 'plastic'], setting: ['modern'] }, keywords: ['tobacco'] } },
+  ], { body: 'alu-anodized-black', mouth: 'plastic-black', band: 'steel-stainless', tip: 'plastic-clear-red' }) + { title: 'Disposable vape' } + { forward: '+x' } + h.gripOn('disposable_vape', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['metal', 'plastic'], setting: ['modern'] }, keywords: ['tobacco'] } },
 
   // A 15 ml squeeze bottle of eye drops, 24 mm across and 84 mm tall, with its pointed dropper cap.
   h.compound('eyedrops', 0.02, [
@@ -32,14 +32,14 @@ local inHand = h.inHand;
     h.cylinder('thumb', 'plunger', 'x', 0.0065, -0.073, -0.07, [0.008, 0]),
     h.cylinder('hub', 'hub', 'x', 0.0032, 0.024, 0.03, [0.008, 0]),
     turned('cap', 'cap', 'x', [[0, 0], [0, 0.003], [0.022, 0.0025], [0.024, 0]], [0.03, 0.008, 0]),
-  ], { backing: 'paper-white', barrel: 'glass-clear', dose: 'wax-ivory', stopper: 'rubber-black', plunger: 'plastic-white', hub: 'plastic-white', cap: 'plastic-yellow' }) + { title: 'Flu shot' } + h.gripOn('flu_shot', 'barrel') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass', 'plastic'], setting: ['modern'] } } },
+  ], { backing: 'paper-white', barrel: 'glass-clear', dose: 'wax-ivory', stopper: 'rubber-black', plunger: 'plastic-white', hub: 'plastic-white', cap: 'plastic-yellow' }) + { title: 'Flu shot' } + { forward: '+x' } + h.gripOn('flu_shot', 'barrel') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass', 'plastic'], setting: ['modern'] } } },
 
   // A hand-rolled cigarette, 70 mm long and 8 mm thick, lying along x with its twisted paper end at +x
   // and loose tobacco showing at the open end.
   h.compound('handrolled_cig', 0.0008, [
     turned('paper', 'paper', 'x', [[0, 0], [0, 0.0036], [0.058, 0.004], [0.064, 0.0025], [0.07, 0.001], [0.07, 0]], [-0.035, 0.004, 0]),
     h.cylinder('tobacco', 'tobacco', 'x', 0.003, -0.037, -0.035, [0.004, 0]),
-  ], { paper: 'paper-white', tobacco: 'leather-brown' }) + { title: 'Hand-rolled cigarette' } + h.gripOn('handrolled_cig', 'paper') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['paper'] }, keywords: ['tobacco'] } },
+  ], { paper: 'paper-white', tobacco: 'leather-brown' }) + { title: 'Hand-rolled cigarette' } + { forward: '+x' } + h.gripOn('handrolled_cig', 'paper') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['paper'] }, keywords: ['tobacco'] } },
 
   // A 1 ml glass dosing syringe of golden cannabis oil, 85 mm long with its plunger, lying along x with
   // the luer cap at +x.
@@ -50,7 +50,7 @@ local inHand = h.inHand;
     h.cylinder('rod', 'plunger', 'x', 0.002, -0.05, -0.025, [0.007, 0]),
     h.cylinder('thumb', 'plunger', 'x', 0.0055, -0.053, -0.05, [0.007, 0]),
     turned('cap', 'cap', 'x', [[0, 0], [0, 0.0035], [0.008, 0.0025], [0.008, 0]], [0.025, 0.007, 0]),
-  ], { glass: 'glass-clear', oil: 'fuel-amber', plunger: 'plastic-black', cap: 'plastic-black' }) + { title: 'Cannabis oil' } + h.gripOn('cannabis_oil', 'barrel') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], setting: ['modern'] }, keywords: ['recreational-drug'] } },
+  ], { glass: 'glass-clear', oil: 'fuel-amber', plunger: 'plastic-black', cap: 'plastic-black' }) + { title: 'Cannabis oil' } + { forward: '+x' } + h.gripOn('cannabis_oil', 'barrel') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], setting: ['modern'] }, keywords: ['recreational-drug'] } },
 
   // A 70 mm square of parchment, opened flat, with a glassy amber slab of shatter on it and a shard
   // broken off one corner.
@@ -84,5 +84,5 @@ local inHand = h.inHand;
   h.compound('joint', 0.0014, [
     turned('paper', 'paper', 'x', [[0, 0], [0, 0.003], [0.07, 0.005], [0.078, 0.0025], [0.085, 0.001], [0.085, 0]], [-0.0425, 0.005, 0]),
     h.cylinder('crutch', 'crutch', 'x', 0.0033, -0.0435, -0.03, [0.005, 0]),
-  ], { paper: 'paper-white', crutch: 'paperboard-tan' }) + { title: 'Joint' } + h.gripOn('joint', 'paper') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['paper'] }, keywords: ['recreational-drug'] } },
+  ], { paper: 'paper-white', crutch: 'paperboard-tan' }) + { title: 'Joint' } + { forward: '+x' } + h.gripOn('joint', 'paper') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['paper'] }, keywords: ['recreational-drug'] } },
 ]

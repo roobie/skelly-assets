@@ -223,7 +223,7 @@ local edgeAt = stationAt(bladeLength * 2 / 3);
     guard: 'brass-polished',
     grip: 'leather-black',
     wire: 'brass-dull',
-  }) + h.gripOn('cavalry_sabre', 'grip') + {
+  }) + { forward: '+x' } + h.gripOn('cavalry_sabre', 'grip') + {
     // Held as the other blades are, unrolled with its edge down and along its grip: a tool's quarter roll would turn
     // the edge to one side. Their grips lie along their blades; this one is canted, so the hand follows the grip and
     // the point drops by the cant. The palm centres on the grip, between the plate and the cap.

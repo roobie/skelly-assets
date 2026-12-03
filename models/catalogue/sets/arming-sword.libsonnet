@@ -187,7 +187,7 @@ local boss(id, side) =
       h.turned('peen', 'guard', 'x', [[0, 0], [0, peen.footRadius], [peen.length, peen.radius], [peen.length, 0]], [pommelEnd - peen.length, 0, 0]),
     ],
     { blade: 'steel-bright', guard: 'steel-grey', grip: 'leather-brown' })
-  + h.gripOn('arming_sword', 'grip') + {
+  + { forward: '+x' } + h.gripOn('arming_sword', 'grip') + {
     // A tool's quarter roll would turn the edges sideways, and a blade threatens with its point, so it holds as the
     // other blades do: unrolled, its edges up and down, its point ahead.
     // The risers stand alike at both ends, so the middle of the leather between them is the grip's.

@@ -93,7 +93,7 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     for i in std.range(0, 9)
   ] + [
     h.hollowCylinder('loop', 'wire', 'y', 0.012 - 0.002, 0.012 + 0.002, 0.0, 0.0 + 2 * 0.002, [0.135, 0]),
-  ], { wire: 'steel-bright', mesh: 'steel-grey', strand: 'steel-stainless' }) + { title: 'Makeshift wire sieve' } + h.gripOn('makeshift_wire_sieve', 'twist-5') + {
+  ], { wire: 'steel-bright', mesh: 'steel-grey', strand: 'steel-stainless' }) + { title: 'Makeshift wire sieve' } + { forward: '+x' } + h.gripOn('makeshift_wire_sieve', 'twist-5') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'household', keywords: ['improvised'], tags: { material: ['metal'] } } },
 

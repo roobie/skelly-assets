@@ -4,7 +4,7 @@ local box = h.box;
 // The body the bolt guns share: a bevelled slab receiver, the pistol grip and trigger group, the skeleton stock, the
 // energy guns' power cell, the paints and the row around them. One source keeps the guns one family, so a change to
 // the shared body reaches all of them; each gun's file keeps only what sets it apart. Laid out with the muzzle at +x,
-// the axis `gripOn` names.
+// the axis the gun's row names as its `forward`.
 {
   // Where the receiver's back meets the stock.
   joint: -0.18,
@@ -148,7 +148,7 @@ local box = h.box;
       metal: 'steel-parkerized',
       vent: 'rubber-black',
       grip: 'rubber-black',
-    } + finish) + h.gripOn(id, 'grip') + {
+    } + finish) + { forward: '+x' } + h.gripOn(id, 'grip') + {
       taxonomy: { category: 'weapons', tags: { weapon: [weapon], setting: ['sci-fi'] } },
       voxelGrain: $.grain,
     },

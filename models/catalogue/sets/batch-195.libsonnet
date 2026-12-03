@@ -52,7 +52,7 @@ local planet(prefix, slot, len, a, y, r) =
     h.turned('crystal', 'crystal', 'x', [[0, 0], [0.006, 0.008], [0.02, 0.008], [0.02, 0]], [-0.19, 0.012, 0]),
     h.cylinder('band-a', 'brass', 'x', 0.0072, -0.05, -0.046, [0.012, 0]),
     h.cylinder('band-b', 'brass', 'x', 0.0058, 0.04, 0.044, [0.012, 0]),
-  ], { wood: 'wood-walnut', grip: 'leather-brown', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-butt wand' } + h.gripOn('crystal_butt_wand', 'grip') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['wood', 'glass'], setting: ['fantasy'] } } },
+  ], { wood: 'wood-walnut', grip: 'leather-brown', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-butt wand' } + { forward: '+x' } + h.gripOn('crystal_butt_wand', 'grip') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['wood', 'glass'], setting: ['fantasy'] } } },
 
   // A wall sconce: an oak back plate 120 mm wide and 300 mm tall bound with iron straps, an iron arm reaching 120 mm
   // out to a cup that holds a carved wooden torch, burning on top, 600 mm tall overall. Front on +z.
@@ -214,5 +214,5 @@ local planet(prefix, slot, len, a, y, r) =
     red: 'paint-terracotta',
     copper: 'copper',
     gold: 'bronze-polished',
-  }) + { title: 'Orrery' } + h.gripOn('orrery', 'plinth') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'metal'] } } },
+  }) + { title: 'Orrery' } + { forward: '+x' } + h.gripOn('orrery', 'plinth') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'metal'] } } },
 ]

@@ -35,7 +35,7 @@ local bottle(id, massKg, radius, height, neckRadius, capRadius, capHeight, finis
   h.compound('cigar', 0.014, [
     turned('body', 'leaf', 'x', [[0, 0], [0, 0.008], [0.135, 0.009], [0.145, 0.0075], [0.15, 0.004], [0.15, 0]], [-0.075, 0.009, 0]),
     h.cylinder('band', 'band', 'x', 0.0098, 0.025, 0.039, [0.009, 0]),
-  ], { leaf: 'leather-brown', band: 'paint-red' }) + { title: 'Cigar' } + h.gripOn('cigar', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plant'] }, keywords: ['tobacco'] } },
+  ], { leaf: 'leather-brown', band: 'paint-red' }) + { title: 'Cigar' } + { forward: '+x' } + h.gripOn('cigar', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plant'] }, keywords: ['tobacco'] } },
 
   // A 30 g squeeze tube of anaesthetic cream, 130 mm long and 26 mm across, lying flat along x with the
   // crimped end at +x and the screw cap at -x. Round behind the cap, it keeps its full width to the crimp
