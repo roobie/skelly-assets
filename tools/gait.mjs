@@ -1,6 +1,6 @@
 // The doll's gait as angles: the arithmetic of a walk, from the rig and the gait's numbers (models/poses/
-// locomotion.libsonnet) alone. It reads no file, so the wield bake runs it on a worker thread and keys by this module's
-// imports and no more. The gait is arpg1's avatar gait as ahg3's FigureGait carries it, whose look its owner judged
+// locomotion.libsonnet) alone. It reads no file and imports no plumbing, so a module that keys its cache by what it
+// imports can include it without keying by how the gait is read. The gait is arpg1's avatar gait as ahg3's FigureGait carries it, whose look its owner judged
 // there; see docs/decisions/0021-doll-locomotion.md.
 import { add, clampJointAngles, cross, dot, jointRotation, length, mulMV, scale, sub } from '../site/kinematics.mjs';
 import { r4 } from './keyFrames.mjs';
