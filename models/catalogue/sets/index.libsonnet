@@ -235,6 +235,7 @@
   'holders': import 'models/catalogue/sets/holders.libsonnet',
   'jacks': import 'models/catalogue/sets/jacks.libsonnet',
   'jerry-can': import 'models/catalogue/sets/jerry-can.libsonnet',
+  'jon-boat': import 'models/catalogue/sets/jon-boat.libsonnet',
   'katana': import 'models/catalogue/sets/katana.libsonnet',
   'lights': import 'models/catalogue/sets/lights.libsonnet',
   'materials': import 'models/catalogue/sets/materials.libsonnet',
