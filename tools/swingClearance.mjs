@@ -40,7 +40,7 @@ import {
   TOWARD,
 } from './packages/thing-core/src/motion.ts';
 import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
-import { key } from './siteOverlap.mjs';
+import { key } from './pairKey.mjs';
 import { shapeOf, sweepBody, sweepOpenPose } from './swingSweep.mjs';
 import { workerPool } from './workerPool.mjs';
 

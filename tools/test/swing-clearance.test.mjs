@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { evenClocks, IDENTITY, poseAt } from '../../site/motionPose.mjs';
-import { key } from '../siteOverlap.mjs';
+import { key } from '../pairKey.mjs';
 import { foundContacts, sweepVehicle, swingReport, swingResults } from '../swingClearance.mjs';
 import { shapeOf, sweepBody, sweepOpenPose } from '../swingSweep.mjs';
 
