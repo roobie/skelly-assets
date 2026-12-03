@@ -217,6 +217,18 @@ for (const id of MOBS) {
       assert.throws(() => rigTimelines(body, single, row), /a clip of 1 frames cannot run over/);
     });
 
+  // A gait's joint deltas run round with its phase however few frames it states, and its animation says it loops.
+  const gait = [...clipEntries(clips)].find(([, clip]) => clip.kind === 'jointDelta' && clip.loop);
+  if (gait)
+    test(`a gait of ${id}'s with one frame still loops`, () => {
+      const [[stance, ...path], clip] = gait;
+      const single = structuredClone(clips);
+      const parent = path.slice(0, -1).reduce((node, key) => node[key], single[stance]);
+      parent[path.at(-1)] = { ...clip, frames: clip.frames.slice(0, 1) };
+      const timeline = rigTimelines(body, single, row).find(({ name }) => name === gait[0].join('/'));
+      assert.equal(timeline?.extras.baked.loop, true);
+    });
+
   test(`the rigged ${id} has an animation for each clip, named by its path through the clips file`, () => {
     assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));
   });

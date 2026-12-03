@@ -113,13 +113,6 @@ const restPose = (clip) =>
   decodeFrame(isMotionClip(clip) ? clip.base : firstFrame(/** @type {Clip} */ (/** @type {unknown} */ (clip))));
 
 /**
- * Whether the timeline runs round: an idle's motion, or a loop of more than one frame.
- * @param {Readonly<Record<string, unknown>>} node
- */
-const isLooped = (node) =>
-  isMotionClip(node) || (node.loop === true && Array.isArray(node.frames) && node.frames.length > 1);
-
-/**
  * The shortest time after which every period has come round a whole number of times.
  * @param {readonly number[]} periods
  */
@@ -243,8 +236,8 @@ function stanceBase(set, stance, row) {
 function poseTimeline(clip, row) {
   if (clip.keyPhases !== undefined || clip.easing !== undefined)
     throw new Error('a pose clip with key phases or easing cannot be keyed evenly');
-  const loop = Boolean(clip.loop);
   const still = clip.frames.length === 1;
+  const loop = Boolean(clip.loop) && !still;
   const frames = loop || still ? [...clip.frames, firstFrame(clip)] : clip.frames;
   const fields = [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
     (key) => key !== 'root' && key !== 'rotations',
@@ -252,6 +245,7 @@ function poseTimeline(clip, row) {
   return {
     times: still ? [0, UNSTATED_SPAN_SECONDS] : evenTimes(clip.frames.length, playSeconds(clip, row), loop),
     frames: frames.map(({ root, rotations }) => ({ root, rotations })),
+    loop,
     baked: {
       ...(clip.strideMetres !== undefined && loop ? { walkSpeed: clip.speedMetresPerSecond ?? row.walk_speed } : {}),
       ...(fields.length > 0
@@ -279,7 +273,7 @@ function motionTimeline(idle, seed) {
   const base = decodeFrame(idle.base);
   const times = evenTimes(count, span, true);
   const frames = times.map((time, k) => frameOf(applyMotion(base, idle.motion, k === count ? 0 : time, seed)));
-  return { times, frames, baked: { seed, toleranceDeg: TOLERANCE_DEG } };
+  return { times, frames, loop: true, baked: { seed, toleranceDeg: TOLERANCE_DEG } };
 }
 
 /**
@@ -294,6 +288,7 @@ function overlayTimeline(body, clip, stance, base) {
     ...refinedKeys(evenTimes(clip.frames.length, clip.durationSimSeconds, false), (time) =>
       frameOf(applyOverlay(body, base.pose, clip, time, SIDE, stance)),
     ),
+    loop: false,
     baked: { base: base.name, side: SIDE, ...REFINED },
   };
 }
@@ -317,6 +312,7 @@ function jointDeltaTimeline(body, clip, base, row) {
     ...refinedKeys(evenTimes(clip.frames.length, span, loop), (time) =>
       frameOf(applyJointDelta(body, base.pose, clip, loop ? (2 * Math.PI * time) / span : time, live)),
     ),
+    loop,
     baked: { base: base.name, side: SIDE, walkSpeed: row.walk_speed, ...REFINED },
   };
 }
@@ -376,12 +372,12 @@ export function rigTimelines(body, clips, row) {
     } catch (error) {
       throw new Error(`${name}: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
-    const { baked, ...keys } = timeline;
+    const { baked, loop, ...keys } = timeline;
     const durationSeconds = keys.times.at(-1);
     return {
       name,
       ...keys,
-      extras: { clip: clipFacts(node), baked: { loop: isLooped(node), durationSeconds, ...baked } },
+      extras: { clip: clipFacts(node), baked: { loop, durationSeconds, ...baked } },
     };
   });
 }
