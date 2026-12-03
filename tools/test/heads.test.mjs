@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +52,10 @@ test('every reader of the heads, over the rows, equals the reader over the heads
       .map((name) => join(RECIPES, name)),
     DEADVOX,
   ];
+  /**
+   * @param {string} name
+   * @param {string} text
+   */
   const overlay = (name, text) => {
     const folder = join(scratch, name, 'models/catalogue');
     mkdirSync(folder, { recursive: true });

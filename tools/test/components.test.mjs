@@ -1,8 +1,10 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formOf, modelComponents } from '../components.mjs';
 
 // A GLB holding only its JSON chunk, which is all the reader looks at.
+/** @param {object} gltf */
 const glb = (gltf) => {
   const text = JSON.stringify(gltf);
   const json = Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4, ' '));
@@ -15,7 +17,9 @@ const glb = (gltf) => {
   return Buffer.concat([header, json]);
 };
 
-// A root node over a frame part and a lid part, the lid mounted on the frame, each with a port node under it.
+// A root node over a frame part and a lid part, the lid mounted on the frame, each with a port node under it; a lid of
+// `null` declares no mount.
+/** @param {{ site: string; interface: string } | null} [lid] */
 const mounted = (lid = { site: 'frame.top', interface: 'lid.bottom' }) => ({
   scene: 0,
   scenes: [{ nodes: [0] }],

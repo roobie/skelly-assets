@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -8,7 +9,12 @@ import { BUILD_ROOT } from '../buildDir.mjs';
 
 const generation = pathToFileURL(join(import.meta.dirname, '..', 'generation.mjs')).href;
 
-// The cache folder a builder's command line chooses, read in a fresh process since the default is fixed at import.
+/**
+ * The cache folder a builder's command line chooses, read in a fresh process since the default is fixed at import.
+ * @param {readonly string[]} args
+ * @param {Readonly<Record<string, string>>} environment
+ * @returns {string | null}
+ */
 const chosenCache = (args, environment) => {
   const env = { ...process.env };
   delete env.SKELLY_EXPORT_CACHE;

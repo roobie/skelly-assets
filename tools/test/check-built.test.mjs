@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,6 +6,10 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { treeMismatches } from '../check-built.mjs';
 
+/**
+ * @param {string} root
+ * @param {Readonly<Record<string, string>>} files file text by path under `root`
+ */
 const writeTree = (root, files) => {
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +30,10 @@ test('every module a shipped site page imports from its own folder is shipped to
   const scripts = SITE_FILES.filter((f) => /\.m?js$/.test(f));
   const imported = new Set(
     scripts.flatMap((f) =>
-      [...readFileSync(join(site, f), 'utf8').matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map(([, module]) => module),
+      [...readFileSync(join(site, f), 'utf8').matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map(([, module]) => {
+        assert.ok(module, 'the pattern captures a module');
+        return module;
+      }),
     ),
   );
   assert.ok(imported.size > 0);

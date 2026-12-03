@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { danglingPartItems } from '../partItems.mjs';
 
+/** @param {Readonly<Record<string, { item?: string; massKg: number }>>} parts the parts of a model `holder` */
 const check = (parts) => {
   const out = mkdtempSync(join(tmpdir(), 'part-items-'));
   try {
@@ -27,5 +29,6 @@ test('a part that declares a model of the tree is an item and a part that declar
 test('a part that declares an item no model has is reported with its model and part', () => {
   const [problem, ...rest] = check({ grip: { item: 'missing', massKg: 1 } });
   assert.deepEqual(rest, []);
+  assert.ok(problem, 'no problem reported');
   assert.match(problem, /holder.*grip.*missing/);
 });
