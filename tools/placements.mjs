@@ -10,11 +10,12 @@
 /** @import { Vocabulary } from './taxonomy.mjs' */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { facetTerms } from './facetTerms.mjs';
 import { compileJsonnetFile, evaluateJsonnet } from './jsonnet/index.mjs';
 import { outputPath } from './layout.mjs';
 import { FORWARDS, toModelFrame } from './packages/thing-core/src/frame.ts';
 import { loadOutProblems } from './stowage.mjs';
-import { facetTerms, modelProblems, taxonomyTags } from './taxonomy.mjs';
+import { modelProblems, taxonomyTags } from './taxonomy.mjs';
 import { titleProblems } from './titles.mjs';
 
 /**

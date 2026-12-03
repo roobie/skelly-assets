@@ -42,10 +42,10 @@ local pieces = [
   // The base plate: a round plate crowned toward its middle with a rolled rim, ribs out from the socket the tube's base
   // cap turns in, and a carrying handle at its back.
   h.turned('plate', 'plate', 'y', [[0, 0], [0, plateRadius], [plateThick, plateRadius], [plateThick + 0.012, plateRadius - 0.05], [plateThick + 0.012, 0]]) + { sides: 24 },
-  h.turned('plate-rim', 'plate', 'y', [[0, plateRadius - 0.012], [0, plateRadius + 0.004], [plateThick + 0.006, plateRadius + 0.004], [plateThick + 0.006, plateRadius - 0.012], [0, plateRadius - 0.012]]) + { sides: 24 },
-  h.disc('socket', 'fitting', 0.055, plateThick, 0.06),
+  h.hollowCylinder('plate-rim', 'plate', 'y', plateRadius - 0.012, plateRadius + 0.004, 0, plateThick + 0.006) + { sides: 24 },
+  h.cylinder('socket', 'fitting', 'y', 0.055, plateThick, 0.06),
   h.ball('socket-cup', 'fitting', 0.045, 0, 0.065, 0, 0.6),
-  h.disc('carry-handle-post', 'fitting', 0.008, plateThick, 0.05, -plateRadius + 0.03, 0),
+  h.cylinder('carry-handle-post', 'fitting', 'y', 0.008, plateThick, 0.05, [-plateRadius + 0.03, 0]),
   h.box('carry-handle', 'fitting', [-plateRadius + 0.022, 0.05, -0.06], [-plateRadius + 0.038, 0.06, 0.06]),
 ]
 + [
@@ -67,13 +67,13 @@ local pieces = [
 ])
 + [
   h.slantBar('yoke', 'bipod', below(0.6, 0.03), traverse, 0.09, 0.03, [0, 0, 1]),
-  h.turned('traverse', 'bipod', 'z', [[0, 0], [0, 0.02], [0.24, 0.02], [0.24, 0]], v.add(traverse, [0, 0, -0.12])),
-  h.turned('traverse-wheel', 'bipod', 'z', [[0, 0], [0, 0.038], [0.01, 0.038], [0.01, 0]], v.add(traverse, [0, 0, 0.12])),
+  h.cylinder('traverse', 'bipod', 'z', 0.02, traverse[2] - 0.12, traverse[2] + 0.12, [traverse[0], traverse[1]]),
+  h.cylinder('traverse-wheel', 'bipod', 'z', 0.038, traverse[2] + 0.12, traverse[2] + 0.13, [traverse[0], traverse[1]]),
   h.box('traverse-crank', 'grip', v.add(traverse, [0.02, -0.004, 0.13]), v.add(traverse, [0.032, 0.008, 0.165])),
 ]
 + slantRod('elevation', 'bipod', traverse, joint, 0.017)
 + [
-  h.turned('elevation-wheel', 'bipod', 'y', [[0, 0], [0, 0.035], [0.01, 0.035], [0.01, 0]], v.add(joint, [0, 0.02, 0])),
+  h.cylinder('elevation-wheel', 'bipod', 'y', 0.035, joint[1] + 0.02, joint[1] + 0.03, [joint[0], joint[2]]),
   h.box('elevation-crank', 'grip', v.add(joint, [0.024, 0.03, -0.006]), v.add(joint, [0.036, 0.065, 0.006])),
 ]
 + std.flattenArrays([
@@ -86,7 +86,7 @@ local pieces = [
   h.slantBar('spread-chain', 'bipod', legAt(-1, 0.6), legAt(1, 0.6), 0.012, 0.008, [0, 1, 0]),
   h.box('sight-mount', 'bipod', v.add(traverse, [-0.012, -0.012, -0.15]), v.add(traverse, [0.012, 0.03, -0.12])),
   h.box('sight', 'sight', v.add(traverse, [-0.04, 0.03, -0.165]), v.add(traverse, [0.03, 0.075, -0.125])),
-  h.rod('sight-scope', 'sight', 0.012, traverse[0] - 0.07, traverse[0] - 0.04, traverse[1] + 0.06, traverse[2] - 0.145),
+  h.cylinder('sight-scope', 'sight', 'x', 0.012, traverse[0] - 0.07, traverse[0] - 0.04, [traverse[1] + 0.06, traverse[2] - 0.145]),
 ];
 local mortar = h.compound('mortar_tube', 21, pieces, {
   body: 'paint-olive', fitting: 'steel-parkerized', plate: 'paint-olive', bipod: 'steel-parkerized',

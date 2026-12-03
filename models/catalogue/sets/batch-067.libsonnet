@@ -1,16 +1,14 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A solid of revolution along x from a list of [x, radius] stations, closed on its axis at both ends.
 local alongX(id, slot, stations, y=0, z=0) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]], [0, y, z]);
-// A flat ring standing on y between radii r0 and r1, closed on its first point so the hole stays open.
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 // The seat of a folding camp toilet: a square frame `w` across with a round seat ring and a dark bag mouth.
 local seat(y, w) = [
   box('frame', 'body', [-w / 2, y, -w / 2], [w / 2, y + 0.02, w / 2]),
-  ring('seat', 'seat', 0.07, 0.125, y + 0.02, y + 0.034),
-  disc('bag', 'bag', 0.07, y + 0.02, y + 0.022),
+  h.hollowCylinder('seat', 'seat', 'y', 0.07, 0.125, y + 0.02, y + 0.034),
+  cylinder('bag', 'bag', 'y', 0.07, y + 0.02, y + 0.022),
 ];
 [
   // A folding camp toilet standing open, 33 cm square and 30 cm to the seat: four plastic legs braced front and back
@@ -39,7 +37,7 @@ local seat(y, w) = [
   ] + [
     box('frame', 'body', [-0.14, 0.008, -0.14], [0.14, 0.03, 0.14]),
     box('lid', 'lid', [-0.135, 0.03, -0.135], [0.135, 0.038, 0.135]),
-    ring('lid-rim', 'seat', 0.09, 0.11, 0.038, 0.04),
+    h.hollowCylinder('lid-rim', 'seat', 'y', 0.09, 0.11, 0.038, 0.04),
     box('handle-a', 'seat', [-0.05, 0.012, 0.14], [-0.04, 0.026, 0.16]),
     box('handle-b', 'seat', [0.04, 0.012, 0.14], [0.05, 0.026, 0.16]),
     box('handle', 'seat', [-0.05, 0.012, 0.15], [0.05, 0.026, 0.162]),
@@ -81,14 +79,14 @@ local seat(y, w) = [
     box('body', 'body', [-0.02, 0, -0.01], [0.022, 0.014, 0.01]),
     box('slot', 'dark', [-0.016, 0.014, -0.004], [-0.008, 0.0145, 0.004]),
     box('mouth-hole', 'dark', [-0.0355, 0.004, -0.004], [-0.035, 0.008, 0.004]),
-    disc('compass-rim', 'trim', 0.0085, 0.014, 0.016, 0.007),
-    disc('compass-face', 'face', 0.007, 0.016, 0.0165, 0.007),
+    cylinder('compass-rim', 'trim', 'y', 0.0085, 0.014, 0.016, [0.007, 0]),
+    cylinder('compass-face', 'face', 'y', 0.007, 0.016, 0.0165, [0.007, 0]),
     box('needle', 'needle', [0.0055, 0.0165, -0.005], [0.0085, 0.017, 0.0]),
     box('needle-tail', 'trim', [0.0055, 0.0165, 0.0], [0.0085, 0.017, 0.005]),
     box('thermo', 'face', [-0.016, 0.003, 0.01], [0.018, 0.011, 0.0105]),
     box('thermo-bulb', 'needle', [-0.016, 0.006, 0.0105], [0.004, 0.008, 0.011]),
-    turned('lens-rim', 'trim', 'x', [[0, 0], [0, 0.009], [0.004, 0.009], [0.004, 0]], [0.022, 0.007, 0]),
-    turned('lens', 'lens', 'x', [[0, 0], [0, 0.0075], [0.0045, 0.0075], [0.0045, 0]], [0.022, 0.007, 0]),
+    h.cylinder('lens-rim', 'trim', 'x', 0.009, 0.022, 0.026, [0.007, 0]),
+    h.cylinder('lens', 'lens', 'x', 0.0075, 0.022, 0.0265, [0.007, 0]),
   ] + h.crescent('loop', 'trim', 0.003, 0.005, 0, 360, 8, 0.002, 0.005, -0.028, -0.012), {
     body: 'plastic-orange', dark: 'plastic-black', trim: 'plastic-charcoal', face: 'enamel-white', needle: 'plastic-red', lens: 'glass-clear',
   }) + { title: 'Whistle multitool' } + h.inHand('whistle_multitool', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['plastic'], setting: ['modern'] } } },
@@ -99,9 +97,9 @@ local seat(y, w) = [
   // four pegs and the short fifth-string peg on the side of the neck.
   h.compound('banjo', 4.5, h.scaled([
     turned('pot', 'wood', 'y', [[0, 0], [0, 0.15], [0.01, 0.165], [0.05, 0.165], [0.055, 0.15], [0.055, 0]], [-0.2, 0, 0]),
-    ring('flange', 'metal', 0.14, 0.167, 0.055, 0.06, -0.2),
-    disc('head', 'head', 0.142, 0.055, 0.068, -0.2),
-    ring('hoop', 'metal', 0.138, 0.15, 0.068, 0.076, -0.2),
+    h.hollowCylinder('flange', 'metal', 'y', 0.14, 0.167, 0.055, 0.06, [-0.2, 0]),
+    cylinder('head', 'head', 'y', 0.142, 0.055, 0.068, [-0.2, 0]),
+    h.hollowCylinder('hoop', 'metal', 'y', 0.138, 0.15, 0.068, 0.076, [-0.2, 0]),
     box('bridge', 'bridge', [-0.25, 0.068, -0.03], [-0.244, 0.08, 0.03]),
     box('tailpiece', 'metal', [-0.36, 0.068, -0.012], [-0.3, 0.074, 0.012]),
   ] + [
@@ -130,10 +128,10 @@ local seat(y, w) = [
   // A tom drum 28 cm across and 20 cm deep standing on its bottom head: a red lacquered wood shell, steel hoops
   // top and bottom, eight lugs with tension rods, and a white batter head.
   h.compound('tom_drum', 3, [
-    disc('shell', 'shell', 0.13, 0.008, 0.192),
-    ring('hoop-low', 'metal', 0.126, 0.137, 0, 0.012),
-    ring('hoop-top', 'metal', 0.126, 0.137, 0.188, 0.2),
-    disc('head', 'head', 0.126, 0.192, 0.196),
+    cylinder('shell', 'shell', 'y', 0.13, 0.008, 0.192),
+    h.hollowCylinder('hoop-low', 'metal', 'y', 0.126, 0.137, 0, 0.012),
+    h.hollowCylinder('hoop-top', 'metal', 'y', 0.126, 0.137, 0.188, 0.2),
+    cylinder('head', 'head', 'y', 0.126, 0.192, 0.196),
   ] + std.flattenArrays([
     local s = std.sin(std.pi * i / 4);
     local c = std.cos(std.pi * i / 4);
@@ -155,7 +153,7 @@ local seat(y, w) = [
   h.compound('hide_drum', 2.1, [
     turned('shell', 'shell', 'y', [[0, 0], [0, 0.1], [0.04, 0.095], [0.1, 0.11], [0.2, 0.13], [0.24, 0.135], [0.24, 0]]),
     turned('head', 'head', 'y', [[0.23, 0], [0.23, 0.138], [0.244, 0.138], [0.246, 0.13], [0.246, 0]]),
-    ring('cord-ring', 'cord', 0.105, 0.115, 0.075, 0.085),
+    h.hollowCylinder('cord-ring', 'cord', 'y', 0.105, 0.115, 0.075, 0.085),
   ] + std.flattenArrays([
     local a = std.pi * i / 6;
     local s = std.sin(a);

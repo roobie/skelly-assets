@@ -101,8 +101,8 @@ local boxingGlove(p, cx, s) = [
   h.turned(p + 'fist', 'shell', 'z', [[0, 0], [0, 0.05], [0.02, 0.06], [0.06, 0.066], [0.11, 0.064], [0.145, 0.052], [0.163, 0.032], [0.17, 0]], [cx, 0.066, 0]),
   h.turned(p + 'thumb', 'shell', 'z', [[0, 0], [0, 0.018], [0.03, 0.024], [0.07, 0.022], [0.09, 0.012], [0.095, 0]], [cx + s * 0.058, 0.06, 0.005]),
   h.turned(p + 'cuff', 'shell', 'z', [[0, 0], [0, 0.047], [0.12, 0.05], [0.12, 0]], [cx, 0.052, -0.115]),
-  h.turned(p + 'strap', 'strap', 'z', [[0, 0], [0, 0.052], [0.045, 0.052], [0.045, 0]], [cx, 0.052, -0.09]),
-  h.turned(p + 'lining', 'lining', 'z', [[0, 0], [0, 0.038], [0.004, 0.038], [0.004, 0]], [cx, 0.052, -0.119]),
+  h.cylinder(p + 'strap', 'strap', 'z', 0.052, -0.09, -0.045, [cx, 0.052]),
+  h.cylinder(p + 'lining', 'lining', 'z', 0.038, -0.119, -0.115, [cx, 0.052]),
 ];
 
 // One fencing gauntlet lying back up: a suede glove with a padded back, a wide cotton gauntlet cuff and a wrist

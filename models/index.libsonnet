@@ -211,6 +211,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/batch-207.libsonnet',
   import 'models/catalogue/sets/bayonet.libsonnet',
   import 'models/catalogue/sets/binoculars.libsonnet',
+  import 'models/catalogue/sets/breach-charge.libsonnet',
   import 'models/catalogue/sets/cans.libsonnet',
   import 'models/catalogue/sets/cavalry-sabre.libsonnet',
   import 'models/catalogue/sets/clothing-bags.libsonnet',

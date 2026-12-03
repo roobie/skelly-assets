@@ -19,7 +19,7 @@ local ringAxis = 0.033;
 local guard = [
   h.box('guard', 'metal', [-0.006, -0.03, -0.007], [0, 0.021, 0.007]),
   h.box('quillon', 'metal', [0, -0.03, -0.006], [0.004, -0.025, 0.006]),
-  h.tube('muzzle-ring', 'metal', 0.0113, 0.0148, -0.01, 0.002, ringAxis),
+  h.hollowCylinder('muzzle-ring', 'metal', 'x', 0.0113, 0.0148, -0.01, 0.002, [ringAxis, 0]),
 ];
 // A chamfered grip section [y, z] about the handle's axis, `grow` larger all round.
 local section(grow) =
@@ -36,7 +36,7 @@ local pommel = [
   h.taperedBlock('pommel', 'metal', [-0.14, -0.019, -0.0125], [-0.125, 0.0125, 0.0125], 0.003, [0, 0, 0], 0.002),
   h.box('lug-rail-l', 'metal', [-0.14, 0.0125, -0.0095], [-0.118, 0.019, -0.0035]),
   h.box('lug-rail-r', 'metal', [-0.14, 0.0125, 0.0035], [-0.118, 0.019, 0.0095]),
-  h.turned('latch', 'latch', 'z', [[0, 0], [0, 0.004], [0.003, 0.004], [0.003, 0]], [-0.1325, -0.003, 0.0125]),
+  h.cylinder('latch', 'latch', 'z', 0.004, 0.0125, 0.0155, [-0.1325, -0.003]),
 ];
 [
   h.compound('bayonet', 0.4, blade + guard + handle + pommel, {

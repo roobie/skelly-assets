@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { coversProblems, dollDressings, readDressing } from '../dress.mjs';
+import { coversProblems, dollDressings } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');

@@ -10,12 +10,14 @@
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { HingeStage } from './packages/motion/src/motion.ts' */
 /** @import { SitePieces, SiteVehicle } from './siteOverlap.mjs' */
-/** @import { Adjust, SweepSite, SwingReport } from './swingClearance.mjs' */
+/** @import { SwingReport } from './swingClearance.mjs' */
+/** @import { Adjust, SweepSite } from './vehicleSweep.mjs' */
 
 import { AUTHORED_LATERAL, motionAtSite } from '../site/motionPose.mjs';
 import { dot, normalize, perAxis, scale, sub } from './packages/construct/src/foundation/math.ts';
 import { centreOf, piecesBounds } from './packages/thing-core/src/motion.ts';
-import { adjustedMotion, sweepTasks, sweepVehicle, swingReport } from './swingClearance.mjs';
+import { sweepTasks, swingReport } from './swingClearance.mjs';
+import { adjustedMotion, sweepVehicle } from './vehicleSweep.mjs';
 
 /**
  * A proposal for one site. `offset` is in the vehicle frame, metres, for this site; `partOffset` in the part's own

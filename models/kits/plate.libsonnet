@@ -32,10 +32,10 @@ local girdle = fit.girdleShares('armor_plate', harness.over);
 local uw = arm.upperWidth + 2 * g, ud = arm.upperDepth + 2 * g;
 local upper = [
   round(h.dome('pauldron', 'plate', 0.165, 0.095, 0.022, 'y', [0, -0.03, 0])),
-  round(h.disc('pauldron-rim', 'trim', 0.17, -0.045, -0.03)),
-  round(h.disc('pauldron-lame-1', 'plate', 0.152, -0.085, -0.04)),
-  round(h.disc('pauldron-lame-2', 'plate', 0.136, -0.12, -0.08)),
-  round(h.disc('pauldron-lame-3', 'plate', 0.12, -0.155, -0.115)),
+  round(h.cylinder('pauldron-rim', 'trim', 'y', 0.17, -0.045, -0.03)),
+  round(h.cylinder('pauldron-lame-1', 'plate', 'y', 0.152, -0.085, -0.04)),
+  round(h.cylinder('pauldron-lame-2', 'plate', 'y', 0.136, -0.12, -0.08)),
+  round(h.cylinder('pauldron-lame-3', 'plate', 'y', 0.12, -0.155, -0.115)),
   oct('rerebrace', 'plate', -arm.upperLength - arm.seamOverlap, -0.17, uw + 0.03, ud + 0.03, 0.025),
   oct('rerebrace-rim', 'trim', -0.185, -0.17, uw + 0.04, ud + 0.04, 0.025),
   oct('rerebrace-low', 'trim', -arm.upperLength - arm.seamOverlap, -arm.upperLength + 0.004, uw + 0.04, ud + 0.04, 0.025),
@@ -101,10 +101,10 @@ local head = fit.headroom(helmetBase);
 local radius = head.reach + 0.023, foot = head.chin - 0.019, top = head.top - 0.02;
 local slit = { min: [-0.085, slitHeights[0], radius - 0.023], max: [0.085, slitHeights[1], radius - 0.013] };
 local helmet = [
-  round(h.disc('flange', 'trim', radius + 0.015, foot - 0.03, foot + 0.004)),
-  round(h.disc('shell', 'plate', radius, foot, top)),
+  round(h.cylinder('flange', 'trim', 'y', radius + 0.015, foot - 0.03, foot + 0.004)),
+  round(h.cylinder('shell', 'plate', 'y', radius, foot, top)),
   round(h.dome('crown', 'plate', radius, 0.085, 0.014, 'y', [0, top - 0.005, 0])),
-  round(h.disc('brim', 'trim', radius + 0.007, top - 0.015, top)),
+  round(h.cylinder('brim', 'trim', 'y', radius + 0.007, top - 0.015, top)),
   h.box('comb', 'trim', [-0.012, top, -(radius - 0.015)], [0.012, top + 0.055, radius - 0.025]),
   // Pointed visor, hinged at the sides, over a pale slit.
   h.prism('visor', 'plate', 'x', [[0.15, radius - 0.02], [0.25, radius - 0.02], [0.255, radius + 0.005], [0.215, radius + 0.05], [0.15, radius + 0.035]], -0.1, 0.1),
@@ -115,7 +115,7 @@ local helmet = [
   h.box('breath-%d' % i, 'lens', [0.02 + (i % 2) * 0.03 - 0.014, foot + 0.035 + (i - i % 2) * 0.017, radius + 0.05], [0.02 + (i % 2) * 0.03 - 0.004, foot + 0.043 + (i - i % 2) * 0.017, radius + 0.065])
   for i in [0, 1, 2, 3]
 ] + [
-  round(h.rod('pivot-%d' % i, 'rivet', 0.02, [-(radius + 0.03), radius + 0.003][i], [-(radius + 0.003), radius + 0.03][i], 0.18))
+  round(h.cylinder('pivot-%d' % i, 'rivet', 'x', 0.02, [-(radius + 0.03), radius + 0.003][i], [-(radius + 0.003), radius + 0.03][i], [0.18, 0]))
   for i in [0, 1]
 ];
 
