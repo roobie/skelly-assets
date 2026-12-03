@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
@@ -18,6 +19,15 @@ import {
   suggestions,
 } from '../../site/filter.mjs';
 
+/** @typedef {ReturnType<typeof emptyFilter>} Filter */
+/** @typedef {Filter['picks']} Picks */
+
+/**
+ * @param {string} id
+ * @param {string | null} category
+ * @param {Record<string, string[]>} [tags]
+ * @param {string[]} [keywords]
+ */
 const model = (id, category, tags = {}, keywords = []) => ({
   id,
   title: `Fixture ${category}`,
@@ -33,7 +43,9 @@ const entries = [
   model('loose', null),
   { id: 'x1', title: 'Fixture teapot', category: 'tools', tags: {}, keywords: [] },
 ];
+/** @param {Filter} filter */
 const ids = (filter) => entries.filter((e) => matches(e, filter)).map((e) => e.id);
+/** @param {Partial<Filter>} changes */
 const filterOf = (changes) => ({ ...emptyFilter(), ...changes });
 
 test('a filter keeps only the models that satisfy every dimension it names', () => {
@@ -137,6 +149,7 @@ test('states with the same filter and reshuffle draw the same grid, whichever mo
 });
 
 test('the order in which dimensions were picked does not make a state a different grid', () => {
+  /** @param {Picks} picks */
   const picked = (picks) => ({ ...emptyState(), filter: filterOf({ picks }) });
   const live = picked({ material: ['wood'], [FORM]: ['atom'], [KEYWORD]: ['entrance'] });
   assert.ok(sameGrid(live, parseState(stateHash(live))));
@@ -149,6 +162,10 @@ test('the form dimension filters like a tag facet and round-trips through its ow
     { ...model('b', null), form: 'assembly' },
     { ...model('c', null, { form: ['atom'] }), form: 'assembly' },
   ];
+  /**
+   * @param {string[]} terms
+   * @param {Picks} [more]
+   */
   const picked = (terms, more = {}) =>
     formed.filter((e) => matches(e, filterOf({ picks: { [FORM]: terms, ...more } }))).map((e) => e.id);
   assert.deepEqual(picked(['atom']), ['a']);

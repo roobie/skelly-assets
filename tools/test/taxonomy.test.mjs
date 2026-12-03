@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,6 +7,7 @@ import { test } from 'node:test';
 import { withSources } from '../build.mjs';
 import { compileJsonnetFile } from '../jsonnet/index.mjs';
 import { buildManifest } from '../manifest.mjs';
+/** @import { TaxonomyModel } from '../taxonomy.mjs' */
 import { inheritTaxonomy, readVocabulary, taxonomyReport, VOCABULARY } from '../taxonomy.mjs';
 
 const FIXTURE = {
@@ -23,6 +25,12 @@ const FIXTURE = {
   keywords: { 'hand-tool': 'A tool held in the hand.' },
 };
 
+/**
+ * @template T
+ * @param {string} prefix
+ * @param {(root: string) => T} work
+ * @returns {T}
+ */
 const inTemp = (prefix, work) => {
   const root = mkdtempSync(join(tmpdir(), prefix));
   try {
@@ -32,6 +40,7 @@ const inTemp = (prefix, work) => {
   }
 };
 
+/** @param {unknown} value */
 const vocabularyOf = (value) =>
   inTemp('taxonomy-', (root) => {
     mkdirSync(join(root, 'models'));
@@ -40,6 +49,7 @@ const vocabularyOf = (value) =>
   });
 
 const vocabulary = vocabularyOf(FIXTURE);
+/** @param {readonly TaxonomyModel[]} models */
 const problemsOf = (models) =>
   taxonomyReport(models, vocabulary).problems.map(({ problem, id }) => `${problem} ${id ?? ''}`.trim());
 // A tagged model of the listed pack, so the pack is not reported stale while a test looks at other packs.
@@ -58,6 +68,10 @@ test('a model without a category fails outside the packs listed as untagged, and
 });
 
 test('a category, facet or term outside the vocabulary fails, even in a pack listed as untagged', () => {
+  /**
+   * @param {string} id
+   * @param {unknown} taxonomy
+   */
   const at = (id, taxonomy) => ({ pack: 'fixture.loose', id, taxonomy });
   assert.deepEqual(
     problemsOf([
@@ -72,6 +86,10 @@ test('a category, facet or term outside the vocabulary fails, even in a pack lis
 });
 
 test('a keyword the vocabulary does not list is reported without failing; a malformed keyword fails', () => {
+  /**
+   * @param {string} id
+   * @param {unknown} keywords
+   */
   const at = (id, keywords) => ({ pack: 'fixture.loose', id, taxonomy: { category: 'tools', keywords } });
   const report = taxonomyReport(
     [
@@ -135,6 +153,7 @@ test('the vocabulary is refused when a term is not kebab-case, has no meaning, o
 });
 
 // [default, own, resolved]: the JavaScript and Jsonnet implementations of the rule must agree on each case.
+/** @type {[name: string, base: Record<string, unknown>, own: Record<string, unknown>, resolved: Record<string, unknown>][]} */
 const INHERITANCE = [
   [
     'the default fills an empty row',
@@ -220,10 +239,13 @@ test("the manifest carries each model's category, sorted tags and sorted keyword
     credit: () => ({ author: 'a', licence: 'l' }),
   });
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  assert.equal(byId.get('axe').category, 'tools');
-  assert.deepEqual(byId.get('axe').tags, { material: ['metal', 'wood'] });
-  assert.deepEqual(byId.get('axe').keywords, ['felling', 'splitting']);
-  assert.ok(['category', 'tags', 'keywords'].every((key) => !Object.hasOwn(byId.get('rock'), key)));
+  const axe = byId.get('axe');
+  const rock = byId.get('rock');
+  assert.ok(axe && rock);
+  assert.equal(axe.category, 'tools');
+  assert.deepEqual(axe.tags, { material: ['metal', 'wood'] });
+  assert.deepEqual(axe.keywords, ['felling', 'splitting']);
+  assert.ok(['category', 'tags', 'keywords'].every((key) => !Object.hasOwn(rock, key)));
 });
 
 test('a built model whose source row was not read for its taxonomy stops the build', () => {
