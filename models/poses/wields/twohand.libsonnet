@@ -1,17 +1,27 @@
-// Both hands on a heavy club or long blade, the left by the end of the handle and the right above it, the left foot
-// leading. The guard holds the weapon cocked, the hands up by the right shoulder and the end tipped back, loaded to
-// swing, the hands and the handle in a first-person view; the overhead comes down from over the head, the side swing
-// cuts across from the right, the thrust drives the end straight out. Heavy strikes wind up longer than one hand's.
+// Both hands on a balanced club or long blade, choked down together, the left by the end of the handle and the right
+// above it, the left foot leading. The guard is a batter's ready stance: the stacked hands before the base of the
+// throat and the weapon drawn back up behind the right shoulder, since a swing gathers its power from behind. The
+// overhead comes down from over the head, the side swing cuts across from the right, the thrust drives the end straight
+// out. Heavy strikes wind up longer than one hand's.
 local body = import 'body.libsonnet';
+local bust = import 'models/measures/bust.libsonnet';
 local hand = import 'models/measures/hand.libsonnet';
 local wield = import 'models/measures/wield.libsonnet';
+// The base of the throat, where the clavicles meet the breastbone, from the right shoulder joint in the chest's frame,
+// as a key's `at` is read; the chest carries both, so a guard placed from it stays before the throat as the body turns.
+// The throat is on the midline, so from the right shoulder, at -x, it lies the left shoulder's x across.
+local throat = local j = bust.joints; [j.shoulder[0], j.clavicle[1] - j.shoulder[1], j.clavicle[2] - j.shoulder[2]];
 local legs = body { pelvis: [0, -10, 0], 'thigh.L': [18, 0, 4], 'thigh.R': [-8, 0, -6], 'shin.L': [12, 0, 0], 'shin.R': [14, 0, 0] };
 local held(at, pitch, yaw, roll=0, right=[-0.6, -1, 0], left=[0.6, -1, 0]) = {
   at: at,
   aim: { pitch: pitch, yaw: yaw, roll: roll },
   poles: { 'hand.R': right, 'hand.L': left },
 };
-local guard = { body: legs { spine: [6, -10, 0] }, weapon: held([0.25, 0.14, 0.32], -105, 10, 60) };
+// How far before the base of the throat the guard holds the trailing hand, the lead stacked on it: close enough that
+// the elbows stay bent to start a swing, clear enough that the hands do not crowd the chin.
+local guardAhead = 0.13;
+local guardAt = [throat[0], throat[1], throat[2] + guardAhead];
+local guard = { body: legs { spine: [6, -10, 0] }, weapon: held(guardAt, -130, 30, 90, left=[0.3, -1, -0.3]) };
 local heavy = { shares: { windup: 22, strike: 13, follow: 25, recovery: 40 }, seconds: 1.1 };
 {
   look: [0, 1.4, 4],
