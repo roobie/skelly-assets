@@ -5,25 +5,9 @@
 // path: one mapping per row, and the shared humanoid baking stays as the other rows read it. The clip leaves its old
 // path, since a path that is both a clip and a group has no JSON shape.
 /** @import { Clips } from './actorFrame.mjs' */
-import { isClipNode } from '../site/clipFrames.mjs';
+import { isClipNode, nodeAt } from '../site/clipFrames.mjs';
 
 /** @typedef {Record<string, unknown>} Node */
-
-/**
- * @param {Node} tree
- * @param {readonly string[]} path
- * @returns {Node | undefined} the node at `path` of `tree`, or undefined where the path leaves it
- */
-function nodeAt(tree, path) {
-  /** @type {Node | undefined} */
-  let node = tree;
-  for (const key of path) {
-    /** @type {unknown} */
-    const child = node && !isClipNode(node) ? node[key] : undefined;
-    node = typeof child === 'object' && child !== null ? /** @type {Node} */ (child) : undefined;
-  }
-  return node;
-}
 
 /**
  * Moves each clip of `paths` to its new path. Refuses a mapping with no clip to move, or whose new path is taken or
@@ -38,7 +22,7 @@ export function moveClips(clips, paths = {}) {
   for (const [from, to] of Object.entries(paths)) {
     const old = from.split('/');
     const clip = nodeAt(moved, old);
-    const home = nodeAt(moved, old.slice(0, -1));
+    const home = /** @type {Node | undefined} */ (nodeAt(moved, old.slice(0, -1)));
     if (!clip || !home || !isClipNode(clip)) throw new Error(`clip_paths: ${from} is no clip to move`);
     delete home[/** @type {string} */ (old.at(-1))];
     const path = to.split('/');

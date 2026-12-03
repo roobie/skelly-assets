@@ -5,7 +5,7 @@
 // drawn smooth where it has a smooth copy. What it draws, and how, is render.mjs's.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { clipPlaySeconds } from './clipFrames.mjs';
+import { clipPlaySeconds, nodeAt } from './clipFrames.mjs';
 import { makeCombobox } from './combobox.mjs';
 import {
   ALL,
@@ -29,7 +29,6 @@ import {
 } from './filter.mjs';
 import {
   canPose,
-  clipAt,
   clipSet,
   comesApart,
   explodable,
@@ -42,7 +41,6 @@ import {
   makeStage,
   movers,
   opens,
-  playable,
   pose,
   registerModels,
   setupRenderer,
@@ -50,6 +48,7 @@ import {
   spread,
   stillInstance,
   swing,
+  viewerClips,
   wornEntry,
 } from './render.mjs';
 
@@ -59,8 +58,6 @@ const SUGGESTION_LIMIT = 40; // terms a combobox lists at once; typing narrows t
 const EXPLODE_EASE = 0.12; // share of the remaining way an exploding part moves each frame
 const OPEN_EASE = 0.12; // the same for the clock of the parts that open
 
-// The viewer's buttons, by the clip's path within its stance, in the order they show.
-const CLIP_NAMES = { walk: 'Walk', 'move/trudge': 'Trudge', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
 // Where a model stands in the releases, each version linking to its release page; history is null for a model no
 // release holds. A vehicle, or a site built without history, has none to show.
 function versionsOf(history) {
@@ -398,7 +395,7 @@ function initViewer() {
     const v = viewer;
     const clips = clipSet(v.loaded?.clips);
     if (v.obj && canPose(v.model, v.loaded?.clips, v.loaded?.body) && v.clip) {
-      const clip = clipAt(clips, v.clip);
+      const clip = nodeAt(clips, v.clip.split('/'));
       pose(v.obj, v.loaded.body, clip, clipTime(clip, (ms - v.t0) / 1000, v.model.walkSpeed));
     }
     spreadParts(v);
@@ -577,8 +574,8 @@ async function openViewer(model, restored = null) {
   markSmooth();
 
   if (canPose(model, loaded.clips, loaded.body)) {
-    const clips = clipSet(loaded.clips);
-    const names = Object.keys(CLIP_NAMES).filter((n) => playable(clipAt(clips, n)));
+    const buttons = viewerClips(clipSet(loaded.clips));
+    const names = buttons.map(({ path }) => path);
     const pick = (name) => {
       viewer.clip = name;
       viewer.view = name === names[0] ? null : name;
@@ -587,13 +584,13 @@ async function openViewer(model, restored = null) {
       for (const b of $('v-clips').children) b.setAttribute('aria-pressed', String(b.dataset.clip === name));
     };
     $('v-clips').replaceChildren(
-      ...names.map((n) => {
+      ...buttons.map(({ path, label }) => {
         const b = document.createElement('button');
         b.className = 'chip';
         b.type = 'button';
-        b.dataset.clip = n;
-        b.textContent = CLIP_NAMES[n];
-        b.onclick = () => pick(n);
+        b.dataset.clip = path;
+        b.textContent = label;
+        b.onclick = () => pick(path);
         return b;
       }),
     );

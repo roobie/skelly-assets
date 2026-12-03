@@ -77,6 +77,27 @@ export const isMotionClip = (node) => Array.isArray(node.motion);
 export const isClipNode = (node) => typeof node.kind === 'string' || isMotionClip(node);
 
 /**
+ * The node at `path` of keys under `tree`, which is a clip or a group of them; a path that leaves the tree, or runs
+ * into a clip before its end, has none.
+ * @param {Readonly<Record<string, unknown>>} tree
+ * @param {readonly string[]} path
+ * @returns {Readonly<Record<string, unknown>> | undefined}
+ */
+export function nodeAt(tree, path) {
+  /** @type {Readonly<Record<string, unknown>> | undefined} */
+  let node = tree;
+  for (const key of path) {
+    /** @type {unknown} */
+    const child = node && !isClipNode(node) ? node[key] : undefined;
+    node =
+      typeof child === 'object' && child !== null
+        ? /** @type {Readonly<Record<string, unknown>>} */ (child)
+        : undefined;
+  }
+  return node;
+}
+
+/**
  * Every clip at or under `node`, in the file's order, with its path of keys from `node`.
  * @param {Readonly<Record<string, unknown>>} node
  * @param {readonly string[]} [path]

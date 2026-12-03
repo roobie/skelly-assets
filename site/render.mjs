@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clipEntries, decodeFrame, sampleClip } from './clipFrames.mjs';
+import { clipEntries, decodeFrame, nodeAt, sampleClip } from './clipFrames.mjs';
 import { explode } from './explode.mjs';
 import { wearFabrics } from './fabric.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
@@ -327,8 +327,25 @@ function printedLabel({ text, at, normal, up, size: [width, height] }) {
 
 export const clipSet = (clips) => clips?.standing ?? clips?.crawling ?? clips;
 export const playable = (clip) => clip?.kind === 'pose';
-/** The clip of a stance's set at `path`, its keys joined by `/`, or undefined where the set has none. */
-export const clipAt = (set, path) => path.split('/').reduce((node, key) => node?.[key], set);
+
+// The viewer's buttons: a clip or group of a stance's set by its key, in the order they show.
+const CLIP_BUTTONS = { walk: 'Walk', move: 'Move', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
+
+/**
+ * One button for each of CLIP_BUTTONS the set holds a playable clip under: that clip, or a group's first. A group's
+ * button is labelled by the clip's own name, so a new clip in a group needs no change here.
+ * @param {Record<string, unknown>} set
+ * @returns {{ path: string, label: string, clip: Record<string, unknown> }[]} `path` is the clip's keys joined by `/`
+ */
+export function viewerClips(set) {
+  return Object.entries(CLIP_BUTTONS).flatMap(([key, name]) => {
+    const found = [...clipEntries(nodeAt(set, [key]) ?? {}, [key])].find(([, clip]) => playable(clip));
+    if (!found) return [];
+    const [path, clip] = found;
+    const leaf = /** @type {string} */ (path.at(-1));
+    return [{ path: path.join('/'), label: path.length === 1 ? name : leaf[0].toUpperCase() + leaf.slice(1), clip }];
+  });
+}
 export const initialClip = (clips) => clips.idle ?? clips.walk;
 export const canPose = (model, clips, body) =>
   Boolean(model.body && body && clipSet(clips) && [...clipEntries(clipSet(clips))].some(([, clip]) => playable(clip)));

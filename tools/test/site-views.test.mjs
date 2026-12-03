@@ -15,8 +15,19 @@ registerHooks({
   },
 });
 const THREE = await import('three');
-const { atStop, explodable, hasSmooth, movers, registerModels, siteNode, smoothEntry, spread, swing, wornEntry } =
-  await import('../../site/render.mjs');
+const {
+  atStop,
+  explodable,
+  hasSmooth,
+  movers,
+  registerModels,
+  siteNode,
+  smoothEntry,
+  spread,
+  swing,
+  viewerClips,
+  wornEntry,
+} = await import('../../site/render.mjs');
 
 const door = {
   stages: [{ kind: 'hinge', axis: { from: [1, 0, 0], to: [1, 1, 0] }, angle: 90, share: 1 }],
@@ -127,4 +138,22 @@ test('a stop only the carrier names stands the carrier there and leaves the ride
   posed.updateMatrixWorld(true);
   assert.ok(Math.abs(panel.getWorldPosition(new THREE.Vector3()).x - 1) < 1e-9);
   assert.ok(Math.abs(panel.getWorldQuaternion(new THREE.Quaternion()).w - 1) < 1e-9, 'the rider stays shut');
+});
+
+const posed = { kind: 'pose', loop: true, frames: [{ root: [0, 0, 0], rotations: {} }] };
+
+test('the viewer offers a button for a clip or for the first playable clip of a group, named for the clip', () => {
+  const set = {
+    idle: { slack: { base: {}, motion: [] } },
+    move: { trudge: posed, shamble: posed },
+    attack: { 'lunge-grab': { kind: 'overlay' } },
+    walk: posed,
+  };
+  assert.deepEqual(
+    viewerClips(set).map(({ path, label }) => [path, label]),
+    [
+      ['walk', 'Walk'],
+      ['move/trudge', 'Trudge'],
+    ],
+  );
 });
