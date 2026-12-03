@@ -52,15 +52,12 @@ async function builtOver(headHeight, headDepth) {
       row,
       `${id} is listed in models/head-helmets.libsonnet, but no kit (models/kits/index.libsonnet) draws it`,
     );
-    const catalogue = loadCatalogue({ ...settings, items: [row] });
-    const [item] = catalogue.items;
+    const {
+      items: [item],
+      ...loaded
+    } = loadCatalogue({ ...settings, items: [row] });
     assert.ok(item, `${id} is not in the catalogue loaded from its row`);
-    const exported = exportItem(
-      item,
-      catalogue,
-      { id, file: `assets/models/${id}.glb` },
-      { voxelGrain: row.voxelGrain },
-    );
+    const exported = exportItem(item, loaded, { id, file: `assets/models/${id}.glb` }, { voxelGrain: row.voxelGrain });
     const brow = exported.modelEntry.anchors?.brow;
     assert.ok(brow, `${id} exports no brow anchor`);
     return { meshes: modelMeshes(Buffer.from(exported.glb)), brow };
