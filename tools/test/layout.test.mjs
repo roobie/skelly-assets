@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { sampleClip } from '../../site/clipFrames.mjs';
+import { clipEntries, clipPlaySeconds, sampleClip } from '../../site/clipFrames.mjs';
 import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
 import {
@@ -45,7 +45,7 @@ function fixtureRoot() {
   return root;
 }
 
-test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy, and nothing else", () => {
+test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy and each mob pack's rigged one, and nothing else", () => {
   const root = fixtureRoot();
   try {
     assert.deepEqual(
@@ -57,6 +57,7 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
         'fixture.sounds',
         'fixture.recipe.smooth',
         'fixture.roster.smooth',
+        'fixture.mobs.rigged',
       ]),
     );
     assert.deepEqual(readRoster(root), [{ packId: 'fixture.roster', id: 'fixture_gun' }]);
@@ -65,15 +66,19 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
   }
 });
 
-test('a source naming a pack as a smooth copy is refused, so no smooth pack is two packs', () => {
-  const root = fixtureRoot();
-  try {
-    writeFileSync(join(root, 'models/export.json'), JSON.stringify({ 'fixture.roster.smooth': ['fixture_gun'] }));
-    assert.throws(() => declaredPacks(root), /smooth pack's name: fixture\.roster\.smooth/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+for (const companion of ['fixture.roster.smooth', 'fixture.mobs.rigged'])
+  test(`a source naming a pack as a companion, ${companion}, is refused, so no companion pack is two packs`, () => {
+    const root = fixtureRoot();
+    try {
+      writeFileSync(join(root, 'models/export.json'), JSON.stringify({ [companion]: ['fixture_gun'] }));
+      assert.throws(
+        () => declaredPacks(root),
+        new RegExp(`companion pack's name: ${companion.replaceAll('.', '\\.')}`),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
 test('a directory under built/ that no pack declares is reported; flat files are not directories', () => {
   const declared = new Set(['fixture.a']);
@@ -232,6 +237,20 @@ test("the showcase lists every model of the manifest at its pack path, ships the
         assert.ok(model.body, `${model.file} has clips the viewer cannot pose`);
         const clips = JSON.parse(readFileSync(join(out, 'built', model.clips), 'utf8'));
         const set = clips.standing ?? clips.crawling ?? clips;
+        // The viewer times every clip by the seconds it plays over once (site/app.js clipTime), which a pose held still
+        // has none of.
+        for (const [path, clip] of clipEntries(clips)) {
+          const where = `${model.file} ${path.join('/')}`;
+          let seconds;
+          assert.doesNotThrow(() => {
+            seconds = clipPlaySeconds(clip, 1);
+          }, where);
+          const still = !clip.loop && clip.frames.length === 1;
+          assert.ok(
+            still ? seconds === 0 : seconds > 0 && Number.isFinite(seconds),
+            `${where} plays over ${seconds} s`,
+          );
+        }
         assert.ok(
           Object.values(set).some((clip) => ['pose', 'overlay', 'jointDelta'].includes(clip?.kind)),
           `${model.file} has no viewer-playable clip`,

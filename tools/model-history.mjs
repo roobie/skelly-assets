@@ -54,8 +54,9 @@ const sha256 = (files) =>
   files.reduce((hash, file) => hash.update(readFileSync(file)), createHash('sha256')).digest('hex');
 
 /**
- * id -> sha256 of the files a built tree's manifest names: a model's GLB and its smooth copy, so a change to either is
- * an update, or a vehicle's placements file, which is what a vehicle is made of beside the models at its sites.
+ * id -> sha256 of the files a built tree's manifest names: a model's GLB, its smooth copy and its rigged GLB, so a
+ * change to any is an update, or a vehicle's placements file, which is what a vehicle is made of beside the models at
+ * its sites.
  */
 export function hashModels(built, manifest) {
   const hashes = {};
@@ -63,8 +64,8 @@ export function hashModels(built, manifest) {
     if (Object.hasOwn(hashes, id)) throw new Error(`${id} names more than one file to hash`);
     hashes[id] = sha256(files.map(({ pack, path }) => join(built, pack, path)));
   };
-  for (const { id, pack, path, smooth } of manifest.models)
-    if (path.endsWith('.glb')) add(id, [{ pack, path }, ...(smooth ? [smooth] : [])]);
+  for (const { id, pack, path, smooth, rigged } of manifest.models)
+    if (path.endsWith('.glb')) add(id, [{ pack, path }, ...[smooth, rigged].filter(Boolean)]);
   for (const { id, pack, path } of manifest.vehicles ?? []) add(id, [{ pack, path }]);
   return hashes;
 }

@@ -18,7 +18,7 @@ test('painted part primitives carry source colour in the material and unclamped 
   const { installJsonnetSources } = await import('../sources.mjs');
   await installJsonnetSources();
   const { partGlb } = await import('../severedPartBake.mjs');
-  const { SHADE_FACTORS } = await import('../actorBake.mjs');
+  const { SHADE_FACTORS } = await import('../actorMesh.mjs');
   const { meshBones } = await import('../packages/mobgen/src/core/mesh.ts');
   const { glbJson, glbAccessor } = await import('../glb.mjs');
   const sources = ['outer', 'bruise', 'clothes', 'gore'];

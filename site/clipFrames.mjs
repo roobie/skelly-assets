@@ -12,10 +12,15 @@ import { quatToMat3 } from './kinematics.mjs';
  * @typedef {object} Clip
  * @property {readonly Frame[]} frames
  * @property {boolean} [loop]
+ * @property {'gaitPhase' | 'time' | 'progress'} [cursor]
  * @property {readonly number[]} [keyPhases]
  * @property {string | readonly string[]} [easing]
  * @property {number} [durationSimSeconds]
  * @property {number} [durationRealSeconds]
+ * @property {number} [periodSimSeconds]
+ * @property {number} [strideMetres]
+ * @property {number} [cycles]
+ * @property {number} [speedMetresPerSecond]
  */
 
 /**
@@ -28,6 +33,62 @@ export function clipSpanSeconds(clip) {
     throw new RangeError('finite clip must carry exactly one of durationSimSeconds or durationRealSeconds');
   }
   return span;
+}
+
+/**
+ * What a finite clip's cursor runs over to its end: a progress clip's is its whole progress, 1, since the game moves
+ * it on by a measure of its own and no clock; any other's is its span.
+ * @param {Pick<Clip, 'cursor' | 'durationSimSeconds' | 'durationRealSeconds'>} clip
+ */
+export function cursorSpan(clip) {
+  if (clip.cursor !== 'progress') return clipSpanSeconds(clip);
+  if (clip.durationSimSeconds !== undefined || clip.durationRealSeconds !== undefined)
+    throw new RangeError('a progress clip runs by its progress, not over seconds');
+  return 1;
+}
+
+/**
+ * The seconds a clip plays over once: a walk by its strides at the pace it was drawn for, or else at `walkSpeed`, any
+ * other loop by its period, a finite clip by its cursor's span, its progress taken as seconds. A loop that states
+ * neither has none, and a finite clip of one frame none to play, as its cursor never moves it.
+ * @param {Omit<Clip, 'frames'> & { frames: readonly unknown[] }} clip
+ * @param {number} walkSpeed
+ * @returns {number | undefined}
+ */
+export function clipPlaySeconds(clip, walkSpeed) {
+  if (!clip.loop) return clip.frames.length === 1 ? 0 : cursorSpan(clip);
+  if (clip.strideMetres !== undefined)
+    return (clip.strideMetres * (clip.cycles ?? 1)) / (clip.speedMetresPerSecond ?? walkSpeed);
+  return clip.periodSimSeconds;
+}
+
+/**
+ * Whether a clip is an idle's motion, which states the oscillators that turn its base rather than frames.
+ * @param {Readonly<Record<string, unknown>>} node
+ * @returns {node is { base: Frame; motion: readonly unknown[] }}
+ */
+export const isMotionClip = (node) => Array.isArray(node.motion);
+
+/**
+ * Whether a node of a clips file is a clip: one of a kind, or an idle's motion. Any other node groups clips under its
+ * keys.
+ * @param {Readonly<Record<string, unknown>>} node
+ */
+export const isClipNode = (node) => typeof node.kind === 'string' || isMotionClip(node);
+
+/**
+ * Every clip at or under `node`, in the file's order, with its path of keys from `node`.
+ * @param {Readonly<Record<string, unknown>>} node
+ * @param {readonly string[]} [path]
+ * @returns {Generator<[readonly string[], Readonly<Record<string, unknown>>]>}
+ */
+export function* clipEntries(node, path = []) {
+  if (isClipNode(node)) {
+    yield [path, node];
+    return;
+  }
+  for (const [key, child] of Object.entries(node))
+    yield* clipEntries(/** @type {Readonly<Record<string, unknown>>} */ (child), [...path, key]);
 }
 
 // How a clip moves between two key frames, by the weight of the later one. Minimum jerk is how a practised hand moves
@@ -78,7 +139,7 @@ export function clipKeys(clip, cursor) {
     throw new RangeError(`clip key phases [${phases}] are not ${count} rising places from 0`);
   }
   if (!clip.loop && phases[count - 1] !== 1) throw new RangeError("a finite clip's last key phase is 1");
-  const phase = clip.loop ? ((cursor % 1) + 1) % 1 : Math.max(0, Math.min(1, cursor / clipSpanSeconds(clip)));
+  const phase = clip.loop ? ((cursor % 1) + 1) % 1 : Math.max(0, Math.min(1, cursor / cursorSpan(clip)));
   const i = phases.findLastIndex((at) => at <= phase);
   if (!clip.loop && i === count - 1) return { i, j: i, w: 0 };
   const j = (i + 1) % count;

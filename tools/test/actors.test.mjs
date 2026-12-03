@@ -42,6 +42,7 @@ async function bakeFixture(model, options = {}) {
     walk_speed: 0.8,
     walk_frames: 8,
     attack_frames: 9,
+    idle: 'slack',
     crawls: true,
     crawl_stride: 1.2,
     glb: 'fixture/actor.glb',
@@ -959,6 +960,7 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
         walk_speed: 0.8,
         walk_frames: 8,
         attack_frames: 9,
+        idle: 'slack',
         crawls: true,
         crawl_stride: 1.2,
         glb: `fixture/assets/${model}.glb`,
@@ -1414,7 +1416,8 @@ test('pose interpolation uses shortest-arc spherical quaternion interpolation an
 });
 
 test('opted-in actor vertices carry their own area table and shade without changing existing attributes', async () => {
-  const { actorGlb, SHADE_FACTORS } = await import('../actorBake.mjs');
+  const { actorGlb } = await import('../actorBake.mjs');
+  const { actorMesh, SHADE_FACTORS } = await import('../actorMesh.mjs');
   const { glbJson, glbAccessor } = await import('../glb.mjs');
   const { materialOf, shadeOf } = await import('../packages/mobgen/src/core/voxelize.ts');
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -1434,6 +1437,7 @@ test('opted-in actor vertices carry their own area table and shade without chang
   };
   const paint = { areas: { outer: 'skin', mottle: 'skin', tuft: 'hair' } };
   const plain = { id: 'synthetic', fused: false };
+  const bake = (row, meshes) => actorGlb(row.id, { body }, actorMesh(row, { body, voxels }, meshes));
   const read = (bytes) => {
     const json = glbJson(bytes);
     const primitive = json.meshes[0].primitives[0];
@@ -1441,8 +1445,8 @@ test('opted-in actor vertices carry their own area table and shade without chang
   };
   for (const fused of [false, true]) {
     const meshes = meshBones(voxels, 1, { perCell: fused });
-    const unpainted = actorGlb({ ...plain, fused }, { body, voxels }, meshes);
-    const painted = actorGlb({ ...plain, fused, paint }, { body, voxels }, meshes);
+    const unpainted = bake({ ...plain, fused }, meshes);
+    const painted = bake({ ...plain, fused, paint }, meshes);
     const before = read(unpainted);
     const after = read(painted);
     assert(!Object.hasOwn(before.json.nodes[0].extras, 'paintAreas'));
@@ -1484,11 +1488,9 @@ test('opted-in actor vertices carry their own area table and shade without chang
     assert.deepEqual(loaded.scene.children[0].userData.paintAreas, areas);
     assert.deepEqual(Array.from(loaded.scene.children[0].geometry.getAttribute('texcoord_4').array), values);
     // Type identity is not part of the geometry contract; indices and their table are.
-    const anotherType = actorGlb({ ...plain, fused, paint, type: 'another' }, { body, voxels }, meshes);
+    const anotherType = bake({ ...plain, fused, paint, type: 'another' }, meshes);
     assert.deepEqual(anotherType, painted);
-    const changed = read(
-      actorGlb({ ...plain, fused, paint: { areas: { ...paint.areas, tuft: 'skin' } } }, { body, voxels }, meshes),
-    );
+    const changed = read(bake({ ...plain, fused, paint: { areas: { ...paint.areas, tuft: 'skin' } } }, meshes));
     assert.notDeepEqual(changed.attribute('TEXCOORD_4'), values, 'different indices cannot merge as equal geometry');
   }
 });

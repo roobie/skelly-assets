@@ -91,7 +91,7 @@ test("every cut point of each named mob type bakes a part for each set of cut po
 
 test('part finish groups inherit source body areas and refuse mixed-area finishes', async () => {
   const { partGlb } = await import('../severedPartBake.mjs');
-  const { actorGlb } = await import('../actorBake.mjs');
+  const { actorMesh } = await import('../actorMesh.mjs');
   const { meshBones } = await import('../packages/mobgen/src/core/mesh.ts');
   const voxels = {
     size: 0.1,
@@ -119,10 +119,10 @@ test('part finish groups inherit source body areas and refuse mixed-area finishe
   const paint = { areas: { outer: 'skin', mottle: 'skin', tuft: 'hair' } };
   const bake = (finish = materials, map = paint) =>
     partGlb('synthetic', realized, new Set([0]), new Set([1]), [0, 0, 0], finish, map);
-  const actor = glbJson(actorGlb({ id: 'synthetic', fused: false, paint }, realized, realized.meshes));
+  const { paintAreas } = actorMesh({ fused: false, paint }, realized, realized.meshes);
   const { glb, paintable } = bake();
   const json = glbJson(glb);
-  assert(paintable.every((area) => actor.nodes[0].extras.paintAreas.includes(area)));
+  assert(paintable.every((area) => paintAreas.includes(area)));
   for (const material of json.materials) {
     const expected = material.name === materials.outer ? 'skin' : material.name === materials.tuft ? 'hair' : undefined;
     assert.equal(material.extras?.paintable, expected);

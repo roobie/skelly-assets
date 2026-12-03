@@ -3,7 +3,7 @@
 // dependsOn is in docs/decisions/0001-vehicle-placements.md.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { smoothedPack } from './layout.mjs';
+import { companionBase } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 export const PACKS = 'models/packs.json';
@@ -50,8 +50,9 @@ export function dependencyProblems(dependsOn, declared) {
   return problems.sort();
 }
 
-// pack -> the packs it depends on, sorted, read strictly and held to the declared packs. A smooth pack's one dependency
-// is the pack it is the copy of, whose sidecars its models are weighed and fitted by, so models/packs.json never names it.
+// pack -> the packs it depends on, sorted, read strictly and held to the declared packs. A companion pack's one
+// dependency is the pack it accompanies (tools/layout.mjs, `companionBase`): a smooth copy's models are weighed and
+// fitted by its sidecars, a rigged GLB is baked from its body and clips. So models/packs.json never names one.
 /**
  * @param {ReadonlySet<string>} declared
  * @param {string} [root]
@@ -69,16 +70,16 @@ export function readDependencies(declared, root = repo) {
     const unknown = isObject(entry) ? Object.keys(entry).filter((key) => !PACK_KEYS.has(key)) : [];
     if (!isObject(entry) || unknown.length > 0)
       throw new Error(`${PACKS}: ${pack} holds only ${[...PACK_KEYS].join(' ')}`);
-    if (smoothedPack(pack) !== undefined)
-      throw new Error(`${PACKS}: ${pack} is a smooth pack, which depends only on ${smoothedPack(pack)}`);
+    if (companionBase(pack) !== undefined)
+      throw new Error(`${PACKS}: ${pack} is a companion pack, which depends only on ${companionBase(pack)}`);
     const targets = entry.dependsOn ?? [];
     if (!Array.isArray(targets) || targets.some((target) => typeof target !== 'string'))
       throw new Error(`${PACKS}: ${pack} dependsOn must list pack ids`);
     dependsOn[pack] = [...targets].sort();
   }
   for (const pack of declared) {
-    const smoothed = smoothedPack(pack);
-    if (smoothed !== undefined) dependsOn[pack] = [smoothed];
+    const base = companionBase(pack);
+    if (base !== undefined) dependsOn[pack] = [base];
   }
   const problems = dependencyProblems(dependsOn, declared);
   if (problems.length > 0) throw new Error(`${PACKS}:\n  ${problems.join('\n  ')}`);

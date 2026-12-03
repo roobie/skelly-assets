@@ -4,8 +4,8 @@
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
-import { pointBounds, SHADE_FACTORS } from './actorBake.mjs';
 import { turnPoint, turnPointArray } from './actorFrame.mjs';
+import { pointBounds, SHADE_FACTORS } from './actorMesh.mjs';
 import { writeGlb } from './glb.mjs';
 import { AXES, perAxis } from './packages/construct/src/foundation/math.ts';
 import { templatePartMassProperties } from './packages/mobgen/src/core/templateMass.ts';
