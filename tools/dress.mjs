@@ -339,7 +339,7 @@ const nodeTransform =
 
 /**
  * The point of a flat xyz list that starts at `at`.
- * @param {readonly number[]} list
+ * @param {ArrayLike<number>} list
  * @param {number} at
  */
 export const pointAt = (list, at) =>

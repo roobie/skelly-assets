@@ -9,6 +9,7 @@
 // `packages/deadvox/test/playerFigure.test.ts`, `expectSnugStrap`.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from '../site/clearance.mjs' */
+/** @import { FigureModel } from './dress.mjs' */
 /** @import { ManifestModel } from './manifest.mjs' */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -28,9 +29,8 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  * The head frame and where each band-fitted model is worn in it (models/head-band.libsonnet).
  * @typedef {{ frame: HeadFrame; worn: Readonly<Record<string, HeadSeat>> }} BandFit
  */
-/** @typedef {{ positions: readonly number[]; indices: ArrayLike<number> }} GearMesh A closed mesh of a gear model. */
 /** @typedef {Pick<ManifestModel, 'id' | 'pack' | 'path' | 'smooth'>} BuiltModel A model as the built tree lists it. */
-/** @typedef {Readonly<Record<string, Vec3>>} Anchors A model's anchors by name. */
+/** @typedef {FigureModel['anchors']} Anchors A model's anchors by name. */
 
 const repo = resolve(import.meta.dirname, '..');
 
@@ -65,10 +65,10 @@ function placedPoint([x, y, z], turn, lift) {
 
 // `mesh`, in a gear model's frame, carried into the bust model frame point by point.
 /**
- * @param {GearMesh} mesh
+ * @param {Mesh} mesh
  * @param {number} turn
  * @param {number} lift
- * @returns {GearMesh}
+ * @returns {Mesh}
  */
 export function placed(mesh, turn, lift) {
   /** @type {number[]} */
@@ -84,7 +84,7 @@ export function placed(mesh, turn, lift) {
  * head frame and turned `worn.turn` in it, the frame standing `frame.height` up the bust and turned `frame.turn`.
  * @param {object} fit
  * @param {Mesh} fit.head
- * @param {GearMesh} fit.strap
+ * @param {Mesh} fit.strap
  * @param {number} fit.grain
  * @param {HeadFrame} fit.frame
  * @param {HeadSeat} fit.worn

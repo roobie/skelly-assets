@@ -6,7 +6,8 @@
 // And check that each solid helmet (models/head-helmets.libsonnet) hides the head it is drawn round, seated as the
 // showcase dresses it.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
-/** @import { BuiltModel, GearMesh, HeadFrame, HeadSeat } from './strap-fit.mjs' */
+/** @import { Mesh } from '../site/clearance.mjs' */
+/** @import { BuiltModel, HeadFrame, HeadSeat } from './strap-fit.mjs' */
 import { resolve } from 'node:path';
 import { COINCIDENT, meshProbe, sampledSurface } from '../site/clearance.mjs';
 import { modelMeshes, pointAt } from './dress.mjs';
@@ -29,7 +30,7 @@ export const readHelmets = (root) => JSON.parse(evaluateJsonnet("import 'models/
 
 // A face's corners and the centroids of its sampled patches, so a face dipping in between its corners is caught.
 /**
- * @param {GearMesh} mesh
+ * @param {Mesh} mesh
  * @returns {Vec3[]}
  */
 const surfacePoints = (mesh) => [
@@ -42,8 +43,8 @@ const surfacePoints = (mesh) => [
  * meshes in its model frame; the game wears it `worn.at` above the head frame and turned `worn.turn` in it, the frame
  * standing `frame.height` up the bust and turned `frame.turn`.
  * @param {object} fit
- * @param {GearMesh} fit.head
- * @param {readonly GearMesh[]} fit.meshes
+ * @param {Mesh} fit.head
+ * @param {readonly Mesh[]} fit.meshes
  * @param {HeadFrame} fit.frame
  * @param {HeadSeat} fit.worn
  * @param {string} fit.model
@@ -100,9 +101,9 @@ const LOOKS = [-1, 0, 1]
  * it lies outside every mesh and a ray from it gets out past them all; one in a hollow the helmet closes round, as
  * under a crown cap, does not.
  * @param {object} fit
- * @param {GearMesh} fit.head
+ * @param {Mesh} fit.head
  * @param {Vec3} fit.headBrow
- * @param {readonly GearMesh[]} fit.meshes
+ * @param {readonly Mesh[]} fit.meshes
  * @param {Vec3} fit.brow
  * @param {string} fit.model
  */
