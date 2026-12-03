@@ -196,6 +196,11 @@ test('a rigged GLB refuses key times that a float32 cannot tell apart', () => {
 /** Every clip in the clips file by path, as the rigged GLB names its animations. */
 const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('/')).sort();
 
+// The names a consumer of a mob's clips already knows them by, written out rather than walked as the bake walks them.
+const NAMES = {
+  bogling: ['standing/attack', 'standing/flinch', 'standing/idle/aggravated', 'standing/idle/slack', 'standing/walk'],
+};
+
 for (const id of MOBS) {
   const baked = bake(id);
   const { row, body, clips, rigged } = baked;
@@ -214,6 +219,21 @@ for (const id of MOBS) {
 
   test(`the rigged ${id} has an animation for each clip, named by its path through the clips file`, () => {
     assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));
+  });
+
+  if (NAMES[id])
+    test(`the rigged ${id}'s animations are named as its clips are known`, () => {
+      assert.deepEqual([...animations.keys()].sort(), NAMES[id]);
+    });
+
+  test(`the rigged ${id}'s vertices each hang wholly on one joint, weighed in bytes`, () => {
+    const gltf = glbJson(rigged);
+    const { WEIGHTS_0 } = gltf.meshes[0].primitives[0].attributes;
+    const { componentType, normalized, type } = gltf.accessors[WEIGHTS_0];
+    assert.deepEqual({ componentType, normalized, type }, { componentType: 5121, normalized: true, type: 'VEC4' });
+    const weights = glbAccessor(rigged, gltf, WEIGHTS_0);
+    for (let v = 0; v < weights.length; v += 4)
+      assert.deepEqual(weights.slice(v, v + 4), [255, 0, 0, 0], `vertex ${v / 4} weighs ${weights.slice(v, v + 4)}`);
   });
 
   test(`the rigged ${id} has a joint per body bone, in body order, skinned at each bone`, () => {
@@ -241,6 +261,10 @@ for (const id of MOBS) {
     }
     const meshNode = gltf.nodes.findIndex((node) => node.mesh !== undefined);
     assert.equal(jointAbove(meshNode), undefined, 'the mesh hangs under no joint');
+    const armature = parentOf.get(gltf.skins[0].joints[0]);
+    assert.equal(gltf.skins[0].skeleton, armature, "the skin's skeleton is the root joint's armature");
+    const { name, children, ...transform } = gltf.nodes[armature];
+    assert.deepEqual(transform, {}, 'the armature never moves');
   });
 
   // A player reads a channel only between two key times, so every channel spans its whole animation.
