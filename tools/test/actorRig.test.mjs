@@ -295,23 +295,31 @@ for (const id of MOBS) {
   });
 
   // raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and otherwise reads the first two
-  // keys at their second. It resamples every frame up to the last key's time, each at its own float time: 5.5 steps
-  // 17 ms, 5.6 takes 60 frames a second. Each frame from the stated end on must show the closing pose.
+  // keys at their second. It resamples as many frames as its float arithmetic counts in the animation's last key time,
+  // each at its own float time: 5.5 steps 17 ms, 5.6 takes 60 frames a second. Each frame from the stated end on must
+  // show the closing pose.
   test(`raylib reads the rigged ${id}'s closing pose on every frame from its end`, () => {
     const gltf = glbJson(rigged);
-    const frameTimes = { 5.5: (j) => Math.fround(Math.fround(j * 17) / 1000), 5.6: (j) => Math.fround(j / 60) };
+    const raylibs = {
+      5.5: {
+        count: (duration) => Math.trunc(Math.fround(Math.fround(duration * 1000) / 17)) + 1,
+        time: (j) => Math.fround(Math.fround(j * 17) / 1000),
+      },
+      5.6: { count: (duration) => Math.trunc(Math.fround(duration * 60)) + 1, time: (j) => Math.fround(j / 60) },
+    };
     for (const animation of gltf.animations) {
       const end = Math.fround(animation.extras.baked.durationSeconds);
-      for (const { input, output } of animation.samplers) {
-        const times = glbAccessor(rigged, gltf, input);
-        const values = glbAccessor(rigged, gltf, output);
+      const samplers = animation.samplers.map(({ input, output }) => ({
+        times: glbAccessor(rigged, gltf, input),
+        values: glbAccessor(rigged, gltf, output),
+      }));
+      const duration = Math.max(...samplers.map(({ times }) => times.at(-1)));
+      for (const { times, values } of samplers) {
         const size = values.length / times.length;
         const valueAt = (k) => [...values.slice(k * size, k * size + size)];
         const closing = valueAt(times.findLastIndex((t) => t <= end));
-        for (const [version, frameTime] of Object.entries(frameTimes)) {
-          let j = 0;
-          while (frameTime(j + 1) < end) j++;
-          for (; frameTime(j) <= times.at(-1); j++) {
+        for (const [version, { count, time: frameTime }] of Object.entries(raylibs)) {
+          for (let j = 0; j < count(duration); j++) {
             const time = frameTime(j);
             if (time < end) continue;
             const gap = times.findIndex((t, k) => t <= time && time < (times[k + 1] ?? -Infinity));
