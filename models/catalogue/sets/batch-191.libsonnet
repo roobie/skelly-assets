@@ -27,11 +27,11 @@ local backDome(id, slot, a, ht, t, origin) =
   d + { profile: [[-p[0], p[1]] for p in d.profile] };
 // The reading light's brass foot, glass globe with its glowing core, top collar and carry ring; 120 mm tall.
 local lampBody = [
-  h.disc('foot', 'brass', 0.042, 0, 0.012),
-  h.disc('foot-step', 'brass', 0.034, 0.012, 0.018),
+  h.cylinder('foot', 'brass', 'y', 0.042, 0, 0.012),
+  h.cylinder('foot-step', 'brass', 'y', 0.034, 0.012, 0.018),
   h.turned('globe', 'glass', 'y', [[0, 0], [0, 0.026], [0.015, 0.034], [0.035, 0.036], [0.055, 0.03], [0.068, 0.018], [0.07, 0]], [0, 0.018, 0]),
   ball('core', 'glow', 0.014, 0, 0.052, 0),
-  h.disc('collar', 'brass', 0.02, 0.084, 0.094),
+  h.cylinder('collar', 'brass', 'y', 0.02, 0.084, 0.094),
   box('ring-left', 'brass', [-0.018, 0.094, -0.003], [-0.012, 0.118, 0.003]),
   box('ring-right', 'brass', [0.012, 0.094, -0.003], [0.018, 0.118, 0.003]),
   box('ring-top', 'brass', [-0.018, 0.112, -0.003], [0.018, 0.118, 0.003]),
@@ -87,11 +87,11 @@ local buletteOutline = [[-0.42, -0.1], [-0.3, -0.27], [0.0, -0.32], [0.3, -0.27]
   // A straight branch 1.3 m long and 50 mm thick in its bark, ringed with carved rune bands that glow pale blue.
   h.compound('rune_carved_branch', 1.2, [
     h.turned('branch', 'bark', 'x', [[0, 0], [0, 0.024], [0.6, 0.026], [1.3, 0.022], [1.3, 0]], [-0.65, 0.026, 0]),
-    h.turned('end-left', 'heart', 'x', [[0, 0], [0, 0.02], [0.004, 0.02], [0.004, 0]], [-0.652, 0.026, 0]),
-    h.turned('end-right', 'heart', 'x', [[0, 0], [0, 0.018], [0.004, 0.018], [0.004, 0]], [0.65, 0.026, 0]),
+    h.cylinder('end-left', 'heart', 'x', 0.02, -0.652, -0.648, [0.026, 0]),
+    h.cylinder('end-right', 'heart', 'x', 0.018, 0.65, 0.654, [0.026, 0]),
     h.turned('knot', 'bark', 'z', [[0, 0], [0, 0.012], [0.012, 0.008], [0.016, 0]], [0.2, 0.03, 0.018]),
   ] + [
-    h.tube('rune-%d' % i, 'rune', 0.02, 0.0275, -0.45 + 0.3 * i, -0.43 + 0.3 * i, 0.026, 0)
+    h.hollowCylinder('rune-%d' % i, 'rune', 'x', 0.02, 0.0275, -0.45 + 0.3 * i, -0.43 + 0.3 * i, [0.026, 0])
     for i in [0, 1, 2, 3]
   ] + [
     box('glyph-%d' % i, 'rune', [-0.36 + 0.3 * i, 0.03, 0.022], [-0.33 + 0.3 * i, 0.036, 0.028])
@@ -121,7 +121,7 @@ local buletteOutline = [[-0.42, -0.1], [-0.3, -0.27], [0.0, -0.32], [0.3, -0.27]
   // of milky quartz.
   h.compound('twin_lobed_gizzard_stone', 1.9, [
     h.turned('lobe-large', 'pale', 'x', [[0, 0], [0, 0.02], [0.02, 0.045], [0.05, 0.052], [0.08, 0.04], [0.088, 0.03], [0.088, 0]], [-0.085, 0.05, 0]),
-    h.turned('waist', 'quartz', 'x', [[0, 0], [0, 0.031], [0.012, 0.031], [0.012, 0]], [0.0, 0.05, 0]),
+    h.cylinder('waist', 'quartz', 'x', 0.031, 0.0, 0.012, [0.05, 0]),
     h.turned('lobe-small', 'dark', 'x', [[0, 0], [0, 0.028], [0.02, 0.04], [0.045, 0.038], [0.065, 0.022], [0.07, 0]], [0.01, 0.05, 0]),
   ], { pale: 'brick-buff', quartz: 'gem-opaque', dark: 'stone-whet' }) + { title: 'Twin-lobed gizzard stone' } + h.gripOn('twin_lobed_gizzard_stone', 'lobe-large') + { voxelGrain: 0.004 } + { taxonomy: { category: 'materials', tags: { material: ['stone'], setting: ['fantasy'] } } },
 
@@ -130,7 +130,7 @@ local buletteOutline = [[-0.42, -0.1], [-0.3, -0.27], [0.0, -0.32], [0.3, -0.27]
     ball('root', 'flesh', 0.018, 0.016, 0.018, 0, 0.9),
     h.turned('tube', 'shell', 'x', [[0, 0], [0, 0.007], [0.12, 0.005], [0.24, 0.0025], [0.27, 0]], [0.03, 0.018, 0]),
   ] + [
-    h.tube('band-%d' % i, 'band', 0.002, 0.0075 - 0.0012 * i, 0.04 + 0.045 * i, 0.046 + 0.045 * i, 0.018, 0)
+    h.hollowCylinder('band-%d' % i, 'band', 'x', 0.002, 0.0075 - 0.0012 * i, 0.04 + 0.045 * i, 0.046 + 0.045 * i, [0.018, 0])
     for i in [0, 1, 2, 3]
   ], { flesh: 'flesh-membrane', shell: 'chitin-brown', band: 'bone' }) + { title: 'Bloodsucker proboscis' } + h.gripOn('bloodsucker_proboscis', 'tube') + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['bone'], setting: ['fantasy'] } } },
 

@@ -65,8 +65,8 @@ local poundRunes =
   // A platinum finger ring 21 mm across and 4 mm wide standing on its edge: a band cut with small rune notches, a
   // raised cup setting on top holding a 7 mm glowing violet crystal.
   h.compound('storage_ring', 0.013, [
-    h.turned('band', 'metal', 'z', [[0, 0.0085], [0, 0.0105], [0.004, 0.0105], [0.004, 0.0085], [0, 0.0085]], [0, 0.0105, -0.002]),
-    h.disc('setting', 'metal', 0.0045, 0.0195, 0.023),
+    h.hollowCylinder('band', 'metal', 'z', 0.0085, 0.0105, -0.002, 0.002, [0, 0.0105]),
+    h.cylinder('setting', 'metal', 'y', 0.0045, 0.0195, 0.023),
     stone('stone', 'gem', 0.0038, 0.0045, 0, 0.023, 0),
   ] + [
     bandRune('rune-%d' % i, 'rune', 0.0105, a, 0.0105, -0.0012, 0.0012)

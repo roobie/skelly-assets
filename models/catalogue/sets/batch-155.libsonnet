@@ -12,7 +12,7 @@ local fold(w, d, ht, folds) =
     local inset = (i % 2) * std.min(0.006, w * 0.03);
     [
       box('fold-%d' % i, 'cloth', [-w / 2 + inset, i * t, -d / 2], [w / 2 - inset, (i + 1) * t, d / 2 - r]),
-      h.rod('edge-%d' % i, 'cloth', r, -w / 2 + inset, w / 2 - inset, i * t + r) + { origin: [-w / 2 + inset, i * t + r, d / 2 - r] },
+      h.cylinder('edge-%d' % i, 'cloth', 'x', r, -w / 2 + inset, w / 2 - inset, [i * t + r, d / 2 - r]),
     ]
     for i in std.range(0, folds - 1)
   ]);
@@ -28,7 +28,7 @@ local trousers(o) =
        box('loop-%d' % i, 'loop', [x - 0.005, ht + 0.004, z0 - 0.002], [x + 0.005, ht + 0.008, z0 + c.band + 0.004])
        for i in [0, 1, 2]
        for x in [[-w * 0.38, -w * 0.05, w * 0.3][i]]
-     ] + [h.disc('button', 'button', 0.008, ht + 0.004, ht + 0.009, w * 0.42, z0 + c.band / 2)]
+     ] + [h.cylinder('button', 'button', 'y', 0.008, ht + 0.004, ht + 0.009, [w * 0.42, z0 + c.band / 2])]
      else [
        box('cord', 'cord', [-0.006, ht + 0.004, z0 + c.band * 0.3], [0.006, ht + 0.008, z0 + c.band * 0.7]),
        g.strip('cord-end-a', 'cord', [-0.008, z0 + c.band * 0.6], [-0.04, z0 + c.band + 0.09], ht + 0.004, 0.007, 0.004),
@@ -40,7 +40,7 @@ local trousers(o) =
        [
          box('cargo', 'pocket', [p.x - p.w / 2, ht, p.z - p.d / 2], [p.x + p.w / 2, ht + 0.012, p.z + p.d / 2]),
          box('cargo-flap', 'flap', [p.x - p.w / 2 - 0.004, ht + 0.012, p.z - p.d / 2 - 0.004], [p.x + p.w / 2 + 0.004, ht + 0.016, p.z - p.d / 2 + p.flap]),
-         h.disc('cargo-stud', 'stud', 0.006, ht + 0.016, ht + 0.02, p.x, p.z - p.d / 2 + p.flap - 0.01),
+         h.cylinder('cargo-stud', 'stud', 'y', 0.006, ht + 0.016, ht + 0.02, [p.x, p.z - p.d / 2 + p.flap - 0.01]),
        ])
   + (if c.knee == null then [] else [
        box('knee-' + s, 'knee', [if s == 'l' then -w / 2 + 0.012 else 0.008, ht, c.knee.z - c.knee.d / 2], [if s == 'l' then -0.008 else w / 2 - 0.012, ht + 0.005, c.knee.z + c.knee.d / 2])
@@ -181,11 +181,11 @@ local mask(id, zipped) =
   // deep: the fold rolled over, a white border inset from the hemmed edges and a scatter of white motifs on red.
   h.compound('bandana', 0.056, [
     h.prism('cloth', 'cloth', 'y', [[p[1], p[0]] for p in bandanaOutline], 0, 0.006),
-    h.rod('fold', 'cloth', 0.004, -0.19, 0.19, 0.004) + { origin: [-0.19, 0.004, 0.093] },
+    h.cylinder('fold', 'cloth', 'x', 0.004, -0.19, 0.19, [0.004, 0.093]),
     g.strip('border-l', 'print', [-0.155, 0.075], [0, -0.075], 0.006, 0.005, 0.001),
     g.strip('border-r', 'print', [0.155, 0.075], [0, -0.075], 0.006, 0.005, 0.001),
   ] + [
-    h.disc('motif-%d' % i, 'print', 0.007, 0.006, 0.007, m[0], m[1])
+    h.cylinder('motif-%d' % i, 'print', 'y', 0.007, 0.006, 0.007, [m[0], m[1]])
     for i in std.range(0, 5)
     for m in [[[-0.09, 0.06], [0, 0.06], [0.09, 0.06], [-0.045, 0.015], [0.045, 0.015], [0, -0.03]][i]]
   ], { cloth: 'cloth-red', print: 'cloth-cream' }) + { title: 'Bandana' } + h.headEndOnPlusZ

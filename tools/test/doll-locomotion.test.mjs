@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { decodeFrame } from '../../site/clipFrames.mjs';
 import { applyPoint, boneTransforms } from '../../site/kinematics.mjs';
 import { clipIssues, posedCorners } from '../../site/poseFile.mjs';
-import { exportDollRigs } from '../dollRig.mjs';
-import { exportLocomotion, gaitAngles, locomotionClips, locomotionProblems, readLocomotion } from '../locomotion.mjs';
+import { exportDollRigs } from '../dollRigExport.mjs';
+import { gaitAngles } from '../gait.mjs';
+import { exportLocomotion, locomotionClips, locomotionProblems, readLocomotion } from '../locomotion.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 
 // The doll alone, so the gait is checked on the legs it ships with, and every other doll's parts for the rig export.

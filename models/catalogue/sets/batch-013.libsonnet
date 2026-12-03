@@ -1,8 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local rod = h.rod;
+local cylinder = h.cylinder;
 // A thin ring of `n` flat convex segments about the `axis` through (a, b), radii `r0` to `r1`, from angle `a0` to
 // `a1` in degrees, `start` to `end` along the axis: a handle or a collar that a turned ring cannot leave open.
 local arc(id, slot, axis, a, b, r0, r1, a0, a1, n, start, end) = [
@@ -15,14 +14,10 @@ local arc(id, slot, axis, a, b, r0, r1, a0, a1, n, start, end) = [
   ], start, end)
   for i in std.range(0, n - 1)
 ];
-// A flat ring standing on y from `y0` to `y1`, radii `r0` to `r1`; its outline ends where it starts so the hole stays open.
-local ring(id, slot, r0, r1, y0, y1) = turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [0, y0, 0]);
 // A ring on y with two hand holes cut through it at ±x, each `gap` degrees wide: a cylinder collar.
 local handHoleRing(id, slot, r0, r1, y0, y1, gap, n) =
   arc(id + '-n', slot, 'y', 0, 0, r0, r1, gap / 2, 180 - gap / 2, n, y0, y1)
   + arc(id + '-s', slot, 'y', 0, 0, r0, r1, 180 + gap / 2, 360 - gap / 2, n, y0, y1);
-// A wheel lying in the x-y plane facing +z, centred at (x, y) and starting at depth `z`, for a printed picture.
-local face(id, slot, radius, x, y, z, depth=0.004) = turned(id, slot, 'z', [[0, 0], [0, radius], [depth, radius], [depth, 0]], [x, y, z]);
 // A toy or kit carton standing on its long edge, 300 mm long, 150 mm tall and 80 mm deep, with a printed
 // background panel on its front at +z and a white text strip along its top. `picture` pieces sit on the panel.
 local carton(id, massKg, picture, finish) =
@@ -58,10 +53,10 @@ local carton(id, massKg, picture, finish) =
   // black plastic valve head with a side outlet and a knob.
   h.compound('pressurized_canister', 0.25, [
     turned('shell', 'steel', 'y', [[0, 0], [0, 0.017], [0.004, 0.02], [0.088, 0.02], [0.096, 0.017], [0.102, 0.01], [0.104, 0.006], [0.104, 0]]),
-    ring('band', 'band', 0.019, 0.021, 0.03, 0.07),
-    disc('valve', 'valve', 0.01, 0.102, 0.114),
+    h.hollowCylinder('band', 'band', 'y', 0.019, 0.021, 0.03, 0.07),
+    cylinder('valve', 'valve', 'y', 0.01, 0.102, 0.114),
     box('outlet', 'valve', [0.008, 0.104, -0.004], [0.018, 0.112, 0.004]),
-    disc('knob', 'valve', 0.007, 0.114, 0.12),
+    cylinder('knob', 'valve', 'y', 0.007, 0.114, 0.12),
   ], { steel: 'steel-grey', band: 'paint-white', valve: 'plastic-black' }) + { title: 'Pressurized canister' }
   + h.inHand('pressurized_canister', 'shell') + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -72,10 +67,10 @@ local carton(id, massKg, picture, finish) =
     box('car-cabin', 'car', [-0.07, 0.072, 0.044], [0.02, 0.1, 0.048]),
     box('car-window', 'window', [-0.062, 0.076, 0.048], [0.012, 0.094, 0.052]),
     box('car-spoiler', 'car', [-0.11, 0.072, 0.044], [-0.096, 0.086, 0.048]),
-    face('wheel-rear', 'tyre', 0.018, -0.08, 0.04, 0.048),
-    face('wheel-front', 'tyre', 0.018, 0.024, 0.04, 0.048),
-    face('hub-rear', 'window', 0.007, -0.08, 0.04, 0.052),
-    face('hub-front', 'window', 0.007, 0.024, 0.04, 0.052),
+    h.cylinder('wheel-rear', 'tyre', 'z', 0.018, 0.048, 0.052, [-0.08, 0.04]),
+    h.cylinder('wheel-front', 'tyre', 'z', 0.018, 0.048, 0.052, [0.024, 0.04]),
+    h.cylinder('hub-rear', 'window', 'z', 0.007, 0.052, 0.056, [-0.08, 0.04]),
+    h.cylinder('hub-front', 'window', 'z', 0.007, 0.052, 0.056, [0.024, 0.04]),
     box('remote', 'tyre', [0.072, 0.03, 0.044], [0.116, 0.07, 0.048]),
     box('remote-stick', 'window', [0.08, 0.045, 0.048], [0.088, 0.06, 0.052]),
     box('remote-aerial', 'tyre', [0.106, 0.07, 0.044], [0.11, 0.118, 0.048]),
@@ -95,9 +90,9 @@ local carton(id, massKg, picture, finish) =
       [0.22 + 0.042 * std.sin(t), 0.014 + 0.044 * std.cos(t)]
       for i in std.range(1, 6)
     ] + [[0.262, 0]]),
-    ring('band', 'band', 0.056, 0.061, 0.06, 0.17),
-    disc('valve', 'valve', 0.012, 0.258, 0.284),
-    disc('valve-top', 'valve', 0.009, 0.284, 0.3),
+    h.hollowCylinder('band', 'band', 'y', 0.056, 0.061, 0.06, 0.17),
+    cylinder('valve', 'valve', 'y', 0.012, 0.258, 0.284),
+    cylinder('valve-top', 'valve', 'y', 0.009, 0.284, 0.3),
   ], { paint: 'plastic-green', band: 'plastic-yellow', valve: 'brass' }) + { title: 'Small propane tank' }
   + h.inHand('small_propane_tank', 'tank') + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['fuel'] } },
 
@@ -106,17 +101,17 @@ local carton(id, massKg, picture, finish) =
   h.compound('small_squeeze_tube', 0.0012, [
     box('crimp', 'tube', [-0.015, 0.004, -0.006], [-0.008, 0.006, 0.006]),
     turned('body', 'tube', 'x', [[0, 0], [0, 0.002], [0.006, 0.005], [0.016, 0.005], [0.018, 0.003], [0.018, 0]], [-0.01, 0.005, 0]),
-    rod('nozzle', 'tube', 0.002, 0.008, 0.011, 0.005),
-    rod('cap', 'cap', 0.0035, 0.011, 0.015, 0.005),
+    cylinder('nozzle', 'tube', 'x', 0.002, 0.008, 0.011, [0.005, 0]),
+    cylinder('cap', 'cap', 'x', 0.0035, 0.011, 0.015, [0.005, 0]),
   ], { tube: 'plastic-white', cap: 'plastic-red' }) + { title: 'Small squeeze tube' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'] } } },
 
   // A 10.1 ounce caulk cartridge lying down, 50 mm across and 265 mm long: a white tube with a blue printed
   // label, a tapered shoulder and a long cut nozzle, the black follower plate showing at the open back.
   h.compound('caulk_cartridge', 0.42, [
-    rod('tube', 'tube', 0.025, -0.105, 0.1, 0.025),
-    rod('label', 'label', 0.0265, -0.07, 0.07, 0.025),
-    rod('follower', 'follower', 0.021, -0.107, -0.103, 0.025),
+    cylinder('tube', 'tube', 'x', 0.025, -0.105, 0.1, [0.025, 0]),
+    cylinder('label', 'label', 'x', 0.0265, -0.07, 0.07, [0.025, 0]),
+    cylinder('follower', 'follower', 'x', 0.021, -0.107, -0.103, [0.025, 0]),
     turned('shoulder', 'tube', 'x', [[0, 0], [0, 0.025], [0.012, 0.012], [0.012, 0]], [0.1, 0.025, 0]),
     turned('nozzle', 'tube', 'x', [[0, 0], [0, 0.007], [0.05, 0.003], [0.05, 0]], [0.112, 0.025, 0]),
   ], { tube: 'plastic-white', label: 'plastic-blue', follower: 'plastic-black' }) + { title: 'Caulk cartridge' }
@@ -137,15 +132,15 @@ local carton(id, massKg, picture, finish) =
   // A science kit carton, 300 by 150 by 80 mm, with two children and a spoked flywheel engine printed on a
   // cream panel.
   carton('engine_kit_box', 0.5, [
-    face('head-a', 'skin', 0.012, -0.1, 0.098, 0.044),
+    h.cylinder('head-a', 'skin', 'z', 0.012, 0.044, 0.048, [-0.1, 0.098]),
     box('body-a', 'shirt-a', [-0.114, 0.036, 0.044], [-0.086, 0.084, 0.048]),
     box('arm-a', 'shirt-a', [-0.086, 0.064, 0.044], [-0.05, 0.072, 0.048]),
-    face('head-b', 'skin', 0.012, 0.1, 0.098, 0.044),
+    h.cylinder('head-b', 'skin', 'z', 0.012, 0.044, 0.048, [0.1, 0.098]),
     box('body-b', 'shirt-b', [0.086, 0.036, 0.044], [0.114, 0.084, 0.048]),
     box('arm-b', 'shirt-b', [0.05, 0.064, 0.044], [0.086, 0.072, 0.048]),
     box('engine-base', 'engine', [-0.044, 0.024, 0.044], [0.044, 0.034, 0.048]),
     box('engine-cylinder', 'engine', [0.008, 0.034, 0.044], [0.03, 0.074, 0.048]),
-    turned('flywheel', 'wheel', 'z', [[0, 0.026], [0, 0.032], [0.004, 0.032], [0.004, 0.026], [0, 0.026]], [-0.016, 0.07, 0.044]),
+    h.hollowCylinder('flywheel', 'wheel', 'z', 0.026, 0.032, 0.044, 0.048, [-0.016, 0.07]),
     box('spoke-a', 'wheel', [-0.044, 0.068, 0.044], [0.012, 0.072, 0.048]),
     box('spoke-b', 'wheel', [-0.018, 0.042, 0.044], [-0.014, 0.098, 0.048]),
     box('crank', 'engine', [-0.016, 0.066, 0.048], [0.02, 0.072, 0.052]),
@@ -155,7 +150,7 @@ local carton(id, massKg, picture, finish) =
   // gathered and tied off with a cord whose ends hang loose.
   h.compound('sealed_stomach', 1.7, [
     turned('stomach', 'gut', 'x', [[0, 0], [0, 0.035], [0.02, 0.058], [0.06, 0.07], [0.11, 0.066], [0.15, 0.046], [0.17, 0.022], [0.18, 0.012], [0.18, 0]], [-0.11, 0.07, 0]),
-    turned('tie', 'cord', 'x', [[0, 0], [0, 0.015], [0.008, 0.015], [0.008, 0]], [0.066, 0.07, 0]),
+    h.cylinder('tie', 'cord', 'x', 0.015, 0.066, 0.074, [0.07, 0]),
     turned('tuft', 'gut', 'x', [[0, 0], [0, 0.011], [0.014, 0.02], [0.026, 0.016], [0.026, 0]], [0.074, 0.07, 0]),
     box('cord-end-a', 'cord', [0.066, 0.02, 0.012], [0.072, 0.07, 0.018]),
     box('cord-end-b', 'cord', [0.06, 0.03, 0.004], [0.066, 0.06, 0.01]),
@@ -167,18 +162,17 @@ local carton(id, massKg, picture, finish) =
   // standing proud of recessed heads, four dark steel hoops and a bung in its side.
   local height = 0.72, head = 0.2, belly = 0.045;
   local r(y) = head + belly * std.sin(std.pi * y / height);
-  local hoop(id, y0, y1) = ring(id, 'hoop', std.min(r(y0), r(y1)) - 0.01, std.max(r(y0), r(y1)) + 0.006, y0, y1);
   [
     h.compound('wooden_barrel', 30, [
       turned('staves', 'wood', 'y', [[0.016, 0], [0.016, 0.18], [0, 0.18]] + [
         [height * i / 12, r(height * i / 12)]
         for i in std.range(0, 12)
       ] + [[height, 0.18], [height - 0.016, 0.18], [height - 0.016, 0]]),
-      hoop('hoop-foot', 0.02, 0.06),
-      hoop('hoop-low', 0.17, 0.21),
-      hoop('hoop-high', 0.51, 0.55),
-      hoop('hoop-top', 0.66, 0.7),
-      turned('bung', 'bung', 'z', [[0, 0], [0, 0.022], [0.014, 0.022], [0.014, 0]], [0, height / 2, r(height / 2) - 0.008]),
+      h.hollowCylinder('hoop-foot', 'hoop', 'y', std.min(r(0.02), r(0.06)) - 0.01, std.max(r(0.02), r(0.06)) + 0.006, 0.02, 0.06),
+      h.hollowCylinder('hoop-low', 'hoop', 'y', std.min(r(0.17), r(0.21)) - 0.01, std.max(r(0.17), r(0.21)) + 0.006, 0.17, 0.21),
+      h.hollowCylinder('hoop-high', 'hoop', 'y', std.min(r(0.51), r(0.55)) - 0.01, std.max(r(0.51), r(0.55)) + 0.006, 0.51, 0.55),
+      h.hollowCylinder('hoop-top', 'hoop', 'y', std.min(r(0.66), r(0.7)) - 0.01, std.max(r(0.66), r(0.7)) + 0.006, 0.66, 0.7),
+      h.cylinder('bung', 'bung', 'z', 0.022, r(height / 2) - 0.008, r(height / 2) - 0.008 + 0.014, [0, height / 2]),
     ], { wood: 'wood-pine', hoop: 'steel', bung: 'wood-walnut' }) + { title: 'Wooden barrel' } + { taxonomy: { category: 'containers', tags: { material: ['wood'], setting: ['modern'] } } },
   ]
 )
@@ -187,7 +181,7 @@ local carton(id, massKg, picture, finish) =
   h.compound('butcher_paper', 0.0048, [
     box('sheet', 'paper', [-0.12, 0, -0.06], [0.12, 0.002, 0.06]),
     h.prism('flap', 'paper', 'x', [[0.002, -0.06], [0.004, -0.06], [0.024, 0.056], [0.022, 0.056]], -0.12, 0.12),
-    rod('fold', 'paper', 0.003, -0.12, 0.12, 0.003) + { origin: [-0.12, 0.003, -0.06] },
+    cylinder('fold', 'paper', 'x', 0.003, -0.12, 0.12, [0.003, -0.06]),
   ], { paper: 'paperboard-tan' }) + { title: 'Butcher paper' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['paper'], setting: ['modern'] } } },
 
@@ -210,8 +204,8 @@ local carton(id, massKg, picture, finish) =
   // A roll of kitchen foil lying down, 300 mm long and 56 mm across, its cardboard core showing at both ends
   // and a loose tail of foil unrolled across the floor in front of it.
   h.compound('foil_roll', 0.36, [
-    turned('core', 'core', 'x', [[0, 0.016], [0, 0.02], [0.3, 0.02], [0.3, 0.016], [0, 0.016]], [-0.15, 0.028, 0]),
-    turned('foil', 'foil', 'x', [[0, 0.02], [0, 0.028], [0.29, 0.028], [0.29, 0.02], [0, 0.02]], [-0.145, 0.028, 0]),
+    h.hollowCylinder('core', 'core', 'x', 0.016, 0.02, -0.15, 0.15, [0.028, 0]),
+    h.hollowCylinder('foil', 'foil', 'x', 0.02, 0.028, -0.145, 0.145, [0.028, 0]),
     box('tail', 'foil', [-0.145, 0, 0], [0.145, 0.002, 0.08]),
   ], { core: 'paperboard-brown', foil: 'alu-bare' }) + { title: 'Foil roll' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal', 'paper'], setting: ['modern'] } } },
@@ -228,11 +222,11 @@ local carton(id, massKg, picture, finish) =
       [1.0 + 0.12 * std.sin(t), 0.3 * std.cos(t)]
       for i in std.range(0, 6)
     ]),
-    ring('foot', 'paint', 0.24, 0.255, 0, 0.12),
-    ring('collar-foot', 'paint', 0.16, 0.172, 1.07, 1.12),
-    ring('collar-top', 'paint', 0.16, 0.172, 1.19, 1.22),
-    disc('valve', 'valve', 0.03, 1.1, 1.17),
+    h.hollowCylinder('foot', 'paint', 'y', 0.24, 0.255, 0, 0.12),
+    h.hollowCylinder('collar-foot', 'paint', 'y', 0.16, 0.172, 1.07, 1.12),
+    h.hollowCylinder('collar-top', 'paint', 'y', 0.16, 0.172, 1.19, 1.22),
+    cylinder('valve', 'valve', 'y', 0.03, 1.1, 1.17),
     box('valve-outlet', 'valve', [0.03, 1.13, -0.012], [0.07, 1.15, 0.012]),
-    disc('wheel', 'wheel', 0.055, 1.17, 1.185),
+    cylinder('wheel', 'wheel', 'y', 0.055, 1.17, 1.185),
   ] + handHoleRing('collar', 'paint', 0.16, 0.172, 1.12, 1.19, 50, 8), { paint: 'paint-white', valve: 'brass', wheel: 'plastic-black' }) + { title: 'Extra large propane tank' } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['fuel'] } },
 ]

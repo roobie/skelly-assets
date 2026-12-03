@@ -10,7 +10,8 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * models/mobs.json as written.
  * @typedef {{ taxonomy?: Record<string, unknown> } & Record<string, unknown>} MobDefaults
  * @typedef {{ id?: string, pack: string, glb?: string, body?: string, clips?: string, genome?: string } & MobDefaults} MobSheetRow
- * @typedef {{ defaults?: MobDefaults, mobs: MobSheetRow[] }} MobSheet
+ * @typedef {{ areas: Readonly<Record<string, string>> }} MobPaint
+ * @typedef {{ defaults?: MobDefaults, paint?: Readonly<Record<string, MobPaint>>, mobs: MobSheetRow[] }} MobSheet
  */
 
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
@@ -48,6 +49,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {number} [budget_headroom]
  * @property {Partial<Template['budgets']>} [budgets]
  * @property {LookAtProfile} [lookAt]
+ * @property {MobPaint} [paint]
  */
 /** @typedef {MobRowFields & Record<string, unknown>} MobRow */
 
@@ -93,6 +95,8 @@ export function outputPath(packId, file) {
 
 /** The folder under a pack each recipe tool (tools/recipeTools.mjs) writes its model sidecars to, by tool. */
 export const SIDECAR_DIRECTORIES = { gun: 'gungen', thing: 'things' };
+// The mob pack's model entries, including the areas each baked body actually draws.
+export const MOB_INDEX = 'actors/index.json';
 
 // A model's sidecar at its logical path under its pack, in the folder its tool writes sidecars to; it holds what the
 // GLB does not, such as the anchors.
@@ -132,7 +136,18 @@ export function readRoster(root = repo) {
 const mergedMobRows = (root) => {
   /** @type {MobSheet} */
   const sheet = JSON.parse(readFileSync(join(root, 'models/mobs.json'), 'utf8'));
-  return sheet.mobs.map((row) => ({ row, defaults: sheet.defaults, merged: { ...sheet.defaults, ...row } }));
+  return sheet.mobs.map((row) => {
+    const merged = { ...sheet.defaults, ...row };
+    if (merged.paint !== undefined) {
+      const name = merged.paint;
+      const id = row.id ?? `${row.type}.${row.seed}`;
+      if (typeof name !== 'string') throw new Error(`models/mobs.json: ${id} needs a paint map name`);
+      if (!sheet.paint || !Object.hasOwn(sheet.paint, name))
+        throw new Error(`models/mobs.json: ${id} names missing paint map ${name}`);
+      merged.paint = sheet.paint[name];
+    }
+    return { row, defaults: sheet.defaults, merged };
+  });
 };
 
 // models/mobs.json's rows with the sheet's defaults applied; a row's taxonomy inherits the defaults' by the taxonomy rule.
@@ -152,7 +167,18 @@ export function readMobRows(root = repo) {
       if (typeof value !== 'number') throw refuse(`a number ${field}`);
       return value;
     };
-    const { template, idle, crawls } = merged;
+    const { template, idle, crawls, paint } = merged;
+    if (
+      paint !== undefined &&
+      (typeof paint !== 'object' ||
+        paint === null ||
+        !('areas' in paint) ||
+        typeof paint.areas !== 'object' ||
+        paint.areas === null ||
+        Array.isArray(paint.areas) ||
+        !Object.values(paint.areas).every((area) => typeof area === 'string'))
+    )
+      throw refuse('a paint.areas map from material to area name');
     if (typeof template !== 'string') throw refuse('a template');
     if (typeof idle !== 'string') throw refuse('an idle');
     if (typeof crawls !== 'boolean') throw refuse('crawls, true or false');
@@ -162,6 +188,7 @@ export function readMobRows(root = repo) {
       template,
       idle,
       crawls,
+      ...(merged.paint === undefined ? {} : { paint: /** @type {MobPaint} */ (merged.paint) }),
       seed: number('seed'),
       scale: number('scale'),
       lod_divisor: number('lod_divisor'),
@@ -236,9 +263,17 @@ export const readSoundRows = (root = repo) =>
 const SMOOTH = '.smooth';
 /** @param {string} packId */
 export const smoothPack = (packId) => `${packId}${SMOOTH}`;
-// The pack a smooth pack is the copy of, or undefined for a pack that is not one.
+// A mob pack's rigged actors ship as a pack of their own beside it, so a consumer that poses actors from their body
+// and clips never loads them; the why is in docs/decisions/0025-rigged-actors.md.
+const RIGGED = '.rigged';
 /** @param {string} packId */
-export const smoothedPack = (packId) => (packId.endsWith(SMOOTH) ? packId.slice(0, -SMOOTH.length) : undefined);
+export const riggedPack = (packId) => `${packId}${RIGGED}`;
+// The pack a companion pack (a smooth copy or rigged actors) goes with, or undefined for a pack that is not one.
+/** @param {string} packId */
+export const companionBase = (packId) => {
+  const suffix = [SMOOTH, RIGGED].find((end) => packId.endsWith(end));
+  return suffix === undefined ? undefined : packId.slice(0, -suffix.length);
+};
 
 /**
  * @param {string} [root]
@@ -246,10 +281,11 @@ export const smoothedPack = (packId) => (packId.endsWith(SMOOTH) ? packId.slice(
  */
 export function declaredPacks(root = repo) {
   const models = new Set([...recipePackIds(root), ...readRoster(root).map((row) => row.packId)]);
-  const declared = new Set([...models, ...mergedMobRows(root).map(({ merged }) => merged.pack), ...soundPackIds(root)]);
-  const named = [...declared].filter((pack) => smoothedPack(pack) !== undefined);
-  if (named.length > 0) throw new Error(`a source declares a smooth pack's name: ${named.sort().join(' ')}`);
-  return new Set([...declared, ...[...models].map(smoothPack)]);
+  const mobs = new Set(mergedMobRows(root).map(({ merged }) => merged.pack));
+  const declared = new Set([...models, ...mobs, ...soundPackIds(root)]);
+  const named = [...declared].filter((pack) => companionBase(pack) !== undefined);
+  if (named.length > 0) throw new Error(`a source declares a companion pack's name: ${named.sort().join(' ')}`);
+  return new Set([...declared, ...[...models].map(smoothPack), ...[...mobs].map(riggedPack)]);
 }
 
 // Every directory directly under built/ must be a declared pack; flat files are not directories.

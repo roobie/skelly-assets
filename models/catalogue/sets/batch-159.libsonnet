@@ -98,7 +98,7 @@ local patchFinishes = { cloth: 'cloth-cream', 'patch-a': 'cloth-red', 'patch-b':
   // with the black veil folded over its back half and a white band showing along the front.
   h.compound('nun_wimple', 0.15, h.foldedGarment(0.22, 0.18, 0.012, 2) + [
     box('veil', 'veil', [-0.11, 0.012, -0.09], [0.11, 0.02, 0.02]),
-    h.turned('veil-fold', 'veil', 'x', [[0, 0], [0, 0.005], [0.22, 0.005], [0.22, 0]], [-0.11, 0.015, -0.09]),
+    h.cylinder('veil-fold', 'veil', 'x', 0.005, -0.11, 0.11, [0.015, -0.09]),
     box('veil-hem', 'hem', [-0.11, 0.02, 0.008], [0.11, 0.022, 0.02]),
     box('band', 'band', [-0.11, 0.012, 0.05], [0.11, 0.016, 0.07]),
   ], { cloth: 'cloth-bright-white', veil: 'cloth-black', hem: 'cloth-charcoal', band: 'cloth-cream' }) + { title: 'Nun wimple' }

@@ -50,7 +50,7 @@ local cop(p, cx, s, side) =
   + [
     h.turned(p + 'dome', 'plate', 'y', [[0, 0], [0, 0.056 * s], [0.012 * s, 0.052 * s], [0.024 * s, 0.04 * s], [0.032 * s, 0.022 * s], [0.035 * s, 0]], [cx, 0.008, 0]),
     flat(p + 'wing', 'plate', [[cx + side * q[0] * s, q[1] * s] for q in wing], 0.006, 0.009),
-    h.disc(p + 'boss', 'rivet', 0.006 * s, 0.008 + 0.034 * s, 0.008 + 0.038 * s, cx, 0),
+    h.cylinder(p + 'boss', 'rivet', 'y', 0.006 * s, 0.008 + 0.034 * s, 0.008 + 0.038 * s, [cx, 0]),
   ]
   + [
     box(p + 'rivet-%d' % i, 'rivet', [cx + q[0] * s - 0.003, 0.008 + q[2] * s, q[1] * s - 0.003], [cx + q[0] * s + 0.003, 0.012 + q[2] * s, q[1] * s + 0.003])

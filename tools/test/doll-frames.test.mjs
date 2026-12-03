@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { add, mulMV, quatToMat3, sub, transpose } from '../../site/kinematics.mjs';
-import { dollDressing, dollDressings, PLAYER, readDoll, readDressing, wornSites } from '../dress.mjs';
+import { dollDressing, dollDressings, PLAYER, wornSites } from '../dress.mjs';
+import { readDoll, readDressing } from '../dressingFiles.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 
 // Every doll's parts and no garment: where a piece is drawn is its slot's doing, whatever the piece is shaped like.

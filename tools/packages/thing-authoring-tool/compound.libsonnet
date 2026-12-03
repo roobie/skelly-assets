@@ -4,11 +4,44 @@ local params(values) = { [key]: if std.type(values[key]) == 'array' then std.man
 // One part of a row, met to the others at its `ports`, such as a lamp's reservoir or the lid that comes off a can.
 local part(id, family, massKg, dimensions, finish, ports=[]) = { id: id, family: family, massKg: massKg, params: params(dimensions), finish: finish, ports: ports };
 local item(id, family, massKg, dimensions, finish) = { id: id, exportMass: 'parts', parts: [part(id, family, massKg, dimensions, finish)], connections: [] };
-// A cylinder along x from `x0` to `x1`, its axis at height `y`.
-local rod(id, slot, radius, x0, x1, y, z=0) = { id: id, slot: slot, kind: 'turned', axis: 'x', profile: [[0, 0], [0, radius], [x1 - x0, radius], [x1 - x0, 0]], origin: [x0, y, z] };
 local axisIndex(axis) = std.find(axis, ['x', 'y', 'z'])[0];
 // The axes a prism's profile points lie along, by the prism's own axis (see `prism`).
 local profileAxes = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] };
+// The two axes across `axis`, in x, y, z order: the order a cylinder's `at` lists them in.
+local across(axis) = std.filter(function(a) a != axis, ['x', 'y', 'z']);
+// Holds when a cylinder along `axis` from `from` to `to` through `at` is well formed. The helpers assert it on the piece
+// they return, so a caller that edits the piece afterwards cannot skip it.
+local assertCylinder(what, id, axis, from, to, at) =
+  assert std.member(['x', 'y', 'z'], axis) : '%s %s: axis %s is not x, y or z' % [what, id, axis];
+  assert std.isArray(at) && std.length(at) == 2 && std.all([std.isNumber(v) for v in at]) : '%s %s: `at` is not two numbers' % [what, id];
+  assert from != to : '%s %s: it has no length' % [what, id];
+  true;
+// Where a cylinder along `axis` starts: at `from` along it and `at` across it.
+local cylinderOrigin(axis, from, at) = [if a == axis then from else at[std.find(a, across(axis))[0]] for a in ['x', 'y', 'z']];
+// A solid cylinder along `axis` from `from` to `to`, its axis through `at`: [y, z] for x, [x, z] for y, [x, y] for z.
+local cylinder(id, slot, axis, radius, from, to, at=[0, 0]) = {
+  assert assertCylinder('cylinder', id, axis, from, to, at),
+  assert radius > 0 : 'cylinder %s: radius %g is not above 0' % [id, radius],
+  id: id,
+  slot: slot,
+  kind: 'turned',
+  axis: axis,
+  profile: [[0, 0], [0, radius], [to - from, radius], [to - from, 0]],
+  origin: cylinderOrigin(axis, from, at),
+};
+// A hollow cylinder along `axis`, placed as `cylinder` is, with the bore at radius `r0` and the wall out to `r1`. A turned
+// ring off its axis must close its outline on its first point, or the hole fills.
+local hollowCylinder(id, slot, axis, r0, r1, from, to, at=[0, 0]) = {
+  assert assertCylinder('hollow cylinder', id, axis, from, to, at),
+  assert r0 >= 0 : 'hollow cylinder %s: inner radius %g is below 0' % [id, r0],
+  assert r0 < r1 : 'hollow cylinder %s: inner radius %g is not below outer radius %g' % [id, r0, r1],
+  id: id,
+  slot: slot,
+  kind: 'turned',
+  axis: axis,
+  profile: [[0, r0], [0, r1], [to - from, r1], [to - from, r0], [0, r0]],
+  origin: cylinderOrigin(axis, from, at),
+};
 local with(values, i, value) = [if j == i then value else values[j] for j in std.range(0, std.length(values) - 1)];
 // A convex counterclockwise profile cut to the half-plane `point[c] >= limit` (`<=` with `keep` -1).
 local cutProfile(profile, c, limit, keep) =
@@ -23,6 +56,8 @@ local cutProfile(profile, c, limit, keep) =
   local m = std.length(kept);
   // A point on the cut line is its own crossing, which would repeat it.
   [kept[i] for i in std.range(0, m - 1) if std.abs(kept[i][0] - kept[(i + 1) % m][0]) + std.abs(kept[i][1] - kept[(i + 1) % m][1]) > 1e-9];
+// The box `lo`..`hi` just holding `points`.
+local bounds(points) = { lo: [std.minArray([p[k] for p in points]) for k in [0, 1, 2]], hi: [std.maxArray([p[k] for p in points]) for k in [0, 1, 2]] };
 // How far a turned piece reaches along axis `i`, as [from, to].
 local turnedExtent(p, i) =
   local o = std.get(p, 'origin', [0, 0, 0])[i];
@@ -43,7 +78,8 @@ local turnedExtent(p, i) =
     local n = std.length(profile);
     local area = std.sum([profile[i][0] * profile[(i + 1) % n][1] - profile[(i + 1) % n][0] * profile[i][1] for i in std.range(0, n - 1)]);
     { id: id, slot: slot, kind: 'prism', axis: axis, profile: if area > 0 then profile else std.reverse(profile), start: start, end: end },
-  rod: rod,
+  cylinder: cylinder,
+  hollowCylinder: hollowCylinder,
   // A moulded block from `min` to `max` that reads shaped rather than cut, for helmet shells and housings: its plan's
   // corners cut by `corner`, its sides sloping in from its foot to its top by `taper`, [either side, front (+z), back
   // (-z)], and its top edges chamfered at 45 degrees by `crown`. It keeps its whole plan at its foot and a flat top, so
@@ -89,14 +125,15 @@ local turnedExtent(p, i) =
       $.prism('%s-%d' % [prefix, i], slot, axis, [side(i, 1), side(i, -1), side(i + 1, -1), side(i + 1, 1)], z0, z1)
       for i in std.range(0, n - 2)
     ],
-  // A round pipe or wire of radius `r` (or one radius per point) bent along a polyline of [x, y] points at depth z:
-  // two crossed bends whose eight edges sit on the circle, the nearest a z-extruded bend comes to a round section.
-  pipe(prefix, slot, pts, r, z=0):
+  // A round pipe or wire of radius `r` (or one radius per point) bent along a polyline at depth `z` along `axis`, its
+  // points as `bend` takes them across that axis: two crossed bends whose eight edges sit on the circle, the nearest an
+  // extruded bend comes to a round section.
+  pipe(prefix, slot, pts, r, z=0, axis='z'):
     local rs = if std.isArray(r) then r else [r for p in pts];
     local depth = std.sum(rs) / std.length(rs);
     local c = std.cos(std.pi / 8), s = std.sin(std.pi / 8);
-    $.bend(prefix + '-wide', slot, pts, [2 * c * q for q in rs], z - s * depth, z + s * depth)
-    + $.bend(prefix + '-deep', slot, pts, [2 * s * q for q in rs], z - c * depth, z + c * depth),
+    $.bend(prefix + '-wide', slot, pts, [2 * c * q for q in rs], z - s * depth, z + s * depth, axis)
+    + $.bend(prefix + '-deep', slot, pts, [2 * s * q for q in rs], z - c * depth, z + c * depth, axis),
   // Arithmetic on [x, y, z] points and directions, for the rows that lay pieces askew.
   vec: {
     add(a, b): [a[i] + b[i] for i in [0, 1, 2]],
@@ -110,6 +147,29 @@ local turnedExtent(p, i) =
   // an axis and cannot turn, so this is how a piece lies askew.
   clipped(id, slot, lo, hi, planes):
     $.prism(id, slot, 'y', [[lo[2], lo[0]], [lo[2], hi[0]], [hi[2], hi[0]], [hi[2], lo[0]]], lo[1], hi[1]) + { clip: planes },
+  // A convex solid wrapped round `points`, for a soft rounded body no primitive describes, such as a filled sack: the
+  // points' bounds cut by a plane touching the outermost point along each of `rings` x `segments` directions, the
+  // bounds' own faces serving the poles and the axes. The directions are spread evenly over the points' bounds rather
+  // than over a sphere, so a flat body is faceted as finely along its long sides as over its crown.
+  hull(id, slot, points, rings=8, segments=16):
+    local v = $.vec;
+    assert std.length(points) >= 4 && std.all([std.isArray(p) && std.length(p) == 3 && std.all([std.isNumber(c) for c in p]) for p in points]) : 'hull %s: points must be at least four [x, y, z]' % id;
+    assert std.isNumber(rings) && rings == std.floor(rings) && rings >= 2 : 'hull %s: rings must be a whole number of at least 2' % id;
+    assert std.isNumber(segments) && segments == std.floor(segments) && segments >= 3 : 'hull %s: segments must be a whole number of at least 3' % id;
+    local box = bounds(points), lo = box.lo, hi = box.hi;
+    assert std.all([hi[k] > lo[k] for k in [0, 1, 2]]) : 'hull %s: its points lie in a plane' % id;
+    // The bounds' own faces already stand where the axis directions would, so those directions are left out.
+    local onAxis(j, k) = 2 * j == rings && 4 * k % segments == 0;
+    local directions = [
+      local lat = std.pi * (j / rings - 0.5), lon = 2 * std.pi * k / segments;
+      [std.cos(lat) * std.cos(lon), std.sin(lat), std.cos(lat) * std.sin(lon)]
+      for j in std.range(1, rings - 1)
+      for k in std.range(0, segments - 1)
+      if !onAxis(j, k)
+    ];
+    // Scaled by the bounds' half extents, the normal an ellipsoid has at each direction.
+    local normals = [v.unit([d[k] * 2 / (hi[k] - lo[k]) for k in [0, 1, 2]]) for d in directions];
+    $.clipped(id, slot, lo, hi, [{ normal: n, offset: std.maxArray([v.dot(n, p) for p in points]) } for n in normals]),
   // A straight bar of rectangular section from `p` to `q` at any slant. Only `normal`'s part across the bar counts: the
   // thickness lies along that part and the width across both it and the bar, so `normal` must not lie along the bar.
   slantBar(id, slot, p, q, width, thickness, normal):
@@ -126,7 +186,8 @@ local turnedExtent(p, i) =
       for b in [1, -1]
       for c in [1, -1]
     ];
-    $.clipped(id, slot, [std.minArray([c[k] for c in corners]) for k in [0, 1, 2]], [std.maxArray([c[k] for c in corners]) for k in [0, 1, 2]], [
+    local box = bounds(corners);
+    $.clipped(id, slot, box.lo, box.hi, [
       local n = v.mul(f[0], s);
       { normal: n, offset: v.dot(n, centre) + f[1] }
       for f in faces
@@ -155,24 +216,14 @@ local turnedExtent(p, i) =
   syringe(length, radius, dose=0.8, capLength=null):
     local half = length / 2, y = radius * 1.5, stopper = std.max(0.003, length * 0.06), cap = if capLength == null then length * 0.6 else capLength;
     [
-      rod('barrel', 'barrel', radius, -half, half, y),
-      rod('dose', 'dose', radius * 0.85, -half + stopper, -half + stopper + dose * (length - stopper), y),
-      rod('stopper', 'stopper', radius * 0.95, -half, -half + stopper, y),
+      cylinder('barrel', 'barrel', 'x', radius, -half, half, [y, 0]),
+      cylinder('dose', 'dose', 'x', radius * 0.85, -half + stopper, -half + stopper + dose * (length - stopper), [y, 0]),
+      cylinder('stopper', 'stopper', 'x', radius * 0.95, -half, -half + stopper, [y, 0]),
       { id: 'flange', slot: 'barrel', kind: 'box', min: [-half - 0.002, y - radius * 0.4, -radius * 2.4], max: [-half, y + radius * 0.4, radius * 2.4] },
-      rod('rod', 'plunger', radius * 0.5, -half - length * 0.6, -half - 0.002, y),
-      rod('thumb', 'plunger', radius * 1.4, -half - length * 0.6 - 0.003, -half - length * 0.6, y),
-      rod('hub', 'hub', radius * 0.6, half, half + 0.006, y),
+      cylinder('rod', 'plunger', 'x', radius * 0.5, -half - length * 0.6, -half - 0.002, [y, 0]),
+      cylinder('thumb', 'plunger', 'x', radius * 1.4, -half - length * 0.6 - 0.003, -half - length * 0.6, [y, 0]),
+      cylinder('hub', 'hub', 'x', radius * 0.6, half, half + 0.006, [y, 0]),
       { id: 'cap', slot: 'cap', kind: 'turned', axis: 'x', profile: [[0, 0], [0, radius * 0.6], [cap, radius * 0.5], [cap, 0]], origin: [half + 0.006, y, 0] },
-    ],
-  // A pen-shaped autoinjector lying along x with its safety cap at +x and the needle end at -x, a dose
-  // window on top. Slots: body, cap, tip, window.
-  penInjector(length, radius, capLength=null):
-    local half = length / 2, cap = if capLength == null then length * 0.25 else capLength, tip = std.max(0.006, length * 0.05);
-    [
-      rod('body', 'body', radius, -half + tip, half - cap, radius),
-      rod('cap', 'cap', radius * 1.05, half - cap, half, radius * 1.05),
-      rod('tip', 'tip', radius * 0.85, -half, -half + tip, radius),
-      { id: 'window', slot: 'window', kind: 'box', min: [-half + tip + length * 0.15, radius * 1.6, -radius * 0.5], max: [-half + tip + length * 0.35, radius * 2.05, radius * 0.5] },
     ],
   // A low domed tablet, slot tablet, for `blister`.
   tablet(radius): function(id, x, z, y0) [
@@ -201,13 +252,8 @@ local turnedExtent(p, i) =
     { id: 'crimp-a', slot: 'crimp', kind: 'box', min: [-length / 2, thickness * 0.35, -width / 2], max: [-length / 2 + 0.005, thickness * 0.65, width / 2] },
     { id: 'crimp-b', slot: 'crimp', kind: 'box', min: [length / 2 - 0.005, thickness * 0.35, -width / 2], max: [length / 2, thickness * 0.65, width / 2] },
   ],
-  // A cylinder standing on y from `y0` to `y1`, centred at (x, z).
-  disc(id, slot, radius, y0, y1, x=0, z=0): { id: id, slot: slot, kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius], [y1 - y0, radius], [y1 - y0, 0]], origin: [x, y0, z] },
-  // A turned ring off its axis must close its outline on its first point, or the hole fills.
   // A garment folded flat on a shelf, `width` along x and `depth` along z, with `folds` stacked layers whose
   // front edges roll over, so a shirt, jumper or trousers reads as folded cloth. Slot: cloth.
-  // A hollow tube along x from `x0` to `x1`, radii `r0` to `r1`, its axis at (y, z).
-  tube(id, slot, r0, r1, x0, x1, y=0, z=0): self.turned(id, slot, 'x', [[0, r0], [0, r1], [x1 - x0, r1], [x1 - x0, r0], [0, r0]], [x0, y, z]),
   // Hex-packed centres for a bundle of rods of radius `r` along x: rows of the given counts, the bottom row on the floor.
   hexPack(r, rows): std.flattenArrays([
     [{ y: r + i * 2 * r * 0.866, z: (j - (rows[i] - 1) / 2) * 2 * r } for j in std.range(0, rows[i] - 1)]
@@ -237,7 +283,7 @@ local turnedExtent(p, i) =
       local inset = (i % 2) * std.min(0.006, width * 0.03);
       [
         { id: 'fold-%d' % i, slot: 'cloth', kind: 'box', min: [-width / 2 + inset, i * t, -depth / 2 + r], max: [width / 2 - inset, (i + 1) * t, depth / 2] },
-        { id: 'edge-%d' % i, slot: 'cloth', kind: 'turned', axis: 'x', profile: [[0, 0], [0, r], [width - 2 * inset, r], [width - 2 * inset, 0]], origin: [-width / 2 + inset, i * t + r, -depth / 2 + r] },
+        cylinder('edge-%d' % i, 'cloth', 'x', r, -width / 2 + inset, width / 2 - inset, [i * t + r, -depth / 2 + r]),
       ]
       for i in std.range(0, folds - 1)
     ]),
@@ -247,17 +293,18 @@ local turnedExtent(p, i) =
     local chime = std.min(0.012, radius * 0.05), lip = 0.02;
     [
       { id: 'body', slot: 'body', kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius - chime], [chime, radius], [height - chime, radius], [height, radius - chime], [height, 0]] },
-      { id: 'chime-top', slot: 'chime', kind: 'turned', axis: 'y', profile: [[0, radius * 0.92], [0, radius + 0.004], [lip, radius + 0.004], [lip, radius * 0.92], [0, radius * 0.92]], origin: [0, height - lip, 0] },
-      { id: 'chime-foot', slot: 'chime', kind: 'turned', axis: 'y', profile: [[0, radius * 0.92], [0, radius + 0.004], [lip * 0.7, radius + 0.004], [lip * 0.7, radius * 0.92], [0, radius * 0.92]] },
+      hollowCylinder('chime-top', 'chime', 'y', radius * 0.92, radius + 0.004, height - lip, height),
+      hollowCylinder('chime-foot', 'chime', 'y', radius * 0.92, radius + 0.004, 0, lip * 0.7),
     ] + [
-      { id: 'hoop-%d' % i, slot: 'body', kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius + 0.01], [0.02, radius + 0.01], [0.02, 0]], origin: [0, height * i / (hoops + 1) - 0.01, 0] }
+      local from = height * i / (hoops + 1) - 0.01;
+      cylinder('hoop-%d' % i, 'body', 'y', radius + 0.01, from, from + 0.02)
       for i in std.range(1, hoops)
     ] + (
       if closedHead then [
-        self.disc('bung-large', 'bung', radius * 0.12, height - 0.01, height + 0.02, radius * 0.6, 0),
-        self.disc('bung-small', 'bung', radius * 0.085, height - 0.01, height + 0.02, -radius * 0.6, 0),
+        cylinder('bung-large', 'bung', 'y', radius * 0.12, height - 0.01, height + 0.02, [radius * 0.6, 0]),
+        cylinder('bung-small', 'bung', 'y', radius * 0.085, height - 0.01, height + 0.02, [-radius * 0.6, 0]),
       ] else [
-        { id: 'clamp', slot: 'clamp', kind: 'turned', axis: 'y', profile: [[0, radius * 0.95], [0, radius + 0.012], [0.03, radius + 0.012], [0.03, radius * 0.95], [0, radius * 0.95]], origin: [0, height - 0.03, 0] },
+        hollowCylinder('clamp', 'clamp', 'y', radius * 0.95, radius + 0.012, height - 0.03, height),
         { id: 'clamp-bolt', slot: 'clamp', kind: 'box', min: [radius, height - 0.035, -0.03], max: [radius + 0.04, height + 0.005, 0.03] },
       ]
     ),
