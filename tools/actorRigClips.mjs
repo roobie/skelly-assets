@@ -189,13 +189,15 @@ function refinedKeys(times, frameAt) {
    * @param {number} depth
    */
   const fill = (a, b, depth) => {
-    const inside = Array.from({ length: GAP_PARTS - 1 }, (_, k) => {
-      const time = a.time + ((b.time - a.time) * (k + 1)) / GAP_PARTS;
+    /** @param {number} k */
+    const partEnd = (k) => {
+      const time = a.time + ((b.time - a.time) * k) / GAP_PARTS;
       return { time, frame: frameAt(time) };
-    });
+    };
+    const mid = partEnd(GAP_PARTS / 2);
+    const inside = Array.from({ length: GAP_PARTS - 1 }, (_, k) => (k + 1 === GAP_PARTS / 2 ? mid : partEnd(k + 1)));
     if (!strays(a, b, inside)) return;
-    const mid = inside[GAP_PARTS / 2 - 1];
-    if (mid === undefined || depth >= REFINE_DEPTH)
+    if (depth >= REFINE_DEPTH)
       throw new Error(`a composition jumps between ${a.time} s and ${b.time} s, where no keys can follow it`);
     fill(a, mid, depth + 1);
     refined.push(mid);
