@@ -504,10 +504,10 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
       h.box('fin-%d' % i, 'trim', [-0.11, ribTop + 0.01 + i * 0.03, back - 0.115], [0.11, ribTop + 0.025 + i * 0.03, back - 0.1])
       for i in [0, 1, 2, 3]
     ] + [
-      h.cylinder('stack-%d' % i, 'trim', 'y', 0.022, chestTop - 0.05, chestTop + 0.08, [back - 0.05, [-0.09, 0.09][i]])
+      h.cylinder('stack-%d' % i, 'trim', 'y', 0.022, chestTop - 0.05, chestTop + 0.08, [[-0.09, 0.09][i], back - 0.05])
       for i in [0, 1]
     ] + [
-      h.cylinder('stack-cap-%d' % i, 'rivet', 'y', 0.027, chestTop + 0.08, chestTop + 0.092, [back - 0.05, [-0.09, 0.09][i]])
+      h.cylinder('stack-cap-%d' % i, 'rivet', 'y', 0.027, chestTop + 0.08, chestTop + 0.092, [[-0.09, 0.09][i], back - 0.05])
       for i in [0, 1]
     ] + [
       oct('belt', 'strap', beltY, beltY + 0.045, lowW + 0.01, lowD + 0.01, cut),
@@ -750,7 +750,7 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
     local y(v) = ankleY + v;
     local foot = [
       h.box('sole', 'sole', [-b.w / 2 - 0.004, y(0), z0 - 0.004], [b.w / 2 + 0.004, y(b.s), zt]),
-      h.cylinder('sole-toe', 'sole', 'y', b.w / 2 + 0.004, y(0), y(b.s), [zt, 0]),
+      h.cylinder('sole-toe', 'sole', 'y', b.w / 2 + 0.004, y(0), y(b.s), [0, zt]),
       h.box('heel', 'sole', [-b.w / 2 - 0.004, y(0), z0 - 0.006], [b.w / 2 + 0.004, y(b.s + 0.01), z0 + 0.07]),
       h.prism('vamp', 'upper', 'x', [[y(b.s), z0], [y(b.s), zt], [y(b.s + b.toe), zt], [y(b.s + instep), zs], [y(b.s + instep), z0]], -b.w / 2, b.w / 2),
       h.turned('toe', 'toe', 'y', [[0, 0], [0, b.w / 2], [b.toe * 0.6, b.w / 2], [b.toe, b.w * 0.3], [b.toe, 0]], [0, y(b.s), zt]),

@@ -1,6 +1,4 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, ending on its first point so the hole stays open.
-// A closed ring turned about x, its axis at (y, z).
 // A rolled bedding bundle along x: the body tapers into gathered ends, each ending in a rope and a flat loop on the floor.
 local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
   local s = if side > 0 then 1 else -1;
@@ -27,8 +25,8 @@ local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
     h.box('button', 'button', [0.095, 0.026, -0.005], [0.112, 0.0302, 0.005]),
     h.box('light', 'band', [0.075, 0.026, -0.002], [0.082, 0.0290, 0.002]),
     h.cylinder('neck', 'body', 'x', 0.0045, 0.170, 0.214, [0.0145, 0]),
-    h.cylinder('head', 'body', 'y', 0.0075, 0.010, 0.0185, [0, 0.218]),
-    h.cylinder('bristles', 'bristles', 'y', 0.0062, 0.0185, 0.029, [0, 0.218]),
+    h.cylinder('head', 'body', 'y', 0.0075, 0.010, 0.0185, [0.218, 0]),
+    h.cylinder('bristles', 'bristles', 'y', 0.0062, 0.0185, 0.029, [0.218, 0]),
   ], { body: 'plastic-gloss-white', band: 'plastic-blue', button: 'plastic-blue', bristles: 'plastic-clear-blue' }) + { title: 'Electric toothbrush' } + h.gripOn('electric_toothbrush', 'body') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'household', tags: { material: ['plastic'], place: ['bathroom'], setting: ['modern'] }, keywords: ['hygiene'] } },
@@ -55,7 +53,7 @@ local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
   // A cord net hammock bundled for carrying: 360 mm of gathered netting 70 mm across, tied twice, ending in rope loops.
   h.compound('hammock_net', 0.4, [
     local c = h.hexPack(0.011, [3, 2, 1])[i];
-    h.cylinder('net-%d' % i, 'net', 'x', 0.011, -0.180, 0.180, [c.y, 0]) + { origin: [-0.180, c.y, c.z] }
+    h.cylinder('net-%d' % i, 'net', 'x', 0.011, -0.180, 0.180, [c.y, c.z])
     for i in std.range(0, 5)
   ] + [
     h.hollowCylinder('tie-a', 'rope', 'x', 0, 0.036, -0.060, -0.050, [0.036, 0]),

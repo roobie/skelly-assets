@@ -22,8 +22,8 @@ local strandZ(id, slot, a, b, w, x0, x1) =
 // head, flame.
 local torch(prefix, x, y0, z, len, r=0.016) = [
   h.turned(prefix + '-shaft', 'wood', 'y', [[0, 0], [0, r * 0.75], [len * 0.6, r * 0.9], [len, r]], [x, y0, z]),
-  h.cylinder(prefix + '-ring-a', 'band', 'y', r * 0.95, y0 + len * 0.3, y0 + len * 0.3 + 0.006, [z, x]),
-  h.cylinder(prefix + '-ring-b', 'band', 'y', r * 1.0, y0 + len * 0.55, y0 + len * 0.55 + 0.006, [z, x]),
+  h.cylinder(prefix + '-ring-a', 'band', 'y', r * 0.95, y0 + len * 0.3, y0 + len * 0.3 + 0.006, [x, z]),
+  h.cylinder(prefix + '-ring-b', 'band', 'y', r * 1.0, y0 + len * 0.55, y0 + len * 0.55 + 0.006, [x, z]),
   h.turned(prefix + '-head', 'head', 'y', [[0, 0], [0, r * 1.3], [r * 3, r * 1.45], [r * 3.2, r * 1.2], [r * 3.2, 0]], [x, y0 + len, z]),
   h.turned(prefix + '-flame', 'flame', 'y', [[0, 0], [0, r * 1.15], [r * 1.5, r * 1.3], [r * 3.5, r * 0.8], [r * 5, r * 0.3], [r * 5.6, 0]], [x, y0 + len + r * 3.2, z]),
 ];
@@ -39,7 +39,7 @@ local planet(prefix, slot, len, a, y, r) =
   [
     h.cylinder(prefix + '-collar', 'steel', 'y', 0.018, y - 0.004, y + 0.01),
     spoke(prefix + '-arm', 'steel', len, a, 0.008, y, 0.006),
-    h.cylinder(prefix + '-pin', 'steel', 'y', 0.003, y + 0.006, y + 0.03, [pz, px]),
+    h.cylinder(prefix + '-pin', 'steel', 'y', 0.003, y + 0.006, y + 0.03, [px, pz]),
     ball(prefix, slot, r, px, y + 0.03 + r, pz),
   ];
 [
@@ -60,8 +60,8 @@ local planet(prefix, slot, len, a, y, r) =
     box('plate', 'oak', [-0.06, 0.1, -0.02], [0.06, 0.4, 0.0]),
     box('strap-top', 'iron', [-0.064, 0.36, -0.022], [0.064, 0.376, 0.003]),
     box('strap-low', 'iron', [-0.064, 0.124, -0.022], [0.064, 0.14, 0.003]),
-    h.cylinder('nail-top', 'iron', 'y', 0.006, 0.362, 0.374, [0.004, 0]),
-    h.cylinder('nail-low', 'iron', 'y', 0.006, 0.126, 0.138, [0.004, 0]),
+    h.cylinder('nail-top', 'iron', 'y', 0.006, 0.362, 0.374, [0, 0.004]),
+    h.cylinder('nail-low', 'iron', 'y', 0.006, 0.126, 0.138, [0, 0.004]),
     box('arm', 'iron', [-0.008, 0.16, 0.0], [0.008, 0.176, 0.13]),
     strandZ('brace', 'iron', [0.0, 0.26], [0.1, 0.17], 0.012, -0.006, 0.006),
     h.turned('cup', 'iron', 'y', [[0, 0.0], [0, 0.016], [0.06, 0.026], [0.06, 0.02], [0.004, 0.0]], [0, 0.14, 0.12]),
@@ -187,10 +187,10 @@ local planet(prefix, slot, len, a, y, r) =
   h.compound('orrery', 14, [
     h.turned('plinth', 'wood', 'y', [[0, 0], [0, 0.18], [0.015, 0.18], [0.02, 0.165], [0.07, 0.16], [0.08, 0.15], [0.08, 0]], [0, 0, 0]),
     h.cylinder('plate', 'brass', 'y', 0.13, 0.08, 0.086),
-    h.cylinder('gear-big', 'gear', 'y', 0.06, 0.086, 0.094, [0.03, 0.04]),
-    h.cylinder('gear-small', 'gear', 'y', 0.035, 0.086, 0.096, [-0.04, -0.06]),
-    h.cylinder('gear-hub-a', 'steel', 'y', 0.012, 0.094, 0.1, [0.03, 0.04]),
-    h.cylinder('gear-hub-b', 'steel', 'y', 0.008, 0.096, 0.102, [-0.04, -0.06]),
+    h.cylinder('gear-big', 'gear', 'y', 0.06, 0.086, 0.094, [0.04, 0.03]),
+    h.cylinder('gear-small', 'gear', 'y', 0.035, 0.086, 0.096, [-0.06, -0.04]),
+    h.cylinder('gear-hub-a', 'steel', 'y', 0.012, 0.094, 0.1, [0.04, 0.03]),
+    h.cylinder('gear-hub-b', 'steel', 'y', 0.008, 0.096, 0.102, [-0.06, -0.04]),
     h.cylinder('crank-shaft', 'steel', 'x', 0.006, 0.16, 0.22, [0.045, 0]),
     box('crank-arm', 'steel', [0.214, 0.03, -0.006], [0.226, 0.1, 0.006]),
     h.cylinder('crank-knob', 'wood', 'x', 0.01, 0.226, 0.26, [0.094, 0]),
@@ -203,7 +203,7 @@ local planet(prefix, slot, len, a, y, r) =
   + planet('mars', 'red', 0.26, 5.0, 0.29, 0.016)
   + planet('jupiter', 'copper', 0.32, 1.1, 0.33, 0.036)
   + planet('saturn', 'gold', 0.4, 2.9, 0.37, 0.028) + [
-    h.hollowCylinder('saturn-ring', 'brass', 'y', 0.034, 0.05, 0.37 + 0.03 + 0.028 - 0.002, 0.37 + 0.03 + 0.028 - 0.002 + 0.004, [0.4 * std.sin(2.9), 0.4 * std.cos(2.9)]),
+    h.hollowCylinder('saturn-ring', 'brass', 'y', 0.034, 0.05, 0.37 + 0.03 + 0.028 - 0.002, 0.37 + 0.03 + 0.028 - 0.002 + 0.004, [0.4 * std.cos(2.9), 0.4 * std.sin(2.9)]),
   ], {
     wood: 'wood-walnut',
     brass: 'brass-polished',

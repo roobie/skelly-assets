@@ -4,7 +4,6 @@ local turned = h.turned;
 local cylinder = h.cylinder;
 // A solid of revolution along x from a list of [x, radius] stations, closed on its axis at both ends.
 local alongX(id, slot, stations, y=0, z=0) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]], [0, y, z]);
-// A flat ring standing on y between radii r0 and r1, closed on its first point so the hole stays open.
 // The seat of a folding camp toilet: a square frame `w` across with a round seat ring and a dark bag mouth.
 local seat(y, w) = [
   box('frame', 'body', [-w / 2, y, -w / 2], [w / 2, y + 0.02, w / 2]),
@@ -80,8 +79,8 @@ local seat(y, w) = [
     box('body', 'body', [-0.02, 0, -0.01], [0.022, 0.014, 0.01]),
     box('slot', 'dark', [-0.016, 0.014, -0.004], [-0.008, 0.0145, 0.004]),
     box('mouth-hole', 'dark', [-0.0355, 0.004, -0.004], [-0.035, 0.008, 0.004]),
-    cylinder('compass-rim', 'trim', 'y', 0.0085, 0.014, 0.016, [0, 0.007]),
-    cylinder('compass-face', 'face', 'y', 0.007, 0.016, 0.0165, [0, 0.007]),
+    cylinder('compass-rim', 'trim', 'y', 0.0085, 0.014, 0.016, [0.007, 0]),
+    cylinder('compass-face', 'face', 'y', 0.007, 0.016, 0.0165, [0.007, 0]),
     box('needle', 'needle', [0.0055, 0.0165, -0.005], [0.0085, 0.017, 0.0]),
     box('needle-tail', 'trim', [0.0055, 0.0165, 0.0], [0.0085, 0.017, 0.005]),
     box('thermo', 'face', [-0.016, 0.003, 0.01], [0.018, 0.011, 0.0105]),
@@ -98,9 +97,9 @@ local seat(y, w) = [
   // four pegs and the short fifth-string peg on the side of the neck.
   h.compound('banjo', 4.5, h.scaled([
     turned('pot', 'wood', 'y', [[0, 0], [0, 0.15], [0.01, 0.165], [0.05, 0.165], [0.055, 0.15], [0.055, 0]], [-0.2, 0, 0]),
-    h.hollowCylinder('flange', 'metal', 'y', 0.14, 0.167, 0.055, 0.06, [0, -0.2]),
-    cylinder('head', 'head', 'y', 0.142, 0.055, 0.068, [0, -0.2]),
-    h.hollowCylinder('hoop', 'metal', 'y', 0.138, 0.15, 0.068, 0.076, [0, -0.2]),
+    h.hollowCylinder('flange', 'metal', 'y', 0.14, 0.167, 0.055, 0.06, [-0.2, 0]),
+    cylinder('head', 'head', 'y', 0.142, 0.055, 0.068, [-0.2, 0]),
+    h.hollowCylinder('hoop', 'metal', 'y', 0.138, 0.15, 0.068, 0.076, [-0.2, 0]),
     box('bridge', 'bridge', [-0.25, 0.068, -0.03], [-0.244, 0.08, 0.03]),
     box('tailpiece', 'metal', [-0.36, 0.068, -0.012], [-0.3, 0.074, 0.012]),
   ] + [

@@ -35,8 +35,8 @@ local pieces = [
 + [
   // The electronics box on top of the pole, its control knob and signal lamp on top and its battery cap behind.
   h.slantBar('electronics', 'body', above(-0.32, 0.046), above(-0.12, 0.046), 0.090, 0.060, [0, 1, 0]),
-  local knob = above(-0.16, 0.076); h.cylinder('control-knob', 'knob', 'y', 0.012, knob[1] - 0.004, knob[1] + 0.012, [0, knob[0]]),
-  local lamp = above(-0.27, 0.076); h.cylinder('signal-lamp', 'lamp', 'y', 0.004, lamp[1] - 0.003, lamp[1] + 0.004, [0.025, lamp[0]]),
+  local knob = above(-0.16, 0.076); h.cylinder('control-knob', 'knob', 'y', 0.012, knob[1] - 0.004, knob[1] + 0.012, [knob[0], 0]),
+  local lamp = above(-0.27, 0.076); h.cylinder('signal-lamp', 'lamp', 'y', 0.004, lamp[1] - 0.003, lamp[1] + 0.004, [lamp[0], 0.025]),
   local cap = above(-0.32, 0.046); h.cylinder('battery-cap', 'knob', 'x', 0.018, cap[0] - 0.016, cap[0] - 0.016 + 0.016, [cap[1], 0]),
   // The pistol grip under the pole and its search switch.
   h.slantBar('grip', 'grip', [-0.43, yAt(-0.43), 0], [-0.47, 0.012, 0], 0.032, 0.036, [1, 0, 0]),

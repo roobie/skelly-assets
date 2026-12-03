@@ -14,12 +14,10 @@ local arc(id, slot, axis, a, b, r0, r1, a0, a1, n, start, end) = [
   ], start, end)
   for i in std.range(0, n - 1)
 ];
-// A flat ring standing on y from `y0` to `y1`, radii `r0` to `r1`; its outline ends where it starts so the hole stays open.
 // A ring on y with two hand holes cut through it at ±x, each `gap` degrees wide: a cylinder collar.
 local handHoleRing(id, slot, r0, r1, y0, y1, gap, n) =
   arc(id + '-n', slot, 'y', 0, 0, r0, r1, gap / 2, 180 - gap / 2, n, y0, y1)
   + arc(id + '-s', slot, 'y', 0, 0, r0, r1, 180 + gap / 2, 360 - gap / 2, n, y0, y1);
-// A wheel lying in the x-y plane facing +z, centred at (x, y) and starting at depth `z`, for a printed picture.
 // A toy or kit carton standing on its long edge, 300 mm long, 150 mm tall and 80 mm deep, with a printed
 // background panel on its front at +z and a white text strip along its top. `picture` pieces sit on the panel.
 local carton(id, massKg, picture, finish) =
@@ -183,7 +181,7 @@ local carton(id, massKg, picture, finish) =
   h.compound('butcher_paper', 0.0048, [
     box('sheet', 'paper', [-0.12, 0, -0.06], [0.12, 0.002, 0.06]),
     h.prism('flap', 'paper', 'x', [[0.002, -0.06], [0.004, -0.06], [0.024, 0.056], [0.022, 0.056]], -0.12, 0.12),
-    cylinder('fold', 'paper', 'x', 0.003, -0.12, 0.12, [0.003, 0]) + { origin: [-0.12, 0.003, -0.06] },
+    cylinder('fold', 'paper', 'x', 0.003, -0.12, 0.12, [0.003, -0.06]),
   ], { paper: 'paperboard-tan' }) + { title: 'Butcher paper' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['paper'], setting: ['modern'] } } },
 

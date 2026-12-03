@@ -17,7 +17,6 @@ local wrapBand(prefix, slot, r, t, a0, a1, steps, cz, y0, y1) = std.flattenArray
 // The [x, z] point at angle `ang` degrees on a circle of radius r round [0, cz].
 local onArc(r, ang, cz) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1.
 
 // A clear visor standing on its lower edge with a brow bracket and a slot clip at each end, as batch 130's face
 // shields have. Slots: visor, bracket, clip.

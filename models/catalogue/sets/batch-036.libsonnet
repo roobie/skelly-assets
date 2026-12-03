@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A knob turned along z, its back face at z0.
-// A wire stub along z from z0 to z1 at (x, y).
 [
   // An oven's broiler drawer, 660 mm wide, 440 mm deep and 90 mm tall: an open sheet-steel tray with
   // runner lips along its sides and an enamelled front panel with a finger pull along its top.
@@ -48,7 +46,7 @@ local cylinder = h.cylinder;
     for i in [0, 1, 2]
     for s in ['l', 'r']
   ] + [
-    h.cylinder('wire-%d' % i, ['wire-red', 'wire-blue', 'wire-red'][i], 'y', 0.004, 0.572 + i * 0.02, 0.572 + i * 0.02 + (0.1 - i * 0.02), [0.27, -0.1 + i * 0.08])
+    h.cylinder('wire-%d' % i, ['wire-red', 'wire-blue', 'wire-red'][i], 'y', 0.004, 0.572 + i * 0.02, 0.572 + i * 0.02 + (0.1 - i * 0.02), [-0.1 + i * 0.08, 0.27])
     for i in [0, 1, 2]
   ], { foot: 'rubber-black', shell: 'paint-white', liner: 'paint-charcoal', bay: 'steel-galvanised', ridge: 'paint-charcoal', 'wire-red': 'plastic-red', 'wire-blue': 'plastic-blue' }) + { title: 'Oven cabinet' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], place: ['kitchen'], setting: ['modern'] } } },
@@ -133,7 +131,7 @@ local cylinder = h.cylinder;
   h.compound('kite_shield', 2.9, h.smoothPlate('board', 'face', kiteOutline, 0, kite.t, kite.r, 16)
     + h.plateRim('binding', 'binding', kiteOutline, 0, kite.t, kite.r, 0.016, 0.002, step=0.025)
     + [
-      cylinder('boss-flange', 'iron', 'y', 0.07, kiteCrown - 0.004, kiteCrown + 0.002, [hand, 0]),
+      cylinder('boss-flange', 'iron', 'y', 0.07, kiteCrown - 0.004, kiteCrown + 0.002, [0, hand]),
       h.dome('boss', 'iron', 0.06, 0.03, 0.003, 'y', [0, kiteCrown + 0.001, hand], 10),
     ] + [
       // Each strap hangs across the hollow of the back, its ends fixed where the board curves down to meet them.
@@ -156,10 +154,10 @@ local cylinder = h.cylinder;
     box('pan', 'top', [-0.3, 0, -0.26], [0.3, 0.04, 0.26]),
     box('lip', 'top', [-0.3, 0.04, 0.25], [0.3, 0.045, 0.26]),
   ] + [
-    cylinder('bowl-%d' % i, 'bowl', 'y', burners[i].r, 0.04, 0.043, [burners[i].z, burners[i].x])
+    cylinder('bowl-%d' % i, 'bowl', 'y', burners[i].r, 0.04, 0.043, [burners[i].x, burners[i].z])
     for i in std.range(0, 3)
   ] + [
-    cylinder('hole-%d' % i, 'hole', 'y', burners[i].r * 0.25, 0.043, 0.0445, [burners[i].z, burners[i].x])
+    cylinder('hole-%d' % i, 'hole', 'y', burners[i].r * 0.25, 0.043, 0.0445, [burners[i].x, burners[i].z])
     for i in std.range(0, 3)
   ] + [
     box('block-%d' % i, 'block', [burners[i].x - burners[i].r - 0.02, 0.043, burners[i].z - 0.015], [burners[i].x - burners[i].r + 0.01, 0.06, burners[i].z + 0.015])

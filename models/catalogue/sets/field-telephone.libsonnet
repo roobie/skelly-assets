@@ -6,9 +6,9 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // wired into a line rather than a radio, which carries an aerial instead.
 local top = 0.180, centre = 0.005;
 local terminal(id, x, cap) = [
-  h.cylinder(id + '-base', cap, 'y', 0.008, top, top + 0.005, [-0.038, x]),
-  h.cylinder(id + '-post', 'brass', 'y', 0.003, top + 0.005, top + 0.017, [-0.038, x]),
-  h.cylinder(id + '-nut', 'brass', 'y', 0.006, top + 0.012, top + 0.017, [-0.038, x]),
+  h.cylinder(id + '-base', cap, 'y', 0.008, top, top + 0.005, [x, -0.038]),
+  h.cylinder(id + '-post', 'brass', 'y', 0.003, top + 0.005, top + 0.017, [x, -0.038]),
+  h.cylinder(id + '-nut', 'brass', 'y', 0.006, top + 0.012, top + 0.017, [x, -0.038]),
 ];
 local cup(id, x) = h.turned(id, 'handset', 'y', [[0, 0], [0, 0.020], [0.004, 0.027], [0.019, 0.027], [0.023, 0.020], [0.023, 0]], [x, top + 0.001, centre]);
 local pieces = [

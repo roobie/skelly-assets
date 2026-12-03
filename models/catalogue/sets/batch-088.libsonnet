@@ -134,7 +134,7 @@ local pipe(id, slot, length, r, x0, y, z) = [
     box('flap', 'body', [-0.037, 0.08, 0.028], [0.037, 0.12, 0.032]),
     box('flap-top', 'body', [-0.037, 0.11, -0.002], [0.037, 0.12, 0.032]),
     box('tab', 'tab', [-0.025, 0.088, 0.032], [0.025, 0.1, 0.035]),
-    h.hollowCylinder('strap', 'strap', 'y', 0.051, 0.055, 0.03, 0.065, [-0.054, 0]),
+    h.hollowCylinder('strap', 'strap', 'y', 0.051, 0.055, 0.03, 0.065, [0, -0.054]),
   ], { body: 'cloth-olive-drab', tab: 'plastic-black', strap: 'polymer-black' }) + { title: 'Ankle magazine pouch' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { slot: ['legs'], material: ['fabric'] } } },
 
@@ -151,8 +151,8 @@ local pipe(id, slot, length, r, x0, y, z) = [
     for s in [0, 1]
   ]) + [
     box('flap-top', 'body', [-0.05, 0.15, -0.002], [0.05, 0.16, 0.035]),
-    h.hollowCylinder('strap-low', 'strap', 'y', 0.081, 0.085, 0.015, 0.045, [-0.084, 0]),
-    h.hollowCylinder('strap-high', 'strap', 'y', 0.081, 0.085, 0.1, 0.13, [-0.084, 0]),
+    h.hollowCylinder('strap-low', 'strap', 'y', 0.081, 0.085, 0.015, 0.045, [0, -0.084]),
+    h.hollowCylinder('strap-high', 'strap', 'y', 0.081, 0.085, 0.1, 0.13, [0, -0.084]),
   ], { body: 'cloth-olive-drab', tab: 'plastic-black', strap: 'polymer-black' }) + { title: 'Thigh magazine pouch' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { slot: ['legs'], material: ['fabric'] } } },
 

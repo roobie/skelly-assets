@@ -80,7 +80,7 @@ local segment(i, n, r0, r) =
     box('starter-grip', 'handle', [-0.03, 0.180, -0.112], [0.01, 0.192, -0.098]),
     box('muffler', 'muffler', [0.13, 0.040, -0.020], [0.18, 0.120, 0.060]),
     box('tank', 'body', [-0.33, 0.020, -0.060], [-0.15, 0.110, 0.060]),
-    cylinder('fuel-cap', 'cover', 'y', 0.018, 0.110, 0.125, [0.0, -0.27]),
+    cylinder('fuel-cap', 'cover', 'y', 0.018, 0.110, 0.125, [-0.27, 0.0]),
   ], { blade: 'steel-bright', guard: 'plastic-orange', body: 'plastic-orange', cover: 'plastic-white', engine: 'paint-charcoal', muffler: 'steel-grey', handle: 'plastic-black', grip: 'rubber-black' }) + { title: 'Petrol cut-off saw' }
   + h.gripOn('petrol_cut_off_saw', 'grip') + stow.stows(stow.resting('machine', [0.088, 0, -0.014])) + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },
 
@@ -119,7 +119,7 @@ local segment(i, n, r0, r) =
     [
       turned('bottle-%d-%d' % [i, j], 'glass', 'y', [[0, 0], [0, 0.029], [0.088, 0.029], [0.102, 0.012], [0.110, 0.011], [0.110, 0]], [x, 0.004, z]),
       ring('label-%d-%d' % [i, j], 'label', 'y', 0.0285, 0.0295, 0.045, [x, 0.030, z]),
-      cylinder('cap-%d-%d' % [i, j], if (i + j) % 2 == 0 then 'cap-a' else 'cap-b', 'y', 0.013, 0.114, 0.130, [z, x]),
+      cylinder('cap-%d-%d' % [i, j], if (i + j) % 2 == 0 then 'cap-a' else 'cap-b', 'y', 0.013, 0.114, 0.130, [x, z]),
     ]
     for i in [0, 1, 2]
     for j in [0, 1]

@@ -124,7 +124,7 @@ local whiteGlove(p, cx, s) =
     sbox(p + 'stitch-%d' % i, 'stitch', [x(v - 0.0015), t, 0.02], [x(v + 0.0015), t + 0.002, 0.08])
     for i in [0, 1, 2]
     for v in [[-0.02, 0.0, 0.02][i]]
-  ] + [h.cylinder(p + 'snap', 'snap', 'y', 0.005, t * 0.9, t * 0.9 + 0.003, [-0.04, x(0.03)])];
+  ] + [h.cylinder(p + 'snap', 'snap', 'y', 0.005, t * 0.9, t * 0.9 + 0.003, [x(0.03), -0.04])];
 
 // A padded winter glove: thick insulated shell quilted across the back in baffles, puffed fingers and a long gathered
 // knit cuff. Slots: glove, cuff, quilt.

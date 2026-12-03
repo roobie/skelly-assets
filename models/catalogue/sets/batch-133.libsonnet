@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
 
-// A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`: rims, bands and gorget lames.
 // A hollow shell turned about y from an outside path of [y, r] points running from the rim up to the crown (ending on
 // the axis), returned down the inside `t` lower and in, so the helmet stays open underneath.
 local shell(id, slot, outside, t, origin=null) =
@@ -165,7 +164,7 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
              [
                shell('bowl', 'steel', sheetPath, 0.004),
                h.hollowCylinder('band', 'steel', 'y', 0.104, 0.113, 0, 0.03),
-               h.hollowCylinder('lining', 'cloth', 'y', 0.088, 0.103, 0.004, 0.054000000000000006),
+               h.hollowCylinder('lining', 'cloth', 'y', 0.088, 0.103, 0.004, 0.054),
                h.hollowCylinder('lining-roll', 'cloth', 'y', 0.086, 0.106, 0, 0.012),
              ]
              + std.flattenArrays([rib('strap-%s' % n[0], 'steel', sheetPath[1:], 0.005, 0.03, n[1], n[2]) for n in [['f', 'z', 1], ['b', 'z', -1], ['l', 'x', 1], ['r', 'x', -1]]])

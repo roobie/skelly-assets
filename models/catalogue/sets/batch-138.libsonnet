@@ -20,7 +20,7 @@ local holster(prefix, o, u, v, L, t, y0=0, s=1) =
     flat(prefix + '-strap', 'strap', [pt(L - 0.03, -0.006), pt(L - 0.012, -0.006), pt(L - 0.012, g + 0.008), pt(L - 0.03, g + 0.008)], y0 + t, y0 + t + 0.004),
   ] + (
     local c = pt(L - 0.021, g * 0.55);
-    [h.cylinder(prefix + '-stud', 'stud', 'y', 0.005, y0 + t + 0.004, y0 + t + 0.007, [c[1], c[0]])]
+    [h.cylinder(prefix + '-stud', 'stud', 'y', 0.005, y0 + t + 0.004, y0 + t + 0.007, [c[0], c[1]])]
   );
 
 // A flat buckle frame lying at height y centred on [x, z], `w` across x and `d` along z.
@@ -47,7 +47,7 @@ local buckle(id, slot, x, z, w, d, y) = [
   h.compound('tactical_helmet', 0.95,
              [
                h.dome('shell', 'shell', a, ht, 0.008, 'y', [0, y0, 0], 10),
-               h.turned('edge', 'trim', 'y', [[0, a - 0.009], [0, a + 0.003], [y0 + 0.004, a + 0.003], [y0 + 0.004, a - 0.009], [0, a - 0.009]]),
+               h.hollowCylinder('edge', 'trim', 'y', a - 0.009, a + 0.003, 0, y0 + 0.004),
                // A small bracket on the brow where a night-vision mount clips in.
                box('shroud', 'fitting', [-0.018, 0.098, rAt(0.11) - 0.008], [0.018, 0.124, rAt(0.11) + 0.006]),
                box('shroud-lip', 'fitting', [-0.012, 0.09, rAt(0.1) - 0.004], [0.012, 0.1, rAt(0.1) + 0.012]),
@@ -86,7 +86,7 @@ local buckle(id, slot, x, z, w, d, y) = [
                box('toe', 'trim', [-L / 2 - 0.004, 0, -0.032], [-L / 2 + 0.03, t + 0.002, 0.032]),
                box('rim', 'trim', [L / 2 - 0.02, 0, -0.068], [L / 2 + 0.003, t + 0.003, 0.068]),
                box('hood', 'trim', [L / 2 - 0.12, t, -0.05], [L / 2 + 0.003, t + 0.006, 0.05]),
-               h.cylinder('hood-stud', 'buckle', 'y', 0.006, t + 0.006, t + 0.009, [0, L / 2 - 0.1]),
+               h.cylinder('hood-stud', 'buckle', 'y', 0.006, t + 0.006, t + 0.009, [L / 2 - 0.1, 0]),
                // Welts stitched along both edges.
                flat('welt-a', 'trim', [[-L / 2, 0.026], [0.1, 0.031], [0.1, 0.036], [-L / 2, 0.031]], t, t + 0.002),
                flat('welt-b', 'trim', [[-L / 2, -0.031], [0.1, -0.036], [0.1, -0.031], [-L / 2, -0.026]], t, t + 0.002),

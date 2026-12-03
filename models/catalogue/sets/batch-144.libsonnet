@@ -7,7 +7,6 @@ local ball(id, slot, r, x, y, z, steps=6) = h.turned(id, slot, 'y', [
   [r - r * std.cos(std.pi * i / steps), r * std.sin(std.pi * i / steps)]
   for i in std.range(0, steps)
 ], [x, y - r, z]);
-// A flat ring lying on y from y0 to y1 between radii r0 and r1, round [cx, cz].
 // A chain lying flat round [cx, cz] at radius r over [a0, a1] degrees (0 points to +z): `n` links that alternate
 // lying flat and standing on edge, so the chain reads as links rather than a wire.
 local chain(prefix, slot, r, n, a0=0, a1=360, cx=0, cz=0, w=0.002) = std.flattenArrays([
@@ -29,7 +28,7 @@ local flower(prefix, slot, x, z, y0=0.002) =
   [ball(prefix + '-heart', 'heart', 0.002, x, y0 + 0.002, z)]
   + [
     local p = onArc(0.0042, i * 72 + 36, x, z);
-    h.cylinder('%s-petal-%d' % [prefix, i], slot, 'y', 0.003, y0, y0 + 0.002, [p[1], p[0]])
+    h.cylinder('%s-petal-%d' % [prefix, i], slot, 'y', 0.003, y0, y0 + 0.002, [p[0], p[1]])
     for i in std.range(0, 4)
   ];
 
@@ -100,7 +99,7 @@ local flower(prefix, slot, x, z, y0=0.002) =
              [h.hollowCylinder('band', 'fur', 'y', 0.048, 0.062, 0, 0.02)]
              + [
                box('snap', 'snap', [-0.008, 0.008, -0.066], [0.008, 0.022, -0.058]),
-               h.hollowCylinder('bell-ring', 'bell', 'y', 0.002, 0.004, 0.008, 0.012, [0.066, 0]),
+               h.hollowCylinder('bell-ring', 'bell', 'y', 0.002, 0.004, 0.008, 0.012, [0, 0.066]),
                ball('bell', 'bell', 0.008, 0, 0.008, 0.076),
                box('bell-slot', 'slit', [-0.004, 0.0105, 0.082], [0.004, 0.0125, 0.0845]),
              ],
@@ -211,10 +210,10 @@ local flower(prefix, slot, x, z, y0=0.002) =
   h.compound('holy_symbol', 0.07,
              chain('link', 'chain', 0.07, 56, 10, 350)
              + [
-               h.hollowCylinder('bail', 'chain', 'y', 0.002, 0.004, 0, 0.003, [0.074, 0]),
-               h.cylinder('medal', 'medal', 'y', 0.013, 0, 0.003, [0.09, 0]),
-               h.hollowCylinder('medal-rim', 'relief', 'y', 0.011, 0.013, 0.003, 0.0045, [0.09, 0]),
-               h.cylinder('medal-boss', 'relief', 'y', 0.003, 0.003, 0.006, [0.09, 0]),
+               h.hollowCylinder('bail', 'chain', 'y', 0.002, 0.004, 0, 0.003, [0, 0.074]),
+               h.cylinder('medal', 'medal', 'y', 0.013, 0, 0.003, [0, 0.09]),
+               h.hollowCylinder('medal-rim', 'relief', 'y', 0.011, 0.013, 0.003, 0.0045, [0, 0.09]),
+               h.cylinder('medal-boss', 'relief', 'y', 0.003, 0.003, 0.006, [0, 0.09]),
              ]
              + [
                local p = onArc(0.0085, i * 45, 0, 0.09);
@@ -234,11 +233,11 @@ local flower(prefix, slot, x, z, y0=0.002) =
              + [
                box('cord-knot', 'cord', [-0.005, 0, -0.084], [0.005, 0.006, -0.075]),
                box('cord-drop', 'cord', [-0.0015, 0, 0.08], [0.0015, 0.003, 0.092]),
-               h.cylinder('plaque', 'wood', 'y', 0.02, 0, 0.006, [0.11, 0]),
-               h.hollowCylinder('burn-ring', 'burn', 'y', 0.014, 0.016, 0.006, 0.007, [0.11, 0]),
+               h.cylinder('plaque', 'wood', 'y', 0.02, 0, 0.006, [0, 0.11]),
+               h.hollowCylinder('burn-ring', 'burn', 'y', 0.014, 0.016, 0.006, 0.007, [0, 0.11]),
                box('burn-v', 'burn', [-0.0015, 0.006, 0.1], [0.0015, 0.007, 0.12]),
                box('burn-h', 'burn', [-0.01, 0.006, 0.1085], [0.01, 0.007, 0.1115]),
-               h.hollowCylinder('hole-ring', 'cord', 'y', 0.0015, 0.003, 0.006, 0.008, [0.0945, 0]),
+               h.hollowCylinder('hole-ring', 'cord', 'y', 0.0015, 0.003, 0.006, 0.008, [0, 0.0945]),
              ],
              { cord: 'cord-cotton', wood: 'wood-pine', burn: 'bark' }) + { title: 'Wooden holy symbol' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', keywords: ['religious'], tags: { material: ['wood', 'fabric'], slot: ['neck'] } } },

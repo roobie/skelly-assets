@@ -81,9 +81,7 @@ local strip(id, slot, pa, pb, w, y0, y1) =
   local dx = pb[0] - pa[0], dz = pb[1] - pa[1], len = std.sqrt(dx * dx + dz * dz), nx = -dz / len * w / 2, nz = dx / len * w / 2;
   slab(id, slot, [[pa[0] + nx, pa[1] + nz], [pb[0] + nx, pb[1] + nz], [pb[0] - nx, pb[1] - nz], [pa[0] - nx, pa[1] - nz]], y0, y1);
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
 
-// A disc on the side of a head at x = ±xs, axis x, from `depth` inside the face to `t` proud of it.
 
 // A half-oval peak reaching forward from radius `r` on the crown to `reach` at the front, `half` wide.
 local bill(id, slot, r, reach, half, y0, y1, n=8) =
@@ -95,7 +93,7 @@ local bill(id, slot, r, reach, half, y0, y1, n=8) =
 // Rivet heads round an ellipse a by b about cz at height y, at the given angles (0 points to +z).
 local rivetRow(prefix, slot, a, b, cz, y, angles, r=0.004) = [
   local t = rad(angles[i]);
-  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y - r, y + r, [cz + (b + 0.001) * std.cos(t), (a + 0.001) * std.sin(t)])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y - r, y + r, [(a + 0.001) * std.sin(t), cz + (b + 0.001) * std.cos(t)])
   for i in std.range(0, std.length(angles) - 1)
 ];
 
@@ -232,8 +230,8 @@ local galea = {
              + slab('chin', 'trim', clip(ell(0.11, 0.126, 0), 0, -1, -0.06), 0.0, 0.045)
              + std.flattenArrays([
                [
-                 h.hollowCylinder('ear-pad-%d' % s, 'trim', 'x', 0.016, 0.034, (if s > 0 then 0.098 else -0.11), (if s > 0 then 0.098 else -0.11) + 0.012, [0.095, -0.005]),
-                 h.cylinder('ear-hole-%d' % s, 'inside', 'x', 0.016, (if s > 0 then 0.104 - 0.006 else -0.104 - 0.002), (if s > 0 then 0.104 - 0.006 else -0.104 - 0.002) + (0.006 + 0.002), [0.095, -0.005]),
+                 local from = if s > 0 then 0.098 else -0.11; h.hollowCylinder('ear-pad-%d' % s, 'trim', 'x', 0.016, 0.034, from, from + 0.012, [0.095, -0.005]),
+                 local from = if s > 0 then 0.098 else -0.106; h.cylinder('ear-hole-%d' % s, 'inside', 'x', 0.016, from, from + 0.008, [0.095, -0.005]),
                ]
                for s in [-1, 1]
              ])
@@ -292,8 +290,8 @@ local galea = {
              ]
              + std.flattenArrays([
                [
-                 h.cylinder('eye-%d' % s, 'eye', 'x', 0.017, (if s > 0 then 0.088 - 0.01 else -0.088 - 0.006), (if s > 0 then 0.088 - 0.01 else -0.088 - 0.006) + (0.01 + 0.006), [0.205, 0.075]),
-                 h.cylinder('pupil-%d' % s, 'inside', 'x', 0.008, (if s > 0 then 0.094 - 0.002 else -0.094 - 0.004), (if s > 0 then 0.094 - 0.002 else -0.094 - 0.004) + (0.002 + 0.004), [0.205, 0.075]),
+                 local from = if s > 0 then 0.078 else -0.094; h.cylinder('eye-%d' % s, 'eye', 'x', 0.017, from, from + 0.016, [0.205, 0.075]),
+                 local from = if s > 0 then 0.092 else -0.098; h.cylinder('pupil-%d' % s, 'inside', 'x', 0.008, from, from + 0.006, [0.205, 0.075]),
                ]
                for s in [-1, 1]
              ])
@@ -311,11 +309,11 @@ local galea = {
              shell('shell', batting.ys, batting.f, batting.cuts)
              + bill('peak', 'shell', 0.1, 0.19, 0.084, 0.081, 0.094)
              + std.flattenArrays([
-               [h.cylinder('ear-%d' % s, 'inside', 'x', 0.014, (if s > 0 then 0.102 - 0.008 else -0.102 - 0.002), (if s > 0 then 0.102 - 0.008 else -0.102 - 0.002) + (0.008 + 0.002), [0.06, -0.012])]
+               [local from = if s > 0 then 0.094 else -0.104; h.cylinder('ear-%d' % s, 'inside', 'x', 0.014, from, from + 0.01, [0.06, -0.012])]
                for s in [-1, 1]
              ])
              + [
-               h.cylinder('vent-%d' % i, 'inside', 'y', 0.007, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) - 0.006, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) + 0.001, [v[1], v[0]])
+               h.cylinder('vent-%d' % i, 'inside', 'y', 0.007, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) - 0.006, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) + 0.001, [v[0], v[1]])
                for i in std.range(0, 3)
                for v in [[[-0.03, 0.04], [0.03, 0.04], [-0.04, -0.05], [0.04, -0.05]][i]]
              ],
@@ -373,11 +371,11 @@ local galea = {
   ]
   + h.crescent('lames', 'iron', 0.094, 0.106, 40, 320, 18, 0, 0.09)
   + [
-    h.cylinder('lace-%d' % i, 'trim', 'y', 0.003, 0.004, 0.088, [0.107 * std.cos(rad(50 + 20 * i)), 0.107 * std.sin(rad(50 + 20 * i))])
+    h.cylinder('lace-%d' % i, 'trim', 'y', 0.003, 0.004, 0.088, [0.107 * std.sin(rad(50 + 20 * i)), 0.107 * std.cos(rad(50 + 20 * i))])
     for i in std.range(0, 13)
   ]
   + [
-    h.cylinder('tuft-%d' % i, 'fur', 'y', 0.008, 0.086, 0.13, [0.115 * std.cos(2 * std.pi * i / 22), 0.115 * std.sin(2 * std.pi * i / 22)])
+    h.cylinder('tuft-%d' % i, 'fur', 'y', 0.008, 0.086, 0.13, [0.115 * std.sin(2 * std.pi * i / 22), 0.115 * std.cos(2 * std.pi * i / 22)])
     for i in std.range(0, 21)
   ], { iron: 'steel-grey', trim: 'leather-brown', fur: 'fur-brown' }) + { title: 'Conical helm' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
@@ -397,11 +395,11 @@ local galea = {
   h.compound('football_helmet', 1.5,
              shell('shell', football.ys, football.f, football.cuts)
              + std.flattenArrays([
-               [h.cylinder('ear-%d' % s, 'inside', 'x', 0.012, (if s > 0 then 0.116 - 0.008 else -0.116 - 0.002), (if s > 0 then 0.116 - 0.008 else -0.116 - 0.002) + (0.008 + 0.002), [0.075, -0.02])]
+               [local from = if s > 0 then 0.108 else -0.118; h.cylinder('ear-%d' % s, 'inside', 'x', 0.012, from, from + 0.01, [0.075, -0.02])]
                for s in [-1, 1]
              ])
              + std.flattenArrays([h.crescent('bar-%d' % i, 'mask', 0.13, 0.138, -40, 40, 8, y, y + 0.009) for i in [0, 1, 2] for y in [[0.025, 0.06, 0.096][i]]])
-             + [h.cylinder('post-%d' % i, 'mask', 'y', 0.0045, 0.025, 0.105, [0.134 * std.cos(rad(a)), 0.134 * std.sin(rad(a))]) for i in [0, 1, 2] for a in [[-40, 0, 40][i]]]
+             + [h.cylinder('post-%d' % i, 'mask', 'y', 0.0045, 0.025, 0.105, [0.134 * std.sin(rad(a)), 0.134 * std.cos(rad(a))]) for i in [0, 1, 2] for a in [[-40, 0, 40][i]]]
              + [box('visor', 'visor', [-0.074, 0.112, 0.088], [0.074, 0.16, 0.094])],
              { shell: 'plastic-red', stripe: 'plastic-white', inside: 'cloth-black', mask: 'plastic-grey', visor: 'lens-smoke' }) + { title: 'Football helmet' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['plastic'], setting: ['modern'], slot: ['head', 'face'] } } },
@@ -416,13 +414,13 @@ local galea = {
              + std.flattenArrays([
                [
                  h.prism('cheek-%d' % s, 'shell', 'x', [[0.092, -0.03], [0.092, 0.07], [0.04, 0.082], [0.0, 0.05], [0.0, -0.012]], if s > 0 then 0.096 else -0.1, if s > 0 then 0.1 else -0.096),
-                 h.cylinder('boss-%d' % s, 'trim', 'x', 0.008, (if s > 0 then 0.1 - 0.001 else -0.1 - 0.004), (if s > 0 then 0.1 - 0.001 else -0.1 - 0.004) + (0.001 + 0.004), [0.05, 0.03]),
-                 h.cylinder('hinge-%d' % s, 'trim', 'x', 0.006, (if s > 0 then 0.1 - 0.001 else -0.1 - 0.004), (if s > 0 then 0.1 - 0.001 else -0.1 - 0.004) + (0.001 + 0.004), [0.088, 0.02]),
+                 local from = if s > 0 then 0.099 else -0.104; h.cylinder('boss-%d' % s, 'trim', 'x', 0.008, from, from + 0.005, [0.05, 0.03]),
+                 local from = if s > 0 then 0.099 else -0.104; h.cylinder('hinge-%d' % s, 'trim', 'x', 0.006, from, from + 0.005, [0.088, 0.02]),
                ]
                for s in [-1, 1]
              ])
              + [
-               h.cylinder('knob', 'trim', 'y', 0.012, 0.245, 0.262, [-0.006, 0]),
+               h.cylinder('knob', 'trim', 'y', 0.012, 0.245, 0.262, [0, -0.006]),
                box('crest-holder', 'trim', [-0.006, 0.255, -0.03], [0.006, 0.27, 0.02]),
              ],
              { shell: 'steel-grey', trim: 'brass-dull' }) + { title: 'Galea' }

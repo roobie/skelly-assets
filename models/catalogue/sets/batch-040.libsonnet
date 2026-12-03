@@ -24,9 +24,9 @@ local wheel(n, cx, cz) =
     h.prism('w%d-spoke-%d' % [n, i], 'rim', 'y', [pt(0.008, -1), pt(0.024, -1), pt(0.024, 1), pt(0.008, 1)], 0.024, 0.027);
   [
     h.turned('w%d-tyre' % n, 'tyre', 'y', [[0, 0.024], [0, 0.032], [0.003, 0.035], [0.027, 0.035], [0.030, 0.032], [0.030, 0.024], [0, 0.024]], [cx, 0, cz]),
-    h.turned('w%d-rim' % n, 'rim', 'y', [[0.004, 0], [0.004, 0.0245], [0.022, 0.0245], [0.022, 0]], [cx, 0, cz]),
+    h.cylinder('w%d-rim' % n, 'rim', 'y', 0.0245, 0.004, 0.022, [cx, cz]),
     h.turned('w%d-lip' % n, 'rim', 'y', [[0.022, 0.021], [0.022, 0.0245], [0.027, 0.0245], [0.027, 0.021], [0.022, 0.021]], [cx, 0, cz]),
-    h.cylinder('w%d-hub' % n, 'hub', 'y', 0.009, 0.022, 0.031, [cz, cx]),
+    h.cylinder('w%d-hub' % n, 'hub', 'y', 0.009, 0.022, 0.031, [cx, cz]),
   ] + [spoke(i) for i in std.range(0, 4)]
   + std.flattenArrays([h.crescent('w%d-lug-%d' % [n, i], 'tyre', 0.034, 0.0375, i * 30, i * 30 + 14, 1, 0.005, 0.025, cx, cz) for i in std.range(0, 11)]);
 
@@ -60,8 +60,8 @@ local coil(turns, r0, pitch, t, w) = std.flattenArrays([
   h.compound('mattress', 18,
     mattress(0.18)
     + [h.box('stripe-%d' % i, 'stripe', [-0.94, 0.174, -0.42 + i * 0.07], [0.94, 0.176, -0.405 + i * 0.07]) for i in std.range(0, 12)]
-    + [h.cylinder('tuft-%d-%d' % [i, j], 'tuft', 'y', 0.012, 0.174, 0.18, [-0.3 + j * 0.3, -0.75 + i * 0.25]) for i in std.range(0, 6) for j in std.range(0, 2)]
-    + [h.cylinder('vent-%d' % i, 'vent', 'y', 0.008, 0.07, 0.11, [0.452, s * 0.6]) for i in [0, 1] for s in [[-1, 1][i]]],
+    + [h.cylinder('tuft-%d-%d' % [i, j], 'tuft', 'y', 0.012, 0.174, 0.18, [-0.75 + i * 0.25, -0.3 + j * 0.3]) for i in std.range(0, 6) for j in std.range(0, 2)]
+    + [h.cylinder('vent-%d' % i, 'vent', 'y', 0.008, 0.07, 0.11, [s * 0.6, 0.452]) for i in [0, 1] for s in [[-1, 1][i]]],
     { cover: 'cloth-cream', piping: 'cloth-navy', stripe: 'cloth-blue', tuft: 'cloth-navy', vent: 'steel-grey' }) + { title: 'Mattress' } + h.headEndOnMinusX + { taxonomy: { category: 'furniture', tags: { material: ['fabric'], setting: ['modern'] } } },
   // Four 72 mm RC buggy wheels lying two by two, 0.15 m square.
   h.compound('remote_control_car_wheels', 0.15,

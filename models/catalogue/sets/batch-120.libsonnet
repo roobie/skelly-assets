@@ -25,7 +25,7 @@ local spread(a, b, n) = [a + (b - a) * i / (n - 1) for i in std.range(0, n - 1)]
 
 // Round buttons at x along each z in zs, on a face at y.
 local buttons(prefix, x, zs, y, r=0.008) = [
-  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, y, y + 0.005, [zs[i], x])
+  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, y, y + 0.005, [x, zs[i]])
   for i in std.range(0, std.length(zs) - 1)
 ];
 
@@ -130,7 +130,7 @@ local coif(id, mass, fin) =
     for r in [[0.159, 0.14, 0.12, 0.1][i]]
   ] + [
     box('strap', 'trim', [-0.06, 0.115, 0.09], [0.06, 0.135, 0.104]),
-    h.cylinder('strap-button', 'button', 'y', 0.009, 0.12, 0.13, [0.1, 0.05]),
+    h.cylinder('strap-button', 'button', 'y', 0.009, 0.12, 0.13, [0.05, 0.1]),
   ], fin)
   + { voxelGrain: 0.004 };
 

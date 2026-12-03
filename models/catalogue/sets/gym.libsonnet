@@ -10,8 +10,6 @@ local gym(category, materials, keywords) = { taxonomy: {
   tags: { material: materials, place: ['gym'], setting: ['modern'] },
   keywords: keywords,
 } };
-// A bar of radius `r` along z from z0 to z1, its axis at (x, y).
-// A bar of radius `r` along x from x0 to x1, its axis at (y, z).
 // A flat bar `w` wide from x0 to x1, running in the yz plane from [y, z] point `a` to `b`: sloped uprights and legs.
 local slant(id, slot, a, b, w, x0, x1) =
   local dy = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dy * dy + dz * dz);

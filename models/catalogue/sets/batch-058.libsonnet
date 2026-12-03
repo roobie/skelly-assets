@@ -33,7 +33,7 @@ local held(id, solid) = h.gripOn(id, solid);
     h.box('bolster-a', 'bolster', [-0.072, -0.0045, -0.008], [-0.065, 0.0045, 0.008]),
     h.box('bolster-b', 'bolster', [-0.006, -0.0045, -0.008], [0.004, 0.0045, 0.008]),
     h.box('shield', 'shield', [-0.040, 0.0045, -0.002], [-0.030, 0.0055, 0.002]),
-    h.cylinder('pivot', 'pivot', 'y', 0.003, -0.0055, 0.0055, [0.002, -0.001]),
+    h.cylinder('pivot', 'pivot', 'y', 0.003, -0.0055, 0.0055, [-0.001, 0.002]),
     flat('tang', 'blade', [[-0.004, 0.002], [0.007, 0.002], [0.007, 0.012], [-0.006, 0.012]], 0.002),
     flat('blade', 'blade', [[-0.006, 0.012], [0.007, 0.012], [0.007, 0.035], [0.002, 0.050], [-0.002, 0.051], [-0.006, 0.040]], 0.002),
   ], { scales: 'plastic-red', bolster: 'steel-stainless', shield: 'steel-stainless', pivot: 'steel-grey', blade: 'steel-stainless' }) + { title: 'Pocket knife' } + held('pocket_knife', 'scales') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },
@@ -44,7 +44,7 @@ local held(id, solid) = h.gripOn(id, solid);
     flat('blade-tip', 'blade', [[-0.018, 0.030], [0.020, 0.030], [0.012, 0.090], [0, 0.120], [-0.012, 0.085]], 0.008),
     flat('flake-a', 'flake', [[-0.012, 0.004], [0.010, 0.004], [0.012, 0.040], [-0.010, 0.050]], 0.002, 0.005),
     flat('flake-b', 'flake', [[-0.008, 0.055], [0.010, 0.050], [0.004, 0.095], [-0.004, 0.095]], 0.002, 0.004),
-    h.cylinder('lashing', 'lashing', 'x', 0.0185, -0.028, -0.006000000000000002),
+    h.cylinder('lashing', 'lashing', 'x', 0.0185, -0.028, -0.006),
   ], { handle: 'wood-walnut', blade: 'stone-grey', flake: 'stone-whet', lashing: 'skin-rawhide' }) + { title: 'Primitive knife' } + held('primitive_knife', 'handle') + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapons', tags: { material: ['stone', 'wood'], setting: ['prehistoric'], weapon: ['blade'] } } },
   // A fist-sized cobble 80 mm across with flakes struck off one side into a cutting edge.
   h.compound('stone_chopper', 0.4, [

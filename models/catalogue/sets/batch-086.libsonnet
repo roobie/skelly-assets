@@ -4,7 +4,6 @@ local box = h.box;
 local turned = h.turned;
 // A limb standing on y from `y0` to `y1`, radius `r0` at the bottom and `r1` at the top.
 local limbY(id, slot, r0, r1, y0, y1, x, z) = turned(id, slot, 'y', [[0, 0], [0, r0], [y1 - y0, r1], [y1 - y0, 0]], [x, y0, z]);
-// A limb lying along z from `z0` to `z1`, its axis at [x, y].
 // A moulded action figure 150 mm tall standing on a round peg base, front on +z, fists at its sides.
 local figure = [
   h.cylinder('base', 'base', 'y', 0.035, 0, 0.006),
@@ -108,7 +107,7 @@ taxonomy.inherit({ keywords: ['toy'] }, [
     box('string-drop', 'string', [0.003, 0, -0.001], [0.005, 0.03, 0.001]),
     box('string-tail', 'string', [0.003, 0, -0.001], [0.05, 0.002, 0.001]),
     box('string-bend', 'string', [0.048, 0, -0.001], [0.05, 0.002, 0.05]),
-    h.hollowCylinder('loop', 'string', 'y', 0.008, 0.0105, 0, 0.002, [0.06, 0.049]),
+    h.hollowCylinder('loop', 'string', 'y', 0.008, 0.0105, 0, 0.002, [0.049, 0.06]),
   ], { shell: 'plastic-red', string: 'cord-cotton', cap: 'plastic-white' }) + { title: 'Yo-yo' }
   + h.inHand('yoyo', 'halves') + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', tags: { material: ['plastic'], setting: ['modern'] } } },
 ])

@@ -265,7 +265,7 @@ local flat(id, slot, outline, y0, y1, cx=0, cz=0) = h.prism(id, slot, 'y', [[p[1
     + flatRows('hanger-front', 'strap', -0.25, -0.02, [-0.11], 0.014)
     + flatRows('hanger-back', 'strap', 0.01, 0.26, [-0.125], 0.014)
     + [
-      h.cylinder('stud-%d' % i, 'stud', 'y', 0.007, 0.017, 0.021, [z, x])
+      h.cylinder('stud-%d' % i, 'stud', 'y', 0.007, 0.017, 0.021, [x, z])
       for i in std.range(0, 3)
       for x in [[-0.22, -0.05, 0.04, 0.23][i]]
       for z in [[-0.097, -0.097, -0.112, -0.112][i]]

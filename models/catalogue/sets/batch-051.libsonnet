@@ -9,7 +9,6 @@ local barZ(id, slot, a, b, w, z0, z1) =
 local barY(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dx * dx + dz * dz), nx = -dz / len * w / 2, nz = dx / len * w / 2;
   h.prism(id, slot, 'y', [[a[1] + nz, a[0] + nx], [b[1] + nz, b[0] + nx], [b[1] - nz, b[0] - nx], [a[1] - nz, a[0] - nx]], y0, y1);
-// A ring facing z, radii r0 to r1, from z0 to z1, centred at (x, y).
 // A bar running out from (cx, cy) at `deg` degrees from r0 to r1, `w` wide, from z0 to z1: spokes and paddles.
 local radial(id, slot, r0, r1, w, deg, z0, z1, cx, cy) =
   local a = deg * std.pi / 180, c = std.cos(a), s = std.sin(a);
@@ -55,7 +54,7 @@ local hangHook(id, x, y, z, r, foot) =
   h.compound('lever_shear', 39, [
     box('foot', 'frame', [-0.15, 0, -0.12], [0.15, 0.02, 0.12]),
   ] + [
-    cylinder('bolt-%d' % i, 'bolt', 'y', 0.009, 0.02, 0.026, [[-0.09, 0.09][std.floor(i / 2)], [-0.12, 0.12][i % 2]])
+    cylinder('bolt-%d' % i, 'bolt', 'y', 0.009, 0.02, 0.026, [[-0.12, 0.12][i % 2], [-0.09, 0.09][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ] + [
     h.prism('body', 'frame', 'z', [[-0.1, 0.02], [0.1, 0.02], [0.08, 0.2], [-0.08, 0.24]], -0.04, 0.04),
@@ -74,11 +73,11 @@ local hangHook(id, x, y, z, r, foot) =
   h.compound('brazier', 18, [
     h.turned('bowl', 'bowl', 'y', [[0, 0], [0, 0.12], [0.12, 0.25], [0.16, 0.275], [0.166, 0.275], [0.166, 0.262], [0.126, 0.238], [0.008, 0.112], [0.008, 0]], [0, 0.28, 0]),
   ] + [
-    cylinder('leg-%d' % i, 'leg', 'y', 0.012, 0, 0.33, [0.2 * std.cos(a), 0.2 * std.sin(a)])
+    cylinder('leg-%d' % i, 'leg', 'y', 0.012, 0, 0.33, [0.2 * std.sin(a), 0.2 * std.cos(a)])
     for i in std.range(0, 2)
     for a in [i * 2 * std.pi / 3]
   ] + [
-    cylinder('foot-%d' % i, 'leg', 'y', 0.03, 0, 0.008, [0.2 * std.cos(a), 0.2 * std.sin(a)])
+    cylinder('foot-%d' % i, 'leg', 'y', 0.03, 0, 0.008, [0.2 * std.sin(a), 0.2 * std.cos(a)])
     for i in std.range(0, 2)
     for a in [i * 2 * std.pi / 3]
   ] + [
@@ -96,20 +95,20 @@ local hangHook(id, x, y, z, r, foot) =
   // A folding chair folded flat and standing on its feet: 450 mm wide, 880 mm tall and 70 mm deep, a grey moulded
   // seat and back on a tubular steel frame, the seat folded up against the front legs.
   h.compound('folding_chair', 5.1, [
-    cylinder('upright-l', 'frame', 'x', 0.011, 0, 0.88) + { axis: 'y', origin: [-0.2, 0, 0], profile: [[0, 0], [0, 0.011], [0.88, 0.011], [0.88, 0]] },
-    cylinder('upright-r', 'frame', 'x', 0.011, 0, 0.88) + { axis: 'y', origin: [0.2, 0, 0], profile: [[0, 0], [0, 0.011], [0.88, 0.011], [0.88, 0]] },
+    cylinder('upright-l', 'frame', 'y', 0.011, 0, 0.88, [-0.2, 0]),
+    cylinder('upright-r', 'frame', 'y', 0.011, 0, 0.88, [0.2, 0]),
     cylinder('top-rail', 'frame', 'x', 0.011, -0.2, 0.2, [0.875, 0]),
-    cylinder('rear-l', 'frame', 'x', 0.01, 0, 0.62) + { axis: 'y', origin: [-0.18, 0, -0.026], profile: [[0, 0], [0, 0.01], [0.62, 0.01], [0.62, 0]] },
-    cylinder('rear-r', 'frame', 'x', 0.01, 0, 0.62) + { axis: 'y', origin: [0.18, 0, -0.026], profile: [[0, 0], [0, 0.01], [0.62, 0.01], [0.62, 0]] },
-    cylinder('rear-rail', 'frame', 'x', 0.009, -0.18, 0.18, [0.12, 0]) + { origin: [-0.18, 0.12, -0.026] },
-    cylinder('front-rail', 'frame', 'x', 0.009, -0.2, 0.2, [0.1, 0]) + { origin: [-0.2, 0.1, 0] },
+    cylinder('rear-l', 'frame', 'y', 0.01, 0, 0.62, [-0.18, -0.026]),
+    cylinder('rear-r', 'frame', 'y', 0.01, 0, 0.62, [0.18, -0.026]),
+    cylinder('rear-rail', 'frame', 'x', 0.009, -0.18, 0.18, [0.12, -0.026]),
+    cylinder('front-rail', 'frame', 'x', 0.009, -0.2, 0.2, [0.1, 0]),
     box('back', 'panel', [-0.19, 0.6, -0.012], [0.19, 0.86, 0.012]),
     box('hand-hole', 'hole', [-0.06, 0.79, 0.012], [0.06, 0.82, 0.0125]),
     box('seat', 'panel', [-0.19, 0.24, 0.012], [0.19, 0.62, 0.032]),
     box('seat-lip', 'panel', [-0.19, 0.6, 0.012], [0.19, 0.62, 0.04]),
-    cylinder('hinge', 'frame', 'x', 0.008, -0.2, 0.2, [0.25, 0]) + { origin: [-0.2, 0.25, 0.02] },
+    cylinder('hinge', 'frame', 'x', 0.008, -0.2, 0.2, [0.25, 0.02]),
   ] + [
-    cylinder('foot-%d' % i, 'foot', 'y', 0.014, 0, 0.012, [[0, 0, -0.026, -0.026][i], [-0.2, 0.2, -0.18, 0.18][i]])
+    cylinder('foot-%d' % i, 'foot', 'y', 0.014, 0, 0.012, [[-0.2, 0.2, -0.18, 0.18][i], [0, 0, -0.026, -0.026][i]])
     for i in std.range(0, 3)
   ], { frame: 'steel-grey', panel: 'plastic-grey', foot: 'rubber-black', hole: 'plastic-charcoal' }) + { title: 'Folding chair' } + { taxonomy: { category: 'furniture', keywords: ['camping'], tags: { material: ['metal', 'plastic'], setting: ['modern'], state: ['folded'] } } },
 
@@ -146,10 +145,10 @@ local hangHook(id, x, y, z, r, foot) =
   // between two aluminium side rails, the legs folded under and two straps round it.
   h.compound('cot', 7, [
     box('canvas', 'canvas', [-0.48, 0.035, -0.085], [0.48, 0.135, 0.085]),
-    cylinder('rail-a', 'rail', 'x', 0.016, -0.5, 0.5, [0.12, 0]) + { origin: [-0.5, 0.12, -0.095] },
-    cylinder('rail-b', 'rail', 'x', 0.016, -0.5, 0.5, [0.12, 0]) + { origin: [-0.5, 0.12, 0.095] },
-    cylinder('rail-c', 'rail', 'x', 0.014, -0.48, 0.48, [0.05, 0]) + { origin: [-0.48, 0.05, -0.095] },
-    cylinder('rail-d', 'rail', 'x', 0.014, -0.48, 0.48, [0.05, 0]) + { origin: [-0.48, 0.05, 0.095] },
+    cylinder('rail-a', 'rail', 'x', 0.016, -0.5, 0.5, [0.12, -0.095]),
+    cylinder('rail-b', 'rail', 'x', 0.016, -0.5, 0.5, [0.12, 0.095]),
+    cylinder('rail-c', 'rail', 'x', 0.014, -0.48, 0.48, [0.05, -0.095]),
+    cylinder('rail-d', 'rail', 'x', 0.014, -0.48, 0.48, [0.05, 0.095]),
   ] + [
     cylinder('end-%d' % i, 'rail', 'z', 0.014, -0.095, 0.095, [x, 0.12])
     for i in [0, 1]
@@ -186,7 +185,7 @@ local hangHook(id, x, y, z, r, foot) =
     for y in [i * 0.025]
   ]) + [
     box('rest-bar', 'wood', [0.3, 0.025, -0.24], [0.33, 0.05, 0.24]),
-    cylinder('pivot-a', 'pin', 'x', 0.006, -0.01, 0.01, [0.04, 0]) + { axis: 'z', origin: [0.1, 0.04, -0.3], profile: [[0, 0], [0, 0.006], [0.6, 0.006], [0.6, 0]] },
+    cylinder('pivot-a', 'pin', 'z', 0.006, -0.3, 0.3, [0.1, 0.04]),
     box('sling', 'canvas', [-0.5, 0.075, -0.17], [0.46, 0.079, 0.17]),
   ] + [
     box('stripe-%d' % i, 'stripe', [-0.5, 0.079, z - 0.025], [0.46, 0.081, z + 0.025])
@@ -241,7 +240,7 @@ local hangHook(id, x, y, z, r, foot) =
     for i in std.range(0, 2)
     for p in [h.hexPack(0.0125, [2, 1])[i]]
   ] + [
-    cylinder('crossbar', 'tube', 'x', 0.011, -0.28, 0.28, [0.06, 0]) + { origin: [-0.28, 0.062, -0.004] },
+    cylinder('crossbar', 'tube', 'x', 0.011, -0.28, 0.28, [0.062, -0.004]),
     box('bracket-a', 'steel', [-0.3, 0.0, -0.02], [-0.27, 0.075, 0.02]),
     box('bracket-b', 'steel', [0.27, 0.0, -0.02], [0.3, 0.075, 0.02]),
   ] + [
@@ -254,7 +253,7 @@ local hangHook(id, x, y, z, r, foot) =
     local x = -0.2 + 0.022 * std.cos(a);
     local z = 0.045 + 0.022 * std.sin(a);
     if i % 2 == 0 then
-      h.hollowCylinder('chain-%d' % i, 'chain', 'y', 0.006, 0.0095, 0, 0.004, [z, x])
+      h.hollowCylinder('chain-%d' % i, 'chain', 'y', 0.006, 0.0095, 0, 0.004, [x, z])
     else
       h.hollowCylinder('chain-%d' % i, 'chain', 'x', 0.006, 0.0095, x - 0.002, x - 0.002 + 0.004, [0.0095, z])
     for i in std.range(0, 8)
@@ -275,7 +274,7 @@ local hangHook(id, x, y, z, r, foot) =
       for x in [[-0.44, 0.44][i % 2]]
       for z in [[-0.19, 0.19][std.floor(i / 2)]]
     ] + [
-      cylinder('leg-%d' % i, 'leg', 'x', 0.008, -0.42, 0.42, [0.05, 0]) + { origin: [-0.42, 0.05, z] }
+      cylinder('leg-%d' % i, 'leg', 'x', 0.008, -0.42, 0.42, [0.05, z])
       for i in std.range(0, 3)
       for z in [-0.12 + i * 0.08]
     ] + [
@@ -305,7 +304,7 @@ local hangHook(id, x, y, z, r, foot) =
     box('handle-b', 'handle', [0.04, 0.016, -0.125], [0.05, 0.026, -0.105]),
     box('handle-grip', 'handle', [-0.05, 0.016, -0.135], [0.05, 0.026, -0.125]),
     box('latch', 'handle', [0.155, 0.012, -0.015], [0.165, 0.03, 0.015]),
-    cylinder('chimney', 'pipe', 'x', 0.016, -0.15, 0.15, [0.056, 0]) + { origin: [-0.15, 0.056, 0.08] },
+    cylinder('chimney', 'pipe', 'x', 0.016, -0.15, 0.15, [0.056, 0.08]),
     h.hollowCylinder('chimney-clip-a', 'handle', 'x', 0.016, 0.018, -0.1, -0.09, [0.056, 0.08]),
     h.hollowCylinder('chimney-clip-b', 'handle', 'x', 0.016, 0.018, 0.09, 0.1, [0.056, 0.08]),
   ], { steel: 'steel-stainless', seam: 'steel-grey', slot: 'coal-black', handle: 'steel-parkerized', pipe: 'steel-galvanised' }) + { title: 'Portable stove' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', keywords: ['camping', 'cooking'], tags: { material: ['metal'], state: ['folded'] } } },
@@ -356,7 +355,7 @@ local hangHook(id, x, y, z, r, foot) =
     box('skirt', 'top', [-0.45, 0, -0.25], [0.45, 0.012, -0.23]),
     box('skirt-front', 'top', [-0.45, 0, 0.23], [0.45, 0.012, 0.25]),
   ] + [
-    cylinder('leg-%d' % i, 'leg', 'x', 0.0095, -0.4, 0.4, [0.0095, 0]) + { origin: [-0.4, 0.0095, z] }
+    cylinder('leg-%d' % i, 'leg', 'x', 0.0095, -0.4, 0.4, [0.0095, z])
     for i in std.range(0, 3)
     for z in [[-0.2, -0.17, 0.17, 0.2][i]]
   ] + [
@@ -396,10 +395,10 @@ local hangHook(id, x, y, z, r, foot) =
     for i in std.range(0, 3)
     for y in [0.12 + i * 0.16]
   ] + [
-    cylinder('stone-bed', 'stone', 'y', 0.25, 0.72, 0.8, [-0.535, 0]),
-    cylinder('stone-runner', 'stone', 'y', 0.24, 0.8, 0.88, [-0.535, 0]),
+    cylinder('stone-bed', 'stone', 'y', 0.25, 0.72, 0.8, [0, -0.535]),
+    cylinder('stone-runner', 'stone', 'y', 0.24, 0.8, 0.88, [0, -0.535]),
     h.turned('hopper', 'plank', 'y', [[0, 0.04], [0.22, 0.2], [0.22, 0], [0, 0]], [0, 0.9, -0.535]),
-    cylinder('hopper-leg', 'frame', 'y', 0.03, 0.88, 0.9, [-0.535, 0]),
+    cylinder('hopper-leg', 'frame', 'y', 0.03, 0.88, 0.9, [0, -0.535]),
     box('chute', 'plank', [0.24, 0.66, -0.58], [0.4, 0.7, -0.49]),
   ], { rim: 'wood-oak', paddle: 'wood-pine', axle: 'wood-walnut', frame: 'wood-oak', plank: 'wood-pine', stone: 'stone-grey' }) + { title: 'Water mill' } + { taxonomy: { category: 'machinery', tags: { material: ['wood', 'stone'] } } },
 ]

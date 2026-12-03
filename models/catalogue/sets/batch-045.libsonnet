@@ -78,7 +78,7 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
     for rr in [[r * 0.97, r * 0.95][e]]
   ]) + [
     h.turned('stub-a', 'bark', 'y', [[0, 0], [0, 0.03], [0.05, 0.026], [0.05, 0]], [0.45, 2 * r - 0.02, 0.01]),
-    h.cylinder('stub-a-cut', 'end', 'y', 0.022, 2 * r + 0.03, 2 * r + 0.03 + 0.002, [0.01, 0.45]),
+    h.cylinder('stub-a-cut', 'end', 'y', 0.022, 2 * r + 0.03, 2 * r + 0.03 + 0.002, [0.45, 0.01]),
     h.turned('stub-b', 'bark', 'z', [[0, 0], [0, 0.024], [0.045, 0.02], [0.045, 0]], [1.0, r + 0.02, r - 0.015]),
     h.cylinder('stub-b-cut', 'end', 'z', 0.017, r + 0.03, r + 0.03 + 0.002, [1.0, r + 0.02]),
   ], { bark: 'bark', end: 'wood-pine', ring: 'wood-oak' }) + { title: 'Log' } + { taxonomy: { category: 'nature', tags: { material: ['wood'] } } },

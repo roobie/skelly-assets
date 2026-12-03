@@ -1,6 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-// A ring of bore `r` lying on a strap face at `y`, its bore along z from `z0`, for one round lying across the strap.
 // A soft pouch for a coiled machine-gun belt: a flapped box with a fastener tab down the front, a slit at one side
 // where the belt end feeds out, and two straps on its back. Slots: body, flap, strap, fastener.
 local beltPouch(id, massKg, w, ht, d) = h.compound(id, massKg, h.pouch(w, ht, d, ht * 0.45) + [
@@ -64,7 +63,7 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
     box('back-strap', 'strap', [-0.0125, 0.02, -0.032], [0.0125, 0.115, -0.028]),
   ] + std.flattenArrays([
     [
-      h.cylinder('cell-%d' % i, 'body', 'y', 0.024, 0, 0.12, [0, x]),
+      h.cylinder('cell-%d' % i, 'body', 'y', 0.024, 0, 0.12, [x, 0]),
       box('flap-%d' % i, 'flap', [x - 0.025, 0.12, -0.025], [x + 0.025, 0.124, 0.027]),
       box('flap-front-%d' % i, 'flap', [x - 0.012, 0.085, 0.024], [x + 0.012, 0.124, 0.027]),
       h.stud('stud-%d' % i, 'stud', x, 0.095, 0.027, 0.005),
@@ -80,8 +79,8 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
     box('panel', 'strap', [-0.165, 0.01, -0.045], [0.165, 0.16, -0.04]),
   ] + h.webbing('back-strap', 'strap', -0.165, 0.165, [0.03, 0.11], -0.05, 0.005) + std.flattenArrays([
     [
-      h.cylinder('cell-%d' % i, 'body', 'y', 0.04, 0, 0.15, [0, x]),
-      h.cylinder('lid-%d' % i, 'flap', 'y', 0.042, 0.15, 0.17, [0, x]),
+      h.cylinder('cell-%d' % i, 'body', 'y', 0.04, 0, 0.15, [x, 0]),
+      h.cylinder('lid-%d' % i, 'flap', 'y', 0.042, 0.15, 0.17, [x, 0]),
       box('lid-strap-%d' % i, 'flap', [x - 0.01, 0.1, 0.038], [x + 0.01, 0.17, 0.044]),
       box('buckle-%d' % i, 'buckle', [x - 0.012, 0.1, 0.044], [x + 0.012, 0.118, 0.048]),
     ]

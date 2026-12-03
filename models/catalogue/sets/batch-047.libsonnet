@@ -13,7 +13,6 @@ local coil(prefix, slot, n, R, t, y0=0) = [
   torus('%s-%d' % [prefix, i], slot, R + (i % 4) * t * 1.8, t, y0 + std.floor(i / 4) * t * 1.8, ((i % 2) * 2 - 1) * t * 0.3, (((i + 1) % 3) - 1) * t * 0.3)
   for i in std.range(0, n - 1)
 ];
-// A band of cable wound round the coil's own stock at x, standing on the floor: the loose end tied round the bundle.
 // A forged steel tow hook lying flat at height y: a shank from x along `dir` (1 or -1) at depth z, then an open bowl
 // curling toward -z. Slots: hook.
 local hook(prefix, x, z, dir, y, t) =
@@ -115,7 +114,7 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
   // with a black knob and a hose barb for the gas line.
   local legs = [0, 120, 240];
   h.compound('acetylene_cooker', 0.76, [
-    turned('base', 'steel', 'y', [[0, 0.06], [0, 0.075], [0.006, 0.075], [0.006, 0.06], [0, 0.06]]),
+    h.hollowCylinder('base', 'steel', 'y', 0.06, 0.075, 0, 0.006),
     cylinder('hub', 'steel', 'y', 0.018, 0, 0.008),
     box('spoke-x', 'steel', [-0.062, 0, -0.006], [0.062, 0.005, 0.006]),
     cylinder('column', 'brass', 'y', 0.011, 0.008, 0.05),
@@ -124,7 +123,7 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
     cylinder('cap', 'brass', 'y', 0.018, 0.072, 0.076),
     cylinder('feed', 'brass', 'x', 0.005, 0.008, 0.11, [0.024, 0]),
     box('valve', 'brass', [0.098, 0.012, -0.011], [0.122, 0.038, 0.011]),
-    cylinder('knob', 'knob', 'y', 0.011, 0.038, 0.054, [0, 0.11]),
+    cylinder('knob', 'knob', 'y', 0.011, 0.038, 0.054, [0.11, 0]),
     cylinder('barb', 'brass', 'x', 0.004, 0.122, 0.148, [0.025, 0]),
     cylinder('barb-ridge', 'brass', 'x', 0.0055, 0.13, 0.134, [0.025, 0]),
   ] + std.flattenArrays([
@@ -178,16 +177,16 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
     box('arm', 'frame', [-0.036, 0.33, -0.135], [0.036, 0.38, 0.04]),
     cylinder('chuck-boss', 'frame', 'y', 0.04, 0.31, 0.33),
     cylinder('chuck', 'steel', 'y', 0.03, 0.285, 0.31),
-    cylinder('roller-1', 'steel', 'y', 0.014, 0.285, 0.305, [-0.006, 0.048]),
-    cylinder('roller-2', 'steel', 'y', 0.012, 0.285, 0.305, [0.024, 0.044]),
+    cylinder('roller-1', 'steel', 'y', 0.014, 0.285, 0.305, [0.048, -0.006]),
+    cylinder('roller-2', 'steel', 'y', 0.012, 0.285, 0.305, [0.044, 0.024]),
     cylinder('spindle', 'steel', 'y', 0.012, 0.38, 0.41),
     box('crank', 'steel', [-0.012, 0.41, -0.012], [0.17, 0.424, 0.012]),
     turned('knob', 'knob', 'y', [[0, 0], [0, 0.012], [0.012, 0.016], [0.04, 0.016], [0.05, 0.01], [0.05, 0]], [0.155, 0.424, 0]),
     cylinder('post', 'steel', 'y', 0.012, 0.018, 0.13),
     cylinder('table', 'steel', 'y', 0.05, 0.13, 0.145),
-    cylinder('pivot', 'steel', 'x', 0.012, 0.032, 0.044, [0.085, 0]) + { origin: [0.032, 0.085, -0.1] },
+    cylinder('pivot', 'steel', 'x', 0.012, 0.032, 0.044, [0.085, -0.1]),
     box('lever', 'steel', [0.044, 0.078, -0.11], [0.2, 0.092, -0.09]),
-    cylinder('grip', 'knob', 'x', 0.013, 0.2, 0.25, [0.085, 0]) + { origin: [0.2, 0.085, -0.1] },
+    cylinder('grip', 'knob', 'x', 0.013, 0.2, 0.25, [0.085, -0.1]),
   ], { frame: 'paint-green', steel: 'steel-bright', knob: 'wood-walnut' }) + { title: 'Can sealer' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 ]

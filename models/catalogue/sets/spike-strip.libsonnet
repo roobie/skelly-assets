@@ -10,9 +10,9 @@ local centre(i) = (i - (count - 1) / 2) * pitch;
 // Spike positions along a segment, one row either side of its ridge, staggered so no two meet a tread together.
 local rows = [[0.007, [-0.105, -0.015, 0.075]], [-0.007, [-0.075, 0.015, 0.105]]];
 local spike(id, x, z) = [
-  h.cylinder(id + '-holder', 'holder', 'y', 0.0048, top - 0.002, top + 0.004, [z, x]),
+  h.cylinder(id + '-holder', 'holder', 'y', 0.0048, top - 0.002, top + 0.004, [x, z]),
   h.turned(id, 'spike', 'y', [[0, 0], [0, 0.003], [0.042, 0.003], [0.050, 0.0018], [0.050, 0]], [x, top - 0.008, z]),
-  h.cylinder(id + '-bore', 'bore', 'y', 0.0012, top + 0.041, top + 0.0425, [z, x]),
+  h.cylinder(id + '-bore', 'bore', 'y', 0.0012, top + 0.041, top + 0.0425, [x, z]),
 ];
 local segment(i) =
   local x = centre(i);

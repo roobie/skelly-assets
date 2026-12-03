@@ -7,7 +7,7 @@ local foldedFlag(w, d, ht, folds) =
   h.foldedGarment(w, d, ht, folds) + [
     box('header', 'header', [-w / 2, ht, -d / 2 + 0.01], [-w / 2 + 0.04, ht + 0.003, d / 2]),
   ] + [
-    h.cylinder('grommet-%d' % i, 'grommet', 'y', 0.008, ht + 0.003, ht + 0.006, [z, -w / 2 + 0.02])
+    h.cylinder('grommet-%d' % i, 'grommet', 'y', 0.008, ht + 0.003, ht + 0.006, [-w / 2 + 0.02, z])
     for i in [0, 1]
     for z in [[-d / 2 + 0.05, d / 2 - 0.04][i]]
   ];
@@ -23,7 +23,7 @@ local sleeve(p, x0, x1, z, w, y, t=0.014, cuff=0.03) = [
   // A cloak of thin plastic panels folded flat, 400 mm by 300 mm and 36 mm tall in three layers: rows of tiny
   // camera lenses and LEDs across the outer face, and a power lead coiled on top ending in a plug.
   h.compound('camera_cloak', 1.4, h.foldedGarment(0.4, 0.3, 0.03, 3) + [
-    h.cylinder('lens-%d-%d' % [i, j], 'lens', 'y', 0.005, 0.03, 0.033, [-0.12 + i * 0.04, -0.17 + j * 0.034])
+    h.cylinder('lens-%d-%d' % [i, j], 'lens', 'y', 0.005, 0.03, 0.033, [-0.17 + j * 0.034, -0.12 + i * 0.04])
     for i in std.range(0, 6)
     for j in std.range(0, 10)
     if (i + j) % 2 == 0
@@ -68,7 +68,7 @@ local sleeve(p, x0, x1, z, w, y, t=0.014, cuff=0.03) = [
     box('hem', 'seam', [-0.3, 0.004, 0.384], [0.3, 0.005, 0.4]),
     box('tie-a', 'tie', [-0.06, 0.004, 0.39], [-0.02, 0.008, 0.45]),
     box('tie-b', 'tie', [0.02, 0.004, 0.39], [0.06, 0.008, 0.45]),
-    h.cylinder('knot', 'tie', 'y', 0.014, 0.004, 0.016, [0.45, 0]),
+    h.cylinder('knot', 'tie', 'y', 0.014, 0.004, 0.016, [0, 0.45]),
     box('crease', 'seam', [-0.3, 0.004, 0.1], [0.3, 0.005, 0.106]),
   ], { bag: 'plastic-black', seam: 'plastic-charcoal', tie: 'plastic-yellow' }) + { title: 'Bin bag poncho' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['improvised'], tags: { material: ['plastic'], slot: ['torso'] } } },

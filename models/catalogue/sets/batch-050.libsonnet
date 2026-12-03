@@ -5,7 +5,6 @@ local box = h.box;
 local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   local top = outer[std.length(outer) - 1];
   h.turned(id, slot, 'y', [[0, 0]] + outer + [[top[0], top[1] - t]] + [[if p[0] == 0 then t else p[0], p[1] - t] for p in std.reverse(outer[0:std.length(outer) - 1])] + [[t, 0]], origin);
-// A closed loop of round wire lying on y at height y, centre radius r, wire radius w.
 [
   // A wooden fruit and cider press 500 mm wide, 440 mm deep and 900 mm tall: a heavy plank base with a pouring lip
   // at the front, two posts and a crossbeam carrying an iron screw, and a hooped slatted basket under the pressing
@@ -82,8 +81,8 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   // A hand sieve twisted from stiff wire: a loop 130 mm across holding a disc of fine mesh, its two wire ends
   // twisted into a 120 mm handle with a hanging loop, 255 mm overall. Lies along x, handle to +x.
   h.compound('makeshift_wire_sieve', 0.15, [
-    h.hollowCylinder('frame', 'wire', 'y', 0.065 - 0.002, 0.065 + 0.002, 0.0, 0.0 + 2 * 0.002, [0, -0.06]),
-    h.cylinder('mesh', 'mesh', 'y', 0.064, 0.001, 0.003, [0, -0.06]),
+    h.hollowCylinder('frame', 'wire', 'y', 0.065 - 0.002, 0.065 + 0.002, 0.0, 0.0 + 2 * 0.002, [-0.06, 0]),
+    h.cylinder('mesh', 'mesh', 'y', 0.064, 0.001, 0.003, [-0.06, 0]),
   ] + [
     local z = -0.054 + i * 0.012, c = std.sqrt(0.0039 - z * z);
     box('strand-%d' % i, 'strand', [-0.06 - c, 0.002, z - 0.001], [-0.06 + c, 0.004, z + 0.001])
@@ -93,7 +92,7 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     box('twist-%d' % i, 'wire', [0.005 + i * 0.012, 0.0, -0.003 + (i % 2) * 0.002], [0.017 + i * 0.012, 0.004, -0.001 + (i % 2) * 0.002])
     for i in std.range(0, 9)
   ] + [
-    h.hollowCylinder('loop', 'wire', 'y', 0.012 - 0.002, 0.012 + 0.002, 0.0, 0.0 + 2 * 0.002, [0, 0.135]),
+    h.hollowCylinder('loop', 'wire', 'y', 0.012 - 0.002, 0.012 + 0.002, 0.0, 0.0 + 2 * 0.002, [0.135, 0]),
   ], { wire: 'steel-bright', mesh: 'steel-grey', strand: 'steel-stainless' }) + { title: 'Makeshift wire sieve' } + h.gripOn('makeshift_wire_sieve', 'twist-5') + {
     voxelGrain: 0.002,
   } + { taxonomy: { category: 'household', keywords: ['improvised'], tags: { material: ['metal'] } } },
@@ -107,15 +106,15 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     // The chute under the blade housing, open at the front.
     box('chute', 'trim', [-0.035, 0.1, 0.0], [0.035, 0.12, 0.06]),
     box('chute-mouth', 'dark', [-0.028, 0.098, 0.005], [0.028, 0.1, 0.055]),
-    h.cylinder('hopper', 'clear', 'y', 0.07, 0.2, 0.27, [-0.03, 0]),
-    h.hollowCylinder('collar', 'trim', 'y', 0.07 - 0.004, 0.07 + 0.004, 0.2, 0.2 + 2 * 0.004, [-0.03, 0]),
-    h.cylinder('lid', 'trim', 'y', 0.073, 0.27, 0.282, [-0.03, 0]),
-    h.cylinder('pusher', 'trim', 'y', 0.02, 0.282, 0.3, [-0.03, 0]),
+    h.cylinder('hopper', 'clear', 'y', 0.07, 0.2, 0.27, [0, -0.03]),
+    h.hollowCylinder('collar', 'trim', 'y', 0.07 - 0.004, 0.07 + 0.004, 0.2, 0.2 + 2 * 0.004, [0, -0.03]),
+    h.cylinder('lid', 'trim', 'y', 0.073, 0.27, 0.282, [0, -0.03]),
+    h.cylinder('pusher', 'trim', 'y', 0.02, 0.282, 0.3, [0, -0.03]),
     // Ice inside the hopper, drawn as a pale fill below the lid.
-    h.cylinder('ice', 'ice', 'y', 0.06, 0.205, 0.24, [-0.03, 0]),
+    h.cylinder('ice', 'ice', 'y', 0.06, 0.205, 0.24, [0, -0.03]),
     // The catch tray.
     vessel('tray', 'clear', [[0, 0.055], [0.035, 0.06]], 0.003, [0, 0.025, 0.035]),
-    h.cylinder('snow', 'ice', 'y', 0.04, 0.035, 0.07, [0.035, 0]),
+    h.cylinder('snow', 'ice', 'y', 0.04, 0.035, 0.07, [0, 0.035]),
     // The power switch on the front of the tower.
     box('switch', 'trim', [0.055, 0.15, -0.005], [0.075, 0.17, 0.002]),
   ], { body: 'plastic-red', clear: 'plastic-clear', trim: 'plastic-white', dark: 'paint-charcoal', ice: 'chalk-white' }) + { title: 'Shaved ice maker' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', keywords: ['appliance'], tags: { material: ['plastic'], place: ['kitchen'], setting: ['modern'] } } },
@@ -124,8 +123,8 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   // and helmet with a thermometer port, a swan-neck arm running down to a worm tub with a tap at the front.
   h.compound('still', 18, [
     h.turned('boiler', 'copper', 'y', [[0, 0], [0, 0.14], [0.02, 0.15], [0.22, 0.15], [0.27, 0.12], [0.3, 0.07], [0.31, 0.045], [0.31, 0]], [-0.15, 0, 0]),
-    h.hollowCylinder('seam', 'brass', 'y', 0.15 - 0.004, 0.15 + 0.004, 0.11, 0.11 + 2 * 0.004, [0, -0.15]),
-    h.cylinder('column', 'copper', 'y', 0.04, 0.31, 0.46, [0, -0.15]),
+    h.hollowCylinder('seam', 'brass', 'y', 0.15 - 0.004, 0.15 + 0.004, 0.11, 0.11 + 2 * 0.004, [-0.15, 0]),
+    h.cylinder('column', 'copper', 'y', 0.04, 0.31, 0.46, [-0.15, 0]),
     h.turned('helmet', 'copper', 'y', [[0, 0], [0, 0.05], [0.04, 0.06], [0.08, 0.05], [0.1, 0.02], [0.1, 0]], [-0.15, 0.46, 0]),
     // The thermometer port and its dial, facing the front.
     h.cylinder('port', 'brass', 'z', 0.012, 0.04, 0.07, [-0.15, 0.5]),
@@ -133,11 +132,11 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     // The lyne arm: one pipe rising out of the helmet and running down into the worm tub.
   ] + h.pipe('arm', 'copper', [[-0.14, 0.5], [-0.08, 0.56], [0.1, 0.46], [0.14, 0.41], [0.14, 0.32]], 0.016) + [
     vessel('tub', 'tub', [[0, 0.11], [0.36, 0.11]], 0.004, [0.2, 0, 0]),
-    h.hollowCylinder('tub-hoop-a', 'brass', 'y', 0.11 - 0.004, 0.11 + 0.004, 0.06, 0.06 + 2 * 0.004, [0, 0.2]),
-    h.hollowCylinder('tub-hoop-b', 'brass', 'y', 0.11 - 0.004, 0.11 + 0.004, 0.3, 0.3 + 2 * 0.004, [0, 0.2]),
-    h.cylinder('water', 'water', 'y', 0.105, 0.004, 0.33, [0, 0.2]),
+    h.hollowCylinder('tub-hoop-a', 'brass', 'y', 0.11 - 0.004, 0.11 + 0.004, 0.06, 0.06 + 2 * 0.004, [0.2, 0]),
+    h.hollowCylinder('tub-hoop-b', 'brass', 'y', 0.11 - 0.004, 0.11 + 0.004, 0.3, 0.3 + 2 * 0.004, [0.2, 0]),
+    h.cylinder('water', 'water', 'y', 0.105, 0.004, 0.33, [0.2, 0]),
     // The top turn of the worm coil, showing in the water, and its outlet tap at the front.
-    h.hollowCylinder('worm', 'copper', 'y', 0.07 - 0.008, 0.07 + 0.008, 0.31, 0.31 + 2 * 0.008, [0, 0.2]),
+    h.hollowCylinder('worm', 'copper', 'y', 0.07 - 0.008, 0.07 + 0.008, 0.31, 0.31 + 2 * 0.008, [0.2, 0]),
     h.cylinder('outlet', 'copper', 'z', 0.008, 0.1, 0.15, [0.2, 0.05]),
     box('tap', 'brass', [0.19, 0.035, 0.14], [0.21, 0.065, 0.16]),
     // Two drop handles on the boiler.
@@ -150,29 +149,29 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   // kerosene burner with a pump, pot supports and a brass burner head, and a glass jar of fuel in front.
   h.compound('makeshift_mess_kit', 1.3, [
     vessel('pot', 'steel', [[0, 0.07], [0.11, 0.07]], 0.002, [-0.05, 0, -0.02]),
-    h.cylinder('lid', 'steel', 'y', 0.073, 0.11, 0.116, [-0.02, -0.05]),
-    h.cylinder('lid-knob', 'black', 'y', 0.012, 0.116, 0.128, [-0.02, -0.05]),
+    h.cylinder('lid', 'steel', 'y', 0.073, 0.11, 0.116, [-0.05, -0.02]),
+    h.cylinder('lid-knob', 'black', 'y', 0.012, 0.116, 0.128, [-0.05, -0.02]),
     // The bail, lifted over the lid.
     box('bail-l', 'wire', [-0.124, 0.09, -0.022], [-0.12, 0.16, -0.018]),
     box('bail-r', 'wire', [0.02, 0.09, -0.022], [0.024, 0.16, -0.018]),
     box('bail-top', 'wire', [-0.124, 0.16, -0.022], [0.024, 0.164, -0.018]),
     // The burner: a sooted fuel tank, a pump plunger, a brass head and three pot supports.
-    h.cylinder('tank', 'tank', 'y', 0.045, 0, 0.06, [-0.03, 0.075]),
-    h.cylinder('pump', 'brass', 'y', 0.006, 0.06, 0.085, [0.0, 0.045]),
-    h.cylinder('riser', 'brass', 'y', 0.008, 0.06, 0.09, [-0.03, 0.075]),
-    h.cylinder('head', 'brass', 'y', 0.022, 0.09, 0.1, [-0.03, 0.075]),
-    h.cylinder('flame-ring', 'soot', 'y', 0.016, 0.1, 0.102, [-0.03, 0.075]),
+    h.cylinder('tank', 'tank', 'y', 0.045, 0, 0.06, [0.075, -0.03]),
+    h.cylinder('pump', 'brass', 'y', 0.006, 0.06, 0.085, [0.045, 0.0]),
+    h.cylinder('riser', 'brass', 'y', 0.008, 0.06, 0.09, [0.075, -0.03]),
+    h.cylinder('head', 'brass', 'y', 0.022, 0.09, 0.1, [0.075, -0.03]),
+    h.cylinder('flame-ring', 'soot', 'y', 0.016, 0.1, 0.102, [0.075, -0.03]),
   ] + [
     box('support-%d' % i, 'steel', [0.075 + 0.03 * std.sin(i * 2.094) - 0.003, 0.06, -0.03 + 0.03 * std.cos(i * 2.094) - 0.003], [0.075 + 0.03 * std.sin(i * 2.094) + 0.003, 0.108, -0.03 + 0.03 * std.cos(i * 2.094) + 0.003])
     for i in std.range(0, 2)
   ] + [
     // A stoppered glass jar of kerosene.
     vessel('jar', 'glass', [[0, 0.025], [0.07, 0.025]], 0.002, [0.095, 0, 0.07]),
-    h.cylinder('fuel', 'fuel', 'y', 0.023, 0.002, 0.05, [0.07, 0.095]),
-    h.cylinder('cork', 'cork', 'y', 0.022, 0.07, 0.082, [0.07, 0.095]),
+    h.cylinder('fuel', 'fuel', 'y', 0.023, 0.002, 0.05, [0.095, 0.07]),
+    h.cylinder('cork', 'cork', 'y', 0.022, 0.07, 0.082, [0.095, 0.07]),
     // A spoon lying in front of the pot.
     box('spoon-handle', 'steel', [-0.115, 0, 0.065], [-0.035, 0.003, 0.073]),
-    h.cylinder('spoon-bowl', 'steel', 'y', 0.016, 0, 0.006, [0.069, -0.02]),
+    h.cylinder('spoon-bowl', 'steel', 'y', 0.016, 0, 0.006, [-0.02, 0.069]),
   ], { steel: 'steel-stainless', black: 'plastic-black', wire: 'steel-bright', tank: 'steel-grey', brass: 'brass', soot: 'coal-black', glass: 'glass-clear', fuel: 'fuel-amber', cork: 'cork' }) + { title: 'Makeshift mess kit' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['camping', 'improvised'], tags: { material: ['metal'] } } },
 
   // A stainless teapot 120 mm across and 125 mm tall over its knob, 175 mm from the spout tip to the back of the
@@ -230,9 +229,9 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   // A cast aluminium stovetop waffle iron 300 mm long: a closed round mould 160 mm across and 45 mm thick with a
   // grid cast into its top, hinged at -x, and two long handles with wooden grips running to +x.
   h.compound('waffle_iron', 1.3, [
-    h.cylinder('lower', 'alu', 'y', 0.08, 0.0, 0.02, [0, -0.06]),
-    h.cylinder('upper', 'alu', 'y', 0.08, 0.022, 0.042, [0, -0.06]),
-    h.cylinder('seam', 'dark', 'y', 0.078, 0.02, 0.022, [0, -0.06]),
+    h.cylinder('lower', 'alu', 'y', 0.08, 0.0, 0.02, [-0.06, 0]),
+    h.cylinder('upper', 'alu', 'y', 0.08, 0.022, 0.042, [-0.06, 0]),
+    h.cylinder('seam', 'dark', 'y', 0.078, 0.02, 0.022, [-0.06, 0]),
   ] + [
     box('rib-x-%d' % i, 'rib', [-0.06 - std.sqrt(0.0049 - std.pow(-0.06 + i * 0.02, 2)), 0.042, -0.061 + i * 0.02], [-0.06 + std.sqrt(0.0049 - std.pow(-0.06 + i * 0.02, 2)), 0.046, -0.059 + i * 0.02])
     for i in std.range(0, 6)
@@ -243,8 +242,8 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
     box('hinge', 'alu', [-0.152, 0.012, -0.02], [-0.138, 0.032, 0.02]),
     box('arm-lower', 'alu', [0.015, 0.006, -0.012], [0.08, 0.014, -0.004]),
     box('arm-upper', 'alu', [0.015, 0.028, 0.004], [0.08, 0.036, 0.012]),
-    h.cylinder('grip-lower', 'wood', 'x', 0.008, 0.08, 0.15, [0.01, 0]) + { origin: [0.08, 0.01, -0.008] },
-    h.cylinder('grip-upper', 'wood', 'x', 0.008, 0.08, 0.15, [0.032, 0]) + { origin: [0.08, 0.032, 0.008] },
+    h.cylinder('grip-lower', 'wood', 'x', 0.008, 0.08, 0.15, [0.01, -0.008]),
+    h.cylinder('grip-upper', 'wood', 'x', 0.008, 0.08, 0.15, [0.032, 0.008]),
   ], { alu: 'alu-bare', rib: 'steel-grey', dark: 'paint-charcoal', wood: 'wood-walnut' }) + { title: 'Waffle iron' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['cooking'], tags: { material: ['metal'], place: ['kitchen'] } } },
 
   // A slow sand filter in a 20 litre bucket, 300 mm across the rim and 370 mm tall: a white pail filled with sand
@@ -285,16 +284,16 @@ local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
   ] + [
     box('battery-door', 'trim', [-0.055, 0.02, 0.045], [0.025, 0.07, 0.047]),
     // The filter canister clipped to the right side.
-    h.cylinder('canister', 'clear', 'y', 0.032, 0.015, 0.19, [0, 0.075]),
-    h.cylinder('cartridge', 'filter', 'y', 0.024, 0.02, 0.18, [0, 0.075]),
-    h.cylinder('canister-cap', 'trim', 'y', 0.034, 0.19, 0.205, [0, 0.075]),
-    h.cylinder('canister-base', 'trim', 'y', 0.034, 0.0, 0.015, [0, 0.075]),
+    h.cylinder('canister', 'clear', 'y', 0.032, 0.015, 0.19, [0.075, 0]),
+    h.cylinder('cartridge', 'filter', 'y', 0.024, 0.02, 0.18, [0.075, 0]),
+    h.cylinder('canister-cap', 'trim', 'y', 0.034, 0.19, 0.205, [0.075, 0]),
+    h.cylinder('canister-base', 'trim', 'y', 0.034, 0.0, 0.015, [0.075, 0]),
     // The outlet spout on the cap.
     h.cylinder('spout', 'trim', 'z', 0.007, 0.0, 0.04, [-0.02, 0.222]),
-    h.cylinder('spout-riser', 'trim', 'y', 0.008, 0.215, 0.23, [0, -0.02]),
+    h.cylinder('spout-riser', 'trim', 'y', 0.008, 0.215, 0.23, [-0.02, 0]),
     // The intake hose and its strainer, coiled on the ground at the back.
-    h.hollowCylinder('hose-a', 'hose', 'y', 0.05 - 0.005, 0.05 + 0.005, 0.0, 0.0 + 2 * 0.005, [-0.1, -0.02]),
-    h.hollowCylinder('hose-b', 'hose', 'y', 0.042 - 0.005, 0.042 + 0.005, 0.01, 0.01 + 2 * 0.005, [-0.1, -0.02]),
+    h.hollowCylinder('hose-a', 'hose', 'y', 0.05 - 0.005, 0.05 + 0.005, 0.0, 0.0 + 2 * 0.005, [-0.02, -0.1]),
+    h.hollowCylinder('hose-b', 'hose', 'y', 0.042 - 0.005, 0.042 + 0.005, 0.01, 0.01 + 2 * 0.005, [-0.02, -0.1]),
     h.cylinder('strainer', 'trim', 'x', 0.009, 0.03, 0.06, [0.006, -0.1]),
   ], { body: 'plastic-grey', trim: 'plastic-charcoal', lcd: 'lcd-green', green: 'plastic-green', clear: 'plastic-clear-blue', filter: 'paper-white', hose: 'plastic-frosted' }) + { title: 'Water purifier' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', keywords: ['water-purification'], tags: { material: ['plastic'], setting: ['modern'] } } },
 ]

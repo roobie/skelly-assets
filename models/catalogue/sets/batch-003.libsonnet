@@ -6,11 +6,9 @@ local prism(id, slot, axis, profile, start, end) =
   local n = std.length(profile);
   local area = std.sum([profile[i][0] * profile[(i + 1) % n][1] - profile[(i + 1) % n][0] * profile[i][1] for i in std.range(0, n - 1)]);
   h.prism(id, slot, axis, if area > 0 then profile else std.reverse(profile), start, end);
-// A short rod or button standing on y from `y0`, `height` tall.
-// A dial or knob facing +z from a front face at `z0`.
 // Four rubber feet under a cabinet's corners.
 local feet(hw, hd) = [
-  h.cylinder('foot-%d' % i, 'foot', 'y', 0.02, 0, 0.02, [[-1, -1, 1, 1][i] * (hd - 0.04), [-1, 1, -1, 1][i] * (hw - 0.04)])
+  h.cylinder('foot-%d' % i, 'foot', 'y', 0.02, 0, 0.02, [[-1, 1, -1, 1][i] * (hw - 0.04), [-1, -1, 1, 1][i] * (hd - 0.04)])
   for i in std.range(0, 3)
 ];
 // An upright shop cooler, `width` by `depth` by `height`, with `doors` glass doors on its +z face, a
@@ -83,7 +81,7 @@ local cartons(y, hw, front) = [
     box('switch', 'switch', [0.07, 0.09, 0.13], [0.10, 0.12, 0.145]),
     box('muffler', 'metal', [0.05, 0.25, -0.15], [0.20, 0.31, -0.06]),
     prism('tank', 'tank', 'x', [[0.31, -0.165], [0.31, 0.165], [0.39, 0.16], [0.42, 0.12], [0.42, -0.12], [0.39, -0.16]], -0.20, 0.20),
-    h.cylinder('cap', 'black', 'y', 0.03, 0.42, 0.44, [0, -0.08]),
+    h.cylinder('cap', 'black', 'y', 0.03, 0.42, 0.44, [-0.08, 0]),
   ], { frame: 'paint-charcoal', engine: 'paint-red', metal: 'alu-bare', black: 'plastic-black', alternator: 'steel-grey', outlet: 'plastic-grey', switch: 'plastic-red', tank: 'paint-red' }) + { title: 'Portable generator' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 
   // An upright household freezer, 0.6 m wide, 0.64 m deep and 0.93 m tall, one door on +z.

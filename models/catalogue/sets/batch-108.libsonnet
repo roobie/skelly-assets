@@ -46,7 +46,7 @@ local splintGuard(p, cx, cz, len, w0, w1, r, n, straps) =
 // running out to the sides. Slots: cop, rim, strap.
 local cop(p, cx, cz, r, ht) = [
   h.turned(p + 'dome', 'cop', 'y', [[0, 0], [0, r], [ht * 0.3, r * 0.94], [ht * 0.6, r * 0.76], [ht * 0.85, r * 0.48], [ht, r * 0.12], [ht, 0]], [cx, 0, cz]),
-  h.hollowCylinder(p + 'rim', 'rim', 'y', r - 0.004, r + 0.003, 0, 0.005, [cz, cx]),
+  h.hollowCylinder(p + 'rim', 'rim', 'y', r - 0.004, r + 0.003, 0, 0.005, [cx, cz]),
   box(p + 'strap-a', 'strap', [cx - r - 0.03, 0, cz - r * 0.5 - 0.009], [cx + r + 0.03, 0.003, cz - r * 0.5 + 0.009]),
   box(p + 'strap-b', 'strap', [cx - r - 0.03, 0, cz + r * 0.5 - 0.009], [cx + r + 0.03, 0.003, cz + r * 0.5 + 0.009]),
 ];

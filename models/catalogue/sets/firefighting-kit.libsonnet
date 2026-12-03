@@ -17,7 +17,7 @@ local hydraulicBody(x0, x1, r) = [
   box('handle-fore', 'grip', [x1 - 0.1, 0.1 + r - 0.01, -0.015], [x1 - 0.08, 0.15 + r, 0.015]),
   box('handle', 'grip', [x0 + 0.06, 0.15 + r, -0.015], [x1 - 0.08, 0.175 + r, 0.015]),
 ] + [
-  h.cylinder('coupling-%d' % i, 'coupling', 'y', 0.018, 0.09 + r, 0.09 + r + 0.04, [0.03 * (2 * i - 1), x0 + 0.025])
+  h.cylinder('coupling-%d' % i, 'coupling', 'y', 0.018, 0.09 + r, 0.09 + r + 0.04, [x0 + 0.025, 0.03 * (2 * i - 1)])
   for i in [0, 1]
 ];
 local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', coupling: 'steel-stainless', steel: 'steel-grey' };
@@ -69,7 +69,7 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   h.compound('branch_nozzle', 2, [
     h.cylinder('coupling', 'coupling', 'x', 0.04, -0.2, -0.15, [0.045, 0]),
     turned('barrel', 'barrel', 'x', [[0, 0], [0, 0.035], [0.2, 0.03], [0.3, 0.02], [0.3, 0]], [-0.15, 0.045, 0]),
-    h.cylinder('grip', 'grip', 'x', 0.045, -0.05, 0.020000000000000004, [0.045, 0]),
+    h.cylinder('grip', 'grip', 'x', 0.045, -0.05, 0.02, [0.045, 0]),
     box('lever', 'lever', [-0.14, 0.07, -0.008], [-0.02, 0.088, 0.008]),
   ], { coupling: 'brass', barrel: 'alu-bare', grip: 'rubber-black', lever: 'paint-red' }) + { title: 'Branch nozzle' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['metal']),
@@ -88,7 +88,7 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
     box('base', 'frame', [-0.3, 0, -0.12], [0.3, 0.04, 0.12]),
     box('engine', 'engine', [-0.22, 0.04, -0.09], [0.06, 0.4, 0.08]),
     box('tank', 'body', [-0.22, 0.4, -0.09], [0.06, 0.53, 0.08]),
-    h.cylinder('volute', 'body', 'z', 0.12, -0.08, 0.06000000000000001, [0.18, 0.21]),
+    h.cylinder('volute', 'body', 'z', 0.12, -0.08, 0.06, [0.18, 0.21]),
     h.cylinder('outlet', 'coupling', 'z', 0.035, 0.06, 0.1, [0.18, 0.21]),
   ] + std.flattenArrays([
     [
@@ -106,8 +106,8 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
     box('foot', 'frame', [-0.25, 0, -0.08], [0.25, 0.03, 0.08]),
     box('leg-a', 'frame', [-0.2, 0.03, -0.04], [-0.16, 0.2, 0]),
     box('leg-b', 'frame', [0.16, 0.03, -0.04], [0.2, 0.2, 0]),
-    h.cylinder('motor', 'motor', 'z', 0.1, -0.14, -0.06000000000000001, [0, 0.32]),
-    h.cylinder('shroud', 'shroud', 'z', 0.24, -0.06, 0.020000000000000004, [0, 0.32]),
+    h.cylinder('motor', 'motor', 'z', 0.1, -0.14, -0.06, [0, 0.32]),
+    h.cylinder('shroud', 'shroud', 'z', 0.24, -0.06, 0.02, [0, 0.32]),
     h.hollowCylinder('guard', 'frame', 'z', 0.22, 0.28, 0.02, 0.08, [0, 0.32]),
     h.cylinder('hub', 'motor', 'z', 0.08, 0.02, 0.08, [0, 0.32]),
   ], { frame: 'steel-grey', motor: 'plastic-black', shroud: 'paint-red' }) + { title: 'Ventilation fan' }
@@ -162,9 +162,9 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   // and a steel inner tube ending in a point at +x.
   h.compound('rescue_strut', 8, [
     box('foot', 'steel', [-0.5, 0, -0.07], [-0.47, 0.12, 0.07]),
-    h.cylinder('tube', 'tube', 'x', 0.035, -0.47, 0.20000000000000007, [0.06, 0]),
+    h.cylinder('tube', 'tube', 'x', 0.035, -0.47, 0.2, [0.06, 0]),
     h.cylinder('collar', 'collar', 'x', 0.045, 0.17, 0.23, [0.06, 0]),
-    h.cylinder('inner', 'steel', 'x', 0.025, 0.2, 0.48000000000000004, [0.06, 0]),
+    h.cylinder('inner', 'steel', 'x', 0.025, 0.2, 0.48, [0.06, 0]),
     turned('point', 'steel', 'x', [[0, 0], [0, 0.025], [0.07, 0.005], [0.07, 0]], [0.48, 0.06, 0]),
   ], { tube: 'plastic-yellow', collar: 'plastic-black', steel: 'steel-grey' }) + { title: 'Rescue strut' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['metal']),

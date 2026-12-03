@@ -130,7 +130,7 @@ local can(damage) =
   local foot = m.foot, rim = m.rim, hd = m.handle, ear = hd.ear, at0 = shift(foot.height / 2), atTop = shift(m.height);
   local rimTop = m.top + rim.proud, footIn = m.base - foot.inset;
   local body = walls + [
-    sided(h.cylinder('floor', 'wall', 'y', m.base - m.wall, m.floor.lift, m.floor.lift + m.wall, [at0[1], at0[0]])),
+    sided(h.cylinder('floor', 'wall', 'y', m.base - m.wall, m.floor.lift, m.floor.lift + m.wall, [at0[0], at0[1]])),
     sided(h.turned('foot', 'rim', 'y', [[0, footIn], [0, m.base + foot.proud], [foot.height, outer(foot.height) + foot.proud], [foot.height, footIn], [0, footIn]], [at0[0], 0, at0[1]])),
     // The rolled rim: a bead round the mouth, its top rounded over.
     local inside = m.top - m.wall;

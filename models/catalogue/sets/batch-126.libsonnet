@@ -127,7 +127,7 @@ local brimCurl(p, sx, r0, r1) =
     flat('border-c', 'print', [[0.27, 0], [0, 0.27], [0, 0.25], [0.246, 0.014]], 0.004, 0.006),
   ] + [
     local x = -0.18 + i * 0.045 + (j % 2) * 0.022, z = 0.03 + j * 0.04;
-    h.cylinder('dot-%d-%d' % [i, j], 'print', 'y', 0.006, 0.004, 0.006, [z, x])
+    h.cylinder('dot-%d-%d' % [i, j], 'print', 'y', 0.006, 0.004, 0.006, [x, z])
     for j in std.range(0, 4)
     for i in std.range(0, 8)
     if std.abs(-0.18 + i * 0.045 + (j % 2) * 0.022) < 0.23 - (0.03 + j * 0.04)
@@ -137,9 +137,9 @@ local brimCurl(p, sx, r0, r1) =
   // A beret standing on its band: a soft round crown 270 mm across and 60 mm tall, swelling past a narrow leather
   // headband, with a short stalk at the centre of its top.
   h.compound('beret', 0.21, [
-    h.turned('band', 'band', 'y', [[0, 0], [0, 0.093], [0.014, 0.093], [0.014, 0]]),
+    h.cylinder('band', 'band', 'y', 0.093, 0, 0.014),
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.11], [0.012, 0.13], [0.024, 0.135], [0.034, 0.128], [0.042, 0.1], [0.046, 0.05], [0.046, 0]], [0.016, 0.012, 0]),
-    h.cylinder('stalk', 'cloth', 'y', 0.004, 0.056, 0.066, [0, 0.016]),
+    h.cylinder('stalk', 'cloth', 'y', 0.004, 0.056, 0.066, [0.016, 0]),
   ], { cloth: 'cloth-navy', band: 'leather-black' }) + { title: 'Beret' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['head'] } } },
 ]

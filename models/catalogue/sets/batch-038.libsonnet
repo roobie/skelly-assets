@@ -92,8 +92,8 @@ local blade(a, r0, r1) =
   // A heavy steel oven or grill rack, 600 by 400 mm: a 6 mm frame round eleven 4 mm cross wires on two
   // 4 mm runners.
   h.compound('heavy_wire_rack', 0.89, [
-    cylinder('frame-front', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, 0]) + { origin: [-0.3, 0.007, 0.197] },
-    cylinder('frame-back', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, 0]) + { origin: [-0.3, 0.007, -0.197] },
+    cylinder('frame-front', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, 0.197]),
+    cylinder('frame-back', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, -0.197]),
   ] + [
     cylinder('frame-side-%d' % i, 'frame', 'z', 0.003, -0.197, 0.197, [[-0.297, 0.297][i], 0.007])
     for i in [0, 1]
@@ -101,7 +101,7 @@ local blade(a, r0, r1) =
     cylinder('wire-%d' % i, 'wire', 'z', 0.002, -0.197, 0.197, [-0.25 + i * 0.05, 0.006])
     for i in std.range(0, 10)
   ] + [
-    cylinder('runner-%d' % i, 'frame', 'x', 0.002, -0.297, 0.297, [0.002, 0]) + { origin: [-0.297, 0.002, [-0.1, 0.1][i]] }
+    cylinder('runner-%d' % i, 'frame', 'x', 0.002, -0.297, 0.297, [0.002, [-0.1, 0.1][i]])
     for i in [0, 1]
   ], { frame: 'steel-stainless', wire: 'steel-stainless' }) + { title: 'Heavy wire rack' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -115,7 +115,7 @@ local blade(a, r0, r1) =
     cylinder('pin-%d' % i, 'pin', 'x', 0.0035, [-0.053, 0.05][i], [-0.053, 0.05][i] + 0.003, [0.005, 0])
     for i in [0, 1]
   ] + [
-    cylinder('hole-%d-%d' % [s, j], 'hole', 'y', 0.0035, 0, 0.0032, [[-0.024, 0.024][s], [-0.032, 0, 0.032][j]])
+    cylinder('hole-%d-%d' % [s, j], 'hole', 'y', 0.0035, 0, 0.0032, [[-0.032, 0, 0.032][j], [-0.024, 0.024][s]])
     for s in [0, 1]
     for j in [0, 1, 2]
   ], { leaf: 'steel-bright', knuckle: 'steel-bright', pin: 'steel-grey', hole: 'plastic-charcoal' }) + { title: 'Hinge' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },

@@ -16,7 +16,6 @@ local arc(id, slot, axis, a, b, r0, r1, a0, a1, n, start, end) = [
   for i in std.range(0, n - 1)
 ];
 // A flat ring standing on y from `y0` to `y1`, radii `r0` to `r1`. A turned profile is not closed for it, so one
-// that leaves the axis must end where it starts or its inner wall is missing and the voxels fill the hole.
 // A ring on y with two hand holes cut through it at ±x, each `gap` degrees wide: a keg chime or a cylinder collar.
 local handHoleRing(id, slot, r0, r1, y0, y1, gap, n) =
   arc(id + '-n', slot, 'y', 0, 0, r0, r1, gap / 2, 180 - gap / 2, n, y0, y1)
@@ -159,8 +158,8 @@ local handHoleRing(id, slot, r0, r1, y0, y1, gap, n) =
     box('post-a', 'plastic', [-0.11, 0.29, -0.016], [-0.09, 0.315, 0.016]),
     box('post-b', 'plastic', [0.0, 0.29, -0.016], [0.02, 0.315, 0.016]),
     box('handle', 'plastic', [-0.11, 0.315, -0.016], [0.02, 0.335, 0.016]),
-    cylinder('neck', 'plastic', 'y', 0.02, 0.25, 0.3, [0, 0.095]),
-    cylinder('cap', 'cap', 'y', 0.025, 0.3, 0.33, [0, 0.095]),
+    cylinder('neck', 'plastic', 'y', 0.02, 0.25, 0.3, [0.095, 0]),
+    cylinder('cap', 'cap', 'y', 0.025, 0.3, 0.33, [0.095, 0]),
   ], { plastic: 'plastic-red', cap: 'plastic-black' }) + { title: 'Plastic fuel can' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['fuel'] } },
 
   // A 50 litre aluminium beer keg, 400 mm across and 530 mm tall: a ribbed barrel between a skirt below

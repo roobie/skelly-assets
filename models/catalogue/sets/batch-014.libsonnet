@@ -22,7 +22,6 @@ local band(id, slot, lx, lz, y0, y1, wall) = [
   box(id + '-left', slot, [-lx / 2, y0, -lz / 2], [-lx / 2 + wall, y1, lz / 2]),
   box(id + '-right', slot, [lx / 2 - wall, y0, -lz / 2], [lx / 2, y1, lz / 2]),
 ];
-// A horizontal band round a turned basket, standing on y, from `y0` to `y1` at radius `r`, `wall` thick.
 // A collapsible rubber drum emptied and pressed flat, lying along x: a flat rubber body `length` long, `width` wide and
 // `thick` high, its ends tapering into gathered collars round a flat steel end fitting of radius `plate` at each end,
 // a valve on the +x fitting, a towing ring on each fitting and D-rings along both sides, with a stencilled panel on

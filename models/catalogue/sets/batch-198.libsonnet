@@ -3,7 +3,6 @@ local f = import 'packages/thing-authoring-tool/footwear.libsonnet';
 local boots = import 'models/measures/footwear.libsonnet';
 local g = import 'packages/thing-authoring-tool/garments.libsonnet';
 local box = h.box;
-// A ring on y between radii r0 and r1 from y0 to y1.
 // A circlet standing on its lower edge, front on +z: a wooden band of radius r and height ht, metal bands round both
 // edges, metal studs round it and a pointed metal plaque at the front. Slots: band, trim.
 local circlet(r, ht) =

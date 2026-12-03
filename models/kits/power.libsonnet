@@ -26,8 +26,8 @@ local find(row, id) = [p for p in std.parseJson(row.parts[0].params.pieces) if p
 local round(piece) = piece + { sides: 12 };
 // A piston along y from y0 to y1 at (x, z): a thin dark rod with a thicker gunmetal sleeve over its lower half.
 local piston(id, x, z, y0, y1) = [
-  round(h.cylinder(id + '-rod', 'strap', 'y', 0.009, y0, y1, [z, x])),
-  round(h.cylinder(id + '-sleeve', 'trim', 'y', 0.016, y0, (y0 + y1) / 2 + 0.01, [z, x])),
+  round(h.cylinder(id + '-rod', 'strap', 'y', 0.009, y0, y1, [x, z])),
+  round(h.cylinder(id + '-sleeve', 'trim', 'y', 0.016, y0, (y0 + y1) / 2 + 0.01, [x, z])),
 ];
 
 // Body: a tapering angular chest with a glowing core in a frame, light strips, a pack with glowing windows on the back.

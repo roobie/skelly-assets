@@ -2,9 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
-// A rod or button standing on y from `y0`, `height` tall.
-// A wheel or knob facing +z from a face at `z0`.
-// A wheel or knob facing +x from a face at `x0`.
 [
   // A floor thickness planer, 1.21 m long with its infeed and outfeed tables out, 1.05 m tall: a closed
   // stand, the cast bed, four posts carrying the cutter head and the height crank on top.
@@ -17,8 +14,8 @@ local prism = h.prism;
     h.cylinder('infeed-roller', 'steel', 'z', 0.015, -0.20, 0.2, [-0.58, 0.63]),
     h.cylinder('outfeed-roller', 'steel', 'z', 0.015, -0.20, 0.2, [0.58, 0.63]),
     h.cylinder('post-a', 'steel', 'y', 0.025, 0.62, 0.82, [-0.22, -0.22]),
-    h.cylinder('post-b', 'steel', 'y', 0.025, 0.62, 0.82, [-0.22, 0.22]),
-    h.cylinder('post-c', 'steel', 'y', 0.025, 0.62, 0.82, [0.22, -0.22]),
+    h.cylinder('post-b', 'steel', 'y', 0.025, 0.62, 0.82, [0.22, -0.22]),
+    h.cylinder('post-c', 'steel', 'y', 0.025, 0.62, 0.82, [-0.22, 0.22]),
     h.cylinder('post-d', 'steel', 'y', 0.025, 0.62, 0.82, [0.22, 0.22]),
     box('head', 'head', [-0.26, 0.80, -0.27], [0.26, 0.98, 0.27]),
     box('motor', 'motor', [-0.14, 0.82, -0.40], [0.14, 0.97, -0.27]),
@@ -26,7 +23,7 @@ local prism = h.prism;
     h.cylinder('crank-hub', 'steel', 'y', 0.03, 0.98, 1.01),
     turned('crank-wheel', 'steel', 'y', [[0, 0.09], [0, 0.12], [0.02, 0.12], [0.02, 0.09]], [0, 1.01, 0]),
     box('crank-spoke', 'steel', [-0.10, 1.01, -0.01], [0.10, 1.03, 0.01]),
-    h.cylinder('crank-handle', 'handle', 'y', 0.012, 1.03, 1.06, [0, 0.10]),
+    h.cylinder('crank-handle', 'handle', 'y', 0.012, 1.03, 1.06, [0.10, 0]),
     box('switch', 'switch', [-0.08, 0.40, 0.26], [0.08, 0.50, 0.29]),
     box('button', 'button', [-0.03, 0.43, 0.29], [0.03, 0.47, 0.30]),
   ], { stand: 'paint-charcoal', table: 'iron-cast', steel: 'steel-grey', head: 'paint-cream', motor: 'paint-charcoal', handle: 'plastic-black', switch: 'plastic-yellow', button: 'plastic-red' }) + { title: 'Planer' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] }, keywords: ['woodworking'] } },
@@ -51,7 +48,7 @@ local prism = h.prism;
     box('fence-clamp-a', 'steel', [-0.60, 0.86, -0.12], [-0.56, 0.98, 0.36]),
     box('fence-clamp-b', 'steel', [0.56, 0.86, -0.12], [0.60, 0.98, 0.36]),
     box('hood', 'hood', [-0.08, 0.90, -0.20], [0.08, 0.98, -0.12]),
-    h.cylinder('dust-port', 'hood', 'z', 0.05, -0.30, -0.19999999999999998, [0, 0.94]),
+    h.cylinder('dust-port', 'hood', 'z', 0.05, -0.30, -0.2, [0, 0.94]),
     box('switch', 'switch', [0.30, 0.78, 0.30], [0.42, 0.84, 0.34]),
     box('paddle', 'paddle', [0.33, 0.79, 0.34], [0.39, 0.83, 0.36]),
   ], { cabinet: 'paint-police-blue', foot: 'steel-grey', door: 'paint-police-blue', steel: 'steel-grey', top: 'iron-cast', plate: 'alu-bare', hood: 'plastic-black', switch: 'plastic-yellow', paddle: 'plastic-red' }) + { title: 'Router table' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] }, keywords: ['woodworking'] } },
@@ -111,7 +108,7 @@ local prism = h.prism;
     turned('bowl-%d' % i, 'bowl', 'y', [[0, 0], [0, 0.042], [0.20, 0.048], [0.20, 0]], [-0.11 + i * 0.11, 0.12, 0.14])
     for i in std.range(0, 2)
   ] + [
-    h.cylinder('cap-%d' % i, 'steel', 'y', 0.052, 0.32, 0.36, [0.14, -0.11 + i * 0.11])
+    h.cylinder('cap-%d' % i, 'steel', 'y', 0.052, 0.32, 0.36, [-0.11 + i * 0.11, 0.14])
     for i in std.range(0, 2)
   ] + [
     h.cylinder('uv-tube', 'tube', 'x', 0.035, -0.17, 0.17, [0.46, -0.02]),
@@ -121,8 +118,8 @@ local prism = h.prism;
     box('display', 'display', [-0.08, 0.37, 0.10], [0.08, 0.41, 0.105]),
     box('lamp', 'lamp', [0.10, 0.38, 0.10], [0.12, 0.40, 0.105]),
     h.cylinder('tap-stem', 'steel', 'x', 0.012, 0.18, 0.24, [0.12, -0.02]),
-    h.cylinder('tap-spout', 'steel', 'y', 0.01, 0.07, 0.12000000000000001, [-0.02, 0.225]),
-    h.cylinder('tap-handle', 'handle', 'y', 0.012, 0.13, 0.17, [-0.02, 0.21]),
+    h.cylinder('tap-spout', 'steel', 'y', 0.01, 0.07, 0.12, [0.225, -0.02]),
+    h.cylinder('tap-handle', 'handle', 'y', 0.012, 0.13, 0.17, [0.21, -0.02]),
   ], { cabinet: 'paint-white', steel: 'steel-stainless', bowl: 'plastic-blue', tube: 'steel-stainless', display: 'glass-lens-green', lamp: 'glass-lens-amber', handle: 'plastic-blue' }) + { title: 'Stationary water purifier' } + { taxonomy: { category: 'electrical', tags: { material: ['metal', 'plastic'], setting: ['modern'] }, keywords: ['water-purification'] } },
 
   // A cabinet table saw, 1.35 m across its fence rail and 1.02 m tall: a closed base, a cast top with two

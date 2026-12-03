@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A flat ring standing on y at height y0, inner radius r0, outer r1, t thick.
-// A knob turned along z, its back face at z0.
 // A mains cord leaving the back (−z) at (x, y), with a plug block at its end.
 local cord(prefix, x, y, z0, length) = [
   h.cylinder(prefix + '-cord', 'cord', 'z', 0.003, z0 - length, z0 - length + length, [x, y]),
@@ -30,10 +28,10 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     box('foot-d', 'foot', [0.11, 0, 0.075], [0.13, 0.008, 0.095]),
     box('case', 'case', [-0.14, 0.008, -0.105], [0.14, 0.066, 0.105]),
     box('top', 'top', [-0.14, 0.066, -0.105], [0.14, 0.07, 0.105]),
-    cylinder('bowl', 'bowl', 'y', 0.088, 0.07, 0.073, [-0.005, -0.03]),
-    cylinder('hub', 'coil', 'y', 0.012, 0.073, 0.079, [-0.005, -0.03]),
+    cylinder('bowl', 'bowl', 'y', 0.088, 0.07, 0.073, [-0.03, -0.005]),
+    cylinder('hub', 'coil', 'y', 0.012, 0.073, 0.079, [-0.03, -0.005]),
   ] + [
-    h.hollowCylinder('coil-%d' % i, 'coil', 'y', 0.022 + i * 0.016, 0.028 + i * 0.016, 0.073, 0.079, [-0.005, -0.03])
+    h.hollowCylinder('coil-%d' % i, 'coil', 'y', 0.022 + i * 0.016, 0.028 + i * 0.016, 0.073, 0.079, [-0.03, -0.005])
     for i in std.range(0, 3)
   ] + [
     box('spoke', 'coil', [-0.031, 0.073, -0.005], [0.054, 0.079, 0.001]),
@@ -62,8 +60,8 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     box('case', 'case', [-0.145, 0.004, -0.175], [0.145, 0.05, 0.175]),
     box('skid', 'foot', [-0.135, 0, -0.165], [0.135, 0.004, 0.165]),
     box('glass', 'glass', [-0.142, 0.05, -0.172], [0.142, 0.056, 0.11]),
-    h.hollowCylinder('zone', 'mark', 'y', 0.085, 0.09, 0.056, 0.057, [-0.03, 0]),
-    h.hollowCylinder('zone-in', 'mark', 'y', 0.05, 0.053, 0.056, 0.057, [-0.03, 0]),
+    h.hollowCylinder('zone', 'mark', 'y', 0.085, 0.09, 0.056, 0.057, [0, -0.03]),
+    h.hollowCylinder('zone-in', 'mark', 'y', 0.05, 0.053, 0.056, 0.057, [0, -0.03]),
     h.prism('panel', 'panel', 'x', [[0.05, 0.11], [0.03, 0.175], [0.05, 0.175], [0.056, 0.11]], -0.145, 0.145),
     box('display', 'display', [-0.03, 0.048, 0.13], [0.03, 0.052, 0.15]),
   ] + [
@@ -194,7 +192,7 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     h.cylinder('body', 'body', 'y', 0.11, 0.02, 0.19),
     turned('lid', 'plastic', 'y', [[0, 0], [0, 0.114], [0.02, 0.114], [0.04, 0.09], [0.05, 0.04], [0.05, 0]], [0, 0.19, 0]),
     cylinder('valve', 'valve', 'y', 0.014, 0.24, 0.255, [-0.03, -0.03]),
-    cylinder('pin', 'pin', 'y', 0.005, 0.233, 0.24, [0.01, 0.04]),
+    cylinder('pin', 'pin', 'y', 0.005, 0.233, 0.24, [0.04, 0.01]),
     box('ear-l', 'plastic', [-0.118, 0.15, -0.025], [-0.105, 0.175, 0.025]),
     box('ear-r', 'plastic', [0.105, 0.15, -0.025], [0.118, 0.175, 0.025]),
     h.prism('panel', 'plastic', 'x', [[0.06, 0.095], [0.06, 0.122], [0.15, 0.122], [0.15, 0.105]], -0.07, 0.07),
@@ -220,7 +218,7 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
   // clipped to the tank's shoulder.
   h.compound('oil_cooker', 1.2, [
     turned('tank', 'tank', 'y', [[0, 0], [0, 0.058], [0.04, 0.06], [0.06, 0.05], [0.07, 0.02], [0.072, 0]]),
-    cylinder('cap', 'cap', 'y', 0.01, 0.06, 0.072, [0.02, -0.035]),
+    cylinder('cap', 'cap', 'y', 0.01, 0.06, 0.072, [-0.035, 0.02]),
     h.cylinder('pump', 'pump', 'z', 0.008, 0.05, 0.08, [0.02, 0.03]),
     h.cylinder('pump-knob', 'pump-knob', 'z', 0.012, 0.08, 0.092, [0.02, 0.03]),
     h.cylinder('valve', 'brass', 'z', 0.004, 0.045, 0.075, [-0.03, 0.05]),
@@ -256,14 +254,14 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     box('clamp-top', 'bracket', [-0.03, 0.04, -0.03], [0.03, 0.05, 0.03]),
     box('clamp-back', 'bracket', [-0.03, -0.0, -0.03], [0.03, 0.05, -0.02]),
     box('clamp-jaw', 'bracket', [-0.03, 0, -0.03], [0.03, 0.008, 0.02]),
-    h.cylinder('clamp-screw', 'screw', 'y', 0.004, 0.005, 0.04, [0.0, 0]),
+    h.cylinder('clamp-screw', 'screw', 'y', 0.004, 0.005, 0.04, [0, 0.0]),
     box('saddle', 'bracket', [-0.02, 0.05, -0.012], [0.02, 0.075, 0.012]),
     h.cylinder('barrel', 'barrel', 'x', 0.022, -0.07, 0.06, [0.095, 0]),
     turned('nozzle', 'barrel', 'x', [[0, 0.022], [0.02, 0.012], [0.03, 0.01], [0.03, 0]], [0.06, 0.095, 0]),
     turned('hopper', 'hopper', 'y', [[0, 0], [0, 0.012], [0.04, 0.032], [0.045, 0.032], [0.045, 0]], [-0.045, 0.11, 0]),
-    h.cylinder('spout', 'barrel', 'y', 0.005, 0.058, 0.078, [0, 0.035]),
-    cylinder('burner', 'burner', 'y', 0.016, 0.05, 0.065, [0, 0.06]),
-    cylinder('wick', 'wick', 'y', 0.004, 0.065, 0.071, [0, 0.06]),
+    h.cylinder('spout', 'barrel', 'y', 0.005, 0.058, 0.078, [0.035, 0]),
+    cylinder('burner', 'burner', 'y', 0.016, 0.05, 0.065, [0.06, 0]),
+    cylinder('wick', 'wick', 'y', 0.004, 0.065, 0.071, [0.06, 0]),
     h.cylinder('shaft', 'screw', 'x', 0.006, -0.09, -0.07, [0.095, 0]),
     box('crank', 'crank', [-0.1, 0.085, -0.006], [-0.09, 0.165, 0.006]),
     turned('knob', 'knob', 'x', [[0, 0], [0, 0.01], [0.035, 0.009], [0.035, 0]], [-0.135, 0.155, 0]),
@@ -289,7 +287,7 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     box('foot', 'iron', [-0.01, 0.04, -0.07], [0.01, 0.07, -0.034]),
     box('clamp', 'iron', [-0.01, 0.0, -0.07], [0.01, 0.008, -0.04]),
     box('clamp-up', 'iron', [-0.01, 0.0, -0.07], [0.01, 0.07, -0.062]),
-    h.cylinder('thumbscrew', 'screw', 'y', 0.004, -0.022, 0.008, [-0.052, 0]),
+    h.cylinder('thumbscrew', 'screw', 'y', 0.004, -0.022, 0.008, [0, -0.052]),
     box('thumb', 'screw', [-0.012, -0.026, -0.054], [0.012, -0.02, -0.05]),
     box('post-l', 'iron', [-0.045, 0.16, -0.006], [-0.035, 0.205, 0.006]),
     box('post-r', 'iron', [0.035, 0.16, -0.006], [0.045, 0.205, 0.006]),
@@ -297,17 +295,17 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     cylinder('rod', 'screw', 'y', 0.006, 0.12, 0.235),
     cylinder('plunger', 'plunger', 'y', 0.029, 0.115, 0.13),
     box('t-bar', 'iron', [-0.05, 0.228, -0.004], [0.05, 0.236, 0.004]),
-    cylinder('t-knob-l', 'knob', 'y', 0.008, 0.236, 0.26, [0, -0.045]),
-    cylinder('t-knob-r', 'knob', 'y', 0.008, 0.236, 0.26, [0, 0.045]),
+    cylinder('t-knob-l', 'knob', 'y', 0.008, 0.236, 0.26, [-0.045, 0]),
+    cylinder('t-knob-r', 'knob', 'y', 0.008, 0.236, 0.26, [0.045, 0]),
   ], { iron: 'iron-cast', die: 'steel-grey', 'die-mark': 'paint-charcoal', screw: 'steel-stainless', plunger: 'steel-grey', knob: 'wood-walnut' }) + { title: 'Pasta extruder' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['metal'], place: ['kitchen'] }, keywords: ['cooking'] } },
 
   // A jar of cucumbers fermenting in brine, cloth tied over the mouth.
   fermentJar('fermenting_pickles', 1.1, [
-    cylinder('cuke-%d' % i, 'pickle', 'y', 0.011, 0.006, 0.09, [[-0.01, -0.024, 0.006, 0.022, 0.02, -0.02][i], [-0.022, 0, 0.022, -0.011, 0.012, 0.03][i]])
+    cylinder('cuke-%d' % i, 'pickle', 'y', 0.011, 0.006, 0.09, [[-0.022, 0, 0.022, -0.011, 0.012, 0.03][i], [-0.01, -0.024, 0.006, 0.022, 0.02, -0.02][i]])
     for i in std.range(0, 5)
   ] + [
-    cylinder('dill', 'dill', 'y', 0.003, 0.09, 0.11, [0.012, -0.03]),
+    cylinder('dill', 'dill', 'y', 0.003, 0.09, 0.11, [-0.03, 0.012]),
   ], { brine: 'syrup-green', pickle: 'leaf-green', dill: 'plant-dried' }) + { title: 'Fermenting pickles' } + { taxonomy: { category: 'food', tags: { material: ['glass'] } } },
 
   // A soda-can alcohol stove kit, 140 mm across and 200 mm tall: a short double-walled stove cut from two
@@ -315,13 +313,13 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
   // plastic fuel bottle with its cap.
   h.compound('soda_can_stove', 0.045, [
     turned('stove', 'can', 'y', [[0, 0], [0, 0.031], [0.004, 0.033], [0.034, 0.033], [0.038, 0.03], [0.038, 0]], [-0.045, 0, 0]),
-    h.hollowCylinder('jets', 'jets', 'y', 0.022, 0.026, 0.038, 0.04, [0, -0.045]),
-    cylinder('well', 'well', 'y', 0.012, 0.038, 0.039, [0, -0.045]),
-    h.hollowCylinder('simmer', 'simmer', 'y', 0.028, 0.036, 0.04, 0.043, [0, -0.045]),
+    h.hollowCylinder('jets', 'jets', 'y', 0.022, 0.026, 0.038, 0.04, [-0.045, 0]),
+    cylinder('well', 'well', 'y', 0.012, 0.038, 0.039, [-0.045, 0]),
+    h.hollowCylinder('simmer', 'simmer', 'y', 0.028, 0.036, 0.04, 0.043, [-0.045, 0]),
     box('tab', 'simmer', [-0.05, 0.04, 0.034], [-0.04, 0.043, 0.052]),
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.031], [0.16, 0.031], [0.18, 0.014], [0.188, 0.012], [0.188, 0]], [0.03, 0, 0]),
-    h.cylinder('label', 'label', 'y', 0.0315, 0.05, 0.11, [0, 0.03]),
-    cylinder('cap', 'cap', 'y', 0.014, 0.188, 0.205, [0, 0.03]),
+    h.cylinder('label', 'label', 'y', 0.0315, 0.05, 0.11, [0.03, 0]),
+    cylinder('cap', 'cap', 'y', 0.014, 0.188, 0.205, [0.03, 0]),
   ], { can: 'alu-bare', jets: 'paint-charcoal', well: 'paint-charcoal', simmer: 'alu-bare', bottle: 'plastic-clear', label: 'paper-white', cap: 'plastic-blue' }) + { title: 'Soda can stove' }
   + h.inHand('soda_can_stove', 'bottle') + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['metal'] }, keywords: ['cooking', 'improvised'] } },
 
@@ -368,8 +366,8 @@ local fermentJar(id, mass, fill, finishes) = h.compound(id, mass, [
     turned('runner', 'runner', 'y', [[0, 0.025], [0, 0.14], [0.055, 0.14], [0.06, 0.13], [0.06, 0.025], [0, 0.025]], [0, 0.1, 0]),
     cylinder('eye', 'eye', 'y', 0.025, 0.1, 0.161),
     h.hollowCylinder('flour', 'flour', 'y', 0.14, 0.15, 0.1, 0.1015),
-    cylinder('peg', 'handle', 'y', 0.016, 0.16, 0.23, [0, 0.1]),
-    cylinder('peg-cap', 'handle', 'y', 0.019, 0.22, 0.235, [0, 0.1]),
+    cylinder('peg', 'handle', 'y', 0.016, 0.16, 0.23, [0.1, 0]),
+    cylinder('peg-cap', 'handle', 'y', 0.019, 0.22, 0.235, [0.1, 0]),
   ], { stone: 'stone-grey', runner: 'stone-whet', eye: 'paint-charcoal', flour: 'chalk-white', handle: 'wood-oak' }) + { title: 'Rock quern' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'household', tags: { material: ['stone', 'wood'], setting: ['ancient'] } } },
 

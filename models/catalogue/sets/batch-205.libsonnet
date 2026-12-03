@@ -24,7 +24,7 @@ local lump(id, slot, w, ht, x, y, z) = [
     h.cylinder('foot-step', 'steel', 'y', 0.05, 0.014, 0.024),
     h.cylinder('stem', 'steel', 'y', 0.016, 0.024, 0.06),
     h.cylinder('cup', 'steel', 'y', 0.034, 0.06, 0.072),
-    h.hollowCylinder('band', 'steel', 'x', 0.03, 0.036, -0.006, 0.006, [0.0, 0.0]) + { axis: 'y', origin: [0, 0.12, 0] },
+    h.hollowCylinder('band', 'steel', 'y', 0.03, 0.036, 0.12, 0.132),
   ] + std.flattenArrays([
     local a = 2 * std.pi * i / 3, c = std.cos(a), s = std.sin(a);
     [
@@ -95,7 +95,7 @@ local lump(id, slot, w, ht, x, y, z) = [
     box('panel', 'plastic', [-0.016, 0.006, 0.052], [0.016, 0.02, 0.056]),
     box('knob', 'steel', [-0.004, 0.009, 0.056], [0.004, 0.017, 0.06]),
   ] + [
-    h.hollowCylinder('rib-%d' % i, 'rib', 'x', 0.049, 0.052, -0.002, 0.002) + { axis: 'y', origin: [0, 0.045 + i * 0.03, 0] }
+    h.hollowCylinder('rib-%d' % i, 'rib', 'y', 0.049, 0.052, 0.045 + i * 0.03, (0.045 + i * 0.03) + 0.004)
     for i in std.range(0, 2)
   ], {
     plastic: 'plastic-charcoal',
@@ -114,7 +114,7 @@ local lump(id, slot, w, ht, x, y, z) = [
     h.cylinder('foot-pad', 'rubber', 'y', 0.145, -0.0, 0.004),
     h.cylinder('pole', 'steel', 'y', 0.011, 0.03, 1.52),
     h.cylinder('collar', 'plastic', 'y', 0.016, 0.9, 0.96),
-    h.cylinder('switch', 'switch', 'y', 0.006, 0.93, 0.945, [0.016, 0.0]),
+    h.cylinder('switch', 'switch', 'y', 0.006, 0.93, 0.945, [0.0, 0.016]),
     h.cylinder('socket', 'plastic', 'y', 0.024, 1.5, 1.56),
     h.turned('shade', 'shade', 'y', [[0, 0.2], [0.2, 0.08], [0.2, 0.074], [0, 0.194], [0, 0.2]], [0, 1.5, 0]),
     h.cylinder('cap', 'shade', 'y', 0.08, 1.7, 1.706),
@@ -171,7 +171,7 @@ local lump(id, slot, w, ht, x, y, z) = [
     box('bracket-l', 'steel', [-0.09, 0.016, 0.13], [-0.08, 0.05, 0.15]),
     box('bracket-r', 'steel', [0.08, 0.016, 0.13], [0.09, 0.05, 0.15]),
     h.hollowCylinder('sight', 'glass', 'x', 0.009, 0.011, -0.08, 0.08, [0.036, 0.142]),
-    h.cylinder('fluid', 'fluid', 'x', 0.0088, -0.08, 0.08, [0.036, 0]) + { origin: [-0.08, 0.036, 0.142] },
+    h.cylinder('fluid', 'fluid', 'x', 0.0088, -0.08, 0.08, [0.036, 0.142]),
     box('panel', 'panel', [-0.05, 0.06, 0.12], [0.05, 0.1, 0.128]),
     box('led', 'crystal', [-0.04, 0.074, 0.128], [-0.03, 0.084, 0.13]),
   ] + lump('rock-a', 'rock', 0.07, 0.11, -0.16, 0, -0.12)

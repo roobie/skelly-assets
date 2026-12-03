@@ -67,11 +67,11 @@ local tray(w, d, ht, t) = [
   // A 61 cm distaff with a hank of combed fibre tied near its head, beside a 30 cm drop spindle with a 6 cm whorl
   // and a cop of spun yarn on its shaft.
   h.compound('distaff_spindle', 0.26, [
-    cylinder('distaff', 'wood', 'x', 0.011, -0.31, 0.3, [0.042, 0]) + { origin: [-0.31, 0.042, -0.035] },
+    cylinder('distaff', 'wood', 'x', 0.011, -0.31, 0.3, [0.042, -0.035]),
     turned('fibre', 'fibre', 'x', [[0, 0], [0, 0.018], [0.03, 0.038], [0.13, 0.036], [0.17, 0.016], [0.18, 0]], [0.1, 0.042, -0.035]),
     h.cylinder('tie', 'yarn', 'x', 0.03, 0.16, 0.168, [0.042, -0.035]),
     turned('knob', 'wood', 'x', [[0, 0], [0, 0.016], [0.02, 0.016], [0.028, 0]], [0.3, 0.042, -0.035]),
-    cylinder('spindle', 'wood', 'x', 0.005, -0.15, 0.15, [0.03, 0]) + { origin: [-0.15, 0.03, 0.05] },
+    cylinder('spindle', 'wood', 'x', 0.005, -0.15, 0.15, [0.03, 0.05]),
     turned('whorl', 'wood', 'x', [[0, 0], [0, 0.03], [0.012, 0.028], [0.016, 0.012], [0.016, 0]], [-0.13, 0.03, 0.05]),
     turned('cop', 'yarn', 'x', [[0, 0], [0, 0.009], [0.02, 0.018], [0.09, 0.016], [0.13, 0.007], [0.13, 0]], [-0.11, 0.03, 0.05]),
   ], { wood: 'wood-birch', fibre: 'fleece-pale', yarn: 'knit-wool' }) + { title: 'Distaff and spindle' } + h.gripOn('distaff_spindle', 'distaff') + {
@@ -118,16 +118,16 @@ local tray(w, d, ht, t) = [
 
   // A 230 mm cut-off wheel, 3 mm thick with a 22 mm bore and a printed paper label.
   h.compound('cut_off_wheel', 0.3, [
-    turned('disc', 'disc', 'y', [[0, 0.011], [0, 0.115], [0.003, 0.115], [0.003, 0.011], [0, 0.011]]),
+    h.hollowCylinder('disc', 'disc', 'y', 0.011, 0.115, 0, 0.003),
     h.hollowCylinder('label', 'label', 'y', 0.016, 0.05, 0.003, 0.0035),
-    turned('bore', 'ring', 'y', [[0, 0.011], [0, 0.016], [0.004, 0.016], [0.004, 0.011], [0, 0.011]]),
+    h.hollowCylinder('bore', 'ring', 'y', 0.011, 0.016, 0, 0.004),
   ], { disc: 'plastic-charcoal', label: 'paper-white', ring: 'steel-grey' }) + { title: 'Cut-off wheel' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['plastic'], setting: ['modern'] } } },
 
   // A 180 mm depressed-centre grinding wheel, 7 mm thick, its hub dished down and labelled.
   h.compound('grinding_wheel', 0.41, [
     turned('disc', 'disc', 'y', [[0, 0.011], [0, 0.035], [0.005, 0.045], [0.005, 0.09], [0.012, 0.09], [0.012, 0.045], [0.007, 0.035], [0.007, 0.011], [0, 0.011]]),
     h.hollowCylinder('label', 'label', 'y', 0.016, 0.033, 0.007, 0.0075),
-    turned('bore', 'ring', 'y', [[0, 0.011], [0, 0.016], [0.008, 0.016], [0.008, 0.011], [0, 0.011]]),
+    h.hollowCylinder('bore', 'ring', 'y', 0.011, 0.016, 0, 0.008),
   ], { disc: 'stone-grey', label: 'paper-white', ring: 'steel-grey' }) + { title: 'Grinding wheel' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['stone'], setting: ['modern'] } } },
 
   // A 12 inch hacksaw lying flat: a tubular frame over the blade, a wing nut at the toe and a pistol grip, 41 cm
@@ -162,7 +162,7 @@ local tray(w, d, ht, t) = [
     h.hollowCylinder('wheel', 'wheel', 'z', 0.035, 0.045, 0.012, 0.018, [0, 0.05]),
     box('spoke-a', 'wheel', [-0.036, 0.047, 0.012], [0.036, 0.053, 0.018]),
     box('spoke-b', 'wheel', [-0.003, 0.014, 0.012], [0.003, 0.086, 0.018]),
-    h.cylinder('crank', 'handle', 'z', 0.007, 0.018, 0.053000000000000005, [0.0, 0.082]),
+    h.cylinder('crank', 'handle', 'z', 0.007, 0.018, 0.053, [0.0, 0.082]),
     h.cylinder('pinion', 'frame', 'x', 0.009, 0.04, 0.048, [0.05, 0]),
     turned('chuck', 'chuck', 'x', [[0, 0], [0, 0.012], [0.025, 0.011], [0.032, 0.007], [0.032, 0]], [0.085, 0.05, 0]),
     cylinder('bit', 'bit', 'x', 0.0025, 0.117, 0.14, [0.05, 0]),
@@ -194,7 +194,7 @@ local tray(w, d, ht, t) = [
     box('engine', 'engine', [-0.38, 0.0, -0.1], [-0.16, 0.19, 0.1]),
     box('cowl', 'cowl', [-0.37, 0.19, -0.09], [-0.17, 0.205, 0.09]),
     box('tank', 'tank', [-0.35, 0.205, -0.08], [-0.2, 0.27, 0.08]),
-    cylinder('cap', 'starter', 'y', 0.018, 0.27, 0.285, [0.03, -0.3]),
+    cylinder('cap', 'starter', 'y', 0.018, 0.27, 0.285, [-0.3, 0.03]),
     h.cylinder('starter', 'starter', 'z', 0.06, 0.1, 0.125, [-0.27, 0.1]),
     box('pull', 'grip', [-0.3, 0.09, 0.125], [-0.24, 0.11, 0.14]),
     h.cylinder('exhaust', 'nose', 'x', 0.025, -0.23, -0.16, [0.04, -0.12]),
@@ -217,12 +217,12 @@ local tray(w, d, ht, t) = [
     cylinder('lid', 'brick', 'y', 0.135, 0.27, 0.305),
     cylinder('lid-band', 'band', 'y', 0.14, 0.275, 0.3),
     box('lid-handle', 'stand', [-0.05, 0.305, -0.01], [0.05, 0.325, 0.01]),
-    cylinder('lid-plug', 'plug', 'y', 0.012, 0.305, 0.315, [0.04, 0.06]),
+    cylinder('lid-plug', 'plug', 'y', 0.012, 0.305, 0.315, [0.06, 0.04]),
     h.cylinder('plug', 'plug', 'z', 0.012, 0.128, 0.143, [-0.06, 0.2]),
     box('controller', 'control', [-0.03, 0.09, 0.13], [0.07, 0.2, 0.17]),
     h.cylinder('dial', 'dial', 'z', 0.015, 0.17, 0.182, [0.02, 0.15]),
     box('lamp', 'lamp', [0.045, 0.11, 0.17], [0.055, 0.12, 0.175]),
-    cylinder('cord', 'cord', 'x', 0.004, 0.07, 0.15, [0.1, 0]) + { origin: [0.07, 0.1, 0.15] },
+    cylinder('cord', 'cord', 'x', 0.004, 0.07, 0.15, [0.1, 0.15]),
   ], {
     stand: 'steel-grey', jacket: 'steel-stainless', band: 'steel-grey', brick: 'brick-buff', plug: 'ceramic-white',
     control: 'plastic-black', dial: 'plastic-white', lamp: 'plastic-red', cord: 'plastic-black',
@@ -238,19 +238,19 @@ local tray(w, d, ht, t) = [
     box('latch-a', 'metal', [-0.14, 0.06, 0.13], [-0.11, 0.085, 0.136]),
     box('latch-b', 'metal', [0.11, 0.06, 0.13], [0.14, 0.085, 0.136]),
     // Hammer: shaft and head.
-    cylinder('hammer-shaft', 'handle', 'x', 0.008, -0.15, 0.0, [0.074, 0]) + { origin: [-0.15, 0.074, -0.08] },
+    cylinder('hammer-shaft', 'handle', 'x', 0.008, -0.15, 0.0, [0.074, -0.08]),
     box('hammer-head', 'metal', [0.0, 0.066, -0.1], [0.015, 0.084, -0.06]),
     // Screwdrivers.
     h.cylinder('driver-a', 'grip', 'x', 0.01, -0.16, -0.09, [0.074, -0.03]),
-    cylinder('driver-a-shaft', 'metal', 'x', 0.0025, -0.09, 0.0, [0.074, 0]) + { origin: [-0.09, 0.074, -0.03] },
+    cylinder('driver-a-shaft', 'metal', 'x', 0.0025, -0.09, 0.0, [0.074, -0.03]),
     h.cylinder('driver-b', 'grip', 'x', 0.01, -0.16, -0.09, [0.074, 0.0]),
-    cylinder('driver-b-shaft', 'metal', 'x', 0.0025, -0.09, -0.02, [0.074, 0]) + { origin: [-0.09, 0.074, 0.0] },
+    cylinder('driver-b-shaft', 'metal', 'x', 0.0025, -0.09, -0.02, [0.074, 0.0]),
     // Needle file and punch.
     box('file', 'metal', [-0.16, 0.07, 0.03], [0.0, 0.076, 0.038]),
-    cylinder('punch', 'metal', 'x', 0.004, -0.16, -0.04, [0.074, 0]) + { origin: [-0.16, 0.074, 0.065] },
+    cylinder('punch', 'metal', 'x', 0.004, -0.16, -0.04, [0.074, 0.065]),
     // Wrench.
     box('wrench', 'metal', [0.03, 0.07, 0.07], [0.16, 0.076, 0.082]),
-    h.cylinder('wrench-jaw', 'metal', 'y', 0.014, 0.07, 0.076, [0.076, 0.16]),
+    h.cylinder('wrench-jaw', 'metal', 'y', 0.014, 0.07, 0.076, [0.16, 0.076]),
     // Small hacksaw.
     box('saw-blade', 'metal', [0.03, 0.07, 0.025], [0.16, 0.074, 0.032]),
     box('saw-frame', 'saw', [0.03, 0.07, 0.045], [0.16, 0.078, 0.052]),
@@ -258,7 +258,7 @@ local tray(w, d, ht, t) = [
     box('saw-heel', 'saw', [0.028, 0.07, 0.025], [0.035, 0.078, 0.052]),
     // Rotary tool lying in its cut-out.
     turned('rotary', 'tool', 'x', [[0, 0], [0, 0.016], [0.1, 0.016], [0.115, 0.009], [0.115, 0]], [0.03, 0.078, -0.06]),
-    cylinder('rotary-bit', 'metal', 'x', 0.002, 0.145, 0.165, [0.078, 0]) + { origin: [0.145, 0.078, -0.06] },
+    cylinder('rotary-bit', 'metal', 'x', 0.002, 0.145, 0.165, [0.078, -0.06]),
   ], {
     case: 'alu-bare', foam: 'polymer-black', metal: 'steel-grey', handle: 'wood-walnut', grip: 'plastic-red',
     saw: 'plastic-blue', tool: 'plastic-charcoal',

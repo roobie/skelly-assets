@@ -6,7 +6,6 @@ local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 
 
 // Helmets standing upright as they are found, front on +z.
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
 
 // The [x, z] point at angle `ang` degrees on a circle of radius r round [0, cz] (0 points to +z).
 local onArc(r, ang, cz=0) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];

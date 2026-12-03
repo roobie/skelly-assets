@@ -73,15 +73,15 @@ local alderParts =
   ] + [
     box('chip', 'chip', [-0.03, 0.0016, 0.002], [-0.014, 0.012, 0.006]),
     box('chip-legs', 'pins', [-0.029, 0.0016, 0.006], [-0.015, 0.003, 0.012]),
-    cylinder('cap-a', 'cap', 'y', 0.005, 0.0016, 0.018, [-0.018, 0.006]),
-    cylinder('cap-a-top', 'cap-top', 'y', 0.0046, 0.018, 0.0186, [-0.018, 0.006]),
-    cylinder('cap-b', 'cap', 'y', 0.004, 0.0016, 0.014, [-0.018, 0.018]),
-    cylinder('cap-b-top', 'cap-top', 'y', 0.0036, 0.014, 0.0146, [-0.018, 0.018]),
+    cylinder('cap-a', 'cap', 'y', 0.005, 0.0016, 0.018, [0.006, -0.018]),
+    cylinder('cap-a-top', 'cap-top', 'y', 0.0046, 0.018, 0.0186, [0.006, -0.018]),
+    cylinder('cap-b', 'cap', 'y', 0.004, 0.0016, 0.014, [0.018, -0.018]),
+    cylinder('cap-b-top', 'cap-top', 'y', 0.0036, 0.014, 0.0146, [0.018, -0.018]),
     box('terminal', 'terminal', [0.026, 0.0016, -0.026], [0.038, 0.012, -0.006]),
     box('terminal-screws', 'pins', [0.028, 0.012, -0.024], [0.036, 0.013, -0.008]),
     box('pot', 'pot', [0.024, 0.0016, 0.008], [0.036, 0.01, 0.02]),
-    cylinder('pot-shaft', 'pins', 'y', 0.003, 0.01, 0.022, [0.014, 0.03]),
-    cylinder('pot-knob', 'knob', 'y', 0.006, 0.016, 0.026, [0.014, 0.03]),
+    cylinder('pot-shaft', 'pins', 'y', 0.003, 0.01, 0.022, [0.03, 0.014]),
+    cylinder('pot-knob', 'knob', 'y', 0.006, 0.016, 0.026, [0.03, 0.014]),
   ] + [
     box('resistor-%d' % i, 'resistor', [0.002 + 0.004 * i, 0.0016, 0.01], [0.004 + 0.004 * i, 0.004, 0.022])
     for i in std.range(0, 3)
@@ -133,8 +133,8 @@ local alderParts =
     plate('body', 'steel', [[-0.13, 0.022], [-0.13, -0.014], [0.25, -0.014], [0.18, 0.022]], 0, 0.003),
     plate('edge', 'edge', [[-0.12, -0.014], [-0.12, -0.022], [0.22, -0.022], [0.25, -0.014]], 0.0005, 0.0025),
     plate('tang', 'steel', [[-0.25, 0.01], [-0.25, -0.01], [-0.13, -0.012], [-0.13, 0.012]], 0, 0.003),
-    cylinder('hole-a', 'hole', 'y', 0.003, 0.0026, 0.0032, [0, -0.22]),
-    cylinder('hole-b', 'hole', 'y', 0.003, 0.0026, 0.0032, [0, -0.16]),
+    cylinder('hole-a', 'hole', 'y', 0.003, 0.0026, 0.0032, [-0.22, 0]),
+    cylinder('hole-b', 'hole', 'y', 0.003, 0.0026, 0.0032, [-0.16, 0]),
   ], { steel: 'steel', edge: 'steel-stainless', hole: 'paint-charcoal' }) + { title: 'Blade' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 ]
@@ -213,8 +213,8 @@ local alderParts =
     box('lamp', 'lamp', [0.235, 0.19, 0.118], [0.25, 0.205, 0.126]),
     box('switch', 'pins', [0.205, 0.188, 0.118], [0.215, 0.208, 0.13]),
     h.cylinder('jack', 'pins', 'z', 0.007, 0.118, 0.126, [-0.245, 0.1975]),
-    h.cylinder('handle-left', 'pins', 'y', 0.012, 0.25, 0.258, [0, -0.1]),
-    h.cylinder('handle-right', 'pins', 'y', 0.012, 0.25, 0.258, [0, 0.1]),
+    h.cylinder('handle-left', 'pins', 'y', 0.012, 0.25, 0.258, [-0.1, 0]),
+    h.cylinder('handle-right', 'pins', 'y', 0.012, 0.25, 0.258, [0.1, 0]),
     box('handle', 'handle', [-0.11, 0.258, -0.016], [0.11, 0.272, 0.016]),
   ] + [
     turned('knob-%d' % i, 'knob', 'z', [[0, 0], [0, 0.011], [0.016, 0.009], [0.016, 0]], [-0.18 + 0.065 * i, 0.1975, 0.118])
@@ -332,7 +332,7 @@ local alderParts =
     ] + [
       ball('knot', 'tissue', -0.002, 0.03, 0.0, 0.016),
     ] + [
-      h.hollowCylinder('vein-%d' % i, 'tissue', 'y', b[3], b[3] + 0.0015, b[1] - 0.0015, b[1] - 0.0015 + 0.003, [b[2], b[0]])
+      h.hollowCylinder('vein-%d' % i, 'tissue', 'y', b[3], b[3] + 0.0015, b[1] - 0.0015, b[1] - 0.0015 + 0.003, [b[0], b[2]])
       for i in std.range(0, std.length(bladders) - 1)
       for b in [bladders[i]]
     ] + [

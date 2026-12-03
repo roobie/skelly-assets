@@ -6,9 +6,6 @@ local cylinder = h.cylinder;
 local seg(id, slot, a, b, w, z0, z1) =
   local dx = b[0] - a[0], dy = b[1] - a[1], len = std.sqrt(dx * dx + dy * dy), nx = -dy / len * w / 2, ny = dx / len * w / 2;
   h.prism(id, slot, 'z', [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], z0, z1);
-// A hollow tube along z from z0 to z1, its axis at (x, y).
-// A solid cylinder along z from z0 to z1, its axis at (x, y).
-// A solid cylinder along x from x0 to x1, its axis at (y, z).
 // A hexagon of corner radius r standing on y from y0 to y1, centred at (x, z).
 local hexY(id, slot, r, y0, y1, x, z) = h.prism(id, slot, 'y', [[z + r * std.sin(i * std.pi / 3), x + r * std.cos(i * std.pi / 3)] for i in std.range(0, 5)], y0, y1);
 // A round dial facing +z, centred at (x, y) with its face at z: white face, ticks from 225 to -45 degrees, a red band
@@ -60,8 +57,8 @@ local dial(prefix, r, x, y, z, at) =
     turned('cap-b', 'galv', 'y', [[0, 0], [0, r + 0.002], [0.005, r + 0.002], [0.005, r], [0.017, r], [0.022, r - 0.004], [0.022, 0]], [-0.035, 0, 0.055]),
     // Hex bushing lying flat.
     hexY('bushing-hex', 'galv', 0.02, 0, 0.008, 0.1, -0.075 + 0.02),
-    cylinder('bushing-hole', 'dark', 'y', 0.0085, 0.008, 0.009, [-0.055, 0.1]),
-    h.hollowCylinder('bushing-boss', 'galv', 'y', 0.0085, 0.0145, 0.008, 0.014, [-0.055, 0.1]),
+    cylinder('bushing-hole', 'dark', 'y', 0.0085, 0.008, 0.009, [0.1, -0.055]),
+    h.hollowCylinder('bushing-boss', 'galv', 'y', 0.0085, 0.0145, 0.008, 0.014, [0.1, -0.055]),
   ], { black: 'iron-dull', galv: 'steel-galvanised', dark: 'plastic-charcoal' }) + { title: 'Pipe fittings' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
@@ -107,8 +104,8 @@ local dial(prefix, r, x, y, z, at) =
     h.cylinder('shaft', 'shaft', 'x', 0.0095, 0.074, 0.122, [0.05, -0.005]),
     box('key', 'brightsteel', [0.085, 0.0585, -0.0075], [0.118, 0.062, -0.0025]),
     h.cylinder('bearing-cover', 'iron', 'x', 0.028, -0.068, -0.06, [0.05, -0.005]),
-    cylinder('oil-cap', 'cap', 'y', 0.014, 0.09, 0.102, [-0.02, 0.02]),
-    cylinder('oil-cap-grip', 'cap', 'y', 0.006, 0.102, 0.108, [-0.02, 0.02]),
+    cylinder('oil-cap', 'cap', 'y', 0.014, 0.09, 0.102, [0.02, -0.02]),
+    cylinder('oil-cap-grip', 'cap', 'y', 0.006, 0.102, 0.108, [0.02, -0.02]),
     box('manifold', 'brass', [-0.066, 0.012, 0.035], [0.066, 0.082, 0.075]),
   ] + [
     hexY('valve-%d' % i, 'brass', 0.011, 0.082, 0.094, x, 0.055)
@@ -143,7 +140,7 @@ local dial(prefix, r, x, y, z, at) =
     box('digit-%d' % i, 'bezel', [-0.018 + i * 0.01, 0.034, 0.012], [-0.011 + i * 0.01, 0.0345, 0.036])
     for i in std.range(0, 3)
   ] + [
-    cylinder('button-%d' % i, if i == 0 then 'power' else 'button', 'y', 0.005, 0.032, 0.036, [-0.025 - std.floor(i / 2) * 0.022, -0.018 + (i % 2) * 0.036])
+    cylinder('button-%d' % i, if i == 0 then 'power' else 'button', 'y', 0.005, 0.032, 0.036, [-0.018 + (i % 2) * 0.036, -0.025 - std.floor(i / 2) * 0.022])
     for i in std.range(0, 3)
   ] + [
     box('socket', 'bezel', [-0.012, 0.012, -0.08], [0.012, 0.024, -0.075]),
@@ -187,7 +184,7 @@ local dial(prefix, r, x, y, z, at) =
   // A small thick-walled steel pressure vessel standing upright, 400 mm tall and 180 mm across with rounded heads: a
   // skirt foot, a threaded nozzle on the top head, a side port and a stamped plate.
   h.compound('small_pressure_vessel', 19, [
-    turned('skirt', 'steel', 'y', [[0, 0.066], [0, 0.074], [0.03, 0.074], [0.03, 0.066], [0, 0.066]]),
+    h.hollowCylinder('skirt', 'steel', 'y', 0.066, 0.074, 0, 0.03),
     turned('shell', 'steel', 'y', [
       [0, 0], [0, 0.045], [0.006, 0.064], [0.016, 0.078], [0.03, 0.087], [0.045, 0.09],
       [0.315, 0.09], [0.33, 0.087], [0.344, 0.078], [0.354, 0.064], [0.36, 0.045], [0.36, 0],
@@ -225,8 +222,8 @@ local dial(prefix, r, x, y, z, at) =
     h.hollowCylinder('eye-flange', 'iron', 'z', 0.017, 0.036, 0.055, 0.065, [0, cy]),
     h.cylinder('eye-bore', 'dark', 'z', 0.017, 0.04, 0.0645, [0, cy]),
     turned('outlet', 'iron', 'y', [[0, 0], [0, 0.019], [0.06, 0.017], [0.06, 0]], [0.042, cy + 0.03, 0.002]),
-    h.hollowCylinder('outlet-flange', 'iron', 'y', 0.013, 0.03, cy + 0.09, cy + 0.09 + 0.01, [0.002, 0.042]),
-    cylinder('outlet-bore', 'dark', 'y', 0.013, cy + 0.098, cy + 0.0995, [0.002, 0.042]),
+    h.hollowCylinder('outlet-flange', 'iron', 'y', 0.013, 0.03, cy + 0.09, cy + 0.09 + 0.01, [0.042, 0.002]),
+    cylinder('outlet-bore', 'dark', 'y', 0.013, cy + 0.098, cy + 0.0995, [0.042, 0.002]),
     turned('bracket', 'iron', 'z', [[0, 0], [0, 0.024], [0.05, 0.026], [0.07, 0.04], [0.07, 0]], [0, cy, -0.09]),
     h.cylinder('shaft', 'shaft', 'z', 0.008, -0.13, -0.09, [0, cy]),
     box('key', 'shaft', [-0.002, cy + 0.007, -0.125], [0.002, cy + 0.01, -0.1]),

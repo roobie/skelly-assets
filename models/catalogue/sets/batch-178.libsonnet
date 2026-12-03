@@ -56,7 +56,7 @@ local chestplate(o) =
        local po = [[-0.14, 0.02], [0.14, 0.02], [0.17, l / 2 - 0.005], [-0.17, l / 2 - 0.005]];
        h.curvedPlate('plackart', 'plate', po, top(0.17) - t - 0.003, 0.008, r, 10, 0, 0, w / 2)
        + [
-         h.cylinder('plackart-rivet-%d' % i, 'rivet', 'y', 0.007, top(x) + 0.005, top(x) + 0.011, [0.035, x])
+         h.cylinder('plackart-rivet-%d' % i, 'rivet', 'y', 0.007, top(x) + 0.005, top(x) + 0.011, [x, 0.035])
          for i in [0, 1, 2]
          for x in [[-0.11, 0, 0.11][i]]
        ]
@@ -65,7 +65,7 @@ local chestplate(o) =
   + std.flattenArrays([
     local z0 = l / 2 - 0.01 + i * 0.04, hw = w / 2 - 0.03 + i * 0.01;
     h.curvedPlate('lame-%d' % i, 'plate', [[-hw, z0], [hw, z0], [hw, z0 + 0.05], [-hw, z0 + 0.05]], 0, t, r, 8)
-    + [h.cylinder('lame-rivet-%d-%s' % [i, sideName(s)], 'rivet', 'y', 0.006, top(0.16) - y0 + 0.002, top(0.16) - y0 + 0.008, [z0 + 0.025, s * 0.16]) for s in sides]
+    + [h.cylinder('lame-rivet-%d-%s' % [i, sideName(s)], 'rivet', 'y', 0.006, top(0.16) - y0 + 0.002, top(0.16) - y0 + 0.008, [s * 0.16, z0 + 0.025]) for s in sides]
     for i in std.range(0, c.lames - 1)
   ])
   // Shoulder guards: lames arched across each upper arm, set against the shoulder beside the neck, each overlapping
@@ -79,7 +79,7 @@ local chestplate(o) =
     for k in std.range(0, if c.spaulder >= 0.08 then 2 else if c.spaulder >= 0.07 then 1 else 0)
   ])
   + [
-    h.cylinder('spaulder-rivet-' + sideName(s), 'rivet', 'y', 0.007, 0.03, 0.036, [-l / 2 + 0.02, s * (w / 2 + c.spaulder * 0.95 - 0.012)])
+    h.cylinder('spaulder-rivet-' + sideName(s), 'rivet', 'y', 0.007, 0.03, 0.036, [s * (w / 2 + c.spaulder * 0.95 - 0.012), -l / 2 + 0.02])
     for s in sides
   ];
 
@@ -120,7 +120,7 @@ local bellCuirass() =
   ])
   + [onChest('navel', 'line', [0, 0.06], [0, 0.12], 0.008)]
   + [
-    h.cylinder('side-pin-%s-%d' % [sideName(s), i], 'pin', 'y', 0.008, 0, h.curvedTopAt(out, y0, t, r, s * 0.18) + 0.004, [-0.05 + i * 0.12, s * 0.2])
+    h.cylinder('side-pin-%s-%d' % [sideName(s), i], 'pin', 'y', 0.008, 0, h.curvedTopAt(out, y0, t, r, s * 0.18) + 0.004, [s * 0.2, -0.05 + i * 0.12])
     for s in sides
     for i in [0, 1]
   ]
@@ -199,7 +199,7 @@ local leatherCuirass() =
       for z in [-l / 2 + 0.01 + (2 - k) * 0.05]
     ]
     + [sbox('flap-edge-' + sideName(s), 'edge', [s * (w / 2 - 0.03), 0.02, -l / 2 + 0.073], [s * (w / 2 + 0.13), 0.024, -l / 2 + 0.085])]
-    + [h.cylinder('flap-stud-%s-%d' % [sideName(s), i], 'lace', 'y', 0.007, 0.02, 0.026, [-l / 2 + 0.04, s * (w / 2 + 0.01 + i * 0.05)]) for i in [0, 1, 2]]
+    + [h.cylinder('flap-stud-%s-%d' % [sideName(s), i], 'lace', 'y', 0.007, 0.02, 0.026, [s * (w / 2 + 0.01 + i * 0.05), -l / 2 + 0.04]) for i in [0, 1, 2]]
     for s in sides
   ]);
 

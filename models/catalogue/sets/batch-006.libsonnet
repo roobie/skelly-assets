@@ -1,10 +1,8 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
+local cylinder = h.cylinder;
 local inHand = h.inHand;
-// A cylinder standing on y from `y0` to `y1`.
-local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radius], [y1, radius], [y1, 0]]);
-// A cylinder lying along x from `x0` to `x1`, its axis at height `y`.
 [
   // A disposable cigarette-sized vape, 105 mm long and 9 mm across, lying along x with its tapered
   // mouthpiece at +x and the glowing tip at -x.
@@ -18,7 +16,7 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   // A 15 ml squeeze bottle of eye drops, 24 mm across and 84 mm tall, with its pointed dropper cap.
   h.compound('eyedrops', 0.02, [
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.012], [0.05, 0.012], [0.056, 0.007], [0.058, 0.005], [0.058, 0]]),
-    turned('label', 'label', 'y', [[0.008, 0], [0.008, 0.0123], [0.042, 0.0123], [0.042, 0]]),
+    cylinder('label', 'label', 'y', 0.0123, 0.008, 0.042),
     turned('cap', 'cap', 'y', [[0.056, 0], [0.056, 0.0085], [0.068, 0.008], [0.081, 0.003], [0.084, 0.0012], [0.084, 0]]),
   ], { bottle: 'plastic-white', label: 'paint-police-blue', cap: 'plastic-white' }) + { title: 'Eyedrops' } + inHand('eyedrops', 'bottle') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plastic'], setting: ['modern'] } } },
 
@@ -67,18 +65,18 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   // the bottom and its black screw lid lying beside it, 70 mm across the pair.
   h.compound('cannabis_wax', 0.026, [
     turned('jar', 'glass', 'y', [[0, 0], [0, 0.019], [0.02, 0.019], [0.02, 0.016], [0.004, 0.016], [0.004, 0]], [-0.014, 0, 0]),
-    turned('wax', 'wax', 'y', [[0.004, 0], [0.004, 0.016], [0.01, 0.016], [0.01, 0]], [-0.014, 0, 0]),
-    h.cylinder('lid', 'lid', 'y', 0.0175, 0, 0.008, [0, 0.0195]),
+    cylinder('wax', 'wax', 'y', 0.016, 0.004, 0.01, [-0.014, 0]),
+    h.cylinder('lid', 'lid', 'y', 0.0175, 0, 0.008, [0.0195, 0]),
   ], { glass: 'glass-clear', wax: 'plastic-yellow', lid: 'plastic-black' }) + { title: 'Cannabis wax' } + inHand('cannabis_wax', 'jar') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], setting: ['modern'] }, keywords: ['recreational-drug'] } },
 
   // A 20 ml glass injection vial of dark yellow iron solution, 24 mm across and 57 mm tall, with an
   // aluminium crimp seal under a red flip-off top and a paper label.
   h.compound('injectable_iron', 0.024, [
     turned('vial', 'glass', 'y', [[0, 0], [0, 0.012], [0.042, 0.012], [0.047, 0.007], [0.05, 0.007], [0.05, 0.0055], [0.046, 0.0055], [0.041, 0.0105], [0.002, 0.0105], [0.002, 0]]),
-    disc('liquid', 'liquid', 0.0098, 0.002, 0.036),
-    turned('label', 'label', 'y', [[0.01, 0], [0.01, 0.0123], [0.034, 0.0123], [0.034, 0]]),
-    disc('crimp', 'crimp', 0.0075, 0.047, 0.054),
-    disc('flip', 'flip', 0.0065, 0.054, 0.057),
+    cylinder('liquid', 'liquid', 'y', 0.0098, 0.002, 0.036),
+    cylinder('label', 'label', 'y', 0.0123, 0.01, 0.034),
+    cylinder('crimp', 'crimp', 'y', 0.0075, 0.047, 0.054),
+    cylinder('flip', 'flip', 'y', 0.0065, 0.054, 0.057),
   ], { glass: 'glass-clear', liquid: 'fuel-amber', label: 'paper-white', crimp: 'alu-bare', flip: 'plastic-red' }) + { title: 'Vial of injectable iron' } + inHand('injectable_iron', 'vial') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], setting: ['modern'] } } },
 
   // A cone-rolled joint, 85 mm long, 6 mm across at the card crutch at -x widening to 10 mm before the

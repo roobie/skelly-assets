@@ -60,7 +60,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
     box('tab-bl', 'metal', [-0.078, 0.185, -0.032], [-0.066, 0.196, -0.018]),
     box('tab-br', 'metal', [0.066, 0.185, -0.032], [0.078, 0.196, -0.018]),
   ] + [
-    h.cylinder('foot-%d' % i, 'metal', 'y', 0.006, 0, 0.006, [z, x])
+    h.cylinder('foot-%d' % i, 'metal', 'y', 0.006, 0, 0.006, [x, z])
     for i in std.range(0, 3)
     for x in [if i % 2 == 0 then -0.11 else 0.11]
     for z in [if i < 2 then -0.035 else 0.035]
@@ -190,7 +190,7 @@ local rifleCase(id, massKg, L, W, T, pockets, handle, finish) = h.compound(id, m
     h.hollowCylinder('rim', 'band', 'y', 0.138, 0.156, 0.18, 0.196),
     h.turned('band-a', 'band', 'y', [[0, 0.121], [0, 0.126], [0.014, 0.1282], [0.014, 0.123], [0, 0.121]], [0, 0.03, 0]),
     h.turned('band-b', 'band', 'y', [[0, 0.1335], [0, 0.1395], [0.014, 0.1415], [0.014, 0.1355], [0, 0.1335]], [0, 0.11, 0]),
-    h.turned('base-ring', 'band', 'y', [[0, 0.1], [0, 0.122], [0.008, 0.122], [0.008, 0.1], [0, 0.1]]),
+    h.hollowCylinder('base-ring', 'band', 'y', 0.1, 0.122, 0, 0.008),
   ] + arch('bail', 'band', 0, 0.17, 0.135, 0.152, 0, 180, 12, -0.012, 0.012) + [
     box('lash-l', 'straw', [-0.158, 0.15, -0.016], [-0.128, 0.19, 0.016]),
     box('lash-r', 'straw', [0.128, 0.15, -0.016], [0.158, 0.19, 0.016]),

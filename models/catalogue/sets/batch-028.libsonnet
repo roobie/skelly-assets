@@ -113,7 +113,7 @@ local forkPieces(t) = [
     box('ear-a', 'iron', [-0.142, 0.085, -0.012], [-0.126, 0.115, 0.012]),
     box('ear-b', 'iron', [0.126, 0.085, -0.012], [0.142, 0.115, 0.012]),
   ] + [
-    cylinder('leg-%d' % i, 'iron', 'y', 0.012, 0, 0.032, [0.09 * std.cos(2 * std.pi * i / 3), 0.09 * std.sin(2 * std.pi * i / 3)])
+    cylinder('leg-%d' % i, 'iron', 'y', 0.012, 0, 0.032, [0.09 * std.sin(2 * std.pi * i / 3), 0.09 * std.cos(2 * std.pi * i / 3)])
     for i in [0, 1, 2]
   ] + bail('bail', 'wire', 0.134, 0.1, 0.008, 36), { iron: 'iron-cast', wire: 'steel-grey' }) + { title: 'Dutch oven' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['metal'] }, keywords: ['cooking'] } },
@@ -143,8 +143,8 @@ local forkPieces(t) = [
     ring('trivet', 'wire', 'y', 0.07, 0.08, 0.004, [0, 0.04, 0]),
     box('trivet-bar-a', 'wire', [-0.075, 0.04, -0.003], [0.075, 0.044, 0.003]),
     box('trivet-bar-b', 'wire', [-0.003, 0.04, -0.075], [0.003, 0.044, 0.075]),
-    cylinder('lid', 'steel', 'y', 0.114, 0.154, 0.16, [-0.09, 0.02]),
-    cylinder('lid-knob', 'knob', 'y', 0.016, 0.16, 0.176, [-0.09, 0.02]),
+    cylinder('lid', 'steel', 'y', 0.114, 0.154, 0.16, [0.02, -0.09]),
+    cylinder('lid-knob', 'knob', 'y', 0.016, 0.16, 0.176, [0.02, -0.09]),
     box('handle-a', 'steel', [-0.125, 0.12, -0.02], [-0.11, 0.132, 0.02]),
     box('handle-b', 'steel', [0.11, 0.12, -0.02], [0.125, 0.132, 0.02]),
   ] + [

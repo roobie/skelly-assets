@@ -55,7 +55,7 @@ local mailSuit(o) =
 local face(ht, cz, cage) =
   local y = ht + 0.044;
   [
-    h.cylinder('face-opening', 'opening', 'y', 0.042, y, y + 0.006, [cz, 0]),
+    h.cylinder('face-opening', 'opening', 'y', 0.042, y, y + 0.006, [0, cz]),
   ] + (if cage then [
          box('cage-x-%d' % i, 'cage', [-0.044, y + 0.006, cz + i * 0.014 - 0.002], [0.044, y + 0.01, cz + i * 0.014 + 0.002])
          for i in std.range(-3, 3)

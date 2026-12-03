@@ -64,7 +64,7 @@ local suit(c) =
     for s in [-1, 1]
   ])
   // The legs' fold round the hem at -z, and the seam between them.
-  + [h.cylinder('leg-fold', 'legs', 'x', (legTop - ht) / 2 + 0.002, -w / 2 + 0.02, w / 2 - 0.02, [(ht + legTop) / 2, 0]) + { origin: [-w / 2 + 0.02, (ht + legTop) / 2, -d / 2 - 0.004] }]
+  + [h.cylinder('leg-fold', 'legs', 'x', (legTop - ht) / 2 + 0.002, -w / 2 + 0.02, w / 2 - 0.02, [(ht + legTop) / 2, -d / 2 - 0.004])]
   + [box('crotch-seam', 'seam', [-0.003, legY, -d / 2 - 0.004], [0.003, legTop + 0.001, legZ1])]
   + std.flattenArrays([
     local p = { flap: 0.022 } + pk;
@@ -102,7 +102,7 @@ local legBones(c) = std.flattenArrays([
     box('femur-%d' % (s + 1), 'bone', [x - 0.007, y, z0], [x + 0.007, y + 0.004, z1]),
     box('femur-head-%d' % (s + 1), 'bone', [x - 0.016, y, z0], [x + 0.016, y + 0.004, z0 + 0.014]),
     box('femur-knee-%d' % (s + 1), 'bone', [x - 0.016, y, z1 - 0.012], [x + 0.016, y + 0.004, z1]),
-    h.cylinder('kneecap-%d' % (s + 1), 'bone', 'y', 0.012, y, y + 0.004, [z1 + 0.016, x]),
+    h.cylinder('kneecap-%d' % (s + 1), 'bone', 'y', 0.012, y, y + 0.004, [x, z1 + 0.016]),
   ]
   for s in [-1, 1]
 ]);
@@ -124,8 +124,8 @@ local hoodUp(c, w, l, z0, y, skull) =
     g.flat('hood-up', 'hood', [[-w / 2 + 0.02, z0], [w / 2 - 0.02, z0], [w / 2, z0 + l * 0.35], [w / 2 - 0.01, z0 + l * 0.85], [0, z0 + l], [-w / 2 + 0.01, z0 + l * 0.85], [-w / 2, z0 + l * 0.35]], y, 0.01),
   ] + (if !skull then [] else [
          g.flat('skull', 'bone', [[0.05 * std.sin(a * std.pi / 6), zc + 0.008 + 0.06 * std.cos(a * std.pi / 6)] for a in std.range(0, 11)], y + 0.01, 0.004),
-         h.cylinder('socket-l', 'socket', 'y', 0.014, y + 0.014, y + 0.018, [zc + 0.012, -0.022]),
-         h.cylinder('socket-r', 'socket', 'y', 0.014, y + 0.014, y + 0.018, [zc + 0.012, 0.022]),
+         h.cylinder('socket-l', 'socket', 'y', 0.014, y + 0.014, y + 0.018, [-0.022, zc + 0.012]),
+         h.cylinder('socket-r', 'socket', 'y', 0.014, y + 0.014, y + 0.018, [0.022, zc + 0.012]),
          g.flat('nose', 'socket', [[-0.007, zc - 0.014], [0.007, zc - 0.014], [0, zc + 0.002]], y + 0.014, 0.004),
          box('teeth', 'socket', [-0.026, y + 0.014, zc - 0.036], [0.026, y + 0.018, zc - 0.03]),
        ] + [

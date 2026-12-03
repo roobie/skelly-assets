@@ -4,7 +4,6 @@ local rad(d) = d * std.pi / 180;
 
 // Helmets as found on a shelf: standing upright on their rim or lowest edge, the face at +z.
 
-// A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`, for brow bands, rims and beads.
 // A hollow shell turned about y from an outside path of [y, r] points running from the rim up to the crown (ending
 // on the axis), returned down the inside `t` lower and in, so the helmet stays open underneath.
 local shell(id, slot, outside, t, y0=0) =

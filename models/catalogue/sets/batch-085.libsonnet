@@ -2,17 +2,15 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A cylinder along x from `x0` to `x1`, its axis at (y, z).
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
 // An adjustable spanner `L` long lying flat along x, its jaws opening toward +x: a tapered handle with a hang hole, a
 // round head, a fixed jaw on +z and a sliding jaw on -z set by a knurled worm. Slots: body, worm, hole.
 local adjustable(id, massKg, L) = h.compound(id, massKg, [
   h.prism('handle', 'body', 'y', [[-0.045 * L, 0], [0.045 * L, 0], [0.06 * L, 0.74 * L], [-0.06 * L, 0.74 * L]], 0, 0.022 * L),
-  cylinder('head', 'body', 'y', 0.10 * L, 0, 0.026 * L, [0, 0.78 * L]),
+  cylinder('head', 'body', 'y', 0.10 * L, 0, 0.026 * L, [0.78 * L, 0]),
   box('fixed-jaw', 'body', [0.84 * L, 0, 0.03 * L], [1.0 * L, 0.026 * L, 0.10 * L]),
   box('moving-jaw', 'body', [0.85 * L, 0.002 * L, -0.10 * L], [0.985 * L, 0.024 * L, -0.03 * L]),
   h.cylinder('worm', 'worm', 'z', 0.016 * L, -0.095 * L, -0.035 * L, [0.80 * L, 0.013 * L]),
-  cylinder('hang-hole', 'hole', 'y', 0.018 * L, 0.022 * L, 0.0225 * L, [0, 0.06 * L]),
+  cylinder('hang-hole', 'hole', 'y', 0.018 * L, 0.022 * L, 0.0225 * L, [0.06 * L, 0]),
 ], { body: 'steel-bright', worm: 'steel-grey', hole: 'void-black' }) + h.gripOn(id, 'handle');
 [
   // A small arc welder 300 by 220 by 220 mm standing on a folded fireproof blanket 500 by 360 mm, its front panel
@@ -36,7 +34,7 @@ local adjustable(id, massKg, L) = h.compound(id, massKg, [
     box('vent-%d' % i, 'panel', [-0.17 + i * 0.03, 0.12, -0.112], [-0.155 + i * 0.03, 0.22, -0.11])
     for i in std.range(0, 8)
   ] + [
-    h.hollowCylinder('coil', 'cable', 'y', 0.028, 0.056, 0.05, 0.082, [-0.05, 0.185]),
+    h.hollowCylinder('coil', 'cable', 'y', 0.028, 0.056, 0.05, 0.082, [0.185, -0.05]),
     h.cylinder('lead', 'cable', 'x', 0.007, 0.0, 0.16, [0.06, 0.14]),
     h.cylinder('holder', 'holder', 'x', 0.014, -0.14, 0.0, [0.065, 0.14]),
     h.cylinder('electrode', 'rod', 'x', 0.003, -0.24, -0.14, [0.065, 0.14]),
@@ -62,16 +60,16 @@ local adjustable(id, massKg, L) = h.compound(id, massKg, [
     h.cylinder('die-hole-%d' % i, 'hole', 'x', 0.003 + i * 0.0008, -0.19, -0.188, [0.105, -0.05 + i * 0.02])
     for i in std.range(0, 5)
   ] + [
-    cylinder('pedestal', 'frame', 'y', 0.05, 0.02, 0.06, [0, 0.09]),
-    cylinder('drum', 'drum', 'y', 0.08, 0.06, 0.16, [0, 0.09]),
-    cylinder('drum-flange', 'frame', 'y', 0.09, 0.15, 0.165, [0, 0.09]),
-    cylinder('drum-foot', 'frame', 'y', 0.09, 0.055, 0.065, [0, 0.09]),
-    h.hollowCylinder('wound', 'wire', 'y', 0.08, 0.084, 0.08, 0.13, [0, 0.09]),
+    cylinder('pedestal', 'frame', 'y', 0.05, 0.02, 0.06, [0.09, 0]),
+    cylinder('drum', 'drum', 'y', 0.08, 0.06, 0.16, [0.09, 0]),
+    cylinder('drum-flange', 'frame', 'y', 0.09, 0.15, 0.165, [0.09, 0]),
+    cylinder('drum-foot', 'frame', 'y', 0.09, 0.055, 0.065, [0.09, 0]),
+    h.hollowCylinder('wound', 'wire', 'y', 0.08, 0.084, 0.08, 0.13, [0.09, 0]),
     h.cylinder('wire-in', 'wire', 'x', 0.003, -0.188, 0.0225, [0.105, -0.05]),
     h.cylinder('wire-tail', 'wire', 'x', 0.003, -0.25, -0.21, [0.105, -0.05]),
-    cylinder('hub', 'frame', 'y', 0.02, 0.165, 0.19, [0, 0.09]),
+    cylinder('hub', 'frame', 'y', 0.02, 0.165, 0.19, [0.09, 0]),
     box('crank', 'frame', [0.08, 0.19, -0.012], [0.25, 0.205, 0.012]),
-    cylinder('crank-grip', 'grip', 'y', 0.014, 0.205, 0.29, [0, 0.235]),
+    cylinder('crank-grip', 'grip', 'y', 0.014, 0.205, 0.29, [0.235, 0]),
   ], { base: 'paint-charcoal', frame: 'steel-grey', die: 'steel-hardened', hole: 'void-black', drum: 'steel-bright', wire: 'copper', grip: 'wood-oak' }) + { title: 'Wire-drawing machine' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', keywords: ['metalworking'], tags: { material: ['metal'], place: ['workshop'] } } },
 
@@ -95,7 +93,7 @@ local adjustable(id, massKg, L) = h.compound(id, massKg, [
     box('flange-a', 'handle', [0.0, 0, -0.03], [0.95, 0.05, -0.018]),
     box('flange-b', 'handle', [0.0, 0, 0.018], [0.95, 0.05, 0.03]),
     box('end-cap', 'handle', [0.0, 0, -0.03], [0.02, 0.05, 0.03]),
-    cylinder('hang-hole', 'hole', 'y', 0.008, 0.038, 0.039, [0, 0.05]),
+    cylinder('hang-hole', 'hole', 'y', 0.008, 0.038, 0.039, [0.05, 0]),
     box('frame', 'frame', [0.93, 0, -0.05], [1.06, 0.056, 0.05]),
     box('heel-jaw', 'jaw', [1.06, 0.006, -0.04], [1.2, 0.05, 0.0]),
   ] + [
@@ -140,10 +138,10 @@ local adjustable(id, massKg, L) = h.compound(id, massKg, [
     cylinder('cap-top', 'cap', 'y', 0.009, 0.011, 0.013),
     cylinder('cap-bottom', 'cap', 'y', 0.009, -0.002, 0),
   ] + [arm(i) for i in [0, 1, 2]] + [
-    cylinder('lobe-%d' % i, 'body', 'y', 0.015, 0.001, 0.010, [lobe(i).z, lobe(i).x])
+    cylinder('lobe-%d' % i, 'body', 'y', 0.015, 0.001, 0.010, [lobe(i).x, lobe(i).z])
     for i in [0, 1, 2]
   ] + [
-    h.hollowCylinder('weight-%d' % i, 'weight', 'y', 0.007, 0.0115, 0.0005, 0.011000000000000001, [lobe(i).z, lobe(i).x])
+    h.hollowCylinder('weight-%d' % i, 'weight', 'y', 0.007, 0.0115, 0.0005, 0.011, [lobe(i).x, lobe(i).z])
     for i in [0, 1, 2]
   ], { body: 'plastic-blue', bearing: 'steel-bright', cap: 'plastic-matte-black', weight: 'steel-mirror' }) + { title: 'Fidget spinner' }
   + h.inHand('fidget_spinner', 'hub') + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', keywords: ['toy'], tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },

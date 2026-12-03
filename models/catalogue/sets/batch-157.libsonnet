@@ -15,7 +15,6 @@ local ball(id, slot, r, x, z, y0=0, steps=6) =
   h.turned(id, slot, 'y', [[r * (1 - std.cos(std.pi * i / steps)), r * std.sin(std.pi * i / steps)] for i in std.range(0, steps)], [x, y0, z]);
 // An oval outline of `n` points, half-axes a along x and b along z, round [cx, cz].
 local oval(a, b, n=16, cx=0, cz=0) = [[cx + a * std.cos(2 * std.pi * i / n), cz + b * std.sin(2 * std.pi * i / n)] for i in std.range(0, n - 1)];
-// A flat ring lying on y from y0 to y1 between radii r0 and r1, round [cx, cz].
 
 // A wig cap sitting crown up, rim radius r: a dome of hair over a dark net cap whose rim shows at the bottom.
 // Slots: hair, cap.
@@ -72,8 +71,8 @@ local ballChain(prefix, slot, R, br, n, cx=0, cz=0) = [
 // rim, a hole at its -z end and four lines of stamped text. Slots: tag, rim, text, hole.
 local idTag(p, x, z, y0, len=0.05, w=0.029) = [
   flat(p + 'plate', 'tag', oval(w / 2, len / 2, 20, x, z), y0, y0 + 0.002),
-  h.hollowCylinder(p + 'rim', 'rim', 'y', w / 2 - 0.003, w / 2 - 0.001, y0 + 0.002, y0 + 0.003, [z, x]),
-  h.cylinder(p + 'hole', 'hole', 'y', 0.0025, y0 + 0.002, y0 + 0.003, [z - len / 2 + 0.005, x]),
+  h.hollowCylinder(p + 'rim', 'rim', 'y', w / 2 - 0.003, w / 2 - 0.001, y0 + 0.002, y0 + 0.003, [x, z]),
+  h.cylinder(p + 'hole', 'hole', 'y', 0.0025, y0 + 0.002, y0 + 0.003, [x, z - len / 2 + 0.005]),
 ] + [
   box(p + 'text-%d' % i, 'text', [x - 0.009 + 0.002 * (i % 2), y0 + 0.002, z - 0.012 + 0.008 * i], [x + 0.009 - 0.003 * (i % 3), y0 + 0.003, z - 0.0095 + 0.008 * i])
   for i in std.range(0, 3)
@@ -248,7 +247,7 @@ local coil(prefix, cx, cz, r0, n, w, t, step) = std.flattenArrays([
              ]
              + [
                box('tab', 'tab', [-0.006, 0.004, 0.034], [0.006, 0.01, 0.044]),
-               h.hollowCylinder('tab-hole', 'hole', 'y', 0.0, 0.0025, 0.01, 0.0105, [0.04, 0]),
+               h.hollowCylinder('tab-hole', 'hole', 'y', 0.0, 0.0025, 0.01, 0.0105, [0, 0.04]),
              ],
              { guard: 'plastic-clear-blue', tab: 'plastic-blue', hole: 'plastic-charcoal' }) + { title: 'Mouthguard' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', keywords: ['martial-arts'], tags: { material: ['plastic'], setting: ['modern'], slot: ['face'] } } },
@@ -311,7 +310,7 @@ local coil(prefix, cx, cz, r0, n, w, t, step) = std.flattenArrays([
                flat('patch', 'hem', [[0.12, 0.15], [0.2, 0.15], [0.2, 0.07]], 0.06, 0.064),
              ]
              + [
-               h.hollowCylinder('grommet-%d' % i, 'grommet', 'y', 0.004, 0.009, 0.063, 0.066, [-0.1 + 0.1 * i, 0.18])
+               h.hollowCylinder('grommet-%d' % i, 'grommet', 'y', 0.004, 0.009, 0.063, 0.066, [0.18, -0.1 + 0.1 * i])
                for i in std.range(0, 2)
              ],
              { cloth: 'plastic-blue', hem: 'cloth-navy', grommet: 'steel-galvanised' }) + { title: 'Tarp' } + stow.stows(stow.resting('sheet', [0, 0, 0]))

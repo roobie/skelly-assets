@@ -5,13 +5,13 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local shears(p, k, ox, oy, oz) =
   local P(pts) = [[oz + q[0] * k, ox + q[1] * k] for q in pts];
   [
-    h.hollowCylinder(p + 'loop-a', 'handle', 'y', 0.009 * k, 0.015 * k, oy, oy + 0.007 * k, [oz + 0.018 * k, ox + -0.072 * k]),
-    h.hollowCylinder(p + 'loop-b', 'handle', 'y', 0.011 * k, 0.019 * k, oy, oy + 0.007 * k, [oz + -0.023 * k, ox + -0.070 * k]),
+    h.hollowCylinder(p + 'loop-a', 'handle', 'y', 0.009 * k, 0.015 * k, oy, oy + 0.007 * k, [ox + -0.072 * k, oz + 0.018 * k]),
+    h.hollowCylinder(p + 'loop-b', 'handle', 'y', 0.011 * k, 0.019 * k, oy, oy + 0.007 * k, [ox + -0.070 * k, oz + -0.023 * k]),
     h.prism(p + 'arm-a', 'handle', 'y', P([[0.008, -0.060], [0.016, -0.060], [0.005, 0.002], [-0.002, 0.002]]), oy, oy + 0.007 * k),
     h.prism(p + 'arm-b', 'handle', 'y', P([[-0.012, -0.056], [-0.004, -0.056], [0.002, 0.002], [-0.005, 0.002]]), oy, oy + 0.007 * k),
     h.prism(p + 'blade-a', 'blade', 'y', P([[-0.009, -0.006], [0.009, -0.006], [0.003, 0.112], [-0.004, 0.112]]), oy + 0.004 * k, oy + 0.007 * k),
     h.prism(p + 'blade-b', 'blade', 'y', P([[-0.009, -0.006], [0.009, -0.006], [0.004, 0.108], [-0.003, 0.108]]), oy + 0.001 * k, oy + 0.004 * k),
-    h.cylinder(p + 'pivot', 'pivot', 'y', 0.005 * k, oy, oy + 0.009 * k, [oz, ox]),
+    h.cylinder(p + 'pivot', 'pivot', 'y', 0.005 * k, oy, oy + 0.009 * k, [ox, oz]),
   ];
 
 // A straight needle lying along x with its point at +x and an eye at -x: a tapered round shaft of radius r and
@@ -35,7 +35,7 @@ local roll(len, r, inner, fringe) =
     h.hollowCylinder('layer-%d' % i, if (layers - 1 - i) % 2 == 0 then 'hide' else 'inner', 'x', i * step, (i + 1) * step, 0, len, [r, 0])
     for i in std.range(1, layers - 1)
   ] + [
-    h.cylinder('core', 'inner', 'x', step, 0, len, [r, 0]) + { origin: [0, r, 0] },
+    h.cylinder('core', 'inner', 'x', step, 0, len, [r, 0]),
     h.box('flap', 'hide', [0.004, 0, 0], [len - 0.006, 0.004, r + 0.040]),
     h.prism('flap-edge', 'hide', 'y', [[r + 0.040, 0.004], [r + 0.052, 0.040], [r + 0.050, len - 0.060], [r + 0.040, len - 0.006]], 0, 0.004),
     h.hollowCylinder('cord-a', 'cord', 'x', r, r + 0.003, len * 0.2, len * 0.2 + 0.006, [r, 0]),
@@ -48,9 +48,9 @@ local roll(len, r, inner, fringe) =
 
 // A thread spool standing on the tray floor at (x, z): two white flanges and a wound core.
 local spool(n, x, z, y0) = [
-  h.cylinder('spool-%d-base' % n, 'flange', 'y', 0.011, y0, y0 + 0.003, [z, x]),
-  h.cylinder('spool-%d-thread' % n, 'thread-%d' % n, 'y', 0.009, y0 + 0.003, y0 + 0.021, [z, x]),
-  h.cylinder('spool-%d-top' % n, 'flange', 'y', 0.011, y0 + 0.021, y0 + 0.024, [z, x]),
+  h.cylinder('spool-%d-base' % n, 'flange', 'y', 0.011, y0, y0 + 0.003, [x, z]),
+  h.cylinder('spool-%d-thread' % n, 'thread-%d' % n, 'y', 0.009, y0 + 0.003, y0 + 0.021, [x, z]),
+  h.cylinder('spool-%d-top' % n, 'flange', 'y', 0.011, y0 + 0.021, y0 + 0.024, [x, z]),
 ];
 
 [
@@ -81,7 +81,7 @@ local spool(n, x, z, y0) = [
     h.box('post-r', 'frame', [0.275, 0.030, -0.020], [0.325, 0.820, 0.020]),
     h.box('beam-bottom', 'frame', [-0.275, 0.060, -0.025], [0.275, 0.100, 0.025]),
     h.box('beam-top', 'frame', [-0.275, 0.740, -0.025], [0.275, 0.780, 0.025]),
-    h.cylinder('heddle', 'rod', 'x', 0.008, -0.300, 0.300, [0.500, 0]) + { origin: [-0.300, 0.500, 0.016] },
+    h.cylinder('heddle', 'rod', 'x', 0.008, -0.300, 0.300, [0.500, 0.016]),
     h.box('cloth', 'cloth', [-0.256, 0.100, -0.004], [0.256, 0.300, 0.004]),
   ] + [
     h.box('stripe-%d' % i, 'stripe', [-0.256, 0.060 + 0.080 * i, -0.005], [0.256, 0.076 + 0.080 * i, 0.005])
@@ -148,8 +148,8 @@ local spool(n, x, z, y0) = [
     h.box('lid-lining', 'lining', [-0.086, 0.004, -0.108], [0.086, 0.005, -0.006]),
     h.box('felt', 'felt', [-0.070, 0.005, -0.030], [0.070, 0.008, -0.016]),
     h.ball('pincushion', 'cushion', 0.014, 0.020, 0.0142, 0.040, 0.8),
-    h.cylinder('awl-handle', 'awl-handle', 'x', 0.006, -0.075, -0.020, [0.009, 0]) + { origin: [-0.075, 0.009, 0.085] },
-    h.cylinder('awl-spike', 'steel', 'x', 0.0015, -0.020, 0.030, [0.009, 0]) + { origin: [-0.020, 0.009, 0.085] },
+    h.cylinder('awl-handle', 'awl-handle', 'x', 0.006, -0.075, -0.020, [0.009, 0.085]),
+    h.cylinder('awl-spike', 'steel', 'x', 0.0015, -0.020, 0.030, [0.009, 0.085]),
   ] + spool(1, -0.065, 0.035, 0.003) + spool(2, -0.038, 0.035, 0.003) + spool(3, -0.011, 0.035, 0.003) + [
     h.box('needle-%d' % i, 'steel', [-0.060 + i * 0.012, 0.008, -0.040], [-0.058 + i * 0.012, 0.010, -0.004])
     for i in std.range(0, 9)

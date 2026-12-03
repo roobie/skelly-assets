@@ -23,7 +23,7 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
     box('lever', 'lever', [-r * 1.15, vy + valveHt + 0.012, -0.010], [r * 0.4, vy + valveHt + 0.020, 0.010]),
     box('lever-pin', 'lever', [r * 0.25, vy + valveHt - 0.004, -0.006], [r * 0.4, vy + valveHt + 0.014, 0.006]),
     h.cylinder('hose-out', 'hose', 'x', hoseR, r * 0.45, hx + hoseR, [vy + valveHt * 0.4, 0]),
-    h.cylinder('hose', 'hose', 'y', hoseR, nozzle[1], vy + valveHt * 0.4, [0, hx]),
+    h.cylinder('hose', 'hose', 'y', hoseR, nozzle[1], vy + valveHt * 0.4, [hx, 0]),
     box('clip', 'foot', [r - 0.004, nozzle[1] + 0.01, -0.012], [hx + nozzle[0] + 0.004, nozzle[1] + 0.022, 0.012]),
     turned('nozzle', 'nozzle', 'y', [[0, nozzle[0] * 0.5], [0, nozzle[0]], [nozzle[2], nozzle[0] * 0.6], [nozzle[2], 0]], [hx, nozzle[1] - nozzle[2], 0]),
   ];
@@ -84,7 +84,7 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
   // A 1.6 m pike pole lying flat: a yellow fibreglass shaft with a rubber butt grip, and a steel head with a straight
   // spike and a hook curving back on +z.
   h.compound('pike_pole', 2, [
-    turned('shaft', 'shaft', 'x', [[0, 0], [0, 0.016], [1.48, 0.016], [1.48, 0]]),
+    h.cylinder('shaft', 'shaft', 'x', 0.016, 0, 1.48),
     turned('grip', 'grip', 'x', [[0, 0], [0, 0.02], [0.3, 0.019], [0.3, 0]]),
     turned('ferrule', 'head', 'x', [[0, 0], [0, 0.02], [0.07, 0.019], [0.07, 0]], [1.47, 0, 0]),
     turned('spike', 'head', 'x', [[0, 0], [0, 0.012], [0.06, 0.002], [0.06, 0]], [1.54, 0, 0]),

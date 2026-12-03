@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local rad(deg) = deg * std.pi / 180;
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
 
 // A torus about y: a tube of radius `r` bent round a circle of radius `R` at height y. Off-axis, so the outline closes.
 local torus(id, slot, R, r, y, n=10) =
@@ -38,7 +37,7 @@ local arcZ(prefix, slot, r0, r1, a0, a1, steps, w, cy=0, cz=0) = [
 
 // Vertical ribs of radius `r` round a circle of radius `R` from y0 to y1: pleats, knit ribbing, fur tufts.
 local ribs(prefix, slot, n, R, r, y0, y1) = [
-  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y0, y1, [R * std.cos(2 * std.pi * i / n), R * std.sin(2 * std.pi * i / n)])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y0, y1, [R * std.sin(2 * std.pi * i / n), R * std.cos(2 * std.pi * i / n)])
   for i in std.range(0, n - 1)
 ];
 
@@ -100,7 +99,7 @@ local furHat = [
     leaf('leaf-%d' % i, 'leaf', 0.098 + (if i % 2 == 0 then 0.01 else -0.01), 2 * std.pi * i / 20, if i % 2 == 0 then 25 else -25, 0.04, 0.016, 0.016 + (i % 2) * 0.004)
     for i in std.range(0, 19)
   ] + [
-    h.cylinder('flower-%d' % i, 'flower', 'y', 0.009, 0.02, 0.028, [0.098 * std.cos(2 * std.pi * (i + 0.25) / 5), 0.098 * std.sin(2 * std.pi * (i + 0.25) / 5)])
+    h.cylinder('flower-%d' % i, 'flower', 'y', 0.009, 0.02, 0.028, [0.098 * std.sin(2 * std.pi * (i + 0.25) / 5), 0.098 * std.cos(2 * std.pi * (i + 0.25) / 5)])
     for i in std.range(0, 4)
   ], { stem: 'plant-dried', leaf: 'leaf-green', flower: 'petal-dried' }) + { title: 'Chaplet' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plant'], slot: ['head'] } } },
@@ -124,18 +123,18 @@ local furHat = [
   + std.flattenArrays([
     [
       h.turned('bottle-' + side, 'bottle', 'y', [[0, 0], [0, 0.034], [0.12, 0.034], [0.14, 0.014], [0.15, 0.014], [0.15, 0]], [s * 0.135, 0.01, 0]),
-      h.cylinder('cap-' + side, 'cap', 'y', 0.016, 0.16, 0.172, [0, s * 0.135]),
+      h.cylinder('cap-' + side, 'cap', 'y', 0.016, 0.16, 0.172, [s * 0.135, 0]),
       box('wire-lo-' + side, 'wire', [std.min(s * 0.098, s * 0.135), 0.018, -0.003], [std.max(s * 0.098, s * 0.135), 0.022, 0.003]),
       box('wire-hi-' + side, 'wire', [std.min(s * 0.098, s * 0.135), 0.1, -0.003], [std.max(s * 0.098, s * 0.135), 0.104, 0.003]),
-      h.hollowCylinder('cord-' + side, 'cord', 'y', 0.033, 0.038, 0.058, 0.066, [0, s * 0.135]),
+      h.hollowCylinder('cord-' + side, 'cord', 'y', 0.033, 0.038, 0.058, 0.066, [s * 0.135, 0]),
       h.cylinder('hose-run-' + side, 'hose', 'z', 0.005, 0, 0.12, [s * 0.135, 0.168]),
-      h.cylinder('hose-drop-' + side, 'hose', 'y', 0.005, 0.01, 0.173, [0.12, s * 0.135]),
+      h.cylinder('hose-drop-' + side, 'hose', 'y', 0.005, 0.01, 0.173, [s * 0.135, 0.12]),
     ]
     for side in ['l', 'r']
     for s in [if side == 'l' then -1 else 1]
   ]) + [
-    h.cylinder('hose-join', 'hose', 'x', 0.005, -0.135, 0.135, [0.012, 0]) + { origin: [-0.135, 0.012, 0.12] },
-    h.cylinder('mouthpiece', 'cap', 'y', 0.009, 0.004, 0.03, [0.12, 0]),
+    h.cylinder('hose-join', 'hose', 'x', 0.005, -0.135, 0.135, [0.012, 0.12]),
+    h.cylinder('mouthpiece', 'cap', 'y', 0.009, 0.004, 0.03, [0, 0.12]),
   ], { band: 'cloth-khaki', bottle: 'plastic-clear-blue', cap: 'plastic-white', wire: 'steel-bright', cord: 'cord-cotton', hose: 'rubber-black' }) + { title: 'Drinking hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric', 'plastic'], setting: ['modern'], slot: ['head'] } } },
 
@@ -217,7 +216,7 @@ local furHat = [
   h.compound('summer_hard_hat', 0.36, hardHat(0.004)
     + h.crescent('shade', 'shade', 0.104, 0.19, 75, 285, 14, 0, 0.004)
     + [
-      h.cylinder('button-%d' % i, 'button', 'y', 0.006, 0.004, 0.016, [0.112 * std.cos(rad(a)), 0.112 * std.sin(rad(a))])
+      h.cylinder('button-%d' % i, 'button', 'y', 0.006, 0.004, 0.016, [0.112 * std.sin(rad(a)), 0.112 * std.cos(rad(a))])
       for i in std.range(0, 4)
       for a in [[90, 135, 180, 225, 270][i]]
     ], { shell: 'plastic-white', shade: 'cloth-khaki', button: 'plastic-matte-black' }) + { title: 'Summer hard hat' }

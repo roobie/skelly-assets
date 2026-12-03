@@ -50,8 +50,8 @@ local strapAlong(prefix, slot, x0, x1, z0, w) = [
     box('body', 'body', [-0.04, 0, -0.025], [0.04, 0.16, 0.025]),
     box('cord-front', 'cord', [-0.003, 0.11, 0.025], [0.003, 0.165, 0.028]),
     box('cord-top', 'cord', [-0.003, 0.16, -0.025], [0.003, 0.164, 0.028]),
-    h.cylinder('toggle', 'fastener', 'y', 0.006, 0.104, 0.112, [0.03, 0]),
-    h.cylinder('antenna-port', 'fastener', 'y', 0.012, 0.16, 0.162, [0, -0.02]),
+    h.cylinder('toggle', 'fastener', 'y', 0.006, 0.104, 0.112, [0, 0.03]),
+    h.cylinder('antenna-port', 'fastener', 'y', 0.012, 0.16, 0.162, [-0.02, 0]),
   ] + [
     box('back-strap-%d' % i, 'strap', [x - 0.0125, 0.02, -0.029], [x + 0.0125, 0.15, -0.025])
     for i in [0, 1]

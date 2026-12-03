@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A flat ring standing on y at height `y`, from radius `r0` to `r1`, `t` thick, centred on the axis.
-// A round rail along z from `z0` to `z1`, at (x, y).
 // Four square legs `side` thick standing at (±x, ±z) from the floor to `top`.
 local legs(slot, x, z, side, top) = [
   box('leg-%s' % c.id, slot, [c.sx * x - side / 2, 0, c.sz * z - side / 2], [c.sx * x + side / 2, top, c.sz * z + side / 2])
@@ -58,15 +56,15 @@ local legs(slot, x, z, side, top) = [
   // A stacking school chair, 420 mm wide, 480 mm deep and 800 mm tall: a moulded plywood seat and backrest on a
   // round steel tube frame, with side rails under the seat and rubber caps on the feet.
   h.compound('plywood_chair', 4.1, [
-    cylinder('leg-%s' % c.id, 'frame', 'y', 0.011, 0.012, c.top, [c.z, c.x])
+    cylinder('leg-%s' % c.id, 'frame', 'y', 0.011, 0.012, c.top, [c.x, c.z])
     for c in [{ id: 'fl', x: -0.2, z: -0.2, top: 0.43 }, { id: 'fr', x: 0.2, z: -0.2, top: 0.43 }, { id: 'bl', x: -0.2, z: 0.2, top: 0.8 }, { id: 'br', x: 0.2, z: 0.2, top: 0.8 }]
   ] + [
-    cylinder('cap-%s' % c.id, 'cap', 'y', 0.013, 0, 0.012, [c.z, c.x])
+    cylinder('cap-%s' % c.id, 'cap', 'y', 0.013, 0, 0.012, [c.x, c.z])
     for c in [{ id: 'fl', x: -0.2, z: -0.2 }, { id: 'fr', x: 0.2, z: -0.2 }, { id: 'bl', x: -0.2, z: 0.2 }, { id: 'br', x: 0.2, z: 0.2 }]
   ] + [
     h.cylinder('rail-left', 'frame', 'z', 0.011, -0.21, 0.21, [-0.2, 0.42]),
     h.cylinder('rail-right', 'frame', 'z', 0.011, -0.21, 0.21, [0.2, 0.42]),
-    cylinder('rail-front', 'frame', 'x', 0.009, -0.2, 0.2, [0.2, 0]) + { origin: [-0.2, 0.2, -0.2] },
+    cylinder('rail-front', 'frame', 'x', 0.009, -0.2, 0.2, [0.2, -0.2]),
     box('seat', 'ply', [-0.215, 0.431, -0.24], [0.215, 0.447, 0.22]),
     box('seat-lip', 'ply', [-0.215, 0.425, -0.245], [0.215, 0.447, -0.235]),
     h.prism('back', 'ply', 'x', [[0.58, 0.19], [0.58, 0.206], [0.79, 0.218], [0.79, 0.202]], -0.188, 0.188),
@@ -84,12 +82,12 @@ local legs(slot, x, z, side, top) = [
     box('apron-right', 'wood', [0.185, 0.36, -0.172], [0.2, 0.43, 0.172]),
     h.cylinder('stretcher-left', 'wood', 'z', 0.011, -0.172, 0.172, [-0.19, 0.15]),
     h.cylinder('stretcher-right', 'wood', 'z', 0.011, -0.172, 0.172, [0.19, 0.15]),
-    cylinder('stretcher-front', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, 0]) + { origin: [-0.172, 0.18, -0.19] },
-    cylinder('stretcher-back', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, 0]) + { origin: [-0.172, 0.18, 0.19] },
+    cylinder('stretcher-front', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, -0.19]),
+    cylinder('stretcher-back', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, 0.19]),
     box('top-rail', 'wood', [-0.172, 0.83, 0.176], [0.172, 0.93, 0.204]),
     box('low-rail', 'wood', [-0.172, 0.58, 0.18], [0.172, 0.62, 0.2]),
   ] + [
-    cylinder('spindle-%d' % i, 'wood', 'y', 0.011, 0.62, 0.83, [0.19, x])
+    cylinder('spindle-%d' % i, 'wood', 'y', 0.011, 0.62, 0.83, [x, 0.19])
     for i in [0, 1, 2]
     for x in [[-0.08, 0, 0.08][i]]
   ], { wood: 'wood-oak', seat: 'wood-oak' }) + { title: 'Wooden chair' }
@@ -120,8 +118,8 @@ local legs(slot, x, z, side, top) = [
   ] + [
     h.cylinder('stretcher-left', 'wood', 'z', 0.009, -0.115, 0.115, [-0.13, 0.14]),
     h.cylinder('stretcher-right', 'wood', 'z', 0.009, -0.115, 0.115, [0.13, 0.14]),
-    cylinder('stretcher-front', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, 0]) + { origin: [-0.115, 0.18, -0.13] },
-    cylinder('stretcher-back', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, 0]) + { origin: [-0.115, 0.18, 0.13] },
+    cylinder('stretcher-front', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, -0.13]),
+    cylinder('stretcher-back', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, 0.13]),
   ], { wood: 'wood-pine', seat: 'wood-pine' }) + { title: 'Wooden stool' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'furniture', tags: { material: ['wood'] } } },
 

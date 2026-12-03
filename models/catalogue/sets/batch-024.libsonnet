@@ -34,8 +34,8 @@ local dummy(id, massKg, armour) =
     box('torso', 'wood', [-0.21, 1.02, -0.11], [0.21, 1.48, 0.11]),
     cylinder('neck', 'wood', 'y', 0.05, 1.48, 1.55),
     h.ball('head', 'wood', 0.11, 0, 1.65, 0, 1.1),
-    h.cylinder('arm-l', 'wood', 'y', 0.045, 1.2, 1.46, [0, -0.26]),
-    h.cylinder('arm-r', 'wood', 'y', 0.045, 1.2, 1.46, [0, 0.26]),
+    h.cylinder('arm-l', 'wood', 'y', 0.045, 1.2, 1.46, [-0.26, 0]),
+    h.cylinder('arm-r', 'wood', 'y', 0.045, 1.2, 1.46, [0.26, 0]),
     box('shoulder-l', 'wood', [-0.31, 1.4, -0.06], [-0.21, 1.47, 0.06]),
     box('shoulder-r', 'wood', [0.21, 1.4, -0.06], [0.31, 1.47, 0.06]),
     h.cylinder('forearm-l', 'wood', 'z', 0.04, 0, 0.28, [-0.26, 1.24]),
@@ -59,14 +59,14 @@ local dummy(id, massKg, armour) =
     box('pauldron-l-side', 'rust', [-0.33, 1.36, -0.08], [-0.315, 1.49, 0.08]),
     box('pauldron-r', 'rust', [0.17, 1.47, -0.08], [0.33, 1.49, 0.08]),
     box('pauldron-r-side', 'rust', [0.315, 1.36, -0.08], [0.33, 1.49, 0.08]),
-    h.hollowCylinder('guard-l', 'sheet', 'x', 0.04, 0.052, 0.06, 0.24) + { axis: 'z', origin: [-0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
-    h.hollowCylinder('guard-r', 'sheet', 'x', 0.04, 0.052, 0.06, 0.24) + { axis: 'z', origin: [0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
+    h.hollowCylinder('guard-l', 'sheet', 'z', 0.04, 0.052, 0.06, 0.24, [-0.26, 1.24]),
+    h.hollowCylinder('guard-r', 'sheet', 'z', 0.04, 0.052, 0.06, 0.24, [0.26, 1.24]),
     turned('bucket', 'bucket', 'y', [[0, 0.125], [0.17, 0.115], [0.17, 0], [0.165, 0], [0.165, 0.11], [0, 0.12], [0, 0.125]], [0, 1.56, 0]),
     box('slit', 'tape', [-0.07, 1.65, 0.11], [0.07, 1.67, 0.13]),
     box('skirt', 'rust', [-0.19, 0.84, 0.1], [0.19, 1.03, 0.112]),
     box('shin', 'sheet', [-0.075, 0.25, 0.06], [0.075, 0.7, 0.072]),
   ] + [
-    cylinder('bolt-%d' % i, 'bolt', 'y', 0.008, 0, 0.008) + { axis: 'z', origin: [[-0.16, 0.16, -0.16, 0.16][i], [1.25, 1.25, 1.43, 1.43][i], 0.122] }
+    cylinder('bolt-%d' % i, 'bolt', 'z', 0.008, 0.122, 0.13, [[-0.16, 0.16, -0.16, 0.16][i], [1.25, 1.25, 1.43, 1.43][i]])
     for i in std.range(0, 3)
   ];
   h.compound(id, massKg, wood + (if armour then plates + [tape[3], tape[4], tape[6]] else tape),
@@ -127,17 +127,17 @@ local dummy(id, massKg, armour) =
   h.compound('spare_tire_carrier', 6, [
     box('arm', 'body', [-0.33, 0, -0.025], [0.33, 0.05, 0.025]),
     box('bracket', 'body', [-0.4, 0, -0.08], [-0.33, 0.008, 0.08]),
-    cylinder('knuckle-a', 'pin', 'y', 0.018, 0.008, 0.03, [-0.055, -0.38]),
-    cylinder('knuckle-b', 'pin', 'y', 0.018, 0.008, 0.03, [0.055, -0.38]),
-    cylinder('pin', 'pin', 'y', 0.008, 0.03, 0.04, [-0.055, -0.38]),
-    cylinder('pin-b', 'pin', 'y', 0.008, 0.03, 0.04, [0.055, -0.38]),
+    cylinder('knuckle-a', 'pin', 'y', 0.018, 0.008, 0.03, [-0.38, -0.055]),
+    cylinder('knuckle-b', 'pin', 'y', 0.018, 0.008, 0.03, [-0.38, 0.055]),
+    cylinder('pin', 'pin', 'y', 0.008, 0.03, 0.04, [-0.38, -0.055]),
+    cylinder('pin-b', 'pin', 'y', 0.008, 0.03, 0.04, [-0.38, 0.055]),
     h.prism('gusset', 'body', 'y', [[0.025, 0.12], [0.025, 0.25], [0.1, 0.25]], 0, 0.006),
     h.prism('gusset-b', 'body', 'y', [[-0.025, 0.12], [-0.025, 0.25], [-0.1, 0.25]], 0, 0.006),
-    cylinder('plate', 'body', 'y', 0.1, 0, 0.008, [0, 0.33]),
-    cylinder('hub', 'stud', 'y', 0.035, 0.008, 0.02, [0, 0.33]),
+    cylinder('plate', 'body', 'y', 0.1, 0, 0.008, [0.33, 0]),
+    cylinder('hub', 'stud', 'y', 0.035, 0.008, 0.02, [0.33, 0]),
   ] + [
     local p = polar(0.057, i * 72, 0.33, 0);
-    cylinder('stud-%d' % i, 'stud', 'y', 0.007, 0.008, 0.05, [p[1], p[0]])
+    cylinder('stud-%d' % i, 'stud', 'y', 0.007, 0.008, 0.05, [p[0], p[1]])
     for i in std.range(0, 4)
   ] + [
     box('latch', 'latch', [-0.31, 0.05, -0.012], [-0.17, 0.062, 0.012]),
@@ -244,18 +244,18 @@ local dummy(id, massKg, armour) =
     box('block', 'ceramic', [-0.036, 0.003, -0.016], [-0.016, 0.021, 0.016]),
     box('strip-brass', 'brass', [-0.03, 0.017, -0.005], [0.028, 0.019, 0.005]),
     box('strip-steel', 'steel', [-0.03, 0.015, -0.005], [0.028, 0.017, 0.005]),
-    cylinder('contact', 'silver', 'y', 0.003, 0.019, 0.021, [0, 0.024]),
+    cylinder('contact', 'silver', 'y', 0.003, 0.019, 0.021, [0.024, 0]),
     box('post', 'steel', [0.032, 0.003, -0.006], [0.038, 0.032, 0.006]),
     box('arm', 'steel', [0.018, 0.028, -0.005], [0.038, 0.031, 0.005]),
-    cylinder('screw', 'brass', 'y', 0.0025, 0.021, 0.042, [0, 0.024]),
-    cylinder('knob', 'knob', 'y', 0.009, 0.034, 0.042, [0, 0.024]),
-    cylinder('fixed', 'silver', 'y', 0.003, 0.025, 0.028, [0, 0.024]),
-    cylinder('terminal-a', 'brass', 'y', 0.004, 0.021, 0.026, [-0.009, -0.03]),
-    cylinder('terminal-b', 'brass', 'y', 0.004, 0.021, 0.026, [0.009, -0.03]),
+    cylinder('screw', 'brass', 'y', 0.0025, 0.021, 0.042, [0.024, 0]),
+    cylinder('knob', 'knob', 'y', 0.009, 0.034, 0.042, [0.024, 0]),
+    cylinder('fixed', 'silver', 'y', 0.003, 0.025, 0.028, [0.024, 0]),
+    cylinder('terminal-a', 'brass', 'y', 0.004, 0.021, 0.026, [-0.03, -0.009]),
+    cylinder('terminal-b', 'brass', 'y', 0.004, 0.021, 0.026, [-0.03, 0.009]),
     box('lug-a', 'copper', [-0.034, 0.021, -0.014], [-0.02, 0.023, -0.004]),
     box('lug-b', 'copper', [-0.034, 0.021, 0.004], [-0.02, 0.023, 0.014]),
-    cylinder('hole-a', 'hole', 'y', 0.0025, 0.003, 0.004, [0, -0.045]),
-    cylinder('hole-b', 'hole', 'y', 0.0025, 0.003, 0.004, [0, 0.045]),
+    cylinder('hole-a', 'hole', 'y', 0.0025, 0.003, 0.004, [-0.045, 0]),
+    cylinder('hole-b', 'hole', 'y', 0.0025, 0.003, 0.004, [0.045, 0]),
   ], { steel: 'steel-grey', ceramic: 'ceramic-white', brass: 'brass-polished', silver: 'metal-silver', knob: 'plastic-black', copper: 'copper', hole: 'coal-black' }) + { title: 'Thermostat' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] } } },
 

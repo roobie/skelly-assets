@@ -30,7 +30,7 @@ local wrapBand(prefix, slot, r, t, a0, a1, steps, cz, y0, y1) = std.flattenArray
 local onArc(r, ang, cz) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
 // Round buttons at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.004) = [
-  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [zs[i], x])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [x, zs[i]])
   for i in std.range(0, std.length(zs) - 1)
 ];
 local spread(a, b, n) = if n == 1 then [a] else [a + (b - a) * i / (n - 1) for i in std.range(0, n - 1)];
@@ -129,7 +129,7 @@ local jacket(o) =
     ] + (if p.flap > 0 then [
            box('flap-%d' % (i * 2 + m), 'flap', [x - p.w / 2 - 0.003, ht + 0.004, p.z + p.d / 2 - p.flap], [x + p.w / 2 + 0.003, ht + 0.008, p.z + p.d / 2 + 0.003]),
          ] else [])
-    + (if p.snap then [h.cylinder('pocket-snap-%d' % (i * 2 + m), 'button', 'y', 0.005, ht + 0.008, ht + 0.012, [p.z + p.d / 2 - p.flap / 2, x])] else [])
+    + (if p.snap then [h.cylinder('pocket-snap-%d' % (i * 2 + m), 'button', 'y', 0.005, ht + 0.008, ht + 0.012, [x, p.z + p.d / 2 - p.flap / 2])] else [])
     for i in std.range(0, std.length(c.pockets) - 1)
     for pk in [c.pockets[i]]
     for m in (if std.get(pk, 'single', false) then [0] else [0, 1])
@@ -138,7 +138,7 @@ local jacket(o) =
   + (if c.epaulettes then std.flattenArrays([
        [
          strip('epaulette-%d' % (s + 1), 'flap', [s * (w / 2 - 0.005), cz + 0.02], [s * (cr + 0.015), cz + 0.035], ht, 0.03),
-         h.cylinder('epaulette-button-%d' % (s + 1), 'button', 'y', c.buttonR, ht + 0.004, ht + 0.008, [cz + 0.034, s * (cr + 0.03)]),
+         h.cylinder('epaulette-button-%d' % (s + 1), 'button', 'y', c.buttonR, ht + 0.004, ht + 0.008, [s * (cr + 0.03), cz + 0.034]),
        ]
        for s in [-1, 1]
      ]) else [])
@@ -251,7 +251,7 @@ local apron(o={}) =
     box('pocket-seam', 'binding', [-0.002, ht + t, -d / 2 + 0.02], [0.002, ht + t + 0.002, -0.055]),
     box('pocket-hem', 'binding', [-0.085, ht + t, -0.063], [0.085, ht + t + 0.002, -0.055]),
   ] + (if c.rivets then [
-         h.cylinder('rivet-%d-%d' % [i, j], 'rivet', 'y', 0.004, ht + t, ht + t + 0.003, [[-d / 2 + 0.026, -0.061][j], [-0.08, 0, 0.08][i]])
+         h.cylinder('rivet-%d-%d' % [i, j], 'rivet', 'y', 0.004, ht + t, ht + t + 0.003, [[-0.08, 0, 0.08][i], [-d / 2 + 0.026, -0.061][j]])
          for i in [0, 1, 2]
          for j in [0, 1]
        ] else [])
@@ -398,8 +398,6 @@ local visor(o) =
     h.prism('%s-%d' % [c.id, i], c.slot, 'y', [[q[1], q[0]] for q in [outer(i), outer(i + 1), inner(i + 1), inner(i)]], c.y0, c.y0 + c.t)
     for i in std.range(0, c.steps - 1)
   ];
-// A closed ring on y between radii r0 and r1 from y0 to y1: hat bands, sweatbands, rolled edges.
-local ring(id, slot, r0, r1, y0, y1) = h.hollowCylinder(id, slot, 'y', r0, r1, y0, y1);
 // A whole hat: `crown` options, and optional `brim`, `visor` and `band` ({ r, y0, ht }, slot band) options, `seams`
 // (a count of radial seams down a crown's top at height `seamY`) and `button` (a top button at height `buttonY`).
 local hat(o) =
@@ -407,7 +405,7 @@ local hat(o) =
   crown(c.crown)
   + (if c.brim == null then [] else brim(c.brim))
   + (if c.visor == null then [] else visor(c.visor))
-  + (if c.band == null then [] else [ring('band', 'band', c.band.r - 0.002, c.band.r + std.get(c.band, 't', 0.002), c.band.y0, c.band.y0 + c.band.ht)])
+  + (if c.band == null then [] else [h.hollowCylinder('band', 'band', 'y', c.band.r - 0.002, c.band.r + std.get(c.band, 't', 0.002), c.band.y0, c.band.y0 + c.band.ht)])
   + [
     local a = rad(360 * i / c.seams + 22.5), sn = std.sin(a), cs = std.cos(a), r1 = c.seamR, w = 0.003;
     h.prism('seam-%d' % i, 'seam', 'y', [[0, 0], [r1 * cs - w * sn, r1 * sn + w * cs], [r1 * cs + w * sn, r1 * sn - w * cs]], c.seamY, c.seamY + 0.003)
@@ -517,7 +515,7 @@ local mailCurtain(o) =
   + h.crescent('band', 'band', r0 - 0.006, r0 + 0.022, a0 - 4, a1 + 4, c.steps, 0, 0.008, 0, cz)
   + [
     local p = onArc(r0 + 0.008, a, cz);
-    h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[1], p[0]])
+    h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[0], p[1]])
     for i in std.range(0, c.holes - 1)
     for a in [a0 + 4 + (a1 - a0 - 8) * i / (c.holes - 1)]
   ]
@@ -576,7 +574,6 @@ local sockPair(o) =
   crown: crown,
   brim: brim,
   visor: visor,
-  ring: ring,
   eyewear: eyewear,
   mailCurtain: mailCurtain,
   sockPair: sockPair,

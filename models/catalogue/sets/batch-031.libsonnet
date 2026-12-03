@@ -1,7 +1,6 @@
 local taxonomy = import 'tools/jsonnet/lib/taxonomy.libsonnet';
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-// A ring lying flat on y from y0 to y0 + t between radii r0 and r1, centred on (x, z): a coiled cable seen from above.
 // A straight strut of square section `w` from point a to point b, as a chain of small overlapping cubes, for tubing
 // that leans in more than one axis (tripod legs, a boom arm).
 local strut(prefix, slot, a, b, w) =
@@ -19,7 +18,7 @@ local leg(prefix, deg, r0, r1, top, w) =
   local a = deg * std.pi / 180;
   local s = std.sin(a), c = std.cos(a);
   strut(prefix, 'leg', [r0 * s, top, r0 * c], [r1 * s, w / 2 + 0.004, r1 * c], w)
-  + [h.cylinder(prefix + '-foot', 'foot', 'y', w * 0.9, 0, 0.008, [r1 * c, r1 * s])];
+  + [h.cylinder(prefix + '-foot', 'foot', 'y', w * 0.9, 0, 0.008, [r1 * s, r1 * c])];
 // A cable connector barrel `l` long along x, its rubber strain relief starting at `xb` and its nose pointing along
 // `dir` (1 or -1), at height y and depth z. Slots: boot, shell, nose.
 local plug(prefix, xb, dir, l, y, z, r) =
@@ -51,10 +50,10 @@ taxonomy.inherit({ keywords: ['music'] }, [
     box('tie', 'tie', [0.066, -0.001, -0.006], [0.099, 0.014, 0.006]),
     box('tail-red', 'red', [-0.02, 0.012, 0.075], [0.06, 0.015, 0.078]),
     box('tail-black', 'black', [-0.02, 0.012, 0.079], [0.06, 0.015, 0.082]),
-    h.cylinder('plug-red', 'red', 'x', 0.005, 0.06, 0.085, [0.014, 0]) + { origin: [0.06, 0.014, 0.0765] },
-    h.cylinder('pin-red', 'pin', 'x', 0.002, 0.085, 0.1, [0.014, 0]) + { origin: [0.085, 0.014, 0.0765] },
-    h.cylinder('plug-black', 'black', 'x', 0.005, -0.045, -0.02, [0.014, 0]) + { origin: [-0.045, 0.014, 0.0835] },
-    h.cylinder('pin-black', 'pin', 'x', 0.002, -0.06, -0.045, [0.014, 0]) + { origin: [-0.06, 0.014, 0.0835] },
+    h.cylinder('plug-red', 'red', 'x', 0.005, 0.06, 0.085, [0.014, 0.0765]),
+    h.cylinder('pin-red', 'pin', 'x', 0.002, 0.085, 0.1, [0.014, 0.0765]),
+    h.cylinder('plug-black', 'black', 'x', 0.005, -0.045, -0.02, [0.014, 0.0835]),
+    h.cylinder('pin-black', 'pin', 'x', 0.002, -0.06, -0.045, [0.014, 0.0835]),
   ], { red: 'plastic-red', black: 'plastic-black', tie: 'plastic-white', pin: 'brass' }) + { title: 'Speaker cable' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['rubber', 'metal'], setting: ['modern'] } } },
 
   // A coil of black balanced audio patch cable about 1.5 m long, 120 mm across, with a three-pin male plug at one
@@ -105,7 +104,7 @@ taxonomy.inherit({ keywords: ['music'] }, [
       h.cylinder('rim-r', 'metal', 'x', 0.024, 0.13, 0.132, [0.048, 0]),
       h.turned('pad-l', 'pad', 'x', [[0, 0.022], [0, 0.04], [0.02, 0.044], [0.02, 0.02], [0, 0.022]], [-0.1, 0.048, 0]),
       h.turned('pad-r', 'pad', 'x', [[0, 0.02], [0, 0.044], [0.02, 0.04], [0.02, 0.022], [0, 0.02]], [0.08, 0.048, 0]),
-      h.cylinder('jack', 'metal', 'y', 0.004, 0, 0.006, [0, -0.115]),
+      h.cylinder('jack', 'metal', 'y', 0.004, 0, 0.006, [-0.115, 0]),
     ], { shell: 'plastic-charcoal', pad: 'leather-black', metal: 'steel-stainless' }) + { title: 'Headphones' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['leather', 'plastic'], setting: ['modern'] } } },
 
   // A telescoping boom microphone stand in black-painted aluminium, shown closed: a tripod base 0.7 m across, a mast
@@ -122,7 +121,7 @@ taxonomy.inherit({ keywords: ['music'] }, [
       h.cylinder('clutch', 'clutch', 'y', 0.018, 0.72, 0.76),
       h.cylinder('upper', 'tube', 'y', 0.008, 0.76, 0.99),
       box('knuckle', 'clutch', [-0.022, 0.985, -0.018], [0.022, 1.035, 0.018]),
-      h.cylinder('weight', 'weight', 'y', 0.025, 0.85, 0.93, [-0.3, 0]),
+      h.cylinder('weight', 'weight', 'y', 0.025, 0.85, 0.93, [0, -0.3]),
       box('clip', 'clip', [-0.012, 1.19, 0.49], [0.012, 1.23, 0.53]),
     ], { tube: 'alu-anodized-black', clutch: 'plastic-charcoal', foot: 'rubber-black', leg: 'alu-anodized-black', weight: 'steel-parkerized', clip: 'plastic-black' }) + { title: 'Microphone stand' } + { voxelGrain: 0.008 } + { taxonomy: { category: 'recreation', tags: { material: ['metal'] } } },
 
@@ -145,38 +144,38 @@ taxonomy.inherit({ keywords: ['music'] }, [
     box('case', 'case', [-0.22, 0, -0.18], [0.22, 0.06, 0.18]),
     box('panel', 'case', [-0.22, 0.06, -0.18], [0.22, 0.1, -0.14]),
     box('face', 'face', [-0.215, 0.059, -0.135], [0.215, 0.06, 0.175]),
-      h.cylinder('knob-0-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.200]),
-      h.cylinder('knob-0-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.200]),
-      h.cylinder('knob-0-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.200]),
-      h.cylinder('knob-0-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.200]),
-      h.cylinder('knob-1-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.160]),
-      h.cylinder('knob-1-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.160]),
-      h.cylinder('knob-1-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.160]),
-      h.cylinder('knob-1-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.160]),
+      h.cylinder('knob-0-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.200, -0.120]),
+      h.cylinder('knob-0-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.200, -0.080]),
+      h.cylinder('knob-0-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.200, -0.040]),
+      h.cylinder('knob-0-3', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.200, 0.000]),
+      h.cylinder('knob-1-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.160, -0.120]),
+      h.cylinder('knob-1-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.160, -0.080]),
+      h.cylinder('knob-1-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.160, -0.040]),
+      h.cylinder('knob-1-3', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.160, 0.000]),
       h.cylinder('knob-2-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.120]),
-      h.cylinder('knob-2-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.120]),
-      h.cylinder('knob-2-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.120]),
-      h.cylinder('knob-2-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.120]),
-      h.cylinder('knob-3-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.080]),
+      h.cylinder('knob-2-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.080]),
+      h.cylinder('knob-2-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.040]),
+      h.cylinder('knob-2-3', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, 0.000]),
+      h.cylinder('knob-3-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.120]),
       h.cylinder('knob-3-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.080]),
-      h.cylinder('knob-3-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.080]),
-      h.cylinder('knob-3-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.080]),
-      h.cylinder('knob-4-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, -0.040]),
-      h.cylinder('knob-4-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.040]),
+      h.cylinder('knob-3-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, -0.040]),
+      h.cylinder('knob-3-3', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, 0.000]),
+      h.cylinder('knob-4-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.120]),
+      h.cylinder('knob-4-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.080]),
       h.cylinder('knob-4-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, -0.040]),
-      h.cylinder('knob-4-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.040]),
-      h.cylinder('knob-5-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, 0.000]),
-      h.cylinder('knob-5-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, 0.000]),
-      h.cylinder('knob-5-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, 0.000]),
+      h.cylinder('knob-4-3', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, 0.000]),
+      h.cylinder('knob-5-0', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.120]),
+      h.cylinder('knob-5-1', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.080]),
+      h.cylinder('knob-5-2', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, -0.040]),
       h.cylinder('knob-5-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, 0.000]),
-      h.cylinder('knob-6-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, 0.040]),
-      h.cylinder('knob-6-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, 0.040]),
-      h.cylinder('knob-6-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, 0.040]),
-      h.cylinder('knob-6-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, 0.040]),
-      h.cylinder('knob-7-0', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.120, 0.080]),
-      h.cylinder('knob-7-1', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.080, 0.080]),
-      h.cylinder('knob-7-2', 'knob', 'y', 0.0065, 0.06, 0.072, [-0.040, 0.080]),
-      h.cylinder('knob-7-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.000, 0.080]),
+      h.cylinder('knob-6-0', 'knob', 'y', 0.0065, 0.06, 0.072, [0.040, -0.120]),
+      h.cylinder('knob-6-1', 'knob', 'y', 0.0065, 0.06, 0.072, [0.040, -0.080]),
+      h.cylinder('knob-6-2', 'knob', 'y', 0.0065, 0.06, 0.072, [0.040, -0.040]),
+      h.cylinder('knob-6-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.040, 0.000]),
+      h.cylinder('knob-7-0', 'knob', 'y', 0.0065, 0.06, 0.072, [0.080, -0.120]),
+      h.cylinder('knob-7-1', 'knob', 'y', 0.0065, 0.06, 0.072, [0.080, -0.080]),
+      h.cylinder('knob-7-2', 'knob', 'y', 0.0065, 0.06, 0.072, [0.080, -0.040]),
+      h.cylinder('knob-7-3', 'knob', 'y', 0.0065, 0.06, 0.072, [0.080, 0.000]),
       box('slot-0', 'slot', [-0.202, 0.06, 0.06], [-0.198, 0.061, 0.16]),
       box('fader-0', 'fader', [-0.208, 0.06, 0.090], [-0.192, 0.075, 0.104]),
       box('slot-1', 'slot', [-0.162, 0.06, 0.06], [-0.158, 0.061, 0.16]),
@@ -199,10 +198,10 @@ taxonomy.inherit({ keywords: ['music'] }, [
       box('master-slot-r', 'slot', [0.178, 0.06, 0.06], [0.182, 0.061, 0.16]),
       box('master-l', 'master', [0.132, 0.06, 0.1], [0.148, 0.075, 0.114]),
       box('master-r', 'master', [0.172, 0.06, 0.1], [0.188, 0.075, 0.114]),
-      h.cylinder('phones', 'knob', 'y', 0.009, 0.06, 0.075, [-0.1, 0.2]),
-      h.cylinder('power', 'meter', 'y', 0.004, 0.06, 0.064, [0.0, 0.2]),
+      h.cylinder('phones', 'knob', 'y', 0.009, 0.06, 0.075, [0.2, -0.1]),
+      h.cylinder('power', 'meter', 'y', 0.004, 0.06, 0.064, [0.2, 0.0]),
     ] + [
-      h.cylinder('jack-%d' % i, 'jack', 'y', 0.006, 0.07, 0.09, [-0.181, -0.2 + i * 0.04]) + { kind: 'turned', axis: 'z', profile: [[0, 0], [0, 0.006], [0.004, 0.006], [0.004, 0]], origin: [-0.2 + i * 0.04, 0.08, -0.184] }
+      h.cylinder('jack-%d' % i, 'jack', 'z', 0.006, -0.184, -0.18, [-0.2 + i * 0.04, 0.08])
       for i in std.range(0, 7)
     ], { case: 'steel-parkerized', face: 'plastic-charcoal', knob: 'plastic-black', slot: 'plastic-black', fader: 'plastic-grey', master: 'plastic-red', meter: 'lcd-green', jack: 'steel-stainless' }) + { title: 'Mixer' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] } } },
 

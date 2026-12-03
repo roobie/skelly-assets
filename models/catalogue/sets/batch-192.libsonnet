@@ -92,7 +92,7 @@ local flask(fill) = [
     for j in [0, 1, 2]
   ] + [
     h.hollowCylinder('ribbon', 'ribbon', 'x', 0.024, 0.027, 0.04, 0.052, [0.025, 0]),
-    h.cylinder('wax', 'wax', 'y', 0.011, 0.048, 0.054, [0.0, 0.046]),
+    h.cylinder('wax', 'wax', 'y', 0.011, 0.048, 0.054, [0.046, 0.0]),
   ], { paper: 'paper-butcher', wood: 'wood-walnut', rune: 'crystal-glow-violet', ribbon: 'cloth-crimson', wax: 'lacquer-red' }) + { title: 'Glowing rune scroll' } + h.gripOn('glowing_rune_scroll', 'roll') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['paper', 'wood'], setting: ['fantasy'] } } },
 
   // A round-bellied glass flask 122 mm tall and 80 mm across, corked and sealed, about two thirds full of a glowing
@@ -103,11 +103,11 @@ local flask(fill) = [
   // point, with a red rune carved into its shaft and a dark plug of sludge sealing the knuckle.
   h.compound('bone_syringe', 0.04, [
     h.turned('knuckle', 'bone', 'x', [[0, 0], [0, 0.009], [0.008, 0.013], [0.022, 0.012], [0.034, 0.008], [0.034, 0]], [-0.1, 0.013, 0]),
-    h.cylinder('knuckle-lobe', 'bone', 'x', 0.0075, -0.096, -0.076, [0.013, 0]) + { origin: [-0.096, 0.013, 0.008] },
+    h.cylinder('knuckle-lobe', 'bone', 'x', 0.0075, -0.096, -0.076, [0.013, 0.008]),
     h.turned('shaft', 'bone', 'x', [[0, 0], [0, 0.008], [0.1, 0.0075], [0.13, 0.007], [0.13, 0]], [-0.066, 0.013, 0]),
     h.turned('point', 'bone', 'x', [[0, 0], [0, 0.007], [0.036, 0.0015], [0.036, 0]], [0.064, 0.013, 0]),
     h.hollowCylinder('bore', 'bore', 'x', 0.0, 0.003, 0.064, 0.066, [0.013, 0]),
-    h.cylinder('plug', 'plug', 'y', 0.006, 0.019, 0.023, [0.0, -0.093]),
+    h.cylinder('plug', 'plug', 'y', 0.006, 0.019, 0.023, [-0.093, 0.0]),
   ] + [
     box('rune-%d' % i, 'rune', [-0.04 + 0.016 * i, 0.019 - 0.002 * (i % 2), -0.003 + 0.002 * (i % 3)], [-0.032 + 0.016 * i, 0.0215, 0.003 + 0.002 * (i % 3)])
     for i in std.range(0, 5)

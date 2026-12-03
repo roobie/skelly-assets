@@ -12,7 +12,6 @@ local flatPoint(id, slot, x, z, a, len, w, y0, y1) =
 local cord(id, slot, a, b, t, y, ht=null) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * t / 2, nz = dx / l * t / 2;
   h.prism(id, slot, 'y', [[a[1] + nz, a[0] + nx], [b[1] + nz, b[0] + nx], [b[1] - nz, b[0] - nx], [a[1] - nz, a[0] - nx]], y, y + (if ht == null then t else ht));
-// A coil of cord lying flat at (x, z): a ring of radius `r` and thickness `t`.
 // One caltrop at (x, z): three points lying on the ground at angle `a` and its turns, one spike standing up.
 local caltrop(p, slot, x, z, a, size) = [
   flatPoint(p + '-leg' + i, slot, x, z, a + i * 2.0944, size, size * 0.45, 0, size * 0.35)
@@ -49,15 +48,15 @@ local toothLump(p, x, z, k) = [
     box('tank', 'tank', [-0.06, 0.16, 0.0], [0.05, 0.21, 0.075]),
     h.cylinder('starter', 'engine', 'z', 0.045, 0.08, 0.1, [-0.02, 0.09]),
     box('pull', 'grip', [-0.035, 0.08, 0.1], [-0.005, 0.1, 0.115]),
-    cylinder('shaft', 'metal', 'y', 0.01, 0.16, 0.29, [-0.04, 0]),
-    cylinder('hub', 'metal', 'y', 0.032, 0.27, 0.29, [-0.04, 0]),
+    cylinder('shaft', 'metal', 'y', 0.01, 0.16, 0.29, [0, -0.04]),
+    cylinder('hub', 'metal', 'y', 0.032, 0.27, 0.29, [0, -0.04]),
     box('handle', 'grip', [-0.02, 0.29, -0.055], [0.13, 0.31, -0.025]),
     box('clamp-a', 'tape', [0.01, 0.288, -0.06], [0.03, 0.312, -0.02]),
     box('clamp-b', 'tape', [0.08, 0.288, -0.06], [0.1, 0.312, -0.02]),
     h.prism('blade', 'blade', 'y', [[-0.058, 0.13], [-0.022, 0.13], [-0.012, 0.48], [-0.04, 0.56], [-0.06, 0.5]], 0.297, 0.303),
     box('cable', 'cord', [0.06, 0.12, 0.05], [0.12, 0.124, 0.054]),
-    cylinder('spool', 'cord', 'y', 0.022, 0.025, 0.05, [0.08, 0.12]),
-    cylinder('spool-flange', 'wood', 'y', 0.03, 0.05, 0.055, [0.08, 0.12]),
+    cylinder('spool', 'cord', 'y', 0.022, 0.025, 0.05, [0.12, 0.08]),
+    cylinder('spool-flange', 'wood', 'y', 0.03, 0.05, 0.055, [0.12, 0.08]),
   ], {
     wood: 'wood-pine', engine: 'plastic-red', metal: 'steel-grey', tank: 'plastic-white', grip: 'plastic-black',
     tape: 'tape-silver', blade: 'steel-bright', cord: 'cord-cotton',
@@ -72,7 +71,7 @@ local toothLump(p, x, z, k) = [
     box('board' + i, 'board', [-0.325, 0.02, -0.125 + i * 0.084], [0.325, 0.04, -0.125 + i * 0.084 + 0.08])
     for i in [0, 1, 2]
   ] + [
-    cylinder('nail' + i + '-' + j, 'nail', 'y', 0.002, 0.04, 0.08, [-0.085 + j * 0.084, -0.25 + i * 0.1])
+    cylinder('nail' + i + '-' + j, 'nail', 'y', 0.002, 0.04, 0.08, [-0.25 + i * 0.1, -0.085 + j * 0.084])
     for i in std.range(0, 5)
     for j in [0, 1, 2]
   ], { batten: 'wood-oak', board: 'wood-pine', nail: 'steel-bright' }) + { title: 'Nail board' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'weapons', keywords: ['improvised'], tags: { material: ['wood', 'metal'], weapon: ['trap'] } } },
@@ -81,14 +80,14 @@ local toothLump(p, x, z, k) = [
   // pull string tied to the pin and coiled at its foot.
   h.compound('booby_trap', 0.65, [
     cylinder('can', 'can', 'y', 0.0375, 0, 0.11),
-    turned('tape', 'tape', 'y', [[0.03, 0], [0.03, 0.0385], [0.075, 0.0385], [0.075, 0]]),
+    cylinder('tape', 'tape', 'y', 0.0385, 0.03, 0.075),
     cylinder('lid', 'lid', 'y', 0.034, 0.11, 0.114),
-    cylinder('striker', 'nail', 'y', 0.003, 0.114, 0.13, [0, 0.01]),
-    cylinder('pin', 'nail', 'y', 0.0015, 0.114, 0.14, [0.005, -0.012]),
+    cylinder('striker', 'nail', 'y', 0.003, 0.114, 0.13, [0.01, 0]),
+    cylinder('pin', 'nail', 'y', 0.0015, 0.114, 0.14, [-0.012, 0.005]),
     h.hollowCylinder('pin-ring', 'nail', 'z', 0.006, 0.009, 0.004, 0.006, [-0.012, 0.148]),
     box('string-up', 'cord', [-0.0135, 0.0, 0.039], [-0.0105, 0.148, 0.042]),
     box('string-top', 'cord', [-0.0135, 0.145, 0.006], [-0.0105, 0.148, 0.042]),
-    h.hollowCylinder('string-coil', 'cord', 'y', 0.035 - 0.003, 0.035, 0, 0.003, [0.07, 0.03]),
+    h.hollowCylinder('string-coil', 'cord', 'y', 0.035 - 0.003, 0.035, 0, 0.003, [0.03, 0.07]),
   ], { can: 'steel-galvanised', tape: 'plastic-black', lid: 'steel-grey', nail: 'steel-bright', cord: 'cord-cotton' })
   + { title: 'Booby trap' } + h.inHand('booby_trap', 'can') + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapons', tags: { material: ['metal'], weapon: ['trap', 'explosive'] } } },
 
@@ -98,7 +97,7 @@ local toothLump(p, x, z, k) = [
     h.hollowCylinder('roll', 'film', 'x', 0.008, 0.02, -0.1, 0.1, [0.02, 0]),
     box('sheet', 'film', [-0.1, 0, 0], [0.1, 0.002, 0.11]),
   ] + [
-    cylinder('bubble' + i + '-' + j, 'bubble', 'y', 0.004, 0.002, 0.005, [0.03 + j * 0.012, -0.09 + i * 0.012])
+    cylinder('bubble' + i + '-' + j, 'bubble', 'y', 0.004, 0.002, 0.005, [-0.09 + i * 0.012, 0.03 + j * 0.012])
     for i in std.range(0, 15)
     for j in std.range(0, 6)
   ] + [
@@ -151,7 +150,7 @@ local toothLump(p, x, z, k) = [
     box('lash-a', 'cord', [-0.062, 0, -0.26], [0.062, 0.064, -0.25]),
     box('lash-b', 'cord', [-0.062, 0, 0.12], [0.062, 0.064, 0.13]),
     cord('wire', 'cord', [0, -0.165], [0.07, -0.3], 0.003, 0.02),
-    h.hollowCylinder('wire-coil', 'cord', 'y', 0.035 - 0.004, 0.035, 0, 0.004, [-0.31, 0.1]),
+    h.hollowCylinder('wire-coil', 'cord', 'y', 0.035 - 0.004, 0.035, 0, 0.004, [0.1, -0.31]),
   ], {
     board: 'wood-pine', stock: 'wood-walnut', prod: 'plastic-black', string: 'cord-olive', bolt: 'alu-bare',
     tip: 'steel-grey', cord: 'cord-cotton',
@@ -161,12 +160,12 @@ local toothLump(p, x, z, k) = [
   // top, its three prongs standing up, and a pull ring on the safety pin.
   h.compound('landmine', 3.3, [
     cylinder('body', 'body', 'y', 0.05, 0, 0.12),
-    turned('rim', 'body', 'y', [[0.115, 0], [0.115, 0.052], [0.12, 0.052], [0.12, 0]]),
+    cylinder('rim', 'body', 'y', 0.052, 0.115, 0.12),
     cylinder('band', 'band', 'y', 0.0505, 0.07, 0.085),
     cylinder('fuze', 'fuze', 'y', 0.014, 0.12, 0.15),
     cylinder('cap', 'fuze', 'y', 0.009, 0.15, 0.156),
   ] + [
-    cylinder('prong' + i, 'fuze', 'y', 0.0018, 0.156, 0.176, [0.005 * std.sin(i * 2.0944), 0.005 * std.cos(i * 2.0944)])
+    cylinder('prong' + i, 'fuze', 'y', 0.0018, 0.156, 0.176, [0.005 * std.cos(i * 2.0944), 0.005 * std.sin(i * 2.0944)])
     for i in [0, 1, 2]
   ] + [
     h.hollowCylinder('pin-ring', 'ring', 'z', 0.008, 0.011, 0, 0.002, [0.028, 0.137]),
@@ -178,13 +177,13 @@ local toothLump(p, x, z, k) = [
   // wooden mallet and a hank of cord.
   h.compound('light_snare_kit', 0.67, [
     cylinder('pole', 'wood', 'x', 0.015, -0.4, 0.4, [0.015, 0]),
-    h.hollowCylinder('noose', 'wire', 'y', 0.035 - 0.003, 0.035, 0, 0.003, [0, 0.43]),
+    h.hollowCylinder('noose', 'wire', 'y', 0.035 - 0.003, 0.035, 0, 0.003, [0.43, 0]),
     box('noose-tie', 'wire', [0.38, 0.0, -0.003], [0.4, 0.03, 0.003]),
     turned('stake-a', 'wood', 'x', [[0, 0], [0, 0.012], [0.25, 0.012], [0.3, 0]], [-0.3, 0.012, 0.07]),
     turned('stake-b', 'wood', 'x', [[0, 0], [0, 0.012], [0.25, 0.012], [0.3, 0]], [-0.3, 0.012, 0.1]),
-    h.cylinder('mallet-handle', 'handle', 'x', 0.013, -0.3, 0.020000000000000018, [0.035, -0.1]),
-    h.cylinder('mallet-head', 'wood', 'z', 0.035, -0.16, -0.04000000000000001, [0.055, 0.035]),
-    h.hollowCylinder('hank', 'cord', 'y', 0.04 - 0.008, 0.04, 0, 0.008, [0.12, 0.2]),
+    h.cylinder('mallet-handle', 'handle', 'x', 0.013, -0.3, 0.02, [0.035, -0.1]),
+    h.cylinder('mallet-head', 'wood', 'z', 0.035, -0.16, -0.04, [0.055, 0.035]),
+    h.hollowCylinder('hank', 'cord', 'y', 0.04 - 0.008, 0.04, 0, 0.008, [0.2, 0.12]),
   ], { wood: 'wood-birch', handle: 'wood-oak', wire: 'steel-galvanised', cord: 'cord-cotton' }) + { title: 'Light snare kit' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['wood', 'metal'], weapon: ['trap'] } } },
 
@@ -207,7 +206,7 @@ local toothLump(p, x, z, k) = [
     box('clamp-b', 'tape', [-0.032, 0.0, 0.12], [0.032, 0.055, 0.15]),
     box('pins', 'pipe', [-0.035, 0.05, -0.268], [0.035, 0.054, -0.264]),
     cord('wire', 'cord', [0.035, -0.266], [0.08, -0.33], 0.003, 0.05),
-    h.hollowCylinder('wire-coil', 'cord', 'y', 0.035 - 0.004, 0.035, 0, 0.004, [-0.34, 0.1]),
+    h.hollowCylinder('wire-coil', 'cord', 'y', 0.035 - 0.004, 0.035, 0, 0.004, [0.1, -0.34]),
   ], { board: 'wood-pine', pipe: 'steel-grey', bore: 'void-black', cap: 'steel-galvanised', rubber: 'rubber-offblack', tape: 'tape-silver', cord: 'cord-cotton' }) + { title: 'Shotgun trap' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'weapons', tags: { material: ['metal', 'wood'], weapon: ['trap', 'shotgun'] } } },
 
@@ -217,9 +216,9 @@ local toothLump(p, x, z, k) = [
     h.hollowCylinder('hank-b', 'cord', 'y', 0.03 - 0.004, 0.03, 0.004, 0.008, [0.002, 0.002]),
     cord('tail-a', 'cord', [0.03, 0.015], [0.06, 0.03], 0.0025, 0),
     cord('tail-b', 'cord', [0.025, -0.02], [0.06, -0.035], 0.0025, 0),
-    h.hollowCylinder('eye-a', 'eye', 'y', 0.006 - 0.002, 0.006, 0, 0.002, [0.033, 0.066]),
+    h.hollowCylinder('eye-a', 'eye', 'y', 0.006 - 0.002, 0.006, 0, 0.002, [0.066, 0.033]),
     turned('screw-a', 'eye', 'x', [[0, 0], [0, 0.0018], [0.028, 0.0018], [0.034, 0]], [0.072, 0.002, 0.033]),
-    h.hollowCylinder('eye-b', 'eye', 'y', 0.006 - 0.002, 0.006, 0, 0.002, [-0.038, 0.066]),
+    h.hollowCylinder('eye-b', 'eye', 'y', 0.006 - 0.002, 0.006, 0, 0.002, [0.066, -0.038]),
     turned('screw-b', 'eye', 'x', [[0, 0], [0, 0.0018], [0.028, 0.0018], [0.034, 0]], [0.072, 0.002, -0.038]),
   ], { cord: 'cord-cotton', eye: 'brass-polished' }) + { title: 'Tripwire' } + h.inHand('tripwire', 'hank') + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapons', tags: { material: ['fabric'], weapon: ['trap'] } } },
 ]

@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
-// A short rod or button standing on y from `y0`, `height` tall.
-// A dial or knob facing +z from a front face at `z0`.
 [
   // A 100 litre upright receiver tank, 0.4 m across, on a steel skid with the motor and pump on top; 1.1 m tall.
   h.compound('air_compressor', 63, [
@@ -20,12 +18,12 @@ local prism = h.prism;
   // electrodes rising to 2 m from a mast at the side.
   h.compound('arc_furnace', 1600, [
     box('cradle', 'frame', [-0.75, 0, -0.75], [0.75, 0.25, 0.75]),
-    turned('shell', 'shell', 'y', [[0.25, 0], [0.25, 0.65], [1.05, 0.65], [1.05, 0]]),
-    turned('rim', 'lining', 'y', [[1.05, 0], [1.05, 0.69], [1.12, 0.69], [1.12, 0]]),
+    h.cylinder('shell', 'shell', 'y', 0.65, 0.25, 1.05),
+    h.cylinder('rim', 'lining', 'y', 0.69, 1.05, 1.12),
     turned('roof', 'roof', 'y', [[1.12, 0], [1.12, 0.66], [1.28, 0.52], [1.38, 0.28], [1.40, 0]]),
-    h.cylinder('electrode-a', 'electrode', 'y', 0.06, 1.20, 2, [0, 0.25]),
-    h.cylinder('electrode-b', 'electrode', 'y', 0.06, 1.20, 2, [0.2165, -0.125]),
-    h.cylinder('electrode-c', 'electrode', 'y', 0.06, 1.20, 2, [-0.2165, -0.125]),
+    h.cylinder('electrode-a', 'electrode', 'y', 0.06, 1.20, 2, [0.25, 0]),
+    h.cylinder('electrode-b', 'electrode', 'y', 0.06, 1.20, 2, [-0.125, 0.2165]),
+    h.cylinder('electrode-c', 'electrode', 'y', 0.06, 1.20, 2, [-0.125, -0.2165]),
     box('mast', 'frame', [0.85, 0, -0.06], [0.97, 1.95, 0.06]),
     box('arm-a', 'arm', [0.25, 1.80, -0.04], [0.90, 1.88, 0.04]),
     box('arm-b', 'arm', [-0.125, 1.68, 0.18], [0.90, 1.76, 0.25]),
@@ -42,9 +40,9 @@ local prism = h.prism;
     box('marquee', 'marquee', [-0.31, 1.62, 0.05], [0.31, 1.80, 0.10]),
     box('coin-door', 'door', [-0.12, 0.35, 0.25], [0.12, 0.65, 0.27]),
     turned('stick', 'stick', 'y', [[0, 0], [0, 0.008], [0.08, 0.008], [0.08, 0.012], [0.09, 0.018], [0.11, 0.018], [0.12, 0.010], [0.12, 0]], [-0.14, 0.93, 0.25]),
-    h.cylinder('button-a', 'button', 'y', 0.014, 0.93, 0.96, [0.25, 0.02]),
-    h.cylinder('button-b', 'button', 'y', 0.014, 0.93, 0.96, [0.25, 0.08]),
-    h.cylinder('button-c', 'button', 'y', 0.014, 0.93, 0.96, [0.25, 0.14]),
+    h.cylinder('button-a', 'button', 'y', 0.014, 0.93, 0.96, [0.02, 0.25]),
+    h.cylinder('button-b', 'button', 'y', 0.014, 0.93, 0.96, [0.08, 0.25]),
+    h.cylinder('button-c', 'button', 'y', 0.014, 0.93, 0.96, [0.14, 0.25]),
   ], {
     cabinet: 'paint-police-blue', panel: 'paint-charcoal', screen: 'glass-grey', marquee: 'plastic-yellow',
     door: 'steel-grey', stick: 'plastic-black', button: 'plastic-red',
@@ -80,9 +78,9 @@ local prism = h.prism;
     box('charger', 'charger', [-0.17, 0.018, -0.155], [0.17, 0.22, -0.01]),
     box('meter', 'meter', [-0.13, 0.22, -0.13], [-0.03, 0.226, -0.04]),
     box('needle', 'charger', [-0.082, 0.226, -0.11], [-0.078, 0.228, -0.05]),
-    h.cylinder('dial', 'knob', 'y', 0.022, 0.22, 0.24, [-0.08, 0.05]),
-    h.cylinder('lamp-green', 'lamp-green', 'y', 0.008, 0.22, 0.228, [-0.11, 0.11]),
-    h.cylinder('lamp-red', 'lamp-red', 'y', 0.008, 0.22, 0.228, [-0.05, 0.11]),
+    h.cylinder('dial', 'knob', 'y', 0.022, 0.22, 0.24, [0.05, -0.08]),
+    h.cylinder('lamp-green', 'lamp-green', 'y', 0.008, 0.22, 0.228, [0.11, -0.11]),
+    h.cylinder('lamp-red', 'lamp-red', 'y', 0.008, 0.22, 0.228, [0.11, -0.05]),
   ] + std.flattenArrays([
     // Each lead rises from the charger's front to the rim, crosses it and hangs down the outside to its clip.
     [
@@ -117,15 +115,15 @@ local prism = h.prism;
   // a vertical motor behind and three feed handles.
   h.compound('drill_press', 200, [
     box('base', 'base', [-0.22, 0, -0.32], [0.22, 0.06, 0.20]),
-    turned('column', 'column', 'y', [[0.06, 0], [0.06, 0.045], [1.15, 0.045], [1.15, 0]], [0, 0, -0.20]),
-    turned('collar', 'base', 'y', [[0.66, 0], [0.66, 0.065], [0.78, 0.065], [0.78, 0]], [0, 0, -0.20]),
+    h.cylinder('column', 'column', 'y', 0.045, 0.06, 1.15, [0, -0.20]),
+    h.cylinder('collar', 'base', 'y', 0.065, 0.66, 0.78, [0, -0.20]),
     box('arm', 'base', [-0.05, 0.70, -0.20], [0.05, 0.76, 0.00]),
-    turned('table', 'base', 'y', [[0.74, 0], [0.74, 0.16], [0.78, 0.16], [0.78, 0]], [0, 0, 0.02]),
+    h.cylinder('table', 'base', 'y', 0.16, 0.74, 0.78, [0, 0.02]),
     box('head', 'head', [-0.12, 1.05, -0.28], [0.12, 1.30, 0.10]),
     box('cover', 'head', [-0.13, 1.30, -0.32], [0.13, 1.37, 0.12]),
     box('motor-mount', 'head', [-0.05, 1.10, -0.34], [0.05, 1.20, -0.28]),
-    h.cylinder('motor', 'motor', 'y', 0.08, 1.02, 1.27, [-0.42, 0]),
-    turned('quill', 'steel', 'y', [[0.92, 0], [0.92, 0.03], [1.05, 0.03], [1.05, 0]], [0, 0, 0.02]),
+    h.cylinder('motor', 'motor', 'y', 0.08, 1.02, 1.27, [0, -0.42]),
+    h.cylinder('quill', 'steel', 'y', 0.03, 0.92, 1.05, [0, 0.02]),
     turned('chuck', 'steel', 'y', [[0.84, 0], [0.84, 0.004], [0.86, 0.004], [0.86, 0.018], [0.92, 0.025], [0.92, 0]], [0, 0, 0.02]),
     h.cylinder('hub', 'steel', 'x', 0.03, 0.12, 0.15, [1.15, 0]),
     turned('handle-a', 'steel', 'x', [[0, 0], [0, 0.008], [0.22, 0.008], [0.22, 0.016], [0.25, 0.016], [0.25, 0]], [0.12, 1.15, 0]),
@@ -154,7 +152,7 @@ local prism = h.prism;
     box('leg-b', 'frame', [0.18, 0, -0.22], [0.22, 0.42, -0.18]),
     box('leg-c', 'frame', [-0.22, 0, 0.18], [-0.18, 0.42, 0.22]),
     box('leg-d', 'frame', [0.18, 0, 0.18], [0.22, 0.42, 0.22]),
-    turned('drum', 'drum', 'y', [[0.40, 0], [0.40, 0.26], [0.90, 0.26], [0.90, 0]]),
+    h.cylinder('drum', 'drum', 'y', 0.26, 0.40, 0.90),
     turned('mouth', 'lining', 'y', [[0.88, 0.17], [0.88, 0.27], [0.93, 0.27], [0.93, 0.17]]),
     turned('lid', 'drum', 'y', [[0.93, 0], [0.93, 0.24], [0.96, 0.24], [0.98, 0.07], [0.98, 0]]),
     h.cylinder('vent', 'frame', 'y', 0.03, 0.98, 1),
@@ -174,7 +172,7 @@ local prism = h.prism;
     turned('motor', 'motor', 'x', [[0, 0], [0, 0.10], [0.28, 0.10], [0.30, 0.06], [0.30, 0]], [-0.25, 0.15, 0]),
     box('block', 'pump', [0.07, 0.03, -0.10], [0.25, 0.25, 0.10]),
     turned('stage-a', 'pump', 'y', [[0, 0], [0, 0.045], [0.02, 0.045], [0.02, 0.035], [0.04, 0.035], [0.04, 0.045], [0.06, 0.045], [0.06, 0.035], [0.12, 0.035], [0.12, 0]], [0.12, 0.25, 0]),
-    h.cylinder('stage-b', 'pump', 'y', 0.03, 0.25, 0.35, [0, 0.21]),
+    h.cylinder('stage-b', 'pump', 'y', 0.03, 0.25, 0.35, [0.21, 0]),
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.03], [0.24, 0.03], [0.27, 0.01], [0.27, 0]], [-0.02, 0.03, -0.15]),
     box('gauge-panel', 'frame', [-0.29, 0.28, 0.195], [-0.06, 0.38, 0.205]),
     h.cylinder('gauge', 'gauge', 'z', 0.03, 0.205, 0.23, [-0.10, 0.33]),
@@ -218,7 +216,7 @@ local prism = h.prism;
   // on two rails behind, a 254 mm blade under a half guard.
   h.compound('mitre_saw', 21, [
     box('base', 'base', [-0.25, 0, -0.25], [0.25, 0.08, 0.20]),
-    turned('turntable', 'base', 'y', [[0.08, 0], [0.08, 0.17], [0.10, 0.17], [0.10, 0]], [0, 0, 0.02]),
+    h.cylinder('turntable', 'base', 'y', 0.17, 0.08, 0.10, [0, 0.02]),
     box('front-arm', 'base', [-0.04, 0.06, 0.18], [0.04, 0.10, 0.32]),
     h.cylinder('wing-rail-a', 'rail', 'x', 0.012, -0.62, -0.25, [0.06, -0.15]),
     h.cylinder('wing-rail-b', 'rail', 'x', 0.012, -0.62, -0.25, [0.06, 0.10]),
@@ -268,8 +266,8 @@ local prism = h.prism;
     box('top', 'body', [-0.17, 0.62, -0.15], [0.17, 0.66, 0.15]),
     box('handle', 'body', [-0.10, 0.66, -0.03], [0.10, 0.70, 0.03]),
     box('panel', 'panel', [-0.15, 0.40, 0.17], [0.15, 0.58, 0.18]),
-    h.cylinder('flow-meter', 'glass', 'y', 0.012, 0.44, 0.54, [0.19, -0.08]),
-    h.cylinder('humidifier', 'glass', 'y', 0.035, 0.24, 0.36, [0.205, 0.08]),
+    h.cylinder('flow-meter', 'glass', 'y', 0.012, 0.44, 0.54, [-0.08, 0.19]),
+    h.cylinder('humidifier', 'glass', 'y', 0.035, 0.24, 0.36, [0.08, 0.205]),
     box('switch', 'switch', [0.04, 0.50, 0.18], [0.10, 0.54, 0.19]),
     box('grille', 'panel', [-0.15, 0.12, -0.18], [0.15, 0.32, -0.17]),
   ] + [

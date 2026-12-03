@@ -1,38 +1,27 @@
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { evaluateCompound as evaluate } from './compound-harness.mjs';
 
-const repo = resolve(import.meta.dirname, '../..');
-const evaluate = (call) =>
-  JSON.parse(
-    evaluateJsonnet(
-      `
-  local h = import 'tools/packages/thing-authoring-tool/compound.libsonnet';
-  ${call}`,
-      repo,
-    ),
-  );
+const solid = [
+  [0, 0],
+  [0, 0.5],
+  [2, 0.5],
+  [2, 0],
+];
 
-// The off-axis position follows the order a profile's axes take: x gives [y, z], y gives [z, x], z gives [x, y].
+// `at` holds the two axes across the cylinder's own, in x, y, z order.
 test('a cylinder starts at `from` on its axis and sits at `at` across it', () => {
-  const solid = (axis, at) => evaluate(`h.cylinder('c', 's', '${axis}', 0.5, 1, 3, ${at})`);
-  const profile = [
-    [0, 0],
-    [0, 0.5],
-    [2, 0.5],
-    [2, 0],
-  ];
-  assert.deepEqual(solid('x', '[10, 20]'), {
+  const cylinder = (axis) => evaluate(`h.cylinder('c', 's', '${axis}', 0.5, 1, 3, [10, 20])`);
+  assert.deepEqual(cylinder('x'), {
     id: 'c',
     slot: 's',
     kind: 'turned',
     axis: 'x',
-    profile,
+    profile: solid,
     origin: [1, 10, 20],
   });
-  assert.deepEqual(solid('y', '[10, 20]').origin, [20, 1, 10]);
-  assert.deepEqual(solid('z', '[10, 20]').origin, [10, 20, 1]);
+  assert.deepEqual(cylinder('y').origin, [10, 1, 20]);
+  assert.deepEqual(cylinder('z').origin, [10, 20, 1]);
 });
 
 test('a cylinder stands on its axis through the origin unless `at` moves it', () => {
@@ -44,7 +33,8 @@ test('a cylinder may run toward the negative end of its axis', () => {
 });
 
 test('a hollow cylinder closes its ring on its first point', () => {
-  assert.deepEqual(evaluate("h.hollowCylinder('t', 's', 'y', 0.2, 0.5, 1, 4, [7, 8])"), {
+  const ring = (axis) => evaluate(`h.hollowCylinder('t', 's', '${axis}', 0.2, 0.5, 1, 4, [7, 8])`);
+  assert.deepEqual(ring('y'), {
     id: 't',
     slot: 's',
     kind: 'turned',
@@ -56,8 +46,15 @@ test('a hollow cylinder closes its ring on its first point', () => {
       [3, 0.2],
       [0, 0.2],
     ],
-    origin: [8, 1, 7],
+    origin: [7, 1, 8],
   });
+  assert.deepEqual(ring('x').origin, [1, 7, 8]);
+  assert.deepEqual(ring('z').origin, [7, 8, 1]);
+});
+
+test('a hollow cylinder may have no inner radius and may run toward the negative end of its axis', () => {
+  assert.deepEqual(evaluate("h.hollowCylinder('t', 's', 'x', 0, 1, 3, 1)").profile[2], [-2, 1]);
+  assert.deepEqual(evaluate("h.hollowCylinder('t', 's', 'x', 0, 1, 0, 1)").profile[0], [0, 0]);
 });
 
 test('a cylinder refuses what cannot be a cylinder', () => {
@@ -65,6 +62,10 @@ test('a cylinder refuses what cannot be a cylinder', () => {
   assert.throws(() => evaluate("h.cylinder('c', 's', 'x', 0, 0, 1)"), /cylinder c: radius 0 is not above 0/);
   assert.throws(() => evaluate("h.cylinder('c', 's', 'x', 1, 2, 2)"), /cylinder c: it has no length/);
   assert.throws(() => evaluate("h.cylinder('c', 's', 'x', 1, 0, 1, [0])"), /cylinder c: `at` is not two numbers/);
+  assert.throws(
+    () => evaluate("h.cylinder('c', 's', 'x', 1, 0, 1, ['a', 'b'])"),
+    /cylinder c: `at` is not two numbers/,
+  );
 });
 
 test('a hollow cylinder refuses what cannot be a tube', () => {
@@ -83,5 +84,22 @@ test('a hollow cylinder refuses what cannot be a tube', () => {
   assert.throws(
     () => evaluate("h.hollowCylinder('t', 's', 'x', 0.1, 0.5, 1, 1)"),
     /hollow cylinder t: it has no length/,
+  );
+  assert.throws(
+    () => evaluate("h.hollowCylinder('t', 's', 'x', 0.1, 0.5, 0, 1, ['a', 0])"),
+    /hollow cylinder t: `at` is not two numbers/,
+  );
+});
+
+// Overriding the axis, origin or profile of a helper's result would sidestep what it checked, so its checks sit on the
+// object itself.
+test('the checks still run when a caller overrides the result', () => {
+  assert.throws(
+    () => evaluate("h.cylinder('c', 's', 'w', 1, 2, 2, [0]) + { origin: [0, 0, 0], axis: 'x' }"),
+    /cylinder c: axis w is not x, y or z/,
+  );
+  assert.throws(
+    () => evaluate("h.hollowCylinder('t', 's', 'x', 1, 0.5, 0, 1) + { axis: 'y' }"),
+    /hollow cylinder t: inner radius 1 is not below outer radius 0.5/,
   );
 });

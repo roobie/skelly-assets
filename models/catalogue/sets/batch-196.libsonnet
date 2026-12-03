@@ -35,13 +35,13 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
     petal('leaf-%d' % k, 'leaf', -20 + 10 * k, 0.002, 0.06 - 0.004 * std.abs(k - 2), 0.016, 0.002 * (k % 2), 0.002 * (k % 2) + 0.002)
     for k in std.range(0, 4)
   ] + [
-    h.cylinder('stalk-%d' % k, 'stalk', 'x', 0.002, -0.025, 0.004, [0.003, 0]) + { origin: [-0.025, 0.003, -0.006 + 0.004 * k] }
+    h.cylinder('stalk-%d' % k, 'stalk', 'x', 0.002, -0.025, 0.004, [0.003, -0.006 + 0.004 * k])
     for k in std.range(0, 3)
   ] + [
     h.prism('root-%d' % k, 'root', 'y', [[-0.003 + 0.003 * k, -0.025], [-0.002 + 0.003 * k, -0.025], [-0.012 + 0.009 * k, -0.05], [-0.013 + 0.009 * k, -0.05]], 0.001, 0.0035)
     for k in std.range(0, 3)
   ] + [
-    h.cylinder('tie', 'tie', 'x', 0.0065, -0.018, -0.009999999999999998, [0.0035, 0]),
+    h.cylinder('tie', 'tie', 'x', 0.0065, -0.018, -0.01, [0.0035, 0]),
   ], { leaf: 'plant-purple', stalk: 'plant-dried', root: 'bark-birch', tie: 'jute' }) + { title: 'Bitterleaf bundle' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'nature', tags: { material: ['plant'], setting: ['fantasy'] } } },
   // A flower head 96 mm across on a stub of stem, lying face up: forty petals set in a golden-angle spiral that wind
   // inward and climb as they go, so each ring repeats the one outside it at a smaller scale, around a glowing heart.

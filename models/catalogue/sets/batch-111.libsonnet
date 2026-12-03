@@ -28,8 +28,8 @@ local ties(d, ht, z0, gap=0.025) = std.flattenArrays([
 ]);
 // A chained cloak clasp at the neck: two round bosses joined by a short chain. Slot clasp.
 local clasp(z, y, r=0.012, gap=0.035) = [
-  h.cylinder('clasp-a', 'clasp', 'y', r, y, y + 0.005, [z, -gap]),
-  h.cylinder('clasp-b', 'clasp', 'y', r, y, y + 0.005, [z, gap]),
+  h.cylinder('clasp-a', 'clasp', 'y', r, y, y + 0.005, [-gap, z]),
+  h.cylinder('clasp-b', 'clasp', 'y', r, y, y + 0.005, [gap, z]),
   box('clasp-chain', 'clasp', [-gap, y, z - 0.002], [gap, y + 0.004, z + 0.002]),
 ];
 // A ring brooch with a pin across it. Slot clasp.
@@ -229,7 +229,7 @@ local hoodedCloak(w, d, ht, folds, fastening) =
     box('canton', 'navy', [-0.15, 0.05, -0.1025], [0.0, 0.052, 0.02]),
     box('heading', 'heading', [-0.165, 0, -0.11], [-0.148, 0.054, 0.11]),
   ] + [
-    h.cylinder('star-%d-%d' % [i, j], 'white', 'y', 0.005, 0.052, 0.054, [-0.085 + j * 0.03, -0.13 + i * 0.03])
+    h.cylinder('star-%d-%d' % [i, j], 'white', 'y', 0.005, 0.052, 0.054, [-0.13 + i * 0.03, -0.085 + j * 0.03])
     for i in std.range(0, 4)
     for j in std.range(0, 3)
   ] + [
@@ -238,7 +238,7 @@ local hoodedCloak(w, d, ht, folds, fastening) =
     for z in [[-0.08, 0.08][i]]
   ] + [
     box('rope', 'rope', [-0.175, 0.026, -0.085], [-0.168, 0.034, 0.14]),
-    h.cylinder('toggle', 'toggle', 'x', 0.006, -0.19, -0.155, [0.03, 0]) + { origin: [-0.19, 0.03, 0.145] },
+    h.cylinder('toggle', 'toggle', 'x', 0.006, -0.19, -0.155, [0.03, 0.145]),
   ], {
     red: 'cloth-red',
     white: 'cloth-white',

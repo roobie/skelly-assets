@@ -235,7 +235,6 @@ local carved(id, massKg, pieces) =
   h.compound(id, massKg, pieces, {}).parts[0] + { id: id, ports: portsOf(id), finish: { [slot]: tone(slot) for slot in std.set([p.slot for p in pieces]) } };
 // A plate row's pieces at the statue's size, in the frame of the segment it was fitted to.
 local platePieces(row) = h.scaled(std.parseJson([r for r in plate if r.id == row][0].parts[0].params.pieces), k);
-// A core along a limb's axis, life-size, filling where the plate's lames part over the missing segment.
 
 // The sword hangs from the palm, its pommel's top under the hand and its point on the plinth; its blade's flat lies
 // across x.
@@ -311,8 +310,8 @@ local plinthKg =
 
 // One side's arm: the pauldron, vambrace and the doll's bare hand.
 local armParts(name) = [
-  carved('pauldron-' + name, figureKg * 0.03, platePieces('armor_plate_worn_upper') + [h.cylinder('core', 'core', 'y', 0.06 * k, -0.2 * k, -0.2 * k + ((-0.12 - -0.2) * k))]),
-  carved('vambrace-' + name, figureKg * 0.02, platePieces('armor_plate_worn_fore') + [h.cylinder('core', 'core', 'y', 0.028 * k, (-arm.foreLength - 0.005) * k, (-arm.foreLength - 0.005) * k + ((-0.2 - (-arm.foreLength - 0.005)) * k))]),
+  carved('pauldron-' + name, figureKg * 0.03, platePieces('armor_plate_worn_upper') + [h.cylinder('core', 'core', 'y', 0.06 * k, -0.2 * k, -0.12 * k)]),
+  carved('vambrace-' + name, figureKg * 0.02, platePieces('armor_plate_worn_fore') + [h.cylinder('core', 'core', 'y', 0.028 * k, (-arm.foreLength - 0.005) * k, -0.2 * k)]),
   segment('palm-' + name, 'avatarArm', armMeasures, { segment: 'palm' }, 0.006),
 ] + [
   segment(hand.thumbPart(b) + '-' + name, 'avatarArm', armMeasures, { segment: 'thumb', phalanx: b, tail: times(hand.thumbTail(b), k) }, 0.0005)

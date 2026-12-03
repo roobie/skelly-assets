@@ -29,7 +29,7 @@ local side(s) =
     for z in [if s > 0 then [[-0.042, -0.026], [-0.006, 0.010]][i] else [[-0.026, -0.006], [0.010, 0.020]][i]]
   ];
 local pieces = side(1) + side(-1) + [
-  h.cylinder('hinge', 'hinge', 'z', 0.012, -0.044, 0.022000000000000006, [0, axis]),
+  h.cylinder('hinge', 'hinge', 'z', 0.012, -0.044, 0.022, [0, axis]),
   h.turned('hinge-cap', 'hinge', 'z', [[0, 0], [0, 0.008], [0.006, 0.008], [0.008, 0.005], [0.008, 0]], [0, axis, 0.022]),
 ];
 local binoculars = h.compound('binoculars', 1.1, pieces, {

@@ -7,7 +7,6 @@ local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 
 
 // Helmets standing upright as they are found, front on +z.
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
 
 // The [x, z] point at angle `ang` degrees on a circle of radius r round [0, cz] (0 points to +z).
 local onArc(r, ang, cz=0) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
@@ -127,7 +126,7 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   ])
   + [
     box('buckle', 'buckle', [a + 0.005, 0.006, 0.026], [a + 0.012, 0.02, 0.048]),
-    h.cylinder('lead-socket', 'earpiece', 'y', 0.008, y0 - 0.05, y0 - 0.03, [-(a + 0.003), 0]),
+    h.cylinder('lead-socket', 'earpiece', 'y', 0.008, y0 - 0.05, y0 - 0.03, [0, -(a + 0.003)]),
     box('lead-drop', 'lead', [-0.004, 0, -(a + 0.008)], [0.004, y0 - 0.045, -a]),
   ], { cap: 'cloth-olive-drab', pad: 'webbing-olive-dark', earpiece: 'plastic-matte-black', strap: 'leather-brown', buckle: 'steel-bright', lead: 'rubber-black' }) + { title: 'Tank crew helmet' }
   + { anchors: { brow: fit.browAnchor('tank_crew_helmet', 'cap', [-a, y0, -a], [a, y0 + ht, a], y0) } }
@@ -190,7 +189,7 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   // Flutes down the sides of the bowl.
   + [
     local t = 2 * std.pi * (i + 0.5) / 28;
-    h.cylinder('flute-%d' % i, 'plate', 'y', 0.006, y0 + 0.024, y0 + 0.11, [0.113 * std.cos(t), 0.113 * std.sin(t)])
+    h.cylinder('flute-%d' % i, 'plate', 'y', 0.006, y0 + 0.024, y0 + 0.11, [0.113 * std.sin(t), 0.113 * std.cos(t)])
     for i in std.range(0, 27)
   ]
   + std.flattenArrays([

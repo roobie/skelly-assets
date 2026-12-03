@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
-// A closed ring standing on y, bore r0 and rim r1, from y0 to y1 at (x, z).
 // A bar `w` wide lying on y from (xa, za) to (xb, zb), between heights y0 and y1.
 local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   local dx = xb - xa, dz = zb - za, l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
@@ -115,8 +114,8 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   h.compound('metalworking_tongs', 0.94, [
     box('jaw-a', 'jaw', [0, 0.001, 0.002], [0.105, 0.019, 0.014]),
     box('jaw-b', 'jaw', [0, 0.001, -0.014], [0.105, 0.019, -0.002]),
-    h.cylinder('boss', 'boss', 'y', 0.020, 0.002, 0.018, [0, 0.115]),
-    h.cylinder('rivet', 'rivet', 'y', 0.007, 0.018, 0.021, [0, 0.115]),
+    h.cylinder('boss', 'boss', 'y', 0.020, 0.002, 0.018, [0.115, 0]),
+    h.cylinder('rivet', 'rivet', 'y', 0.007, 0.018, 0.021, [0.115, 0]),
     bar('rein-a', 'rein', 0.125, 0.006, 0.44, 0.030, 0.011, 0.005, 0.015),
     bar('rein-b', 'rein', 0.125, -0.006, 0.44, -0.030, 0.011, 0.005, 0.015),
   ], { jaw: 'steel-blued', boss: 'steel-blued', rivet: 'steel-bright', rein: 'steel-grey' }) + { title: 'Metalworking tongs' } + h.gripOn('metalworking_tongs', 'rein-a') + {
@@ -195,16 +194,16 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
     box('top-cheek-b', 'block', [0.08, 0.02, -0.025], [0.12, 0.045, 0.025]),
     h.cylinder('top-groove', 'groove', 'z', 0.010, -0.025, 0.025, [0.07, 0.025]),
     h.cylinder('rod', 'rod', 'z', 0.006, 0.025, 0.255, [0.07, 0.022]),
-    h.hollowCylinder('eye', 'rod', 'y', 0.012, 0.020, 0.017, 0.027, [0.272, 0.07]),
-    h.hollowCylinder('die-a', 'die', 'y', 0.008, 0.025, 0, 0.022, [-0.035, 0.175]),
-    h.hollowCylinder('die-b', 'die', 'y', 0.005, 0.022, 0, 0.020, [0.030, 0.175]),
+    h.hollowCylinder('eye', 'rod', 'y', 0.012, 0.020, 0.017, 0.027, [0.07, 0.272]),
+    h.hollowCylinder('die-a', 'die', 'y', 0.008, 0.025, 0, 0.022, [0.175, -0.035]),
+    h.hollowCylinder('die-b', 'die', 'y', 0.005, 0.022, 0, 0.020, [0.175, 0.030]),
   ], { block: 'steel-grey', groove: 'steel-bright', rod: 'steel-blued', die: 'steel-hardened' }) + { title: 'Swage' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'] } } },
 
   // Stainless kitchen tongs 300 mm long lying on their side, open: two pressed arms sprung from a looped end, with
   // scalloped heads and rubber grips.
   h.compound('tongs', 0.17, [
     box('loop', 'arm', [-0.012, 0, -0.008], [0.002, 0.018, 0.008]),
-    h.hollowCylinder('pull', 'arm', 'y', 0.007, 0.011, 0.0075, 0.0105, [0, -0.018]),
+    h.hollowCylinder('pull', 'arm', 'y', 0.007, 0.011, 0.0075, 0.0105, [-0.018, 0]),
     bar('arm-a', 'arm', 0, 0.006, 0.26, 0.030, 0.003, 0, 0.018),
     bar('arm-b', 'arm', 0, -0.006, 0.26, -0.030, 0.003, 0, 0.018),
     bar('grip-a', 'grip', 0.015, 0.0075, 0.12, 0.0172, 0.006, 0.001, 0.017),

@@ -45,7 +45,7 @@ local trousers(o) =
   + (if c.fly && !c.drawstring then [
        strip('fly', 'stitch', [0.02, top - band], [0.02, top - c.crotch + 0.04], ht, 0.004),
        strip('fly-curve', 'stitch', [0.02, top - c.crotch + 0.04], [0.004, top - c.crotch + 0.015], ht, 0.004),
-       h.cylinder('button', 'metal', 'y', 0.008, ht + 0.005, ht + 0.009, [top - band / 2, 0]),
+       h.cylinder('button', 'metal', 'y', 0.008, ht + 0.005, ht + 0.009, [0, top - band / 2]),
      ] else [])
   + (if c.pockets then [
        strip('pocket-' + s[0], 'stitch', [s[1] * (w / 2 - 0.1), top - band], [s[1] * w / 2, top - band - 0.09], ht, 0.005)
@@ -77,7 +77,7 @@ local trousers(o) =
        [
          box('cargo-' + s[0], 'pocket', [x - 0.055, ht, bot + 0.03], [x + 0.055, ht + 0.014, bot + 0.15]),
          box('cargo-flap-' + s[0], 'flap', [x - 0.058, ht + 0.014, bot + 0.12], [x + 0.058, ht + 0.018, bot + 0.156]),
-         h.cylinder('cargo-stud-' + s[0], 'metal', 'y', 0.005, ht + 0.018, ht + 0.021, [bot + 0.132, x]),
+         h.cylinder('cargo-stud-' + s[0], 'metal', 'y', 0.005, ht + 0.018, ht + 0.021, [x, bot + 0.132]),
        ]
        for s in sides
      ]) else [])
@@ -134,10 +134,10 @@ local skirt(o) =
   + (if c.fly then [
        strip('fly', 'stitch', [0.016, z1 - c.band], [0.016, z1 - c.band - 0.1], c.t, 0.004),
        strip('fly-curve', 'stitch', [0.016, z1 - c.band - 0.1], [0.002, z1 - c.band - 0.12], c.t, 0.004),
-       h.cylinder('button', 'metal', 'y', 0.008, top, top + 0.004, [z1 - c.band / 2, 0]),
+       h.cylinder('button', 'metal', 'y', 0.008, top, top + 0.004, [0, z1 - c.band / 2]),
      ] else [])
   + [
-    h.cylinder('button-%d' % i, 'metal', 'y', 0.006, c.t, c.t + 0.004, [z, 0.0])
+    h.cylinder('button-%d' % i, 'metal', 'y', 0.006, c.t, c.t + 0.004, [0.0, z])
     for i in std.range(0, c.buttons - 1)
     for z in [spread(z1 - c.band - 0.03, z0 + 0.05, c.buttons)[i]]
   ]
@@ -154,7 +154,7 @@ local skirt(o) =
 local grassSkirt(w, len, n) =
   local z1 = len / 2, z0 = -len / 2;
   [
-    h.cylinder('cord', 'cord', 'x', 0.006, -w / 2, w / 2, [0.006, 0]) + { origin: [-w / 2, 0.006, z1 - 0.008] },
+    h.cylinder('cord', 'cord', 'x', 0.006, -w / 2, w / 2, [0.006, z1 - 0.008]),
     strip('tie-l', 'cord', [-w / 2 + 0.004, z1 - 0.01], [-w / 2 - 0.03, z1 - 0.12], 0, 0.008, 0.006),
     strip('tie-r', 'cord', [w / 2 - 0.004, z1 - 0.01], [w / 2 + 0.03, z1 - 0.13], 0, 0.008, 0.006),
   ] + [

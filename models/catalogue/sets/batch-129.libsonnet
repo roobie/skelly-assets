@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
 
-// A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`, for hat bands and rolled brim edges.
 // A hollow shell turned about y from an outside path of [y, r] points running from the brim edge up to the crown
 // (ending on the axis), returned down the inside `t` lower and in, so the hat stays open underneath.
 local shell(id, slot, outside, t) =
@@ -105,7 +104,7 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
              ])
              + [
                h.turned('cockade', 'cockade', 'y', [[0, 0], [0, 0.02], [0.012, 0.022], [0.026, 0.016], [0.034, 0]], [ck[0], low * 0.4, ck[1]]),
-               h.cylinder('button', 'braid', 'y', 0.008, low * 0.4 + 0.03, low * 0.4 + 0.038, [ck[1], ck[0]]),
+               h.cylinder('button', 'braid', 'y', 0.008, low * 0.4 + 0.03, low * 0.4 + 0.038, [ck[0], ck[1]]),
              ],
              { leather: 'leather-black', braid: 'metal-gold', cockade: 'cloth-black' }) + { title: 'Tricorne' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], slot: ['head'] } } },

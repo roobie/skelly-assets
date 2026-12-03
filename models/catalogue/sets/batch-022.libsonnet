@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A ring of wire turned about y, radius `r`, `t` thick, its underside at height `y`.
 [
   // A hand mirror 280 mm long lying face up: a round walnut frame 140 mm across with a silvered glass face and a
   // flat handle running off along +x.
@@ -11,7 +10,7 @@ local cylinder = h.cylinder;
     cylinder('glass', 'glass', 'y', 0.062, 0.012, 0.014),
     box('neck', 'frame', [0.062, 0, -0.016], [0.08, 0.012, 0.016]),
     box('handle', 'frame', [0.08, 0.001, -0.013], [0.21, 0.011, 0.013]),
-    cylinder('knob', 'frame', 'y', 0.015, 0.001, 0.011, [0, 0.205]),
+    cylinder('knob', 'frame', 'y', 0.015, 0.001, 0.011, [0.205, 0]),
   ], { frame: 'wood-walnut', glass: 'mirror-silver' }) + { title: 'Mirror' }
   + h.gripOn('mirror', 'handle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'glass'] } } },
 
@@ -88,7 +87,7 @@ local cylinder = h.cylinder;
     for z0 in [if s == 'f' then 0.21 else -0.216]
     for z1 in [if s == 'f' then 0.216 else -0.21]
   ] + [
-    h.hollowCylinder('line-%d' % i, 'line', 'y', (0.09 - i * 0.012) - 0.012, 0.09 - i * 0.012, 0.386 + i * 0.006, 0.386 + i * 0.006 + 0.012) + { origin: [-0.14, 0.386 + i * 0.006, 0] }
+    h.hollowCylinder('line-%d' % i, 'line', 'y', (0.09 - i * 0.012) - 0.012, 0.09 - i * 0.012, 0.386 + i * 0.006, 0.386 + i * 0.006 + 0.012, [-0.14, 0])
     for i in [0, 1, 2]
   ] + [
     box('link-a', 'steel', [0.1, 0.386, -0.05], [0.18, 0.398, -0.03]),
@@ -146,7 +145,7 @@ local cylinder = h.cylinder;
   // A twisted-wire bore brush 350 mm long lying along x: a steel finger loop at -x, a long twisted shaft and a cotton
   // brush head 100 mm long with a rounded tip.
   h.compound('bore_brush', 0.043, [
-    h.hollowCylinder('loop', 'wire', 'y', 0.02 - 0.004, 0.02, 0.006, 0.01) + { origin: [-0.16, 0.006, 0] },
+    h.hollowCylinder('loop', 'wire', 'y', 0.02 - 0.004, 0.02, 0.006, 0.01, [-0.16, 0]),
     cylinder('shaft', 'wire', 'x', 0.002, -0.141, 0.06, [0.009, 0]),
   ] + [
     cylinder('twist-%d' % i, 'wire', 'x', 0.003, -0.13 + i * 0.03, -0.124 + i * 0.03, [0.009, 0])

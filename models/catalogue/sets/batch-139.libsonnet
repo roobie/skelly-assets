@@ -79,7 +79,7 @@ local beltU(len, w, t, holes, bw, bh, b, gap=0.04) =
     box('keeper', 'keeper', [x0 + bw + 0.006, 0, zu - w / 2 - 0.002], [x0 + bw + 0.018, t + 0.002, zu + w / 2 + 0.002]),
   ] + h.crescent('bend', 'strap', gap / 2, gap / 2 + w, 0, 180, 12, 0, t, x1, 0)
   + buckleFrame('buckle', x0 + bw * 0.25, bw, bh, b, 0, t + 0.004, zu) + [
-    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [-zu, x0 + 0.1 + i * 0.025])
+    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [x0 + 0.1 + i * 0.025, -zu])
     for i in std.range(0, holes - 1)
   ];
 local leather = {
@@ -161,13 +161,13 @@ local nylon = {
     for s in [[-1, 1][i]]
   ]) + lyingHolster('gun', 0.19, 0.036, 0.03, 0.026, 0.08, -0.28, 0.07, -1) + [
     box('gun-break', 'strap', [-0.302, 0.03, 0.035], [-0.258, 0.034, 0.053]),
-    h.cylinder('gun-break-stud', 'stud', 'y', 0.006, 0.034, 0.037, [0.044, -0.266]),
+    h.cylinder('gun-break-stud', 'stud', 'y', 0.006, 0.034, 0.037, [-0.266, 0.044]),
     box('mag-a', 'body', [0.25, 0, -0.07], [0.29, 0.026, 0.05]),
     box('mag-b', 'body', [0.294, 0, -0.07], [0.334, 0.026, 0.05]),
     box('mag-flap-a', 'strap', [0.249, 0.026, 0.0], [0.291, 0.03, 0.052]),
     box('mag-flap-b', 'strap', [0.293, 0.026, 0.0], [0.335, 0.03, 0.052]),
-    h.cylinder('mag-stud-a', 'stud', 'y', 0.005, 0.03, 0.033, [0.03, 0.27]),
-    h.cylinder('mag-stud-b', 'stud', 'y', 0.005, 0.03, 0.033, [0.03, 0.314]),
+    h.cylinder('mag-stud-a', 'stud', 'y', 0.005, 0.03, 0.033, [0.27, 0.03]),
+    h.cylinder('mag-stud-b', 'stud', 'y', 0.005, 0.03, 0.033, [0.314, 0.03]),
   ], leather) + { title: 'Shoulder holster' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['leather'], slot: ['torso'] } } },
 
@@ -180,7 +180,7 @@ local nylon = {
       box('lead', 'strap', [0.35, 0, -0.016], [0.42, 0.003, 0.016]),
       h.hollowCylinder('bungee', 'bungee', 'x', 0, 0.014, 0.42, 0.52, [0.014, 0]),
       box('lead-end', 'strap', [0.52, 0, -0.012], [0.55, 0.004, 0.012]),
-      h.cylinder('swivel', 'hook', 'y', 0.012, 0, 0.01, [0, 0.565]),
+      h.cylinder('swivel', 'hook', 'y', 0.012, 0, 0.01, [0.565, 0]),
       box('hook-shank', 'hook', [0.575, 0, -0.005], [0.62, 0.008, 0.005]),
       box('hook-jaw', 'hook', [0.605, 0, 0.005], [0.62, 0.008, 0.02]),
       box('hook-gate', 'hook', [0.585, 0.002, 0.014], [0.607, 0.006, 0.019]),

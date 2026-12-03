@@ -31,7 +31,7 @@ local mailCurtain(id, mass, r0, r1, rows, mail) =
                        + h.crescent('band', 'band', r0 - 0.006, r0 + 0.022, a0 - 4, a1 + 4, 30, 0, 0.008, 0, cz)
                        + [
                          local p = onArc(r0 + 0.008, a, cz);
-                         h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[1], p[0]])
+                         h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[0], p[1]])
                          for i in std.range(0, 12)
                          for a in [a0 + 4 + (a1 - a0 - 8) * i / 12]
                        ]
@@ -69,7 +69,7 @@ local faceMask(id, mass, rivets, fin) =
                        + std.flattenArrays([
                          local p = onArc(r - 0.002, s * (span - 4), cz);
                          [
-                           h.cylinder('hinge-%d' % (s + 1), 'hook', 'y', 0.007, 0.07, 0.096, [p[1], p[0]]),
+                           h.cylinder('hinge-%d' % (s + 1), 'hook', 'y', 0.007, 0.07, 0.096, [p[0], p[1]]),
                            sbox('hook-%d' % (s + 1), 'hook', [p[0] - 0.003, 0.09, p[1]], [p[0] + 0.003, 0.13, p[1] - 0.012]),
                            sbox('hook-tip-%d' % (s + 1), 'hook', [p[0] - 0.003, 0.12, p[1] - 0.012], [p[0] + 0.003, 0.13, p[1] - 0.026]),
                          ]
@@ -175,18 +175,18 @@ local outsert(id, mass, lens) =
   // dark tube with a wide objective at the front, a rubber eyecup at the back glowing green, a lit green lamp on top, a battery tube along
   // the right side and a J-arm over the top ending in the dovetail shoe that locks into a helmet mount.
   h.compound('powered_night_vision_monocular', 0.42, [
-    h.cylinder('tube', 'housing', 'z', 0.021, -0.06, 0.04000000000000001, [0, 0.026]),
+    h.cylinder('tube', 'housing', 'z', 0.021, -0.06, 0.04, [0, 0.026]),
     h.turned('objective', 'housing', 'z', [[0, 0], [0, 0.023], [0.01, 0.025], [0.045, 0.025], [0.045, 0]], [0, 0.026, 0.03]),
     h.cylinder('focus-ring', 'knob', 'z', 0.027, 0.05, 0.062, [0, 0.026]),
     h.cylinder('glass', 'objective', 'z', 0.021, 0.075, 0.077, [0, 0.026]),
-    h.cylinder('eyepiece', 'housing', 'z', 0.019, -0.085, -0.060000000000000005, [0, 0.026]),
+    h.cylinder('eyepiece', 'housing', 'z', 0.019, -0.085, -0.06, [0, 0.026]),
     h.hollowCylinder('eyecup', 'eyecup', 'z', 0.012, 0.021, -0.1, -0.085, [0, 0.026]),
     h.cylinder('display', 'display', 'z', 0.012, -0.091, -0.089, [0, 0.026]),
     // The battery tube along the right side and its cap.
-    h.cylinder('battery', 'housing', 'z', 0.011, -0.04, 0.030000000000000006, [0.026, 0.02]),
+    h.cylinder('battery', 'housing', 'z', 0.011, -0.04, 0.03, [0.026, 0.02]),
     h.cylinder('battery-cap', 'knob', 'z', 0.012, 0.03, 0.042, [0.026, 0.02]),
-    h.cylinder('lamp', 'display', 'y', 0.005, 0.044, 0.052, [0.018, 0.012]),
-    h.cylinder('switch', 'knob', 'y', 0.007, 0.045, 0.053, [-0.03, -0.012]),
+    h.cylinder('lamp', 'display', 'y', 0.005, 0.044, 0.052, [0.012, 0.018]),
+    h.cylinder('switch', 'knob', 'y', 0.007, 0.045, 0.053, [-0.012, -0.03]),
     // The J-arm rising from the top and running back to the dovetail shoe.
     sbox('arm-post', 'mount', [-0.009, 0.044, -0.01], [0.009, 0.066, 0.012]),
     sbox('arm', 'mount', [-0.009, 0.058, -0.075], [0.009, 0.068, 0.012]),

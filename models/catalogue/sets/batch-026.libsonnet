@@ -69,7 +69,7 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   // A curling iron 350 mm long: a 130 mm handle with a swivel cord stub, a 160 mm ceramic barrel 25 mm across
   // under its spring clamp, the clamp's lever over the handle and a cool tip.
   h.compound('curling_iron', 0.3, [
-    h.cylinder('cord', 'cord', 'x', 0.004, -0.05, -0.010000000000000002, [0.016, 0]),
+    h.cylinder('cord', 'cord', 'x', 0.004, -0.05, -0.01, [0.016, 0]),
     turned('relief', 'handle', 'x', [[0, 0], [0, 0.006], [0.025, 0.009], [0.025, 0]], [-0.015, 0.016, 0]),
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.013], [0.02, 0.016], [0.11, 0.016], [0.13, 0.014], [0.13, 0]], [0, 0.016, 0]),
     h.cylinder('barrel', 'barrel', 'x', 0.0125, 0.13, 0.29, [0.016, 0]),
@@ -103,7 +103,7 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
     h.cylinder('grille', 'grille', 'x', 0.036, -0.084, -0.08, [0.185, 0]),
     prism('handle', 'body', 'z', [[-0.04, 0.012], [0, 0.012], [0.025, 0.15], [-0.025, 0.15]], -0.016, 0.016),
     box('switch', 'switch', [-0.004, 0.09, 0.016], [0.012, 0.12, 0.019]),
-    h.cylinder('cord', 'cord', 'y', 0.006, 0, 0.014, [0, -0.02]),
+    h.cylinder('cord', 'cord', 'y', 0.006, 0, 0.014, [-0.02, 0]),
   ], { body: 'plastic-gloss-white', nozzle: 'plastic-charcoal', grille: 'plastic-charcoal', switch: 'plastic-pink', cord: 'plastic-black' }) + { title: 'Hair dryer' } + h.gripOn('hair_dryer', 'handle') + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['appliance', 'hygiene'] } },

@@ -13,7 +13,6 @@ local strand(id, slot, a, b, w, z0, z1) =
   local dx = b[0] - a[0], dy = b[1] - a[1], len = std.sqrt(dx * dx + dy * dy);
   local nx = -dy / len * w / 2, ny = dx / len * w / 2;
   h.prism(id, slot, 'z', [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]], z0, z1);
-// A flat ring facing +z, radii r0 to r1, `t` thick from z0, centred on [x, y].
 // A flat strip `w` wide lying on y between [x, z] points `a` and `b`, from y0 to y1.
 local flatStrand(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dx * dx + dz * dz);
@@ -49,8 +48,8 @@ local beetle(prefix, slot, r, side) =
   h.compound('rune_stitched_satchel', 0.9, h.pouch(0.3, 0.24, 0.1, 0.13, 1) + [
     box('strap-left', 'strap', [-0.162, 0.0, -0.05], [-0.15, 0.2, -0.02]),
     box('strap-right', 'strap', [0.15, 0.0, -0.05], [0.162, 0.2, -0.02]),
-    h.cylinder('ring-left', 'metal', 'y', 0.012, 0.196, 0.204, [-0.035, -0.156]),
-    h.cylinder('ring-right', 'metal', 'y', 0.012, 0.196, 0.204, [-0.035, 0.156]),
+    h.cylinder('ring-left', 'metal', 'y', 0.012, 0.196, 0.204, [-0.156, -0.035]),
+    h.cylinder('ring-right', 'metal', 'y', 0.012, 0.196, 0.204, [0.156, -0.035]),
   ] + h.strapLoop('strap', 'strap', 0.34, 0.08, 0.03, 0.004, 0, 0, -0.15) + [
     box('buckle', 'metal', [-0.016, 0.08, 0.05], [0.016, 0.12, 0.056]),
     box('buckle-tab', 'strap', [-0.01, 0.12, 0.053], [0.01, 0.15, 0.056]),
@@ -129,8 +128,8 @@ local beetle(prefix, slot, r, side) =
   // A gold skeleton key 64 mm long lying flat, with a ring bow round a small blue crystal, a round shank and a
   // two-toothed bit.
   h.compound('gold_skeleton_key', 0.05, [
-    h.hollowCylinder('bow', 'gold', 'y', 0.007, 0.012, 0, 0.004, [0, -0.02]),
-    h.cylinder('crystal', 'crystal', 'y', 0.006, 0.0, 0.006, [0, -0.02]),
+    h.hollowCylinder('bow', 'gold', 'y', 0.007, 0.012, 0, 0.004, [-0.02, 0]),
+    h.cylinder('crystal', 'crystal', 'y', 0.006, 0.0, 0.006, [-0.02, 0]),
     h.turned('shank', 'gold', 'x', [[0, 0], [0, 0.0025], [0.002, 0.0035], [0.004, 0.0025], [0.044, 0.0025], [0.044, 0]], [-0.008, 0.002, 0]),
     box('bit', 'gold', [0.024, 0.0, 0.0], [0.034, 0.004, 0.014]),
     box('bit-tooth', 'gold', [0.028, 0.0, 0.014], [0.03, 0.004, 0.018]),

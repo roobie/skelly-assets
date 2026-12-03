@@ -33,8 +33,8 @@ local beltLoop(id, massKg, l, w, r) = h.compound(id, massKg, [
   box('tab', 'strap', [-l / 2, 0, -w / 2], [l / 2, 0.003, w / 2]),
   h.hollowCylinder('loop', 'loop', 'x', r, r + 0.003, -w * 0.4, w * 0.4, [r + 0.003, 0]),
   box('fold', 'strap', [l / 2 - 0.012, 0.003, -w / 2], [l / 2, 0.006, w / 2]),
-  h.cylinder('stud', 'stud', 'y', w * 0.22, 0.006, 0.009, [0, l / 2 - 0.006]),
-  h.cylinder('socket', 'stud', 'y', w * 0.22, 0.003, 0.006, [0, -l / 2 + 0.008]),
+  h.cylinder('stud', 'stud', 'y', w * 0.22, 0.006, 0.009, [l / 2 - 0.006, 0]),
+  h.cylinder('socket', 'stud', 'y', w * 0.22, 0.003, 0.006, [-l / 2 + 0.008, 0]),
 ], { strap: 'cloth-olive-drab', loop: 'cloth-olive-drab', stud: 'plastic-black' });
 // A waist satchel standing up with its strap buckled round it for carrying. Slots: body, flap, strap, fastener.
 local satchel(id, massKg, cloth, fastener) = h.compound(id, massKg, pouch(0.2, 0.15, 0.06, 0.075, 0) + [
@@ -104,7 +104,7 @@ local molle(id, x0, x1, z0, rows, y) = [
     [
       box('pouch-%d' % i, 'body', [x - 0.035, 0.006, -0.085], [x + 0.035, 0.04, 0.075]),
       box('flap-%d' % i, 'flap', [x - 0.037, 0.04, -0.087], [x + 0.037, 0.043, -0.02]),
-      h.cylinder('stud-%d' % i, 'stud', 'y', 0.006, 0.043, 0.046, [-0.035, x]),
+      h.cylinder('stud-%d' % i, 'stud', 'y', 0.006, 0.043, 0.046, [x, -0.035]),
     ]
     for i in std.range(0, 3)
     for x in [-0.12 + i * 0.08]
@@ -149,7 +149,7 @@ local molle(id, x0, x1, z0, rows, y) = [
   h.compound('bottle_pouch', 0.14, [
     h.cylinder('body', 'body', 'y', 0.045, 0, 0.23),
     h.cylinder('cuff', 'flap', 'y', 0.047, 0.2, 0.23),
-    h.cylinder('toggle', 'stud', 'y', 0.008, 0.23, 0.245, [0.02, 0.03]),
+    h.cylinder('toggle', 'stud', 'y', 0.008, 0.23, 0.245, [0.03, 0.02]),
     box('pocket', 'flap', [-0.035, 0.03, 0.035], [0.035, 0.14, 0.058]),
     box('pocket-flap', 'flap', [-0.037, 0.11, 0.055], [0.037, 0.143, 0.061]),
     box('back-strap', 'strap', [-0.0125, 0.04, -0.05], [0.0125, 0.21, -0.042]),

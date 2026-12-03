@@ -3,7 +3,6 @@ local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
 local deg = std.pi / 180;
-// A flat ring standing on y, `t` thick, from radius `r0` to `r1`, its centre at (x, y0, z).
 // A cut stone of radius `r` and height `ht` sitting table up on y0 at (x, z).
 local stone(id, slot, r, ht, x, y0, z) = turned(id, slot, 'y', [[0, 0], [0, r], [ht * 0.45, r], [ht, r * 0.55], [ht, 0]], [x, y0, z]);
 // An [x, z] outline as the [z, x] points a prism on y takes.
@@ -93,9 +92,9 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
   // A pair of small hoop earrings lying flat side by side, each a 16 mm hoop with a 7 mm stone hanging from it.
   h.compound('gem_earrings', 0.004, std.flattenArrays([
     [
-      h.hollowCylinder('hoop-%d' % i, 'metal', 'y', 0.006, 0.008, 0, 0.002, [-0.006, x]),
+      h.hollowCylinder('hoop-%d' % i, 'metal', 'y', 0.006, 0.008, 0, 0.002, [x, -0.006]),
       box('bail-%d' % i, 'metal', [x - 0.001, 0, 0.002], [x + 0.001, 0.002, 0.005]),
-      cylinder('setting-%d' % i, 'metal', 'y', 0.004, 0, 0.002, [0.008, x]),
+      cylinder('setting-%d' % i, 'metal', 'y', 0.004, 0, 0.002, [x, 0.008]),
       stone('stone-%d' % i, 'gem', 0.0035, 0.003, x, 0.002, 0.008),
     ]
     for i in [0, 1]
@@ -107,7 +106,7 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
   h.compound('gem_pendant_necklace', 0.045, [
     h.hollowCylinder('chain', 'metal', 'y', 0.068, 0.070, 0, 0.002),
     box('bail', 'metal', [-0.0015, 0, 0.069], [0.0015, 0.003, 0.075]),
-    cylinder('setting', 'metal', 'y', 0.009, 0, 0.003, [0.083, 0]),
+    cylinder('setting', 'metal', 'y', 0.009, 0, 0.003, [0, 0.083]),
     stone('stone', 'gem', 0.007, 0.004, 0, 0.003, 0.083),
   ], jewel) + { title: 'Gem pendant necklace' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'glass'], slot: ['neck'] } } },
@@ -176,7 +175,7 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
     h.hollowCylinder('lettering', 'ink', 'y', 0.0115, 0.0135, 0.004, 0.005),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
   ] + [
-    cylinder('tip-%d' % k, 'metal', 'y', 0.0035, 0.002, 0.005, [t[1], t[0]])
+    cylinder('tip-%d' % k, 'metal', 'y', 0.0035, 0.002, 0.005, [t[0], t[1]])
     for k in std.range(0, 5)
     for t in [starTips(6, 0.031)[k]]
   ], { metal: 'steel-grey', ink: 'plastic-black', pin: 'steel-bright' }) + { title: 'Deputy badge' }
@@ -189,8 +188,8 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
     ] + fan('holder', 'leather', shield(1.18), 0.002, 0.004, [0, 0])
     + fan('rim', 'rim', shield(1), 0.004, 0.006, [0, 0])
     + fan('shield', 'metal', shield(0.88), 0.006, 0.007, [0, 0]) + [
-    cylinder('seal', 'rim', 'y', 0.012, 0.007, 0.009, [0.002, 0]),
-    cylinder('enamel', 'enamel', 'y', 0.009, 0.009, 0.010, [0.002, 0]),
+    cylinder('seal', 'rim', 'y', 0.012, 0.007, 0.009, [0, 0.002]),
+    cylinder('enamel', 'enamel', 'y', 0.009, 0.009, 0.010, [0, 0.002]),
     box('panel', 'rim', [-0.018, 0.007, -0.024], [0.018, 0.008, -0.014]),
     box('plate', 'rim', [-0.012, 0.007, 0.017], [0.012, 0.009, 0.024]),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
@@ -216,8 +215,8 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
       [0, -0.044], [0.005, -0.040], [0.022, -0.046], [0.018, -0.036], [0.006, -0.032], [-0.006, -0.032], [-0.018, -0.036],
       [-0.022, -0.046], [-0.005, -0.040],
     ], 0.002, 0.005, [0, -0.037]) + [
-    cylinder('seal', 'seal', 'y', 0.013, 0.004, 0.006, [0.002, 0]),
-    h.hollowCylinder('ring', 'metal', 'y', 0.010, 0.013, 0.006, 0.007, [0.002, 0]),
+    cylinder('seal', 'seal', 'y', 0.013, 0.004, 0.006, [0, 0.002]),
+    h.hollowCylinder('ring', 'metal', 'y', 0.010, 0.013, 0.006, 0.007, [0, 0.002]),
     box('figure', 'metal', [-0.002, 0.006, -0.006], [0.002, 0.008, 0.008]),
     box('scales', 'metal', [-0.006, 0.006, -0.004], [0.006, 0.007, -0.002]),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),

@@ -2,14 +2,13 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A flat ring standing on y, `t` thick, from radius `r0` to `r1`, its centre at (x, y0, z).
 // The same ring standing on its edge, turned about `axis` ('x' or 'z'), centred at (x, y, z).
 local edgeRing(id, slot, axis, r0, r1, t, x, y, z) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]],
                                                               if axis == 'x' then [x - t / 2, y, z] else [x, y, z - t / 2]);
 // Chain links of 8 mm stock, 40 mm across with a 24 mm opening, every other one standing on its edge.
 local linkR0 = 0.012, linkR1 = 0.020, linkT = 0.008, linkY = 0.020, pitch = 0.026;
 local chainRun(name, n, x0, z) = [
-  if i % 2 == 0 then h.hollowCylinder('%s-%d' % [name, i], 'link', 'y', linkR0, linkR1, linkY - linkT / 2, linkY - linkT / 2 + linkT, [z, x0 + i * pitch])
+  if i % 2 == 0 then h.hollowCylinder('%s-%d' % [name, i], 'link', 'y', linkR0, linkR1, linkY - linkT / 2, linkY - linkT / 2 + linkT, [x0 + i * pitch, z])
   else edgeRing('%s-%d' % [name, i], 'link', 'z', linkR0, linkR1, linkT, x0 + i * pitch, linkY, z)
   for i in std.range(0, n - 1)
 ];
@@ -32,12 +31,12 @@ local tooth(i, n) =
   ], 0, 0.002);
 // One chamomile head lying face up at the end of a stem along x.
 local flower(i, x, z, len) = [
-  cylinder('stem-%d' % i, 'stem', 'x', 0.0015, x - len, x, [0.0015, 0]) + { origin: [x - len, 0.0015, z] },
-  cylinder('petals-%d' % i, 'petal', 'y', 0.010, 0, 0.002, [z, x]),
+  cylinder('stem-%d' % i, 'stem', 'x', 0.0015, x - len, x, [0.0015, z]),
+  cylinder('petals-%d' % i, 'petal', 'y', 0.010, 0, 0.002, [x, z]),
   turned('eye-%d' % i, 'eye', 'y', [[0, 0], [0, 0.0045], [0.002, 0.004], [0.004, 0.002], [0.0045, 0]], [x, 0.002, z]),
 ];
 // A flat gear lying on y: a disc with `n` teeth round radius `r`, its teeth `d` deep; tooth points are [z, x].
-local gear(id, slot, r, d, n, t, x, y0, z) = [cylinder(id, slot, 'y', r - d + 0.0005, y0, y0 + t, [z, x])] + [
+local gear(id, slot, r, d, n, t, x, y0, z) = [cylinder(id, slot, 'y', r - d + 0.0005, y0, y0 + t, [x, z])] + [
   local a = 2 * std.pi * i / n, w = std.pi / n;
   h.prism('%s-tooth-%d' % [id, i], slot, 'y', [
     [z + (r - d) * std.sin(a - w * 0.5), x + (r - d) * std.cos(a - w * 0.5)],
@@ -151,12 +150,12 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
     + gear('wheel-mid', 'brass', 0.014, 0.0025, 20, 0.002, 0.022, 0, 0.018)
     + gear('wheel-small', 'brass', 0.010, 0.002, 14, 0.002, 0.020, 0, -0.024)
     + gear('pinion', 'steel', 0.006, 0.002, 8, 0.004, -0.006, 0.002, -0.004) + [
-    h.hollowCylinder('balance', 'steel', 'y', 0.008, 0.011, 0, 0.002, [0.022, -0.026]),
+    h.hollowCylinder('balance', 'steel', 'y', 0.008, 0.011, 0, 0.002, [-0.026, 0.022]),
     box('balance-spoke', 'steel', [-0.036, 0, 0.021], [-0.016, 0.002, 0.023]),
-    cylinder('arbor-large', 'steel', 'y', 0.002, 0, 0.014, [-0.004, -0.006]),
-    cylinder('arbor-mid', 'steel', 'y', 0.002, 0, 0.010, [0.018, 0.022]),
-    cylinder('arbor-small', 'steel', 'y', 0.002, 0, 0.008, [-0.024, 0.020]),
-    cylinder('arbor-balance', 'steel', 'y', 0.002, 0, 0.008, [0.022, -0.026]),
+    cylinder('arbor-large', 'steel', 'y', 0.002, 0, 0.014, [-0.006, -0.004]),
+    cylinder('arbor-mid', 'steel', 'y', 0.002, 0, 0.010, [0.022, 0.018]),
+    cylinder('arbor-small', 'steel', 'y', 0.002, 0, 0.008, [0.020, -0.024]),
+    cylinder('arbor-balance', 'steel', 'y', 0.002, 0, 0.008, [-0.026, 0.022]),
   ], { brass: 'brass', steel: 'steel-grey' }) + { title: 'Clockworks' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
@@ -165,11 +164,11 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   h.compound('condensing_unit', 13, [
     box('base', 'base', [-0.200, 0, -0.130], [0.200, 0.008, 0.130]),
     turned('compressor', 'compressor', 'y', [[0, 0], [0, 0.070], [0.150, 0.070], [0.180, 0.058], [0.198, 0.035], [0.204, 0]], [-0.110, 0.008, 0]),
-    cylinder('terminal', 'cover', 'y', 0.022, 0.090, 0.120, [0.072, -0.110]) + { axis: 'z', origin: [-0.110, 0.110, 0.060], profile: [[0, 0], [0, 0.022], [0.020, 0.022], [0.020, 0]] },
-    cylinder('suction-riser', 'tube', 'y', 0.006, 0.190, 0.281, [0.040, -0.090]),
-    cylinder('suction', 'tube', 'x', 0.006, -0.096, 0.170, [0.275, 0]) + { origin: [-0.096, 0.275, 0.040] },
-    cylinder('discharge-riser', 'tube', 'y', 0.004, 0.170, 0.279, [-0.040, -0.060]),
-    cylinder('discharge', 'tube', 'x', 0.004, -0.064, 0.170, [0.275, 0]) + { origin: [-0.064, 0.275, -0.040] },
+    cylinder('terminal', 'cover', 'z', 0.022, 0.060, 0.08, [-0.110, 0.110]),
+    cylinder('suction-riser', 'tube', 'y', 0.006, 0.190, 0.281, [-0.090, 0.040]),
+    cylinder('suction', 'tube', 'x', 0.006, -0.096, 0.170, [0.275, 0.040]),
+    cylinder('discharge-riser', 'tube', 'y', 0.004, 0.170, 0.279, [-0.060, -0.040]),
+    cylinder('discharge', 'tube', 'x', 0.004, -0.064, 0.170, [0.275, -0.040]),
     h.hollowCylinder('shroud', 'base', 'x', 0.110, 0.118, 0.080, 0.13, [0.140, 0]),
     box('shroud-foot', 'base', [0.080, 0.008, -0.050], [0.130, 0.024, 0.050]),
     turned('motor', 'cover', 'x', [[0, 0], [0, 0.032], [0.040, 0.032], [0.045, 0.012], [0.050, 0]], [0.040, 0.140, 0]),

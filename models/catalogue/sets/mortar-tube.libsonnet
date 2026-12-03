@@ -42,10 +42,10 @@ local pieces = [
   // The base plate: a round plate crowned toward its middle with a rolled rim, ribs out from the socket the tube's base
   // cap turns in, and a carrying handle at its back.
   h.turned('plate', 'plate', 'y', [[0, 0], [0, plateRadius], [plateThick, plateRadius], [plateThick + 0.012, plateRadius - 0.05], [plateThick + 0.012, 0]]) + { sides: 24 },
-  h.turned('plate-rim', 'plate', 'y', [[0, plateRadius - 0.012], [0, plateRadius + 0.004], [plateThick + 0.006, plateRadius + 0.004], [plateThick + 0.006, plateRadius - 0.012], [0, plateRadius - 0.012]]) + { sides: 24 },
+  h.hollowCylinder('plate-rim', 'plate', 'y', plateRadius - 0.012, plateRadius + 0.004, 0, plateThick + 0.006) + { sides: 24 },
   h.cylinder('socket', 'fitting', 'y', 0.055, plateThick, 0.06),
   h.ball('socket-cup', 'fitting', 0.045, 0, 0.065, 0, 0.6),
-  h.cylinder('carry-handle-post', 'fitting', 'y', 0.008, plateThick, 0.05, [0, -plateRadius + 0.03]),
+  h.cylinder('carry-handle-post', 'fitting', 'y', 0.008, plateThick, 0.05, [-plateRadius + 0.03, 0]),
   h.box('carry-handle', 'fitting', [-plateRadius + 0.022, 0.05, -0.06], [-plateRadius + 0.038, 0.06, 0.06]),
 ]
 + [

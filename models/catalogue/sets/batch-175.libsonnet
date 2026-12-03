@@ -177,7 +177,7 @@ local bra(cw, ch, ties) =
                // Adapter port on the chin, its cap, and the purge valve beneath.
                h.turned('port', 'frame', 'z', [[0, 0], [0, 0.026], [0.03, 0.024], [0.03, 0]], [0, 0.03, zf]),
                h.cylinder('port-cap', 'cap', 'z', 0.028, zf + 0.03, zf + 0.03 + 0.012, [0, 0.03]),
-               h.cylinder('purge', 'cap', 'y', 0.012, 0.0, 0.006, [zf + 0.012, 0]),
+               h.cylinder('purge', 'cap', 'y', 0.012, 0.0, 0.006, [0, zf + 0.012]),
              ]
              // Buckles on the frame's sides and top where the straps start.
              + [

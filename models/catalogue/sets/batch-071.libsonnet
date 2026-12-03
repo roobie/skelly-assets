@@ -1,11 +1,10 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 
-// A pipe flange: a short wide disc along x at `x`, centred on [y, z].
 // A dial gauge on a stem standing on y, face to the front.
 local gauge(id, x, y, z) = [
-  h.cylinder(id + '-stem', 'flange', 'y', 0.008, y, y + 0.06, [z, x]),
+  h.cylinder(id + '-stem', 'flange', 'y', 0.008, y, y + 0.06, [x, z]),
   h.cylinder(id + '-dial', 'flange', 'z', 0.045, z - 0.015, z - 0.015 + 0.03, [x, y + 0.1]),
-  h.cylinder(id + '-face', 'gauge', 'y', 0.038, 0, 0.032) + { axis: 'z', origin: [x, y + 0.1, z - 0.016] },
+  h.cylinder(id + '-face', 'gauge', 'z', 0.038, z - 0.016, (z - 0.016) + 0.032, [x, y + 0.1]),
 ];
 
 [
@@ -14,7 +13,7 @@ local gauge(id, x, y, z) = [
   h.compound('metal_funnel', 1.5, [
     h.turned('cone', 'cone', 'y', [[0, 0.03], [0.08, 0.03], [0.4, 0.25], [0.42, 0.255], [0.42, 0.247], [0.4, 0.243], [0.082, 0.026], [0, 0.026], [0, 0.03]]),
     h.hollowCylinder('rim', 'rim', 'y', 0.246, 0.26, 0.414, 0.428),
-    h.turned('spout-band', 'rim', 'y', [[0, 0.025], [0, 0.034], [0.012, 0.034], [0.012, 0.025], [0, 0.025]]),
+    h.hollowCylinder('spout-band', 'rim', 'y', 0.025, 0.034, 0, 0.012),
     h.cylinder('strainer', 'strainer', 'y', 0.05, 0.12, 0.123),
     h.box('tab', 'rim', [0.255, 0.4, -0.02], [0.3, 0.428, 0.02]),
   ], { cone: 'steel-galvanised', rim: 'steel-grey', strainer: 'mesh-black' }) + { title: 'Metal funnel' } + { taxonomy: { category: 'tools', tags: { material: ['metal'] } } },
@@ -26,15 +25,15 @@ local gauge(id, x, y, z) = [
     h.hollowCylinder('grommet-%d' % i, 'grommet', 'z', 0.004, 0.009, 0.063, 0.067, [-0.4 + i * 0.2, 0.08])
     for i in std.range(0, 4)
   ] + [
-    h.cylinder('pole-%d' % i, 'pole', 'x', 0.013, -0.6, 0.6, [[0.013, 0.013, 0.037][i], 0]) + { origin: [-0.6, [0.013, 0.013, 0.037][i], [0.077, 0.103, 0.09][i]] }
+    h.cylinder('pole-%d' % i, 'pole', 'x', 0.013, -0.6, 0.6, [[0.013, 0.013, 0.037][i], [0.077, 0.103, 0.09][i]])
     for i in std.range(0, 2)
   ] + [
-    h.cylinder('pole-3', 'pole', 'x', 0.012, -0.58, 0.62, [0.012, 0]) + { origin: [-0.58, 0.012, 0.129] },
+    h.cylinder('pole-3', 'pole', 'x', 0.012, -0.58, 0.62, [0.012, 0.129]),
     h.cylinder('tie-a', 'cord', 'x', 0.066, -0.3, -0.288, [0.062, 0]),
     h.cylinder('tie-b', 'cord', 'x', 0.066, 0.29, 0.302, [0.062, 0]),
     h.box('lash-a', 'cord', [-0.3, 0, 0.06], [-0.288, 0.052, 0.144]),
     h.box('lash-b', 'cord', [0.29, 0, 0.06], [0.302, 0.052, 0.144]),
-    h.hollowCylinder('hank', 'cord', 'y', 0.02, 0.04, 0.122, 0.138, [-0.01, 0.1]),
+    h.hollowCylinder('hank', 'cord', 'y', 0.02, 0.04, 0.122, 0.138, [0.1, -0.01]),
   ], { tarp: 'plastic-blue', edge: 'plastic-blue', grommet: 'alu-bare', pole: 'bark', cord: 'cord-cotton' }) + { title: 'Rain catcher kit' } + { taxonomy: { category: 'tools', keywords: ['water-purification'], tags: { material: ['plastic', 'fabric'] } } },
   // A small triple-beam balance 0.32 m long: a cast base, a 140 mm pan on the left, three graduated beams with
   // brass riders running right to a pointer and zero mark.
@@ -42,7 +41,7 @@ local gauge(id, x, y, z) = [
     h.prism('base', 'base', 'y', [[-0.05, -0.16], [0.05, -0.16], [0.05, 0.16], [-0.05, 0.16]], 0, 0.02),
     h.box('pillar', 'base', [-0.055, 0.02, -0.012], [-0.03, 0.075, 0.012]),
     h.box('stand', 'base', [0.15, 0.02, -0.012], [0.17, 0.06, 0.012]),
-    h.cylinder('pan-post', 'pan', 'y', 0.006, 0.02, 0.06, [0, -0.1]),
+    h.cylinder('pan-post', 'pan', 'y', 0.006, 0.02, 0.06, [-0.1, 0]),
     h.turned('pan', 'pan', 'y', [[0, 0], [0, 0.066], [0.006, 0.07], [0.008, 0.07], [0.008, 0]], [-0.1, 0.06, 0]),
     h.box('mark', 'mark', [0.172, 0.055, -0.004], [0.176, 0.085, 0.004]),
   ] + std.flattenArrays([
@@ -63,10 +62,10 @@ local gauge(id, x, y, z) = [
   // to the front and a hanging lug on top.
   h.compound('barometer', 0.07, [
     h.turned('case', 'case', 'z', [[0, 0], [0, 0.032], [0.012, 0.032], [0.014, 0.03], [0.014, 0]], [0, 0.032, 0]),
-    h.cylinder('face', 'face', 'y', 0.026, 0, 0.0145) + { axis: 'z', origin: [0, 0.032, 0.001] },
+    h.cylinder('face', 'face', 'z', 0.026, 0.001, 0.0155, [0, 0.032]),
     h.hollowCylinder('lug', 'case', 'z', 0.003, 0.007, 0.004, 0.01, [0, 0.066]),
     h.box('needle', 'needle', [-0.0012, 0.03, 0.0155], [0.0012, 0.054, 0.0175]),
-    h.cylinder('hub', 'needle', 'y', 0.002, 0, 0.003) + { axis: 'z', origin: [0, 0.032, 0.0155] },
+    h.cylinder('hub', 'needle', 'z', 0.002, 0.0155, 0.0185, [0, 0.032]),
     h.box('band-rain', 'band', [-0.022, 0.016, 0.0155], [-0.012, 0.022, 0.0165]),
     h.box('band-fair', 'band-fair', [0.012, 0.016, 0.0155], [0.022, 0.022, 0.0165]),
   ] + [
@@ -86,7 +85,7 @@ local gauge(id, x, y, z) = [
     h.box('window-frame', 'lid', [-0.007, 0.012, 0.026], [0.007, 0.046, 0.0306]),
   ] + [
     local a = 2 * std.pi * k / 8;
-    h.cylinder('bolt-%d' % k, 'bolt', 'y', 0.0025, 0.094, 0.097, [0.026 * std.sin(a), 0.026 * std.cos(a)])
+    h.cylinder('bolt-%d' % k, 'bolt', 'y', 0.0025, 0.094, 0.097, [0.026 * std.cos(a), 0.026 * std.sin(a)])
     for k in std.range(0, 7)
   ] + [
     local a = 2 * std.pi * k / 10;
@@ -115,7 +114,7 @@ local gauge(id, x, y, z) = [
     for i in std.range(0, 2)
     for x in [[-1.3, 0.1, 1.3][i]]
   ]) + [
-    h.cylinder('pipe-%d' % i, 'pipe', 'x', 0.05, -1.45, 1.5, [[0.9, 0.78, 0.9][i], 0]) + { origin: [-1.45, [0.9, 0.78, 0.9][i], [-0.24, 0, 0.24][i]] }
+    h.cylinder('pipe-%d' % i, 'pipe', 'x', 0.05, -1.45, 1.5, [[0.9, 0.78, 0.9][i], [-0.24, 0, 0.24][i]])
     for i in std.range(0, 2)
   ] + [
     h.cylinder('flange-%d-%d' % [i, j], 'flange', 'x', 0.08, ([-0.6, 0.7, 1.49][j]) - 0.012, ([-0.6, 0.7, 1.49][j]) - 0.012 + 0.024, [[0.9, 0.78, 0.9][i], [-0.24, 0, 0.24][i]])
@@ -123,14 +122,14 @@ local gauge(id, x, y, z) = [
     for j in std.range(0, 2)
   ] + std.flattenArrays([
     [
-      h.cylinder('motor-%d' % k, 'motor', 'x', 0.14, x - 0.38, x - 0.06, [0.26, 0]) + { origin: [x - 0.38, 0.26, 0.05] },
+      h.cylinder('motor-%d' % k, 'motor', 'x', 0.14, x - 0.38, x - 0.06, [0.26, 0.05]),
       h.box('compressor-%d' % k, 'compressor', [x - 0.06, 0.1, -0.12], [x + 0.2, 0.44, 0.22]),
       h.box('head-%d' % k, 'compressor', [x - 0.02, 0.44, -0.08], [x + 0.16, 0.52, 0.18]),
     ] + [
       h.box('fin-%d-%d' % [k, f], 'flange', [x - 0.02, 0.52 + f * 0.022, -0.09], [x + 0.16, 0.53 + f * 0.022, 0.19])
       for f in std.range(0, 2)
     ] + [
-      h.cylinder('riser-%d' % k, 'pipe', 'y', 0.035, 0.52, 0.78, [0, x + 0.07]),
+      h.cylinder('riser-%d' % k, 'pipe', 'y', 0.035, 0.52, 0.78, [x + 0.07, 0]),
       h.box('foot-%d' % k, 'skid', [x - 0.4, 0.1, -0.13], [x + 0.22, 0.12, 0.23]),
     ]
     for k in std.range(0, 1)
@@ -178,14 +177,14 @@ local gauge(id, x, y, z) = [
     h.cylinder('nozzle-flange', 'flange', 'y', 0.08, 2.72, 2.75),
     h.cylinder('valve', 'valve', 'y', 0.035, 2.75, 2.88),
     h.cylinder('valve-cap', 'valve', 'y', 0.05, 2.88, 2.9),
-    h.cylinder('well', 'pipe', 'y', 0.015, 2.5, 2.78, [0.1, -0.15]),
+    h.cylinder('well', 'pipe', 'y', 0.015, 2.5, 2.78, [-0.15, 0.1]),
   ] + [
     h.cylinder('jacket-%d' % k, 'jacket', 'y', 0.365, 0.8 + k * 0.4, 0.8 + k * 0.4 + 0.32)
     for k in std.range(0, 3)
   ] + gauge('gauge', 0.15, 2.52, 0.0) + [
-    h.cylinder('inlet', 'pipe', 'x', 0.05, 0.3, 0.62, [2.1, 0]) + { origin: [0.3, 2.1, 0] },
+    h.cylinder('inlet', 'pipe', 'x', 0.05, 0.3, 0.62, [2.1, 0]),
     h.cylinder('inlet-flange', 'flange', 'x', 0.09, 0.62 - 0.012, 0.62 - 0.012 + 0.024, [2.1, 0]),
-    h.cylinder('outlet', 'pipe', 'x', 0.05, 0.3, 0.62, [1.0, 0]) + { origin: [0.3, 1.0, 0] },
+    h.cylinder('outlet', 'pipe', 'x', 0.05, 0.3, 0.62, [1.0, 0]),
     h.cylinder('outlet-flange', 'flange', 'x', 0.09, 0.62 - 0.012, 0.62 - 0.012 + 0.024, [1.0, 0]),
     h.box('cabinet', 'cabinet', [-0.62, 0.1, 0.36], [-0.2, 0.9, 0.62]),
     h.box('screen', 'screen', [-0.55, 0.65, 0.62], [-0.38, 0.78, 0.63]),
@@ -229,7 +228,7 @@ local gauge(id, x, y, z) = [
     h.box('hinge', 'trim', [-0.2, 0.11, -0.168], [0.2, 0.13, -0.155]),
     // Balance at back left.
     h.box('balance', 'instrument', [-0.2, 0.06, -0.14], [-0.06, 0.1, -0.02]),
-    h.cylinder('balance-pan', 'steel', 'y', 0.045, 0.1, 0.104, [-0.08, -0.13]),
+    h.cylinder('balance-pan', 'steel', 'y', 0.045, 0.1, 0.104, [-0.13, -0.08]),
     h.box('balance-screen', 'screen', [-0.17, 0.09, -0.021], [-0.09, 0.098, -0.019]),
     // Spectrophotometer at back right.
     h.box('spectro', 'device', [-0.02, 0.06, -0.14], [0.2, 0.13, -0.02]),
@@ -238,12 +237,12 @@ local gauge(id, x, y, z) = [
     h.box('spectro-keys', 'keys', [0.1, 0.075, -0.021], [0.18, 0.11, -0.018]),
     // Melting point block, front left.
     h.box('melt', 'instrument', [-0.2, 0.06, 0.0], [-0.1, 0.12, 0.13]),
-    h.cylinder('melt-glass', 'glass', 'y', 0.012, 0.12, 0.128, [0.04, -0.15]),
-    h.cylinder('thermometer', 'glass', 'x', 0.004, -0.2, 0.0, [0.124, 0]) + { origin: [-0.2, 0.124, 0.1] },
+    h.cylinder('melt-glass', 'glass', 'y', 0.012, 0.12, 0.128, [-0.15, 0.04]),
+    h.cylinder('thermometer', 'glass', 'x', 0.004, -0.2, 0.0, [0.124, 0.1]),
     // pH meter and probe, front middle.
     h.box('ph', 'device', [-0.08, 0.06, 0.0], [-0.02, 0.085, 0.13]),
     h.box('ph-screen', 'screen', [-0.07, 0.085, 0.02], [-0.03, 0.087, 0.06]),
-    h.cylinder('ph-probe', 'device', 'y', 0.007, 0.06, 0.075, [0.0, 0.0]) + { axis: 'z', origin: [0.005, 0.07, 0.0], profile: [[0, 0], [0, 0.007], [0.13, 0.007], [0.13, 0]] },
+    h.cylinder('ph-probe', 'device', 'z', 0.007, 0.0, 0.13, [0.005, 0.07]),
     // Cuvette rack and paper stack, front right.
     h.box('rack', 'instrument', [0.03, 0.06, 0.02], [0.13, 0.08, 0.06]),
   ] + [

@@ -64,13 +64,13 @@ local plateSuit(o) =
   local plackart = if c.plackart then
     local po = [[-0.15, 0.02], [0.15, 0.02], [0.18, l / 2 - 0.005], [-0.18, l / 2 - 0.005]];
     h.curvedPlate('plackart', 'plate', [[p[0], p[1]] for p in po], h.curvedTopAt(out, 0, t, r, 0.17) - t - 0.003, 0.008, r, 10, 0, cz, w / 2)
-    + [h.cylinder('plackart-rivet-%d' % i, 'rivet', 'y', 0.007, h.curvedTopAt(out, 0, t, r, x) + 0.005, h.curvedTopAt(out, 0, t, r, x) + 0.011, [cz + 0.035, x]) for i in [0, 1, 2] for x in [[-0.12, 0, 0.12][i]]]
+    + [h.cylinder('plackart-rivet-%d' % i, 'rivet', 'y', 0.007, h.curvedTopAt(out, 0, t, r, x) + 0.005, h.curvedTopAt(out, 0, t, r, x) + 0.011, [x, cz + 0.035]) for i in [0, 1, 2] for x in [[-0.12, 0, 0.12][i]]]
   else [];
   // Fauld: lames below the breastplate, each overlapping the one above.
   local faulds = std.flattenArrays([
     local z0 = cz + l / 2 - 0.01 + i * 0.04;
     h.curvedPlate('lame-%d' % i, 'plate', [[-w / 2 + 0.03 - i * 0.01, z0], [w / 2 - 0.03 + i * 0.01, z0], [w / 2 - 0.03 + i * 0.01, z0 + 0.05], [-w / 2 + 0.03 - i * 0.01, z0 + 0.05]], 0, t, r, 8)
-    + [h.cylinder('lame-rivet-%d-%s' % [i, s], 'rivet', 'y', 0.006, h.curvedTopAt(out, 0, t, r, 0.17) + 0.003, h.curvedTopAt(out, 0, t, r, 0.17) + 0.009, [z0 + 0.025, s * 0.17]) for s in [-1, 1]]
+    + [h.cylinder('lame-rivet-%d-%s' % [i, s], 'rivet', 'y', 0.006, h.curvedTopAt(out, 0, t, r, 0.17) + 0.003, h.curvedTopAt(out, 0, t, r, 0.17) + 0.009, [s * 0.17, z0 + 0.025]) for s in [-1, 1]]
     for i in std.range(0, c.lames - 1)
   ]);
   local skirtZ = cz + l / 2 - 0.01 + c.lames * 0.04 + 0.01;
@@ -83,7 +83,7 @@ local plateSuit(o) =
     [
       h.dome('pauldron-' + side, 'plate', pr, pr * 0.6, 0.008, 'y', [s * 0.33, 0, cz - l / 2 + 0.03]),
       h.dome('pauldron-lame-' + side, 'plate', pr * 0.8, pr * 0.35, 0.008, 'y', [s * 0.33, 0, cz - l / 2 + 0.03 + pr * 1.05]),
-      h.cylinder('pauldron-rivet-' + side, 'rivet', 'y', 0.008, pr * 0.6 - 0.002, pr * 0.6 + 0.004, [cz - l / 2 + 0.03, s * 0.33]),
+      h.cylinder('pauldron-rivet-' + side, 'rivet', 'y', 0.008, pr * 0.6 - 0.002, pr * 0.6 + 0.004, [s * 0.33, cz - l / 2 + 0.03]),
     ]
     for side in ['l', 'r']
     for s in [if side == 'l' then -1 else 1]
@@ -145,7 +145,7 @@ local sheetSuit(o) =
   local inner = [[-0.15, -0.06], [0.15, -0.06], [0.16, l / 2 - 0.03], [-0.16, l / 2 - 0.03]];
   local double = if c.heavy then
     h.curvedPlate('chest-double', 'sheet', inner, top(0.16) - 0.002, 0.008, r, 6, 0, cz, w / 2)
-    + [h.cylinder('double-rivet-%d-%d' % [i, j], 'rivet', 'y', 0.006, top(x) + 0.006, top(x) + 0.012, [cz + z, x])
+    + [h.cylinder('double-rivet-%d-%d' % [i, j], 'rivet', 'y', 0.006, top(x) + 0.006, top(x) + 0.012, [x, cz + z])
        for i in [0, 1, 2, 3] for x in [[-0.14, -0.05, 0.05, 0.14][i]] for j in [0, 1] for z in [[-0.04, l / 2 - 0.05][j]]]
   else [];
   // Louvres high on the chest: raised slats with a dark slot under each.
@@ -159,14 +159,14 @@ local sheetSuit(o) =
     for i in std.range(0, 4)
   ]);
   local rivets = [
-    h.cylinder('rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, top(s * 0.19), top(s * 0.19) + 0.005, [cz - l / 2 + 0.16 + i * 0.05, s * 0.19])
+    h.cylinder('rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, top(s * 0.19), top(s * 0.19) + 0.005, [s * 0.19, cz - l / 2 + 0.16 + i * 0.05])
     for side in ['l', 'r']
     for s in [if side == 'l' then -1 else 1]
     for i in std.range(0, 6)
   ];
   // Hip sheets hung below the chest.
   local hips = [flat('hip-' + side, 'sheet', [[s * 0.02, cz + l / 2 + 0.01], [s * 0.21, cz + l / 2 + 0.01], [s * 0.2, cz + l / 2 + 0.15], [s * 0.03, cz + l / 2 + 0.15]], 0, 0.006) for side in ['l', 'r'] for s in [if side == 'l' then -1 else 1]]
-    + [h.cylinder('hip-rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, 0.006, 0.011, [cz + l / 2 + 0.035, s * (0.05 + i * 0.06)]) for side in ['l', 'r'] for s in [if side == 'l' then -1 else 1] for i in [0, 1, 2]];
+    + [h.cylinder('hip-rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, 0.006, 0.011, [s * (0.05 + i * 0.06), cz + l / 2 + 0.035]) for side in ['l', 'r'] for s in [if side == 'l' then -1 else 1] for i in [0, 1, 2]];
   local skirtZ = cz + l / 2 + 0.12;
   local skirt = if c.chain then
     [flat('skirt', 'mail', [[-0.21, skirtZ], [0.21, skirtZ], [0.22, skirtZ + 0.09], [-0.22, skirtZ + 0.09]], 0, 0.006)]
@@ -177,7 +177,7 @@ local sheetSuit(o) =
   local limb(p, x, z0, segs, rr) = std.flattenArrays([
     shellZ('%s-%d' % [p, k], 'sheet', rr[k], t, 55, segs[k][0], segs[k][1], x, 3)
     + strapAt('%s-strap-%d' % [p, k], rr[k], 55, (segs[k][0] + segs[k][1]) / 2, x)
-    + [h.cylinder('%s-rivet-%d-%d' % [p, k, j], 'rivet', 'y', 0.005, shellTop(rr[k], t, 55) - 0.002, shellTop(rr[k], t, 55) + 0.004, [segs[k][0] + 0.02 + j * (segs[k][1] - segs[k][0] - 0.04), x]) for j in [0, 1]]
+    + [h.cylinder('%s-rivet-%d-%d' % [p, k, j], 'rivet', 'y', 0.005, shellTop(rr[k], t, 55) - 0.002, shellTop(rr[k], t, 55) + 0.004, [x, segs[k][0] + 0.02 + j * (segs[k][1] - segs[k][0] - 0.04)]) for j in [0, 1]]
     for k in std.range(0, std.length(segs) - 1)
   ]);
   local joint(id, x, z, wd, ln) = if c.chain then [flat(id, 'mail', [[x - wd / 2, z], [x + wd / 2, z], [x + wd / 2, z + ln], [x - wd / 2, z + ln]], 0, 0.008)] + [box('%s-row-%d' % [id, i], 'mail', [x - wd / 2, 0.008, z + 0.012 + i * 0.016], [x + wd / 2, 0.011, z + 0.017 + i * 0.016]) for i in std.range(0, std.floor(ln / 0.016) - 2)] else [];
@@ -185,7 +185,7 @@ local sheetSuit(o) =
     local x = s * 0.34, z0 = cz - l / 2 + 0.02;
     // A flat shoulder sheet, then the upper and lower arm.
     [flat('shoulder-' + side, 'sheet', [[x - 0.08, z0], [x + 0.08, z0], [x + 0.07, z0 + 0.12], [x - 0.07, z0 + 0.12]], 0, 0.008)]
-    + [h.cylinder('shoulder-rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, 0.008, 0.013, [z0 + 0.03, x + (i - 1) * 0.05]) for i in [0, 1, 2]]
+    + [h.cylinder('shoulder-rivet-%s-%d' % [side, i], 'rivet', 'y', 0.006, 0.008, 0.013, [x + (i - 1) * 0.05, z0 + 0.03]) for i in [0, 1, 2]]
     + joint('shoulder-mail-' + side, x, z0 + 0.12, 0.11, 0.06)
     + limb('arm-' + side, x, z0, [[z0 + 0.15, z0 + 0.36], [z0 + 0.42, z0 + 0.64]], [0.065, 0.055])
     + joint('elbow-mail-' + side, x, z0 + 0.355, 0.1, 0.07);
@@ -224,7 +224,7 @@ local leatherSuit() =
     flat('strip-%d' % i, 'strip', [[x - 0.022, cz + l / 2 - 0.02], [x + 0.022, cz + l / 2 - 0.02], [x + 0.022, cz + l / 2 + 0.13], [x - 0.022, cz + l / 2 + 0.13]], 0, 0.008)
     for i in std.range(0, 7)
     for x in [-0.175 + i * 0.05]
-  ] + [h.cylinder('strip-stud-%d' % i, 'lace', 'y', 0.007, 0.008, 0.012, [cz + l / 2 + 0.11, -0.175 + i * 0.05]) for i in std.range(0, 7)];
+  ] + [h.cylinder('strip-stud-%d' % i, 'lace', 'y', 0.007, 0.008, 0.012, [-0.175 + i * 0.05, cz + l / 2 + 0.11]) for i in std.range(0, 7)];
   local flaps = std.flattenArrays([
     [flat('flap-%s-%d' % [side, k], 'leather', [[s * 0.25, z], [s * 0.42, z], [s * 0.41, z + 0.07], [s * 0.26, z + 0.07]], k * 0.006, k * 0.006 + 0.008) for k in [0, 1, 2] for z in [cz - l / 2 + 0.02 + (2 - k) * 0.05]]
     + [box('flap-edge-%s' % side, 'edge', [std.min(s * 0.25, s * 0.42), 0.02, cz - l / 2 + 0.077], [std.max(s * 0.25, s * 0.42), 0.024, cz - l / 2 + 0.087])]

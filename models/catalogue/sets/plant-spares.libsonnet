@@ -41,7 +41,7 @@ local spring(id, x, y, z, radius, length, turns, wire) =
         h.prism('locknut-%d' % side, 'brass', 'x', [[0.040 + 0.020 * std.cos(i * std.pi / 3), 0.020 * std.sin(i * std.pi / 3)] for i in std.range(0, 5)], x - 0.008, x + 0.008),
         h.box('fork-top-%d' % side, 'steel', [x - 0.036, 0.052, -0.020], [x + 0.036, 0.060, 0.020]),
         h.box('fork-bottom-%d' % side, 'steel', [x - 0.036, 0.020, -0.020], [x + 0.036, 0.028, 0.020]),
-        h.cylinder('pin-%d' % side, 'brass', 'y', 0.008, 0.016, 0.064, [0, x + side * 0.026]),
+        h.cylinder('pin-%d' % side, 'brass', 'y', 0.008, 0.016, 0.064, [x + side * 0.026, 0]),
       ] for side in [-1, 1]
     ])
     + h.bend('crank', 'steel', [[-0.026, 0.040], [0, 0.040], [0.044, 0.116]], 0.024, -0.010, 0.010)
@@ -52,26 +52,26 @@ local spring(id, x, y, z, radius, length, turns, wire) =
     { steel: 'steel-grey', brass: 'brass-dull' }, 'rod', ['metal']),
   // Industrial ceramic cartridge with ferrule contacts, rather than a domestic glass fuse.
   row('field_fuse', 'Field fuse', 0.15, [
-    h.turned('ceramic', 'ceramic', 'y', [[0, 0], [0, 0.015], [0.085, 0.015], [0.085, 0]]),
-    h.turned('lower-contact', 'steel', 'y', [[0, 0], [0, 0.016], [0.018, 0.016], [0.018, 0]]),
-    h.turned('upper-contact', 'steel', 'y', [[0.067, 0], [0.067, 0.016], [0.085, 0.016], [0.085, 0]]),
+    h.cylinder('ceramic', 'ceramic', 'y', 0.015, 0, 0.085),
+    h.cylinder('lower-contact', 'steel', 'y', 0.016, 0, 0.018),
+    h.cylinder('upper-contact', 'steel', 'y', 0.016, 0.067, 0.085),
     h.box('label', 'label', [-0.010, 0.032, 0.012], [0.010, 0.052, 0.016]),
     h.box('rating-band', 'ink', [-0.006, 0.038, 0.016], [0.006, 0.042, 0.018]),
   ], { ceramic: 'ceramic-white', steel: 'steel-grey', label: 'paper-pages-cream', ink: 'paint-charcoal' }, 'ceramic', ['metal', 'ceramic']),
   // Brass sight-feed lubricator: glass reservoir, tie rods, filler, needle adjuster and threaded outlet.
   row('bearing_oiler', 'Bearing oiler', 0.6, [
-    h.turned('outlet', 'brass', 'y', [[0, 0], [0, 0.010], [0.026, 0.010], [0.026, 0]]),
+    h.cylinder('outlet', 'brass', 'y', 0.010, 0, 0.026),
     h.prism('hex-base', 'brass', 'y', [[0.022 * std.cos(i * std.pi / 3), 0.022 * std.sin(i * std.pi / 3)] for i in std.range(0, 5)], 0.020, 0.040),
-    h.turned('sight-feed', 'glass', 'y', [[0.040, 0], [0.040, 0.014], [0.060, 0.014], [0.060, 0]]),
-    h.turned('bottom', 'brass', 'y', [[0.060, 0], [0.060, 0.032], [0.070, 0.032], [0.070, 0]]),
-    h.turned('reservoir', 'glass', 'y', [[0.070, 0], [0.070, 0.028], [0.130, 0.028], [0.130, 0]]),
-    h.turned('oil', 'oil', 'y', [[0.070, 0], [0.070, 0.029], [0.100, 0.029], [0.100, 0]]),
-    h.turned('lid', 'brass', 'y', [[0.130, 0], [0.130, 0.032], [0.140, 0.032], [0.140, 0]]),
-    h.turned('needle', 'brass', 'y', [[0.140, 0], [0.140, 0.006], [0.162, 0.006], [0.162, 0]]),
-    h.turned('adjuster', 'steel', 'y', [[0.158, 0], [0.158, 0.016], [0.166, 0.016], [0.166, 0]]),
-    h.turned('filler', 'brass', 'y', [[0.140, 0], [0.140, 0.008], [0.150, 0.008], [0.150, 0]], [0.020, 0, 0]),
+    h.cylinder('sight-feed', 'glass', 'y', 0.014, 0.040, 0.060),
+    h.cylinder('bottom', 'brass', 'y', 0.032, 0.060, 0.070),
+    h.cylinder('reservoir', 'glass', 'y', 0.028, 0.070, 0.130),
+    h.cylinder('oil', 'oil', 'y', 0.029, 0.070, 0.100),
+    h.cylinder('lid', 'brass', 'y', 0.032, 0.130, 0.140),
+    h.cylinder('needle', 'brass', 'y', 0.006, 0.140, 0.162),
+    h.cylinder('adjuster', 'steel', 'y', 0.016, 0.158, 0.166),
+    h.cylinder('filler', 'brass', 'y', 0.008, 0.140, 0.150, [0.020, 0]),
   ] + [
-    h.turned('tie-%d' % side, 'brass', 'y', [[0.066, 0], [0.066, 0.003], [0.136, 0.003], [0.136, 0]], [side * 0.028, 0, 0])
+    h.cylinder('tie-%d' % side, 'brass', 'y', 0.003, 0.066, 0.136, [side * 0.028, 0])
     for side in [-1, 1]
   ], { brass: 'brass-dull', steel: 'steel-grey', glass: 'glass-grey', oil: 'fuel-amber' }, 'reservoir', ['metal', 'glass']),
 ]

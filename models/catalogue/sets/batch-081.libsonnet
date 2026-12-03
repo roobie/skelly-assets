@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
 // A wooden pallet 1.22 m by 0.48 m carrying fifteen adobe bricks in three rows, for the wet and dry states.
 local adobePallet(id, massKg, brick) = h.compound(id, massKg, [
   box('stringer-%d' % i, 'frame', [-0.61, 0, z - 0.02], [0.61, 0.08, z + 0.02])
@@ -37,8 +36,8 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     h.cylinder('gauge', 'gauge', 'z', 0.024, 0.088, 0.104, [0.03, 0.22]),
     h.cylinder('dial', 'dial', 'z', 0.019, 0.104, 0.106, [0.03, 0.22]),
     cylinder('outlet', 'valve', 'x', 0.007, 0.06, 0.125, [0.335, 0]),
-    cylinder('valve-wheel', 'cap', 'y', 0.015, 0.345, 0.352, [0, 0.095]),
-    cylinder('valve-stem', 'valve', 'y', 0.004, 0.335, 0.345, [0, 0.095]),
+    cylinder('valve-wheel', 'cap', 'y', 0.015, 0.345, 0.352, [0.095, 0]),
+    cylinder('valve-stem', 'valve', 'y', 0.004, 0.335, 0.345, [0.095, 0]),
     box('handle-bar', 'handle', [-0.07, 0.385, -0.009], [0.07, 0.4, 0.009]),
     box('handle-post-a', 'handle', [-0.08, 0.31, -0.008], [-0.068, 0.4, 0.008]),
     box('handle-post-b', 'handle', [0.068, 0.31, -0.008], [0.08, 0.4, 0.008]),
@@ -63,8 +62,8 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     for i in std.range(0, 3)
   ] + [
     box('head', 'head', [0.07, 0.014, -0.032], [0.135, 0.078, 0.032]),
-    cylinder('wheel', 'wheel', 'y', 0.0575, 0, 0.006, [0, 0.10]),
-    cylinder('nut', 'head', 'y', 0.012, 0.006, 0.014, [0, 0.10]),
+    cylinder('wheel', 'wheel', 'y', 0.0575, 0, 0.006, [0.10, 0]),
+    cylinder('nut', 'head', 'y', 0.012, 0.006, 0.014, [0.10, 0]),
   ] + h.crescent('guard', 'guard', 0.014, 0.063, 180, 360, 8, 0.008, 0.012, 0.10, 0)
   + h.crescent('guard-lip', 'guard', 0.058, 0.063, 180, 360, 8, 0.0, 0.012, 0.10, 0)
   + [
@@ -76,7 +75,7 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
   // with an anvil flat behind it, a sliding jaw, the screw and its tommy bar, front on +z.
   h.compound('bench_vise', 12, [
     box('base', 'body', [-0.09, 0, -0.12], [0.09, 0.025, 0.06]),
-    cylinder('swivel', 'body', 'y', 0.075, 0.025, 0.045, [-0.04, 0]),
+    cylinder('swivel', 'body', 'y', 0.075, 0.025, 0.045, [0, -0.04]),
     box('fixed-body', 'body', [-0.055, 0.045, -0.15], [0.055, 0.13, -0.02]),
     box('anvil', 'anvil', [-0.05, 0.11, -0.215], [0.05, 0.15, -0.09]),
     box('fixed-jaw', 'body', [-0.075, 0.12, -0.09], [0.075, 0.19, -0.02]),
@@ -87,7 +86,7 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     box('moving-plate', 'plate', [-0.07, 0.13, 0.004], [0.07, 0.185, 0.012]),
     h.cylinder('screw', 'screw', 'z', 0.011, 0.12, 0.185, [0, 0.095]),
     h.cylinder('boss', 'body', 'z', 0.02, 0.12, 0.15, [0, 0.095]),
-    cylinder('bar', 'screw', 'x', 0.006, -0.1, 0.1, [0.095, 0]) + { origin: [-0.1, 0.095, 0.185] },
+    cylinder('bar', 'screw', 'x', 0.006, -0.1, 0.1, [0.095, 0.185]),
     h.cylinder('knob-a', 'screw', 'z', 0.01, 0.177, 0.193, [-0.105, 0.095]),
     h.cylinder('knob-b', 'screw', 'z', 0.01, 0.177, 0.193, [0.105, 0.095]),
     box('bolt-a', 'plate', [-0.08, 0.025, -0.11], [-0.064, 0.033, -0.094]),
@@ -110,8 +109,8 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
   local block(s, x) = [
     cheek(s + '-cheek-low', 'shell', 0.037, 0.03, x, 0, 0.004),
     cheek(s + '-cheek-high', 'shell', 0.037, 0.03, x, 0.032, 0.036),
-    cylinder(s + '-sheave', 'sheave', 'y', 0.027, 0.004, 0.032, [0, x]),
-    cylinder(s + '-pin', 'shell', 'y', 0.008, 0.036, 0.04, [0, x]),
+    cylinder(s + '-sheave', 'sheave', 'y', 0.027, 0.004, 0.032, [x, 0]),
+    cylinder(s + '-pin', 'shell', 'y', 0.008, 0.036, 0.04, [x, 0]),
   ];
   local hook(s, x, d) = [
     box(s + '-shank', 'hook', [std.min(x + d * 0.035, x + d * 0.06), 0.012, -0.005], [std.max(x + d * 0.035, x + d * 0.06), 0.024, 0.005]),
@@ -119,10 +118,10 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     box(s + '-tip', 'hook', [std.min(x + d * 0.072, x + d * 0.04), 0.012, -0.03], [std.max(x + d * 0.072, x + d * 0.04), 0.024, -0.022]),
   ];
   h.compound('block_and_tackle', 1.6, block('a', -0.13) + block('b', 0.13) + hook('a', -0.13, -1) + hook('b', 0.13, 1) + [
-    cylinder('fall-%d' % i, 'rope', 'x', 0.0045, -0.1, 0.1, [0.018, 0]) + { origin: [-0.1, 0.006 + i * 0.011, [-0.026, 0.026, -0.026][i]] }
+    cylinder('fall-%d' % i, 'rope', 'x', 0.0045, -0.1, 0.1, [0.006 + i * 0.011, [-0.026, 0.026, -0.026][i]])
     for i in [0, 1, 2]
   ] + [
-    cylinder('tail', 'rope', 'x', 0.0045, -0.11, 0.06, [0.0045, 0]) + { origin: [-0.11, 0.0045, 0.045] },
+    cylinder('tail', 'rope', 'x', 0.0045, -0.11, 0.06, [0.0045, 0.045]),
     box('tail-end', 'rope', [0.06, 0, 0.04], [0.068, 0.009, 0.05]),
   ], { shell: 'paint-drum-blue', sheave: 'steel-grey', hook: 'steel-bright', rope: 'cord-cotton' }) + { title: 'Block and tackle' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'fabric'] } } },
@@ -132,15 +131,15 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
   local woodBlock(s, x, d) = [
     cheek(s + '-shell', 'shell', 0.045, 0.032, x, 0, 0.044),
     box(s + '-mortise', 'sheave', [x - 0.028, 0.044, -0.006], [x + 0.028, 0.046, 0.006]),
-    cylinder(s + '-pin-high', 'pin', 'y', 0.006, 0.044, 0.047, [0, x]),
+    cylinder(s + '-pin-high', 'pin', 'y', 0.006, 0.044, 0.047, [x, 0]),
     box(s + '-strop-a', 'rope', [x - 0.047, 0.018, 0.031], [x + 0.047, 0.028, 0.035]),
     box(s + '-strop-b', 'rope', [x - 0.047, 0.018, -0.035], [x + 0.047, 0.028, -0.031]),
   ] + h.crescent(s + '-eye', 'rope', 0.012, 0.019, if d > 0 then 0 else 180, if d > 0 then 180 else 360, 6, 0.016, 0.03, x + d * 0.052, 0);
   h.compound('wooden_block_and_tackle', 0.37, woodBlock('a', -0.15, -1) + woodBlock('b', 0.15, 1) + [
-    cylinder('fall-%d' % i, 'rope', 'x', 0.005, -0.105, 0.105, [0.022, 0]) + { origin: [-0.105, 0.022, [-0.018, 0.018][i]] }
+    cylinder('fall-%d' % i, 'rope', 'x', 0.005, -0.105, 0.105, [0.022, [-0.018, 0.018][i]])
     for i in [0, 1]
   ] + [
-    cylinder('tail', 'rope', 'x', 0.005, -0.1, 0.08, [0.005, 0]) + { origin: [-0.1, 0.005, 0.05] },
+    cylinder('tail', 'rope', 'x', 0.005, -0.1, 0.08, [0.005, 0.05]),
   ], { shell: 'wood-birch', sheave: 'wood-oak', pin: 'wood-oak', rope: 'jute' }) + { title: 'Wooden block and tackle' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['wood', 'fabric'] } } },
 
@@ -164,7 +163,7 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     box('draught-slot', 'vent', [-0.08, 0.085, 0.168], [0.06, 0.105, 0.17]),
     box('draught-knob', 'handle', [0.06, 0.085, 0.168], [0.075, 0.105, 0.18]),
     turned('flue', 'trim', 'y', [[0, 0], [0, 0.045], [0.02, 0.045], [0.02, 0.038], [0.2, 0.038], [0.2, 0]], [0, 0.37, -0.08]),
-    cylinder('flue-cap', 'trim', 'y', 0.055, 0.6, 0.608, [-0.08, 0]),
+    cylinder('flue-cap', 'trim', 'y', 0.055, 0.6, 0.608, [0, -0.08]),
     box('flue-cap-post', 'trim', [-0.004, 0.57, -0.084], [0.004, 0.6, -0.076]),
     box('side-handle-a', 'handle', [-0.215, 0.25, -0.06], [-0.205, 0.27, 0.06]),
     box('side-handle-a-post-a', 'trim', [-0.205, 0.25, -0.06], [-0.19, 0.27, -0.045]),
@@ -189,7 +188,7 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
   // A pair of hand carders 265 mm long laid side by side, teeth up: ash paddles 150 by 100 mm with turned handles,
   // each faced with a leather card cloth set with rows of fine wire teeth.
   local paddle(s, z) = [
-    cylinder(s + '-handle', 'handle', 'x', 0.012, -0.115, 0.0, [0.012, 0]) + { origin: [-0.115, 0.012, z] },
+    cylinder(s + '-handle', 'handle', 'x', 0.012, -0.115, 0.0, [0.012, z]),
     box(s + '-board', 'board', [0.0, 0.0, z - 0.05], [0.15, 0.012, z + 0.05]),
     box(s + '-cloth', 'cloth', [0.008, 0.012, z - 0.045], [0.142, 0.015, z + 0.045]),
   ] + [
@@ -214,20 +213,20 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     box('back', 'frame', [-0.06, 0, -0.07], [-0.04, 0.018, 0.075]),
     box('arm-top', 'frame', [-0.06, 0, 0.055], [0.04, 0.018, 0.075]),
     box('arm-low', 'frame', [-0.06, 0, -0.075], [0.04, 0.018, -0.055]),
-    cylinder('boss', 'frame', 'y', 0.012, 0, 0.018, [-0.065, 0.03]),
+    cylinder('boss', 'frame', 'y', 0.012, 0, 0.018, [0.03, -0.065]),
     box('anvil', 'pad', [0.018, 0.002, 0.048], [0.042, 0.016, 0.055]),
     h.cylinder('screw', 'screw', 'z', 0.006, -0.11, 0.035, [0.03, 0.009]),
     h.cylinder('swivel', 'pad', 'z', 0.011, 0.035, 0.043, [0.03, 0.009]),
-    cylinder('bar', 'screw', 'x', 0.004, -0.015, 0.075, [0.009, 0]) + { origin: [-0.015, 0.009, -0.112] },
-    cylinder('bar-end-a', 'screw', 'x', 0.006, -0.02, -0.012, [0.009, 0]) + { origin: [-0.02, 0.009, -0.112] },
-    cylinder('bar-end-b', 'screw', 'x', 0.006, 0.072, 0.08, [0.009, 0]) + { origin: [0.072, 0.009, -0.112] },
+    cylinder('bar', 'screw', 'x', 0.004, -0.015, 0.075, [0.009, -0.112]),
+    cylinder('bar-end-a', 'screw', 'x', 0.006, -0.02, -0.012, [0.009, -0.112]),
+    cylinder('bar-end-b', 'screw', 'x', 0.006, 0.072, 0.08, [0.009, -0.112]),
   ], { frame: 'paint-red', pad: 'steel-grey', screw: 'steel-bright' }) + { title: 'Clamp' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', keywords: ['woodworking'], tags: { material: ['metal'] } } },
 
   // A 240 mm claw bar: a hexagonal steel shank with a flattened chisel end at -x and a gooseneck claw rising at +x,
   // its tip split for pulling nails.
   h.compound('claw_bar', 0.46, [
-    h.cylinder('shank', 'bar', 'x', 0.0085, 0.015, 0.20600000000000002, [0.0085, 0]),
+    h.cylinder('shank', 'bar', 'x', 0.0085, 0.015, 0.206, [0.0085, 0]),
     h.prism('chisel', 'bar', 'z', [[0.0, 0.006], [0.015, 0.0015], [0.015, 0.0155], [0.0, 0.009]], -0.011, 0.011),
     h.prism('bend', 'bar', 'z', [[0.201, 0.0], [0.221, 0.003], [0.241, 0.04], [0.226, 0.046], [0.206, 0.017]], -0.0085, 0.0085),
     h.prism('claw', 'bar', 'z', [[0.226, 0.046], [0.241, 0.04], [0.23, 0.06], [0.212, 0.064]], -0.011, 0.011),
@@ -255,14 +254,14 @@ local cheek(id, slot, hx, hz, x, y0, y1) = h.prism(id, slot, 'y', [
     box('cross-b', 'frame', [-0.34, 0.12, 0.36], [0.34, 0.16, 0.42]),
     box('leg-a', 'frame', [-0.34, 0, 0.36], [-0.3, 0.12, 0.42]),
     box('leg-b', 'frame', [0.3, 0, 0.36], [0.34, 0.12, 0.42]),
-    cylinder('axle', 'frame', 'x', 0.015, -0.46, 0.46, [0.15, 0]) + { origin: [-0.46, 0.15, -0.42] },
-    cylinder('wheel-a', 'tyre', 'x', 0.15, -0.46, -0.4, [0.15, 0]) + { origin: [-0.46, 0.15, -0.42] },
-    cylinder('wheel-b', 'tyre', 'x', 0.15, 0.4, 0.46, [0.15, 0]) + { origin: [0.4, 0.15, -0.42] },
-    cylinder('hub-a', 'frame', 'x', 0.05, -0.47, -0.46, [0.15, 0]) + { origin: [-0.47, 0.15, -0.42] },
-    cylinder('hub-b', 'frame', 'x', 0.05, 0.46, 0.47, [0.15, 0]) + { origin: [0.46, 0.15, -0.42] },
+    cylinder('axle', 'frame', 'x', 0.015, -0.46, 0.46, [0.15, -0.42]),
+    cylinder('wheel-a', 'tyre', 'x', 0.15, -0.46, -0.4, [0.15, -0.42]),
+    cylinder('wheel-b', 'tyre', 'x', 0.15, 0.4, 0.46, [0.15, -0.42]),
+    cylinder('hub-a', 'frame', 'x', 0.05, -0.47, -0.46, [0.15, -0.42]),
+    cylinder('hub-b', 'frame', 'x', 0.05, 0.46, 0.47, [0.15, -0.42]),
     h.prism('handle-a', 'frame', 'x', [[0.14, 0.4], [0.18, 0.4], [0.52, 0.72], [0.48, 0.72]], -0.34, -0.3),
     h.prism('handle-b', 'frame', 'x', [[0.14, 0.4], [0.18, 0.4], [0.52, 0.72], [0.48, 0.72]], 0.3, 0.34),
-    cylinder('grip', 'handle', 'x', 0.018, -0.34, 0.34, [0.5, 0]) + { origin: [-0.34, 0.5, 0.71] },
+    cylinder('grip', 'handle', 'x', 0.018, -0.34, 0.34, [0.5, 0.71]),
   ], { drum: 'plastic-orange', inside: 'coal-black', ring: 'steel-grey', frame: 'paint-charcoal', handle: 'rubber-black', motor: 'plastic-charcoal', tyre: 'rubber-black' }) + { title: 'Folding concrete mixer' }
   + { voxelGrain: 0.01 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 ]

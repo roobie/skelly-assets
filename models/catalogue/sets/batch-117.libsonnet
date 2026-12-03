@@ -10,10 +10,9 @@ local pocket(id, x0, x1, z0, z1, top, t=0.004, flap=0) =
   + (if flap > 0 then [box(id + '-flap', 'flap', [x0 - 0.003, top + t, z0], [x1 + 0.003, top + t + 0.003, z0 + flap])] else []);
 // A row of round buttons standing on the top face at x, from z0 to z1. Slot: button.
 local buttons(prefix, x, z0, z1, n, top, r=0.007) = [
-  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, top, top + 0.004, [z0 + (z1 - z0) * i / (n - 1), x])
+  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, top, top + 0.004, [x, z0 + (z1 - z0) * i / (n - 1)])
   for i in std.range(0, n - 1)
 ];
-// A collar rolled along the back edge on top of a garment `w` across. Slot: collar.
 // Two wide lapels lying back from the collar, meeting at a point `zTip` on the centre line. Slot: lapel.
 local lapels(z0, zTip, w, top, t=0.005) = [
   h.prism('lapel-l', 'lapel', 'y', [[z0, -w], [z0, -0.012], [zTip, 0]], top, top + t),
@@ -88,10 +87,10 @@ local trench(id, mass, w, d, top, folds, finish) =
       for i in [0, 1, 2]
       for z in [0.0 + 0.055 * i]
     ])
-    + [h.cylinder('rivet-%d' % i, 'buckle', 'y', 0.004, top, top + 0.004, [-0.03 + 0.03 * i, -0.024]) for i in std.range(0, 6)]
+    + [h.cylinder('rivet-%d' % i, 'buckle', 'y', 0.004, top, top + 0.004, [-0.024, -0.03 + 0.03 * i]) for i in std.range(0, 6)]
     + [
-      h.cylinder('cog', 'buckle', 'y', 0.016, top + 0.005, top + 0.009, [-0.11, -0.09]),
-      h.cylinder('cog-hub', 'lining', 'y', 0.006, top + 0.009, top + 0.011, [-0.11, -0.09]),
+      h.cylinder('cog', 'buckle', 'y', 0.016, top + 0.005, top + 0.009, [-0.09, -0.11]),
+      h.cylinder('cog-hub', 'lining', 'y', 0.006, top + 0.009, top + 0.011, [-0.09, -0.11]),
     ]
     + [box('cog-tooth-%d' % i, 'buckle', [-0.09 - 0.004 + 0.02 * c, top + 0.005, -0.11 - 0.004 + 0.02 * s], [-0.09 + 0.004 + 0.02 * c, top + 0.009, -0.11 + 0.004 + 0.02 * s])
        for i in std.range(0, 7)
@@ -147,7 +146,7 @@ local trench(id, mass, w, d, top, folds, finish) =
       box('stripe', 'lapel', [-0.19, 0.0, 0.158], [0.19, 0.012, 0.161]),
     ]
     + buttons('shirt-stud', 0, -0.11, -0.03, 3, top + 0.002, 0.003)
-    + [h.cylinder('button', 'satin-button', 'y', 0.008, top, top + 0.004, [0.065, 0])],
+    + [h.cylinder('button', 'satin-button', 'y', 0.008, top, top + 0.004, [0, 0.065])],
     { cloth: 'cloth-black', shirt: 'cloth-bright-white', lapel: 'leather-patent', bow: 'leather-patent', button: 'plastic-black', 'satin-button': 'leather-patent' }) + { title: 'Tuxedo' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['formalwear'], tags: { material: ['fabric'], setting: ['modern'], slot: ['torso'], state: ['folded'] } } },
 
@@ -160,8 +159,8 @@ local trench(id, mass, w, d, top, folds, finish) =
     + pocket('pocket-l', -0.11, -0.03, -0.07, 0.0, top, 0.003, 0.024)
     + pocket('pocket-r', 0.03, 0.11, -0.07, 0.0, top, 0.003, 0.024)
     + [
-      h.cylinder('pocket-l-button', 'button', 'y', 0.005, top + 0.006, top + 0.009, [-0.055, -0.07]),
-      h.cylinder('pocket-r-button', 'button', 'y', 0.005, top + 0.006, top + 0.009, [-0.055, 0.07]),
+      h.cylinder('pocket-l-button', 'button', 'y', 0.005, top + 0.006, top + 0.009, [-0.07, -0.055]),
+      h.cylinder('pocket-r-button', 'button', 'y', 0.005, top + 0.006, top + 0.009, [0.07, -0.055]),
       box('placket', 'seam', [-0.009, top, -0.1], [0.009, top + 0.002, 0.12]),
       box('waistband', 'seam', [-0.15, top, 0.09], [0.15, top + 0.002, 0.096]),
     ]

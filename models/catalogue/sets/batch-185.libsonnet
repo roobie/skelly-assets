@@ -19,7 +19,7 @@ local cuffs(id, slot, w, d, ht, sw, wd, t=0.006) = [
 
 // A ruffle of rounded scallops lying in a row across the hem end, past the fold edge.
 local ruffle(prefix, slot, w, d, ht, r, n) = [
-  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, ht * 0.15, ht + 0.004, [-d / 2 + r * 0.2, -w / 2 + r + i * (w - 2 * r) / (n - 1)])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, ht * 0.15, ht + 0.004, [-w / 2 + r + i * (w - 2 * r) / (n - 1), -d / 2 + r * 0.2])
   for i in std.range(0, n - 1)
 ];
 
@@ -152,7 +152,7 @@ local tassel(prefix, slot, x, z, s, ht) = [
              + [box('sash', 'sash', [-w / 2 - 0.004, ht, -0.01], [w / 2 + 0.004, ht + 0.004, 0.02])]
              + bow('bow', 'sash', 0.08, 0.005, ht + 0.004, 0.025)
              + [
-               h.cylinder('dot-%d-%d' % [i, j], 'dot', 'y', 0.006, ht, ht + 0.002, [-0.13 + j * 0.05, -0.11 + i * 0.055 + (j % 2) * 0.027])
+               h.cylinder('dot-%d-%d' % [i, j], 'dot', 'y', 0.006, ht, ht + 0.002, [-0.11 + i * 0.055 + (j % 2) * 0.027, -0.13 + j * 0.05])
                for i in std.range(0, 4)
                for j in std.range(0, 2)
              ],

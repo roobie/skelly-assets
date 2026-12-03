@@ -22,7 +22,7 @@ local cord(id, slot, a, b, w, z=0) =
 // the air holes: dark while it is cold, glowing while an ember smoulders inside.
 local emberCarrier(id, hole) = h.compound(id, 0.2, [
   turned('can', 'tin', 'y', [[0, 0], [0, 0.034], [0.003, 0.035], [0.060, 0.035], [0.060, 0]]),
-  turned('lid', 'tin', 'y', [[0.058, 0], [0.058, 0.0365], [0.072, 0.0365], [0.072, 0]]),
+  h.cylinder('lid', 'tin', 'y', 0.0365, 0.058, 0.072),
   turned('rim', 'rim', 'y', [[0.058, 0.0345], [0.058, 0.0375], [0.062, 0.0375], [0.062, 0.0345], [0.058, 0.0345]]),
   box('bail-left', 'bail', [-0.039, 0.040, -0.002], [-0.037, 0.090, 0.002]),
   box('bail-right', 'bail', [0.037, 0.040, -0.002], [0.039, 0.090, 0.002]),
@@ -36,7 +36,7 @@ local emberCarrier(id, hole) = h.compound(id, 0.2, [
   for r in [0, 1]
   for i in std.range(0, 11)
 ] + [
-  h.cylinder('top-hole-%d' % i, 'hole', 'y', 0.003, 0.0705, 0.0725, [0.018 * std.sin(i * std.pi / 3), 0.018 * std.cos(i * std.pi / 3)])
+  h.cylinder('top-hole-%d' % i, 'hole', 'y', 0.003, 0.0705, 0.0725, [0.018 * std.cos(i * std.pi / 3), 0.018 * std.sin(i * std.pi / 3)])
   for i in std.range(0, 5)
 ] + [h.cylinder('top-hole-c', 'hole', 'y', 0.003, 0.0705, 0.0725)], { tin: 'steel-galvanised', rim: 'steel-grey', bail: 'steel-bright', hole: hole }) + { voxelGrain: 0.002 };
 [
@@ -77,9 +77,9 @@ local emberCarrier(id, hole) = h.compound(id, 0.2, [
   h.compound('bow_drill', 0.19, [
     box('hearth', 'board', [-0.12, 0, -0.025], [0.12, 0.016, 0.025]),
     box('notch', 'char', [-0.066, 0.002, 0.012], [-0.054, 0.0165, 0.0255]),
-    h.cylinder('socket-b', 'char', 'y', 0.010, 0.0155, 0.0165, [0, 0.040]),
-    h.cylinder('socket-c', 'char', 'y', 0.010, 0.0155, 0.0165, [0, 0.080]),
-    h.cylinder('spindle', 'spindle', 'y', 0.009, 0.016, 0.216, [0, -0.060]),
+    h.cylinder('socket-b', 'char', 'y', 0.010, 0.0155, 0.0165, [0.040, 0]),
+    h.cylinder('socket-c', 'char', 'y', 0.010, 0.0155, 0.0165, [0.080, 0]),
+    h.cylinder('spindle', 'spindle', 'y', 0.009, 0.016, 0.216, [-0.060, 0]),
     turned('block', 'board', 'y', [[0, 0], [0, 0.028], [0.018, 0.024], [0.026, 0]], [-0.060, 0.216, 0]),
     strip('cord-a', 'cord', [-0.300, 0.040], [-0.060, 0.0095], 0.003, 0.098, 0.102),
     strip('cord-b', 'cord', [-0.060, 0.0095], [0.150, 0.040], 0.003, 0.098, 0.102),
@@ -95,7 +95,7 @@ local emberCarrier(id, hole) = h.compound(id, 0.2, [
   // crossbar riding on the shaft and a cord from the shaft top to each end of the bar.
   h.compound('pump_drill', 1.4, [
     box('hearth', 'board', [-0.10, 0, -0.03], [0.10, 0.016, 0.03]),
-    h.cylinder('socket', 'char', 'y', 0.011, 0.0155, 0.0165, [0, 0.050]),
+    h.cylinder('socket', 'char', 'y', 0.011, 0.0155, 0.0165, [0.050, 0]),
     box('notch', 'char', [-0.006, 0.002, 0.018], [0.006, 0.0165, 0.0305]),
     h.cylinder('shaft', 'shaft', 'y', 0.010, 0.016, 0.500),
     h.cylinder('flywheel', 'stone', 'y', 0.070, 0.090, 0.120),
@@ -113,8 +113,8 @@ local emberCarrier(id, hole) = h.compound(id, 0.2, [
     h.cylinder('ferrule', 'ferrule', 'x', 0.0155, 0.130, 0.138, [0.015, 0]),
     h.cylinder('piston', 'rod', 'x', 0.008, 0.140, 0.162, [0.015, 0]),
     turned('knob', 'wood', 'x', [[0, 0], [0, 0.012], [0.008, 0.017], [0.034, 0.017], [0.038, 0.010], [0.038, 0]], [0.162, 0.015, 0]),
-    h.cylinder('pot', 'pot', 'y', 0.011, 0, 0.028, [0.036, 0.070]),
-    h.cylinder('pot-lid', 'wood', 'y', 0.0115, 0.028, 0.034, [0.036, 0.070]),
+    h.cylinder('pot', 'pot', 'y', 0.011, 0, 0.028, [0.070, 0.036]),
+    h.cylinder('pot-lid', 'wood', 'y', 0.0115, 0.028, 0.034, [0.070, 0.036]),
   ], { wood: 'wood-walnut', ferrule: 'cord-cotton', rod: 'wood-birch', pot: 'bone' }) + { title: 'Fire piston' } + h.gripOn('fire_piston', 'cylinder') + { voxelGrain: 0.002 } + { taxonomy: { category: 'lighting', keywords: ['fire-starting'], tags: { material: ['wood', 'bone'], setting: ['prehistoric'] } } },
 
   // A C-shaped steel striker, 80 by 30 mm, beside a fist-sized flint knapped to a working edge.
@@ -137,7 +137,7 @@ local emberCarrier(id, hole) = h.compound(id, 0.2, [
   // A reading magnifier: a 90 mm glass lens in a black rim on a 120 mm handle, lying flat; 240 mm overall.
   h.compound('magnifying_glass', 0.17, [
     h.cylinder('lens', 'glass', 'y', 0.045, 0.002, 0.01),
-    turned('rim', 'rim', 'y', [[0, 0.044], [0, 0.051], [0.012, 0.051], [0.012, 0.044], [0, 0.044]]),
+    h.hollowCylinder('rim', 'rim', 'y', 0.044, 0.051, 0, 0.012),
     box('neck', 'rim', [0.049, 0.001, -0.009], [0.066, 0.011, 0.009]),
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.009], [0.010, 0.012], [0.100, 0.013], [0.112, 0.010], [0.120, 0]], [0.064, 0.006, 0]),
   ], { glass: 'glass-clear', rim: 'plastic-black', handle: 'wood-walnut' }) + { title: 'Magnifying glass' } + h.gripOn('magnifying_glass', 'handle') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['glass', 'wood'], setting: ['modern'] } } },

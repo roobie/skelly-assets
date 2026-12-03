@@ -1,6 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-// A ring standing on the floor with its axis along z, radii r0 to r1, from z0 to z1, centred at (x, y).
 // A buckle frame lying flat round a strap's end at x = x0 on a strap centred at z = cz: an open rectangle `bw` along
 // x and `bh` across z, bar `b` thick, with its tongue lying across the strap. Slot buckle.
 local buckleFrame(prefix, x0, bw, bh, b, y0, y1, cz) = [
@@ -23,7 +22,7 @@ local beltU(len, w, t, holes, bw, bh, b, gap=0.04) =
     box('keeper', 'keeper', [x0 + bw + 0.006, 0, zu - w / 2 - 0.002], [x0 + bw + 0.018, t + 0.002, zu + w / 2 + 0.002]),
   ] + h.crescent('bend', 'strap', gap / 2, gap / 2 + w, 0, 180, 12, 0, t, x1, 0)
   + buckleFrame('buckle', x0 + bw * 0.25, bw, bh, b, 0, t + 0.004, zu) + [
-    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [-zu, x0 + 0.1 + i * 0.025])
+    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [x0 + 0.1 + i * 0.025, -zu])
     for i in std.range(0, holes - 1)
   ];
 // A martial arts belt lying flat as it is tied: a ring of doubled cloth band `w` wide round a waist of radius `r`, a
@@ -96,7 +95,7 @@ local suspenders(t, ends) =
     box('ring-tab', 'keeper', [0.13, 0.005, -0.082], [0.18, 0.009, -0.013]),
     h.hollowCylinder('baton-ring', 'ring', 'z', 0.019, 0.024, -0.0525, -0.0425, [0.155, 0.033]),
   ] + [
-    h.cylinder('stud-%d' % i, 'ring', 'y', 0.004, studs[i][0], studs[i][0] + 0.002, [studs[i][2], studs[i][1]])
+    h.cylinder('stud-%d' % i, 'ring', 'y', 0.004, studs[i][0], studs[i][0] + 0.002, [studs[i][1], studs[i][2]])
     for i in std.range(0, 3)
     for studs in [[[0.038, -0.105, 0.075], [0.038, -0.055, 0.075], [0.043, 0.075, 0.075], [0.033, 0.015, -0.016]]]
   ], { strap: 'leather-black', keeper: 'leather-black', buckle: 'steel-grey', hole: 'plastic-matte-black', pouch: 'leather-black', flap: 'polymer-black', ring: 'steel-grey' }) + { title: 'Police belt' }
@@ -127,7 +126,7 @@ local suspenders(t, ends) =
   h.compound('holster_suspenders', 0.32, suspenders(0.004, tab) + [
     h.prism('holster', 'holster', 'y', [[0.1, -0.16], [0.13, -0.05], [0.29, -0.02], [0.29, -0.11], [0.2, -0.17]], 0.004, 0.034),
     box('holster-strap', 'fitting', [-0.12, 0.034, 0.12], [-0.03, 0.037, 0.14]),
-    h.cylinder('holster-stud', 'slide', 'y', 0.005, 0.037, 0.039, [0.13, -0.04]),
+    h.cylinder('holster-stud', 'slide', 'y', 0.005, 0.037, 0.039, [-0.04, 0.13]),
   ], { strap: 'leather-brown', patch: 'leather-brown', slide: 'brass', fitting: 'leather-black', holster: 'leather-brown' }) + { title: 'Holster suspenders' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], setting: ['modern'], slot: ['torso'] } } },
 ]

@@ -16,20 +16,20 @@ local plateStrip(id, slot, x0, x1, lift, thick) = h.prism(id, slot, 'y',
 // side and a rating label.
 local waterHeater(id, massKg, r, height) = h.compound(id, massKg, [
   turned('jacket', 'jacket', 'y', [[0, 0], [0, r - 0.01], [0.01, r], [height - 0.03, r], [height, r - 0.04], [height, 0]], [0, 0.03, 0]),
-  turned('foot', 'trim', 'y', [[0, 0], [0, r - 0.02], [0.03, r - 0.02], [0.03, 0]]),
+  cylinder('foot', 'trim', 'y', r - 0.02, 0, 0.03),
   cylinder('cap', 'trim', 'y', r * 0.4, height + 0.03, height + 0.05),
-  cylinder('pipe-hot', 'pipe', 'y', 0.014, height + 0.02, height + 0.15, [0, -r * 0.5]),
-  cylinder('pipe-cold', 'pipe', 'y', 0.014, height + 0.02, height + 0.15, [0, r * 0.5]),
-  cylinder('union-hot', 'brass', 'y', 0.02, height + 0.06, height + 0.09, [0, -r * 0.5]),
-  cylinder('union-cold', 'brass', 'y', 0.02, height + 0.06, height + 0.09, [0, r * 0.5]),
+  cylinder('pipe-hot', 'pipe', 'y', 0.014, height + 0.02, height + 0.15, [-r * 0.5, 0]),
+  cylinder('pipe-cold', 'pipe', 'y', 0.014, height + 0.02, height + 0.15, [r * 0.5, 0]),
+  cylinder('union-hot', 'brass', 'y', 0.02, height + 0.06, height + 0.09, [-r * 0.5, 0]),
+  cylinder('union-cold', 'brass', 'y', 0.02, height + 0.06, height + 0.09, [r * 0.5, 0]),
   box('thermostat', 'trim', [-0.08, 0.25, r - 0.03], [0.08, 0.45, r + 0.02]),
-  cylinder('knob', 'red', 'y', 0.025, 0, 0.02) + { axis: 'z', origin: [0, 0.36, r + 0.02] },
+  cylinder('knob', 'red', 'z', 0.025, r + 0.02, (r + 0.02) + 0.02, [0, 0.36]),
   box('label', 'label', [-0.1, height * 0.55, r - 0.02], [0.1, height * 0.55 + 0.18, r + 0.003]),
-  cylinder('drain', 'brass', 'x', 0.012, 0, 0.07, [0.15, 0]) + { axis: 'z', origin: [0, 0.15, r - 0.02] },
-  cylinder('drain-cap', 'brass', 'y', 0.016, 0.13, 0.17, [r + 0.06, 0]),
+  cylinder('drain', 'brass', 'z', 0.012, r - 0.02, (r - 0.02) + 0.07, [0, 0.15]),
+  cylinder('drain-cap', 'brass', 'y', 0.016, 0.13, 0.17, [0, r + 0.06]),
   cylinder('relief', 'brass', 'x', 0.014, r - 0.02, r + 0.06, [height - 0.12, 0]),
-  cylinder('relief-body', 'brass', 'y', 0.022, height - 0.15, height - 0.09, [0, r + 0.05]),
-  cylinder('relief-pipe', 'pipe', 'y', 0.011, height * 0.4, height - 0.13, [0, r + 0.05]),
+  cylinder('relief-body', 'brass', 'y', 0.022, height - 0.15, height - 0.09, [r + 0.05, 0]),
+  cylinder('relief-pipe', 'pipe', 'y', 0.011, height * 0.4, height - 0.13, [r + 0.05, 0]),
 ], { jacket: 'enamel-white', trim: 'plastic-grey', pipe: 'copper', brass: 'brass', red: 'plastic-red', label: 'paper-white' });
 [
   // A hard steel armour plate, 250 mm wide, 300 mm tall and 8 mm thick, curved across its width with shooter's cuts
@@ -46,7 +46,7 @@ local waterHeater(id, massKg, r, height) = h.compound(id, massKg, [
   // A small mechanical impact fuze 12 mm across and 22 mm long, standing on its threaded base: a steel nose cone
   // with a striker tip and a plastic body band.
   h.compound('impact_fuze', 0.0079, [
-    turned('thread', 'thread', 'y', [[0, 0], [0, 0.005], [0.006, 0.005], [0.006, 0]]),
+    cylinder('thread', 'thread', 'y', 0.005, 0, 0.006),
     h.cylinder('band', 'band', 'y', 0.006, 0.006, 0.012),
     turned('nose', 'nose', 'y', [[0, 0], [0, 0.006], [0.004, 0.0055], [0.008, 0.0035], [0.01, 0.002], [0.01, 0]], [0, 0.012, 0]),
   ], { thread: 'brass', band: 'plastic-black', nose: 'steel-grey' }) + { title: 'Impact fuze' }
@@ -190,8 +190,8 @@ local waterHeater(id, massKg, r, height) = h.compound(id, massKg, [
     box('lid-lip', 'trim', [-0.12, 0.905, 0.33], [0.12, 0.93, 0.345]),
     box('console', 'body', [-0.345, 0.91, -0.35], [0.345, 1.1, -0.24]),
     box('console-face', 'trim', [-0.33, 0.93, -0.24], [0.33, 1.08, -0.236]),
-    cylinder('dial-a', 'rim', 'y', 0.035, 0, 0.025) + { axis: 'z', origin: [-0.22, 1.005, -0.236] },
-    cylinder('dial-b', 'rim', 'y', 0.035, 0, 0.025) + { axis: 'z', origin: [0.22, 1.005, -0.236] },
+    cylinder('dial-a', 'rim', 'z', 0.035, -0.236, -0.211, [-0.22, 1.005]),
+    cylinder('dial-b', 'rim', 'z', 0.035, -0.236, -0.211, [0.22, 1.005]),
     box('display', 'display', [-0.08, 0.985, -0.236], [0.08, 1.025, -0.232]),
     box('kick', 'trim', [-0.345, 0.02, 0.35], [0.345, 0.1, 0.355]),
   ], { body: 'enamel-white', foot: 'rubber-black', trim: 'plastic-grey', rim: 'steel-stainless', glass: 'plastic-charcoal', display: 'lcd-green' }) + { title: 'Household washing machine' } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['appliance'] } },
@@ -213,19 +213,19 @@ local waterHeater(id, massKg, r, height) = h.compound(id, massKg, [
     cylinder('engine', 'engine', 'y', 0.11, 0.2, 0.3),
     cylinder('shroud', 'shroud', 'y', 0.13, 0.3, 0.4),
     cylinder('cap', 'cap', 'y', 0.03, 0.4, 0.43, [0.06, 0.06]),
-    cylinder('air-filter', 'shroud', 'y', 0.05, 0.25, 0.36, [0.12, -0.12]),
+    cylinder('air-filter', 'shroud', 'y', 0.05, 0.25, 0.36, [-0.12, 0.12]),
     box('pull', 'shroud', [-0.04, 0.4, -0.08], [0.04, 0.43, -0.05]),
   ] + [
-    cylinder('wheel-%d' % i, 'wheel', 'x', 0.09, [-0.31, 0.26][i % 2], [-0.26, 0.31][i % 2], [0.09, 0]) + { origin: [[-0.31, 0.26][i % 2], 0.09, [-0.2, 0.22][std.floor(i / 2)]] }
+    cylinder('wheel-%d' % i, 'wheel', 'x', 0.09, [-0.31, 0.26][i % 2], [-0.26, 0.31][i % 2], [0.09, [-0.2, 0.22][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ] + [
-    cylinder('hub-%d' % i, 'hub', 'x', 0.04, [-0.315, 0.305][i % 2], [-0.305, 0.315][i % 2], [0.09, 0]) + { origin: [[-0.315, 0.305][i % 2], 0.09, [-0.2, 0.22][std.floor(i / 2)]] }
+    cylinder('hub-%d' % i, 'hub', 'x', 0.04, [-0.315, 0.305][i % 2], [-0.305, 0.315][i % 2], [0.09, [-0.2, 0.22][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ] + [
     bar('handle-left', -0.22, 0.16, -0.26, 0.95, -0.92),
     bar('handle-right', 0.22, 0.16, -0.26, 0.95, -0.92),
-    cylinder('grip', 'grip', 'x', 0.016, -0.24, 0.24, [0.97, 0]) + { origin: [-0.24, 0.97, -0.94] },
-    cylinder('bail', 'handle', 'x', 0.008, -0.22, 0.22, [0.9, 0]) + { origin: [-0.22, 0.9, -0.84] },
+    cylinder('grip', 'grip', 'x', 0.016, -0.24, 0.24, [0.97, -0.94]),
+    cylinder('bail', 'handle', 'x', 0.008, -0.22, 0.22, [0.9, -0.84]),
   ], {
     deck: 'paint-red',
     chute: 'plastic-black',

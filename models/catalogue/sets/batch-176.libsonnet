@@ -217,7 +217,7 @@ local diveBoot = { l: 0.29, w: 0.105, t: 0.022, layers: 5, ankle: 0.085, top: 0.
   // Swim cap standing on its rim, 190 mm across and 120 mm tall, with a rolled edge.
   h.compound('swim_cap', 0.091,
              g.hat({ crown: { r: 0.095, ht: 0.12, p: 2.2, hollow: 0.003 } })
-             + [g.ring('roll', 'roll', 0.092, 0.098, 0, 0.008)],
+             + [h.hollowCylinder('roll', 'roll', 'y', 0.092, 0.098, 0, 0.008)],
              { crown: 'cloth-yellow', roll: 'cloth-yellow' }) + { title: 'Swim cap' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['swimming'], tags: { material: ['rubber'], slot: ['head'], setting: ['modern'] } } },
 

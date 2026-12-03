@@ -22,7 +22,7 @@ local scaled(pieces, k) = [
 local hideGlove = { t: 0.016, cuff: 0.06, flare: 0.054, binding: 'trim', knuckle: 'trim' };
 local wristStrap(p, cx, s) = [
   g.sbox(p + 'strap', 'trim', [cx - 0.05, 0, -0.04], [cx + 0.05, 0.018, -0.026]),
-  h.cylinder(p + 'button', 'button', 'y', 0.006, 0.018, 0.022, [-0.033, cx + s * 0.035]),
+  h.cylinder(p + 'button', 'button', 'y', 0.006, 0.018, 0.022, [cx + s * 0.035, -0.033]),
 ];
 local hideGloves = g.glovePair(hideGlove, 0.07, wristStrap);
 local hideGloveFinish = { glove: 'hide-dragon-black', cuff: 'hide-dragon-black', trim: 'leather-chestnut', button: 'bone' };
@@ -40,7 +40,7 @@ local keel(id, slot, r, yw, hd, out, w, a0, a1, n=12) =
   h.prism(id, slot, 'x', [[yw + (hd + out) * std.sin(rad(a0 + (a1 - a0) * i / n)), (r + out) * std.cos(rad(a0 + (a1 - a0) * i / n))] for i in std.range(0, n)], -w / 2, w / 2);
 // A boss on each side of the skull at height y: visor pivots and chin-strap rivets.
 local bosses(prefix, slot, r, y, z, br) = [
-  h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', br, (if s > 0 then r - 0.004 else -r - 0.008), (if s > 0 then r - 0.004 else -r - 0.008) + 0.012, [y, z])
+  local from = if s > 0 then r - 0.004 else -r - 0.008; h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', br, from, from + 0.012, [y, z])
   for s in [-1, 1]
 ];
 // Rows of overlapping scales round the skull from y0 up, each row a ring of separate curved tabs offset half a tab
@@ -65,8 +65,8 @@ local hideHelmet =
   [
     h.turned('skull', 'hide', 'y', skullPath(r, yw, hd)),
     keel('keel', 'trim', r, yw, hd, 0.008, 0.016, 15, 165),
-    g.ring('brow', 'trim', r - 0.002, r + 0.005, 0.13, 0.15),
-    g.ring('rim', 'trim', r - 0.002, r + 0.005, 0, 0.012),
+    h.hollowCylinder('brow', 'trim', 'y', r - 0.002, r + 0.005, 0.13, 0.15),
+    h.hollowCylinder('rim', 'trim', 'y', r - 0.002, r + 0.005, 0, 0.012),
   ]
   + g.wrapBand('face', 'inside', r + 0.003, 0.004, -50, 50, 10, 0, function(a) 0.012, function(a) 0.125 - 0.035 * std.pow(a / 50, 2))
   + g.wrapBand('face-edge-l', 'trim', r + 0.006, 0.004, -56, -50, 1, 0, function(a) 0.012, function(a) 0.13)
@@ -171,7 +171,7 @@ local suit(scales) =
     box('buckle', 'buckle', [-0.03, t + 0.006, -0.066], [0.03, t + 0.012, -0.014]),
   ]
   + h.crescent('collar', 'trim', 0.06, 0.09, -110, 110, 10, t, t + 0.01, 0, -0.545)
-  + [h.cylinder('neck', 'inside', 'y', 0.06, t, t + 0.002, [-0.545, 0])]
+  + [h.cylinder('neck', 'inside', 'y', 0.06, t, t + 0.002, [0, -0.545])]
   + std.flattenArrays([
     local sl = sleeve(s), lg = leg(s), su = side == 'l';
     [
@@ -197,7 +197,7 @@ local suit(scales) =
        + [h.prism('gorget', 'scale', 'y', [[-0.6, -0.1], [-0.6, 0.1], [-0.5, 0.12], [-0.47, 0], [-0.5, -0.12]], t + 0.002, t + 0.008)]
      else
        [g.strip('placket', 'trim', [0, -0.5], [0, -0.07], t, 0.03, 0.004)]
-       + [h.cylinder('toggle-%d' % i, 'buckle', 'y', 0.007, t + 0.004, t + 0.009, [-0.46 + i * 0.09, 0]) for i in [0, 1, 2, 3]]);
+       + [h.cylinder('toggle-%d' % i, 'buckle', 'y', 0.007, t + 0.004, t + 0.009, [0, -0.46 + i * 0.09]) for i in [0, 1, 2, 3]]);
 local suitFinish = { hide: 'hide-dragon-black', trim: 'leather-chestnut', scale: 'chitin-black', buckle: 'bone', inside: 'screen-black' };
 // Under the scales the hide is charcoal, so the black scales stand out from it.
 local scaleSuitFinish = suitFinish { hide: 'leather-charcoal' };

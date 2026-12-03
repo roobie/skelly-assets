@@ -87,7 +87,7 @@ local triangle(id, slot, rAt, cz, ac, w, yb, yt, n=4) = std.flattenArrays([
     box('gather-%d' % i, 'hem', [-0.094 + 0.0145 * i, 0.014, -0.082], [-0.094 + 0.0145 * i + 0.007, 0.018, -0.058])
     for i in std.range(0, 13)
   ] + [
-    h.cylinder('bead-%d' % i, 'bead', 'y', 0.0045, 0, 0.008, [0.086, -0.09 + 0.015 * i])
+    h.cylinder('bead-%d' % i, 'bead', 'y', 0.0045, 0, 0.008, [-0.09 + 0.015 * i, 0.086])
     for i in std.range(0, 12)
   ], { cloth: 'cloth-bright-white', hem: 'cloth-bright-white', tie: 'cord-cotton', bead: 'pearl' }) + { title: 'Face veil' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['face'], state: ['folded'] } } },

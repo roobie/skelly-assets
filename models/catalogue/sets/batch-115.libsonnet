@@ -132,7 +132,7 @@ local patchwork(w, d, ht, nx, nz, border) =
     box('tassel-l', 'cord', [-0.21, 0.02, 0.15], [-0.198, 0.097, 0.165]),
     box('tassel-r', 'cord', [0.198, 0.03, 0.15], [0.21, 0.097, 0.165]),
     box('under-robe', 'under', [-0.2, 0.004, 0.16], [0.2, 0.03, 0.163]),
-    h.cylinder('collar-knot', 'cord', 'y', 0.009, 0.08, 0.092, [-0.1, -0.055]),
+    h.cylinder('collar-knot', 'cord', 'y', 0.009, 0.08, 0.092, [-0.055, -0.1]),
   ] + collar('collar', 'cloth', 0.32, 0.08, 0.045, 0.02, 0.008), {
     cloth: 'cloth-cream',
     sleeve: 'cloth-cream',
@@ -169,7 +169,7 @@ local patchwork(w, d, ht, nx, nz, border) =
       box('buckle', 'buckle', [-0.03, 0.054, 0.05], [0.03, 0.06, 0.09]),
       box('buckle-bar', 'belt', [-0.018, 0.06, 0.06], [0.018, 0.061, 0.08]),
     ] + [
-      h.cylinder('button-%d' % i, 'buttons', 'y', 0.005, 0.052, 0.055, [z, 0])
+      h.cylinder('button-%d' % i, 'buttons', 'y', 0.005, 0.052, 0.055, [0, z])
       for i in [0, 1, 2]
       for z in [[-0.045, -0.005, 0.11][i]]
     ], {
@@ -196,7 +196,7 @@ local patchwork(w, d, ht, nx, nz, border) =
       box('epaulette-l', 'leather', [-0.17, 0.08, -0.13], [-0.13, 0.086, -0.03]),
       box('epaulette-r', 'leather', [0.13, 0.08, -0.13], [0.17, 0.086, -0.03]),
     ] + [
-      h.cylinder('stud-%d' % i, 'zip', 'y', 0.005, 0.086, 0.09, [z, x])
+      h.cylinder('stud-%d' % i, 'zip', 'y', 0.005, 0.086, 0.09, [x, z])
       for i in [0, 1, 2, 3]
       for x in [[-0.12, 0.1, -0.15, 0.15][i]]
       for z in [[-0.005, -0.015, -0.115, -0.115][i]]
@@ -234,7 +234,7 @@ local patchwork(w, d, ht, nx, nz, border) =
       strip('pocket-l', 'lapel', [-0.16, 0.085], [-0.09, 0.075], 0.08, 0.024, 0.004),
       strip('pocket-r', 'lapel', [0.09, 0.075], [0.16, 0.085], 0.08, 0.024, 0.004),
     ] + [
-      h.cylinder('button-%d-%d' % [i, j], 'buttons', 'y', 0.009, 0.08, 0.086, [z, x])
+      h.cylinder('button-%d-%d' % [i, j], 'buttons', 'y', 0.009, 0.08, 0.086, [x, z])
       for i in [0, 1]
       for x in [[-0.04, 0.04][i]]
       for j in [0, 1, 2]

@@ -4,7 +4,6 @@ local rad(deg) = deg * std.pi / 180;
 
 // Kitchen and camp cooking gear, standing as found, front on +z.
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
 // A box standing on y at angle `ang` degrees round the y axis (0 points to +z), its centre `r` out, `w` wide and
 // `d` deep: legs, ribs and pot supports set round a turned body.
 local around(id, slot, ang, r, w, d, y0, y1) =
@@ -81,7 +80,7 @@ local heatPack(used) =
     box('top-handle', 'handle', [-0.05, 0.6, -0.012], [0.05, 0.622, 0.012]),
     box('top-post-a', 'trim', [-0.045, 0.585, -0.006], [-0.035, 0.6, 0.006]),
     box('top-post-b', 'trim', [0.035, 0.585, -0.006], [0.045, 0.6, 0.006]),
-    h.cylinder('thermo', 'thermo', 'y', 0.022, 0, 0.008) + { axis: 'z', origin: [0, 0.53, 0.098] },
+    h.cylinder('thermo', 'thermo', 'z', 0.022, 0.098, 0.106, [0, 0.53]),
     box('door', 'door', [-0.07, 0.19, 0.145], [0.07, 0.33, 0.156]),
     box('door-knob', 'handle', [-0.012, 0.25, 0.156], [0.012, 0.27, 0.172]),
   ] + std.flattenArrays([
@@ -106,11 +105,11 @@ local heatPack(used) =
     box('grate-b', 'grate', [-0.004, 0.15, -0.058], [0.004, 0.158, 0.058]),
     box('door', 'door', [-0.03, 0.025, 0.055], [0.03, 0.07, 0.064]),
     box('door-latch', 'rim', [0.016, 0.042, 0.064], [0.026, 0.052, 0.07]),
-    h.cylinder('valve', 'pilot', 'x', 0.006, 0, 0.022) + { axis: 'z', origin: [-0.03, 0.105, 0.058] },
-    h.cylinder('valve-knob', 'pilot', 'y', 0.009, 0, 0.006) + { axis: 'z', origin: [-0.03, 0.105, 0.08] },
-    h.hollowCylinder('flue-out', 'flue', 'x', 0, 0.014, 0, 0.05) + { axis: 'z', origin: [0, 0.11, -0.1] },
-    h.hollowCylinder('flue-up', 'flue', 'y', 0.01, 0.014, 0.096, 0.3, [-0.105, 0]),
-    h.hollowCylinder('flue-cap', 'rim', 'y', 0.01, 0.02, 0.29, 0.296, [-0.105, 0]),
+    h.cylinder('valve', 'pilot', 'z', 0.006, 0.058, 0.08, [-0.03, 0.105]),
+    h.cylinder('valve-knob', 'pilot', 'z', 0.009, 0.08, 0.086, [-0.03, 0.105]),
+    h.hollowCylinder('flue-out', 'flue', 'z', 0, 0.014, -0.1, -0.05, [0, 0.11]),
+    h.hollowCylinder('flue-up', 'flue', 'y', 0.01, 0.014, 0.096, 0.3, [0, -0.105]),
+    h.hollowCylinder('flue-cap', 'rim', 'y', 0.01, 0.02, 0.29, 0.296, [0, -0.105]),
   ], { tank: 'iron-dull', rim: 'steel-grey', grate: 'iron-cast', door: 'iron-cast', pilot: 'brass', flue: 'steel-galvanised' }) + { title: 'Charcoal cooker' } + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'household', tags: { material: ['metal'] }, keywords: ['cooking'] } },
@@ -147,11 +146,11 @@ local heatPack(used) =
     box('tower', 'body', [-0.09, 0.03, -0.11], [0.09, 0.25, -0.04]),
     box('head', 'body', [-0.09, 0.19, -0.04], [0.09, 0.25, 0.1]),
     box('gauge', 'gauge', [0.09, 0.08, -0.1], [0.092, 0.2, -0.085]),
-    h.cylinder('plate', 'plate', 'y', 0.058, 0.03, 0.034, [0.035, 0]),
+    h.cylinder('plate', 'plate', 'y', 0.058, 0.03, 0.034, [0, 0.035]),
     h.turned('basket', 'basket', 'y', [[0, 0], [0, 0.02], [0.03, 0.055], [0.03, 0]], [0, 0.16, 0.035]),
     h.turned('carafe', 'carafe', 'y', [[0, 0], [0, 0.058], [0.08, 0.06], [0.1, 0.045], [0.11, 0.04], [0.11, 0]], [0, 0.034, 0.035]),
     h.turned('coffee', 'coffee', 'y', [[0, 0], [0, 0.054], [0.05, 0.056], [0.05, 0]], [0, 0.038, 0.035]),
-    h.hollowCylinder('collar', 'body', 'y', 0.038, 0.045, 0.124, 0.144, [0.035, 0]),
+    h.hollowCylinder('collar', 'body', 'y', 0.038, 0.045, 0.124, 0.144, [0, 0.035]),
     box('carafe-handle-top', 'body', [-0.007, 0.124, 0.075], [0.007, 0.136, 0.115]),
     box('carafe-handle', 'body', [-0.007, 0.06, 0.103], [0.007, 0.136, 0.115]),
     box('carafe-handle-low', 'body', [-0.007, 0.06, 0.09], [0.007, 0.07, 0.115]),
@@ -180,7 +179,7 @@ local heatPack(used) =
   // and a vented lid.
   h.compound('dehydrator', 1.5, [
     h.turned('base', 'base', 'y', [[0, 0], [0, 0.136], [0.005, 0.14], [0.06, 0.14], [0.06, 0]]),
-    h.cylinder('dial', 'dial', 'y', 0.016, 0, 0.01) + { axis: 'z', origin: [0, 0.03, 0.136] },
+    h.cylinder('dial', 'dial', 'z', 0.016, 0.136, 0.146, [0, 0.03]),
   ] + std.flattenArrays([
     [
       h.hollowCylinder('tray-%d' % i, 'tray', 'y', 0, 0.136, 0.06 + i * 0.032, 0.088 + i * 0.032),
@@ -239,16 +238,16 @@ local heatPack(used) =
     box('bowl-handle', 'bowl', [0.124, 0.15, -0.014], [0.14, 0.266, 0.014]),
     box('bowl-handle-low', 'bowl', [0.09, 0.15, -0.014], [0.14, 0.164, 0.014]),
     h.cylinder('lid', 'lid', 'y', 0.104, 0.28, 0.292),
-    h.hollowCylinder('chute', 'lid', 'y', 0.028, 0.036, 0.292, 0.382, [0, 0.045]),
-    h.cylinder('pusher', 'pusher', 'y', 0.027, 0.3, 0.4, [0, 0.045]),
-    h.cylinder('pusher-cap', 'pusher', 'y', 0.04, 0.392, 0.4, [0, 0.045]),
+    h.hollowCylinder('chute', 'lid', 'y', 0.028, 0.036, 0.292, 0.382, [0.045, 0]),
+    h.cylinder('pusher', 'pusher', 'y', 0.027, 0.3, 0.4, [0.045, 0]),
+    h.cylinder('pusher-cap', 'pusher', 'y', 0.04, 0.392, 0.4, [0.045, 0]),
   ], { base: 'plastic-white', button: 'plastic-charcoal', bowl: 'plastic-clear', blade: 'steel-stainless', lid: 'plastic-clear', pusher: 'plastic-white' }) + { title: 'Food processor' } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], place: ['kitchen'], setting: ['modern'] }, keywords: ['appliance', 'cooking'] } },
 
   // A pressure stove for petrol 210 mm tall and 140 mm across the pot supports: a brass tank with a filler cap
   // and a pump, a burner on a riser, three legs carrying a pot ring, and a valve key.
   h.compound('gasoline_cooker', 1.5, [
     h.turned('tank', 'tank', 'y', [[0, 0], [0, 0.05], [0.01, 0.055], [0.07, 0.055], [0.095, 0.035], [0.1, 0]]),
-    h.cylinder('cap', 'cap', 'y', 0.01, 0.085, 0.104, [0, 0.03]),
+    h.cylinder('cap', 'cap', 'y', 0.01, 0.085, 0.104, [0.03, 0]),
     h.cylinder('riser', 'burner', 'y', 0.007, 0.1, 0.165),
     h.turned('burner', 'burner', 'y', [[0, 0], [0, 0.012], [0.008, 0.026], [0.02, 0.026], [0.02, 0]], [0, 0.16, 0]),
     h.hollowCylinder('pot-ring', 'leg', 'y', 0.06, 0.07, 0.205, 0.212),

@@ -17,7 +17,7 @@ local shoe(p, xc, b, y0=0) =
     box(p + '-seat', 'sole', [xc - sw * 0.9, seat - s, z0 - 0.002], [xc + sw * 0.9, seat, zh]),
     h.prism(p + '-shank', 'sole', 'x', [[seat - s, zh], [seat, zh], [y0 + s, zb], [y0, zb]], xc - sw * 0.9, xc + sw * 0.9),
     box(p + '-fore', 'sole', [xc - sw, y0, zb], [xc + sw, y0 + s, zt]),
-    h.cylinder(p + '-sole-toe', 'sole', 'y', sw, y0, y0 + s, [zt, xc]),
+    h.cylinder(p + '-sole-toe', 'sole', 'y', sw, y0, y0 + s, [xc, zt]),
     box(p + '-rear', 'upper', [xc - uw, seat, z0], [xc + uw, top, zh]),
     h.prism(p + '-mid', 'upper', 'x', [[seat, zh], [y0 + s, zb], [ballTop, zb], [top, zh]], xc - uw, xc + uw),
     h.prism(p + '-vamp', 'upper', 'x', [[y0 + s, zb], [y0 + s, zt], [y0 + s + b.toe, zt], [ballTop, zb]], xc - uw, xc + uw),
@@ -53,7 +53,7 @@ local strip(id, slot, a, b, w, y0, y1) =
 // A thong: a post at [xc, zp] and two straps arching from its top, `ht` above y0, down to the sides of the foot at
 // zs, half-spread `xs`, each strap a run of three steps.
 local thong(p, xc, zp, zs, xs, w, y0, ht) = [
-  h.cylinder(p + '-post', 'strap', 'y', w * 0.6, y0, y0 + ht, [zp, xc]),
+  h.cylinder(p + '-post', 'strap', 'y', w * 0.6, y0, y0 + ht, [xc, zp]),
 ] + [
   local a = [xc + side * xs * i / 3, zp + (zs - zp) * i / 3], b = [xc + side * xs * (i + 1) / 3, zp + (zs - zp) * (i + 1) / 3];
   strip('%s-strap-%d-%d' % [p, side, i], 'strap', a, b, w, y0 + ht * (2 - i) / 3, y0 + ht * (3 - i) / 3 + 0.002)
@@ -110,7 +110,7 @@ local footWraps(id, massKg, w, l, t, finish, tufts=false) =
     h.prism('%s-stripe-%d' % [p, side], 'stripe', 'x', [[0.024, -0.06], [0.024, -0.04], [0.08, -0.08], [0.08, -0.1]], xc + side * 0.0483 - 0.002, xc + side * 0.0483 + 0.002)
     for side in [-1, 1]
   ] + [
-    h.cylinder('%s-stud-%d' % [p, i], 'studs', 'y', 0.007, 0, 0.012, [[0.09, 0.09, 0.03, 0.03, 0.12, -0.08, -0.08, -0.13, -0.13][i], xc + [-0.03, 0.03, -0.03, 0.03, 0, -0.02, 0.02, -0.025, 0.025][i]])
+    h.cylinder('%s-stud-%d' % [p, i], 'studs', 'y', 0.007, 0, 0.012, [xc + [-0.03, 0.03, -0.03, 0.03, 0, -0.02, 0.02, -0.025, 0.025][i], [0.09, 0.09, 0.03, 0.03, 0.12, -0.08, -0.08, -0.13, -0.13][i]])
     for i in std.range(0, 8)
   ], 0.012) + { title: 'Cleats' } + { taxonomy: { category: 'clothing', tags: { material: ['leather', 'plastic'], setting: ['modern'], slot: ['feet'] } } },
 

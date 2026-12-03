@@ -13,7 +13,6 @@ local ellipse(cx, cz, rx, rz, n=24) = [[cx + rx * std.cos(2 * pi * i / n), cz + 
 local strip(a, b, w) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
   [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
-// A rod along x from `x0` to `x1`, its axis at (y, z).
 // A rod along z from `z0` to `z1`, its axis at (x, y).
 local rodZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[z0, 0], [z0, r], [z1, r], [z1, 0]], [x, y, 0]);
 // Frets from a nut at `nut` towards -x on a scale `scale` long, `half` either side of the middle, standing on `y`.
@@ -33,7 +32,7 @@ local frets(n, nut, scale, half, y) = [
     flatY('hole', 'hole', ellipse(-0.258, 0, 0.005, 0.0035, 10), 0.021, 0.022),
     h.cylinder('rod', 'keys', 'x', 0.0022, -0.07, 0.3, [0.014, 0.0105]),
   ] + [
-    cylinder('key-%d' % i, 'cup', 'y', 0.0068, 0.0145, 0.022, [if i % 3 == 1 then 0.002 else 0, -0.06 + i * 0.029])
+    cylinder('key-%d' % i, 'cup', 'y', 0.0068, 0.0145, 0.022, [-0.06 + i * 0.029, if i % 3 == 1 then 0.002 else 0])
     for i in std.range(0, 11)
   ] + [
     box('arm-%d' % i, 'keys', [-0.063 + i * 0.029, 0.013, 0.002], [-0.057 + i * 0.029, 0.017, 0.0105])
@@ -53,7 +52,7 @@ local frets(n, nut, scale, half, y) = [
     flatY('hole', 'hole', ellipse(0.02, -0.025, 0.017, 0.017, 16), 0.055, 0.056),
     box('tail-bar', 'metal', [0.19, 0.055, -0.064], [0.2, 0.063, -0.004]),
   ] + [
-    cylinder('pin-%d' % i, 'metal', 'y', 0.0035, 0.055, 0.072, [pegs[i][1], pegs[i][0] + (pegs[i][1] + 0.05) * 0.1])
+    cylinder('pin-%d' % i, 'metal', 'y', 0.0035, 0.055, 0.072, [pegs[i][0] + (pegs[i][1] + 0.05) * 0.1, pegs[i][1]])
     for i in std.range(0, 4)
   ] + [
     flatY('string-%d' % i, 'string', strip([pegs[i][0] + (pegs[i][1] + 0.05) * 0.1, pegs[i][1]], tails[i], 0.002), 0.06, 0.062)
@@ -99,10 +98,10 @@ local frets(n, nut, scale, half, y) = [
     box('nut', 'nut', [0.17, 0.058, -0.019], [0.176, 0.068, 0.019]),
     flatY('head', 'sides', [[0.176, -0.02], [0.285, -0.028], [0.285, 0.028], [0.176, 0.02]], 0.042, 0.056),
   ] + frets(12, 0.17, 0.33, 0.019, 0.064) + [
-    cylinder('post-%d' % i, 'metal', 'y', 0.004, 0.056, 0.064, [[-0.014, 0.014][i % 2], [0.21, 0.25][std.floor(i / 2)]])
+    cylinder('post-%d' % i, 'metal', 'y', 0.004, 0.056, 0.064, [[0.21, 0.25][std.floor(i / 2)], [-0.014, 0.014][i % 2]])
     for i in std.range(0, 3)
   ] + [
-    cylinder('button-%d' % i, 'button', 'y', 0.008, 0.028, 0.042, [[-0.014, 0.014][i % 2], [0.21, 0.25][std.floor(i / 2)]])
+    cylinder('button-%d' % i, 'button', 'y', 0.008, 0.028, 0.042, [[0.21, 0.25][std.floor(i / 2)], [-0.014, 0.014][i % 2]])
     for i in std.range(0, 3)
   ] + [
     flatY('string-%d' % i, 'string', strip([-0.229, -0.015 + i * 0.01], [0.173, -0.012 + i * 0.008], 0.002), 0.066, 0.068)
@@ -165,7 +164,7 @@ local frets(n, nut, scale, half, y) = [
     box('head', 'body', [0.08, 0.008, -0.036], [0.13, 0.058, 0.036]),
     box('comb', 'blade', [0.13, 0.012, -0.038], [0.16, 0.018, 0.038]),
     box('cutter', 'cutter', [0.13, 0.018, -0.032], [0.158, 0.024, 0.032]),
-    cylinder('nut', 'blade', 'y', 0.008, 0.058, 0.068, [0, 0.11]),
+    cylinder('nut', 'blade', 'y', 0.008, 0.058, 0.068, [0.11, 0]),
     h.cylinder('relief', 'grip', 'x', 0.008, -0.165, -0.14, [0.035, 0]),
     h.cylinder('cord', 'grip', 'x', 0.004, -0.24, -0.165, [0.035, 0]),
     box('plug', 'plug', [-0.28, 0.022, -0.015], [-0.24, 0.048, 0.015]),

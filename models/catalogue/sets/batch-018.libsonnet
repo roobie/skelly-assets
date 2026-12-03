@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local cylinder = h.cylinder;
-// A hollow tube along x from `x0` to `x1`, its axis at (y, z).
-// A band `w` wide round a bundle along x, centred at (x, y), from radius `r` to `r + t`.
 // Hex-packed centres for rods of radius `r`: rows of the given counts, bottom row on the floor.
 local pack(r, rows) = std.flattenArrays([
   [
@@ -50,7 +48,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     turned('stick-%d' % i, 'bark', 'x', [[0, 0], [0, sticks[i].r], [2.6, sticks[i].r * 0.75], [2.6, 0]], [sticks[i].x0, sticks[i].y, sticks[i].z])
     for i in std.range(0, 4)
   ] + [
-    cylinder('cut-%d' % i, 'cut', 'y', sticks[i].r * 0.85, 0, 0.003) + { axis: 'x', origin: [sticks[i].x0 - 0.002, sticks[i].y, sticks[i].z] }
+    cylinder('cut-%d' % i, 'cut', 'x', sticks[i].r * 0.85, sticks[i].x0 - 0.002, (sticks[i].x0 - 0.002) + 0.003, [sticks[i].y, sticks[i].z])
     for i in std.range(0, 4)
   ] + [
     h.hollowCylinder('lash-%d' % i, 'cord', 'x', 0.083, 0.083 + 0.006, x - 0.024 / 2, x + 0.024 / 2, [0.052, 0])
@@ -152,7 +150,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     h.hollowCylinder('paint', 'paint', 'y', 0.0275, 0.029, 0.006, 0.1),
     h.hollowCylinder('band', 'band', 'y', 0.0275, 0.0292, 0.08, 0.088),
     h.hollowCylinder('rim-top', 'steel', 'y', 0.0235, 0.031, 0.106, 0.11),
-    turned('rim-foot', 'steel', 'y', [[0, 0.02], [0, 0.031], [0.006, 0.031], [0.006, 0.02], [0, 0.02]]),
+    h.hollowCylinder('rim-foot', 'steel', 'y', 0.02, 0.031, 0, 0.006),
     cylinder('floor', 'floor', 'y', 0.0235, 0.002, 0.004),
   ], { steel: 'steel', floor: 'steel-stainless', paint: 'paint-olive', band: 'paint-crane-yellow' }) + { title: 'Empty canister' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], state: ['empty'] } } },
@@ -207,7 +205,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     box('foot', 'trim', [-0.17, 0, -0.17], [0.17, 0.005, 0.17]),
     box('drawer', 'drawer', [-0.17, 0.012, 0.18], [0.17, 0.092, 0.184]),
     box('pull', 'trim', [-0.06, 0.02, 0.184], [0.06, 0.03, 0.186]),
-    cylinder('lock', 'metal', 'y', 0.007, 0, 0.004) + { axis: 'z', origin: [0.13, 0.07, 0.184] },
+    cylinder('lock', 'metal', 'z', 0.007, 0.184, 0.188, [0.13, 0.07]),
     h.prism('deck', 'body', 'x', [[0.1, 0.18], [0.1, -0.18], [0.2, -0.18], [0.2, -0.04], [0.13, 0.18]], -0.18, 0.09),
   ] + [
     box('key-%d-%d' % [i, j], if i == 5 && j == 0 then 'total' else if i >= 4 then 'fn' else 'key', [-0.165 + i * 0.04, slope(z) - 0.01, z - 0.013], [-0.14 + i * 0.04, slope(z - 0.013) + 0.005, z + 0.013])

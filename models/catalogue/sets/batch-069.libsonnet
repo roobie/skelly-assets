@@ -32,8 +32,8 @@ local radio(tuner) = [
   box('handle-post-a', 'handle', [-0.078, 0.115, -0.008], [-0.068, 0.132, 0.008]),
   box('handle-post-b', 'handle', [0.068, 0.115, -0.008], [0.078, 0.132, 0.008]),
   box('handle-bar', 'handle', [-0.078, 0.132, -0.008], [0.078, 0.140, 0.008]),
-  cylinder('antenna', 'antenna', 'x', 0.003, -0.085, 0.080, [0.119, 0]) + { origin: [-0.085, 0.119, -0.018] },
-  cylinder('antenna-pivot', 'antenna', 'y', 0.006, 0.115, 0.123, [-0.018, 0.084]),
+  cylinder('antenna', 'antenna', 'x', 0.003, -0.085, 0.080, [0.119, -0.018]),
+  cylinder('antenna-pivot', 'antenna', 'y', 0.006, 0.115, 0.123, [0.084, -0.018]),
 ];
 local radioFinish = {
   body: 'plastic-charcoal', grille: 'alu-bare', slot: 'plastic-black', scale: 'paper-white', needle: 'plastic-red',
@@ -121,7 +121,7 @@ local leaf(id, slot, x, z, ht, w, lean) =
     for i in [0, 1]
     for s in [[-1, 1][i]]
   ]) + h.strapLoop('bridle', 'bridle', 0.10, 0.045, 0.016, 0.005, 0.305, 0, -0.03) + [
-    cylinder('bit', 'bit', 'x', 0.005, -0.065, 0.065, [0.315, 0]) + { origin: [-0.065, 0.315, 0.035] },
+    cylinder('bit', 'bit', 'x', 0.005, -0.065, 0.065, [0.315, 0.035]),
     h.hollowCylinder('bit-ring-a', 'bit', 'x', 0.016, 0.022, -0.070, -0.065, [0.322, 0.035]),
     h.hollowCylinder('bit-ring-b', 'bit', 'x', 0.016, 0.022, 0.065, 0.07, [0.322, 0.035]),
     box('rein', 'bridle', [-0.008, 0.18, 0.250], [0.008, 0.37, 0.258]),
@@ -140,7 +140,7 @@ local leaf(id, slot, x, z, ht, w, lean) =
     box('rib-%d' % i, 'mat', [-0.90 + i * 0.12, 0.096, -0.33], [-0.88 + i * 0.12, 0.104, 0.33])
     for i in std.range(0, 15)
   ] + [
-    cylinder('foot-%d-%d' % [i, j], 'foot', 'y', 0.04, 0, 0.024, [[-0.29, 0.29][j], [-0.88, 0.88][i]])
+    cylinder('foot-%d-%d' % [i, j], 'foot', 'y', 0.04, 0, 0.024, [[-0.88, 0.88][i], [-0.29, 0.29][j]])
     for i in [0, 1]
     for j in [0, 1]
   ] + [
@@ -199,7 +199,7 @@ local leaf(id, slot, x, z, ht, w, lean) =
     box('bumper-rear', 'chassis', [-0.065, 0.030, -0.155], [0.065, 0.056, -0.14]),
     box('lamp-a', 'lamp', [-0.058, 0.056, 0.14], [-0.036, 0.068, 0.143]),
     box('lamp-b', 'lamp', [0.036, 0.056, 0.14], [0.058, 0.068, 0.143]),
-    cylinder('antenna', 'antenna', 'y', 0.0025, 0.074, 0.244, [-0.12, 0.05]),
+    cylinder('antenna', 'antenna', 'y', 0.0025, 0.074, 0.244, [0.05, -0.12]),
   ] + std.flattenArrays([
     [
       h.turned('tyre-%d-%d' % [i, j], 'tyre', 'x', [[0, 0], [0, 0.036], [0.003, 0.040], [0.033, 0.040], [0.036, 0.036], [0.036, 0]], [[-0.093, 0.057][i], 0.040, z]),

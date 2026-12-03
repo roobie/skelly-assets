@@ -43,8 +43,8 @@ local runeEngine = [
   for i in [0, 1, 2]
 ] + [
   // Two electromagnet coils standing on the lid, wound in copper on dark cores.
-  h.cylinder('coil-a', 'copper', 'y', 0.032, 0.25, 0.31, [-0.03, -0.12]),
-  h.cylinder('coil-a-cap', 'dark', 'y', 0.036, 0.31, 0.318, [-0.03, -0.12]),
+  h.cylinder('coil-a', 'copper', 'y', 0.032, 0.25, 0.31, [-0.12, -0.03]),
+  h.cylinder('coil-a-cap', 'dark', 'y', 0.036, 0.31, 0.318, [-0.12, -0.03]),
   h.cylinder('coil-b', 'copper', 'y', 0.032, 0.25, 0.31, [-0.03, -0.03]),
   h.cylinder('coil-b-cap', 'dark', 'y', 0.036, 0.31, 0.318, [-0.03, -0.03]),
   // A carry handle.
@@ -79,8 +79,8 @@ local runeEngine = [
     h.cylinder('filler-cap', 'trim', 'y', 0.009, 0.062, 0.068),
     h.turned('spout-right', 'iron', 'x', [[0, 0], [0, 0.013], [0.07, 0.007], [0.07, 0]], [0.04, 0.036, 0]),
     h.turned('spout-left', 'iron', 'x', [[0, 0], [0, 0.007], [0.07, 0.013], [0.07, 0]], [-0.11, 0.036, 0]),
-    h.cylinder('wick-right', 'wick', 'y', 0.004, 0.04, 0.054, [0, 0.104]),
-    h.cylinder('wick-left', 'wick', 'y', 0.004, 0.04, 0.054, [0, -0.104]),
+    h.cylinder('wick-right', 'wick', 'y', 0.004, 0.04, 0.054, [0.104, 0]),
+    h.cylinder('wick-left', 'wick', 'y', 0.004, 0.04, 0.054, [-0.104, 0]),
     // Ring handle at the back.
     box('handle-top', 'iron', [-0.006, 0.044, -0.074], [0.006, 0.05, -0.04]),
     box('handle-back', 'iron', [-0.006, 0.02, -0.08], [0.006, 0.05, -0.074]),
@@ -121,7 +121,7 @@ local runeEngine = [
   // A round brass clockwork case 104 mm across and 50 mm deep on two feet, glazed on its front over a train of gears
   // and a caged rune crystal, with a wind-up key standing from its top.
   h.compound('clockwork_rune_case', 0.6, [
-    h.hollowCylinder('rim', 'brass', 'z', 0.044, 0.052, -0.026, 0.024000000000000004, [0, 0.058]),
+    h.hollowCylinder('rim', 'brass', 'z', 0.044, 0.052, -0.026, 0.024, [0, 0.058]),
     h.cylinder('back', 'brass', 'z', 0.046, -0.026, -0.022, [0, 0.058]),
     h.cylinder('glass', 'glass', 'z', 0.046, 0.02, 0.024, [0, 0.058]),
     h.hollowCylinder('bezel', 'brass', 'z', 0.042, 0.052, 0.022, 0.026, [0, 0.058]),
@@ -157,9 +157,9 @@ local runeEngine = [
     box('trace-b', 'rune', [-0.052, 0.026, 0.012], [-0.022, 0.029, 0.018]),
     box('trace-b-down', 'rune', [-0.052, 0.026, 0.012], [-0.046, 0.029, 0.034]),
     box('trace-c', 'rune', [-0.05, 0.026, -0.026], [-0.018, 0.029, -0.02]),
-    h.cylinder('dot-a', 'rune', 'y', 0.005, 0.026, 0.03, [-0.032, 0.049]),
-    h.cylinder('dot-b', 'rune', 'y', 0.005, 0.026, 0.03, [0.036, -0.049]),
-    h.cylinder('dot-c', 'rune', 'y', 0.005, 0.026, 0.03, [-0.023, -0.052]),
+    h.cylinder('dot-a', 'rune', 'y', 0.005, 0.026, 0.03, [0.049, -0.032]),
+    h.cylinder('dot-b', 'rune', 'y', 0.005, 0.026, 0.03, [-0.049, 0.036]),
+    h.cylinder('dot-c', 'rune', 'y', 0.005, 0.026, 0.03, [-0.052, -0.023]),
   ], { clay: 'clay-terracotta', rune: 'gem-aquamarine' }) + { title: 'Rune clay tablet' } + h.inHand('rune_clay_tablet', 'slab') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['ceramic'] } } },
 
   // A rune-inscribed steel engine case 400 mm wide, 320 mm tall to its coil caps and 200 mm deep, with its rune
@@ -198,10 +198,10 @@ local runeEngine = [
     ball('lobe-left', 'metal', 0.034, -0.022, 0.09, 0, 0.9),
     ball('lobe-right', 'metal', 0.034, 0.022, 0.09, 0, 0.9),
     h.hollowCylinder('seam', 'band', 'y', 0.036, 0.0445, 0.056, 0.062),
-    h.cylinder('pipe-left', 'band', 'y', 0.012, 0.11, 0.132, [-0.006, -0.016]),
-    h.cylinder('pipe-left-rim', 'metal', 'y', 0.014, 0.128, 0.134, [-0.006, -0.016]),
-    h.cylinder('pipe-right', 'band', 'y', 0.009, 0.108, 0.126, [0.008, 0.024]),
-    h.cylinder('pipe-right-rim', 'metal', 'y', 0.011, 0.122, 0.128, [0.008, 0.024]),
+    h.cylinder('pipe-left', 'band', 'y', 0.012, 0.11, 0.132, [-0.016, -0.006]),
+    h.cylinder('pipe-left-rim', 'metal', 'y', 0.014, 0.128, 0.134, [-0.016, -0.006]),
+    h.cylinder('pipe-right', 'band', 'y', 0.009, 0.108, 0.126, [0.024, 0.008]),
+    h.cylinder('pipe-right-rim', 'metal', 'y', 0.011, 0.122, 0.128, [0.024, 0.008]),
     h.hollowCylinder('gem-rim', 'band', 'z', 0.012, 0.017, 0.036, 0.042, [0, 0.074]),
     h.turned('gem', 'crystal', 'z', [[0, 0], [0, 0.012], [0.008, 0.009], [0.011, 0]], [0, 0.074, 0.036]),
   ], { metal: 'bronze-polished', band: 'steel-blued', crystal: 'crystal-glow-violet' }) + { title: 'Golem heart' } + h.gripStanding('golem_heart', 'point') + { voxelGrain: 0.004 } + { taxonomy: { category: 'arcana', tags: { material: ['metal'], setting: ['fantasy'] } } },

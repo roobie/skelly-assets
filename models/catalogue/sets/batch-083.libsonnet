@@ -3,12 +3,11 @@ local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
 local cylinder = h.cylinder;
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
 // A flat ring of hose lying on y, centred at (x, z), its tube `t` thick; it closes on its first point to keep the hole.
 local hoseRing(id, slot, r, t, x=0, z=0) = turned(id, slot, 'y', [[0, r - t], [t, r - t * 1.4], [2 * t, r - t], [2 * t, r + t], [t, r + t * 1.4], [0, r + t], [0, r - t]], [x, 0, z]);
 // A needle file lying along x from `x0`, 0.14 m long: a 50 mm round handle and a 90 mm cut tapering to a point.
 local needleFile(id, z, cut) = [
-  cylinder(id + '-handle', 'handle', 'x', 0.0025, -0.07, -0.02, [0.006, 0]) + { origin: [-0.07, 0.006, z] },
+  cylinder(id + '-handle', 'handle', 'x', 0.0025, -0.07, -0.02, [0.006, z]),
   box(id + '-cut', 'file', [-0.02, 0.0035, z - cut], [0.06, 0.0075, z + cut]),
   box(id + '-tip', 'file', [0.06, 0.0045, z - cut * 0.5], [0.07, 0.0065, z + cut * 0.5]),
 ];
@@ -24,7 +23,7 @@ local pickArm(prefix, stations, y0, y1) = [
   h.compound('lug_wrench', 1.1, [
     cylinder('lever', 'bar', 'x', 0.009, -0.20, 0.17, [0.011, 0]),
     box('blade', 'bar', [-0.25, 0.007, -0.014], [-0.20, 0.014, 0.014]),
-    h.cylinder('bend', 'bar', 'y', 0.012, 0, 0.022, [0, 0.175]),
+    h.cylinder('bend', 'bar', 'y', 0.012, 0, 0.022, [0.175, 0]),
     h.cylinder('leg', 'bar', 'z', 0.009, 0.005, 0.10, [0.175, 0.011]),
     h.cylinder('socket', 'socket', 'z', 0.0145, 0.10, 0.145, [0.175, 0.0145]),
     h.cylinder('socket-mouth', 'mouth', 'z', 0.011, 0.145, 0.1455, [0.175, 0.0145]),
@@ -63,7 +62,7 @@ local pickArm(prefix, stations, y0, y1) = [
     box('base', 'box', [-0.15, 0, -0.12], [0.15, 0.07, 0.12]),
     box('platen', 'platen', [-0.13, 0.07, -0.10], [0.13, 0.074, 0.10]),
   ] + [
-    cylinder('hole-%d-%d' % [i, j], 'hole', 'y', 0.003, 0.0735, 0.0745, [-0.08 + j * 0.032, -0.11 + i * 0.0275])
+    cylinder('hole-%d-%d' % [i, j], 'hole', 'y', 0.003, 0.0735, 0.0745, [-0.11 + i * 0.0275, -0.08 + j * 0.032])
     for i in std.range(0, 8)
     for j in std.range(0, 5)
   ] + [
@@ -118,7 +117,7 @@ local pickArm(prefix, stations, y0, y1) = [
     prism('tooth-%d' % i, 'blade', 'y', [[0.029, -0.07 + i * 0.02], [0.033, -0.07 + i * 0.02], [0.033, -0.06 + i * 0.02]], 0.003, 0.0045)
     for i in std.range(0, 12)
   ] + [
-    cylinder('knife-body', 'knife', 'x', 0.0055, -0.18, -0.05, [0.0085, 0]) + { origin: [-0.18, 0.0085, -0.02] },
+    cylinder('knife-body', 'knife', 'x', 0.0055, -0.18, -0.05, [0.0085, -0.02]),
     prism('knife-blade', 'blade', 'y', [[-0.024, -0.05], [-0.016, -0.05], [-0.02, -0.025], [-0.024, -0.03]], 0.007, 0.008),
     box('patch', 'patch', [-0.02, 0.003, -0.06], [0.09, 0.008, 0.00]),
   ], { canvas: 'canvas-grey', tie: 'webbing-black', handle: 'plastic-orange', blade: 'steel-bright', knife: 'plastic-yellow', patch: 'cloth-yellow' }) + { title: 'Field repair kit' }
@@ -158,8 +157,8 @@ local pickArm(prefix, stations, y0, y1) = [
     box('valve-block', 'body', [-0.22, 0.004, -0.018], [-0.20, 0.03, 0.018]),
     h.cylinder('knob-red', 'red', 'z', 0.009, 0.018, 0.03, [-0.21, 0.017]),
     h.cylinder('knob-blue', 'blue', 'z', 0.009, -0.03, -0.018, [-0.21, 0.017]),
-    cylinder('hose-red', 'red-hose', 'x', 0.006, -0.30, -0.22, [0.017, 0]) + { origin: [-0.30, 0.017, 0.009] },
-    cylinder('hose-blue', 'blue-hose', 'x', 0.006, -0.30, -0.22, [0.017, 0]) + { origin: [-0.30, 0.017, -0.009] },
+    cylinder('hose-red', 'red-hose', 'x', 0.006, -0.30, -0.22, [0.017, 0.009]),
+    cylinder('hose-blue', 'blue-hose', 'x', 0.006, -0.30, -0.22, [0.017, -0.009]),
     cylinder('nut', 'body', 'x', 0.017, 0.03, 0.05, [0.017, 0]),
     cylinder('tube-a', 'tube', 'x', 0.005, 0.05, 0.22, [0.012, 0]),
     cylinder('tube-b', 'tube', 'x', 0.004, 0.05, 0.22, [0.024, 0]),
@@ -172,7 +171,7 @@ local pickArm(prefix, stations, y0, y1) = [
   // A 100 mm wall brush, 210 mm long: a flat beavertail wooden handle, a steel ferrule and a block of bristle.
   h.compound('paint_brush', 0.2, [
     prism('handle', 'handle', 'y', [[-0.014, -0.11], [0.014, -0.11], [0.024, -0.06], [0.03, -0.025], [-0.03, -0.025], [-0.024, -0.06]], 0.006, 0.018),
-    cylinder('hang-hole', 'hole', 'y', 0.004, 0.0175, 0.0185, [0, -0.095]),
+    cylinder('hang-hole', 'hole', 'y', 0.004, 0.0175, 0.0185, [-0.095, 0]),
     box('ferrule', 'ferrule', [-0.025, 0.002, -0.052], [0.005, 0.022, 0.052]),
     box('bristle', 'bristle', [0.005, 0.004, -0.05], [0.07, 0.020, 0.05]),
     box('tip', 'bristle', [0.07, 0.007, -0.049], [0.10, 0.017, 0.049]),

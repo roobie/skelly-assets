@@ -286,7 +286,7 @@ local braFlat(r, depth) =
                                     ]
                                     + [
                                       box('fly', 'hem', [-0.003, 0.003, -0.12], [0.003, 0.005, -0.03]),
-                                      h.cylinder('button', 'button', 'y', 0.005, 0.005, 0.007, [-0.08, 0]),
+                                      h.cylinder('button', 'button', 'y', 0.005, 0.005, 0.007, [0, -0.08]),
                                     ], {
     cloth: 'cloth-shirt-blue',
     band: 'cloth-shirt-blue',

@@ -68,8 +68,8 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
   h.compound('crackpipe', 0.01, [
     alongX('stem', 'glass', [[-0.070, 0.0035], [-0.068, 0.004], [0.040, 0.004]]),
     h.ball('bulb', 'glass', 0.013, 0.050, 0, 0),
-    cylinder('hole', 'hole', 'y', 0.004, 0.0115, 0.0132, [0, 0.050]),
-    cylinder('soot', 'soot', 'y', 0.008, -0.005, 0.005, [0, 0.050]),
+    cylinder('hole', 'hole', 'y', 0.004, 0.0115, 0.0132, [0.050, 0]),
+    cylinder('soot', 'soot', 'y', 0.008, -0.005, 0.005, [0.050, 0]),
   ], { glass: 'glass-clear', hole: 'coal-black', soot: 'plastic-scorched' }) + { title: 'Crack pipe' }
   + h.gripOn('crackpipe', 'stem') + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['recreational-drug'], tags: { material: ['glass'], setting: ['modern'] } } },
 
@@ -80,8 +80,8 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
     alongX('swirl-a', 'swirl', [[-0.020, 0.0094], [-0.014, 0.0098]]),
     alongX('swirl-b', 'swirl', [[0.006, 0.0118], [0.012, 0.0126]]),
     alongX('mouth', 'swirl', [[-0.0555, 0.0045], [-0.050, 0.0058]]),
-    cylinder('bowl', 'glass', 'y', 0.011, 0.010, 0.017, [0, 0.030]),
-    cylinder('bowl-hole', 'hole', 'y', 0.0065, 0.017, 0.0175, [0, 0.030]),
+    cylinder('bowl', 'glass', 'y', 0.011, 0.010, 0.017, [0.030, 0]),
+    cylinder('bowl-hole', 'hole', 'y', 0.0065, 0.017, 0.0175, [0.030, 0]),
     h.cylinder('carb', 'hole', 'z', 0.002, 0.0115, 0.0125, [0.008, 0.002]),
   ], { glass: 'glass-clear', swirl: 'glass-lens-green', hole: 'coal-black' }) + { title: 'Glass pipe' }
   + h.inHand('glass_pipe', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['recreational-drug'], tags: { material: ['glass'], setting: ['modern'] } } },
@@ -90,7 +90,7 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
   // tapering black stem with a flat bit at -x.
   h.compound('tobacco_pipe', 0.04, [
     standing('bowl', 'wood', [[0, 0.010], [0.008, 0.015], [0.040, 0.017], [0.045, 0.0165]], 0.035, 0),
-    cylinder('char', 'char', 'y', 0.0115, 0.0445, 0.0455, [0, 0.035]),
+    cylinder('char', 'char', 'y', 0.0115, 0.0445, 0.0455, [0.035, 0]),
     alongX('shank', 'wood', [[-0.030, 0.0065], [0.025, 0.0075]], 0.012),
     alongX('ferrule', 'band', [[-0.033, 0.0068], [-0.030, 0.0068]], 0.012),
     alongX('stem', 'stem', [[-0.098, 0.004], [-0.090, 0.0045], [-0.033, 0.0058]], 0.012),

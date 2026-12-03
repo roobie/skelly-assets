@@ -5,7 +5,6 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // along x with the muzzle at +x, the end it is pointed with.
 local length = 0.67, capLength = 0.035, capRadius = 0.04, tubeRadius = 0.035;
 local axisY = capRadius, top = axisY + tubeRadius, x0 = -length / 2, x1 = length / 2;
-// A collar of `width` round the tube at `x`.
 // An open sight frame standing `height` above the tube at `x`: two posts and a top bar round its sighting gap.
 local sightFrame(prefix, x, height, halfWidth) = [
   h.box(prefix + '-foot', 'sight', [x - 0.012, top - 0.003, -halfWidth], [x + 0.012, top + 0.004, halfWidth]),

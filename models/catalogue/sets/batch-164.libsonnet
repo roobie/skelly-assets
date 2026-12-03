@@ -19,7 +19,6 @@ local grab(prefix, slot, w, y, z=0, rise=0.03, t=0.012) = [
   box(prefix + '-b', slot, [w / 2 - t, y, z - t / 2], [w / 2, y + rise, z + t / 2]),
   box(prefix + '-bar', slot, [-w / 2, y + rise - t * 0.6, z - t / 2], [w / 2, y + rise, z + t / 2]),
 ];
-// A cylinder lying along x from `x0` to `x1`, its axis at height `r` so it rests on the floor.
 // A carry handle arching over a lying cylinder of radius `r`: two tabs down its sides and a strap across the top,
 // `w` wide along x, centred at x.
 local overHandle(prefix, slot, r, x, w, rise=0.03) = [
@@ -232,7 +231,7 @@ local hide(id) = h.compound(id, 0.25, [
     box('pocket', 'pocket', [-0.07, 0.12, 0.1], [0.07, 0.62, 0.15]),
     box('pocket-zip', 'zip', [-0.065, 0.6, 0.15], [0.065, 0.606, 0.153]),
     box('pocket-top', 'pocket', [-0.06, 0.66, 0.1], [0.06, 0.76, 0.14]),
-    h.cylinder('umbrella', 'pocket', 'y', 0.025, 0.1, 0.8, [0.0, 0.13]),
+    h.cylinder('umbrella', 'pocket', 'y', 0.025, 0.1, 0.8, [0.13, 0.0]),
     box('leg-left', 'leg', [-0.07, 0.1, -0.135], [-0.06, 0.78, -0.125]),
     box('leg-right', 'leg', [0.06, 0.1, -0.135], [0.07, 0.78, -0.125]),
     box('hinge', 'trim', [-0.08, 0.76, -0.14], [0.08, 0.8, -0.11]),
@@ -272,8 +271,8 @@ local hide(id) = h.compound(id, 0.25, [
     box('handle-c', 'body', [-0.12, 0.46, 0.04], [-0.1, 0.52, 0.06]),
     box('handle-bar', 'body', [-0.12, 0.5, -0.06], [0.04, 0.52, 0.06]),
     box('handle-post', 'body', [0.02, 0.46, -0.06], [0.04, 0.52, 0.06]),
-    h.cylinder('spout', 'cap', 'y', 0.025, 0.46, 0.5, [0, 0.12]),
-    h.cylinder('cap', 'cap', 'y', 0.03, 0.5, 0.53, [0, 0.12]),
+    h.cylinder('spout', 'cap', 'y', 0.025, 0.46, 0.5, [0.12, 0]),
+    h.cylinder('cap', 'cap', 'y', 0.03, 0.5, 0.53, [0.12, 0]),
     box('strap-top', 'strap', [-0.15, 0.36, -0.1], [0.15, 0.39, -0.0825]),
     box('strap-bottom', 'strap', [-0.15, 0.06, -0.1], [0.15, 0.09, -0.0825]),
   ] + shoulderStraps(0.08, 0.05, 0.42, -0.1, 0.045, 0.015), {

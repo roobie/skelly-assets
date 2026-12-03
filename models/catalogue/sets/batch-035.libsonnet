@@ -47,7 +47,7 @@ local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
   local backZ = -bust.pelvisDepth / 2;
   local stand = h.compound('stand', standMassKg, [
     h.cylinder('base', 'steel', 'y', 0.22, 0, plate),
-    h.cylinder('pole', 'steel', 'y', 0.012, plate, plate + leg.length + 0.05, [backZ - 0.03, 0]),
+    h.cylinder('pole', 'steel', 'y', 0.012, plate, plate + leg.length + 0.05, [0, backZ - 0.03]),
     h.box('bracket', 'steel', [-0.02, plate + leg.length + 0.01, backZ - 0.04], [0.02, plate + leg.length + 0.05, backZ + 0.01]),
   ], {}).parts[0] + { id: 'stand', finish: { steel: 'steel-grey' }, ports: [socket('pelvis', [0, plate + leg.length - hipY, 0], [0, 1, 0])] };
   {
@@ -120,8 +120,8 @@ local doll(x=0, y=0, z=0, k=1) = h.scaled([
   limbY('leg-r', 'flesh', 0.014, 0.017, 0.02, 0.12, 0.028, 0),
   h.turned('dress', 'dress', 'y', [[0, 0], [0, 0.075], [0.02, 0.07], [0.08, 0.045], [0.12, 0.042], [0.12, 0]], [0, 0.10, 0]),
   h.box('collar', 'trim', [-0.035, 0.212, -0.03], [0.035, 0.222, 0.035]),
-  h.cylinder('grille', 'grille', 'y', 0.016, 0, 0.004) + { axis: 'z', profile: [[0, 0], [0, 0.016], [0.004, 0.016], [0.004, 0]], origin: [0, 0.18, 0.043] },
-  h.cylinder('button', 'button', 'y', 0.006, 0, 0.003) + { axis: 'z', profile: [[0, 0], [0, 0.006], [0.004, 0.006], [0.004, 0]], origin: [0, 0.145, 0.058] },
+  h.cylinder('grille', 'grille', 'z', 0.016, 0.043, 0.047, [0, 0.18]),
+  h.cylinder('button', 'button', 'z', 0.006, 0.058, 0.062, [0, 0.145]),
   limbY('arm-l', 'flesh', 0.012, 0.014, 0.12, 0.215, -0.055, 0.005),
   limbY('arm-r', 'flesh', 0.012, 0.014, 0.12, 0.215, 0.055, 0.005),
   limbY('neck', 'flesh', 0.016, 0.016, 0.215, 0.235, 0, 0),

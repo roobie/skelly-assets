@@ -61,7 +61,7 @@ local cartridgeStrap(len, sw, t, n, cr, loopW) =
   [
     box('run-a', 'strap', [x0, 0, zA], [x1 - 0.02, t, zA + sw]),
     box('run-b', 'strap', [x0, 0, zB], [x1, t, zB + sw]),
-    h.cylinder('fold', 'strap', 'y', sw + gap / 2, 0, t, [0, x0]),
+    h.cylinder('fold', 'strap', 'y', sw + gap / 2, 0, t, [x0, 0]),
     box('buckle', 'buckle', [x1 - 0.035, t, zA - 0.004], [x1 - 0.02, t + 0.005, zA + sw + 0.004]),
     box('tongue', 'strap', [x1 - 0.03, 0, zA + sw * 0.3], [x1 + 0.01, t * 0.9, zA + sw * 0.7]),
   ]
@@ -126,7 +126,7 @@ local cartridgeStrap(len, sw, t, n, cr, loopW) =
     [
       box('pocket-%d' % k, 'cloth', [x - 0.04, 0.004, -0.09], [x + 0.04, 0.028, 0.095]),
       box('flap-%d' % k, 'flap', [x - 0.042, 0.028, -0.092], [x + 0.042, 0.031, -0.035]),
-      h.cylinder('stud-%d' % k, 'stud', 'y', 0.006, 0.031, 0.034, [-0.045, x]),
+      h.cylinder('stud-%d' % k, 'stud', 'y', 0.006, 0.031, 0.034, [x, -0.045]),
     ]
     for k in std.range(0, 3)
   ]) + [

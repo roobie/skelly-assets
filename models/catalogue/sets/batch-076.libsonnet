@@ -16,13 +16,12 @@ local wavyBlade(name, side, deg, y0, y1) =
     h.prism(name + '-tooth-' + i, 'blade', 'y', [[p[1], p[0]] for p in tooth], y0, y1)
     for i in std.range(0, teeth - 2)
   ];
-// A finger loop lying flat, centred at (x, z).
 [
   // Craft scissors with a zigzag edge, 160 mm overall: 92 mm steel blades opened a little and two plastic finger loops.
   h.compound('pinking_scissors', 0.034,
     wavyBlade('blade-a', 1, 8, 0.002, 0.004) + wavyBlade('blade-b', -1, -8, 0, 0.002) + [
-      h.hollowCylinder('loop-a', 'handle', 'y', 0.009, 0.015, 0.002, 0.008, [0.017, -0.048]),
-      h.hollowCylinder('loop-b', 'handle', 'y', 0.009, 0.015, -0.004, 0.002, [-0.017, -0.048]),
+      h.hollowCylinder('loop-a', 'handle', 'y', 0.009, 0.015, 0.002, 0.008, [-0.048, 0.017]),
+      h.hollowCylinder('loop-b', 'handle', 'y', 0.009, 0.015, -0.004, 0.002, [-0.048, -0.017]),
       h.prism('shank-a', 'handle', 'y', [[0.002, -0.034], [0.002, 0.004], [0.010, 0.004], [0.010, -0.036]], 0.002, 0.007),
       h.prism('shank-b', 'handle', 'y', [[-0.010, -0.036], [-0.010, 0.004], [-0.002, 0.004], [-0.002, -0.034]], -0.003, 0.002),
       h.cylinder('pivot', 'pivot', 'y', 0.004, -0.004, 0.009, [0.0, 0.0]),

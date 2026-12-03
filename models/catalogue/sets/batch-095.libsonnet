@@ -78,7 +78,7 @@ local flatVest(t) = [
 local flatPocket(id, x0, x1, z0, z1, y, t, flapDepth) = [
   box(id, 'pocket', [x0, y, z0], [x1, y + t, z1]),
   box(id + '-flap', 'flap', [x0 - 0.004, y + t, z0 - 0.006], [x1 + 0.004, y + t + 0.005, z0 + flapDepth]),
-  cylinder(id + '-stud', 'stud', 'y', 0.007, y + t + 0.005, y + t + 0.009, [z0 + flapDepth - 0.012, (x0 + x1) / 2]),
+  cylinder(id + '-stud', 'stud', 'y', 0.007, y + t + 0.005, y + t + 0.009, [(x0 + x1) / 2, z0 + flapDepth - 0.012]),
 ];
 [
   // A survivor-forged mild steel ESAPI plate, 300 mm long and 240 mm across with a shooter's cut, bent round a 350 mm
@@ -171,8 +171,8 @@ local flatPocket(id, x0, x1, z0, z1, y, t, flapDepth) = [
       h.prism('face-%d' % s, 'pad', 'y', [[z - 0.078, -0.068], [z - 0.056, -0.094], [z + 0.056, -0.094], [z + 0.078, -0.068], [z + 0.068, 0.058], [z + 0.036, 0.093], [z - 0.036, 0.093], [z - 0.068, 0.058]], 0.016, 0.022),
       box('tab-%d' % s, 'tab', [-0.17, 0, z - 0.025], [-0.095, 0.004, z + 0.025]),
       box('hook-%d' % s, 'hook', [-0.165, 0.004, z - 0.022], [-0.125, 0.006, z + 0.022]),
-      cylinder('snap-a-%d' % s, 'stud', 'y', 0.006, 0.022, 0.026, [z - 0.04, -0.075]),
-      cylinder('snap-b-%d' % s, 'stud', 'y', 0.006, 0.022, 0.026, [z + 0.04, -0.075]),
+      cylinder('snap-a-%d' % s, 'stud', 'y', 0.006, 0.022, 0.026, [-0.075, z - 0.04]),
+      cylinder('snap-b-%d' % s, 'stud', 'y', 0.006, 0.022, 0.026, [-0.075, z + 0.04]),
     ]
     for s in [-1, 1]
   ]), { pad: 'nylon-coyote', seam: 'webbing-olive-dark', tab: 'webbing-olive-dark', hook: 'plastic-charcoal', stud: 'plastic-matte-black' }) + { title: 'Ballistic shoulder protectors' } + h.headEndOnMinusX

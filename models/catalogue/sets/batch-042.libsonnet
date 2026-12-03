@@ -5,7 +5,7 @@ local ball = h.ball;
 // rings so it reads as old bone rather than a club. Drawn at 400 mm and scaled. Slots: bone, band.
 local bone(length) = h.scaled([
   h.turned('shaft', 'bone', 'x', [[0, 0], [0, 0.019], [0.03, 0.014], [0.17, 0.0115], [0.31, 0.014], [0.34, 0.02], [0.34, 0]], [-0.17, 0.024, 0]),
-  h.cylinder('neck', 'bone', 'x', 0.011, -0.2, -0.165, [0.03, 0]) + { profile: [[0, 0], [0, 0.009], [0.035, 0.012], [0.035, 0]] },
+  h.turned('neck', 'bone', 'x', [[0, 0], [0, 0.009], [0.035, 0.012], [0.035, 0]], [-0.2, 0.03, 0]),
   ball('head', 'bone', 0.02, -0.19, 0.032, 0.022),
   ball('knob', 'bone', 0.016, -0.165, 0.028, -0.012, 0.9),
   ball('knuckle-a', 'bone', 0.02, 0.175, 0.023, 0.016, 0.95),

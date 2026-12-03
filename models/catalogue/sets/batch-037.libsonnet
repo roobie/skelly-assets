@@ -19,7 +19,7 @@ local sheet(l, w, t, e, face, edge) = [
     cylinder('metal', 'metal', 'y', 0.0145, 0.003, 0.038),
     cylinder('cap', 'cap', 'y', 0.0105, 0.051, 0.063),
     cylinder('cap-top', 'captop', 'y', 0.0095, 0.063, 0.064),
-    h.hollowCylinder('label', 'label', 'x', 0.016, 0.0166, 0, 0.026) + { axis: 'y', origin: [0, 0.012, 0] },
+    h.hollowCylinder('label', 'label', 'y', 0.016, 0.0166, 0.012, 0.038),
     box('label-mark', 'mark', [-0.006, 0.017, 0.0164], [0.006, 0.033, 0.0172]),
   ], { glass: 'glass-clear', metal: 'mirror-silver', cap: 'plastic-black', captop: 'plastic-charcoal', label: 'paper-white', mark: 'paint-red' }) + { title: 'Mercury' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['glass', 'metal'] } } },
@@ -80,11 +80,11 @@ local sheet(l, w, t, e, face, edge) = [
   local r = 0.084, ht = 0.192;
   h.compound('red_paint', 4.6, [
     cylinder('body', 'can', 'y', r - 0.002, 0.004, ht - 0.004),
-    turned('chime-bottom', 'can', 'y', [[0, 0], [0, r], [0.004, r], [0.004, 0]]),
+    cylinder('chime-bottom', 'can', 'y', r, 0, 0.004),
     h.hollowCylinder('chime-top', 'can', 'y', 0.07, r, ht - 0.006, ht - 0.006 + 0.006),
     cylinder('lid', 'lid', 'y', 0.07, ht - 0.006, ht - 0.002),
     h.hollowCylinder('lid-ring', 'can', 'y', 0.06, 0.07, ht - 0.002, ht - 0.002 + 0.003),
-    h.hollowCylinder('label', 'paint', 'x', r - 0.002, r + 0.0005, 0, 0.11) + { axis: 'y', origin: [0, 0.04, 0] },
+    h.hollowCylinder('label', 'paint', 'y', r - 0.002, r + 0.0005, 0.04, 0.15),
     box('label-panel', 'panel', [-0.03, 0.07, r - 0.002], [0.03, 0.12, r + 0.002]),
     box('drip', 'paint', [0.034, 0.15, r - 0.008], [0.044, ht, r + 0.001]),
     box('drip-top', 'paint', [0.03, ht - 0.002, 0.06], [0.05, ht + 0.001, r]),

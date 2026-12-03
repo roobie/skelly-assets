@@ -29,7 +29,7 @@ local collar(prefix, slot, r, wd, y, ht, cz, gap=40) = h.crescent(prefix, slot, 
 
 // Round buttons or toggles at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.005) = [
-  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [zs[i], x])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [x, zs[i]])
   for i in std.range(0, std.length(zs) - 1)
 ];
 

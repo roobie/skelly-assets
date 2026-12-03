@@ -48,7 +48,7 @@ local tail(len, r0, r1, n, wave, tipShare=0) = [
 // Slots: face, centre, post, bar.
 local cufflink(p, x) = [
   box(p + '-bar', 'bar', [x - 0.008, 0, -0.002], [x + 0.008, 0.004, 0.002]),
-  h.cylinder(p + '-post', 'post', 'y', 0.002, 0.004, 0.009, [0, x]),
+  h.cylinder(p + '-post', 'post', 'y', 0.002, 0.004, 0.009, [x, 0]),
   h.turned(p + '-face', 'face', 'y', [[0, 0], [0, 0.0075], [0.002, 0.008], [0.003, 0.0075], [0.003, 0]], [x, 0.009, 0]),
   h.turned(p + '-centre', 'centre', 'y', [[0, 0], [0, 0.0045], [0.0015, 0.0045], [0.0035, 0.0025], [0.004, 0]], [x, 0.0115, 0]),
 ];
@@ -111,7 +111,7 @@ local cartridgeNecklace(id, mass, body) =
                  box('%s-tooth-%d' % [p[0], i], 'gear', [p[1] + 0.0074 * std.sin(a) - 0.001, 0.012, 0.0074 * std.cos(a) - 0.001], [p[1] + 0.0074 * std.sin(a) + 0.001, 0.0138, 0.0074 * std.cos(a) + 0.001])
                  for i in std.range(0, 11)
                ]
-               + [h.cylinder(p[0] + '-cog', 'gear', 'y', 0.0025, 0.0145, 0.0165, [0.003, p[1] + 0.003])]
+               + [h.cylinder(p[0] + '-cog', 'gear', 'y', 0.0025, 0.0145, 0.0165, [p[1] + 0.003, 0.003])]
                for p in [['l', -0.012], ['r', 0.012]]
              ]),
              { face: 'metal-silver', centre: 'metal-silver', post: 'metal-silver', bar: 'metal-silver', gear: 'metal-gold' }) + { title: 'Gearwork cufflinks' }
@@ -126,7 +126,7 @@ local cartridgeNecklace(id, mass, body) =
                  box('tab-%d' % i, 'cloth', [x - 0.012, 0.078, -0.031], [x + 0.012, 0.082, 0.031]),
                ]
                + [h.hollowCylinder('seam-%d-%d' % [i, j], 'seam', 'z', 0.036, 0.042, -0.035 + 0.066 * j, -0.035 + 0.066 * j + 0.004, [x, 0.04]) for j in [0, 1]]
-               + [h.cylinder('button-%d-%d' % [i, j], 'button', 'y', 0.005, 0.082, 0.085, [-0.015 + 0.03 * j, x + 0.004]) for j in [0, 1]]
+               + [h.cylinder('button-%d-%d' % [i, j], 'button', 'y', 0.005, 0.082, 0.085, [x + 0.004, -0.015 + 0.03 * j]) for j in [0, 1]]
                for i in [0, 1]
                for x in [-0.046 + 0.092 * i]
              ]),
@@ -177,7 +177,7 @@ local cartridgeNecklace(id, mass, body) =
                for i in std.range(0, 10)
              ]
              + [box('clasp', 'link', [-0.011, 0.002, -0.11], [0.011, 0.008, -0.1])]
-             + [h.cylinder('lug-%d' % i, 'case', 'y', 0.003, 0.002, 0.008, [p[1], p[0]]) for i in std.range(0, 3) for p in [[[-0.007, -0.019], [0.007, -0.019], [-0.007, 0.019], [0.007, 0.019]][i]]],
+             + [h.cylinder('lug-%d' % i, 'case', 'y', 0.003, 0.002, 0.008, [p[0], p[1]]) for i in std.range(0, 3) for p in [[[-0.007, -0.019], [0.007, -0.019], [-0.007, 0.019], [0.007, 0.019]][i]]],
              { case: 'steel-bright', bezel: 'plastic-matte-black', mark: 'enamel-white', dial: 'lacquer-black', hand: 'enamel-white', link: 'steel-bright', centre: 'steel-grey' }) + { title: 'Diving watch' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['metal', 'plastic'], setting: ['modern'], slot: ['wrist'] } } },
 
@@ -186,7 +186,7 @@ local cartridgeNecklace(id, mass, body) =
   h.compound('ear_spool', 0.002,
              [
                h.turned('spool', 'body', 'y', [[0, 0.006], [0, 0.01], [0.003, 0.01], [0.004, 0.008], [0.008, 0.008], [0.009, 0.01], [0.012, 0.01], [0.012, 0.006], [0, 0.006]]),
-               h.turned('bore', 'bore', 'y', [[0, 0.004], [0, 0.006], [0.012, 0.006], [0.012, 0.004], [0, 0.004]]),
+               h.hollowCylinder('bore', 'bore', 'y', 0.004, 0.006, 0, 0.012),
              ],
              { body: 'plastic-tortoiseshell', bore: 'plastic-matte-black' }) + { title: 'Ear spool' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['plastic'], slot: ['head'] } } },

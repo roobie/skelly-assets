@@ -73,7 +73,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // diffuser and a vented top cap.
   h.compound('electric_lantern', 0.45, [
     turned('base', 'body', 'y', [[0, 0], [0, 0.052], [0.006, 0.055], [0.05, 0.05], [0.058, 0.044], [0.058, 0]]),
-    turned('diffuser', 'diffuser', 'y', [[0.058, 0], [0.058, 0.04], [0.14, 0.04], [0.14, 0]]),
+    cylinder('diffuser', 'diffuser', 'y', 0.04, 0.058, 0.14),
     turned('cap', 'body', 'y', [[0.14, 0], [0.14, 0.046], [0.152, 0.046], [0.162, 0.03], [0.165, 0]]),
     cylinder('rib-a', 'body', 'y', 0.042, 0.08, 0.083),
     cylinder('rib-b', 'body', 'y', 0.042, 0.115, 0.118),
@@ -90,10 +90,10 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // front, a glass globe between two posts and a vented hood.
   h.compound('gasoline_lantern', 0.88, [
     turned('fount', 'fount', 'y', [[0, 0], [0, 0.048], [0.004, 0.05], [0.055, 0.05], [0.068, 0.04], [0.074, 0.02], [0.074, 0]]),
-    turned('collar', 'frame', 'y', [[0.074, 0], [0.074, 0.024], [0.084, 0.024], [0.084, 0]]),
+    cylinder('collar', 'frame', 'y', 0.024, 0.074, 0.084),
     turned('pump', 'brass', 'z', [[0, 0], [0, 0.006], [0.016, 0.006], [0.016, 0.009], [0.022, 0.009], [0.022, 0]], [0.018, 0.03, 0.045]),
     turned('valve', 'brass', 'z', [[0, 0], [0, 0.004], [0.012, 0.004], [0.012, 0.01], [0.016, 0.01], [0.016, 0]], [-0.012, 0.064, 0.03]),
-    h.cylinder('filler', 'brass', 'y', 0.008, 0.062, 0.07, [-0.012, -0.03]),
+    h.cylinder('filler', 'brass', 'y', 0.008, 0.062, 0.07, [-0.03, -0.012]),
   ] + lanternTop(0.084, 0.08, 0.034), {
     fount: 'paint-red', frame: 'steel-grey', brass: 'brass', globe: 'glass-clear', hood: 'paint-red', bail: 'steel-grey',
   }) + { title: 'Gasoline lantern' } + h.inHand('gasoline_lantern', 'fount') + { voxelGrain: 0.004 } + { taxonomy: { category: 'lighting', keywords: ['camping'], tags: { material: ['metal', 'glass'], setting: ['modern'] } } },
@@ -101,7 +101,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // A propane lantern head, 20 cm tall to the bail, that screws onto a gas cylinder: a burner collar with its valve
   // knob and igniter button, a glass globe and a vented hood.
   h.compound('propane_lantern', 0.55, [
-    turned('thread', 'brass', 'y', [[0, 0], [0, 0.011], [0.016, 0.011], [0.016, 0]]),
+    cylinder('thread', 'brass', 'y', 0.011, 0, 0.016),
     turned('base', 'fount', 'y', [[0.016, 0], [0.016, 0.02], [0.022, 0.034], [0.046, 0.034], [0.05, 0.03], [0.05, 0]]),
     turned('valve', 'knob', 'z', [[0, 0], [0, 0.005], [0.012, 0.005], [0.012, 0.012], [0.02, 0.012], [0.02, 0]], [0, 0.032, 0.03]),
     box('igniter', 'knob', [0.024, 0.026, -0.008], [0.04, 0.04, 0.008]),
@@ -176,13 +176,13 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // A wheel-thrown clay oil lamp, 14 cm long: a round closed bowl 9 cm across with a sunken top and fill hole, a
   // nozzle to +z for the wick and a tab handle at the back.
   h.compound('clay_oil_lamp', 0.14, [
-    turned('foot', 'clay', 'y', [[0, 0], [0, 0.028], [0.005, 0.028], [0.005, 0]]),
+    cylinder('foot', 'clay', 'y', 0.028, 0, 0.005),
     turned('bowl', 'clay', 'y', [[0.005, 0], [0.005, 0.034], [0.012, 0.044], [0.024, 0.045], [0.032, 0.04], [0.034, 0.032], [0.034, 0]]),
     h.cylinder('discus', 'clay-dark', 'y', 0.026, 0.032, 0.034),
     cylinder('fill-hole', 'hole', 'y', 0.006, 0.0335, 0.0345),
     h.prism('nozzle', 'clay', 'y', [[0.03, -0.016], [0.03, 0.016], [0.07, 0.013], [0.085, 0.009], [0.088, 0], [0.085, -0.009], [0.07, -0.013]], 0.012, 0.03),
-    cylinder('wick-hole', 'hole', 'y', 0.005, 0.03, 0.031, [0.074, 0]),
-    cylinder('wick', 'wick', 'y', 0.0025, 0.031, 0.035, [0.074, 0]),
+    cylinder('wick-hole', 'hole', 'y', 0.005, 0.03, 0.031, [0, 0.074]),
+    cylinder('wick', 'wick', 'y', 0.0025, 0.031, 0.035, [0, 0.074]),
     box('handle', 'clay', [-0.004, 0.012, -0.058], [0.004, 0.044, -0.04]),
     box('handle-top', 'clay', [-0.004, 0.036, -0.052], [0.004, 0.048, -0.034]),
   ], { clay: 'clay-terracotta', 'clay-dark': 'brick-buff', hole: 'coal-black', wick: 'cloth-charred' }) + { title: 'Clay oil lamp' } + h.inHand('clay_oil_lamp', 'bowl') + { voxelGrain: 0.002 } + { taxonomy: { category: 'lighting', tags: { material: ['ceramic'], setting: ['ancient'] } } },
@@ -191,7 +191,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // reflector facing +z round the burner tip, and a hanging hook at the back.
   h.compound('acetylene_lamp', 0.53, [
     turned('chamber', 'brass', 'y', [[0, 0], [0, 0.034], [0.004, 0.036], [0.066, 0.036], [0.07, 0.033], [0.07, 0]]),
-    turned('joint', 'band', 'y', [[0.07, 0], [0.07, 0.038], [0.078, 0.038], [0.078, 0]]),
+    cylinder('joint', 'band', 'y', 0.038, 0.07, 0.078),
     turned('tank', 'brass', 'y', [[0.078, 0], [0.078, 0.034], [0.118, 0.034], [0.126, 0.022], [0.128, 0]]),
     cylinder('valve-stem', 'band', 'y', 0.003, 0.128, 0.138),
     box('valve-lever', 'band', [-0.016, 0.136, -0.003], [0.016, 0.141, 0.003]),
@@ -219,7 +219,7 @@ local torchBody(id, slot, stations) = turned(id, slot, 'x', [[stations[0][0], 0]
   // shade with a frosted diffuser underneath.
   h.compound('smart_lamp', 0.6, [
     turned('base', 'body', 'y', [[0, 0], [0, 0.055], [0.01, 0.055], [0.016, 0.045], [0.016, 0]]),
-    cylinder('status', 'status', 'y', 0.003, 0.016, 0.0175, [0.03, 0]),
+    cylinder('status', 'status', 'y', 0.003, 0.016, 0.0175, [0, 0.03]),
     cylinder('stem', 'stem', 'y', 0.006, 0.016, 0.175),
     cylinder('diffuser', 'diffuser', 'y', 0.058, 0.172, 0.176),
     turned('shade', 'body', 'y', [[0.176, 0], [0.176, 0.068], [0.184, 0.068], [0.205, 0.058], [0.222, 0.036], [0.23, 0.012], [0.231, 0]]),

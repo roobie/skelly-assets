@@ -1,22 +1,21 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
+local cylinder = h.cylinder;
 local inHand = h.inHand;
 // A medicine bottle of the vessel family: a body, a shoulder up to a neck, a cap and a paper label band.
 local bottle(id, massKg, radius, height, neckRadius, capRadius, capHeight, finish, dimensions={}, grain=0.002) = h.item(id, 'vessel', massKg, {
   radius: radius, height: height, shoulderHeight: 0.005, neckRadius: neckRadius, neckHeight: 0.005,
   capRadius: capRadius, capHeight: capHeight, rimHeight: 0.001, bandHeight: height * 0.6, bandInset: 0.0004,
 } + dimensions, finish) + inHand(id, 'body') + { voxelGrain: grain };
-// A cylinder standing on y from `y0` to `y1`.
-local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radius], [y1, radius], [y1, 0]]);
 [
   // A reused jam jar of jelly, 68 mm across and 82 mm tall, with a steel screw lid and a strip of tape
   // for a label. The glass is a shell so the jelly shows through it in the game.
   h.compound('cattail_jelly', 0.32, [
     turned('jar', 'glass', 'y', [[0, 0], [0, 0.034], [0.062, 0.034], [0.068, 0.03], [0.072, 0.03], [0.072, 0.027], [0.066, 0.027], [0.06, 0.031], [0.003, 0.031], [0.003, 0]]),
-    disc('jelly', 'jelly', 0.031, 0.003, 0.058),
-    disc('lid', 'lid', 0.0315, 0.07, 0.082),
-    turned('tape', 'tape', 'y', [[0.025, 0], [0.025, 0.0345], [0.04, 0.0345], [0.04, 0]]),
+    cylinder('jelly', 'jelly', 'y', 0.031, 0.003, 0.058),
+    cylinder('lid', 'lid', 'y', 0.0315, 0.07, 0.082),
+    cylinder('tape', 'tape', 'y', 0.0345, 0.025, 0.04),
   ], { glass: 'glass-clear', jelly: 'wax-cream', lid: 'steel-grey', tape: 'tape-grey' }) + { title: 'Cattail jelly' } + inHand('cattail_jelly', 'jar') + { voxelGrain: 0.002 } + { taxonomy: { category: 'food', tags: { material: ['glass', 'metal'] } } },
 
   // The brown pharmacy bottle of 3 % hydrogen peroxide, 60 mm across and 140 mm tall with its cap.
@@ -60,10 +59,10 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   // A 250 ml plastic soda bottle of dark homemade cola, 54 mm across and 150 mm tall, with a strip of
   // tape for a label. The body shows the liquid, as through clear plastic.
   h.compound('stimulant_cola', 0.22, [
-    disc('liquid', 'liquid', 0.027, 0, 0.1),
+    cylinder('liquid', 'liquid', 'y', 0.027, 0, 0.1),
     turned('shoulder', 'plastic', 'y', [[0.1, 0], [0.1, 0.027], [0.122, 0.011], [0.136, 0.011], [0.136, 0]]),
-    disc('cap', 'cap', 0.0125, 0.136, 0.15),
-    turned('tape', 'tape', 'y', [[0.035, 0], [0.035, 0.0275], [0.065, 0.0275], [0.065, 0]]),
+    cylinder('cap', 'cap', 'y', 0.0125, 0.136, 0.15),
+    cylinder('tape', 'tape', 'y', 0.0275, 0.035, 0.065),
   ], { liquid: 'paint-oxblood', plastic: 'glass-clear', cap: 'plastic-red', tape: 'tape-grey' }) + { title: 'Stimulant cola' } + inHand('stimulant_cola', 'liquid') + { voxelGrain: 0.004 } + { taxonomy: { category: 'food', tags: { material: ['plastic'] } } },
 
   // A 250 ml bottle of orange cough syrup, 62 mm across and 165 mm tall, with a dosing cup over the cap.
@@ -75,7 +74,7 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   // cork and labelled with a strip of tape.
   h.compound('makeshift_antiseptic', 0.27, [
     turned('bottle', 'glass', 'y', [[0, 0], [0, 0.031], [0.095, 0.031], [0.12, 0.011], [0.15, 0.011], [0.15, 0]]),
-    disc('cork', 'cork', 0.0095, 0.145, 0.165),
-    turned('tape', 'tape', 'y', [[0.035, 0], [0.035, 0.0315], [0.06, 0.0315], [0.06, 0]]),
+    cylinder('cork', 'cork', 'y', 0.0095, 0.145, 0.165),
+    cylinder('tape', 'tape', 'y', 0.0315, 0.035, 0.06),
   ], { glass: 'glass-clear', cork: 'wood-birch', tape: 'tape-grey' }) + { title: 'Makeshift antiseptic' } + inHand('makeshift_antiseptic', 'bottle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'medical', tags: { material: ['glass', 'wood'] }, keywords: ['improvised'] } },
 ]

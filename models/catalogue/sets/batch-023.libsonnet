@@ -66,7 +66,7 @@ local pipLayout = {
     box('label', 'label', [-0.05, 0.06, -0.03], [0.04, 0.061, 0.03]),
     box('gland', 'socket', [0.075, 0.022, -0.012], [0.08, 0.04, 0.012]),
   ] + [
-    cylinder('lead-%d' % i, 'lead-%d' % i, 'x', 0.0025, 0.08, 0.12) + { origin: [0.08, 0.031, -0.006 + i * 0.006] }
+    cylinder('lead-%d' % i, 'lead-%d' % i, 'x', 0.0025, 0.08, 0.12, [0.031, -0.006 + i * 0.006])
     for i in [0, 1, 2]
   ], { case: 'alu-bare', fan: 'plastic-black', guard: 'steel-bright', socket: 'plastic-black', switch: 'plastic-red', label: 'paper-white', 'lead-0': 'plastic-red', 'lead-1': 'plastic-black', 'lead-2': 'plastic-yellow' }) + { title: 'Power supply' }
   + h.inHand('power_supply', 'case') + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
@@ -85,7 +85,7 @@ local pipLayout = {
     box('chip-%d' % i, 'chip', [0.034 + (i % 2) * 0.014, 0.002, 0.014 + std.floor(i / 2) * 0.016], [0.044 + (i % 2) * 0.014, 0.004, 0.024 + std.floor(i / 2) * 0.016])
     for i in std.range(0, 3)
   ] + [
-    cylinder('cap-%d' % i, 'capacitor', 'y', 0.003, 0.002, 0.012, [-0.04 + std.floor(i / 3) * 0.008, -0.035 + (i % 3) * 0.008])
+    cylinder('cap-%d' % i, 'capacitor', 'y', 0.003, 0.002, 0.012, [-0.035 + (i % 3) * 0.008, -0.04 + std.floor(i / 3) * 0.008])
     for i in std.range(0, 5)
   ], { board: 'circuit-green', socket: 'plastic-gloss-white', lid: 'steel-stainless', contact: 'foil-gold', chip: 'plastic-black', capacitor: 'alu-bare' }) + { title: 'Processing chip' }
   + h.inHand('processor', 'board') + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] }, keywords: ['computer'] } },
@@ -113,9 +113,9 @@ local pipLayout = {
     for i in std.range(0, 12)
   ] + std.flattenArrays([
     [
-      cylinder('mount-%d' % i, 'connector', 'y', 0.008, 0.08, 0.094, [-0.02, x]),
-      cylinder('antenna-%d' % i, 'antenna', 'y', 0.005, 0.094, 0.26, [-0.02, x]),
-      cylinder('tip-%d' % i, 'antenna', 'y', 0.0065, 0.26, 0.268, [-0.02, x]),
+      cylinder('mount-%d' % i, 'connector', 'y', 0.008, 0.08, 0.094, [x, -0.02]),
+      cylinder('antenna-%d' % i, 'antenna', 'y', 0.005, 0.094, 0.26, [x, -0.02]),
+      cylinder('tip-%d' % i, 'antenna', 'y', 0.0065, 0.26, 0.268, [x, -0.02]),
     ]
     for i in [0, 1]
     for x in [[-0.07, 0.07][i]]
@@ -167,14 +167,14 @@ local pipLayout = {
   // its back and a 100 mm support ring on a clamp boss reaching out over the base.
   h.compound('ring_stand', 2.9, [
     box('base', 'base', [-0.1, 0, -0.065], [0.1, 0.012, 0.065]),
-    cylinder('boss-foot', 'base', 'y', 0.012, 0.012, 0.022, [0, -0.07]),
-    cylinder('rod', 'rod', 'y', 0.006, 0.022, 0.52, [0, -0.07]),
-    cylinder('rod-cap', 'rod', 'y', 0.007, 0.52, 0.524, [0, -0.07]),
+    cylinder('boss-foot', 'base', 'y', 0.012, 0.012, 0.022, [-0.07, 0]),
+    cylinder('rod', 'rod', 'y', 0.006, 0.022, 0.52, [-0.07, 0]),
+    cylinder('rod-cap', 'rod', 'y', 0.007, 0.52, 0.524, [-0.07, 0]),
     box('clamp', 'clamp', [-0.084, 0.3, -0.014], [-0.056, 0.326, 0.014]),
     h.cylinder('screw', 'rod', 'z', 0.003, 0.014, 0.034, [-0.07, 0.313]),
     h.cylinder('thumb', 'clamp', 'z', 0.008, 0.034, 0.04, [-0.07, 0.313]),
     cylinder('arm', 'rod', 'x', 0.004, -0.056, 0.0, [0.313, 0]),
-    h.hollowCylinder('ring', 'rod', 'y', 0.046, 0.051, 0.31, 0.316, [0, 0.047]),
+    h.hollowCylinder('ring', 'rod', 'y', 0.046, 0.051, 0.31, 0.316, [0.047, 0]),
   ], { base: 'paint-oxblood', rod: 'steel-stainless', clamp: 'iron-dull' }) + { title: 'Ring stand' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], place: ['laboratory'], setting: ['modern'] } } },
 
@@ -259,7 +259,7 @@ local pipLayout = {
   // face at the thick end and three side roots.
   h.compound('sassafras_root', 0.063, [
     turned('root', 'bark', 'x', [[0, 0], [0, 0.015], [0.03, 0.016], [0.06, 0.012], [0.1, 0.013], [0.14, 0.009], [0.18, 0.007], [0.21, 0.004], [0.22, 0]], [-0.11, 0.016, 0]),
-    cylinder('cut', 'cut', 'y', 0.013, 0, 0.002) + { axis: 'x', origin: [-0.1115, 0.016, 0] },
+    cylinder('cut', 'cut', 'x', 0.013, -0.1115, -0.1095, [0.016, 0]),
   ] + [
     // A side root as a flat tapered strip in the xz plane, from (xa, za) on the main root to its tip (xb, zb).
     local r = [[-0.06, 0.01, -0.02, 0.06, 0.004], [-0.01, -0.01, 0.03, -0.055, 0.0035], [0.05, 0.008, 0.08, 0.045, 0.003]][i];

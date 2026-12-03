@@ -17,8 +17,8 @@ local strip(i) =
     [mid(xa) + thick / 2, xa],
   ], bottom, top);
 local well(id, x) = [
-  h.cylinder(id + '-collar', 'body', 'y', 0.0085, top - 0.001, top + 0.004, [mid(x), x]) + { sides: null },
-  h.cylinder(id + '-plug', 'plug', 'y', 0.0065, top + 0.004, top + 0.011, [mid(x), x]) + { sides: null },
+  h.cylinder(id + '-collar', 'body', 'y', 0.0085, top - 0.001, top + 0.004, [x, mid(x)]) + { sides: null },
+  h.cylinder(id + '-plug', 'plug', 'y', 0.0065, top + 0.004, top + 0.011, [x, mid(x)]) + { sides: null },
 ];
 // Each pair of legs crosses at its pivot under the case and splays fore and aft to its feet.
 local legX = 0.084, pivot = bottom - 0.004, splay = 0.034;

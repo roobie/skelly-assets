@@ -10,7 +10,7 @@ local pocket(id, x0, x1, z0, z1, top, t=0.004, flap=0) =
   + (if flap > 0 then [box(id + '-flap', 'flap', [x0 - 0.003, top + t, z0], [x1 + 0.003, top + t + 0.003, z0 + flap])] else []);
 // A row of round buttons standing on the top face at x, from z0 to z1. Slot: button.
 local buttons(prefix, x, z0, z1, n, top, r=0.007) = [
-  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, top, top + 0.004, [z0 + (z1 - z0) * i / (n - 1), x])
+  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, top, top + 0.004, [x, z0 + (z1 - z0) * i / (n - 1)])
   for i in std.range(0, n - 1)
 ];
 // A hood folded down flat on the top face, its crown at the back: a rounded panel `w` across, from z0 to z1 and
@@ -23,7 +23,6 @@ local hood(w, z0, z1, top, t, rimT=0.008) =
     ], top, top + t),
     h.cylinder('hood-rim', 'rim', 'x', rimT, -hw, -hw + w, [top + t * 0.6, z1 - rimT * 0.5]),
   ];
-// A collar rolled along the back edge on top of a garment `w` across. Slot: collar.
 // Raised seams or quilting ridges across x at the given z. Slot given.
 local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   box('%s-%d' % [prefix, i], slot, [x0, top, zs[i] - w / 2], [x1, top + t, zs[i] + w / 2])
@@ -193,8 +192,8 @@ local ridges(prefix, slot, x0, x1, zs, top, t=0.003, w=0.006) = [
   h.compound('bedsheet_ghost_costume', 0.6,
     h.foldedGarment(0.3, 0.24, top, 4)
     + [
-      h.cylinder('eye-l', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [-0.01, -0.045]),
-      h.cylinder('eye-r', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [-0.01, 0.045]),
+      h.cylinder('eye-l', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [-0.045, -0.01]),
+      h.cylinder('eye-r', 'hole', 'y', 0.016, top - 0.0008, top - 0.0008 + 0.001, [0.045, -0.01]),
     ],
     { cloth: 'cloth-cream', hole: 'cloth-black' }) + { title: 'Bedsheet ghost costume' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], slot: ['torso'], state: ['folded'] } } },

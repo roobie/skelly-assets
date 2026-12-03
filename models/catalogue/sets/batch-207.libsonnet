@@ -9,7 +9,6 @@ local box = h.box;
 local barY(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dx * dx + dz * dz), nx = -dz / len * w / 2, nz = dx / len * w / 2;
   h.prism(id, slot, 'y', [[a[1] + nz, a[0] + nx], [b[1] + nz, b[0] + nx], [b[1] - nz, b[0] - nx], [a[1] - nz, a[0] - nx]], y0, y1);
-// A ring on y between radii r0 and r1 from y0 to y1, centred at (x, z).
 // A hollow turned vessel standing on y: outer [height, radius] points from the base up to the rim, then the wall
 // `t` thick coming back down to a floor `t` thick, so the open mouth shows inside.
 local vessel(id, slot, outer, t, origin=[0, 0, 0]) =
@@ -121,8 +120,8 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
   ] + std.flattenArrays([
     [
       h.turned('phial-%d' % i, 'glass', 'y', [[0, 0], [0, 0.008], [0.002, 0.009], [0.07, 0.009], [0.074, 0.007], [0.078, 0.0075], [0.078, 0]], [x, 0.006, 0]),
-      h.cylinder('tincture-%d' % i, 'tincture-%d' % i, 'y', 0.0075, 0.008, 0.058, [0, x]),
-      h.cylinder('cork-%d' % i, 'cork', 'y', 0.006, 0.08, 0.088, [0, x]),
+      h.cylinder('tincture-%d' % i, 'tincture-%d' % i, 'y', 0.0075, 0.008, 0.058, [x, 0]),
+      h.cylinder('cork-%d' % i, 'cork', 'y', 0.006, 0.08, 0.088, [x, 0]),
       h.turned('wax-%d' % i, 'wax', 'y', [[0, 0], [0, 0.0085], [0.006, 0.0085], [0.011, 0.007], [0.013, 0]], [x, 0.078, 0]),
     ]
     for i in [0, 1, 2]
@@ -179,8 +178,8 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
     box('ash-glow', 'ember', [-0.075, 0.12, 0.3], [0.075, 0.135, 0.315]),
     // The side oven and its sand pan, with the egg's neck standing out of the sand.
     box('oven', 'brick', [0.25, 0.08, -0.2], [0.65, 0.5, 0.2]),
-    h.cylinder('pan', 'iron', 'y', 0.15, 0.5, 0.56, [0, 0.45]),
-    h.cylinder('sand', 'sand', 'y', 0.14, 0.56, 0.565, [0, 0.45]),
+    h.cylinder('pan', 'iron', 'y', 0.15, 0.5, 0.56, [0.45, 0]),
+    h.cylinder('sand', 'sand', 'y', 0.14, 0.56, 0.565, [0.45, 0]),
     h.turned('egg', 'glass', 'y', [[0, 0], [0, 0.04], [0.03, 0.035], [0.05, 0.015], [0.06, 0.008], [0.15, 0.006], [0.155, 0]], [0.45, 0.52, 0]),
   ] + [
     h.hollowCylinder('hoop-%d' % i, 'iron', 'y', 0.29, 0.312, y, y + 0.025)
@@ -202,7 +201,7 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
     box('lug-r', 'iron', [0.15, 0.09, -0.02], [0.175, 0.105, 0.02]),
   ] + [
     local a = 2 * std.pi * i / 3;
-    h.cylinder('foot-%d' % i, 'iron', 'y', 0.012, 0, 0.03, [0.1 * std.cos(a), 0.1 * std.sin(a)])
+    h.cylinder('foot-%d' % i, 'iron', 'y', 0.012, 0, 0.03, [0.1 * std.sin(a), 0.1 * std.cos(a)])
     for i in [0, 1, 2]
   ], { iron: 'iron-dull', sand: 'brick-buff', glass: 'glass-clear' }) + { title: 'Sand bath' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'stone'], setting: ['medieval'] } } },
 
@@ -230,7 +229,7 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
     h.turned('shank', 'iron', 'x', [[0, 0], [0, 0.0045], [0.1, 0.0035], [0.1, 0]], [-0.08, 0.0045, 0]),
     box('neck', 'iron', [0.015, 0, -0.004], [0.026, 0.006, 0.004]),
     box('blade', 'iron', [0.02, 0, -0.008], [0.09, 0.0015, 0.008]),
-    h.cylinder('scoop', 'iron', 'y', 0.009, 0, 0.004, [0, -0.09]),
+    h.cylinder('scoop', 'iron', 'y', 0.009, 0, 0.004, [-0.09, 0]),
   ], { iron: 'iron-dull' }) + { title: 'Spatula' } + h.gripOn('spatula', 'shank') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['medieval'] } } },
 
   // A wrought iron casting ladle 580 mm long: a deep bowl 110 mm across with a pouring lip, and a long iron handle
@@ -249,8 +248,8 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
   ] + std.flattenArrays([
     local a = 2 * std.pi * i / 3, x = 0.1025 * std.sin(a), z = 0.1025 * std.cos(a);
     [
-      h.cylinder('leg-%d' % i, 'iron', 'y', 0.007, 0.004, 0.18, [z, x]),
-      h.cylinder('foot-%d' % i, 'iron', 'y', 0.012, 0, 0.005, [z, x]),
+      h.cylinder('leg-%d' % i, 'iron', 'y', 0.007, 0.004, 0.18, [x, z]),
+      h.cylinder('foot-%d' % i, 'iron', 'y', 0.012, 0, 0.005, [x, z]),
     ]
     for i in [0, 1, 2]
   ]), { iron: 'iron-dull' }) + { title: 'Iron tripod' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['medieval'] } } },
@@ -266,7 +265,7 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
     h.cylinder('thread', 'sand', 'y', 0.001, 0.05, 0.1),
   ] + [
     local a = 2 * std.pi * i / 3;
-    h.cylinder('post-%d' % i, 'wood', 'y', 0.005, 0.015, 0.185, [0.042 * std.cos(a), 0.042 * std.sin(a)])
+    h.cylinder('post-%d' % i, 'wood', 'y', 0.005, 0.015, 0.185, [0.042 * std.sin(a), 0.042 * std.cos(a)])
     for i in [0, 1, 2]
   ], { wood: 'wood-walnut', glass: 'glass-clear', sand: 'brick-buff' }) + { title: 'Hourglass' } + h.inHand('hourglass', 'glass') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['glass', 'wood'], setting: ['medieval'] } } },
 
@@ -313,13 +312,13 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
     h.hollowCylinder('limb', 'brass', 'y', 0.068, 0.08, 0.006, 0.01) + round,
     h.cylinder('plate', 'plate', 'y', 0.068, 0.006, 0.007) + round,
     h.hollowCylinder('rete', 'brass', 'y', 0.058, 0.064, 0.007, 0.009) + round,
-    h.hollowCylinder('ecliptic', 'brass', 'y', 0.034, 0.039, 0.007, 0.009, [0.018, 0]) + round,
+    h.hollowCylinder('ecliptic', 'brass', 'y', 0.034, 0.039, 0.007, 0.009, [0, 0.018]) + round,
     box('rete-bar-x', 'brass', [-0.06, 0.007, -0.002], [0.06, 0.009, 0.002]),
     box('rete-bar-z', 'brass', [-0.002, 0.007, -0.06], [0.002, 0.009, 0.06]),
     barY('rule', 'brass', [-0.064, -0.037], [0.064, 0.037], 0.012, 0.009, 0.0115),
     h.cylinder('pin', 'brass', 'y', 0.004, 0, 0.015),
     h.prism('throne', 'brass', 'y', [[0.075, -0.02], [0.075, 0.02], [0.095, 0.01], [0.095, -0.01]], 0, 0.008),
-    h.hollowCylinder('shackle', 'brass', 'y', 0.008, 0.012, 0.002, 0.006, [0.103, 0]),
+    h.hollowCylinder('shackle', 'brass', 'y', 0.008, 0.012, 0.002, 0.006, [0, 0.103]),
   ], { brass: 'brass', plate: 'brass-dull' }) + { title: 'Astrolabe' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['medieval'] } } },
 
   // A distilling worm 610 mm tall: an oak tub 420 mm across, iron-hooped and full of cold water, holding a copper
@@ -339,11 +338,11 @@ taxonomy.inherit({ keywords: ['alchemy'] }, [
   // The turns are separate rings, so a rod from the bottom turn to the top one holds them as one coil.
   + h.bend('coil-rod', 'copper', [[-0.12 * std.cos(std.pi / 8), 0.07], [0.12 * std.cos(std.pi / 8), 0.37]], 0.02, -0.01, 0.01)
   + [
-    h.cylinder('inlet', 'copper', 'y', 0.012, 0.37, 0.6, [0, -0.12]),
+    h.cylinder('inlet', 'copper', 'y', 0.012, 0.37, 0.6, [-0.12, 0]),
     h.ball('inlet-bend', 'copper', 0.012, -0.12, 0.6, 0),
     h.cylinder('inlet-arm', 'copper', 'x', 0.012, -0.3, -0.12, [0.6, 0]),
     h.cylinder('outlet', 'copper', 'x', 0.01, 0.12, 0.3, [0.07, 0]),
-    h.cylinder('spout', 'copper', 'y', 0.01, 0.03, 0.07, [0, 0.29]),
+    h.cylinder('spout', 'copper', 'y', 0.01, 0.03, 0.07, [0.29, 0]),
     box('tap', 'brass', [0.255, 0.06, -0.012], [0.275, 0.085, 0.012]),
   ], { wood: 'wood-oak', water: 'water', iron: 'iron-dull', copper: 'copper', brass: 'brass' }) + { title: 'Distilling worm' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'wood'], setting: ['medieval'] } } },
 ])

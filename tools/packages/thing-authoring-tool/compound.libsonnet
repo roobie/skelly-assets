@@ -7,24 +7,41 @@ local item(id, family, massKg, dimensions, finish) = { id: id, exportMass: 'part
 local axisIndex(axis) = std.find(axis, ['x', 'y', 'z'])[0];
 // The axes a prism's profile points lie along, by the prism's own axis (see `prism`).
 local profileAxes = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] };
-// Where a cylinder along `axis` starts: at `from` along it and `at` across it, in the order profileAxes gives.
-local cylinderOrigin(what, id, axis, from, to, at) =
+// The two axes across `axis`, in x, y, z order: the order a cylinder's `at` lists them in.
+local across(axis) = std.filter(function(a) a != axis, ['x', 'y', 'z']);
+// Holds when a cylinder along `axis` from `from` to `to` through `at` is well formed. The helpers assert it on the piece
+// they return, so a caller that edits the piece afterwards cannot skip it.
+local cylinderFits(what, id, axis, from, to, at) =
   assert std.member(['x', 'y', 'z'], axis) : '%s %s: axis %s is not x, y or z' % [what, id, axis];
-  assert std.isArray(at) && std.length(at) == 2 : '%s %s: `at` is not two numbers' % [what, id];
+  assert std.isArray(at) && std.length(at) == 2 && std.all([std.isNumber(v) for v in at]) : '%s %s: `at` is not two numbers' % [what, id];
   assert from != to : '%s %s: it has no length' % [what, id];
-  [if a == axis then from else at[std.find(a, profileAxes[axis])[0]] for a in ['x', 'y', 'z']];
-// A solid cylinder along `axis` from `from` to `to`, its axis through `at`: [y, z] for x, [z, x] for y, [x, y] for z.
-local cylinder(id, slot, axis, radius, from, to, at=[0, 0]) =
-  local origin = cylinderOrigin('cylinder', id, axis, from, to, at);
-  assert radius > 0 : 'cylinder %s: radius %g is not above 0' % [id, radius];
-  { id: id, slot: slot, kind: 'turned', axis: axis, profile: [[0, 0], [0, radius], [to - from, radius], [to - from, 0]], origin: origin };
+  true;
+// Where a cylinder along `axis` starts: at `from` along it and `at` across it.
+local cylinderOrigin(axis, from, at) = [if a == axis then from else at[std.find(a, across(axis))[0]] for a in ['x', 'y', 'z']];
+// A solid cylinder along `axis` from `from` to `to`, its axis through `at`: [y, z] for x, [x, z] for y, [x, y] for z.
+local cylinder(id, slot, axis, radius, from, to, at=[0, 0]) = {
+  assert cylinderFits('cylinder', id, axis, from, to, at),
+  assert radius > 0 : 'cylinder %s: radius %g is not above 0' % [id, radius],
+  id: id,
+  slot: slot,
+  kind: 'turned',
+  axis: axis,
+  profile: [[0, 0], [0, radius], [to - from, radius], [to - from, 0]],
+  origin: cylinderOrigin(axis, from, at),
+};
 // A hollow cylinder along `axis`, placed as `cylinder` is, with the bore at radius `r0` and the wall out to `r1`. A turned
 // ring off its axis must close its outline on its first point, or the hole fills.
-local hollowCylinder(id, slot, axis, r0, r1, from, to, at=[0, 0]) =
-  local origin = cylinderOrigin('hollow cylinder', id, axis, from, to, at);
-  assert r0 >= 0 : 'hollow cylinder %s: inner radius %g is below 0' % [id, r0];
-  assert r0 < r1 : 'hollow cylinder %s: inner radius %g is not below outer radius %g' % [id, r0, r1];
-  { id: id, slot: slot, kind: 'turned', axis: axis, profile: [[0, r0], [0, r1], [to - from, r1], [to - from, r0], [0, r0]], origin: origin };
+local hollowCylinder(id, slot, axis, r0, r1, from, to, at=[0, 0]) = {
+  assert cylinderFits('hollow cylinder', id, axis, from, to, at),
+  assert r0 >= 0 : 'hollow cylinder %s: inner radius %g is below 0' % [id, r0],
+  assert r0 < r1 : 'hollow cylinder %s: inner radius %g is not below outer radius %g' % [id, r0, r1],
+  id: id,
+  slot: slot,
+  kind: 'turned',
+  axis: axis,
+  profile: [[0, r0], [0, r1], [to - from, r1], [to - from, r0], [0, r0]],
+  origin: cylinderOrigin(axis, from, at),
+};
 local with(values, i, value) = [if j == i then value else values[j] for j in std.range(0, std.length(values) - 1)];
 // A convex counterclockwise profile cut to the half-plane `point[c] >= limit` (`<=` with `keep` -1).
 local cutProfile(profile, c, limit, keep) =
@@ -181,16 +198,6 @@ local turnedExtent(p, i) =
       cylinder('hub', 'hub', 'x', radius * 0.6, half, half + 0.006, [y, 0]),
       { id: 'cap', slot: 'cap', kind: 'turned', axis: 'x', profile: [[0, 0], [0, radius * 0.6], [cap, radius * 0.5], [cap, 0]], origin: [half + 0.006, y, 0] },
     ],
-  // A pen-shaped autoinjector lying along x with its safety cap at +x and the needle end at -x, a dose
-  // window on top. Slots: body, cap, tip, window.
-  penInjector(length, radius, capLength=null):
-    local half = length / 2, cap = if capLength == null then length * 0.25 else capLength, tip = std.max(0.006, length * 0.05);
-    [
-      cylinder('body', 'body', 'x', radius, -half + tip, half - cap, [radius, 0]),
-      cylinder('cap', 'cap', 'x', radius * 1.05, half - cap, half, [radius * 1.05, 0]),
-      cylinder('tip', 'tip', 'x', radius * 0.85, -half, -half + tip, [radius, 0]),
-      { id: 'window', slot: 'window', kind: 'box', min: [-half + tip + length * 0.15, radius * 1.6, -radius * 0.5], max: [-half + tip + length * 0.35, radius * 2.05, radius * 0.5] },
-    ],
   // A low domed tablet, slot tablet, for `blister`.
   tablet(radius): function(id, x, z, y0) [
     { id: id, slot: 'tablet', kind: 'turned', axis: 'y', profile: [[0, 0], [0, radius], [0.0015, radius], [0.003, radius * 0.7], [0.003, 0]], origin: [x, y0, z] },
@@ -266,8 +273,8 @@ local turnedExtent(p, i) =
       for i in std.range(1, hoops)
     ] + (
       if closedHead then [
-        cylinder('bung-large', 'bung', 'y', radius * 0.12, height - 0.01, height + 0.02, [0, radius * 0.6]),
-        cylinder('bung-small', 'bung', 'y', radius * 0.085, height - 0.01, height + 0.02, [0, -radius * 0.6]),
+        cylinder('bung-large', 'bung', 'y', radius * 0.12, height - 0.01, height + 0.02, [radius * 0.6, 0]),
+        cylinder('bung-small', 'bung', 'y', radius * 0.085, height - 0.01, height + 0.02, [-radius * 0.6, 0]),
       ] else [
         { id: 'clamp', slot: 'clamp', kind: 'turned', axis: 'y', profile: [[0, radius * 0.95], [0, radius + 0.012], [0.03, radius + 0.012], [0.03, radius * 0.95], [0, radius * 0.95]], origin: [0, height - 0.03, 0] },
         { id: 'clamp-bolt', slot: 'clamp', kind: 'box', min: [radius, height - 0.035, -0.03], max: [radius + 0.04, height + 0.005, 0.03] },

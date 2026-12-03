@@ -17,7 +17,6 @@ local arc(id, slot, r, t, a, x0, x1, z, n=8, y=null) =
     ], x0, x1)
     for i in std.range(0, n - 1)
   ];
-// A strap or tape band round a tube of outer radius r lying along x, `w` wide from x.
 // A sleeve laid flat along x, `l` long from its shoulder at -x (w0 across) to its cuff at +x (w1 across), `t` thick,
 // centred on depth z. Two slanting facets give it a soft taper.
 local flatSleeve(id, slot, l, w0, w1, t, z, x0=null) =
@@ -72,8 +71,8 @@ local platedArm(id, r, a, x0, x1, z) =
 local cop(id, x, z, r, ht) = [
   h.turned(id, 'plate', 'y', [[0, 0], [0, r], [ht * 0.35, r * 0.93], [ht * 0.75, r * 0.65], [ht, r * 0.2], [ht, 0]], [x, 0, z]),
   h.prism(id + '-wing', 'plate', 'y', [[z - r * 0.7, x - r * 0.5], [z + r * 0.7, x - r * 0.5], [z + r * 0.45, x - r * 1.5], [z - r * 0.45, x - r * 1.5]], 0, 0.004),
-  cylinder(id + '-rivet-a', 'rivet', 'y', 0.005, 0.004, 0.007, [z - r * 0.3, x - r * 1.2]),
-  cylinder(id + '-rivet-b', 'rivet', 'y', 0.005, 0.004, 0.007, [z + r * 0.3, x - r * 1.2]),
+  cylinder(id + '-rivet-a', 'rivet', 'y', 0.005, 0.004, 0.007, [x - r * 1.2, z - r * 0.3]),
+  cylinder(id + '-rivet-b', 'rivet', 'y', 0.005, 0.004, 0.007, [x - r * 1.2, z + r * 0.3]),
 ];
 // A tapered gambeson or padded sleeve, quilted across in ridges, with the laces that tie it to a shirt at its
 // shoulder end.
@@ -115,7 +114,7 @@ local quiltedTube(id, l, r, z, pitch) =
     platedArm('upper-%d' % s, 0.06, 75, -0.25, -0.04, s * 0.11)
     + platedArm('fore-%d' % s, 0.05, 75, 0.04, 0.26, s * 0.11)
     + [
-      cylinder('cop-rivet-%d' % s, 'rivet', 'y', 0.006, 0.065, 0.07, [s * 0.11, 0]),
+      cylinder('cop-rivet-%d' % s, 'rivet', 'y', 0.006, 0.065, 0.07, [0, s * 0.11]),
     ] + arc('cop-%d' % s, 'plate', 0.066, 0.004, 80, -0.05, 0.05, s * 0.11, 10) + [
       h.turned('cop-boss-%d' % s, 'plate', 'y', [[0, 0], [0, 0.03], [0.008, 0.024], [0.012, 0]], [0, 0.055, s * 0.11]),
     ]

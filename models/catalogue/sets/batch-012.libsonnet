@@ -121,8 +121,8 @@ local bail(radius, earY, topY, wire, grip) = [
   // An empty one-gallon steel paint can, 168 mm across and 190 mm tall, 210 mm with its handle up: bare
   // steel with rolled rims, a paper label band, and a wire bail with a wooden grip.
   h.compound('metal_paint_can', 0.46, [
-    turned('can', 'steel', 'y', [[0, 0], [0, 0.082], [0.19, 0.082], [0.19, 0]]),
-    turned('chime-foot', 'steel', 'y', [[0, 0], [0, 0.085], [0.008, 0.085], [0.008, 0]]),
+    cylinder('can', 'steel', 'y', 0.082, 0, 0.19),
+    cylinder('chime-foot', 'steel', 'y', 0.085, 0, 0.008),
     h.cylinder('chime-top', 'steel', 'y', 0.085, 0.18, 0.19),
     cylinder('lid', 'lid', 'y', 0.07, 0.19, 0.192),
     h.cylinder('label', 'label', 'y', 0.0835, 0.03, 0.15),
@@ -144,7 +144,7 @@ local bail(radius, earY, topY, wire, grip) = [
   // A 90 mm glass Petri dish with its lid on, 96 mm across and 16 mm tall: a shallow dish under a
   // slightly wider lid, a white frosted writing patch on the lid.
   h.compound('petri_dish', 0.1, [
-    turned('dish', 'glass', 'y', [[0, 0], [0, 0.045], [0.013, 0.045], [0.013, 0]]),
+    cylinder('dish', 'glass', 'y', 0.045, 0, 0.013),
     turned('lid', 'glass', 'y', [[0, 0.046], [0, 0.048], [0.012, 0.048], [0.012, 0.046]], [0, 0.004, 0]),
     cylinder('lid-top', 'glass', 'y', 0.048, 0.014, 0.016),
     box('patch', 'patch', [0.01, 0.016, -0.012], [0.035, 0.0175, 0.012]),

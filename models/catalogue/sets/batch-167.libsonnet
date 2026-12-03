@@ -80,7 +80,7 @@ local gym(id, massKg, l, r, body) = h.compound(id, massKg, duffel(l, r), { body:
     h.cylinder('crown', 'body', 'z', 0.145, -0.085, 0.085, [0, 0.295]),
     box('base', 'trim', [-0.148, 0, -0.088], [0.148, 0.02, 0.088]),
     box('pocket', 'body', [-0.115, 0.03, 0.085], [0.115, 0.16, 0.12]),
-    h.cylinder('pocket-top', 'body', 'z', 0.115, 0.085, 0.12000000000000001, [0, 0.16]),
+    h.cylinder('pocket-top', 'body', 'z', 0.115, 0.085, 0.12, [0, 0.16]),
     h.hollowCylinder('zip', 'trim', 'z', 0.139, 0.149, 0.082, 0.088, [0, 0.295]),
     box('pocket-zip', 'trim', [-0.1, 0.2, 0.118], [0.1, 0.206, 0.123]),
     box('pull-a', 'grip', [0.09, 0.19, 0.12], [0.1, 0.21, 0.126]),

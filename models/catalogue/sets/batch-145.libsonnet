@@ -15,7 +15,6 @@ local arcZ(prefix, slot, r0, r1, a0, a1, steps, z0, z1, cx=0, cy=0) =
     for i in std.range(0, steps - 1)
   ];
 
-// A flat ring lying on y between radii r0 and r1, from y0 to y1.
 
 // A bead of radius r resting on y0, turned about y.
 local bead(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [0, r * 0.55], [r * 0.3, r * 0.92], [r, r], [r * 1.7, r * 0.92], [r * 2, r * 0.55], [r * 2, 0]], [x, y0, z]);
@@ -116,9 +115,9 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   h.compound('onyx_gold_cufflinks', 0.02, std.flattenArrays([
     [
       box('bar-' + s, 'metal', [x - 0.008, 0, -0.002], [x + 0.008, 0.003, 0.002]),
-      h.cylinder('post-' + s, 'metal', 'y', 0.002, 0.003, 0.008, [0, x]),
-      h.cylinder('face-' + s, 'metal', 'y', 0.008, 0.008, 0.011, [0, x]),
-      h.cylinder('stone-' + s, 'stone', 'y', 0.006, 0.0105, 0.013, [0, x]),
+      h.cylinder('post-' + s, 'metal', 'y', 0.002, 0.003, 0.008, [x, 0]),
+      h.cylinder('face-' + s, 'metal', 'y', 0.008, 0.008, 0.011, [x, 0]),
+      h.cylinder('stone-' + s, 'stone', 'y', 0.006, 0.0105, 0.013, [x, 0]),
     ]
     for s in ['l', 'r']
     for x in [if s == 'l' then -0.012 else 0.012]
@@ -128,8 +127,8 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A pair of gold drop earrings lying flat, each 30 mm long: a gold hoop with a gold cap holding a black onyx drop.
   h.compound('onyx_gold_earring', 0.007, std.flattenArrays([
     [
-      h.hollowCylinder('hoop-' + s, 'metal', 'y', 0.005, 0.007, 0, 0.002, [0, x]),
-      h.cylinder('cap-' + s, 'metal', 'y', 0.0025, 0, 0.004, [0.0085, x]),
+      h.hollowCylinder('hoop-' + s, 'metal', 'y', 0.005, 0.007, 0, 0.002, [x, 0]),
+      h.cylinder('cap-' + s, 'metal', 'y', 0.0025, 0, 0.004, [x, 0.0085]),
       bead('drop-' + s, 'stone', 0.005, x, 0, 0.015),
     ]
     for s in ['l', 'r']
@@ -142,7 +141,7 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   h.compound('onyx_gold_pendant_necklace', 0.05, [
     h.hollowCylinder('chain', 'metal', 'y', 0.069, 0.071, 0, 0.002),
     box('bail', 'metal', [-0.002, 0, 0.069], [0.002, 0.003, 0.078]),
-    h.cylinder('bezel', 'metal', 'y', 0.01, 0, 0.003, [0.087, 0]),
+    h.cylinder('bezel', 'metal', 'y', 0.01, 0, 0.003, [0, 0.087]),
     cabochon('stone', 'stone', 0.0075, 0.003, 0, 0.003, 0.087),
   ], { metal: 'metal-gold', stone: 'gem-onyx' }) + { title: 'Onyx and gold pendant necklace' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'stone'], slot: ['neck'] } } },

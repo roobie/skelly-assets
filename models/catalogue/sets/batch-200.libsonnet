@@ -21,7 +21,7 @@ local beltU(len, w, t, holes, bw, bh, b, gap=0.04) =
     h.prism('tip', 'strap', 'y', [[-zu - w / 2, x0 + tip], [-zu + w / 2, x0 + tip], [-zu + w * 0.25, x0 + tip * 0.25], [-zu - w * 0.25, x0 + tip * 0.25]], 0, t),
   ] + h.crescent('bend', 'strap', gap / 2, gap / 2 + w, 0, 180, 12, 0, t, x1, 0)
   + buckleFrame('buckle', x0 + bw * 0.25, bw, bh, b, 0, t + 0.004, zu) + [
-    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [-zu, x0 + 0.1 + i * 0.025])
+    h.cylinder('hole-%d' % i, 'hole', 'y', 0.0025, t, t + 0.0005, [x0 + 0.1 + i * 0.025, -zu])
     for i in std.range(0, holes - 1)
   ];
 // A tool pouch lying on its back beside a belt run at height y, `w` along x, hanging `l` away from the belt towards
@@ -46,11 +46,10 @@ local toolPouch(p, cx, w, l, d, y, e, s, stone=0.006) =
     for k in [-1, 1]
   ] + [
     h.prism(p + '-flap', 'flap', 'y', [[z0 + s * 0.012, cx - fw / 2], [z0 + s * 0.012, cx + fw / 2], [z0 + s * (fl - 0.012), cx + fw / 2], [z0 + s * fl, cx + fw / 4], [z0 + s * fl, cx - fw / 4], [z0 + s * (fl - 0.012), cx - fw / 2]], y + d, y + d + 0.005),
-    h.cylinder(p + '-stud', 'seam', 'y', 0.005, y + d + 0.005, y + d + 0.008, [z0 + s * (fl - 0.01), cx]),
-    h.cylinder(p + '-stone', 'stone', 'y', stone, y + d + 0.005, y + d + 0.009, [z0 + s * fl * 0.5, cx]),
+    h.cylinder(p + '-stud', 'seam', 'y', 0.005, y + d + 0.005, y + d + 0.008, [cx, z0 + s * (fl - 0.01)]),
+    h.cylinder(p + '-stone', 'stone', 'y', stone, y + d + 0.005, y + d + 0.009, [cx, z0 + s * fl * 0.5]),
     box(p + '-seam', 'seam', [cx - w / 2 + 0.01, y + d * 0.85, std.min(z0 + s * (l - 0.02), z0 + s * (l - 0.017))], [cx + w / 2 - 0.01, y + d + 0.001, std.max(z0 + s * (l - 0.02), z0 + s * (l - 0.017))]),
   ];
-// A tool handle sticking out of a pouch mouth towards the belt: a rod along z from z0 for `len` towards side -s.
 local beltFinish = { flap: 'leather-brown', strap: 'leather-brown', buckle: 'brass-dull', hole: 'plastic-matte-black', pouch: 'leather-tan', mouth: 'velvet-black', seam: 'leather-chestnut', stone: 'crystal-glow-violet', tool: 'steel-grey', grip: 'plastic-red', wood: 'wood-oak' };
 // A dimensional work belt: a 50 mm leather belt in a U with `n` tool pouches on each run.
 local toolBelt(pouches) =
@@ -58,14 +57,14 @@ local toolBelt(pouches) =
   + std.flattenArrays([
     toolPouch('pouch-%d' % i, pouches[i].x, pouches[i].w, pouches[i].l, 0.04, 0.005, pouches[i].s * 0.07, pouches[i].s, pouches[i].stone)
     + [
-      h.cylinder('pouch-%d-tool-a' % i, 'grip', 'z', 0.007, (if (pouches[i].s) > 0 then (pouches[i].s * 0.095) - 0.05 else (pouches[i].s * 0.095)), (if (pouches[i].s) > 0 then (pouches[i].s * 0.095) - 0.05 else (pouches[i].s * 0.095)) + 0.05, [pouches[i].x - pouches[i].w * 0.33, 0.045 - 0.002]),
-      h.cylinder('pouch-%d-tool-b' % i, 'tool', 'z', 0.004, (if (pouches[i].s) > 0 then (pouches[i].s * 0.095) - 0.035 else (pouches[i].s * 0.095)), (if (pouches[i].s) > 0 then (pouches[i].s * 0.095) - 0.035 else (pouches[i].s * 0.095)) + 0.035, [pouches[i].x + pouches[i].w * 0.33, 0.045 - 0.002]),
+      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.05 else pouches[i].s * 0.095; h.cylinder('pouch-%d-tool-a' % i, 'grip', 'z', 0.007, from, from + 0.05, [pouches[i].x - pouches[i].w * 0.33, 0.043]),
+      local from = if pouches[i].s > 0 then pouches[i].s * 0.095 - 0.035 else pouches[i].s * 0.095; h.cylinder('pouch-%d-tool-b' % i, 'tool', 'z', 0.004, from, from + 0.035, [pouches[i].x + pouches[i].w * 0.33, 0.043]),
     ]
     for i in std.range(0, std.length(pouches) - 1)
   ]);
 // A hammer hanging in a steel loop on the belt, laid flat across x: handle along x, head along z.
 local hammer(p, x, z, y) = [
-  h.cylinder(p + '-handle', 'wood', 'x', 0.012, x - 0.14, x + 0.13, [y + 0.012, 0]) + { origin: [x - 0.14, y + 0.012, z] },
+  h.cylinder(p + '-handle', 'wood', 'x', 0.012, x - 0.14, x + 0.13, [y + 0.012, z]),
   box(p + '-head', 'tool', [x + 0.11, y, z - 0.055], [x + 0.135, y + 0.026, z + 0.05]),
 ];
 // A row of carved rune strokes on an upward face at y, along x from x0, `n` glyphs `g` apart, centred at z = cz,
@@ -128,7 +127,7 @@ local bracer(p, cx, l, w0, w1) =
       for j in std.range(0, 3)
     ] + [
       box('%s-tongue-%d' % [p, i], 'strap', [cx + wz - 0.004, 0, z - 0.009], [cx + wz + 0.03, 0.004, z + 0.009]),
-      h.cylinder('%s-rivet-%d' % [p, i], 'rivet', 'y', 0.004, top(0) + 0.001, top(0) + 0.003, [z, cx + wz * 0.15]),
+      h.cylinder('%s-rivet-%d' % [p, i], 'rivet', 'y', 0.004, top(0) + 0.001, top(0) + 0.003, [cx + wz * 0.15, z]),
     ] + buckleFrame('%s-buckle-%d' % [p, i], cx - wz - 0.03, 0.02, 0.028, 0.004, 0, 0.006, z)
     for i in [0, 1]
   ]);
@@ -193,7 +192,7 @@ local bracer(p, cx, l, w0, w1) =
       runes('rune-%d' % i, -0.195 + i * 0.1, 3, 0.02, 0.05, 0.009, 0.026)
       for i in std.range(0, 3)
     ]) + [
-      h.cylinder('buckle-stone', 'stone', 'y', 0.012, 0.01, 0.016, [0.05, -0.25]),
+      h.cylinder('buckle-stone', 'stone', 'y', 0.012, 0.01, 0.016, [-0.25, 0.05]),
       // A spanner lying across the tip run.
       box('spanner-shank', 'tool', [-0.16, 0.006, -0.17], [-0.145, 0.012, -0.01]),
       box('spanner-jaw-a', 'tool', [-0.172, 0.006, -0.01], [-0.133, 0.012, 0.004]),
@@ -236,7 +235,7 @@ local bracer(p, cx, l, w0, w1) =
       [
         box('frog-%d' % i, 'frog', [x - 0.02, 0.005, 0.03], [x + 0.02, 0.012, 0.19]),
         box('frog-%d-slot' % i, 'hole', [x - 0.012, 0.012, 0.16], [x + 0.012, 0.0125, 0.175]),
-        h.cylinder('frog-%d-rivet' % i, 'buckle', 'y', 0.004, 0.012, 0.014, [0.05, x]),
+        h.cylinder('frog-%d-rivet' % i, 'buckle', 'y', 0.004, 0.012, 0.014, [x, 0.05]),
       ]
       for i in [0, 1]
       for x in [[0.0, 0.07][i]]
