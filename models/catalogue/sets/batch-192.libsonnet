@@ -6,17 +6,17 @@ local box = h.box;
 local hideRoll(len, r, ties) =
   local y = r;
   [
-    h.rod('roll', 'outer', r, -len / 2, len / 2, y),
+    h.cylinder('roll', 'outer', 'x', r, -len / 2, len / 2, [y, 0]),
     box('edge', 'edge', [-len / 2, 0, r * 0.55], [len / 2, r * 0.5, r * 1.05]),
   ] + std.flattenArrays([
     [
-      h.tube('end-%d-ring-%d' % [e, i], if i % 2 == 0 then 'inner' else 'outer', r * (0.15 + 0.17 * i), r * (0.15 + 0.17 * (i + 1)) - 0.002, x, x + 0.002, y, 0)
+      h.hollowCylinder('end-%d-ring-%d' % [e, i], if i % 2 == 0 then 'inner' else 'outer', 'x', r * (0.15 + 0.17 * i), r * (0.15 + 0.17 * (i + 1)) - 0.002, x, x + 0.002, [y, 0])
       for i in [0, 1, 2, 3, 4]
-    ] + [h.rod('end-%d-core' % e, 'inner', r * 0.15, x, x + 0.002, y)]
+    ] + [h.cylinder('end-%d-core' % e, 'inner', 'x', r * 0.15, x, x + 0.002, [y, 0])]
     for e in [0, 1]
     for x in [if e == 0 then -len / 2 - 0.002 else len / 2]
   ]) + [
-    h.tube('tie-%d' % i, 'tie', r - 0.001, r + 0.005, ties[i] - 0.006, ties[i] + 0.006, y, 0)
+    h.hollowCylinder('tie-%d' % i, 'tie', 'x', r - 0.001, r + 0.005, ties[i] - 0.006, ties[i] + 0.006, [y, 0])
     for i in std.range(0, std.length(ties) - 1)
   ];
 // Rows of small raised scales over the top of a hide roll, `len` long and `r` in radius. Slot: scale.
@@ -44,7 +44,7 @@ local flask(fill) = [
   h.turned('bulb', 'glass', 'y', [[0, 0]] + [bulbAt(0.5 + (2.75 - 0.5) * i / 10, 0) for i in std.range(0, 10)] + [[0.115, 0.011], [0.118, 0.014], [0.122, 0.014], [0.122, 0]], [0, 0, 0]),
   h.turned('liquid', 'liquid', 'y', [[0.001, 0]] + [bulbAt(0.5 + (fill - 0.5) * i / 8, 0.0006) for i in std.range(0, 8)] + [[bulbAt(fill, 0)[0], 0]], [0, 0, 0]),
   h.turned('cork', 'cork', 'y', [[0, 0], [0, 0.0105], [0.018, 0.012], [0.018, 0]], [0, 0.11, 0]),
-  h.disc('seal', 'seal', 0.0155, 0.112, 0.12),
+  h.cylinder('seal', 'seal', 'y', 0.0155, 0.112, 0.12),
 ];
 [
   // A tanned hide rolled into a bundle 500 mm long and 100 mm across, black outside with rows of dark green scales
@@ -81,8 +81,8 @@ local flask(fill) = [
   // A scroll of heavy paper 300 mm long and 50 mm across, rolled on a wooden rod with turned knobs, tied with a red
   // ribbon and sealed in red wax, a strip unrolled at its front showing glowing violet runes.
   h.compound('glowing_rune_scroll', 0.32, [
-    h.rod('roll', 'paper', 0.025, -0.15, 0.15, 0.025),
-    h.rod('rod', 'wood', 0.006, -0.17, 0.17, 0.025),
+    h.cylinder('roll', 'paper', 'x', 0.025, -0.15, 0.15, [0.025, 0]),
+    h.cylinder('rod', 'wood', 'x', 0.006, -0.17, 0.17, [0.025, 0]),
     h.turned('knob-l', 'wood', 'x', [[0, 0], [0, 0.009], [0.012, 0.01], [0.016, 0]], [-0.186, 0.025, 0]),
     h.turned('knob-r', 'wood', 'x', [[0, 0], [0, 0.01], [0.004, 0.009], [0.016, 0]], [0.17, 0.025, 0]),
     box('leaf', 'paper', [-0.145, 0, 0.02], [0.145, 0.003, 0.072]),
@@ -91,8 +91,8 @@ local flask(fill) = [
     for i in std.range(0, 7)
     for j in [0, 1, 2]
   ] + [
-    h.tube('ribbon', 'ribbon', 0.024, 0.027, 0.04, 0.052, 0.025, 0),
-    h.disc('wax', 'wax', 0.011, 0.048, 0.054, 0.046, 0.0),
+    h.hollowCylinder('ribbon', 'ribbon', 'x', 0.024, 0.027, 0.04, 0.052, [0.025, 0]),
+    h.cylinder('wax', 'wax', 'y', 0.011, 0.048, 0.054, [0.046, 0]),
   ], { paper: 'paper-butcher', wood: 'wood-walnut', rune: 'crystal-glow-violet', ribbon: 'cloth-crimson', wax: 'lacquer-red' }) + { title: 'Glowing rune scroll' } + h.gripOn('glowing_rune_scroll', 'roll') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['paper', 'wood'], setting: ['fantasy'] } } },
 
   // A round-bellied glass flask 122 mm tall and 80 mm across, corked and sealed, about two thirds full of a glowing
@@ -103,11 +103,11 @@ local flask(fill) = [
   // point, with a red rune carved into its shaft and a dark plug of sludge sealing the knuckle.
   h.compound('bone_syringe', 0.04, [
     h.turned('knuckle', 'bone', 'x', [[0, 0], [0, 0.009], [0.008, 0.013], [0.022, 0.012], [0.034, 0.008], [0.034, 0]], [-0.1, 0.013, 0]),
-    h.rod('knuckle-lobe', 'bone', 0.0075, -0.096, -0.076, 0.013) + { origin: [-0.096, 0.013, 0.008] },
+    h.cylinder('knuckle-lobe', 'bone', 'x', 0.0075, -0.096, -0.076, [0.013, 0.008]),
     h.turned('shaft', 'bone', 'x', [[0, 0], [0, 0.008], [0.1, 0.0075], [0.13, 0.007], [0.13, 0]], [-0.066, 0.013, 0]),
     h.turned('point', 'bone', 'x', [[0, 0], [0, 0.007], [0.036, 0.0015], [0.036, 0]], [0.064, 0.013, 0]),
-    h.tube('bore', 'bore', 0.0, 0.003, 0.064, 0.066, 0.013, 0),
-    h.disc('plug', 'plug', 0.006, 0.019, 0.023, -0.093, 0.0),
+    h.cylinder('bore', 'bore', 'x', 0.003, 0.064, 0.066, [0.013, 0]),
+    h.cylinder('plug', 'plug', 'y', 0.006, 0.019, 0.023, [-0.093, 0]),
   ] + [
     box('rune-%d' % i, 'rune', [-0.04 + 0.016 * i, 0.019 - 0.002 * (i % 2), -0.003 + 0.002 * (i % 3)], [-0.032 + 0.016 * i, 0.0215, 0.003 + 0.002 * (i % 3)])
     for i in std.range(0, 5)
@@ -118,7 +118,7 @@ local flask(fill) = [
   // A steel syringe 200 mm long from thumb ring to capped needle, its barrel 18 mm across and banded with a carved
   // red rune, a brass plunger and finger flange.
   h.compound('rune_banded_steel_syringe', 0.13, h.syringe(0.09, 0.009, 0.8, 0.05) + [
-    h.tube('band-%d' % i, 'rune', 0.0085, 0.0098, -0.03 + 0.03 * i, -0.022 + 0.03 * i, 0.0135, 0)
+    h.hollowCylinder('band-%d' % i, 'rune', 'x', 0.0085, 0.0098, -0.03 + 0.03 * i, -0.022 + 0.03 * i, [0.0135, 0])
     for i in [0, 1, 2]
   ] + [
     box('glyph-%d' % i, 'rune', [-0.016 + 0.03 * i, 0.0215, -0.003], [-0.008 + 0.03 * i, 0.0235, 0.003])
@@ -129,7 +129,7 @@ local flask(fill) = [
   // glowing blue runes cut into its front and wax runs down one side.
   h.compound('rune_candle', 0.22, [
     h.turned('body', 'wax', 'y', [[0, 0], [0, 0.03], [0.09, 0.03], [0.09, 0.024], [0.086, 0.018], [0.086, 0]], [0, 0, 0]),
-    h.disc('wick', 'wick', 0.0015, 0.086, 0.1),
+    h.cylinder('wick', 'wick', 'y', 0.0015, 0.086, 0.1),
     box('run-a', 'wax', [0.024, 0.05, 0.016], [0.032, 0.09, 0.022]),
     box('run-b', 'wax', [0.027, 0.03, 0.006], [0.0315, 0.072, 0.012]),
   ] + [

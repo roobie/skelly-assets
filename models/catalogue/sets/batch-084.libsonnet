@@ -3,21 +3,16 @@ local stow = import 'models/stowage.libsonnet';
 local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
-local disc = h.disc;
-local rod = h.rod;
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
-local zrod(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
-// A rod along x from `x0` to `x1` at height `y`, off the x axis at `z`.
-local xrod(id, slot, r, x0, x1, y, z) = rod(id, slot, r, x0, x1, y) + { origin: [x0, y, z] };
+local cylinder = h.cylinder;
 // A screwdriver lying along x at `z` on a floor at `y0`: handle from `x0`, shaft to `x1`.
 local driver(id, x0, x1, z, y0, r, handle) = [
   turned(id + '-handle', handle, 'x', [[0, 0], [0, r * 0.7], [0.006, r], [0.075, r], [0.085, r * 0.75], [0.085, 0]], [x0, y0 + r, z]),
-  xrod(id + '-shaft', 'shaft', r * 0.28, x0 + 0.085, x1, y0 + r, z),
+  cylinder(id + '-shaft', 'shaft', 'x', r * 0.28, x0 + 0.085, x1, [y0 + r, z]),
 ];
 [
   // A fist-sized river stone 130 mm long lashed with rawhide across the end of a 300 mm wooden haft.
   h.compound('primitive_hammer', 1.2, [
-    rod('haft', 'haft', 0.014, 0, 0.30, 0.031),
+    cylinder('haft', 'haft', 'x', 0.014, 0, 0.30, [0.031, 0]),
     box('stone', 'stone', [0.232, 0.004, -0.052], [0.29, 0.06, 0.058]),
     box('stone-nose', 'stone', [0.238, 0.012, 0.058], [0.284, 0.052, 0.074]),
     box('stone-heel', 'stone', [0.242, 0.012, -0.066], [0.28, 0.05, -0.052]),
@@ -32,15 +27,15 @@ local driver(id, x0, x1, z, y0, r, handle) = [
   // A hand propane torch 0.42 m long: a brass cylinder fitting and control valve, a moulded grip, a steel burner tube
   // and a flared burner nozzle.
   h.compound('propane_torch', 0.46, [
-    rod('fitting', 'brass', 0.012, 0, 0.025, 0.02),
-    rod('valve', 'brass', 0.016, 0.025, 0.06, 0.02),
-    zrod('knob-stem', 'brass', 0.004, 0.012, 0.024, 0.042, 0.02),
-    zrod('knob', 'knob', 0.013, 0.024, 0.032, 0.042, 0.02),
+    cylinder('fitting', 'brass', 'x', 0.012, 0, 0.025, [0.02, 0]),
+    cylinder('valve', 'brass', 'x', 0.016, 0.025, 0.06, [0.02, 0]),
+    h.cylinder('knob-stem', 'brass', 'z', 0.004, 0.012, 0.024, [0.042, 0.02]),
+    h.cylinder('knob', 'knob', 'z', 0.013, 0.024, 0.032, [0.042, 0.02]),
     turned('grip', 'grip', 'x', [[0, 0], [0, 0.014], [0.01, 0.017], [0.1, 0.017], [0.11, 0.012], [0.11, 0]], [0.06, 0.02, 0]),
     box('trigger', 'knob', [0.075, 0.0, -0.006], [0.095, 0.006, 0.006]),
-    rod('tube', 'tube', 0.006, 0.17, 0.37, 0.02),
+    cylinder('tube', 'tube', 'x', 0.006, 0.17, 0.37, [0.02, 0]),
     turned('nozzle', 'nozzle', 'x', [[0, 0], [0, 0.009], [0.04, 0.016], [0.05, 0.016], [0.05, 0]], [0.37, 0.02, 0]),
-    rod('nozzle-mouth', 'mouth', 0.011, 0.418, 0.421, 0.02),
+    cylinder('nozzle-mouth', 'mouth', 'x', 0.011, 0.418, 0.421, [0.02, 0]),
   ], { brass: 'brass', knob: 'plastic-red', grip: 'plastic-yellow', tube: 'steel-stainless', nozzle: 'steel-heat-tint', mouth: 'coal-black' }) + { title: 'Propane torch' }
   + h.gripOn('propane_torch', 'grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -90,8 +85,8 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     box('grip-butt', 'grip', [0, 0.006, -0.03], [0.025, 0.01, 0.025]),
     prism('tang', 'blade', 'y', [[-0.02, 0.025], [0.018, 0.025], [0.018, 0.12], [-0.02, 0.12]], 0.006, 0.01),
     prism('blade', 'blade', 'y', [[-0.05, 0.12], [0.04, 0.12], [0.012, 0.5], [-0.023, 0.5]], 0.006, 0.01),
-    disc('rivet-a', 'rivet', 0.005, 0.0, 0.017, 0.04, -0.003),
-    disc('rivet-b', 'rivet', 0.005, 0.0, 0.017, 0.09, -0.003),
+    cylinder('rivet-a', 'rivet', 'y', 0.005, 0.0, 0.017, [0.04, -0.003]),
+    cylinder('rivet-b', 'rivet', 'y', 0.005, 0.0, 0.017, [0.09, -0.003]),
   ] + [
     local x = 0.13 + i * 0.019, z = -0.05 + (x - 0.12) * 0.027 / 0.38;
     prism('tooth-%d' % i, 'blade', 'y', [[z, x], [z, x + 0.012], [z - 0.006, x + 0.006]], 0.006, 0.01)
@@ -133,7 +128,7 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     box('battery', 'battery', [0.08, 0.064, -0.095], [0.145, 0.09, -0.04]),
     box('battery-led', 'led', [0.12, 0.09, -0.08], [0.13, 0.092, -0.07]),
     // Hammer.
-    rod('hammer-handle', 'grip', 0.008, -0.14, 0.02, 0.072) + { origin: [-0.14, 0.072, -0.075] },
+    cylinder('hammer-handle', 'grip', 'x', 0.008, -0.14, 0.02, [0.072, -0.075]),
     box('hammer-head', 'steel', [0.02, 0.064, -0.095], [0.035, 0.084, -0.055]),
     // File.
     box('file', 'steel', [-0.06, 0.064, -0.035], [0.13, 0.07, -0.022]),
@@ -146,8 +141,8 @@ local driver(id, x0, x1, z, y0, r, handle) = [
   ]
   + driver('driver', -0.14, 0.07, 0.065, 0.064, 0.01, 'grip')
   + [
-    xrod('punch', 'steel', 0.004, -0.14, 0.0, 0.069, 0.09),
-    xrod('punch-tip', 'steel', 0.002, 0.0, 0.02, 0.069, 0.09),
+    cylinder('punch', 'steel', 'x', 0.004, -0.14, 0.0, [0.069, 0.09]),
+    cylinder('punch-tip', 'steel', 'x', 0.002, 0.0, 0.02, [0.069, 0.09]),
   ],
   { case: 'paint-olive', foam: 'foam-eva', latch: 'steel-grey', battery: 'plastic-charcoal', led: 'lcd-green', grip: 'rubber-black', steel: 'steel-grey', wood: 'wood-walnut', blade: 'steel-blued', shaft: 'steel-stainless' }) + { title: 'Firearm repair kit' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
@@ -157,12 +152,12 @@ local driver(id, x0, x1, z, y0, r, handle) = [
   h.compound('soldering_iron', 0.059, [
     turned('relief', 'cord', 'x', [[0, 0], [0, 0.004], [0.025, 0.006], [0.025, 0]], [0, 0.012, 0]),
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.009], [0.08, 0.011], [0.09, 0.011], [0.09, 0]], [0.025, 0.012, 0]),
-    turned('grip', 'grip', 'x', [[0, 0], [0, 0.012], [0.04, 0.012], [0.04, 0]], [0.075, 0.012, 0]),
-    turned('collar', 'barrel', 'x', [[0, 0], [0, 0.008], [0.012, 0.008], [0.012, 0]], [0.115, 0.012, 0]),
-    rod('barrel', 'barrel', 0.0045, 0.127, 0.195, 0.012),
+    h.cylinder('grip', 'grip', 'x', 0.012, 0.075, 0.115, [0.012, 0]),
+    h.cylinder('collar', 'barrel', 'x', 0.008, 0.115, 0.127, [0.012, 0]),
+    cylinder('barrel', 'barrel', 'x', 0.0045, 0.127, 0.195, [0.012, 0]),
     turned('tip', 'tip', 'x', [[0, 0], [0, 0.0025], [0.02, 0.001], [0.025, 0]], [0.195, 0.012, 0]),
   ] + [
-    rod('rib-%d' % i, 'handle', 0.0115, 0.04 + i * 0.008, 0.044 + i * 0.008, 0.012)
+    cylinder('rib-%d' % i, 'handle', 'x', 0.0115, 0.04 + i * 0.008, 0.044 + i * 0.008, [0.012, 0])
     for i in std.range(0, 3)
   ], { cord: 'rubber-black', handle: 'plastic-blue', grip: 'rubber-black', barrel: 'steel-stainless', tip: 'copper' }) + { title: 'Soldering iron' }
   + h.gripOn('soldering_iron', 'grip') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
@@ -170,22 +165,22 @@ local driver(id, x0, x1, z, y0, r, handle) = [
   // A die stock 400 mm across its handles holding a 38 mm round die, and a T tap wrench 180 mm across with a tap,
   // laid side by side.
   h.compound('thread_cutting_set', 2, [
-    xrod('stock-left', 'handle', 0.009, -0.2, -0.04, 0.012, -0.04),
-    xrod('stock-right', 'handle', 0.009, 0.04, 0.2, 0.012, -0.04),
-    xrod('grip-left', 'grip', 0.0105, -0.2, -0.13, 0.012, -0.04),
-    xrod('grip-right', 'grip', 0.0105, 0.13, 0.2, 0.012, -0.04),
-    turned('stock-ring', 'stock', 'y', [[0, 0.019], [0, 0.04], [0.022, 0.04], [0.022, 0.019], [0, 0.019]], [0, 0.001, -0.04]),
-    disc('die', 'die', 0.019, 0.003, 0.02, 0, -0.04),
-    disc('die-hole', 'hole', 0.007, 0.02, 0.021, 0, -0.04),
-    disc('set-screw', 'grip', 0.004, 0.022, 0.03, 0.03, -0.04),
-    xrod('wrench-bar', 'handle', 0.006, -0.09, 0.09, 0.008, 0.05),
-    xrod('wrench-grip-a', 'grip', 0.0075, -0.09, -0.04, 0.008, 0.05),
-    xrod('wrench-grip-b', 'grip', 0.0075, 0.04, 0.09, 0.008, 0.05),
+    cylinder('stock-left', 'handle', 'x', 0.009, -0.2, -0.04, [0.012, -0.04]),
+    cylinder('stock-right', 'handle', 'x', 0.009, 0.04, 0.2, [0.012, -0.04]),
+    cylinder('grip-left', 'grip', 'x', 0.0105, -0.2, -0.13, [0.012, -0.04]),
+    cylinder('grip-right', 'grip', 'x', 0.0105, 0.13, 0.2, [0.012, -0.04]),
+    h.hollowCylinder('stock-ring', 'stock', 'y', 0.019, 0.04, 0.001, 0.023, [0, -0.04]),
+    cylinder('die', 'die', 'y', 0.019, 0.003, 0.02, [0, -0.04]),
+    cylinder('die-hole', 'hole', 'y', 0.007, 0.02, 0.021, [0, -0.04]),
+    cylinder('set-screw', 'grip', 'y', 0.004, 0.022, 0.03, [0.03, -0.04]),
+    cylinder('wrench-bar', 'handle', 'x', 0.006, -0.09, 0.09, [0.008, 0.05]),
+    cylinder('wrench-grip-a', 'grip', 'x', 0.0075, -0.09, -0.04, [0.008, 0.05]),
+    cylinder('wrench-grip-b', 'grip', 'x', 0.0075, 0.04, 0.09, [0.008, 0.05]),
     box('wrench-chuck', 'stock', [-0.013, 0.0, 0.04], [0.013, 0.016, 0.065]),
-    zrod('tap', 'tap', 0.005, 0.065, 0.13, 0, 0.008),
-    zrod('tap-point', 'tap', 0.003, 0.13, 0.14, 0, 0.008),
+    h.cylinder('tap', 'tap', 'z', 0.005, 0.065, 0.13, [0, 0.008]),
+    h.cylinder('tap-point', 'tap', 'z', 0.003, 0.13, 0.14, [0, 0.008]),
   ] + [
-    zrod('tap-thread-%d' % i, 'stock', 0.0058, 0.09 + i * 0.008, 0.093 + i * 0.008, 0, 0.008)
+    h.cylinder('tap-thread-%d' % i, 'stock', 'z', 0.0058, 0.09 + i * 0.008, 0.093 + i * 0.008, [0, 0.008])
     for i in std.range(0, 4)
   ], { handle: 'steel-bright', grip: 'steel-parkerized', stock: 'steel-grey', die: 'steel-heat-tint', hole: 'coal-black', tap: 'steel-hardened' }) + { title: 'Thread-cutting set' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'], setting: ['modern'] } } },
@@ -199,7 +194,7 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     prism('arm-upper', 'arm', 'y', [[-0.01, 0.165], [0.004, 0.165], [-0.016, 0.12], [-0.03, 0.12]], 0.005, 0.01),
     prism('grip-lower', 'grip', 'y', [[0.014, 0.122], [0.032, 0.122], [0.052, 0.0], [0.034, 0.0]], -0.002, 0.007),
     prism('grip-upper', 'grip', 'y', [[-0.032, 0.122], [-0.014, 0.122], [-0.034, 0.0], [-0.052, 0.0]], 0.003, 0.012),
-    disc('pivot', 'pivot', 0.009, 0.0, 0.013, 0.163, 0),
+    cylinder('pivot', 'pivot', 'y', 0.009, 0.0, 0.013, [0.163, 0]),
     box('spring', 'spring', [0.126, 0.003, -0.02], [0.131, 0.007, 0.02]),
   ], { jaw: 'steel-grey', arm: 'steel-grey', grip: 'plastic-yellow', pivot: 'steel-bright', spring: 'steel-blued' }) + { title: 'Tin snips' }
   + h.gripOn('tin_snips', 'grip-lower') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'], setting: ['modern'] } } },
@@ -228,8 +223,8 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     box('platen', 'platen', [-0.11, 0.07, -0.09], [0.11, 0.076, 0.09]),
     box('switch', 'switch', [0.13, 0.03, 0.12], [0.155, 0.05, 0.126]),
     box('dial', 'switch', [-0.155, 0.03, 0.12], [-0.135, 0.05, 0.126]),
-    disc('column-a', 'column', 0.008, 0.07, 0.29, -0.155, -0.1),
-    disc('column-b', 'column', 0.008, 0.07, 0.29, 0.155, -0.1),
+    cylinder('column-a', 'column', 'y', 0.008, 0.07, 0.29, [-0.155, -0.1]),
+    cylinder('column-b', 'column', 'y', 0.008, 0.07, 0.29, [0.155, -0.1]),
     box('frame-front', 'frame', [-0.14, 0.16, 0.08], [0.14, 0.172, 0.1]),
     box('frame-back', 'frame', [-0.14, 0.16, -0.1], [0.14, 0.172, -0.08]),
     box('frame-left', 'frame', [-0.14, 0.16, -0.1], [-0.12, 0.172, 0.1]),
@@ -242,8 +237,8 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     box('heater', 'heater', [-0.165, 0.27, -0.115], [0.165, 0.31, 0.1]),
     box('heater-face', 'element', [-0.13, 0.266, -0.09], [0.13, 0.27, 0.08]),
     box('heater-grip', 'grip', [-0.05, 0.28, 0.1], [0.05, 0.296, 0.115]),
-    disc('pump', 'heater', 0.03, 0.0, 0.07, 0, -0.15),
-    zrod('hose', 'hose', 0.009, -0.15, -0.12, 0, 0.04),
+    cylinder('pump', 'heater', 'y', 0.03, 0.0, 0.07, [0, -0.15]),
+    h.cylinder('hose', 'hose', 'z', 0.009, -0.15, -0.12, [0, 0.04]),
   ] + [
     box('hole-%d-%d' % [i, j], 'hole', [-0.1 + i * 0.025, 0.076, -0.08 + j * 0.025], [-0.094 + i * 0.025, 0.077, -0.074 + j * 0.025])
     for i in std.range(0, 8)
@@ -258,10 +253,10 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     box('foot', 'trim', [-0.067, 0, -0.152], [0.067, 0.012, 0.152]),
     box('cap', 'trim', [-0.067, 0.195, -0.152], [0.067, 0.205, 0.152]),
     box('panel', 'panel', [-0.06, 0.012, 0.15], [0.06, 0.195, 0.155]),
-    zrod('knob', 'knob', 0.016, 0.155, 0.17, 0, 0.14),
+    h.cylinder('knob', 'knob', 'z', 0.016, 0.155, 0.17, [0, 0.14]),
     box('display', 'display', [-0.03, 0.165, 0.155], [0.03, 0.185, 0.157]),
-    zrod('socket-a', 'socket', 0.011, 0.155, 0.165, -0.03, 0.05),
-    zrod('socket-b', 'socket', 0.011, 0.155, 0.165, 0.03, 0.05),
+    h.cylinder('socket-a', 'socket', 'z', 0.011, 0.155, 0.165, [-0.03, 0.05]),
+    h.cylinder('socket-b', 'socket', 'z', 0.011, 0.155, 0.165, [0.03, 0.05]),
     box('handle-grip', 'handle', [-0.012, 0.23, -0.1], [0.012, 0.245, 0.1]),
     box('handle-post-a', 'handle', [-0.01, 0.205, -0.11], [0.01, 0.245, -0.09]),
     box('handle-post-b', 'handle', [-0.01, 0.205, 0.09], [0.01, 0.245, 0.11]),
@@ -270,13 +265,13 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     for i in std.range(0, 4)
   ] + [
     // Electrode lead and holder.
-    turned('lead-a-drop', 'cable', 'y', [[0, 0], [0, 0.008], [0.05, 0.008], [0.05, 0]], [-0.03, 0.0, 0.175]),
-    zrod('lead-a', 'cable', 0.008, 0.165, 0.32, -0.03, 0.008),
-    zrod('holder', 'holder', 0.016, 0.32, 0.44, -0.03, 0.016),
+    h.cylinder('lead-a-drop', 'cable', 'y', 0.008, 0.0, 0.05, [-0.03, 0.175]),
+    h.cylinder('lead-a', 'cable', 'z', 0.008, 0.165, 0.32, [-0.03, 0.008]),
+    h.cylinder('holder', 'holder', 'z', 0.016, 0.32, 0.44, [-0.03, 0.016]),
     box('jaw', 'clamp', [-0.04, 0.026, 0.44], [-0.02, 0.036, 0.48]),
     // Earth lead and clamp.
-    turned('lead-b-drop', 'cable', 'y', [[0, 0], [0, 0.008], [0.05, 0.008], [0.05, 0]], [0.03, 0.0, 0.175]),
-    zrod('lead-b', 'cable', 0.008, 0.165, 0.3, 0.05, 0.008),
+    h.cylinder('lead-b-drop', 'cable', 'y', 0.008, 0.0, 0.05, [0.03, 0.175]),
+    h.cylinder('lead-b', 'cable', 'z', 0.008, 0.165, 0.3, [0.05, 0.008]),
     box('earth-a', 'clamp', [0.035, 0.0, 0.3], [0.065, 0.012, 0.4]),
     box('earth-b', 'clamp', [0.035, 0.016, 0.3], [0.065, 0.028, 0.4]),
     box('earth-spring', 'trim', [0.04, 0.012, 0.33], [0.06, 0.016, 0.35]),
@@ -298,16 +293,16 @@ local driver(id, x0, x1, z, y0, r, handle) = [
     ]
     for k in [0, 1]
   ]) + [
-    xrod('link', 'wire', 0.004, -0.045, 0.025, 0.115, 0.055),
-    xrod('link-tape', 'tape', 0.006, -0.02, 0.0, 0.115, 0.055),
+    cylinder('link', 'wire', 'x', 0.004, -0.045, 0.025, [0.115, 0.055]),
+    cylinder('link-tape', 'tape', 'x', 0.006, -0.02, 0.0, [0.115, 0.055]),
     box('terminal', 'bolt', [0.12, 0.02, 0.06], [0.16, 0.04, 0.1]),
-    xrod('mains', 'cable', 0.005, -0.3, -0.15, 0.025, -0.1),
+    cylinder('mains', 'cable', 'x', 0.005, -0.3, -0.15, [0.025, -0.1]),
     box('plug', 'plug', [-0.34, 0.016, -0.115], [-0.3, 0.036, -0.085]),
     box('mains-tape', 'tape', [-0.165, 0.018, -0.11], [-0.145, 0.032, -0.09]),
     // Leads from the terminal block forward.
-    zrod('lead-a', 'cable', 0.007, 0.08, 0.28, 0.13, 0.027),
-    zrod('lead-b', 'cable', 0.007, 0.08, 0.24, 0.155, 0.027),
-    zrod('holder', 'handle', 0.014, 0.28, 0.38, 0.13, 0.014),
+    h.cylinder('lead-a', 'cable', 'z', 0.007, 0.08, 0.28, [0.13, 0.027]),
+    h.cylinder('lead-b', 'cable', 'z', 0.007, 0.08, 0.24, [0.155, 0.027]),
+    h.cylinder('holder', 'handle', 'z', 0.014, 0.28, 0.38, [0.13, 0.014]),
     box('holder-jaw', 'clamp', [0.122, 0.022, 0.38], [0.138, 0.032, 0.42]),
     box('holder-tape', 'tape', [0.114, 0.0, 0.29], [0.146, 0.03, 0.305]),
     box('spring-clamp-a', 'clamp', [0.145, 0.0, 0.24], [0.17, 0.008, 0.33]),
@@ -319,8 +314,8 @@ local driver(id, x0, x1, z, y0, r, handle) = [
   // grommets at the corners.
   h.compound('welding_blanket', 2.4, h.foldedGarment(0.5, 0.4, 0.06, 4) + [
     box('hem', 'hem', [-0.25, 0.06, 0.17], [0.25, 0.062, 0.18]),
-    disc('grommet-a', 'grommet', 0.008, 0.06, 0.063, -0.225, 0.175),
-    disc('grommet-b', 'grommet', 0.008, 0.06, 0.063, 0.225, 0.175),
+    cylinder('grommet-a', 'grommet', 'y', 0.008, 0.06, 0.063, [-0.225, 0.175]),
+    cylinder('grommet-b', 'grommet', 'y', 0.008, 0.06, 0.063, [0.225, 0.175]),
   ], { cloth: 'canvas-grey', hem: 'cord-cotton', grommet: 'brass' }) + { title: 'Welding blanket' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['fabric'], setting: ['modern'] } } },
 ]

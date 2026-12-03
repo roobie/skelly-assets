@@ -7,8 +7,6 @@ local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 
 
 // Helmets standing upright as they are found, front on +z.
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // The [x, z] point at angle `ang` degrees on a circle of radius r round [0, cz] (0 points to +z).
 local onArc(r, ang, cz=0) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
@@ -66,7 +64,7 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   ]
   // The gorget lames, each overlapping the one below and flaring out at the foot.
   + [
-    ring('lame-%d' % i, 'plate', 0.07, 0.112 - 0.006 * i, 0.012 * i, 0.012 * (i + 1) + 0.002)
+    h.hollowCylinder('lame-%d' % i, 'plate', 'y', 0.07, 0.112 - 0.006 * i, 0.012 * i, 0.012 * (i + 1) + 0.002)
     for i in std.range(0, lames - 1)
   ]
   + arcX('comb', 'plate', R - 0.01, R + comb, -(72 - comb * 600), 72 - comb * 600, 12, 0.006, cy)
@@ -128,7 +126,7 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   ])
   + [
     box('buckle', 'buckle', [a + 0.005, 0.006, 0.026], [a + 0.012, 0.02, 0.048]),
-    h.disc('lead-socket', 'earpiece', 0.008, y0 - 0.05, y0 - 0.03, 0, -(a + 0.003)),
+    h.cylinder('lead-socket', 'earpiece', 'y', 0.008, y0 - 0.05, y0 - 0.03, [0, -(a + 0.003)]),
     box('lead-drop', 'lead', [-0.004, 0, -(a + 0.008)], [0.004, y0 - 0.045, -a]),
   ], { cap: 'cloth-olive-drab', pad: 'webbing-olive-dark', earpiece: 'plastic-matte-black', strap: 'leather-brown', buckle: 'steel-bright', lead: 'rubber-black' }) + { title: 'Tank crew helmet' }
   + { anchors: { brow: fit.browAnchor('tank_crew_helmet', 'cap', [-a, y0, -a], [a, y0 + ht, a], y0) } }
@@ -151,10 +149,10 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   local lim = 180 - std.acos(c / R) * 180 / std.pi;
   h.compound('mild_steel_nasal_helm', 1.8, [
     h.dome('skull', 'plate', a, ht, 0.004, 'y', [0, y0, 0], 10),
-    ring('lining', 'lining', 0.09, 0.0965, y0 - 0.012, y0 + 0.02),
-    ring('brow', 'band', 0.097, 0.106, y0, y0 + 0.026),
+    h.hollowCylinder('lining', 'lining', 'y', 0.09, 0.0965, y0 - 0.012, y0 + 0.02),
+    h.hollowCylinder('brow', 'band', 'y', 0.097, 0.106, y0, y0 + 0.026),
     h.prism('nasal', 'plate', 'z', [[-0.009, y0 + 0.026], [0.009, y0 + 0.026], [0.012, 0.008], [0.008, 0], [-0.008, 0], [-0.012, 0.008]], 0.1, 0.108),
-    h.disc('finial', 'plate', 0.008, y0 + ht - 0.004, y0 + ht + 0.008),
+    h.cylinder('finial', 'plate', 'y', 0.008, y0 + ht - 0.004, y0 + ht + 0.008),
   ]
   + arcX('band-fb', 'band', R - 0.002, R + 0.005, -lim, lim, 16, 0.02, y0 + c)
   + arcZ('band-lr', 'band', R - 0.002, R + 0.005, -lim, lim, 16, 0.02, y0 + c)
@@ -180,8 +178,8 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   h.compound('mild_steel_turban_helmet', 2.3, [
     h.turned('bowl', 'plate', 'y', [[0, 0]] + prof + [[0.225, 0.018], [0.225, 0]], [0, y0, 0]),
     h.turned('spike', 'plate', 'y', [[0, 0], [0, 0.012], [0.02, 0.008], [0.05, 0.002], [0.055, 0]], [0, y0 + 0.225, 0]),
-    ring('brow', 'band', 0.103, 0.111, y0, y0 + 0.022),
-    ring('collar', 'band', 0.016, 0.022, y0 + 0.21, y0 + 0.226),
+    h.hollowCylinder('brow', 'band', 'y', 0.103, 0.111, y0, y0 + 0.022),
+    h.hollowCylinder('collar', 'band', 'y', 0.016, 0.022, y0 + 0.21, y0 + 0.226),
     // The nasal bar sliding in its bracket, a leaf-shaped tip at the foot and a knob at the top.
     box('nasal', 'plate', [-0.007, 0.024, 0.118], [0.007, y0 + 0.13, 0.124]),
     h.prism('nasal-tip', 'plate', 'z', [[0, 0], [0.014, 0.014], [0.007, 0.028], [-0.007, 0.028], [-0.014, 0.014]], 0.118, 0.124),
@@ -191,7 +189,7 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   // Flutes down the sides of the bowl.
   + [
     local t = 2 * std.pi * (i + 0.5) / 28;
-    h.disc('flute-%d' % i, 'plate', 0.006, y0 + 0.024, y0 + 0.11, 0.113 * std.sin(t), 0.113 * std.cos(t))
+    h.cylinder('flute-%d' % i, 'plate', 'y', 0.006, y0 + 0.024, y0 + 0.11, [0.113 * std.sin(t), 0.113 * std.cos(t)])
     for i in std.range(0, 27)
   ]
   + std.flattenArrays([

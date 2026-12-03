@@ -11,7 +11,7 @@ local post(id, massKg, length, side, c, wood, extras=[], extraFinish={}) =
 [
   // A 3.05 m round pole 40 mm across, darkened with oil soaking into it.
   h.compound('oil_soaked_long_pole', 2.6, [
-    h.rod('pole', 'pole', 0.020, -1.525, 1.525, 0.020),
+    h.cylinder('pole', 'pole', 'x', 0.020, -1.525, 1.525, [0.020, 0]),
   ], { pole: 'wood-walnut' }) + { title: 'Oil-soaked long pole' } + h.gripOn('oil_soaked_long_pole', 'pole') + { taxonomy: { category: 'materials', tags: { material: ['wood'] } } },
   // A 610 x 200 x 25 mm air-dried billet for an instrument top, ends sealed with wax against checking, a grade mark pencilled on.
   h.compound('tonewood', 1.5, [
@@ -28,7 +28,7 @@ local post(id, massKg, length, side, c, wood, extras=[], extraFinish={}) =
       [0.008 - 0.008 * std.cos(t), 0.0075 * std.sin(t)]
       for k in std.range(0, 15)
     ], 0.0055, 0.0085),
-    h.turned('collar', 'collar', 'z', [[0, 0], [0, 0.0040], [0.003, 0.0040], [0.003, 0]], [0, 0.007, 0.0155]),
+    h.cylinder('collar', 'collar', 'z', 0.0040, 0.0155, 0.0185, [0, 0.007]),
     h.turned('shaft', 'peg', 'z', [[0, 0], [0, 0.0032], [0.003, 0.0028], [0.026, 0.0012], [0.026, 0]], [0, 0.007, 0.0185]),
     h.box('hole', 'hole', [-0.0017, 0.0062, 0.036], [0.0017, 0.0078, 0.038]),
   ], { peg: 'wood-walnut', collar: 'bone', hole: 'void-black' }) + { title: 'Tuning pegs' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', tags: { material: ['wood', 'bone'] }, keywords: ['music'] } },

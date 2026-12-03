@@ -123,7 +123,7 @@ local star(id, x, z, y, s=0.009) = [
   // on the face and over the crown, and the foil lining showing at the bottom edge.
   h.compound('cardboard_great_helm', 0.64, [
     h.turned('shell', 'board', 'y', [[0, 0], [0, 0.128], [0.29, 0.128], [0.315, 0.112], [0.33, 0.07], [0.332, 0]]),
-    { id: 'lining', slot: 'lining', kind: 'turned', axis: 'y', profile: [[0, 0.118], [0, 0.13], [0.012, 0.13], [0.012, 0.118], [0, 0.118]], origin: [0, -0.004, 0] },
+    h.hollowCylinder('lining', 'lining', 'y', 0.118, 0.13, -0.004, 0.008),
     box('face', 'board', [-0.105, 0, 0], [0.105, 0.29, 0.134]),
     box('slit-l', 'slit', [-0.095, 0.2, 0.134], [-0.014, 0.214, 0.136]),
     box('slit-r', 'slit', [0.014, 0.2, 0.134], [0.095, 0.214, 0.136]),

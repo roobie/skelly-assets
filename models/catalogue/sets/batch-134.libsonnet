@@ -81,11 +81,7 @@ local strip(id, slot, pa, pb, w, y0, y1) =
   local dx = pb[0] - pa[0], dz = pb[1] - pa[1], len = std.sqrt(dx * dx + dz * dz), nx = -dz / len * w / 2, nz = dx / len * w / 2;
   slab(id, slot, [[pa[0] + nx, pa[1] + nz], [pb[0] + nx, pb[1] + nz], [pb[0] - nx, pb[1] - nz], [pa[0] - nx, pa[1] - nz]], y0, y1);
 
-// A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
-// A disc on the side of a head at x = ±xs, axis x, from `depth` inside the face to `t` proud of it.
-local sideDisc(id, slot, s, xs, y, z, r, depth, t) = h.turned(id, slot, 'x', [[0, 0], [0, r], [depth + t, r], [depth + t, 0]], [if s > 0 then xs - depth else -xs - t, y, z]);
 
 // A half-oval peak reaching forward from radius `r` on the crown to `reach` at the front, `half` wide.
 local bill(id, slot, r, reach, half, y0, y1, n=8) =
@@ -97,7 +93,7 @@ local bill(id, slot, r, reach, half, y0, y1, n=8) =
 // Rivet heads round an ellipse a by b about cz at height y, at the given angles (0 points to +z).
 local rivetRow(prefix, slot, a, b, cz, y, angles, r=0.004) = [
   local t = rad(angles[i]);
-  h.disc('%s-%d' % [prefix, i], slot, r, y - r, y + r, (a + 0.001) * std.sin(t), cz + (b + 0.001) * std.cos(t))
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y - r, y + r, [(a + 0.001) * std.sin(t), cz + (b + 0.001) * std.cos(t)])
   for i in std.range(0, std.length(angles) - 1)
 ];
 
@@ -221,7 +217,7 @@ local galea = {
              + slab('visor-high', 'visor', clip(prow(0.092, 0.124, 0, 0.014), 0, -1, 0), 0.21, 0.232)
              + [box('slit-%d' % i, 'inside', [-0.06, 0.202 + i * 0.012, 0.11], [-0.008, 0.206 + i * 0.012, 0.13]) for i in [0, 1]]
              + [box('slit-r%d' % i, 'inside', [0.008, 0.202 + i * 0.012, 0.11], [0.06, 0.206 + i * 0.012, 0.13]) for i in [0, 1]]
-             + [h.rod('pivot', 'rivet', 0.01, -0.108, 0.108, 0.198)]
+             + [h.cylinder('pivot', 'rivet', 'x', 0.01, -0.108, 0.108, [0.198, 0])]
              + rivetRow('rivet', 'rivet', 0.098, 0.124, 0.006, 0.11, [-120, -60, 60, 120]),
              { shell: 'steel-blued', visor: 'steel-blued', inside: 'cloth-black', rivet: 'steel-bright' }) + { title: 'High-carbon steel light close helm, visor up' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
@@ -234,8 +230,10 @@ local galea = {
              + slab('chin', 'trim', clip(ell(0.11, 0.126, 0), 0, -1, -0.06), 0.0, 0.045)
              + std.flattenArrays([
                [
-                 h.turned('ear-pad-%d' % s, 'trim', 'x', [[0, 0.016], [0, 0.034], [0.012, 0.034], [0.012, 0.016], [0, 0.016]], [if s > 0 then 0.098 else -0.11, 0.095, -0.005]),
-                 sideDisc('ear-hole-%d' % s, 'inside', s, 0.104, 0.095, -0.005, 0.016, 0.006, 0.002),
+                 local from = if s > 0 then 0.098 else -0.11;
+                 h.hollowCylinder('ear-pad-%d' % s, 'trim', 'x', 0.016, 0.034, from, from + 0.012, [0.095, -0.005]),
+                 local from = if s > 0 then 0.098 else -0.106;
+                 h.cylinder('ear-hole-%d' % s, 'inside', 'x', 0.016, from, from + 0.008, [0.095, -0.005]),
                ]
                for s in [-1, 1]
              ])
@@ -294,8 +292,10 @@ local galea = {
              ]
              + std.flattenArrays([
                [
-                 sideDisc('eye-%d' % s, 'eye', s, 0.088, 0.205, 0.075, 0.017, 0.01, 0.006),
-                 sideDisc('pupil-%d' % s, 'inside', s, 0.094, 0.205, 0.075, 0.008, 0.002, 0.004),
+                 local from = if s > 0 then 0.078 else -0.094;
+                 h.cylinder('eye-%d' % s, 'eye', 'x', 0.017, from, from + 0.016, [0.205, 0.075]),
+                 local from = if s > 0 then 0.092 else -0.098;
+                 h.cylinder('pupil-%d' % s, 'inside', 'x', 0.008, from, from + 0.006, [0.205, 0.075]),
                ]
                for s in [-1, 1]
              ])
@@ -313,11 +313,14 @@ local galea = {
              shell('shell', batting.ys, batting.f, batting.cuts)
              + bill('peak', 'shell', 0.1, 0.19, 0.084, 0.081, 0.094)
              + std.flattenArrays([
-               [sideDisc('ear-%d' % s, 'inside', s, 0.102, 0.06, -0.012, 0.014, 0.008, 0.002)]
+               [
+                 local from = if s > 0 then 0.094 else -0.104;
+                 h.cylinder('ear-%d' % s, 'inside', 'x', 0.014, from, from + 0.01, [0.06, -0.012])
+               ]
                for s in [-1, 1]
              ])
              + [
-               h.disc('vent-%d' % i, 'inside', 0.007, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) - 0.006, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) + 0.001, v[0], v[1])
+               h.cylinder('vent-%d' % i, 'inside', 'y', 0.007, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) - 0.006, domeY(0.102, 0.122, 0, 0.12, 0.092, v[0], v[1]) + 0.001, [v[0], v[1]])
                for i in std.range(0, 3)
                for v in [[[-0.03, 0.04], [0.03, 0.04], [-0.04, -0.05], [0.04, -0.05]][i]]
              ],
@@ -370,16 +373,16 @@ local galea = {
   // spike over a fur brim, with a skirt of laced iron lames round the back and sides.
   h.compound('conical_helm', 2.3, [
     h.turned('bowl', 'iron', 'y', [[0, 0], [0, 0.1], [0.05, 0.098], [0.11, 0.074], [0.16, 0.036], [0.18, 0.016], [0.2, 0.01], [0.215, 0.004], [0.24, 0]], [0, 0.1, 0]),
-    h.disc('knop', 'trim', 0.014, 0.28, 0.296),
-    ring('fur', 'fur', 0.094, 0.116, 0.085, 0.13),
+    h.cylinder('knop', 'trim', 'y', 0.014, 0.28, 0.296),
+    h.hollowCylinder('fur', 'fur', 'y', 0.094, 0.116, 0.085, 0.13),
   ]
   + h.crescent('lames', 'iron', 0.094, 0.106, 40, 320, 18, 0, 0.09)
   + [
-    h.disc('lace-%d' % i, 'trim', 0.003, 0.004, 0.088, 0.107 * std.sin(rad(50 + 20 * i)), 0.107 * std.cos(rad(50 + 20 * i)))
+    h.cylinder('lace-%d' % i, 'trim', 'y', 0.003, 0.004, 0.088, [0.107 * std.sin(rad(50 + 20 * i)), 0.107 * std.cos(rad(50 + 20 * i))])
     for i in std.range(0, 13)
   ]
   + [
-    h.disc('tuft-%d' % i, 'fur', 0.008, 0.086, 0.13, 0.115 * std.sin(2 * std.pi * i / 22), 0.115 * std.cos(2 * std.pi * i / 22))
+    h.cylinder('tuft-%d' % i, 'fur', 'y', 0.008, 0.086, 0.13, [0.115 * std.sin(2 * std.pi * i / 22), 0.115 * std.cos(2 * std.pi * i / 22)])
     for i in std.range(0, 21)
   ], { iron: 'steel-grey', trim: 'leather-brown', fur: 'fur-brown' }) + { title: 'Conical helm' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
@@ -399,11 +402,14 @@ local galea = {
   h.compound('football_helmet', 1.5,
              shell('shell', football.ys, football.f, football.cuts)
              + std.flattenArrays([
-               [sideDisc('ear-%d' % s, 'inside', s, 0.116, 0.075, -0.02, 0.012, 0.008, 0.002)]
+               [
+                 local from = if s > 0 then 0.108 else -0.118;
+                 h.cylinder('ear-%d' % s, 'inside', 'x', 0.012, from, from + 0.01, [0.075, -0.02])
+               ]
                for s in [-1, 1]
              ])
              + std.flattenArrays([h.crescent('bar-%d' % i, 'mask', 0.13, 0.138, -40, 40, 8, y, y + 0.009) for i in [0, 1, 2] for y in [[0.025, 0.06, 0.096][i]]])
-             + [h.disc('post-%d' % i, 'mask', 0.0045, 0.025, 0.105, 0.134 * std.sin(rad(a)), 0.134 * std.cos(rad(a))) for i in [0, 1, 2] for a in [[-40, 0, 40][i]]]
+             + [h.cylinder('post-%d' % i, 'mask', 'y', 0.0045, 0.025, 0.105, [0.134 * std.sin(rad(a)), 0.134 * std.cos(rad(a))]) for i in [0, 1, 2] for a in [[-40, 0, 40][i]]]
              + [box('visor', 'visor', [-0.074, 0.112, 0.088], [0.074, 0.16, 0.094])],
              { shell: 'plastic-red', stripe: 'plastic-white', inside: 'cloth-black', mask: 'plastic-grey', visor: 'lens-smoke' }) + { title: 'Football helmet' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['plastic'], setting: ['modern'], slot: ['head', 'face'] } } },
@@ -418,13 +424,15 @@ local galea = {
              + std.flattenArrays([
                [
                  h.prism('cheek-%d' % s, 'shell', 'x', [[0.092, -0.03], [0.092, 0.07], [0.04, 0.082], [0.0, 0.05], [0.0, -0.012]], if s > 0 then 0.096 else -0.1, if s > 0 then 0.1 else -0.096),
-                 sideDisc('boss-%d' % s, 'trim', s, 0.1, 0.05, 0.03, 0.008, 0.001, 0.004),
-                 sideDisc('hinge-%d' % s, 'trim', s, 0.1, 0.088, 0.02, 0.006, 0.001, 0.004),
+                 local from = if s > 0 then 0.099 else -0.104;
+                 h.cylinder('boss-%d' % s, 'trim', 'x', 0.008, from, from + 0.005, [0.05, 0.03]),
+                 local from = if s > 0 then 0.099 else -0.104;
+                 h.cylinder('hinge-%d' % s, 'trim', 'x', 0.006, from, from + 0.005, [0.088, 0.02]),
                ]
                for s in [-1, 1]
              ])
              + [
-               h.disc('knob', 'trim', 0.012, 0.245, 0.262, 0, -0.006),
+               h.cylinder('knob', 'trim', 'y', 0.012, 0.245, 0.262, [0, -0.006]),
                box('crest-holder', 'trim', [-0.006, 0.255, -0.03], [0.006, 0.27, 0.02]),
              ],
              { shell: 'steel-grey', trim: 'brass-dull' }) + { title: 'Galea' }

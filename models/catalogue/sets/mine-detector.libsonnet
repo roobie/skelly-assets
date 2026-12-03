@@ -25,7 +25,7 @@ local pieces = [
   // The yoke: a cheek either side of the pole's foot, pinned through.
   h.box('yoke-near', 'metal', [0.425, 0.036, 0.012], [0.475, 0.070, 0.018]),
   h.box('yoke-far', 'metal', [0.425, 0.036, -0.018], [0.475, 0.070, -0.012]),
-  h.turned('yoke-pin', 'metal', 'z', [[0, 0], [0, 0.006], [0.044, 0.006], [0.044, 0]], [pivot[0], pivot[1], -0.022]),
+  h.cylinder('yoke-pin', 'metal', 'z', 0.006, -0.022, 0.022, [pivot[0], pivot[1]]),
 ]
 + h.pipe('pole-lower', 'pole', [at(pivot[0]), at(-0.06)], 0.011)
 + h.pipe('lock-collar', 'collar', [at(-0.04), at(-0.085)], 0.018)
@@ -35,9 +35,9 @@ local pieces = [
 + [
   // The electronics box on top of the pole, its control knob and signal lamp on top and its battery cap behind.
   h.slantBar('electronics', 'body', above(-0.32, 0.046), above(-0.12, 0.046), 0.090, 0.060, [0, 1, 0]),
-  local knob = above(-0.16, 0.076); h.disc('control-knob', 'knob', 0.012, knob[1] - 0.004, knob[1] + 0.012, knob[0], 0),
-  local lamp = above(-0.27, 0.076); h.disc('signal-lamp', 'lamp', 0.004, lamp[1] - 0.003, lamp[1] + 0.004, lamp[0], 0.025),
-  local cap = above(-0.32, 0.046); h.turned('battery-cap', 'knob', 'x', [[0, 0], [0, 0.018], [0.016, 0.018], [0.016, 0]], [cap[0] - 0.016, cap[1], 0]),
+  local knob = above(-0.16, 0.076); h.cylinder('control-knob', 'knob', 'y', 0.012, knob[1] - 0.004, knob[1] + 0.012, [knob[0], 0]),
+  local lamp = above(-0.27, 0.076); h.cylinder('signal-lamp', 'lamp', 'y', 0.004, lamp[1] - 0.003, lamp[1] + 0.004, [lamp[0], 0.025]),
+  local cap = above(-0.32, 0.046); h.cylinder('battery-cap', 'knob', 'x', 0.018, cap[0] - 0.016, cap[0] - 0.016 + 0.016, [cap[1], 0]),
   // The pistol grip under the pole and its search switch.
   h.slantBar('grip', 'grip', [-0.43, yAt(-0.43), 0], [-0.47, 0.012, 0], 0.032, 0.036, [1, 0, 0]),
   h.box('search-switch', 'switch', [-0.418, yAt(-0.418) - 0.045, -0.006], [-0.408, yAt(-0.418) - 0.020, 0.006]),

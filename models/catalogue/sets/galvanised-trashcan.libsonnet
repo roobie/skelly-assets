@@ -130,7 +130,7 @@ local can(damage) =
   local foot = m.foot, rim = m.rim, hd = m.handle, ear = hd.ear, at0 = shift(foot.height / 2), atTop = shift(m.height);
   local rimTop = m.top + rim.proud, footIn = m.base - foot.inset;
   local body = walls + [
-    sided(h.turned('floor', 'wall', 'y', [[0, 0], [0, m.base - m.wall], [m.wall, m.base - m.wall], [m.wall, 0]], [at0[0], m.floor.lift, at0[1]])),
+    sided(h.cylinder('floor', 'wall', 'y', m.base - m.wall, m.floor.lift, m.floor.lift + m.wall, [at0[0], at0[1]])),
     sided(h.turned('foot', 'rim', 'y', [[0, footIn], [0, m.base + foot.proud], [foot.height, outer(foot.height) + foot.proud], [foot.height, footIn], [0, footIn]], [at0[0], 0, at0[1]])),
     // The rolled rim: a bead round the mouth, its top rounded over.
     local inside = m.top - m.wall;
@@ -141,7 +141,7 @@ local can(damage) =
     [
       h.box('handle-ear-%s-front' % name, 'handle', [x0, y0, at[1] + hd.span / 2 - ear.depth], [x1, y1, at[1] + hd.span / 2]),
       h.box('handle-ear-%s-back' % name, 'handle', [x0, y0, at[1] - hd.span / 2], [x1, y1, at[1] - hd.span / 2 + ear.depth]),
-      h.turned('handle-%s' % name, 'handle', 'z', [[0, 0], [0, hd.bar], [hd.span, hd.bar], [hd.span, 0]], [x + out - s * hd.bar, y0, at[1] - hd.span / 2]),
+      h.cylinder('handle-%s' % name, 'handle', 'z', hd.bar, at[1] - hd.span / 2, at[1] - hd.span / 2 + hd.span, [x + out - s * hd.bar, y0]),
     ]
     for s in [-1, 1]
     for name in [if s < 0 then 'left' else 'right']
@@ -150,7 +150,7 @@ local can(damage) =
   local lid = m.lid, hl = lid.handle, skirtIn = rimTop + lid.clearance, skirtOut = skirtIn + m.wall;
   local crownTop = lid.crown[std.length(lid.crown) - 1][0], barY = crownTop + hl.y, barEnd = hl.span / 2 + hl.ear.half;
   local lidPieces = [
-    sided(h.turned('skirt', 'lid', 'y', [[-lid.skirt, skirtIn], [-lid.skirt, skirtOut], [lid.overlap, skirtOut], [lid.overlap, skirtIn], [-lid.skirt, skirtIn]])),
+    sided(h.hollowCylinder('skirt', 'lid', 'y', skirtIn, skirtOut, -lid.skirt, lid.overlap)),
     sided(h.turned('crown', 'lid', 'y', [[0, 0]] + [[p[0], skirtOut - p[1]] for p in lid.crown] + [[crownTop, 0]])),
   ] + [
     local x = s * hl.span / 2;
@@ -158,7 +158,7 @@ local can(damage) =
     for s in [-1, 1]
     for name in [if s < 0 then 'left' else 'right']
   ] + [
-    h.turned('lid-handle', 'handle', 'x', [[0, 0], [0, hl.bar], [2 * barEnd, hl.bar], [2 * barEnd, 0]], [-barEnd, barY, 0]),
+    h.cylinder('lid-handle', 'handle', 'x', hl.bar, -barEnd, -barEnd + 2 * barEnd, [barY, 0]),
   ];
   // The lid tips about the foot of its skirt's inside on the side away from the kick, so the far side lifts off the rim
   // and the near side of the skirt swings out from the rim rather than into it.
