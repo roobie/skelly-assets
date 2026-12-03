@@ -11,11 +11,11 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { mat3ToQuat } from '../site/kinematics.mjs';
+import { facetTerms } from './facetTerms.mjs';
 import { glbAccessor, glbItem, glbJson } from './glb.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
 import { perAxis } from './packages/construct/src/foundation/math.ts';
-import { facetTerms } from './taxonomy.mjs';
 
 /** @typedef {[number, number, number, number]} Quaternion */
 /** @typedef {{ min: Vec3; max: Vec3 }} Box */
@@ -92,7 +92,7 @@ import { facetTerms } from './taxonomy.mjs';
  */
 
 /**
- * A model as dressing reads it; its tags are whatever its taxonomy holds (tools/taxonomy.mjs, facetTerms).
+ * A model as dressing reads it; its tags are whatever its taxonomy holds (tools/facetTerms.mjs).
  * @typedef {object} DressModel
  * @property {string} id
  * @property {unknown} [tags]

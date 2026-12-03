@@ -4,6 +4,7 @@
 // models/TAXONOMY.md; tools/check-sources.mjs collects the models' taxonomies and runs the report.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { facetTerms, isObject, isTermList } from './facetTerms.mjs';
 
 /**
  * models/taxonomy.json as readVocabulary holds it.
@@ -36,16 +37,6 @@ const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
  */
 const isTerm = (value) => typeof value === 'string' && KEBAB.test(value);
 /**
- * @param {unknown} value
- * @returns {value is Readonly<Record<string, unknown>>}
- */
-const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-/**
- * @param {unknown} value
- * @returns {value is readonly string[]}
- */
-const isTermList = (value) => Array.isArray(value) && value.every((term) => typeof term === 'string');
-/**
  * @param {string} a
  * @param {string} b
  */
@@ -68,19 +59,6 @@ function facetMap(tags) {
  * @param {unknown} taxonomy
  */
 export const taxonomyTags = (taxonomy) => facetMap(isObject(taxonomy) ? taxonomy.tags : undefined);
-
-/**
- * The terms a taxonomy's tags give `facet`, none if they name none.
- * @param {unknown} tags
- * @param {string} facet
- * @returns {readonly string[]}
- */
-export function facetTerms(tags, facet) {
-  if (!isObject(tags)) return [];
-  const terms = tags[facet] ?? [];
-  if (!isTermList(terms)) throw new Error(`taxonomy tags ${facet} must list terms, read ${JSON.stringify(terms)}`);
-  return terms;
-}
 
 // A row's own taxonomy over a default: its category and keywords replace the default's, and each facet it names replaces
 // that facet's terms, so the facets it leaves out are inherited. tools/jsonnet/lib/taxonomy.libsonnet, over, is the same
