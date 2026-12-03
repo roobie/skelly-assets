@@ -250,6 +250,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/rocket-launcher.libsonnet',
   import 'models/catalogue/sets/sandbag.libsonnet',
   import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
+  import 'models/catalogue/sets/sea-kayak.libsonnet',
   import 'models/catalogue/sets/smoke-grenade.libsonnet',
   import 'models/catalogue/sets/spike-strip.libsonnet',
   import 'models/catalogue/sets/stash-chest.libsonnet',

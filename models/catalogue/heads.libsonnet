@@ -251,6 +251,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/rocket-launcher.libsonnet': heads.of(import 'models/catalogue/sets/rocket-launcher.libsonnet'),
   'models/catalogue/sets/sandbag.libsonnet': heads.of(import 'models/catalogue/sets/sandbag.libsonnet'),
   'models/catalogue/sets/sawhorse-barricade.libsonnet': heads.of(import 'models/catalogue/sets/sawhorse-barricade.libsonnet'),
+  'models/catalogue/sets/sea-kayak.libsonnet': heads.of(import 'models/catalogue/sets/sea-kayak.libsonnet'),
   'models/catalogue/sets/smoke-grenade.libsonnet': heads.of(import 'models/catalogue/sets/smoke-grenade.libsonnet'),
   'models/catalogue/sets/spike-strip.libsonnet': heads.of(import 'models/catalogue/sets/spike-strip.libsonnet'),
   'models/catalogue/sets/stash-chest.libsonnet': heads.of(import 'models/catalogue/sets/stash-chest.libsonnet'),

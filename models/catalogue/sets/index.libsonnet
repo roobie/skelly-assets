@@ -250,6 +250,7 @@
   'rocket-launcher': import 'models/catalogue/sets/rocket-launcher.libsonnet',
   'sandbag': import 'models/catalogue/sets/sandbag.libsonnet',
   'sawhorse-barricade': import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
+  'sea-kayak': import 'models/catalogue/sets/sea-kayak.libsonnet',
   'smoke-grenade': import 'models/catalogue/sets/smoke-grenade.libsonnet',
   'spike-strip': import 'models/catalogue/sets/spike-strip.libsonnet',
   'stash-chest': import 'models/catalogue/sets/stash-chest.libsonnet',
