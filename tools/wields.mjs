@@ -7,6 +7,7 @@
 // Usage: node tools/wields.mjs [--built built]
 /** @import { Mat3, Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Mesh, Solid } from '../site/clearance.mjs' */
+/** @import { GunModelFields } from './packages/gun-authoring-tool/src/gun/exportGlb.ts' */
 /** @import { Gait } from './gait.mjs' */
 /** @import { Shard } from './generation.mjs' */
 /** @import { BuiltRig } from './dollRig.mjs' */
@@ -57,7 +58,7 @@ const fromEulerXyz = ([x, y, z]) => [rotX(x), rotY(y), rotZ(z)].reduce(mulMM);
 /** @typedef {{ at: Vec3; into: Vec3; axis: Vec3 }} Socket */
 /** @typedef {Readonly<Record<string, Socket>>} Sockets */
 /** @typedef {Weapon & { solid: Solid }} HeldWeapon A held model with its solid, which the sockets are pressed onto. */
-/** @typedef {{ anchors?: Readonly<Record<string, Vec3>> | undefined; grip?: { turn?: Vec3 | undefined; at?: Vec3 | undefined } | undefined; roll?: number | undefined; gun?: { sight?: Sight | undefined } | undefined }} Sidecar What the wields read of a model's things sidecar. */
+/** @typedef {{ anchors?: Readonly<Record<string, Vec3>> | undefined; grip?: { turn?: Vec3 | undefined; at?: Vec3 | undefined } | undefined; roll?: number | undefined; gun?: Pick<GunModelFields, 'sight' | 'action' | 'moving'> | undefined }} Sidecar What the wields and the press check read of a model's things sidecar, a gun's `gun` as the gun export writes it. */
 
 /**
  * What the wields need of a held model, from its sidecar (`grip`, `roll`, `anchors`) and its mesh: the turn `held`

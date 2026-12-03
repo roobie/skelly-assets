@@ -1,3 +1,8 @@
+// @ts-check
+/** @import { Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { BuiltBone } from '../dollRig.mjs' */
+/** @import { Baked, BakedClip, HeldSeat, KeyPose, WieldClass, Wields } from '../wieldBake.mjs' */
+/** @import { Weapon, Weapons } from '../wields.mjs' */
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,17 +23,21 @@ import {
   quatToMat3,
   scale,
   sub,
+  transformOf,
   transpose,
 } from '../../site/kinematics.mjs';
 import { compilePose } from '../../site/poseFile.mjs';
+import { pointAt } from '../dress.mjs';
 import { walkLoop } from '../gait.mjs';
-import { poseJson } from '../keyFrames.mjs';
+import { boneIn, poseJson, shoulderOf } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
 import { locomotionClips, readLocomotion } from '../locomotion.mjs';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   bakeClass,
   graspOf,
+  lookup,
+  mapValues,
   strikeMoves,
   strikePhases,
   strikeTiming,
@@ -62,15 +71,26 @@ const SINK = 0.005,
 const holding = new Set();
 for (const { id, parent } of rig.bones) if (id.startsWith('hand.') || holding.has(parent)) holding.add(id);
 const unheld = rest.body.filter(({ bone }) => !holding.has(bone));
+/** @typedef {ReturnType<typeof boneTransforms>} Posed The world transform of each bone of a posed figure. */
 // How deep the held mesh `positions`, placed in the world by `place`, stands inside each unheld part of the posed body.
+/**
+ * @param {Posed} posed
+ * @param {readonly number[]} positions
+ * @param {(p: Vec3) => Vec3} place
+ */
 const sinking = (posed, positions, place) => {
+  /** @type {Vec3[]} */
   const points = [];
-  for (let i = 0; i < positions.length; i += 3) points.push(place(positions.slice(i, i + 3)));
+  for (let i = 0; i < positions.length; i += 3) points.push(place(pointAt(positions, i)));
   return unheld.map(({ bone, mesh }) => {
-    const solid = posedSolid(mesh, posed.get(bone));
+    const solid = posedSolid(mesh, transformOf(posed, bone));
     return { bone, depth: Math.max(...points.map((p) => -signedDepth(solid, p, 0.1))) };
   });
 };
+/**
+ * @param {string} name
+ * @param {ReturnType<typeof sinking>} depths
+ */
 const assertBorne = (name, depths) => {
   for (const { bone, depth } of depths)
     assert.ok(depth <= SINK, `${name}: the gun stands ${(depth * 1000).toFixed(0)} mm into the ${bone}`);
@@ -109,7 +129,7 @@ test('through the press check the rifle points ahead, level or down, its stock b
     assert.ok(Math.abs(heading) < 10, `${name}: the bore heads ${heading.toFixed(1)}° off straight ahead`);
     assert.ok(tip > -0.5 && tip < 30, `${name}: the bore tips ${tip.toFixed(1)}° down`);
     const { frame, held } = compilePose(rig, file, { meshOf: itemMesh });
-    const item = held['hand.R'];
+    const item = lookup(held, 'hand.R', 'held item');
     assertBorne(
       name,
       sinking(boneTransforms(rig.bones, decodeFrame(frame)), positions, (p) => applyPoint(item, p)),
@@ -119,19 +139,110 @@ test('through the press check the rifle points ahead, level or down, its stock b
 
 const weapons = wieldWeapons(wields, thingOf, itemMesh);
 const gait = readLocomotion(repo);
+// The one walk a test of the held classes' bake takes, unless it sweeps them all.
+const walkAlone = { walk: lookup(gait.walks, 'walk', 'walk') };
 // A set of wields with no class walking, for the tests of what a class does standing and striking; the held walks are
 // baked and checked on their own (below).
-const stillsOf = (set) => ({
-  ...set,
-  classes: Object.fromEntries(Object.entries(set.classes).map(([name, c]) => [name, { ...c, walks: {} }])),
-});
+/**
+ * @param {Wields} set
+ * @returns {Wields}
+ */
+const stillsOf = (set) => ({ ...set, classes: mapValues(set.classes, (c) => ({ ...c, walks: {} })) });
+/**
+ * The weapon the class `kind` of `set` holds.
+ * @param {Weapons} set
+ * @param {string} kind
+ */
+const heldBy = (set, kind) => {
+  const { weapon } = lookup(set, kind, 'wield class');
+  assert.ok(weapon, `${kind} holds no weapon`);
+  return weapon;
+};
+/**
+ * The seat of the weapon a baked clip holds.
+ * @param {BakedClip} clip
+ */
+const seatOf = (clip) => {
+  assert.ok(clip.held, `a ${clip.kind} clip holds no weapon`);
+  return clip.held;
+};
+/**
+ * Frame `k` of a baked clip, counted from its end when negative.
+ * @param {BakedClip} clip
+ * @param {number} k
+ */
+const frameOf = (clip, k) => {
+  const frame = clip.frames.at(k);
+  assert.ok(frame, `a ${clip.kind} clip of ${clip.frames.length} frames has no frame ${k}`);
+  return frame;
+};
+/**
+ * What a pose file reaches for.
+ * @param {KeyPose} pose
+ */
+const reachOf = ({ reach }) => {
+  assert.ok(reach, 'the pose reaches for nothing');
+  return reach;
+};
+/**
+ * The class a stance's or strike's clip is of, by its name.
+ * @param {string} name
+ * @param {'stance' | 'strike'} action
+ */
+const classOf = (name, action) => {
+  const [kind] = name.split(`_${action}_`);
+  assert.ok(kind, `${name} is no ${action}'s name`);
+  return kind;
+};
+/**
+ * The entries of two lists of one length, paired.
+ * @param {readonly number[]} a
+ * @param {readonly number[]} b
+ * @returns {[number, number][]}
+ */
+const paired = (a, b) => {
+  assert.equal(b.length, a.length);
+  return a.map((x, i) => {
+    const y = b[i];
+    assert.ok(y !== undefined);
+    return [x, y];
+  });
+};
+/**
+ * The sum of the products of two lists' paired entries.
+ * @param {readonly number[]} a
+ * @param {readonly number[]} b
+ */
+const inner = (a, b) => paired(a, b).reduce((sum, [x, y]) => sum + x * y, 0);
+/**
+ * The weapon as a clip's held `seat` stands it on the leading hand in `posed`: its file carried into the root frame,
+ * turned to its held axes, then by the seat's turn.
+ * @param {HeldSeat} seat
+ * @param {Pick<Weapon, 'held' | 'at'>} weapon
+ * @param {Posed} posed
+ * @returns {Transform}
+ */
+const seatedWeapon = (seat, weapon, posed) => {
+  const hand = transformOf(posed, seat.bone),
+    turn = quatToMat3(seat.turn);
+  return {
+    r: [hand.r, turn, weapon.held].reduce(mulMM),
+    t: add(hand.t, mulMV(hand.r, sub(seat.at, mulMV(mulMM(turn, weapon.held), weapon.at)))),
+  };
+};
 // Baking every wield takes most of a minute, so the default run bakes one strike of a class whose second hand takes the
 // weapon again in every frame, the path a one-hand strike never walks; ASSETS_SWEEPS=1 bakes them all, as the build
 // does when it refuses any frame `wieldProblems` finds.
-const [twoHanded, cls] = Object.entries(wields.classes).find(
+const twoHandedClass = Object.entries(wields.classes).find(
   ([, { weapon }]) => Object.keys(weapon?.hands ?? {}).length > 1,
 );
-const [strike] = Object.keys(cls.strikes);
+assert.ok(twoHandedClass, 'no wield class holds a weapon in two hands');
+const [twoHanded, cls] = twoHandedClass;
+const { strikes: strikeSpecs } = cls;
+assert.ok(strikeSpecs, `${twoHanded} has no strikes`);
+const [strike] = Object.keys(strikeSpecs);
+assert.ok(strike !== undefined, `${twoHanded} has no strike`);
+/** @type {Wields} */
 const baking = process.env.ASSETS_SWEEPS
   ? stillsOf(wields)
   : {
@@ -139,27 +250,16 @@ const baking = process.env.ASSETS_SWEEPS
       classes: {
         [twoHanded]: {
           ...cls,
-          stances: { guard: cls.stances.guard },
-          strikes: { [strike]: cls.strikes[strike] },
+          stances: { guard: lookup(cls.stances, 'guard', 'stance') },
+          strikes: { [strike]: lookup(strikeSpecs, strike, 'strike') },
           walks: {},
         },
       },
     };
+/** @type {Baked | undefined} */
 let baked;
 const bakedWields = () => (baked ??= wieldClips(rig, { wields: baking, weapons, gait }, itemMesh));
 const strikes = () => Object.entries(bakedWields().clips).filter(([, clip]) => clip.phases);
-// The weapon of class `kind` as a clip's held seat stands it on the leading hand in `posed`: its file carried into the
-// root frame, turned to its held axes, then by the seat's turn.
-const seatedWeapon = (clip, kind, posed) => {
-  const { grip } = thingOf(wields.classes[kind].weapon.model);
-  const { held } = weapons[kind].weapon;
-  const hand = posed.get(clip.held.bone),
-    turn = quatToMat3(clip.held.turn);
-  return {
-    r: [hand.r, turn, held].reduce(mulMM),
-    t: add(hand.t, mulMV(hand.r, sub(clip.held.at, mulMV(mulMM(turn, held), grip.at)))),
-  };
-};
 
 test("the wields' pose files are what their tool writes from their key frames", () => {
   const poses = wieldPoses(rig, wields, weapons);
@@ -175,10 +275,10 @@ test("the wields' pose files are what their tool writes from their key frames", 
 
 test('a strike whose phase shares are not all positive or do not sum to 100 is refused', () => {
   const shares = { windup: 25, strike: 25, follow: 25, recovery: 25 };
-  assert.equal(strikePhases({ shares }).at(-1).to, 1);
+  assert.equal(strikePhases({ shares }).at(-1)?.to, 1);
   for (const bad of [
     { ...shares, follow: 0 },
-    { ...shares, recovery: undefined },
+    { windup: 25, strike: 25, follow: 50 },
     { ...shares, windup: 30 },
   ]) {
     assert.throws(() => strikePhases({ shares: bad }), JSON.stringify(bad));
@@ -186,25 +286,26 @@ test('a strike whose phase shares are not all positive or do not sum to 100 is r
 });
 
 test("every strike's phases end one after another, the last with the clip, and its hit lands where the strike phase ends", () => {
-  const timings = Object.values(wields.classes).flatMap(({ strikes: all }) =>
-    Object.entries(all).map(([name, spec]) => [name, strikeTiming(spec)]),
-  );
+  const timings = Object.values(wields.classes).flatMap(({ strikes: all }) => {
+    assert.ok(all, 'a wield class has no strikes');
+    return Object.entries(all).map(([name, spec]) => ({ name, ...strikeTiming(spec) }));
+  });
   assert.ok(timings.length > 0);
-  for (const [name, { durationSimSeconds, hitAtSimSeconds, phases }] of timings) {
+  for (const { name, durationSimSeconds, hitAtSimSeconds, phases } of timings) {
     const ends = phases.map(({ endsAtSimSeconds }) => endsAtSimSeconds);
     assert.ok(
       ends.every((end, i) => end > (ends[i - 1] ?? 0)),
       `${name}: phases end at [${ends}]`,
     );
     assert.equal(ends.at(-1), durationSimSeconds, `${name}: the last phase ends with the clip`);
-    assert.equal(hitAtSimSeconds, phases.find(({ phase }) => phase === 'strike').endsAtSimSeconds, name);
+    assert.equal(hitAtSimSeconds, phases.find(({ phase }) => phase === 'strike')?.endsAtSimSeconds, name);
   }
 });
 
 test('a strike that names a drawn key recovers through it halfway, gathering speed into it and slowing out of it', () => {
   const spec = { shares: { windup: 20, strike: 10, follow: 30, recovery: 40 }, seconds: 1 };
   const plain = strikeMoves(wields, spec);
-  const drawn = strikeMoves(wields, { ...spec, drawn: {} });
+  const drawn = strikeMoves(wields, { ...spec, drawn: { body: {} } });
   assert.deepEqual(
     plain.map(({ key }) => key),
     [undefined, 'windup', 'hit', 'follow', undefined],
@@ -220,14 +321,11 @@ test("a baked strike starts and ends in its class's guard", () => {
   const { clips } = bakedWields();
   assert.ok(strikes().length > 0);
   for (const [name, clip] of strikes()) {
-    const guard = clips[name.replace(/_strike_.*/, '_stance_guard')].frames[0];
-    for (const frame of [clip.frames[0], clip.frames.at(-1)]) {
-      assert.ok(
-        frame.root.every((x, axis) => Math.abs(x - guard.root[axis]) < 1e-6),
-        `${name}: stands where the guard does`,
-      );
+    const guard = frameOf(lookup(clips, name.replace(/_strike_.*/, '_stance_guard'), 'clip'), 0);
+    for (const frame of [frameOf(clip, 0), frameOf(clip, -1)]) {
+      assert.ok(Math.max(...sub(frame.root, guard.root).map(Math.abs)) < 1e-6, `${name}: stands where the guard does`);
       for (const [id, q] of Object.entries(guard.rotations)) {
-        const turn = Math.abs(q.reduce((sum, x, i) => sum + x * frame.rotations[id][i], 0));
+        const turn = Math.abs(inner(q, lookup(frame.rotations, id, 'rotation')));
         assert.ok(turn > 1 - 1e-9, `${name}: ${id} turns as in the guard`);
       }
     }
@@ -243,22 +341,22 @@ test("a weapon seated by a strike's held seat stands where the hit key holds it,
   assert.ok(armed.length > 0);
   const poses = wieldPoses(rig, baking, weapons);
   for (const [name, clip] of armed) {
-    const kind = name.split('_strike_')[0];
-    const { anchors } = thingOf(wields.classes[kind].weapon.model);
-    const { frame, held: holding } = compilePose(rig, poses[`${name}-hit`], { meshOf: itemMesh });
+    const weapon = heldBy(weapons, classOf(name, 'strike'));
+    const { frame, held: holding } = compilePose(rig, lookup(poses, `${name}-hit`, 'pose'), { meshOf: itemMesh });
     const posed = boneTransforms(rig.bones, decodeFrame(frame));
-    const chest = posed.get('spine');
-    const { r, t } = seatedWeapon(clip, kind, posed);
-    const item = holding[clip.held.bone];
+    const chest = transformOf(posed, 'spine');
+    const seat = seatOf(clip);
+    const { r, t } = seatedWeapon(seat, weapon, posed);
+    const item = lookup(holding, seat.bone, 'held item');
     assert.ok(
       length(sub(t, item.t)) < 1e-3,
       `${name}: the seat puts the weapon ${length(sub(t, item.t))} m from where the hit key holds it`,
     );
     assert.ok(
-      r.every((x, i) => Math.abs(x - item.r[i]) < 1e-3),
+      paired(r, item.r).every(([x, y]) => Math.abs(x - y) < 1e-3),
       `${name}: the seat turns the weapon off the hit key's`,
     );
-    const end = applyPoint({ r, t }, anchors.strike);
+    const end = applyPoint({ r, t }, lookup(weapon.anchors, 'strike', 'anchor'));
     assert.ok(
       end[2] > chest.t[2] + 0.3,
       `${name}: the striking end stands ${(end[2] - chest.t[2]).toFixed(2)} m ahead of the chest`,
@@ -273,12 +371,17 @@ test("a weapon seated by a strike's held seat stands where the hit key holds it,
 const FIST_TOLERANCE = 0.005;
 // Where the figure's fist of `hand` closes, in the doll frame at rest: the palm's face beside the arm's grip anchor,
 // read as the hand hangs, before the doll's rest turn carries both.
+/** @param {BuiltBone} hand */
 const fistPoint = (hand) => {
   const { model, site, mirror } = hand.bind;
   const { box, rest } = boundBox(hand.bind);
   const sign = mirror ? -1 : 1;
-  const [x, y, z] = thingOf(model).anchors.grip;
-  const resting = add(doll.sites[site].at, mulMV(rest.r, [sign * x, y, z]));
+  const { anchors } = thingOf(model);
+  assert.ok(anchors, `${model} has no anchors`);
+  const [x, y, z] = lookup(anchors, 'grip', 'anchor');
+  const sited = doll.sites[site];
+  assert.ok(sited, `the doll has no site ${site}`);
+  const resting = add(sited.at, mulMV(rest.r, [sign * x, y, z]));
   const anchor = mulMV(transpose(rest.r), sub(resting, rest.t));
   return applyPoint(rest, [sign > 0 ? box.max[0] : box.min[0], anchor[1], anchor[2]]);
 };
@@ -286,25 +389,30 @@ const fistPoint = (hand) => {
 test("a melee guard's held seat closes each hand's fist on the weapon where the player figure holds it", () => {
   const armed = Object.entries(wields.classes).filter(([, { weapon }]) => weapon);
   assert.ok(armed.length > 1);
+  /** @type {Wields} */
   const guards = {
     ...wields,
-    classes: Object.fromEntries(
-      armed.map(([name, c]) => [name, { ...c, stances: { guard: c.stances.guard }, strikes: {}, walks: {} }]),
-    ),
+    classes: mapValues(Object.fromEntries(armed), (c) => ({
+      ...c,
+      stances: { guard: lookup(c.stances, 'guard', 'stance') },
+      strikes: {},
+      walks: {},
+    })),
   };
   const { clips } = wieldClips(rig, { wields: guards, weapons, gait }, itemMesh);
-  for (const [kind, { weapon }] of armed) {
-    const clip = clips[`${kind}_stance_guard`];
-    assert.ok(
-      Math.abs(Math.hypot(...clip.held.turn) - 1) < 1e-12,
-      `${kind}: the held turn is ${Math.hypot(...clip.held.turn)} long`,
-    );
-    const posed = boneTransforms(rig.bones, decodeFrame(clip.frames[0]));
-    const seated = seatedWeapon(clip, kind, posed);
-    const along = mulMV(seated.r, mulMV(transpose(weapons[kind].weapon.held), [0, 0, 1]));
-    for (const [id, { seat }] of Object.entries(weapon.hands)) {
-      const onHandle = add(applyPoint(seated, thingOf(weapon.model).grip.at), scale(along, seat));
-      const fist = applyPoint(posed.get(id), fistPoint(rig.bones.find((bone) => bone.id === id)));
+  for (const [kind, { weapon: spec }] of armed) {
+    assert.ok(spec, `${kind} holds no weapon`);
+    const clip = lookup(clips, `${kind}_stance_guard`, 'clip');
+    const { turn } = seatOf(clip);
+    assert.ok(Math.abs(Math.hypot(...turn) - 1) < 1e-12, `${kind}: the held turn is ${Math.hypot(...turn)} long`);
+    const posed = boneTransforms(rig.bones, decodeFrame(frameOf(clip, 0)));
+    const weapon = heldBy(weapons, kind);
+    const seated = seatedWeapon(seatOf(clip), weapon, posed);
+    const along = mulMV(seated.r, mulMV(transpose(weapon.held), [0, 0, 1]));
+    for (const [id, { seat }] of Object.entries(spec.hands)) {
+      assert.ok(seat !== undefined, `${kind}: ${id} is not seated along the handle`);
+      const onHandle = add(applyPoint(seated, weapon.at), scale(along, seat));
+      const fist = applyPoint(transformOf(posed, id), fistPoint(boneIn(rig, id)));
       const off = length(sub(onHandle, fist));
       assert.ok(off <= FIST_TOLERANCE, `${kind}: ${id}'s fist closes ${(off * 1000).toFixed(1)} mm off the handle`);
     }
@@ -317,27 +425,35 @@ test("every baked strike's hit falls within a frame of where its striking end re
   // one that reaches farthest.
   assert.ok(strikes().length > 0);
   for (const [name, clip] of strikes()) {
-    const kind = name.split('_strike_')[0];
+    const kind = classOf(name, 'strike');
+    const { held, durationSimSeconds, hitAtSimSeconds } = clip;
+    assert.ok(durationSimSeconds !== undefined && hitAtSimSeconds !== undefined, `${name} has no timing`);
     const posed = clip.frames.map((frame) => boneTransforms(rig.bones, decodeFrame(frame)));
-    const tracks = clip.held
-      ? [
-          posed.map((p) =>
-            applyPoint(seatedWeapon(clip, kind, p), thingOf(wields.classes[kind].weapon.model).anchors.strike),
-          ),
-        ]
-      : Object.keys(wields.classes[kind].free).map((hand) =>
-          posed.map((p) => applyPoint(p.get(hand), rig.bones.find((b) => b.id === hand).tail)),
-        );
+    /** @param {HeldSeat} seat */
+    const weaponEnd = (seat) => {
+      const weapon = heldBy(weapons, kind);
+      const end = lookup(weapon.anchors, 'strike', 'anchor');
+      return posed.map((p) => applyPoint(seatedWeapon(seat, weapon, p), end));
+    };
+    /** The track of each free hand's tip, for a class that holds nothing. */
+    const handTracks = () => {
+      const { free } = lookup(wields.classes, kind, 'wield class');
+      assert.ok(free, `${kind} has no free hands`);
+      return Object.keys(free).map((hand) =>
+        posed.map((p) => applyPoint(transformOf(p, hand), boneIn(rig, hand).tail)),
+      );
+    };
+    const tracks = held ? [weaponEnd(held)] : handTracks();
     // Each track's farthest reach ahead and the frame it comes in; the striking track is the one reaching farthest.
     const reaches = tracks.map((track) =>
       track.reduce((best, [, , z], k) => (z > best.z ? { z, k } : best), { z: -Infinity, k: 0 }),
     );
     const { k } = reaches.reduce((best, reach) => (reach.z > best.z ? reach : best));
-    const step = clip.durationSimSeconds / (clip.frames.length - 1);
+    const step = durationSimSeconds / (clip.frames.length - 1);
     const contact = k * step;
     assert.ok(
-      Math.abs(contact - clip.hitAtSimSeconds) <= step + 1e-9,
-      `${name}: the striking end reaches farthest ahead at ${contact.toFixed(3)} s, the hit lands at ${clip.hitAtSimSeconds} s`,
+      Math.abs(contact - hitAtSimSeconds) <= step + 1e-9,
+      `${name}: the striking end reaches farthest ahead at ${contact.toFixed(3)} s, the hit lands at ${hitAtSimSeconds} s`,
     );
   }
 });
@@ -347,32 +463,36 @@ test('a bare-handed strike lands its fist ahead of the shoulders, between them a
   // an elbow strike.
   const bare = Object.entries(wields.classes).filter(([, { weapon }]) => !weapon);
   assert.ok(bare.length > 0);
+  const bareClasses = Object.fromEntries(bare);
   const poses = wieldPoses(
     rig,
-    { ...wields, classes: Object.fromEntries(bare) },
-    Object.fromEntries(bare.map(([kind]) => [kind, {}])),
+    { ...wields, classes: bareClasses },
+    mapValues(bareClasses, () => ({})),
   );
   for (const [kind, { strikes: all }] of bare) {
-    const guard = poses[`${kind}_stance_guard`];
+    assert.ok(all, `${kind} has no strikes`);
+    const guardReach = reachOf(lookup(poses, `${kind}_stance_guard`, 'pose'));
     for (const name of Object.keys(all)) {
-      const hit = poses[`${kind}_strike_${name}-hit`];
+      const hit = lookup(poses, `${kind}_strike_${name}-hit`, 'pose');
+      const hitReach = reachOf(hit);
+      /** @param {string} id */
+      const travel = (id) => length(sub(lookup(hitReach, id, 'reach').target, lookup(guardReach, id, 'reach').target));
       // The striking hand is the one the hit carries farthest from the guard.
-      const [hand] = Object.keys(hit.reach).sort(
-        (a, b) =>
-          length(sub(hit.reach[b].target, guard.reach[b].target)) -
-          length(sub(hit.reach[a].target, guard.reach[a].target)),
-      );
+      const [hand] = Object.keys(hitReach).sort((a, b) => travel(b) - travel(a));
+      assert.ok(hand !== undefined, `${kind} ${name}: the hit reaches with no hand`);
       const posed = boneTransforms(rig.bones, decodeFrame(compilePose(rig, hit).frame));
-      const point = (id, end) => {
-        const bone = rig.bones.find((b) => b.id === id);
-        return applyPoint(posed.get(id), bone[end]);
-      };
+      /**
+       * @param {string} id
+       * @param {'head' | 'tail'} end
+       */
+      const point = (id, end) => applyPoint(transformOf(posed, id), boneIn(rig, id)[end]);
+      const { parent } = boneIn(rig, hand);
+      assert.ok(parent !== null, `${hand} has no elbow`);
       const fist = point(hand, 'tail'),
-        elbow = point(rig.bones.find((b) => b.id === hand).parent, 'head');
-      const shoulders = Object.keys(hit.reach).map((id) =>
-        point(rig.bones.find((b) => b.id === id).reach.chain[0], 'head'),
-      );
+        elbow = point(parent, 'head');
+      const shoulders = Object.keys(hitReach).map((id) => point(shoulderOf(rig, id).id, 'head'));
       const [right, left] = shoulders.map(([x]) => x).sort((a, b) => a - b);
+      assert.ok(right !== undefined && left !== undefined, `${kind} ${name}: the hit reaches with no shoulders`);
       assert.ok(
         shoulders.every(([, , z]) => fist[2] > z),
         `${kind} ${name}: the fist lands behind a shoulder`,
@@ -391,22 +511,28 @@ test('a bare-handed strike lands its fist ahead of the shoulders, between them a
 
 const gunWeapons = wieldWeapons(guns, thingOf, itemMesh);
 const gunPoses = wieldPoses(rig, guns, gunWeapons);
+/** @type {Baked | undefined} */
 let gunBake;
 const bakedGuns = () => (gunBake ??= wieldClips(rig, { wields: stillsOf(guns), weapons: gunWeapons, gait }, itemMesh));
 const DEG = 180 / Math.PI;
 // A gun stance's pose file compiled: the figure posed round the gun, and the gun's points where the pose holds it.
+/** @param {string} name */
 const gunStance = (name) => {
-  const family = name.split('_stance_')[0];
-  const { frame, held } = compilePose(rig, gunPoses[name], { meshOf: itemMesh });
-  const item = held[guns.classes[family].weapon.lead];
+  const family = classOf(name, 'stance');
+  const { frame, held } = compilePose(rig, lookup(gunPoses, name, 'pose'), { meshOf: itemMesh });
+  const { weapon } = lookup(guns.classes, family, 'gun class');
+  assert.ok(weapon, `${family} holds no gun`);
+  const item = lookup(held, weapon.lead, 'held item');
   return {
     family,
     item,
-    weapon: gunWeapons[family].weapon,
+    weapon: heldBy(gunWeapons, family),
     posed: boneTransforms(rig.bones, decodeFrame(frame)),
+    /** @param {Vec3} p */
     at: (p) => applyPoint(item, p),
   };
 };
+/** @param {string} stance */
 const stancesOf = (stance) => Object.keys(gunPoses).filter((name) => name.endsWith(`_stance_${stance}`));
 
 test("the gun clips' pose files are what their tool writes from their key frames", () => {
@@ -430,14 +556,10 @@ test('every baked gun frame stays within its limits, each palm on its socket', (
 test("a gun seated by its clip's held seat stands where the clip's key holds it", () => {
   for (const [name, clip] of Object.entries(bakedGuns().clips)) {
     const { weapon, item } = gunStance(name);
-    const hand = boneTransforms(rig.bones, decodeFrame(clip.frames[0])).get(clip.held.bone);
-    // The gun's file carried into the root frame by the seat: turned to its held axes, then by the seat's turn.
-    const seat = mulMM(quatToMat3(clip.held.turn), weapon.held);
-    const r = mulMM(hand.r, seat);
-    const t = add(hand.t, mulMV(hand.r, sub(clip.held.at, mulMV(seat, weapon.at))));
+    const { r, t } = seatedWeapon(seatOf(clip), weapon, boneTransforms(rig.bones, decodeFrame(frameOf(clip, 0))));
     const off = length(sub(t, item.t));
     assert.ok(off < 1e-3, `${name}: the seat puts the gun ${(off * 1000).toFixed(2)} mm from its key's`);
-    const cos = (r.reduce((sum, x, i) => sum + x * item.r[i], 0) - 1) / 2;
+    const cos = (inner(r, item.r) - 1) / 2;
     const turn = Math.acos(Math.min(1, cos)) * DEG;
     assert.ok(turn < 0.1, `${name}: the seat turns the gun ${turn.toFixed(2)}° off its key's`);
   }
@@ -461,7 +583,7 @@ test('at guard the trunk and the head stand upright or lean forward, never back'
   for (const name of stancesOf('guard')) {
     const { posed } = gunStance(name);
     for (const id of ['spine', 'head']) {
-      const back = -Math.asin(mulMV(posed.get(id).r, [0, 1, 0])[2]) * DEG;
+      const back = -Math.asin(mulMV(transformOf(posed, id).r, [0, 1, 0])[2]) * DEG;
       assert.ok(back <= 1e-6, `${name}: the ${id} leans ${back.toFixed(1)}° back`);
     }
   }
@@ -471,11 +593,11 @@ test('at idle the muzzle points down ahead of the toes', () => {
   assert.ok(stancesOf('idle').length > 0);
   for (const name of stancesOf('idle')) {
     const { weapon, posed, at } = gunStance(name);
-    const muzzle = at(weapon.anchors.muzzle),
+    const muzzle = at(lookup(weapon.anchors, 'muzzle', 'anchor')),
       grip = at(weapon.at);
     assert.ok(muzzle[1] < grip[1], `${name}: the muzzle stands ${(muzzle[1] - grip[1]).toFixed(2)} m above the grip`);
     const toes = Math.max(
-      ...['foot.L', 'foot.R'].map((id) => applyPoint(posed.get(id), rig.bones.find((b) => b.id === id).tail)[2]),
+      ...['foot.L', 'foot.R'].map((id) => applyPoint(transformOf(posed, id), boneIn(rig, id).tail)[2]),
     );
     assert.ok(muzzle[2] > toes, `${name}: the muzzle stands ${(toes - muzzle[2]).toFixed(2)} m behind the toes`);
   }
@@ -493,7 +615,14 @@ test('a wield class baked once is read from the cache, and a changed class, gait
   const cache = mkdtempSync(join(tmpdir(), 'wields-cache-'));
   try {
     const [family] = Object.keys(guns.classes);
-    const one = stillsOf({ ...guns, classes: { [family]: guns.classes[family] } });
+    assert.ok(family !== undefined, 'the guns have no class');
+    const one = stillsOf({ ...guns, classes: { [family]: lookup(guns.classes, family, 'gun class') } });
+    /**
+     * @param {Wields} wields
+     * @param {typeof itemMesh} [meshOf]
+     * @param {string} [code]
+     * @param {typeof gait} [walking]
+     */
     const bake = (wields, meshOf = itemMesh, code = 'code', walking = gait) =>
       wieldResults(rig, { guns: { wields, weapons: gunWeapons, gait: walking } }, meshOf, {
         cache,
@@ -501,16 +630,18 @@ test('a wield class baked once is read from the cache, and a changed class, gait
         bake: code,
       });
     // Compared as the export writes them: JSON keeps no -0, so a clip read back from the cache differs only there.
+    /** @param {unknown} value */
     const written = (value) => JSON.stringify(value);
     const first = await bake(one);
     assert.deepEqual([first.baked, first.reused], [1, 0]);
     const again = await bake(one);
     assert.deepEqual([again.baked, again.reused], [0, 1]);
     assert.equal(written(again.results), written(first.results));
-    for (const [name, clip] of Object.entries(first.results.guns.clips))
-      assert.equal(written(clip), written(bakedGuns().clips[name]));
+    for (const [name, clip] of Object.entries(lookup(first.results, 'guns', 'result').clips))
+      assert.equal(written(clip), written(lookup(bakedGuns().clips, name, 'clip')));
     const slower = { ...one, framesPerSecond: one.framesPerSecond + 1 };
     assert.equal((await bake(slower)).baked, 1);
+    /** @param {string} id */
     const moved = (id) => {
       const mesh = itemMesh(id);
       return { ...mesh, positions: mesh.positions.map((x, i) => (i === 0 ? x + 1e-3 : x)) };
@@ -518,7 +649,8 @@ test('a wield class baked once is read from the cache, and a changed class, gait
     assert.equal((await bake(one, moved)).baked, 1);
     assert.equal((await bake(one, itemMesh, 'other code')).baked, 1);
     const [walk] = Object.keys(gait.walks);
-    const longer = { ...gait, walks: { ...gait.walks, [walk]: { ...gait.walks[walk], swingDeg: 1 } } };
+    assert.ok(walk !== undefined, 'the gait has no walk');
+    const longer = { ...gait, walks: { ...gait.walks, [walk]: { ...lookup(gait.walks, walk, 'walk'), swingDeg: 1 } } };
     assert.equal((await bake(one, itemMesh, 'code', longer)).baked, 1);
   } finally {
     rmSync(cache, { recursive: true });
@@ -528,11 +660,9 @@ test('a wield class baked once is read from the cache, and a changed class, gait
 // The guns as stills but for the first, which also walks: it bakes far longer than the rest, so on a pool the others
 // finish before it does.
 const gunSets = () => {
-  const [[first, firstClass], ...rest] = Object.entries(guns.classes);
-  const classes = Object.fromEntries([[first, firstClass], ...rest.map(([name, c]) => [name, { ...c, walks: {} }])]);
-  return {
-    guns: { wields: { ...guns, classes }, weapons: gunWeapons, gait: { ...gait, walks: { walk: gait.walks.walk } } },
-  };
+  const [first] = Object.keys(guns.classes);
+  const classes = mapValues(guns.classes, (c, name) => (name === first ? c : { ...c, walks: {} }));
+  return { guns: { wields: { ...guns, classes }, weapons: gunWeapons, gait: { ...gait, walks: walkAlone } } };
 };
 const gunTasks = () => wieldTasks(rig, gunSets(), itemMesh);
 
@@ -547,20 +677,20 @@ test('the task a wield class is keyed by holds all of what the worker is posted'
 
 // The first class walks, so the replay takes the gait's path through the bake as well as the stances'.
 test('a wield class bakes the same from the files its key lists alone', async () => {
-  await assertHermetic('wieldBake.mjs', 'bakeClass', gunTasks()[0].task);
+  const [first] = gunTasks();
+  assert.ok(first, 'the guns have no class to bake');
+  await assertHermetic('wieldBake.mjs', 'bakeClass', first.task);
 });
 
 test('classes baked on a pool come back in the order of the classes, whichever bakes first', async () => {
   const serial = gunTasks().map(({ task }) => bakeClass(task));
   const pooled = await wieldResults(rig, gunSets(), itemMesh, { workers: serial.length });
+  const { clips } = lookup(pooled.results, 'guns', 'result');
   assert.deepEqual(
-    Object.keys(pooled.results.guns.clips),
-    serial.flatMap(({ clips }) => Object.keys(clips)),
+    Object.keys(clips),
+    serial.flatMap((baked) => Object.keys(baked.clips)),
   );
-  assert.equal(
-    JSON.stringify(pooled.results.guns.clips),
-    JSON.stringify(Object.assign({}, ...serial.map(({ clips }) => clips))),
-  );
+  assert.equal(JSON.stringify(clips), JSON.stringify(Object.assign({}, ...serial.map((baked) => baked.clips))));
 });
 
 // The held walks: by default one gun and one melee class in one walk, every stance each walks in, since every walk
@@ -570,50 +700,77 @@ const walkSets = {
   guns: { wields: guns, weapons: gunWeapons, classes: ['rifle_pipe'] },
 };
 const emptyWalks = locomotionClips(rig, gait).clips;
-let walkBake;
+/**
+ * The empty walk `walk`, a loop of pose frames.
+ * @param {string} walk
+ */
+const emptyWalk = (walk) => {
+  const clip = lookup(emptyWalks, walk, 'walk');
+  assert.ok('frames' in clip, `${walk} is not a pose clip`);
+  return clip;
+};
 // Each held walk baked: its set, class, walk and stance, the clip, its reports and the class's weapon and sockets.
-const heldWalks = () =>
-  (walkBake ??= Object.entries(walkSets).flatMap(([setName, set]) => {
+const bakeHeldWalks = () =>
+  Object.entries(walkSets).flatMap(([setName, set]) => {
     const names = process.env.ASSETS_SWEEPS ? Object.keys(set.wields.classes) : set.classes;
-    const walks = process.env.ASSETS_SWEEPS ? gait.walks : { walk: gait.walks.walk };
-    const classes = Object.fromEntries(names.map((name) => [name, { ...set.wields.classes[name], strikes: {} }]));
+    const walks = process.env.ASSETS_SWEEPS ? gait.walks : walkAlone;
+    const classes = Object.fromEntries(
+      names.map(
+        /** @returns {[string, WieldClass]} */
+        (name) => [name, { ...lookup(set.wields.classes, name, 'wield class'), strikes: {} }],
+      ),
+    );
     const { clips, reports } = wieldClips(
       rig,
       { wields: { ...set.wields, classes }, weapons: set.weapons, gait: { ...gait, walks } },
       itemMesh,
     );
     return Object.entries(classes).flatMap(([kind, cls]) =>
-      Object.keys(walks).flatMap((walk) =>
-        Object.entries(cls.walks).map(([stance, carry]) => {
+      Object.keys(walks).flatMap((walk) => {
+        assert.ok(cls.walks, `${kind} has no walks`);
+        return Object.entries(cls.walks).map(([stance, carry]) => {
           const name = `${kind}_${walk}_${stance}`;
-          const baked = { clip: clips[name], reports: reports[name] };
-          return { name, set: setName, kind, cls, walk, stance, carry, ...baked, ...set.weapons[kind] };
-        }),
-      ),
+          const baked = { clip: lookup(clips, name, 'clip'), reports: lookup(reports, name, 'report list') };
+          return {
+            name,
+            set: setName,
+            kind,
+            cls,
+            walk,
+            stance,
+            carry,
+            ...baked,
+            ...lookup(set.weapons, kind, 'wield class'),
+          };
+        });
+      }),
     );
-  }));
-const armedWalks = () => heldWalks().filter(({ cls }) => cls.weapon);
-// The weapon as a clip's held seat stands it on the leading hand in `posed`, as seatedWeapon does.
-const seatOn = (clip, weapon, posed) => {
-  const hand = posed.get(clip.held.bone),
-    turn = quatToMat3(clip.held.turn);
-  return {
-    r: [hand.r, turn, weapon.held].reduce(mulMM),
-    t: add(hand.t, mulMV(hand.r, sub(clip.held.at, mulMV(mulMM(turn, weapon.held), weapon.at)))),
-  };
-};
+  });
+/** @type {ReturnType<typeof bakeHeldWalks> | undefined} */
+let walkBake;
+const heldWalks = () => (walkBake ??= bakeHeldWalks());
+// The held walks of the classes that hold a weapon, with the weapon's spec.
+const armedWalks = () =>
+  heldWalks().flatMap((walking) => {
+    const { cls, weapon, sockets } = walking;
+    if (!cls.weapon) return [];
+    assert.ok(weapon && sockets, `${walking.name}: its class holds a weapon its set gives no seat for`);
+    return [{ ...walking, spec: cls.weapon, weapon, sockets }];
+  });
 // Each frame of an armed held walk: its pose, its posed bones and its weapon as the held seat stands it.
-const seatedFrames = ({ clip, weapon }) =>
-  clip.frames.map((frame) => {
+/** @param {{ clip: BakedClip; weapon: Weapon }} walking */
+const seatedFrames = ({ clip, weapon }) => {
+  const seat = seatOf(clip);
+  return clip.frames.map((frame) => {
     const pose = decodeFrame(frame);
     const posed = boneTransforms(rig.bones, pose);
-    return { pose, posed, seated: seatOn(clip, weapon, posed) };
+    return { pose, posed, seated: seatedWeapon(seat, weapon, posed) };
   });
+};
 
 test('every held walk is baked, each frame within its limits and each hand on its grip', () => {
   assert.ok(armedWalks().length > 0);
-  for (const { name, clip, reports } of heldWalks()) {
-    assert.ok(clip, name);
+  for (const { name, reports } of heldWalks()) {
     assert.deepEqual(wieldProblems({ [name]: reports }), [], name);
   }
 });
@@ -623,28 +780,32 @@ test('a held walk is played as its empty walk is: its header, and its legs frame
   for (const { name, walk, clip } of heldWalks()) {
     const { frames, ...header } = clip;
     const { held, ...shape } = header;
-    assert.deepEqual(shape, walkLoop(rig, gait, gait.walks[walk]), name);
-    const empty = emptyWalks[walk].frames;
-    assert.equal(frames.length, empty.length, name);
+    assert.deepEqual(shape, walkLoop(rig, gait, lookup(gait.walks, walk, 'walk')), name);
+    const empty = emptyWalk(walk);
+    assert.equal(frames.length, empty.frames.length, name);
     frames.forEach((frame, k) => {
       for (const id of [...legs, ...knees])
-        assert.deepEqual(frame.rotations[id], empty[k].rotations[id], `${name} frame ${k}: ${id}`);
+        assert.deepEqual(frame.rotations[id], frameOf(empty, k).rotations[id], `${name} frame ${k}: ${id}`);
     });
   }
 });
 
 test("a held walk's palms stay on their sockets of the weapon its held seat stands", () => {
   for (const walking of armedWalks()) {
-    const { name, cls, carry, sockets, clip } = walking;
-    const hands = carry.arms === 'held' ? Object.keys(cls.weapon.hands) : [cls.weapon.lead];
+    const { name, spec, carry, sockets } = walking;
+    const hands = carry.arms === 'held' ? Object.keys(spec.hands) : [spec.lead];
     seatedFrames(walking).forEach(({ pose, seated }, k) => {
       for (const id of hands) {
-        const { item } = holdItem(rig, pose, id, { socket: sockets[id], ...graspOf(cls.weapon.hands[id]) });
-        const off = length(sub(applyPoint(item, sockets[id].at), applyPoint(seated, sockets[id].at)));
+        const socket = lookup(sockets, id, 'socket');
+        const { item } = holdItem(rig, pose, id, {
+          model: spec.model,
+          socket,
+          ...graspOf(lookup(spec.hands, id, 'hand')),
+        });
+        const off = length(sub(applyPoint(item, socket.at), applyPoint(seated, socket.at)));
         assert.ok(off < 1e-3, `${name} frame ${k}: ${id} stands ${(off * 1000).toFixed(1)} mm off its socket`);
       }
     });
-    assert.ok(clip.held, name);
   }
 });
 
@@ -652,7 +813,7 @@ test("walking at guard the bore points straight ahead, level but for its stance'
   const guards = armedWalks().filter(({ set, stance }) => set === 'guns' && stance === 'guard');
   assert.ok(guards.length > 0);
   for (const walking of guards) {
-    const leaning = (walking.carry.lean ?? 0) * gait.walks[walking.walk].leanDeg;
+    const leaning = (walking.carry.lean ?? 0) * lookup(gait.walks, walking.walk, 'walk').leanDeg;
     seatedFrames(walking).forEach(({ seated }, k) => {
       const bore = mulMV(seated.r, [0, 0, 1]);
       const heading = Math.atan2(bore[0], bore[2]) * DEG,
@@ -668,19 +829,30 @@ test("walking at guard the bore points straight ahead, level but for its stance'
 
 test('a walking gun, or a weapon walked in both hands, stands clear of the body, and none reaches below the ground', () => {
   for (const walking of armedWalks()) {
-    const { positions } = itemMesh(walking.cls.weapon.model);
+    const { positions } = itemMesh(walking.spec.model);
     seatedFrames(walking).forEach(({ posed, seated }, k) => {
+      /** @param {Vec3} p */
       const at = (p) => applyPoint(seated, p);
       const name = `${walking.name} frame ${k}`;
       if (walking.carry.arms === 'held')
         for (const { bone, depth } of sinking(posed, positions, at))
           assert.ok(depth <= SINK, `${name}: the weapon stands ${(depth * 1000).toFixed(0)} mm into the ${bone}`);
       let lowest = Infinity;
-      for (let i = 0; i < positions.length; i += 3) lowest = Math.min(lowest, at(positions.slice(i, i + 3))[1]);
+      for (let i = 0; i < positions.length; i += 3) lowest = Math.min(lowest, at(pointAt(positions, i))[1]);
       assert.ok(lowest >= 0, `${name}: the weapon reaches ${(-lowest * 1000).toFixed(0)} mm below the ground`);
     });
   }
 });
+
+/**
+ * The clips of the motions file the export wrote at `path` in the player's pack.
+ * @param {string} path
+ */
+const exportedClips = (path) => {
+  /** @type {{ clips: Record<string, Pick<BakedClip, 'held'>> }} */
+  const { clips } = JSON.parse(readFileSync(join(built, outputPath(PLAYER_PACK, path)), 'utf8'));
+  return clips;
+};
 
 test("the export lists the gun clips' motions entry, a clip with its held seat for every gun and stance", async () => {
   // The export reads the doll and the guns from the tree it writes into, so it writes into this test's own.
@@ -688,12 +860,12 @@ test("the export lists the gun clips' motions entry, a clip with its held seat f
   const { path } = WIELD_SETS.guns.motions;
   assert.deepEqual(motions, [{ ...WIELD_SETS.guns.motions, pack: PLAYER_PACK, rig: 'motions/doll.rig.json' }]);
   assert.ok(files.includes(outputPath(PLAYER_PACK, path)));
-  const { clips } = JSON.parse(readFileSync(join(built, outputPath(PLAYER_PACK, path)), 'utf8'));
+  const clips = exportedClips(path);
   for (const id of gunIds)
     for (const stance of ['idle', 'guard']) {
-      assert.ok(clips[`${id}_stance_${stance}`]?.held, `${id}_stance_${stance}`);
+      assert.ok(lookup(clips, `${id}_stance_${stance}`, 'clip').held, `${id}_stance_${stance}`);
       for (const walk of Object.keys(gait.walks))
-        assert.ok(clips[`${id}_${walk}_${stance}`]?.held, `${id}_${walk}_${stance}`);
+        assert.ok(lookup(clips, `${id}_${walk}_${stance}`, 'clip').held, `${id}_${walk}_${stance}`);
     }
 });
 
@@ -702,12 +874,13 @@ const sweep = process.env.ASSETS_SWEEPS ? false : 'bakes every strike: set ASSET
 test('the export lists every melee class in every walk, held on a class with a weapon', { skip: sweep }, async () => {
   const { path } = WIELD_SETS.melee.motions;
   await exportWields(built, manifest, { sets: { melee: WIELD_SETS.melee } });
-  const { clips } = JSON.parse(readFileSync(join(built, outputPath(PLAYER_PACK, path)), 'utf8'));
-  for (const [kind, cls] of Object.entries(wields.classes))
-    for (const walk of Object.keys(gait.walks))
-      for (const stance of Object.keys(cls.walks)) {
-        const name = `${kind}_${walk}_${stance}`;
-        assert.ok(clips[name], name);
-        assert.equal(Boolean(clips[name].held), Boolean(cls.weapon), `${name}: held`);
-      }
+  const clips = exportedClips(path);
+  const expected = Object.entries(wields.classes).flatMap(([kind, { walks: carries, weapon }]) => {
+    assert.ok(carries, `${kind} has no walks`);
+    return Object.keys(gait.walks).flatMap((walk) =>
+      Object.keys(carries).map((stance) => ({ name: `${kind}_${walk}_${stance}`, armed: Boolean(weapon) })),
+    );
+  });
+  for (const { name, armed } of expected)
+    assert.equal(Boolean(lookup(clips, name, 'clip').held), armed, `${name}: held`);
 });
