@@ -1,16 +1,18 @@
 // @ts-check
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
-/** @import { MobRow } from './layout.mjs' */
+/** @import { MobRow, MobRun } from './layout.mjs' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Pose } from './packages/mobgen/src/core/pose.ts' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { AttackClip } from './packages/mobgen/src/mob/attack.ts' */
+/** @import { WalkActor } from './packages/mobgen/src/mob/gait.ts' */
 /** @import { HumanoidParams } from './packages/mobgen/src/mob/humanoid.ts' */
 /** @import { ClipDef, ClipFrame } from './packages/mobgen/src/mob/keyframes.ts' */
 /** @import { FrameOptions } from './packages/mobgen/src/mob/leaper/motion.ts' */
 import { fusedFigure } from './actorFigure.mjs';
+import { isStepTiming, STEP_TIMINGS } from './layout.mjs';
 import { clamp, mat3ToQuat, smoothstep } from './packages/mobgen/src/core/math.ts';
 import { consumableTemplate } from './packages/mobgen/src/core/template.ts';
 import { acidDeathPose, acidIdlePose, acidStrideLength } from './packages/mobgen/src/mob/acidPoses.ts';
@@ -38,13 +40,16 @@ import {
 } from './packages/mobgen/src/mob/dragon.ts';
 import { FLOATER_CAST, floaterCastPose, floaterDriftPose, floaterIdlePose } from './packages/mobgen/src/mob/floater.ts';
 import {
+  advanceClock,
   createGaitCache,
   footRestExtents,
   IDLE_BLEND_SPEED_MPS,
+  INITIAL_CLOCK,
   legGeometryFor,
   stepLengthMeters,
   walkPose,
 } from './packages/mobgen/src/mob/gait.ts';
+import { HUMANOID_GAIT_STYLE_PARAMS, HUMANOID_MOTION_PARAMS } from './packages/mobgen/src/mob/humanoid.ts';
 import { idleBasePose, idleMotion } from './packages/mobgen/src/mob/idle.ts';
 import {
   INSECT_LUNGE,
@@ -65,7 +70,7 @@ import { flinchClipFor, HIT_FLINCH } from './packages/mobgen/src/mob/reactions.t
 import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mob/walker/motion.ts';
 
 /** @typedef {Pick<MobRow, 'walk_frames' | 'attack_frames'>} FrameCounts */
-/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'crawls' | 'crawl_stride' | 'walk_speed'>} HumanoidRow */
+/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'step_timing' | 'crawls' | 'crawl_stride' | 'walk_speed' | 'run'>} HumanoidRow */
 /**
  * How a pose clip is sampled and what it states of itself: its frame count, whether it loops, the span its cursor runs
  * (see `poseClip`), and the moments and speeds a consumer reads beside its frames. `duration` and `period` are refused,
@@ -86,6 +91,7 @@ import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mo
  * @property {number} [takeoffAtSimSeconds]
  * @property {number} [landAtSimSeconds]
  * @property {number} [idleBlendSpeed]
+ * @property {number} [speedMetresPerSecond]
  */
 
 /** @param {Figure['genome']} genome a humanoid's, whose params are its template's, which the gait names */
@@ -471,10 +477,13 @@ export function walkerClips(figure, _template, row) {
   };
 }
 
+/** @typedef {WalkActor & { planPeriodSteps: number }} LoopingWalker a walker whose step plans repeat, so it bakes a loop */
+
 /**
  * Both locomotion sets use the same figure, including injured crawling on a standing rig. A row's `crawls` flag
  * selects whether it bakes a crawling set at all: built data holds only what the game uses. Its crawl walk
- * states the row's authored `crawl_stride` as `strideMetres`, like the standing walk states its own distance.
+ * states the row's authored `crawl_stride` as `strideMetres`, like the standing walk states its own distance. A row's
+ * `run` bakes a second standing gait the same way, so a chase and a wander are the game's to choose between.
  * @param {Pick<Figure, 'realized' | 'genome' | 'seed'>} figure
  * @param {HumanoidRow & { legCut?: number | undefined }} row
  */
@@ -482,6 +491,7 @@ export function humanoidPoseClips(figure, row) {
   if (!(Number.isInteger(row.walkCycles) && row.walkCycles > 0))
     throw new RangeError('walkCycles must be a positive integer');
   if (typeof row.crawls !== 'boolean') throw new TypeError('crawls must be a boolean');
+  if (!isStepTiming(row.step_timing)) throw new TypeError(`step_timing must be ${STEP_TIMINGS.join(' or ')}`);
   if (row.legCut !== undefined && !row.crawls) throw new RangeError('a legless rig only crawls');
   const actor = {
     bones: figure.realized.body.bones,
@@ -504,19 +514,44 @@ export function humanoidPoseClips(figure, row) {
       }
     : undefined;
   if (row.legCut !== undefined) return { crawling };
-  const gaitBasis = {
-    params: actor.params,
-    geomL: legGeometryFor(actor.bones, actor.extents, 'L'),
-    speed: row.walk_speed,
-    seed: actor.seed,
-    cache: actor.cache,
-    planPeriodSteps: actor.planPeriodSteps,
-  };
-  const standingStrideMetres =
-    Array.from({ length: actor.planPeriodSteps }, (_, step) => stepLengthMeters(gaitBasis, step)).reduce(
+  /**
+   * A standing gait at `speed`, both feet once over each of the row's cycles, stating the ground one cycle covers.
+   * With `distance` step timing its cursor is the share of that ground travelled, as the live gait's clock is
+   * distance, so a long step takes longer than a short one and a planted foot keeps pace with the ground a game
+   * advances the loop by. With `even` timing every step takes the same share of the loop, as a mob's walk was drawn
+   * before it chose otherwise.
+   * @param {LoopingWalker} mover
+   * @param {number} speed
+   * @param {Omit<PoseClipSpan, 'frames' | 'loop'>} [span] what the loop states of itself besides its stride
+   */
+  const standingGait = (mover, speed, span) => {
+    const basis = {
+      params: mover.params,
+      geomL: legGeometryFor(mover.bones, mover.extents, 'L'),
+      speed,
+      seed: mover.seed,
+      cache: mover.cache,
+      planPeriodSteps: mover.planPeriodSteps,
+    };
+    const loopMetres = Array.from({ length: mover.planPeriodSteps }, (_, step) => stepLengthMeters(basis, step)).reduce(
       (sum, length) => sum + length,
       0,
-    ) / row.walkCycles;
+    );
+    /** @param {number} cursor */
+    const clockAt = (cursor) => {
+      if (row.step_timing === 'distance') return advanceClock(INITIAL_CLOCK, cursor * loopMetres, basis);
+      const steps = cursor * mover.planPeriodSteps;
+      return { stepIndex: Math.floor(steps), progress: steps % 1 };
+    };
+    return poseClip((cursor) => walkPose(mover, clockAt(cursor), speed), {
+      frames: row.walk_frames * row.walkCycles,
+      loop: true,
+      strideMetres: loopMetres / row.walkCycles,
+      samplePeriod: 1,
+      cycles: row.walkCycles,
+      ...span,
+    });
+  };
   const standing = {
     idle: Object.fromEntries(
       /** @type {const} */ (['slack', 'aggravated']).map((stance) => [
@@ -527,22 +562,30 @@ export function humanoidPoseClips(figure, row) {
         },
       ]),
     ),
-    walk: poseClip(
-      (cursor) => {
-        const steps = cursor * 2 * row.walkCycles;
-        return walkPose(actor, { stepIndex: Math.floor(steps), progress: steps % 1 }, row.walk_speed);
-      },
-      {
-        frames: row.walk_frames * row.walkCycles,
-        loop: true,
-        strideMetres: standingStrideMetres,
-        samplePeriod: 1,
-        cycles: row.walkCycles,
-        idleBlendSpeed: IDLE_BLEND_SPEED_MPS,
-      },
-    ),
+    walk: standingGait(actor, row.walk_speed, { idleBlendSpeed: IDLE_BLEND_SPEED_MPS }),
+    // A run is played at its own pace, not the row's walk speed, so it states it.
+    ...(row.run === undefined
+      ? {}
+      : { run: standingGait(runner(actor, row.run), row.run.speed, { speedMetresPerSecond: row.run.speed }) }),
   };
   return crawling ? { standing, crawling } : { standing };
+}
+
+const MOTION_PARAMS = new Set(
+  /** @type {readonly string[]} */ ([...HUMANOID_MOTION_PARAMS, ...HUMANOID_GAIT_STYLE_PARAMS]),
+);
+
+/**
+ * The walker as it runs: the same body moving by the run's motion params, gait styles included, with a cache of its
+ * own, since the step plans it keeps are drawn from the params.
+ * @param {LoopingWalker} walker
+ * @param {MobRun} run
+ * @returns {LoopingWalker}
+ */
+function runner(walker, run) {
+  const unknown = Object.keys(run.params).filter((name) => !MOTION_PARAMS.has(name));
+  if (unknown.length > 0) throw new RangeError(`a run sets only motion params, not ${unknown.join(', ')}`);
+  return { ...walker, params: { ...walker.params, ...run.params }, cache: createGaitCache() };
 }
 
 /**

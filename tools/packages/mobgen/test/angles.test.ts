@@ -35,8 +35,8 @@ const compose = (order: readonly Axis[], [x, y, z]: EulerDeg): Mat3 => {
 
 const ORDER: Readonly<Record<string, readonly Axis[]>> = {
   pelvis: ['x', 'z', 'y'],
-  spine: ['z', 'y'],
-  chest: ['z'],
+  spine: ['x', 'z', 'y'],
+  chest: ['x', 'z'],
   head: ['z', 'x'],
   jaw: ['x'],
   'upperArm.L': ['z', 'x'],
@@ -179,6 +179,18 @@ describe('Pose.angles recompose to the walk matrices', () => {
         expect(problems).toEqual([]);
       });
     }
+  });
+
+  it('a gait with every style param recomposes at every phase', () => {
+    const fixture = actorFor('humanoid', 1);
+    const styled = { ...fixture.params, lurch: 9, headSway: 7, waddle: 0.2, sink: 0.06 };
+    const actor = { ...fixture.actor, params: styled, cache: createGaitCache() };
+    const problems = SPEEDS.flatMap((speed) =>
+      clocksFor({ ...fixture, actor, params: styled }, speed).flatMap((clock) =>
+        walkProblems(walkPose(actor, clock, speed, true)),
+      ),
+    );
+    expect(problems).toEqual([]);
   });
 
   it('a standing pose (speed 0) reports empty angles, matching its empty rotations', () => {

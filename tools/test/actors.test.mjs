@@ -22,14 +22,25 @@ const swapFrame = ({ root, rotations, ...rest }) => ({
 });
 
 // Exercise the on-disk row boundary while sharing the existing live-pose assertions.
-async function bakeFixture(model, options = {}) {
+async function bakeRow(row) {
   const { exportMob } = await import('../mobs.mjs');
   const { outputPath } = await import('../layout.mjs');
   const { mkdtempSync, readFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const out = mkdtempSync(join(tmpdir(), 'actor-clips-'));
-  const row = {
+  try {
+    const { model: indexModel } = exportMob(row, out);
+    const bytes = (file) => readFileSync(join(out, outputPath(row.pack, file)));
+    const read = (file) => JSON.parse(bytes(file));
+    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb), indexModel };
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
+function bakeFixture(model, options = {}) {
+  return bakeRow({
     id: `fixture.${model}`,
     type: `fixture.${model}`,
     template: model,
@@ -39,6 +50,7 @@ async function bakeFixture(model, options = {}) {
     pack: 'fixture.pack',
     lod_divisor: 0,
     walkCycles: 1,
+    step_timing: 'even',
     walk_speed: 0.8,
     walk_frames: 8,
     attack_frames: 9,
@@ -50,15 +62,7 @@ async function bakeFixture(model, options = {}) {
     clips: 'fixture/actor.clips.json',
     genome: 'fixture/actor.genome.json',
     ...options,
-  };
-  try {
-    const { model: indexModel } = exportMob(row, out);
-    const bytes = (file) => readFileSync(join(out, outputPath(row.pack, file)));
-    const read = (file) => JSON.parse(bytes(file));
-    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb), indexModel };
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
+  });
 }
 
 const cellFixture = () => ({
@@ -418,13 +422,12 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
   const { humanoidPoseClips } = await import('../actorClips.mjs');
   const { decodeFrame } = await import('../actorCompose.mjs');
   const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
-  const { createGaitCache, footRestExtents, legGeometryFor, stepLengthMeters, walkPose } = await import(
-    '../packages/mobgen/src/mob/gait.ts'
-  );
+  const { advanceClock, createGaitCache, footRestExtents, INITIAL_CLOCK, legGeometryFor, stepLengthMeters, walkPose } =
+    await import('../packages/mobgen/src/mob/gait.ts');
   const { idleBasePose } = await import('../packages/mobgen/src/mob/idle.ts');
   const { crawlGaitPose } = await import('../packages/mobgen/src/mob/crawl.ts');
   const figure = templateFigure('humanoid', 1);
-  const row = { walkCycles: 3, walk_frames: 8, walk_speed: 0.8 };
+  const row = { walkCycles: 3, step_timing: 'even', walk_frames: 8, walk_speed: 0.8 };
   const { clips } = await bakeFixture('humanoid', row);
   const actor = {
     bones: figure.realized.body.bones,
@@ -464,11 +467,23 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
     Math.abs(clips.standing.walk.strideMetres * row.walkCycles - loopMetres) <= 1e-12,
     'the walk loop spans its plan period in strides',
   );
-  for (const [i, frame] of clips.standing.walk.frames.entries()) {
-    const steps = (2 * row.walkCycles * i) / clips.standing.walk.frames.length;
-    const pose = walkPose(actor, { stepIndex: Math.floor(steps), progress: steps % 1 }, row.walk_speed);
-    close(decodeFrame(frame), swapFrame({ root: pose.root, rotations: pose.rotations }));
-  }
+  /**
+   * @param {{ frames: unknown[] }} walk
+   * @param {(share: number) => { stepIndex: number, progress: number }} clockAt the live clock at a share of the loop
+   */
+  const reproduces = (walk, clockAt) => {
+    for (const [i, frame] of walk.frames.entries()) {
+      const pose = walkPose(actor, clockAt(i / walk.frames.length), row.walk_speed);
+      close(decodeFrame(frame), swapFrame({ root: pose.root, rotations: pose.rotations }));
+    }
+  };
+  reproduces(clips.standing.walk, (share) => {
+    const steps = share * actor.planPeriodSteps;
+    return { stepIndex: Math.floor(steps), progress: steps % 1 };
+  });
+  const byDistance = (await bakeFixture('humanoid', { ...row, step_timing: 'distance' })).clips;
+  assert.equal(byDistance.standing.walk.strideMetres, clips.standing.walk.strideMetres);
+  reproduces(byDistance.standing.walk, (share) => advanceClock(INITIAL_CLOCK, share * loopMetres, basis));
   const end = walkPose(actor, { stepIndex: 2 * row.walkCycles, progress: 0 }, row.walk_speed);
   close(decodeFrame(clips.standing.walk.frames[0]), swapFrame({ root: end.root, rotations: end.rotations }));
   close(decodeFrame(clips.crawling.idle.frames[0]), swapFrame(crawlGaitPose(figure.realized, 0, 0)));
@@ -492,6 +507,91 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
     () => humanoidPoseClips(templateFigure('legless-humanoid', 1), { ...row, crawls: false, legCut: 0.55 }),
     RangeError,
   );
+});
+
+test("a row's run is a second standing gait by motion params of its own at a pace it states, leaving the walk as drawn", async () => {
+  const { humanoidPoseClips } = await import('../actorClips.mjs');
+  const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
+  const figure = templateFigure('humanoid', 1);
+  const row = { walkCycles: 1, step_timing: 'distance', walk_frames: 8, walk_speed: 0.8, crawls: false };
+  const walking = humanoidPoseClips(figure, row);
+  assert(!('run' in walking.standing), 'a row without a run bakes none');
+  const running = humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { armSwing: 30 } } });
+  assert.deepEqual(running.standing.walk, walking.standing.walk);
+  const { run } = running.standing;
+  assert.equal(run.loop, true);
+  assert.equal(run.speedMetresPerSecond, 2.4);
+  assert(run.strideMetres > 0);
+  assert.notDeepEqual(run.frames, walking.standing.walk.frames);
+  const styled = humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { armSwing: 30, lurch: 12 } } });
+  assert.notDeepEqual(styled.standing.run.frames, run.frames, 'a run takes gait styles no genome draws');
+  assert.throws(
+    () => humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { height: 3 } } }),
+    /a run sets only motion params, not height/,
+  );
+});
+
+// The angle between two unit quaternions, in radians.
+const turnBetween = (a, b) =>
+  2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+
+test("a mob row's run is a grounded loop without a pop that covers ground faster than its walk", async () => {
+  const { readMobRows } = await import('../layout.mjs');
+  const { decodeFrame, groundFit } = await import('../actorCompose.mjs');
+  const { clipPlaySeconds, nodeAt } = await import('../../site/clipFrames.mjs');
+  const running = readMobRows().filter((row) => row.run !== undefined);
+  assert(running.length > 0, 'a row has a run');
+  for (const row of running) {
+    const pathOf = (clip) => (row.clip_paths?.[`standing/${clip}`] ?? `standing/${clip}`).split('/');
+    const { body, clips } = await bakeRow(row);
+    const walk = nodeAt(clips, pathOf('walk'));
+    const run = nodeAt(clips, pathOf('run'));
+    assert.equal(run?.kind, 'pose', `${row.id} bakes its run`);
+    assert.equal(run.loop, true);
+    assert.equal(run.speedMetresPerSecond, row.run.speed);
+    const metresPerSecond = (clip) => (clip.strideMetres * clip.cycles) / clipPlaySeconds(clip, row.walk_speed);
+    assert(metresPerSecond(run) > metresPerSecond(walk), `${row.id}'s run outpaces its walk`);
+    const boneIds = body.bones.map((bone) => bone.id);
+    for (const [name, clip] of Object.entries({ walk, run })) {
+      for (const [i, frame] of clip.frames.entries()) {
+        const { lowest } = groundFit(body, decodeFrame(frame), boneIds);
+        assert(
+          Math.abs(lowest) < 0.02,
+          `${row.id}'s ${name} stands on the ground at frame ${i}, not ${lowest} m off it`,
+        );
+      }
+      // The step from the last frame round to the first is no larger than any step within the loop.
+      const steps = clip.frames.map((frame, i) => {
+        const next = clip.frames[(i + 1) % clip.frames.length];
+        return Math.max(
+          ...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])),
+        );
+      });
+      assert(steps.at(-1) <= Math.max(...steps.slice(0, -1)), `${row.id}'s ${name} loops without a pop`);
+    }
+  }
+});
+
+test('a row sets a run only where a standing humanoid bakes it, and refuses one it cannot by its id', async () => {
+  const run = { speed: 2, params: { limp: 0 } };
+  const refused = (model) =>
+    assert.rejects(bakeFixture(model, { id: 'chaser', run }), /models\/mobs\.json: chaser sets a run/, model);
+  await refused('acid');
+  await refused('legless-humanoid');
+  const { clips } = await bakeFixture('humanoid', { run });
+  assert.equal(clips.standing.run.kind, 'pose');
+});
+
+test('a run keeps each gait style to the range its meaning allows, and refuses one outside it by the row id', async () => {
+  const { HUMANOID_GAIT_STYLE_RANGES } = await import('../packages/mobgen/src/mob/humanoid.ts');
+  for (const [name, { min, max }] of Object.entries(HUMANOID_GAIT_STYLE_RANGES))
+    for (const value of [min - 1, max + 1, Number.NaN])
+      await assert.rejects(
+        bakeFixture('humanoid', { id: 'chaser', run: { speed: 2, params: { [name]: value } } }),
+        new RegExp(`chaser sets run ${name} ${value}, which must be from ${min} to ${max}`),
+      );
+  for (const [name, { min, max }] of Object.entries(HUMANOID_GAIT_STYLE_RANGES))
+    for (const value of [min, max]) await bakeFixture('humanoid', { run: { speed: 2, params: { [name]: value } } });
 });
 
 test('a humanoid row that does not crawl bakes no crawling set', async () => {
@@ -957,6 +1057,7 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
         pack: 'fixture.pack',
         lod_divisor: 0,
         walkCycles: 1,
+        step_timing: 'even',
         walk_speed: 0.8,
         walk_frames: 8,
         attack_frames: 9,

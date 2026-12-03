@@ -141,6 +141,50 @@ test('every mob row names a pack and actor output paths', () => {
   }
 });
 
+test('a mob row whose run is not a speed above zero and numeric params is refused by its id', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mob-run-'));
+  const sheet = JSON.parse(readFileSync(join(repo, 'models/mobs.json'), 'utf8'));
+  mkdirSync(join(root, 'models'));
+  try {
+    for (const run of [
+      2,
+      { params: {} },
+      { speed: 0, params: {} },
+      { speed: 2 },
+      { speed: 2, params: { limp: 'x' } },
+    ]) {
+      sheet.mobs = [{ id: 'runner', template: 'humanoid', pack: 'fixture', run }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.throws(() => readMobRows(root), /runner needs .*run/, JSON.stringify(run));
+    }
+    sheet.mobs = [{ id: 'runner', template: 'humanoid', pack: 'fixture', run: { speed: 2, params: { limp: 0 } } }];
+    writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+    assert.deepEqual(readMobRows(root)[0]?.run, { speed: 2, params: { limp: 0 } });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a mob row takes the step timing it names, and one it does not know is refused by its id', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mob-timing-'));
+  const sheet = JSON.parse(readFileSync(join(repo, 'models/mobs.json'), 'utf8'));
+  mkdirSync(join(root, 'models'));
+  try {
+    for (const step_timing of ['distance', 'even']) {
+      sheet.mobs = [{ id: 'walker', template: 'humanoid', pack: 'fixture', step_timing }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.equal(readMobRows(root)[0]?.step_timing, step_timing);
+    }
+    for (const step_timing of ['time', 1, null]) {
+      sheet.mobs = [{ id: 'walker', template: 'humanoid', pack: 'fixture', step_timing }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.throws(() => readMobRows(root), /walker needs a step_timing/, String(step_timing));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the roster builder writes each id at its pack path, with its sidecar and its smooth copy, and nowhere else', () => {
   const { packId, id } = rosterModel();
   const out = mkdtempSync(join(tmpdir(), 'roster-'));

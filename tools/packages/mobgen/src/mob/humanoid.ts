@@ -37,6 +37,19 @@ const sideSign = (s: Side): number => (s === 'L' ? -1 : 1);
 
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
+/** Params that move the figure without shaping its body, so a row's run may set its own (tools/actorClips.mjs). */
+export const HUMANOID_MOTION_PARAMS = [
+  'armSwing',
+  'armRaise',
+  'limp',
+  'strideFactor',
+  'pelvisSway',
+  'spineTwist',
+  'headLoll',
+  'jawChatter',
+  'footLift',
+] as const;
+
 /** Params sampled in this fixed order (see core/generate.ts's sampleParams). */
 export const HUMANOID_PARAM_ORDER = [
   'height',
@@ -65,23 +78,42 @@ export const HUMANOID_PARAM_ORDER = [
   'pantsTear',
   'hairCover',
   'woundCount',
-  'armSwing',
-  'armRaise',
-  'limp',
-  'strideFactor',
-  'pelvisSway',
-  'spineTwist',
-  'headLoll',
-  'jawChatter',
-  'footLift',
+  ...HUMANOID_MOTION_PARAMS,
 ] as const;
 
-export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> & {
-  /** Explicit stance-width base (m, target ankle-to-ankle before sway/limp flavour) for a body whose
-   * template samples no bulk param — the skeleton's replacement for girth's width term (see mob/gait.ts,
-   * stanceWidthTarget). */
-  readonly stepWidth?: number;
+/** Motion params no template samples, so naming one changes no genome: a figure without one moves without that
+ * motion, and a row's run sets them to give its gait a weight of its own (tools/actorClips.mjs; mob/gait.ts reads
+ * each). */
+export const HUMANOID_GAIT_STYLE_PARAMS = [
+  /** Degrees the trunk pitches forward over each landing, recovering by push-off. */
+  'lurch',
+  /** Degrees the head rolls toward the stance side, lagging the trunk as a loose weight would. */
+  'headSway',
+  /** Share of the stance foot's offset the body's weight shifts toward it at mid-stance, beyond the speed's own. */
+  'waddle',
+  /** Share of leg length the hips sink as each landing takes the body's weight, recovering by push-off. */
+  'sink',
+] as const;
+
+/** What each gait style may be set to. Each is a magnitude along the direction its meaning fixes (forward, toward the
+ * stance side, toward the stance foot, down), so a negative would pitch the trunk back, roll the head away, shift the
+ * weight off the foot or lift the body: none a gait style says. The tops are where the motion stops reading as a gait. */
+export const HUMANOID_GAIT_STYLE_RANGES: Readonly<
+  Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], { readonly min: number; readonly max: number }>
+> = {
+  lurch: { min: 0, max: 45 },
+  headSway: { min: 0, max: 45 },
+  waddle: { min: 0, max: 1 },
+  sink: { min: 0, max: 0.5 },
 };
+
+export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> &
+  Partial<Readonly<Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], number>>> & {
+    /** Explicit stance-width base (m, target ankle-to-ankle before sway/limp flavour) for a body whose
+     * template samples no bulk param — the skeleton's replacement for girth's width term (see mob/gait.ts,
+     * stanceWidthTarget). */
+    readonly stepWidth?: number;
+  };
 
 /** The proportion params the joint layout reads: a structural subset of HumanoidParams, so a body plan
  * that samples no bulk param still lays joints out (the skeleton owns no girth; its width lives in the

@@ -204,6 +204,7 @@ const NAMES = {
     'standing/flinch/light',
     'standing/idle/aggravated',
     'standing/idle/slack',
+    'standing/move/run',
     'standing/move/trudge',
   ],
 };

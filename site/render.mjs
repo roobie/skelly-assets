@@ -332,19 +332,21 @@ export const playable = (clip) => clip?.kind === 'pose';
 const CLIP_BUTTONS = { walk: 'Walk', move: 'Move', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
 
 /**
- * One button for each of CLIP_BUTTONS the set holds a playable clip under: that clip, or a group's first. A group's
- * button is labelled by the clip's own name, so a new clip in a group needs no change here.
+ * One button for each playable clip the set holds under a key of CLIP_BUTTONS: that clip, or each of a group's, since
+ * a group's clips are the choices a game plays apart, a trudge or a run. A grouped clip's button is labelled by its own
+ * name, so a new clip in a group needs no change here.
  * @param {Record<string, unknown>} set
  * @returns {{ path: string, label: string, clip: Record<string, unknown> }[]} `path` is the clip's keys joined by `/`
  */
 export function viewerClips(set) {
-  return Object.entries(CLIP_BUTTONS).flatMap(([key, name]) => {
-    const found = [...clipEntries(nodeAt(set, [key]) ?? {}, [key])].find(([, clip]) => playable(clip));
-    if (!found) return [];
-    const [path, clip] = found;
-    const leaf = /** @type {string} */ (path.at(-1));
-    return [{ path: path.join('/'), label: path.length === 1 ? name : leaf[0].toUpperCase() + leaf.slice(1), clip }];
-  });
+  return Object.entries(CLIP_BUTTONS).flatMap(([key, name]) =>
+    [...clipEntries(nodeAt(set, [key]) ?? {}, [key])]
+      .filter(([, clip]) => playable(clip))
+      .map(([path, clip]) => {
+        const leaf = /** @type {string} */ (path.at(-1));
+        return { path: path.join('/'), label: path.length === 1 ? name : leaf[0].toUpperCase() + leaf.slice(1), clip };
+      }),
+  );
 }
 export const initialClip = (clips) => clips.idle ?? clips.walk;
 export const canPose = (model, clips, body) =>

@@ -65,6 +65,11 @@ const smoothMinAll = (values: readonly number[], smoothing: number): number => {
 const chaseBlend = (speed: number): number => clamp((speed - 0.8) / 2, 0, 1);
 const MAX_YAW_DEG = 6; // pelvis yaw amplitude at the longest (cap-saturating) strides
 const JAW_LAG = 0.08; // fraction of a cycle the jaw bounce lags each heel-strike, as if from inertia
+const LURCH_LAG = 0.12; // share of a step the lurch's pitch peaks after footfall: the weight lands, then carries on over
+const HEAD_SWAY_LAG = 0.2; // share of a step a swaying head trails the trunk it hangs from
+/** `m` turned by `deg` about `rot`'s axis on the outside. A gait style a figure lacks leaves `m` as it was, bit for
+ * bit, so naming a style changes only the gaits that set it. */
+const turnedBy = (rot: (deg: number) => Mat3, deg: number, m: Mat3): Mat3 => (deg === 0 ? m : mulMM(rot(deg), m));
 
 // Sideways sway (width-wise waddle): no new sampled params — the body's own width content plus
 // pelvisSway/limp (already sampled) drive how wide and how much a given actor sways, so a broad figure (heavy
@@ -860,7 +865,10 @@ const legAndFootRotations = (ctx: GaitContext): LegResult => {
     progress <= 0.5
       ? hermite(progress / 0.5, { value: footfallPeak(k - 1), slope: 0 }, { value: 0, slope: 0 })
       : hermite((progress - 0.5) / 0.5, { value: 0, slope: 0 }, { value: footfallPeak(k), slope: 0 });
-  const drop = bobCurve + baselineDrop + crouchDrop(speed, params, avgLegLen);
+  // A sinking body gives at the knees as each landing takes its weight, on the lurch's beat, so the two read as one
+  // load; once per step, so it is as smooth across footfalls as within a step.
+  const sinkDrop = (params.sink ?? 0) * avgLegLen * 0.5 * (1 + Math.cos(TAU * (progress - LURCH_LAG)));
+  const drop = bobCurve + baselineDrop + crouchDrop(speed, params, avgLegLen) + sinkDrop;
 
   const out: Record<string, Mat3> = {};
   const worldX: Record<Side, number> = { L: 0, R: 0 };
@@ -874,7 +882,7 @@ const legAndFootRotations = (ctx: GaitContext): LegResult => {
   // not the actual (possibly stagger-shifted) landing X: a stagger's own drift is a separate, slower
   // component (the landing itself still reflects it) and must not also blow up this faster oscillation
   // (how much it did was not recorded).
-  const swayPeak = swayFraction(speed) * baseFootX(stanceSide);
+  const swayPeak = (swayFraction(speed) + (params.waddle ?? 0)) * baseFootX(stanceSide);
   const sway =
     progress <= 0.5
       ? hermite(progress / 0.5, { value: 0, slope: 0 }, { value: swayPeak, slope: 0 })
@@ -1152,15 +1160,21 @@ export const walkPose = (
 
   const spineY = params.spineTwist * Math.sin(TAU * p * 2 + Math.PI) - yawDeg;
   const headX = params.headLoll * Math.sin(TAU * p * 2);
+  // A lurching body pitches over each landing and rights itself by push-off; once per step, so it is as smooth
+  // across footfalls as within a step.
+  const lurchDeg = (params.lurch ?? 0) * 0.5 * (1 + Math.cos(TAU * (progress - LURCH_LAG)));
+  // The head rolls toward the stance side behind the trunk; the stance side flips as the sine does, so the roll
+  // runs on across footfalls.
+  const headSwayDeg = trunkLeanSign * (params.headSway ?? 0) * Math.sin(Math.PI * (progress - HEAD_SWAY_LAG));
   const jawX = 0.4 * params.jawChatter + 0.6 * params.jawChatter * Math.cos(TAU * (p - JAW_LAG)) ** 2;
   const rotations: Record<string, Mat3> = {
     pelvis: pelvisR,
     // Counter-rotate the spine by -yawDeg so the shoulders don't swing with the hips — exact, same
-    // reasoning as the thigh's own yaw cancellation above. rotZ adds the waddle (split spine/chest so
-    // it reads through the whole torso, not a kink at one joint).
-    spine: mulMM(rotZ(trunkLeanDeg * 0.6), rotY(spineY)),
-    chest: rotZ(trunkLeanDeg * 0.4),
-    head: mulMM(rotZ(-0.4 * trunkLeanDeg), rotX(headX)),
+    // reasoning as the thigh's own yaw cancellation above. rotZ adds the waddle and rotX the lurch, each split
+    // spine/chest so it reads through the whole torso, not a kink at one joint.
+    spine: turnedBy(rotX, lurchDeg * 0.6, mulMM(rotZ(trunkLeanDeg * 0.6), rotY(spineY))),
+    chest: turnedBy(rotX, lurchDeg * 0.4, rotZ(trunkLeanDeg * 0.4)),
+    head: turnedBy(rotZ, headSwayDeg, mulMM(rotZ(-0.4 * trunkLeanDeg), rotX(headX))),
     // Slack jaw: a constant sag plus a soft bounce once per footfall (cos², so both ends are smooth),
     // lagging heel-strike by JAW_LAG as if from inertia.
     jaw: rotX(jawX),
@@ -1170,9 +1184,9 @@ export const walkPose = (
   if (angles) {
     // Composition orders are documented on Pose.angles (core/pose.ts).
     angles.pelvis = [pelvisRollDeg, yawDeg, pelvisZRollDeg];
-    angles.spine = [0, spineY, trunkLeanDeg * 0.6];
-    angles.chest = [0, 0, trunkLeanDeg * 0.4];
-    angles.head = [headX, 0, -0.4 * trunkLeanDeg];
+    angles.spine = [lurchDeg * 0.6, spineY, trunkLeanDeg * 0.6];
+    angles.chest = [lurchDeg * 0.4, 0, trunkLeanDeg * 0.4];
+    angles.head = [headX, 0, -0.4 * trunkLeanDeg + headSwayDeg];
     angles.jaw = [jawX, 0, 0];
   }
 

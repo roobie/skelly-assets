@@ -33,9 +33,9 @@ export interface Pose {
    * not use is 0 and left out of the product:
    *
    *   pelvis      rotX(x) ∘ rotZ(z) ∘ rotY(y)   x = fore-aft roll/lean, y = yaw, z = swing-hip drop
-   *   spine       rotZ(z) ∘ rotY(y)             y = twist less pelvis yaw, z = trunk counter-lean
-   *   chest       rotZ(z)
-   *   head        rotZ(z) ∘ rotX(x)
+   *   spine       rotX(x) ∘ rotZ(z) ∘ rotY(y)   x = lurch, y = twist less pelvis yaw, z = trunk counter-lean
+   *   chest       rotX(x) ∘ rotZ(z)
+   *   head        rotZ(z) ∘ rotX(x)             z = counter-lean plus head sway
    *   jaw         rotX(x)
    *   upperArm.*  rotZ(z) ∘ rotX(x)             z = stagger-wide, mirrored per side
    *   forearm.*   rotX(x)
