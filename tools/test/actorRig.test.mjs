@@ -215,6 +215,17 @@ for (const id of MOBS) {
     }
   });
 
+  // An idle's waves are chosen to come round together every 30 s, and a player holds a pose per frame of its loop.
+  const idles = [...animations].filter(([, { extras }]) => extras.clip.kind === undefined);
+  if (idles.length > 0)
+    test(`the rigged ${id}'s idles on motion each loop in 30 s`, () => {
+      for (const [name, { extras }] of idles)
+        assert.ok(
+          Math.abs(extras.baked.durationSeconds - 30) < 1e-9,
+          `${name} loops in ${extras.baked.durationSeconds} s`,
+        );
+    });
+
   for (const [name, animation] of animations)
     test(`the rigged ${id}'s ${name} places every bone as the clips file composes it`, () => {
       const { keys, extras } = animation;

@@ -56,8 +56,9 @@ see-through and a second UV set as coordinates. glTF also refuses a texture set 
 A release holds a rigged archive beside each mob pack's, and every mob's history marks it updated once, since a
 mob's hash now covers its rigged file (`tools/model-history.mjs`, `hashModels`).
 
-An idle whose periods share little is long: the bogling's slack and aggravated idles each loop over 210 s. A player
-that resamples every animation at a fixed rate, as raylib does at 60 frames a second, holds that many poses in memory
-for each.
+An idle loops only once all its waves come round together, and a player that resamples every animation at a fixed
+rate, as raylib does at 60 frames a second, holds a pose per frame of that. The shared breath takes 3.75 s rather than
+3.5 s so that it, the sway, the head's turn and the aggravated claw meet every 30 s rather than every 210 s, and an
+idle whose waves would take longer fails the build.
 
 A consumer that needs another side, base or speed for a composed clip still composes it from the clips file.

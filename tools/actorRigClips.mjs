@@ -44,8 +44,11 @@ const REFINED = { toleranceDeg: TOLERANCE_DEG, rootToleranceMetres: ROOT_TOLERAN
 // and one that only bends meets it well before: the sharpest bend of any mob's, a crawler's root lifted where a hand
 // comes down, is met with keys a third of a millisecond apart, a 128th of its frames' gap.
 const REFINE_DEPTH = 16;
-// An idle's motion is keyed over the whole time its oscillators take to all come round together.
-const MOTION_LOOP_LIMIT_SECONDS = 600;
+// An idle's motion is keyed over the whole time its oscillators take to all come round together, which may be no
+// longer than this. A player that resamples at a fixed rate holds a pose per frame of the loop, 1801 for raylib at 60
+// frames a second, and the idles' periods (tools/packages/mobgen/src/mob/idle.ts) are chosen to meet here; periods
+// that stop meeting within it fail the build rather than make every mob's idles that much longer.
+const IDLE_LOOP_LIMIT_SECONDS = 30;
 
 /**
  * @param {Readonly<Record<string, unknown>>} node
@@ -114,14 +117,14 @@ const isLooped = (node) =>
  * The shortest time after which every period has come round a whole number of times.
  * @param {readonly number[]} periods
  */
-export function commonPeriod(periods) {
+function commonPeriod(periods) {
   const longest = Math.max(...periods);
-  for (let turns = 1; turns * longest <= MOTION_LOOP_LIMIT_SECONDS; turns++) {
+  for (let turns = 1; turns * longest <= IDLE_LOOP_LIMIT_SECONDS * (1 + 1e-9); turns++) {
     const span = turns * longest;
     if (periods.every((period) => Math.abs(span / period - Math.round(span / period)) < 1e-9 * (span / period)))
       return span;
   }
-  throw new Error(`idle periods ${periods.join(', ')} come round together only after ${MOTION_LOOP_LIMIT_SECONDS} s`);
+  throw new Error(`idle periods ${periods.join(', ')} do not come round together within ${IDLE_LOOP_LIMIT_SECONDS} s`);
 }
 
 /**
