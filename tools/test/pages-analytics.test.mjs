@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,6 +23,10 @@ const gitEnvironment = () =>
   Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
 const root = join(import.meta.dirname, '..', '..');
 const SCRIPT = /<script async src="https:\/\/scripts\.simpleanalyticscdn\.com\/latest\.js"><\/script>/g;
+/**
+ * @param {string} html
+ * @param {string} needle
+ */
 const count = (html, needle) => html.split(needle).length - 1;
 const DOCUMENT = '<!doctype html><html><head></head><body data-site-footer></body></html>';
 const TOOL = '<!doctype html><html><head></head><body></body></html>';
@@ -30,8 +35,9 @@ const TOOL = '<!doctype html><html><head></head><body></body></html>';
 // the html entry points of each viewer package, which its vite build turns into the pages it serves.
 const sourcePages = () => [
   { path: join(root, 'site/index.html'), viewer: false },
-  ...readTools(root).flatMap(({ page, viewer }) => {
+  ...readTools(root).flatMap(({ label, page, viewer }) => {
     if (page) return [{ path: join(root, 'site', page), viewer: false }];
+    if (viewer === undefined) throw new Error(`the tool ${label} of site/tools.json names neither a page nor a viewer`);
     const dir = viewerDir(root, viewer);
     return readdirSync(dir)
       .filter((name) => name.endsWith('.html'))
@@ -107,11 +113,12 @@ test('the footer links the tag alone on a tagged commit, and the latest tag plus
   assert.doesNotMatch(tagged, /abcdef0|commit/);
   const past = versionHtml({ tag: 'v1.2.3', sha, exact: false });
   assert.match(past, />v1\.2\.3<\/a> \+ main at <a [^>]*href="[^"]*\/commit\/abcdef0123456789">abcdef0<\/a>/);
-  assert.equal(versionHtml({ sha: undefined, exact: false }), '');
+  assert.equal(versionHtml({ tag: undefined, sha: undefined, exact: false }), '');
 });
 
 test('readVersion tells a build at a release tag from one past it', () => {
   const repo = mkdtempSync(join(tmpdir(), 'pages-version-'));
+  /** @param {...string} args */
   const run = (...args) =>
     execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
       env: gitEnvironment(),
