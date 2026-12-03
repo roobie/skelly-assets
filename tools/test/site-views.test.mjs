@@ -142,7 +142,7 @@ test('a stop only the carrier names stands the carrier there and leaves the ride
 
 const posed = { kind: 'pose', loop: true, frames: [{ root: [0, 0, 0], rotations: {} }] };
 
-test('the viewer offers a button for a clip or for the first playable clip of a group, named for the clip', () => {
+test('the viewer offers a button for a clip and for each playable clip of a group, named for the clip', () => {
   const set = {
     idle: { slack: { base: {}, motion: [] } },
     move: { trudge: posed, shamble: posed },
@@ -154,6 +154,7 @@ test('the viewer offers a button for a clip or for the first playable clip of a 
     [
       ['walk', 'Walk'],
       ['move/trudge', 'Trudge'],
+      ['move/shamble', 'Shamble'],
     ],
   );
 });
