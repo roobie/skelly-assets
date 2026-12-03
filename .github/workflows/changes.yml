@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# Queued, not cancelled: a PR opened with its label sends opened then labeled a second apart, and a cancelled run would
+# stay on the PR as a failed check. The run queued last judges the latest labels, so it is the one the PR shows.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   notes:
