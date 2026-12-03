@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A solid of revolution along x from a list of [x, radius] stations, closed on its axis at both ends.
 local alongX(id, slot, stations, y=0, z=0) = turned(id, slot, 'x', [[stations[0][0], 0]] + stations + [[stations[std.length(stations) - 1][0], 0]], [0, y, z]);
 // A solid of revolution standing on y from a list of [y, radius] stations, closed on its axis at both ends.
@@ -34,7 +34,7 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
     blade('blade-b', -1, 0.0055, 0.0075),
     shank('shank-a', -1),
     shank('shank-b', 1),
-    disc('pivot', 'pivot', 0.0035, 0.0025, 0.0085),
+    cylinder('pivot', 'pivot', 'y', 0.0035, 0.0025, 0.0085),
   ]
   + h.crescent('loop-a', 'handle', r0, r1, 0, 360, 12, 0, 0.007, lx, lz)
   + h.crescent('loop-b', 'handle', r0, r1, 0, 360, 12, 0, 0.007, lx, -lz);
@@ -44,7 +44,7 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
   h.compound('box_mod_vaporiser', 0.15, [
     box('mod', 'mod', [-0.012, 0, -0.020], [0.012, 0.085, 0.020]),
     box('screen', 'screen', [-0.008, 0.046, 0.020], [0.008, 0.060, 0.0215]),
-    turned('fire', 'button', 'z', [[0, 0], [0, 0.0055], [0.002, 0.0055], [0.002, 0]], [0, 0.072, 0.020]),
+    h.cylinder('fire', 'button', 'z', 0.0055, 0.020, 0.022, [0, 0.072]),
     box('plus', 'button', [0.002, 0.036, 0.020], [0.007, 0.041, 0.0215]),
     box('minus', 'button', [-0.007, 0.036, 0.020], [-0.002, 0.041, 0.0215]),
     standing('base', 'steel', [[0.085, 0.011], [0.092, 0.011]]),
@@ -68,8 +68,8 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
   h.compound('crackpipe', 0.01, [
     alongX('stem', 'glass', [[-0.070, 0.0035], [-0.068, 0.004], [0.040, 0.004]]),
     h.ball('bulb', 'glass', 0.013, 0.050, 0, 0),
-    disc('hole', 'hole', 0.004, 0.0115, 0.0132, 0.050, 0),
-    disc('soot', 'soot', 0.008, -0.005, 0.005, 0.050, 0),
+    cylinder('hole', 'hole', 'y', 0.004, 0.0115, 0.0132, [0, 0.050]),
+    cylinder('soot', 'soot', 'y', 0.008, -0.005, 0.005, [0, 0.050]),
   ], { glass: 'glass-clear', hole: 'coal-black', soot: 'plastic-scorched' }) + { title: 'Crack pipe' }
   + h.gripOn('crackpipe', 'stem') + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['recreational-drug'], tags: { material: ['glass'], setting: ['modern'] } } },
 
@@ -80,9 +80,9 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
     alongX('swirl-a', 'swirl', [[-0.020, 0.0094], [-0.014, 0.0098]]),
     alongX('swirl-b', 'swirl', [[0.006, 0.0118], [0.012, 0.0126]]),
     alongX('mouth', 'swirl', [[-0.0555, 0.0045], [-0.050, 0.0058]]),
-    disc('bowl', 'glass', 0.011, 0.010, 0.017, 0.030, 0),
-    disc('bowl-hole', 'hole', 0.0065, 0.017, 0.0175, 0.030, 0),
-    turned('carb', 'hole', 'z', [[0, 0], [0, 0.002], [0.001, 0.002], [0.001, 0]], [0.008, 0.002, 0.0115]),
+    cylinder('bowl', 'glass', 'y', 0.011, 0.010, 0.017, [0, 0.030]),
+    cylinder('bowl-hole', 'hole', 'y', 0.0065, 0.017, 0.0175, [0, 0.030]),
+    h.cylinder('carb', 'hole', 'z', 0.002, 0.0115, 0.0125, [0.008, 0.002]),
   ], { glass: 'glass-clear', swirl: 'glass-lens-green', hole: 'coal-black' }) + { title: 'Glass pipe' }
   + h.inHand('glass_pipe', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', keywords: ['recreational-drug'], tags: { material: ['glass'], setting: ['modern'] } } },
 
@@ -90,7 +90,7 @@ local scissors(reach, width, lx, lz, r0, r1, point) =
   // tapering black stem with a flat bit at -x.
   h.compound('tobacco_pipe', 0.04, [
     standing('bowl', 'wood', [[0, 0.010], [0.008, 0.015], [0.040, 0.017], [0.045, 0.0165]], 0.035, 0),
-    disc('char', 'char', 0.0115, 0.0445, 0.0455, 0.035, 0),
+    cylinder('char', 'char', 'y', 0.0115, 0.0445, 0.0455, [0, 0.035]),
     alongX('shank', 'wood', [[-0.030, 0.0065], [0.025, 0.0075]], 0.012),
     alongX('ferrule', 'band', [[-0.033, 0.0068], [-0.030, 0.0068]], 0.012),
     alongX('stem', 'stem', [[-0.098, 0.004], [-0.090, 0.0045], [-0.033, 0.0058]], 0.012),

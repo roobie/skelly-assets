@@ -18,7 +18,7 @@ local collar(prefix, slot, r, wd, y, ht, cz, gap=35) = h.crescent(prefix, slot, 
 
 // Round buttons or snaps at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.004) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y, y + t, x, zs[i])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [zs[i], x])
   for i in std.range(0, std.length(zs) - 1)
 ];
 
@@ -66,7 +66,7 @@ local sleevelessDuster(id, mass, w, d, ht, folds, cape, finish) =
                             box('cape-drape', 'cape', [-w / 2 + 0.08, ht * 0.3, d / 2], [w / 2 - 0.08, ht + 0.006, d / 2 + 0.006]),
                           ] + collar('collar', 'collar', 0.06, 0.022, ht + 0.006, 0.016, cz)
                           else [
-                            h.turned('collar', 'collar', 'x', [[0, 0], [0, 0.03], [w - 0.18, 0.03], [w - 0.18, 0]], [-w / 2 + 0.09, ht + 0.012, d / 2 - 0.04]),
+                            h.cylinder('collar', 'collar', 'x', 0.03, -w / 2 + 0.09, -w / 2 + 0.09 + (w - 0.18), [ht + 0.012, d / 2 - 0.04]),
                           ])
                        + [box('edge', 'edge', [-0.014, ht, -d / 2], [0.014, ht + 0.004, d / 2 - (if cape then 0.17 else 0.07)])]
                        + buttons('button', 'button', 0, [-0.12, -0.06, 0.0], ht + 0.004, 0.008)
@@ -110,7 +110,7 @@ local trench(id, mass, w, d, ht, folds, sleeved, finish) =
   h.compound('santa_jacket', 2.4, h.foldedGarment(w, d, ht, 3)
                                   + sleeves(w, d, ht, 0.075, 'fur', 0.035, 0.01)
                                   + [
-                                    h.turned('collar', 'fur', 'x', [[0, 0], [0, 0.022], [0.2, 0.022], [0.2, 0]], [-0.1, ht + 0.01, d / 2 - 0.03]),
+                                    h.cylinder('collar', 'fur', 'x', 0.022, -0.1, 0.1, [ht + 0.01, d / 2 - 0.03]),
                                     box('front-fur', 'fur', [-0.022, ht, -d / 2], [0.022, ht + 0.012, d / 2 - 0.05]),
                                   ]
                                   + bandX('hem-fur', 'fur', -d / 2 + 0.03, 0.05, w, ht, 0.012)
@@ -134,7 +134,7 @@ local trench(id, mass, w, d, ht, folds, sleeved, finish) =
   h.compound('short_santa_jacket', 0.93, h.foldedGarment(w, d, ht, 3)
                                         + armholes(w, d / 2 - 0.09, 0.05, ht, 'fur', 0.018)
                                         + [
-                                          h.turned('collar', 'fur', 'x', [[0, 0], [0, 0.018], [0.16, 0.018], [0.16, 0]], [-0.08, ht + 0.008, d / 2 - 0.025]),
+                                          h.cylinder('collar', 'fur', 'x', 0.018, -0.08, 0.08, [ht + 0.008, d / 2 - 0.025]),
                                           box('front-fur', 'fur', [-0.02, ht, -d / 2], [0.02, ht + 0.01, d / 2 - 0.04]),
                                         ]
                                         + bandX('hem-fur', 'fur', -d / 2 + 0.025, 0.04, w, ht, 0.01)
@@ -159,7 +159,7 @@ local trench(id, mass, w, d, ht, folds, sleeved, finish) =
                                     box('yoke', 'yoke', [-w / 2, ht, 0.06], [w / 2, ht + 0.006, d / 2]),
                                     box('yoke-drape', 'yoke', [-w / 2, ht * 0.4, d / 2], [w / 2, ht + 0.006, d / 2 + 0.004]),
                                     flat('hood', 'cloth', [[-0.11, d / 2 - 0.005], [0.11, d / 2 - 0.005], [0.11, d / 2 - 0.08], [0.06, d / 2 - 0.13], [-0.06, d / 2 - 0.13], [-0.11, d / 2 - 0.08]], ht + 0.006, 0.014),
-                                    h.turned('hood-rim', 'trim', 'x', [[0, 0], [0, 0.007], [0.12, 0.007], [0.12, 0]], [-0.06, ht + 0.016, d / 2 - 0.13]),
+                                    h.cylinder('hood-rim', 'trim', 'x', 0.007, -0.06, 0.06, [ht + 0.016, d / 2 - 0.13]),
                                     box('zip', 'zip', [-0.005, ht + 0.005, -d / 2], [0.005, ht + 0.01, d / 2 - 0.135]),
                                     strip('chest-zip', 'zip', [0.06, 0.02], [0.14, 0.045], ht + 0.005, 0.006, 0.004),
                                     strip('pocket-zip-l', 'zip', [-0.15, -0.135], [-0.09, -0.075], ht + 0.005, 0.006, 0.004),

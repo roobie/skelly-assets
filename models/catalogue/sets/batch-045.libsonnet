@@ -52,7 +52,7 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
     box('head', 'head', [0, 0.01, -head / 2], [head, 0.01 + head, head / 2]),
     box('bore-z', 'bore', [head / 2 - 0.022, 0.09 - 0.022, -head / 2 - 0.0005], [head / 2 + 0.022, 0.09 + 0.022, head / 2 + 0.0005]),
     box('bore-y', 'bore', [head / 2 - 0.022, 0.0095, -0.022], [head / 2 + 0.022, 0.0105 + head, 0.022]),
-    h.turned('collar', 'body', 'x', [[0, 0], [0, 0.07], [x0 - head, 0.07], [x0 - head, 0]], [head, 0.09, 0]),
+    h.cylinder('collar', 'body', 'x', 0.07, head, x0, [0.09, 0]),
     h.turned('thread', 'body', 'x', [[0, 0], [0, 0.06]] + std.flattenArrays([
       [[i * pitch + 0.01, 0.09], [i * pitch + 0.02, 0.09], [(i + 1) * pitch, 0.06]]
       for i in std.range(0, n - 1)
@@ -66,26 +66,26 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
     h.turned('trunk', 'bark', 'x', [[0, 0], [0, r * 0.97], [0.3, r], [0.9, r * 0.98], [len, r * 0.95], [len, 0]], [0, r, 0]),
   ] + std.flattenArrays([
     [
-      h.turned('face-%d' % e, 'end', 'x', [[0, 0], [0, rr - 0.01], [0.002, rr - 0.01], [0.002, 0]], [x, r, 0]),
+      h.cylinder('face-%d' % e, 'end', 'x', rr - 0.01, x, x + 0.002, [r, 0]),
     ] + [
-      h.tube('ring-%d-%d' % [e, k], 'ring', 0.02 + 0.025 * k, 0.024 + 0.025 * k, x - 0.0005, x + 0.0025, r, 0)
+      h.hollowCylinder('ring-%d-%d' % [e, k], 'ring', 'x', 0.02 + 0.025 * k, 0.024 + 0.025 * k, x - 0.0005, x + 0.0025, [r, 0])
       for k in [0, 1, 2]
     ] + [
-      h.turned('pith-%d' % e, 'ring', 'x', [[0, 0], [0, 0.008], [0.0025, 0.008], [0.0025, 0]], [x - 0.0005, r, 0]),
+      h.cylinder('pith-%d' % e, 'ring', 'x', 0.008, x - 0.0005, x - 0.0005 + 0.0025, [r, 0]),
     ]
     for e in [0, 1]
     for x in [[-0.0015, len - 0.0005][e]]
     for rr in [[r * 0.97, r * 0.95][e]]
   ]) + [
     h.turned('stub-a', 'bark', 'y', [[0, 0], [0, 0.03], [0.05, 0.026], [0.05, 0]], [0.45, 2 * r - 0.02, 0.01]),
-    h.turned('stub-a-cut', 'end', 'y', [[0, 0], [0, 0.022], [0.002, 0.022], [0.002, 0]], [0.45, 2 * r + 0.03, 0.01]),
+    h.cylinder('stub-a-cut', 'end', 'y', 0.022, 2 * r + 0.03, 2 * r + 0.03 + 0.002, [0.01, 0.45]),
     h.turned('stub-b', 'bark', 'z', [[0, 0], [0, 0.024], [0.045, 0.02], [0.045, 0]], [1.0, r + 0.02, r - 0.015]),
-    h.turned('stub-b-cut', 'end', 'z', [[0, 0], [0, 0.017], [0.002, 0.017], [0.002, 0]], [1.0, r + 0.02, r + 0.03]),
+    h.cylinder('stub-b-cut', 'end', 'z', 0.017, r + 0.03, r + 0.03 + 0.002, [1.0, r + 0.02]),
   ], { bark: 'bark', end: 'wood-pine', ring: 'wood-oak' }) + { title: 'Log' } + { taxonomy: { category: 'nature', tags: { material: ['wood'] } } },
   // A ten-foot hardwood pole, 3050 mm long and 40 mm across, tapering to 34 mm at the top, with a worn end.
   h.compound('long_pole', 2.2, [
     h.turned('pole', 'pole', 'x', [[0, 0], [0, 0.018], [0.006, 0.02], [3.0, 0.017], [3.05, 0.015], [3.05, 0]], [0, 0.02, 0]),
-    h.turned('butt', 'end', 'x', [[0, 0], [0, 0.016], [0.002, 0.016], [0.002, 0]], [-0.0015, 0.02, 0]),
+    h.cylinder('butt', 'end', 'x', 0.016, -0.0015, 0.0005, [0.02, 0]),
   ], { pole: 'wood-birch', end: 'wood-oak' }) + { title: 'Long pole' } + gripAt('long_pole', 'pole', 0.3) + { taxonomy: { category: 'weapons', tags: { material: ['wood'], weapon: ['polearm'] } } },
   // A shock-corded aluminium tent pole folded into a bundle of six 470 mm sections, 9.5 mm across, the joints
   // staggered so each section's ferrule shows, the cord peeping between the end sections.
@@ -93,12 +93,12 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
   h.compound('tent_pole', 0.22, std.flattenArrays([
     local c = centres[i], off = (i % 2) * 0.012;
     [
-      h.turned('section-%d' % i, 'tube', 'x', [[0, 0], [0, r], [len, r], [len, 0]], [-len / 2 + off, c.y, c.z]),
-      h.turned('ferrule-%d' % i, 'ferrule', 'x', [[0, 0], [0, r + 0.0006], [0.03, r + 0.0006], [0.03, 0]], [-len / 2 + off + (if i % 2 == 0 then len - 0.03 else 0), c.y, c.z]),
+      h.cylinder('section-%d' % i, 'tube', 'x', r, -len / 2 + off, -len / 2 + off + len, [c.y, c.z]),
+      h.cylinder('ferrule-%d' % i, 'ferrule', 'x', r + 0.0006, -len / 2 + off + (if i % 2 == 0 then len - 0.03 else 0), -len / 2 + off + (if i % 2 == 0 then len - 0.03 else 0) + 0.03, [c.y, c.z]),
     ]
     for i in std.range(0, std.length(centres) - 1)
   ]) + [
-    h.turned('cord', 'cord', 'x', [[0, 0], [0, 0.0015], [0.016, 0.0015], [0.016, 0]], [-len / 2 - 0.008, centres[0].y + r, (centres[0].z + centres[1].z) / 2]),
+    h.cylinder('cord', 'cord', 'x', 0.0015, -len / 2 - 0.008, -len / 2 - 0.008 + 0.016, [centres[0].y + r, (centres[0].z + centres[1].z) / 2]),
     box('band-a', 'band', [-0.13, 0, centres[0].z - r - 0.0015], [-0.11, centres[5].y + r + 0.0015, centres[2].z + r + 0.0015]),
     box('band-b', 'band', [0.11, 0, centres[0].z - r - 0.0015], [0.13, centres[5].y + r + 0.0015, centres[2].z + r + 0.0015]),
   ], { tube: 'alu-bare', ferrule: 'steel-grey', cord: 'cord-cotton', band: 'webbing-black' }) + { title: 'Tent pole' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'], state: ['folded'] } } },
@@ -109,7 +109,7 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
     tab('flesh', 'flesh', [[-0.17, -0.1], [0.17, -0.1], [0.165, 0.11], [-0.16, 0.12]], 0, t),
     tab('fur-lower', 'fur', [[-0.165, -0.095], [0.165, -0.095], [0.16, 0.105], [-0.155, 0.115]], t, 2 * t),
     tab('fur-upper', 'fur', [[-0.16, -0.1], [0.16, -0.1], [0.15, 0.1], [-0.15, 0.11]], 2 * t, 3 * t - 0.002),
-    h.turned('fold', 'fur', 'x', [[0, 0], [0, t * 1.4], [0.32, t * 1.4], [0.32, 0]], [-0.16, t * 1.4, -0.1]),
+    h.cylinder('fold', 'fur', 'x', t * 1.4, -0.16, 0.16, [t * 1.4, -0.1]),
     tab('leg-a', 'flesh', [[-0.15, 0.1], [-0.09, 0.105], [-0.11, 0.17], [-0.15, 0.165]], 0, t),
     tab('leg-a-fur', 'fur', [[-0.145, 0.1], [-0.095, 0.105], [-0.113, 0.162], [-0.145, 0.158]], t, t + 0.004),
     tab('leg-b', 'flesh', [[0.09, 0.105], [0.155, 0.1], [0.16, 0.16], [0.115, 0.17]], 0, t),

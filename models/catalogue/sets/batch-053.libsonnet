@@ -1,18 +1,15 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A solid cylinder along z from `z0` to `z1`, its axis at (`x`, `y`).
-local cylZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
 // A solid cylinder along x from `x0` to `x1`, its axis at (`y`, `z`).
-local cylX(id, slot, r, x0, x1, y, z) = turned(id, slot, 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, y, z]);
 // A ring along z, inner radius `r0`, outer `r1`.
-local ringZ(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0, r1], [z1 - z0, r1], [z1 - z0, r0], [0, r0]], [x, y, z0]);
 // A cone loudspeaker facing +z: the cone dips from the rim at `z1` towards the dust cap, a ring frame round it.
 local speaker(prefix, r, depth, z0, x, y) = [
   turned(prefix + '-cone', 'cone', 'z', [[0, 0], [0, r * 0.95], [depth, r * 0.95], [depth, r * 0.85], [depth * 0.35, r * 0.25], [depth * 0.35, 0]], [x, y, z0]),
   turned(prefix + '-cap', 'cap', 'z', [[0, 0], [0, r * 0.25], [depth * 0.15, r * 0.2], [depth * 0.25, 0]], [x, y, z0 + depth * 0.35]),
-  ringZ(prefix + '-frame', 'frame', r * 0.85, r, z0 + depth * 0.8, z0 + depth * 1.05, x, y),
+  h.hollowCylinder(prefix + '-frame', 'frame', 'z', r * 0.85, r, z0 + depth * 0.8, z0 + depth * 1.05, [x, y]),
 ];
 // A row of thin fins along x on top of a plate, spaced across z.
 local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
@@ -28,13 +25,13 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('vent', 'vent', [-0.07, 0.012, 0.06], [0.03, 0.03, 0.062]),
     box('plate', 'sink', [-0.085, 0.05, -0.055], [0.085, 0.06, 0.055]),
   ] + fins('fin', 'sink', -0.085, 0.085, 0.06, 0.115, -0.05, 0.05, 9, 0.004) + [
-    cylX('fitting', 'brass', 0.009, 0.09, 0.115, 0.03, 0),
-    cylX('fitting-nut', 'brass', 0.012, 0.1, 0.108, 0.03, 0),
-    turned('valve-stem', 'brass', 'y', [[0, 0], [0, 0.003], [0.012, 0.003], [0.012, 0]], [0.104, 0.039, 0]),
-    disc('valve-knob', 'knob', 0.01, 0.051, 0.059, 0.104, 0),
-    cylZ('socket', 'socket', 0.006, 0.06, 0.064, 0.055, 0.03),
-    cylZ('socket-pin', 'pin', 0.002, 0.06, 0.065, 0.055, 0.03),
-    cylZ('lamp', 'lamp', 0.0035, 0.06, 0.064, 0.075, 0.03),
+    h.cylinder('fitting', 'brass', 'x', 0.009, 0.09, 0.115, [0.03, 0]),
+    h.cylinder('fitting-nut', 'brass', 'x', 0.012, 0.1, 0.108, [0.03, 0]),
+    h.cylinder('valve-stem', 'brass', 'y', 0.003, 0.039, 0.051, [0, 0.104]),
+    cylinder('valve-knob', 'knob', 'y', 0.01, 0.051, 0.059, [0, 0.104]),
+    h.cylinder('socket', 'socket', 'z', 0.006, 0.06, 0.064, [0.055, 0.03]),
+    h.cylinder('socket-pin', 'pin', 'z', 0.002, 0.06, 0.065, [0.055, 0.03]),
+    h.cylinder('lamp', 'lamp', 'z', 0.0035, 0.06, 0.064, [0.075, 0.03]),
   ], { body: 'plastic-black', vent: 'plastic-charcoal', sink: 'alu-bare', brass: 'brass', knob: 'plastic-red', socket: 'plastic-charcoal', pin: 'brass', lamp: 'plastic-green' }) + { title: 'Gas charger' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
   // A handheld Geiger counter, 115 mm long, 60 mm tall and 30 mm deep: a yellow case with a black carry handle on
   // top, a round meter dial with a needle and two knobs on the front, and the detector tube clipped along the back.
@@ -43,15 +40,15 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('handle-post-l', 'handle', [-0.05, 0.05, -0.006], [-0.04, 0.066, 0.006]),
     box('handle-post-r', 'handle', [0.04, 0.05, -0.006], [0.05, 0.066, 0.006]),
     box('handle-grip', 'handle', [-0.05, 0.06, -0.007], [0.05, 0.07, 0.007]),
-    cylZ('dial-bezel', 'bezel', 0.018, 0.015, 0.018, -0.02, 0.026),
-    cylZ('dial', 'dial', 0.015, 0.015, 0.019, -0.02, 0.026),
+    h.cylinder('dial-bezel', 'bezel', 'z', 0.018, 0.015, 0.018, [-0.02, 0.026]),
+    h.cylinder('dial', 'dial', 'z', 0.015, 0.015, 0.019, [-0.02, 0.026]),
     box('needle', 'needle', [-0.021, 0.026, 0.019], [-0.019, 0.04, 0.0198]),
     box('scale-red', 'needle', [-0.006, 0.03, 0.019], [-0.004, 0.036, 0.0196]),
-    cylZ('knob-range', 'knob', 0.006, 0.015, 0.024, 0.02, 0.032),
-    cylZ('knob-power', 'knob', 0.005, 0.015, 0.022, 0.04, 0.014),
+    h.cylinder('knob-range', 'knob', 'z', 0.006, 0.015, 0.024, [0.02, 0.032]),
+    h.cylinder('knob-power', 'knob', 'z', 0.005, 0.015, 0.022, [0.04, 0.014]),
     box('speaker-grille', 'grille', [0.012, 0.006, 0.015], [0.05, 0.016, 0.0165]),
-    cylX('tube', 'tube', 0.008, -0.055, 0.045, 0.02, -0.024),
-    cylX('tube-window', 'window', 0.0085, -0.065, -0.055, 0.02, -0.024),
+    h.cylinder('tube', 'tube', 'x', 0.008, -0.055, 0.045, [0.02, -0.024]),
+    h.cylinder('tube-window', 'window', 'x', 0.0085, -0.065, -0.055, [0.02, -0.024]),
     box('tube-clip', 'handle', [-0.005, 0.012, -0.02], [0.005, 0.03, -0.015]),
   ], { case: 'plastic-yellow', handle: 'plastic-black', bezel: 'plastic-black', dial: 'paint-cream', needle: 'paint-red', knob: 'plastic-black', grille: 'plastic-charcoal', tube: 'alu-bare', window: 'mesh-black' }) + { title: 'Geiger counter' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', keywords: ['radiation'], tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 
@@ -72,8 +69,8 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('lid-lip', 'lid', [-0.128, 0.07, 0.055], [0.128, 0.08, 0.058]),
   ] + std.flattenArrays([
     [
-      disc('jack-%s' % e.id, e.id, 0.007, 0.086, 0.1, e.x, 0),
-      disc('plug-%s' % e.id, e.id, 0.005, 0.1, 0.112, e.x, 0),
+      cylinder('jack-%s' % e.id, e.id, 'y', 0.007, 0.086, 0.1, [0, e.x]),
+      cylinder('plug-%s' % e.id, e.id, 'y', 0.005, 0.1, 0.112, [0, e.x]),
       box('lead-%s-up' % e.id, e.id, [e.x - 0.0025, 0.112, -0.0025], [e.x + 0.0025, 0.12, 0.0025]),
       box('lead-%s-run' % e.id, e.id, [e.x * 1.06 - 0.0025, 0.115, -0.0025], [e.x * 1.06 + 0.0025, 0.12, 0.06]),
     ]
@@ -91,12 +88,12 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('jaw-slide', 'cradle', [0.027, 0.058, -0.02], [0.033, 0.078, 0.02]),
     box('rail-front', 'rail', [-0.039, 0.058, 0.015], [0.045, 0.061, 0.018]),
     box('rail-back', 'rail', [-0.039, 0.058, -0.018], [0.045, 0.061, -0.015]),
-    cylX('cell', 'cell', 0.0085, -0.039, 0.021, 0.0695, 0),
-    cylX('cell-tip', 'tip', 0.003, 0.021, 0.027, 0.0695, 0),
-    cylX('hub', 'hub', 0.012, 0.058, 0.066, 0.03, 0),
+    h.cylinder('cell', 'cell', 'x', 0.0085, -0.039, 0.021, [0.0695, 0]),
+    h.cylinder('cell-tip', 'tip', 'x', 0.003, 0.021, 0.027, [0.0695, 0]),
+    h.cylinder('hub', 'hub', 'x', 0.012, 0.058, 0.066, [0.03, 0]),
     box('crank-arm', 'arm', [0.066, 0.024, -0.006], [0.072, 0.075, 0.006]),
-    cylX('crank-knob', 'knob', 0.007, 0.072, 0.095, 0.068, 0),
-    cylZ('lamp', 'lamp', 0.004, 0.03, 0.033, -0.035, 0.04),
+    h.cylinder('crank-knob', 'knob', 'x', 0.007, 0.072, 0.095, [0.068, 0]),
+    h.cylinder('lamp', 'lamp', 'z', 0.004, 0.03, 0.033, [-0.035, 0.04]),
     box('label', 'label', [-0.04, 0.012, 0.03], [0.03, 0.03, 0.0305]),
   ], { case: 'plastic-orange', rubber: 'rubber-black', cradle: 'plastic-black', rail: 'alu-bare', cell: 'plastic-blue', tip: 'steel-stainless', hub: 'plastic-black', arm: 'plastic-black', knob: 'plastic-grey', lamp: 'plastic-green', label: 'paint-charcoal' }) + { title: 'Hand-crank charger' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
   // A laptop computer standing open, 322 mm wide, 215 mm deep and 10 mm thick when shut: a silver aluminium base
@@ -146,15 +143,15 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('handle-grip', 'trim', [-0.11, 0.24, -0.014], [0.11, 0.255, 0.014]),
     box('bay', 'bay', [-0.2, 0.03, 0.105], [-0.05, 0.2, 0.111]),
     box('cartridge', 'cartridge', [-0.19, 0.04, 0.06], [-0.06, 0.18, 0.12]),
-    cylZ('cartridge-cap', 'cap', 0.018, 0.12, 0.135, -0.125, 0.15),
+    h.cylinder('cartridge-cap', 'cap', 'z', 0.018, 0.12, 0.135, [-0.125, 0.15]),
     box('cartridge-window', 'level', [-0.18, 0.05, 0.12], [-0.17, 0.17, 0.1205]),
     box('display', 'display', [0.0, 0.16, 0.11], [0.08, 0.2, 0.1115]),
-    cylZ('button', 'button', 0.008, 0.11, 0.116, 0.11, 0.18),
+    h.cylinder('button', 'button', 'z', 0.008, 0.11, 0.116, [0.11, 0.18]),
   ] + [
     box('grille-%d' % i, 'grille', [0.0, 0.035 + i * 0.012, 0.11], [0.19, 0.041 + i * 0.012, 0.1115])
     for i in std.range(0, 7)
   ] + [
-    cylZ('socket-%d' % i, 'socket', 0.009, 0.11, 0.116, 0.12 + i * 0.03, 0.18)
+    h.cylinder('socket-%d' % i, 'socket', 'z', 0.009, 0.11, 0.116, [0.12 + i * 0.03, 0.18])
     for i in [1, 2]
   ], { case: 'alu-bare', trim: 'plastic-charcoal', bay: 'plastic-black', cartridge: 'plastic-white', cap: 'plastic-blue', level: 'plastic-frosted', display: 'lcd-green', button: 'plastic-red', grille: 'plastic-black', socket: 'plastic-black' }) + { title: 'Methanol fuel cell' } + { voxelGrain: 0.008 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 
@@ -165,9 +162,9 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('face', 'face', [-0.0225, 0.004, -0.045], [0.0225, 0.009, 0.045]),
     box('screen-bezel', 'bezel', [-0.017, 0.008, -0.04], [0.017, 0.0092, -0.012]),
     box('screen', 'screen', [-0.015, 0.0085, -0.038], [0.015, 0.0094, -0.014]),
-    disc('wheel', 'wheel', 0.016, 0.008, 0.0094, 0, 0.022),
-    disc('button', 'face', 0.006, 0.0085, 0.0098, 0, 0.022),
-    turned('jack', 'jack', 'z', [[0, 0.0015], [0, 0.003], [0.002, 0.003], [0.002, 0.0015], [0, 0.0015]], [0.01, 0.0045, -0.0465]),
+    cylinder('wheel', 'wheel', 'y', 0.016, 0.008, 0.0094, [0.022, 0]),
+    cylinder('button', 'face', 'y', 0.006, 0.0085, 0.0098, [0.022, 0]),
+    h.hollowCylinder('jack', 'jack', 'z', 0.0015, 0.003, -0.0465, -0.0445, [0.01, 0.0045]),
     box('hold-switch', 'jack', [-0.015, 0.003, -0.0465], [-0.008, 0.006, -0.045]),
   ], { back: 'alu-bare', face: 'plastic-white', bezel: 'plastic-black', screen: 'screen-black', wheel: 'plastic-grey', jack: 'plastic-charcoal' }) + { title: 'MP3 player' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', keywords: ['music'], tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 
@@ -180,8 +177,8 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('board', 'board', [-0.045, 0.09, -0.035], [0.035, 0.093, 0.02]),
     box('chip', 'chip', [-0.02, 0.093, -0.015], [0.0, 0.098, 0.0]),
     box('heatsink', 'sink', [0.005, 0.093, -0.03], [0.025, 0.11, -0.022]),
-    disc('cap-a', 'capacitor', 0.005, 0.093, 0.108, -0.035, 0.008),
-    disc('cap-b', 'capacitor', 0.004, 0.093, 0.104, -0.035, -0.025),
+    cylinder('cap-a', 'capacitor', 'y', 0.005, 0.093, 0.108, [0.008, -0.035]),
+    cylinder('cap-b', 'capacitor', 'y', 0.004, 0.093, 0.104, [-0.025, -0.035]),
     box('wire-red', 'wire-red', [0.03, 0.093, 0.005], [0.064, 0.096, 0.008]),
     box('wire-black', 'wire-black', [0.03, 0.093, 0.011], [0.064, 0.096, 0.014]),
     box('battery', 'battery', [0.06, 0.02, -0.025], [0.077, 0.068, 0.001]),
@@ -204,19 +201,19 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('top-back', 'frame', [-0.15, 0.2, -0.075], [0.15, 0.21, -0.06]),
     box('driver', 'driver', [-0.06, 0.04, -0.06], [0.06, 0.16, 0.0]),
     turned('horn', 'horn', 'z', [[0, 0.0], [0, 0.03], [0.04, 0.06], [0.075, 0.095], [0.075, 0.088], [0.04, 0.052], [0.005, 0.0]], [0, 0.1, 0.0]),
-    turned('horn-mouth', 'cone', 'z', [[0, 0], [0, 0.055], [0.002, 0.055], [0.002, 0]], [0, 0.1, 0.04]),
+    h.cylinder('horn-mouth', 'cone', 'z', 0.055, 0.04, 0.042, [0, 0.1]),
   ] + std.flattenArrays([
     [
       box('amp-%d' % i, 'board', [-0.13, 0.03 + i * 0.055, -0.058], [-0.07, 0.034 + i * 0.055, 0.055]),
       box('amp-%d-chip' % i, 'chip', [-0.12, 0.034 + i * 0.055, -0.02], [-0.1, 0.04 + i * 0.055, 0.0]),
-      disc('amp-%d-cap' % i, 'capacitor', 0.007, 0.034 + i * 0.055, 0.05 + i * 0.055, -0.085, 0.03),
+      cylinder('amp-%d-cap' % i, 'capacitor', 'y', 0.007, 0.034 + i * 0.055, 0.05 + i * 0.055, [0.03, -0.085]),
     ] + fins('amp-%d-fin' % i, 'sink', 0.07, 0.13, 0.03 + i * 0.055, 0.075 + i * 0.055, -0.055, -0.005, 5, 0.004)
     + [box('amp-%d-sinkplate' % i, 'sink', [0.07, 0.03 + i * 0.055, -0.058], [0.13, 0.034 + i * 0.055, 0.0])]
     for i in std.range(0, 2)
   ]) + [
     box('panel', 'panel', [-0.1, 0.21, -0.05], [0.1, 0.216, 0.05]),
-    disc('knob-a', 'knob', 0.012, 0.216, 0.232, -0.06, 0.01),
-    disc('knob-b', 'knob', 0.012, 0.216, 0.232, -0.02, 0.01),
+    cylinder('knob-a', 'knob', 'y', 0.012, 0.216, 0.232, [0.01, -0.06]),
+    cylinder('knob-b', 'knob', 'y', 0.012, 0.216, 0.232, [0.01, -0.02]),
     box('switch', 'switch', [0.03, 0.216, 0.0], [0.05, 0.226, 0.02]),
     box('wire-red', 'wire-red', [0.13, 0.04, -0.072], [0.137, 0.21, -0.064]),
     box('wire-black', 'wire-black', [0.12, 0.04, -0.072], [0.127, 0.21, -0.064]),
@@ -230,13 +227,13 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
     box('screen-bezel', 'bezel', [0.01, 0.025, 0.06], [0.075, 0.06, 0.062]),
     box('screen', 'screen', [0.014, 0.029, 0.061], [0.071, 0.056, 0.063]),
     box('battery-mark', 'lamp', [0.062, 0.05, 0.062], [0.07, 0.054, 0.0635]),
-    cylZ('button', 'button', 0.01, 0.06, 0.068, -0.05, 0.04),
+    h.cylinder('button', 'button', 'z', 0.01, 0.06, 0.068, [-0.05, 0.04]),
     box('printer-slot', 'slot', [0.02, 0.07, -0.05], [0.08, 0.073, -0.04]),
     box('paper', 'paper', [0.025, 0.07, -0.046], [0.075, 0.105, -0.044]),
     box('paper-curl', 'paper', [0.025, 0.103, -0.044], [0.075, 0.105, -0.025]),
-    disc('dome-collar', 'bezel', 0.042, 0.07, 0.078, -0.04, 0),
+    cylinder('dome-collar', 'bezel', 'y', 0.042, 0.07, 0.078, [0, -0.04]),
     turned('dome', 'glass', 'y', [[0, 0], [0, 0.038], [0.04, 0.038], [0.06, 0.03], [0.072, 0.016], [0.075, 0]], [-0.04, 0.078, 0]),
-    disc('stalk', 'mic', 0.003, 0.078, 0.11, -0.04, 0),
+    cylinder('stalk', 'mic', 'y', 0.003, 0.078, 0.11, [0, -0.04]),
     turned('mic', 'mic', 'y', [[0, 0], [0, 0.009], [0.018, 0.009], [0.022, 0.006], [0.024, 0]], [-0.04, 0.11, 0]),
   ], { base: 'plastic-white', bezel: 'plastic-charcoal', screen: 'lcd-green', lamp: 'plastic-green', button: 'plastic-red', slot: 'plastic-black', paper: 'paper-white', glass: 'glass-clear', mic: 'plastic-black' }) + { title: 'Field recorder' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
   // A handheld game console lying face up, 180 mm wide, 85 mm deep and 25 mm thick: a grey body with rounded
@@ -244,16 +241,16 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
   // menu buttons below the screen and shoulder buttons on the back edge.
   h.compound('handheld_game', 0.36, [
     box('body', 'body', [-0.0475, 0, -0.0425], [0.0475, 0.022, 0.0425]),
-    disc('grip-l', 'body', 0.0425, 0, 0.022, -0.0475, 0),
-    disc('grip-r', 'body', 0.0425, 0, 0.022, 0.0475, 0),
+    cylinder('grip-l', 'body', 'y', 0.0425, 0, 0.022, [0, -0.0475]),
+    cylinder('grip-r', 'body', 'y', 0.0425, 0, 0.022, [0, 0.0475]),
     box('bezel', 'bezel', [-0.05, 0.02, -0.032], [0.05, 0.0235, 0.028]),
     box('screen', 'screen', [-0.044, 0.021, -0.028], [0.044, 0.024, 0.024]),
     box('pad-x', 'pad', [-0.081, 0.02, -0.004], [-0.059, 0.026, 0.004]),
     box('pad-z', 'pad', [-0.074, 0.02, -0.011], [-0.066, 0.026, 0.011]),
-    disc('button-a', 'button-a', 0.0045, 0.02, 0.026, 0.078, 0),
-    disc('button-b', 'button-b', 0.0045, 0.02, 0.026, 0.07, 0.008),
-    disc('button-c', 'button-c', 0.0045, 0.02, 0.026, 0.07, -0.008),
-    disc('button-d', 'button-d', 0.0045, 0.02, 0.026, 0.062, 0),
+    cylinder('button-a', 'button-a', 'y', 0.0045, 0.02, 0.026, [0, 0.078]),
+    cylinder('button-b', 'button-b', 'y', 0.0045, 0.02, 0.026, [0.008, 0.07]),
+    cylinder('button-c', 'button-c', 'y', 0.0045, 0.02, 0.026, [-0.008, 0.07]),
+    cylinder('button-d', 'button-d', 'y', 0.0045, 0.02, 0.026, [0, 0.062]),
     box('menu-l', 'pad', [-0.016, 0.02, 0.032], [-0.006, 0.024, 0.036]),
     box('menu-r', 'pad', [0.006, 0.02, 0.032], [0.016, 0.024, 0.036]),
     box('shoulder-l', 'pad', [-0.08, 0.008, -0.044], [-0.05, 0.02, -0.036]),
@@ -281,15 +278,15 @@ local fins(prefix, slot, x0, x1, y0, y1, z0, z1, n, t) = [
   ] + [
     box('screen-bezel', 'bezel', [-0.05, 0.03, 0.035], [0.02, 0.06, 0.037]),
     box('screen', 'screen', [-0.046, 0.034, 0.036], [0.016, 0.056, 0.038]),
-    cylZ('button', 'button', 0.006, 0.035, 0.041, 0.045, 0.045),
+    h.cylinder('button', 'button', 'z', 0.006, 0.035, 0.041, [0.045, 0.045]),
     box('battery', 'battery', [0.07, 0.008, -0.025], [0.09, 0.06, 0.025]),
     box('strap', 'strap', [0.069, 0.03, -0.027], [0.092, 0.038, 0.027]),
     box('spool-post-l', 'bezel', [-0.06, 0.07, -0.004], [-0.054, 0.104, 0.004]),
     box('spool-post-r', 'bezel', [0.054, 0.07, -0.004], [0.06, 0.104, 0.004]),
-    cylX('spool-core', 'bezel', 0.004, -0.054, 0.054, 0.092, 0),
-    cylX('net-roll', 'net', 0.016, -0.05, 0.05, 0.092, 0),
-    cylX('flange-l', 'bezel', 0.02, -0.054, -0.05, 0.092, 0),
-    cylX('flange-r', 'bezel', 0.02, 0.05, 0.054, 0.092, 0),
+    h.cylinder('spool-core', 'bezel', 'x', 0.004, -0.054, 0.054, [0.092, 0]),
+    h.cylinder('net-roll', 'net', 'x', 0.016, -0.05, 0.05, [0.092, 0]),
+    h.cylinder('flange-l', 'bezel', 'x', 0.02, -0.054, -0.05, [0.092, 0]),
+    h.cylinder('flange-r', 'bezel', 'x', 0.02, 0.05, 0.054, [0.092, 0]),
     box('net-tail', 'net', [-0.045, 0.03, -0.039], [0.045, 0.092, -0.035]),
     box('net-tail-top', 'net', [-0.045, 0.088, -0.035], [0.045, 0.09, -0.01]),
   ], { case: 'plastic-white', seam: 'paint-cream', bezel: 'plastic-charcoal', screen: 'lcd-green', button: 'plastic-red', battery: 'plastic-black', strap: 'nylon-black', net: 'mesh-white' }) + { title: 'Resonance meter' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },

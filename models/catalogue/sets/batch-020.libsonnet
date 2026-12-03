@@ -1,39 +1,36 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local rod = h.rod;
+local cylinder = h.cylinder;
 // A flat ring standing on y, radii `r0` to `r1`, from `y0` to `y1`, centred at (x, z).
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 // A ring facing z, radii `r0` to `r1`, from `z0` to `z1`, centred at (x, y).
-local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0, r1], [z1 - z0, r1], [z1 - z0, r0], [0, r0]], [x, y, z0]);
 [
   // A plastic pet tag, 38 mm by 22 mm and 2 mm thick, shaped like a bone, on a small split ring.
   h.compound('pet_tag', 0.0024, [
     box('bar', 'tag', [-0.013, 0, -0.006], [0.013, 0.002, 0.006]),
-    disc('lobe-a', 'tag', 0.0055, 0, 0.002, -0.0135, -0.0055),
-    disc('lobe-b', 'tag', 0.0055, 0, 0.002, -0.0135, 0.0055),
-    disc('lobe-c', 'tag', 0.0055, 0, 0.002, 0.0135, -0.0055),
-    disc('lobe-d', 'tag', 0.0055, 0, 0.002, 0.0135, 0.0055),
+    cylinder('lobe-a', 'tag', 'y', 0.0055, 0, 0.002, [-0.0055, -0.0135]),
+    cylinder('lobe-b', 'tag', 'y', 0.0055, 0, 0.002, [0.0055, -0.0135]),
+    cylinder('lobe-c', 'tag', 'y', 0.0055, 0, 0.002, [-0.0055, 0.0135]),
+    cylinder('lobe-d', 'tag', 'y', 0.0055, 0, 0.002, [0.0055, 0.0135]),
     box('name', 'print', [-0.009, 0.002, -0.003], [0.009, 0.0025, 0.003]),
-    ring('ring', 'ring', 0.006, 0.008, 0, 0.002, -0.026, 0),
+    h.hollowCylinder('ring', 'ring', 'y', 0.006, 0.008, 0, 0.002, [0, -0.026]),
   ], { tag: 'plastic-red', print: 'paint-white', ring: 'metal-silver' }) + { title: 'Pet tag' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 
   // A down pillow rolled up for carrying, 400 mm long and 180 mm across, held by two webbing straps; its
   // ends show the rolled layers.
   h.compound('down_pillow', 0.66, [
-    rod('roll', 'cover', 0.09, -0.2, 0.2, 0.09),
+    cylinder('roll', 'cover', 'x', 0.09, -0.2, 0.2, [0.09, 0]),
   ] + std.flattenArrays([
     [
-      h.tube('layer-a-%d' % s, 'cover', 0.03, 0.05, x, x + 0.004, 0.09),
-      h.tube('layer-b-%d' % s, 'shadow', 0.05, 0.07, x, x + 0.004, 0.09),
-      disc('core-%d' % s, 'shadow', 0.03, 0, 0.004) + { axis: 'x', origin: [x, 0.09, 0] },
+      h.hollowCylinder('layer-a-%d' % s, 'cover', 'x', 0.03, 0.05, x, x + 0.004, [0.09, 0]),
+      h.hollowCylinder('layer-b-%d' % s, 'shadow', 'x', 0.05, 0.07, x, x + 0.004, [0.09, 0]),
+      cylinder('core-%d' % s, 'shadow', 'y', 0.03, 0, 0.004) + { axis: 'x', origin: [x, 0.09, 0] },
     ]
     for s in [0, 1]
     for x in [[-0.204, 0.2][s]]
   ]) + [
-    h.tube('strap-%d' % i, 'strap', 0.09, 0.094, x - 0.012, x + 0.012, 0.09)
+    h.hollowCylinder('strap-%d' % i, 'strap', 'x', 0.09, 0.094, x - 0.012, x + 0.012, [0.09, 0])
     for i in [0, 1]
     for x in [[-0.11, 0.11][i]]
   ] + [
@@ -45,41 +42,41 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
   // capacitor, blue disc capacitors and black diodes, their wire legs clipped short.
   local resistor(id, x, z, along) =
     if along then [
-      rod(id, 'resistor', 0.0025, x - 0.005, x + 0.005, 0.0025) + { origin: [x - 0.005, 0.0025, z] },
-      rod(id + '-band', 'band', 0.0027, x - 0.001, x + 0.001, 0.0025) + { origin: [x - 0.001, 0.0025, z] },
+      cylinder(id, 'resistor', 'x', 0.0025, x - 0.005, x + 0.005, [0.0025, 0]) + { origin: [x - 0.005, 0.0025, z] },
+      cylinder(id + '-band', 'band', 'x', 0.0027, x - 0.001, x + 0.001, [0.0025, 0]) + { origin: [x - 0.001, 0.0025, z] },
       box(id + '-leg-a', 'leg', [x - 0.009, 0.002, z - 0.0005], [x - 0.005, 0.003, z + 0.0005]),
       box(id + '-leg-b', 'leg', [x + 0.005, 0.002, z - 0.0005], [x + 0.009, 0.003, z + 0.0005]),
     ] else [
-      turned(id, 'resistor', 'z', [[0, 0], [0, 0.0025], [0.01, 0.0025], [0.01, 0]], [x, 0.0025, z - 0.005]),
-      turned(id + '-band', 'band', 'z', [[0, 0], [0, 0.0027], [0.002, 0.0027], [0.002, 0]], [x, 0.0025, z - 0.001]),
+      h.cylinder(id, 'resistor', 'z', 0.0025, z - 0.005, z - 0.005 + 0.01, [x, 0.0025]),
+      h.cylinder(id + '-band', 'band', 'z', 0.0027, z - 0.001, z - 0.001 + 0.002, [x, 0.0025]),
       box(id + '-leg-a', 'leg', [x - 0.0005, 0.002, z - 0.009], [x + 0.0005, 0.003, z - 0.005]),
       box(id + '-leg-b', 'leg', [x - 0.0005, 0.002, z + 0.005], [x + 0.0005, 0.003, z + 0.009]),
     ];
   h.compound('electronic_scrap', 0.0029, resistor('r1', -0.008, -0.01, true) + resistor('r2', 0.012, 0.004, false) + resistor('r3', -0.01, 0.01, true) + [
-    disc('can', 'can', 0.004, 0, 0.012, 0.004, -0.008),
-    disc('can-top', 'cantop', 0.0035, 0.012, 0.0125, 0.004, -0.008),
+    cylinder('can', 'can', 'y', 0.004, 0, 0.012, [-0.008, 0.004]),
+    cylinder('can-top', 'cantop', 'y', 0.0035, 0.012, 0.0125, [-0.008, 0.004]),
     box('can-stripe', 'cantop', [0.0075, 0.001, -0.0095], [0.0085, 0.011, -0.0065]),
-    turned('disc-a', 'ceramic', 'z', [[0, 0], [0, 0.004], [0.002, 0.004], [0.002, 0]], [-0.014, 0.004, -0.001]),
-    turned('disc-b', 'ceramic', 'z', [[0, 0], [0, 0.0035], [0.002, 0.0035], [0.002, 0]], [0.016, 0.0035, -0.012]),
-    rod('diode-a', 'diode', 0.0015, 0.0, 0.006, 0.0015) + { origin: [0.0, 0.0015, 0.013] },
-    rod('diode-a-band', 'leg', 0.0016, 0.0, 0.001, 0.0015) + { origin: [0.005, 0.0015, 0.013] },
+    h.cylinder('disc-a', 'ceramic', 'z', 0.004, -0.001, 0.001, [-0.014, 0.004]),
+    h.cylinder('disc-b', 'ceramic', 'z', 0.0035, -0.012, -0.01, [0.016, 0.0035]),
+    cylinder('diode-a', 'diode', 'x', 0.0015, 0.0, 0.006, [0.0015, 0]) + { origin: [0.0, 0.0015, 0.013] },
+    cylinder('diode-a-band', 'leg', 'x', 0.0016, 0.0, 0.001, [0.0015, 0]) + { origin: [0.005, 0.0015, 0.013] },
     box('diode-a-legs', 'leg', [-0.005, 0.001, 0.0125], [0.011, 0.002, 0.0135]),
-    rod('diode-b', 'diode', 0.0015, 0.0, 0.006, 0.0045) + { origin: [-0.004, 0.0045, -0.001] },
-    rod('diode-b-band', 'leg', 0.0016, 0.0, 0.001, 0.0045) + { origin: [-0.004, 0.0045, -0.001] },
+    cylinder('diode-b', 'diode', 'x', 0.0015, 0.0, 0.006, [0.0045, 0]) + { origin: [-0.004, 0.0045, -0.001] },
+    cylinder('diode-b-band', 'leg', 'x', 0.0016, 0.0, 0.001, [0.0045, 0]) + { origin: [-0.004, 0.0045, -0.001] },
   ], { resistor: 'paperboard-tan', band: 'paint-oxblood', leg: 'steel-stainless', can: 'plastic-blue', cantop: 'alu-bare', ceramic: 'paint-crane-yellow', diode: 'plastic-black' }) + { title: 'Electronic scrap' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
 
   // A kettle heating element: a sheathed steel tube 8 mm thick bent into a flat loop 90 mm across, its two
   // legs running back 60 mm to a round mounting flange 50 mm across with a hex nut and two terminal pins.
   h.compound('heating_element', 0.22, [
-    ring('loop', 'sheath', 0.037, 0.045, 0.021, 0.029, 0.11, 0),
-    rod('leg-a', 'sheath', 0.004, 0.006, 0.072, 0.025) + { origin: [0.006, 0.025, -0.012] },
-    rod('leg-b', 'sheath', 0.004, 0.006, 0.072, 0.025) + { origin: [0.006, 0.025, 0.012] },
-    rod('flange', 'flange', 0.025, 0, 0.004, 0.025) + { origin: [0.002, 0.025, 0] },
+    h.hollowCylinder('loop', 'sheath', 'y', 0.037, 0.045, 0.021, 0.029, [0, 0.11]),
+    cylinder('leg-a', 'sheath', 'x', 0.004, 0.006, 0.072, [0.025, 0]) + { origin: [0.006, 0.025, -0.012] },
+    cylinder('leg-b', 'sheath', 'x', 0.004, 0.006, 0.072, [0.025, 0]) + { origin: [0.006, 0.025, 0.012] },
+    cylinder('flange', 'flange', 'x', 0.025, 0, 0.004, [0.025, 0]) + { origin: [0.002, 0.025, 0] },
     h.prism('nut', 'flange', 'x', [[0.025 + 0.016 * std.cos(k * std.pi / 3), 0.016 * std.sin(k * std.pi / 3)] for k in std.range(0, 5)], -0.008, 0.002),
-    rod('pin-a', 'pin', 0.002, -0.026, -0.012, 0.025) + { origin: [-0.026, 0.025, -0.006] },
-    rod('pin-b', 'pin', 0.002, -0.026, -0.012, 0.025) + { origin: [-0.026, 0.025, 0.006] },
-    rod('insulator', 'insulator', 0.009, -0.016, -0.008, 0.025) + { origin: [-0.016, 0.025, 0] },
+    cylinder('pin-a', 'pin', 'x', 0.002, -0.026, -0.012, [0.025, 0]) + { origin: [-0.026, 0.025, -0.006] },
+    cylinder('pin-b', 'pin', 'x', 0.002, -0.026, -0.012, [0.025, 0]) + { origin: [-0.026, 0.025, 0.006] },
+    cylinder('insulator', 'insulator', 'x', 0.009, -0.016, -0.008, [0.025, 0]) + { origin: [-0.016, 0.025, 0] },
   ], { sheath: 'steel-stainless', flange: 'steel', pin: 'brass', insulator: 'ceramic-white' }) + { title: 'Heating element' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -100,7 +97,7 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
     for zi in [0, 1]
   ];
   h.compound('evaporator_coil', 3, [
-    rod('tube-%d-%d' % [i, j], 'tube', 0.005, -0.25, 0.25, y0 + i * pitch) + { origin: [-0.25, y0 + i * pitch, zs[j]] }
+    cylinder('tube-%d-%d' % [i, j], 'tube', 'x', 0.005, -0.25, 0.25, [y0 + i * pitch, 0]) + { origin: [-0.25, y0 + i * pitch, zs[j]] }
     for i in std.range(0, rows - 1)
     for j in [0, 1]
   ] + std.flattenArrays([
@@ -114,8 +111,8 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
     box('fin-%d' % i, 'fin', [-0.22 + i * 0.02, 0.006, -0.026], [-0.218 + i * 0.02, 0.294, 0.026])
     for i in std.range(0, 22)
   ] + [
-    rod('stub-in', 'tube', 0.006, -0.29, -0.25, y0) + { origin: [-0.29, y0, zs[0]] },
-    rod('stub-out', 'tube', 0.008, -0.29, -0.25, y0 + (rows - 1) * pitch) + { origin: [-0.29, y0 + (rows - 1) * pitch, zs[1]] },
+    cylinder('stub-in', 'tube', 'x', 0.006, -0.29, -0.25, [y0, 0]) + { origin: [-0.29, y0, zs[0]] },
+    cylinder('stub-out', 'tube', 'x', 0.008, -0.29, -0.25, [y0 + (rows - 1) * pitch, 0]) + { origin: [-0.29, y0 + (rows - 1) * pitch, zs[1]] },
   ], { tube: 'copper', fin: 'alu-bare', plate: 'steel-galvanised' }) + { title: 'Evaporator coil' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -127,10 +124,10 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
     { id: 'back', dir: -1, r: [gr, 0.11, 0.07, 0.03], z: [-0.006, -0.016, -0.024, -0.028] },
   ];
   h.compound('desk_fan', 1.3, [
-    disc('base', 'body', 0.11, 0, 0.03, 0, 0.0),
-    disc('base-top', 'body', 0.09, 0.03, 0.04, 0, 0.0),
+    cylinder('base', 'body', 'y', 0.11, 0, 0.03, [0.0, 0]),
+    cylinder('base-top', 'body', 'y', 0.09, 0.03, 0.04, [0.0, 0]),
     box('switch', 'switch', [-0.05, 0.03, 0.07], [0.05, 0.045, 0.09]),
-    disc('stem', 'body', 0.016, 0.04, hubY - 0.05, 0, -0.02),
+    cylinder('stem', 'body', 'y', 0.016, 0.04, hubY - 0.05, [-0.02, 0]),
     box('yoke', 'body', [-0.02, hubY - 0.06, -0.04], [0.02, hubY - 0.02, 0.0]),
     turned('motor', 'body', 'z', [[0, 0], [0, 0.04], [0.02, 0.06], [0.09, 0.06], [0.11, 0.05], [0.11, 0]], [0, hubY, -0.14]),
     turned('spinner', 'hub', 'z', [[0, 0], [0, 0.028], [0.016, 0.024], [0.024, 0]], [0, hubY, 0.0]),
@@ -145,12 +142,12 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
     ], -0.004 + k * 0.002, 0.0 + k * 0.002)
     for k in [0, 1, 2]
   ] + [
-    hoop('rim', 'guard', gr - 0.004, gr, -0.008, 0.008, 0, hubY),
+    h.hollowCylinder('rim', 'guard', 'z', gr - 0.004, gr, -0.008, 0.008, [0, hubY]),
   ] + std.flattenArrays([
     // Each guard is a stepped dome: rings that draw in towards the middle, joined by spokes.
     local g = guards[side], n = std.length(g.r);
     [
-      hoop('%s-ring-%d' % [g.id, i], 'guard', g.r[i] - 0.002, g.r[i], std.min(g.z[i], g.z[i] + g.dir * 0.004), std.max(g.z[i], g.z[i] + g.dir * 0.004), 0, hubY)
+      h.hollowCylinder('%s-ring-%d' % [g.id, i], 'guard', 'z', g.r[i] - 0.002, g.r[i], std.min(g.z[i], g.z[i] + g.dir * 0.004), std.max(g.z[i], g.z[i] + g.dir * 0.004), [0, hubY])
       for i in std.range(1, n - 2)
     ] + [
       local a = k * std.pi / 6 + side * std.pi / 12, c = std.cos(a), s = std.sin(a), w = 0.0012, r0 = g.r[i + 1], r1 = g.r[i];
@@ -165,7 +162,7 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
     ]
     for side in [0, 1]
   ]) + [
-    disc('badge', 'hub', 0.02, 0, 0.004) + { axis: 'z', origin: [0, hubY, 0.034] },
+    cylinder('badge', 'hub', 'y', 0.02, 0, 0.004) + { axis: 'z', origin: [0, hubY, 0.034] },
   ], { body: 'plastic-white', switch: 'plastic-grey', hub: 'plastic-blue', blade: 'plastic-clear-blue', guard: 'steel-stainless' }) + { title: 'Desk fan' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['appliance'] } },
 
@@ -173,8 +170,8 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
   // top, a status light and a short cable coiled beside it.
   h.compound('backup_drive', 0.21, [
     box('core', 'shell', [-0.059, 0, -0.031], [0.059, 0.018, 0.031]),
-    rod('side-a', 'shell', 0.009, -0.059, 0.059, 0.009) + { origin: [-0.059, 0.009, -0.031] },
-    rod('side-b', 'shell', 0.009, -0.059, 0.059, 0.009) + { origin: [-0.059, 0.009, 0.031] },
+    cylinder('side-a', 'shell', 'x', 0.009, -0.059, 0.059, [0.009, 0]) + { origin: [-0.059, 0.009, -0.031] },
+    cylinder('side-b', 'shell', 'x', 0.009, -0.059, 0.059, [0.009, 0]) + { origin: [-0.059, 0.009, 0.031] },
     box('label', 'label', [-0.045, 0.018, -0.028], [0.03, 0.0185, 0.028]),
   ] + [
     box('line-%d' % i, 'ink', [-0.04, 0.0185, -0.02 + i * 0.012], [0.02 - (i % 2) * 0.015, 0.019, -0.018 + i * 0.012])
@@ -182,7 +179,7 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
   ] + [
     box('port', 'port', [0.059, 0.005, -0.006], [0.061, 0.011, 0.006]),
     box('light', 'light', [0.045, 0.018, 0.018], [0.05, 0.019, 0.024]),
-    ring('coil', 'cable', 0.018, 0.022, 0, 0.004, 0.085, 0.01),
+    h.hollowCylinder('coil', 'cable', 'y', 0.018, 0.022, 0, 0.004, [0.01, 0.085]),
     box('lead', 'cable', [0.061, 0.0, -0.002], [0.07, 0.004, 0.002]),
   ], { shell: 'plastic-charcoal', label: 'paper-white', ink: 'paint-police-blue', port: 'alu-bare', light: 'lcd-green', cable: 'plastic-black' }) + { title: 'Backup drive' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['computer'] } },
@@ -249,7 +246,7 @@ local hoop(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0,
   // glowing matter crowded at its centre.
   h.compound('glowing_egg', 0.06, [
     turned('shell', 'shell', 'y', [[0, 0], [0, 0.012], [0.006, 0.019], [0.016, 0.023], [0.028, 0.021], [0.036, 0.016], [0.042, 0.011], [0.047, 0.007], [0.052, 0.0045], [0.057, 0.0025], [0.059, 0]], [0.001, 0, 0.001]),
-    disc('core', 'core', 0.012, 0.01, 0.03, 0.001, 0.001),
+    cylinder('core', 'core', 'y', 0.012, 0.01, 0.03, [0.001, 0.001]),
   ] + [
     // Shards long enough to break the shell, so the glow shows through it even where the glass reads opaque.
     local a = k * std.pi / 3, c = std.cos(a), s = std.sin(a), w = 0.003, l = 0.0245;

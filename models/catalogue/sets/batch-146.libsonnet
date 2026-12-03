@@ -59,11 +59,11 @@ local brilliant(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [r * 0
   // A round button badge lying face up, 25 mm across and 4 mm tall: a rolled steel back with a pin behind, and a
   // printed face in an orange ring round a white field with a black centre.
   h.compound('pin_badge', 0.003, [
-    h.disc('back', 'back', 0.0125, 0, 0.001),
+    h.cylinder('back', 'back', 'y', 0.0125, 0, 0.001),
     box('pin', 'back', [-0.009, 0, -0.001], [0.009, 0.001, 0.001]),
-    h.disc('ring', 'ring', 0.0125, 0.001, 0.003),
-    h.disc('field', 'field', 0.0095, 0.003, 0.004),
-    h.disc('centre', 'centre', 0.0045, 0.004, 0.005),
+    h.cylinder('ring', 'ring', 'y', 0.0125, 0.001, 0.003),
+    h.cylinder('field', 'field', 'y', 0.0095, 0.003, 0.004),
+    h.cylinder('centre', 'centre', 'y', 0.0045, 0.004, 0.005),
   ], { back: 'steel-bright', ring: 'plastic-orange', field: 'enamel-white', centre: 'lacquer-black' }) + { title: 'Pin badge' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['metal', 'paper'], setting: ['modern'], slot: ['torso'] } } },
 
@@ -78,7 +78,7 @@ local brilliant(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [r * 0
     box('filter-b', 'filter-b', [-0.0035, 0.009, -0.015], [0.0035, 0.01, -0.008]),
     box('filter-c', 'filter-a', [0.005, 0.009, -0.015], [0.012, 0.01, -0.008]),
     box('label', 'label', [-0.016, 0.008, 0.008], [0.016, 0.009, 0.0275]),
-    h.disc('trefoil-hub', 'mark', 0.0017, 0.009, 0.01, 0, 0.018),
+    h.cylinder('trefoil-hub', 'mark', 'y', 0.0017, 0.009, 0.01, [0.018, 0]),
   ] + [
     local a = 120 * k + 180;
     flat('trefoil-%d' % k, 'mark', [onCircle(0.0028, a - 30, 0, 0.018), onCircle(0.0078, a - 30, 0, 0.018), onCircle(0.0078, a + 30, 0, 0.018), onCircle(0.0028, a + 30, 0, 0.018)], 0.009, 0.01)
@@ -91,7 +91,7 @@ local brilliant(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [r * 0
   h.compound('engagement_ring', 0.012,
              band('band', 0.0085, bandR, -0.0015, 0.0015, 24, plain('metal'))
              + [
-               h.disc('setting', 'metal', 0.0055, 0.019, 0.022),
+               h.cylinder('setting', 'metal', 'y', 0.0055, 0.019, 0.022),
                brilliant('stone', 'stone', 0.003, 0, 0.0215, 0),
              ]
              + [
@@ -142,14 +142,14 @@ local brilliant(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [r * 0
                box('stripe-r', 'stripe', [0.0065, 0, -0.03], [0.0105, 0.0015, 0.012]),
                box('ribbon-r', 'edge', [0.0105, 0, -0.03], [0.0175, 0.0015, 0.012]),
                box('pin-bar', 'brass', [-0.0185, 0.0015, -0.034], [0.0185, 0.004, -0.028]),
-               h.turned('ring', 'brass', 'y', [[0, 0.002], [0, 0.0035], [0.002, 0.0035], [0.002, 0.002], [0, 0.002]], [0, 0, 0.0145]),
+               h.hollowCylinder('ring', 'brass', 'y', 0.002, 0.0035, 0, 0.002, [0.0145, 0]),
              ]
              + [
                local a = 90 * k;
                flat('arm-%d' % k, 'cross', [onCircle(0.004, a - 50, 0, 0.038), onCircle(0.0195, a - 22, 0, 0.038), onCircle(0.0195, a + 22, 0, 0.038), onCircle(0.004, a + 50, 0, 0.038)], 0, 0.003)
                for k in std.range(0, 3)
              ]
-             + [h.disc('boss', 'centre', 0.0075, 0, 0.004, 0, 0.038)]
+             + [h.cylinder('boss', 'centre', 'y', 0.0075, 0, 0.004, [0.038, 0])]
              + [flat('star-core', 'star', [star[i] for i in std.range(0, 9) if i % 2 == 1], 0.004, 0.005)]
              + [flat('star-point-%d' % i, 'star', [star[(2 * i + 9) % 10], star[2 * i], star[2 * i + 1]], 0.004, 0.005) for i in std.range(0, 4)],
              { edge: 'cloth-blue', stripe: 'cloth-cream', ribbon: 'cloth-red', brass: 'brass-polished', cross: 'bronze', centre: 'metal-gold', star: 'brass-polished' }) + { title: 'Service medal' }

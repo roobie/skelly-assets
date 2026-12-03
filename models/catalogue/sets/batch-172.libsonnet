@@ -182,7 +182,7 @@ local mailBundle(o) =
   + mailRows('row', -inner, inner, -d / 2 + 0.008, cz - 0.075, ht)
   + (if c.coif then [] else
        h.crescent('neck', 'binding', 0.045, 0.062, -180, 180, 16, ht, ht + 0.006, 0, cz)
-       + [h.disc('neck-hole', 'hole', 0.045, ht, ht + 0.002, 0, cz)])
+       + [h.cylinder('neck-hole', 'hole', 'y', 0.045, ht, ht + 0.002, [cz, 0])])
   + (if c.sleeves then std.flattenArrays([
        [box('sleeve-%d' % (s + 1), 'mail', [if s < 0 then -w / 2 else w / 2 - sw, ht, -d / 2 + 0.04], [if s < 0 then -w / 2 + sw else w / 2, ht + st, cz + 0.03])]
        + mailRows('sleeve-%d-row' % (s + 1), if s < 0 then -w / 2 + 0.004 else w / 2 - sw + 0.004, if s < 0 then -w / 2 + sw - 0.004 else w / 2 - 0.004, -d / 2 + 0.046, cz + 0.024, ht + st)
@@ -208,10 +208,10 @@ local mailBundle(o) =
      ] else [])
   + (if c.coif then [
        h.dome('coif', 'mail', 0.105, 0.1, 0.008, 'y', [0, ht, cz - 0.01]),
-       h.turned('coif-face', 'hole', 'z', [[0, 0], [0, 0.04], [0.012, 0.04], [0.012, 0]], [0, ht + 0.05, cz + 0.068]),
-       h.turned('coif-face-rim', 'binding', 'z', [[0, 0.04], [0, 0.05], [0.01, 0.05], [0.01, 0.04], [0, 0.04]], [0, ht + 0.05, cz + 0.064]),
+       h.cylinder('coif-face', 'hole', 'z', 0.04, cz + 0.068, cz + 0.068 + 0.012, [0, ht + 0.05]),
+       h.hollowCylinder('coif-face-rim', 'binding', 'z', 0.04, 0.05, cz + 0.064, cz + 0.064 + 0.01, [0, ht + 0.05]),
      ] + [
-       h.turned('coif-ring-%d' % i, 'mail', 'y', [[0, 0], [0, r], [0.004, r], [0.004, 0]], [0, ht + y, cz - 0.01])
+       h.cylinder('coif-ring-%d' % i, 'mail', 'y', r, ht + y, ht + y + 0.004, [cz - 0.01, 0])
        for i in std.range(0, 4)
        for y in [0.012 + i * 0.018]
        for r in [std.sqrt(std.max(0, 0.1053 * 0.1053 - std.pow(y - (0.1 - 0.1053), 2))) + 0.003]
@@ -271,7 +271,7 @@ local mailBundle(o) =
                [
                  sbox('%s-plate' % p, 'plate', [s * L.armX - 0.055, 0.01, z0], [s * L.armX + 0.055, 0.016, z1]),
                ] + [
-                 h.disc('%s-rivet-%d' % [p, i], 'rivet', 0.006, 0.016, 0.02, s * L.armX + [-0.04, 0.04][i % 2], [z0 + 0.015, z1 - 0.015][std.floor(i / 2)])
+                 h.cylinder('%s-rivet-%d' % [p, i], 'rivet', 'y', 0.006, 0.016, 0.02, [[z0 + 0.015, z1 - 0.015][std.floor(i / 2)], s * L.armX + [-0.04, 0.04][i % 2]])
                  for i in [0, 1, 2, 3]
                ]
                for s in sides
@@ -284,7 +284,7 @@ local mailBundle(o) =
                [
                  sbox('%s-plate' % p, 'plate', [s * L.legX - w / 2, 0.01, z0], [s * L.legX + w / 2, 0.016, z1]),
                ] + [
-                 h.disc('%s-rivet-%d' % [p, i], 'rivet', 0.006, 0.016, 0.02, s * L.legX + [-w / 2 + 0.015, w / 2 - 0.015][i % 2], [z0 + 0.015, z1 - 0.015][std.floor(i / 2)])
+                 h.cylinder('%s-rivet-%d' % [p, i], 'rivet', 'y', 0.006, 0.016, 0.02, [[z0 + 0.015, z1 - 0.015][std.floor(i / 2)], s * L.legX + [-w / 2 + 0.015, w / 2 - 0.015][i % 2]])
                  for i in [0, 1, 2, 3]
                ]
                for s in sides
@@ -295,7 +295,7 @@ local mailBundle(o) =
                for w in [seg[3]]
              ])
              + [
-               h.disc('chest-rivet-%s-%d' % [sideName(s), i], 'rivet', 0.006, 0.016, 0.02, s * [0.045, 0.165][i % 2], L.neck + [0.115, 0.285][std.floor(i / 2)])
+               h.cylinder('chest-rivet-%s-%d' % [sideName(s), i], 'rivet', 'y', 0.006, 0.016, 0.02, [L.neck + [0.115, 0.285][std.floor(i / 2)], s * [0.045, 0.165][i % 2]])
                for s in sides
                for i in [0, 1, 2, 3]
              ]

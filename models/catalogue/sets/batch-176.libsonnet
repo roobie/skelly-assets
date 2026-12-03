@@ -170,7 +170,7 @@ local diveBoot = { l: 0.29, w: 0.105, t: 0.022, layers: 5, ankle: 0.085, top: 0.
                h.prism('visor-2', 'visor', 'z', oval(0.042, 0.048, 3, 24, 0.11), 0.03, 0.04),
                box('nose-bar', 'frame', [-0.07, 0.07, 0.0], [0.07, 0.078, 0.014]),
                h.turned('port', 'port', 'z', [[0, 0.012], [0, 0.024], [0.03, 0.022], [0.03, 0.012], [0, 0.012]], [0, 0.04, 0.0]),
-               h.turned('port-throat', 'throat', 'z', [[0, 0], [0, 0.012], [0.026, 0.012], [0.026, 0]], [0, 0.04, 0.002]),
+               h.cylinder('port-throat', 'throat', 'z', 0.012, 0.002, 0.028, [0, 0.04]),
              ]
              + g.wrapBand('strap-top', 'strap', 0.09, 0.003, 100, 260, 14, -0.045, function(a) 0.15, function(a) 0.168)
              + g.wrapBand('strap-low', 'strap', 0.09, 0.003, 100, 260, 14, -0.045, function(a) 0.05, function(a) 0.068)

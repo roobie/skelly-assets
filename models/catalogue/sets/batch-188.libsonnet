@@ -33,12 +33,12 @@ local spread(a, b, n) = if n == 1 then [a] else [a + (b - a) * i / (n - 1) for i
 local chestwrap(w, r, tail, t, patches) =
   local z0 = -tail / 2, z1 = z0 + tail;
   [
-    h.turned('roll', 'cloth', 'x', [[0, 0], [0, r], [w, r], [w, 0]], [-w / 2, r, z0]),
+    h.cylinder('roll', 'cloth', 'x', r, -w / 2, -w / 2 + w, [r, z0]),
     box('end', 'cloth', [-w / 2, 0, z0], [w / 2, t, z1]),
   ]
   // The turns of the roll showing at each end.
   + [
-    h.tube('turn-%d-%d' % [s + 1, i], 'layer', r * f - 0.003, r * f, if s < 0 then -w / 2 - 0.002 else w / 2, if s < 0 then -w / 2 else w / 2 + 0.002, r, z0)
+    h.hollowCylinder('turn-%d-%d' % [s + 1, i], 'layer', 'x', r * f - 0.003, r * f, if s < 0 then -w / 2 - 0.002 else w / 2, if s < 0 then -w / 2 else w / 2 + 0.002, [r, z0])
     for s in [-1, 1]
     for i in [0, 1, 2]
     for f in [[0.35, 0.62, 0.9][i]]
@@ -82,7 +82,7 @@ local corset(ht, hw, waistZ, gap, tail, t=0.012) =
       sbox('lace-panel-%d' % (s + 1), 'binding', [s * gap / 2, t, z0], [s * (gap / 2 + 0.016), t + 0.002, z1]),
     ]
     + [
-      h.disc('grommet-%d-%d' % [s + 1, i], 'grommet', 0.0035, t + 0.002, t + 0.004, s * ex, eyes[i])
+      h.cylinder('grommet-%d-%d' % [s + 1, i], 'grommet', 'y', 0.0035, t + 0.002, t + 0.004, [eyes[i], s * ex])
       for i in std.range(0, std.length(eyes) - 1)
     ]
     for s in [-1, 1]
@@ -199,7 +199,7 @@ local furSleeve(p, x, w0, w1, t, l, ties) =
                [strip('strap-%d' % i, 'strap', top, foot, 0.001, 0.012, 0.002)]
                + [sbox('slider-%d' % i, 'clip', [x * 1.08 - 0.008, 0.003, -0.13], [x * 1.08 + 0.008, 0.006, -0.12])]
                + [sbox('clip-%d' % i, 'clip', [x * 1.15 - 0.007, 0.001, -0.245], [x * 1.15 + 0.007, 0.005, -0.215])]
-               + [h.disc('button-%d' % i, 'trim', 0.004, 0.005, 0.007, x * 1.15, -0.236)]
+               + [h.cylinder('button-%d' % i, 'trim', 'y', 0.004, 0.005, 0.007, [-0.236, x * 1.15])]
                for i in [0, 1, 2, 3]
                for x in [[-0.12, -0.05, 0.05, 0.12][i]]
              ]),
@@ -266,7 +266,7 @@ local furSleeve(p, x, w0, w1, t, l, ties) =
              g.jacket({ w: w, d: d, ht: ht, neck: 0.075, collar: { r: 0.06, wd: 0.014, ht: 0.006, gap: 0 }, front: 'none', buttons: [], sleeves: { kind: 'flat', w: 0.07, t: 0.006 } })
              + g.quilt({ style: 'lattice', x0: -w / 2 + 0.075, x1: w / 2 - 0.075, z0: -d / 2 + 0.01, z1: d / 2 - 0.15, y: ht, pitch: 0.03, w: 0.003, t: 0.002 })
              + [box('placket', 'front', [-0.012, ht, d / 2 - 0.23], [0.012, ht + 0.004, d / 2 - 0.15])]
-             + [h.disc('button-%d' % i, 'button', 0.005, ht + 0.004, ht + 0.007, 0, d / 2 - 0.165 - i * 0.025) for i in [0, 1, 2]]
+             + [h.cylinder('button-%d' % i, 'button', 'y', 0.005, ht + 0.004, ht + 0.007, [d / 2 - 0.165 - i * 0.025, 0]) for i in [0, 1, 2]]
              + [sbox('cuff-%d' % (s + 1), 'cuff', [s * w / 2, ht + 0.006, -d / 2 + 0.03], [s * (w / 2 - 0.07), ht + 0.01, -d / 2 + 0.07]) for s in [-1, 1]],
              { cloth: 'cloth-cream', collar: 'knit-wool', sleeve: 'cloth-cream', quilt: 'knit-wool', front: 'knit-wool', button: 'pearl', cuff: 'knit-wool' }) + { title: 'Long underwear top' }
   + h.headEndOnPlusZ + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['cold-weather'], tags: { material: ['fabric'], slot: ['torso'], setting: ['modern'] } } },

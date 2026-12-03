@@ -1,11 +1,9 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A flat ring standing on y at height `y`, from radius `r0` to `r1`, `t` thick, centred on the axis.
-local ring(id, slot, r0, r1, y, t) = turned(id, slot, 'y', [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], [0, y, 0]);
 // A round rail along z from `z0` to `z1`, at (x, y).
-local railZ(id, slot, radius, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, radius], [z1 - z0, radius], [z1 - z0, 0]], [x, y, z0]);
 // Four square legs `side` thick standing at (±x, ±z) from the floor to `top`.
 local legs(slot, x, z, side, top) = [
   box('leg-%s' % c.id, slot, [c.sx * x - side / 2, 0, c.sz * z - side / 2], [c.sx * x + side / 2, top, c.sz * z + side / 2])
@@ -22,7 +20,7 @@ local legs(slot, x, z, side, top) = [
   ] + std.flattenArrays([
     [
       box('arm-%s' % s.id, 'cloth', [s.x0, 0.4, -0.42], [s.x0 + 0.15, 0.62, 0.42]),
-      railZ('arm-roll-%s' % s.id, 'cloth', 0.08, s.x0 + 0.075, 0.62, -0.43, 0.42),
+      h.cylinder('arm-roll-%s' % s.id, 'cloth', 'z', 0.08, -0.43, 0.42, [s.x0 + 0.075, 0.62]),
     ]
     for s in [{ id: 'left', x0: -0.45 }, { id: 'right', x0: 0.3 }]
   ]) + [
@@ -35,14 +33,14 @@ local legs(slot, x, z, side, top) = [
   // ring on four spokes and a weighted round base plate.
   h.compound('barstool', 7.3, [
     turned('base', 'base', 'y', [[0, 0], [0, 0.2], [0.012, 0.2], [0.03, 0.12], [0.03, 0]]),
-    disc('column', 'steel', 0.025, 0.03, 0.7),
-    ring('foot-ring', 'steel', 0.16, 0.18, 0.3, 0.014),
+    cylinder('column', 'steel', 'y', 0.025, 0.03, 0.7),
+    h.hollowCylinder('foot-ring', 'steel', 'y', 0.16, 0.18, 0.3, 0.314),
   ] + [
     box('spoke-%d' % i, 'steel', [s.x0, 0.3, s.z0], [s.x1, 0.312, s.z1])
     for i in [0, 1, 2, 3]
     for s in [[{ x0: 0.02, x1: 0.165, z0: -0.006, z1: 0.006 }, { x0: -0.165, x1: -0.02, z0: -0.006, z1: 0.006 }, { x0: -0.006, x1: 0.006, z0: 0.02, z1: 0.165 }, { x0: -0.006, x1: 0.006, z0: -0.165, z1: -0.02 }][i]]
   ] + [
-    disc('pan', 'steel', 0.15, 0.69, 0.71),
+    cylinder('pan', 'steel', 'y', 0.15, 0.69, 0.71),
     turned('seat', 'seat', 'y', [[0, 0], [0, 0.17], [0.015, 0.19], [0.07, 0.19], [0.09, 0.17], [0.09, 0]], [0, 0.71, 0]),
   ], { base: 'steel-stainless', steel: 'steel-stainless', seat: 'leather-brown' }) + { title: 'Barstool' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'furniture', tags: { material: ['leather', 'metal'], setting: ['modern'] } } },
@@ -52,7 +50,7 @@ local legs(slot, x, z, side, top) = [
   h.compound('beanbag', 5.2, [
     turned('sack', 'sack', 'y', [[0, 0], [0, 0.4], [0.06, 0.45], [0.2, 0.46], [0.32, 0.42], [0.4, 0.3], [0.42, 0]]),
     turned('back', 'sack', 'y', [[0, 0], [0, 0.26], [0.2, 0.3], [0.36, 0.27], [0.46, 0.18], [0.5, 0]], [0, 0.2, 0.17]),
-    turned('seam', 'seam', 'y', [[0, 0.458], [0, 0.466], [0.02, 0.466], [0.02, 0.458], [0, 0.458]], [0, 0.18, 0]),
+    h.hollowCylinder('seam', 'seam', 'y', 0.458, 0.466, 0.18, 0.2),
     box('loop', 'seam', [-0.06, 0.69, 0.155], [0.06, 0.72, 0.185]),
   ], { sack: 'cloth-navy', seam: 'plastic-charcoal' }) + { title: 'Beanbag' }
   + { voxelGrain: 0.01 } + { taxonomy: { category: 'furniture', tags: { material: ['fabric'], setting: ['modern'] } } } + { forward: '-z' },
@@ -60,15 +58,15 @@ local legs(slot, x, z, side, top) = [
   // A stacking school chair, 420 mm wide, 480 mm deep and 800 mm tall: a moulded plywood seat and backrest on a
   // round steel tube frame, with side rails under the seat and rubber caps on the feet.
   h.compound('plywood_chair', 4.1, [
-    disc('leg-%s' % c.id, 'frame', 0.011, 0.012, c.top, c.x, c.z)
+    cylinder('leg-%s' % c.id, 'frame', 'y', 0.011, 0.012, c.top, [c.z, c.x])
     for c in [{ id: 'fl', x: -0.2, z: -0.2, top: 0.43 }, { id: 'fr', x: 0.2, z: -0.2, top: 0.43 }, { id: 'bl', x: -0.2, z: 0.2, top: 0.8 }, { id: 'br', x: 0.2, z: 0.2, top: 0.8 }]
   ] + [
-    disc('cap-%s' % c.id, 'cap', 0.013, 0, 0.012, c.x, c.z)
+    cylinder('cap-%s' % c.id, 'cap', 'y', 0.013, 0, 0.012, [c.z, c.x])
     for c in [{ id: 'fl', x: -0.2, z: -0.2 }, { id: 'fr', x: 0.2, z: -0.2 }, { id: 'bl', x: -0.2, z: 0.2 }, { id: 'br', x: 0.2, z: 0.2 }]
   ] + [
-    railZ('rail-left', 'frame', 0.011, -0.2, 0.42, -0.21, 0.21),
-    railZ('rail-right', 'frame', 0.011, 0.2, 0.42, -0.21, 0.21),
-    h.rod('rail-front', 'frame', 0.009, -0.2, 0.2, 0.2) + { origin: [-0.2, 0.2, -0.2] },
+    h.cylinder('rail-left', 'frame', 'z', 0.011, -0.21, 0.21, [-0.2, 0.42]),
+    h.cylinder('rail-right', 'frame', 'z', 0.011, -0.21, 0.21, [0.2, 0.42]),
+    cylinder('rail-front', 'frame', 'x', 0.009, -0.2, 0.2, [0.2, 0]) + { origin: [-0.2, 0.2, -0.2] },
     box('seat', 'ply', [-0.215, 0.431, -0.24], [0.215, 0.447, 0.22]),
     box('seat-lip', 'ply', [-0.215, 0.425, -0.245], [0.215, 0.447, -0.235]),
     h.prism('back', 'ply', 'x', [[0.58, 0.19], [0.58, 0.206], [0.79, 0.218], [0.79, 0.202]], -0.188, 0.188),
@@ -84,14 +82,14 @@ local legs(slot, x, z, side, top) = [
     box('apron-front', 'wood', [-0.172, 0.36, -0.2], [0.172, 0.43, -0.185]),
     box('apron-left', 'wood', [-0.2, 0.36, -0.172], [-0.185, 0.43, 0.172]),
     box('apron-right', 'wood', [0.185, 0.36, -0.172], [0.2, 0.43, 0.172]),
-    railZ('stretcher-left', 'wood', 0.011, -0.19, 0.15, -0.172, 0.172),
-    railZ('stretcher-right', 'wood', 0.011, 0.19, 0.15, -0.172, 0.172),
-    h.rod('stretcher-front', 'wood', 0.011, -0.172, 0.172, 0.18) + { origin: [-0.172, 0.18, -0.19] },
-    h.rod('stretcher-back', 'wood', 0.011, -0.172, 0.172, 0.18) + { origin: [-0.172, 0.18, 0.19] },
+    h.cylinder('stretcher-left', 'wood', 'z', 0.011, -0.172, 0.172, [-0.19, 0.15]),
+    h.cylinder('stretcher-right', 'wood', 'z', 0.011, -0.172, 0.172, [0.19, 0.15]),
+    cylinder('stretcher-front', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, 0]) + { origin: [-0.172, 0.18, -0.19] },
+    cylinder('stretcher-back', 'wood', 'x', 0.011, -0.172, 0.172, [0.18, 0]) + { origin: [-0.172, 0.18, 0.19] },
     box('top-rail', 'wood', [-0.172, 0.83, 0.176], [0.172, 0.93, 0.204]),
     box('low-rail', 'wood', [-0.172, 0.58, 0.18], [0.172, 0.62, 0.2]),
   ] + [
-    disc('spindle-%d' % i, 'wood', 0.011, 0.62, 0.83, x, 0.19)
+    cylinder('spindle-%d' % i, 'wood', 'y', 0.011, 0.62, 0.83, [0.19, x])
     for i in [0, 1, 2]
     for x in [[-0.08, 0, 0.08][i]]
   ], { wood: 'wood-oak', seat: 'wood-oak' }) + { title: 'Wooden chair' }
@@ -101,9 +99,9 @@ local legs(slot, x, z, side, top) = [
   // smoothed, showing pale wood and a darker heart.
   h.compound('log_stool', 19, [
     turned('bark', 'bark', 'y', [[0, 0], [0, 0.155], [0.05, 0.15], [0.15, 0.153], [0.26, 0.148], [0.36, 0.152], [0.414, 0.15], [0.414, 0]]),
-    disc('face', 'face', 0.138, 0.414, 0.42),
-    disc('heart', 'heart', 0.04, 0.42, 0.421),
-    ring('growth', 'heart', 0.085, 0.09, 0.42, 0.001),
+    cylinder('face', 'face', 'y', 0.138, 0.414, 0.42),
+    cylinder('heart', 'heart', 'y', 0.04, 0.42, 0.421),
+    h.hollowCylinder('growth', 'heart', 'y', 0.085, 0.09, 0.42, 0.421),
   ], { bark: 'wood-walnut', face: 'wood-pine', heart: 'wood-oak' }) + { title: 'Log stool' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'furniture', tags: { material: ['wood'] } } },
 
@@ -120,10 +118,10 @@ local legs(slot, x, z, side, top) = [
       { id: 'right', min: [0.125, 0.37, -0.115], max: [0.14, 0.43, 0.115] },
     ]
   ] + [
-    railZ('stretcher-left', 'wood', 0.009, -0.13, 0.14, -0.115, 0.115),
-    railZ('stretcher-right', 'wood', 0.009, 0.13, 0.14, -0.115, 0.115),
-    h.rod('stretcher-front', 'wood', 0.009, -0.115, 0.115, 0.18) + { origin: [-0.115, 0.18, -0.13] },
-    h.rod('stretcher-back', 'wood', 0.009, -0.115, 0.115, 0.18) + { origin: [-0.115, 0.18, 0.13] },
+    h.cylinder('stretcher-left', 'wood', 'z', 0.009, -0.115, 0.115, [-0.13, 0.14]),
+    h.cylinder('stretcher-right', 'wood', 'z', 0.009, -0.115, 0.115, [0.13, 0.14]),
+    cylinder('stretcher-front', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, 0]) + { origin: [-0.115, 0.18, -0.13] },
+    cylinder('stretcher-back', 'wood', 'x', 0.009, -0.115, 0.115, [0.18, 0]) + { origin: [-0.115, 0.18, 0.13] },
   ], { wood: 'wood-pine', seat: 'wood-pine' }) + { title: 'Wooden stool' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'furniture', tags: { material: ['wood'] } } },
 

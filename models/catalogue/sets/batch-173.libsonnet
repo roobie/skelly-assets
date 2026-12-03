@@ -26,7 +26,7 @@ local mailSuit(o) =
        local x = s * sx, z0 = -d / 2 + 0.012, len = d - 0.05;
        [h.turned('sleeve-%d' % (s + 1), 'mail', 'z', [[0, 0], [0, sr * 0.8], [0.012, sr], [len, sr], [len, 0]], [x, ht, z0])]
        + [
-         h.turned('sleeve-%d-row-%d' % [s + 1, i], 'mail', 'z', [[0, 0], [0, sr + 0.003], [0.006, sr + 0.003], [0.006, 0]], [x, ht, z0 + 0.025 + i * 0.022])
+         h.cylinder('sleeve-%d-row-%d' % [s + 1, i], 'mail', 'z', sr + 0.003, z0 + 0.025 + i * 0.022, z0 + 0.025 + i * 0.022 + 0.006, [x, ht])
          for i in std.range(0, std.floor((len - 0.04) / 0.022))
        ]
        for s in [-1, 1]
@@ -55,7 +55,7 @@ local mailSuit(o) =
 local face(ht, cz, cage) =
   local y = ht + 0.044;
   [
-    h.turned('face-opening', 'opening', 'y', [[0, 0], [0, 0.042], [0.006, 0.042], [0.006, 0]], [0, y, cz]),
+    h.cylinder('face-opening', 'opening', 'y', 0.042, y, y + 0.006, [cz, 0]),
   ] + (if cage then [
          box('cage-x-%d' % i, 'cage', [-0.044, y + 0.006, cz + i * 0.014 - 0.002], [0.044, y + 0.01, cz + i * 0.014 + 0.002])
          for i in std.range(-3, 3)
@@ -94,7 +94,7 @@ local coverall(o) =
        [
          box('boot-%d-shaft' % (s + 1), 'boot', [x - 0.05, 0, -d / 2 - 0.09], [x + 0.05, ht + 0.01, -d / 2 - 0.004]),
          box('boot-%d-foot' % (s + 1), 'boot', [x - 0.05, 0, -d / 2 - 0.14], [x + 0.05, 0.06, -d / 2 - 0.004]),
-         h.turned('boot-%d-toe' % (s + 1), 'boot', 'x', [[0, 0], [0, 0.04], [0.1, 0.04], [0.1, 0]], [x - 0.05, 0.04, -d / 2 - 0.14]),
+         h.cylinder('boot-%d-toe' % (s + 1), 'boot', 'x', 0.04, x - 0.05, x - 0.05 + 0.1, [0.04, -d / 2 - 0.14]),
          box('boot-%d-sole' % (s + 1), 'sole', [x - 0.054, 0, -d / 2 - 0.185], [x + 0.054, 0.014, -d / 2]),
        ]
        for s in [-1, 1]

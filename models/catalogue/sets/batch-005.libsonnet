@@ -54,7 +54,7 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   ] + [
     box('crimp', 'tube', [0.055, 0.0115, -0.0135], [0.07, 0.0145, 0.0135]),
     turned('stripe', 'stripe', 'x', [[0.01, 0], [0.01, 0.0134], [0.034, 0.0134], [0.034, 0]], [-0.05, 0.013, 0]),
-    turned('cap', 'cap', 'x', [[0, 0], [0, 0.007], [0.015, 0.007], [0.015, 0]], [-0.065, 0.013, 0]),
+    h.cylinder('cap', 'cap', 'x', 0.007, -0.065, -0.05, [0.013, 0]),
   ], { tube: 'plastic-white', stripe: 'plastic-red', cap: 'plastic-red' }) + { title: 'Anaesthetic cream' } + inHand('anaesthetic_cream', 'tube') + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['painkiller'] } },
 
   // A 250 ml plastic soda bottle of dark homemade cola, 54 mm across and 150 mm tall, with a strip of

@@ -16,13 +16,12 @@ local ball(id, slot, r, x, z, y0=0, steps=6) =
 // An oval outline of `n` points, half-axes a along x and b along z, round [cx, cz].
 local oval(a, b, n=16, cx=0, cz=0) = [[cx + a * std.cos(2 * std.pi * i / n), cz + b * std.sin(2 * std.pi * i / n)] for i in std.range(0, n - 1)];
 // A flat ring lying on y from y0 to y1 between radii r0 and r1, round [cx, cz].
-local ring(id, slot, r0, r1, y0, y1, cx=0, cz=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [cx, y0, cz]);
 
 // A wig cap sitting crown up, rim radius r: a dome of hair over a dark net cap whose rim shows at the bottom.
 // Slots: hair, cap.
 local wigCap(r, ht) = [
   h.dome('crown', 'hair', r, ht, 0.014),
-  ring('rim', 'cap', r - 0.012, r - 0.004, 0, 0.004),
+  h.hollowCylinder('rim', 'cap', 'y', r - 0.012, r - 0.004, 0, 0.004),
 ];
 
 // A lock of hair lying on the floor from a root [x0, z0] to a tip [x1, z1], `w0` wide at the root and `w1` at the
@@ -40,9 +39,9 @@ local lock(id, slot, a, b, w0, w1, t, y0=0) =
 // A gold circlet standing on y: a band of outer radius r and height ht with raised rims at its foot and top edge.
 // Slots: gold, rim.
 local circlet(r, ht, wall=0.004) = [
-  ring('band', 'gold', r - wall, r, 0, ht),
-  ring('foot', 'rim', r - wall - 0.001, r + 0.003, 0, 0.006),
-  ring('lip', 'rim', r - wall - 0.001, r + 0.003, ht - 0.005, ht),
+  h.hollowCylinder('band', 'gold', 'y', r - wall, r, 0, ht),
+  h.hollowCylinder('foot', 'rim', 'y', r - wall - 0.001, r + 0.003, 0, 0.006),
+  h.hollowCylinder('lip', 'rim', 'y', r - wall - 0.001, r + 0.003, ht - 0.005, ht),
 ];
 
 // A small stylised tree rising from a crown band at bearing a: a trunk on the wall, two branches and a round
@@ -73,8 +72,8 @@ local ballChain(prefix, slot, R, br, n, cx=0, cz=0) = [
 // rim, a hole at its -z end and four lines of stamped text. Slots: tag, rim, text, hole.
 local idTag(p, x, z, y0, len=0.05, w=0.029) = [
   flat(p + 'plate', 'tag', oval(w / 2, len / 2, 20, x, z), y0, y0 + 0.002),
-  ring(p + 'rim', 'rim', w / 2 - 0.003, w / 2 - 0.001, y0 + 0.002, y0 + 0.003, x, z),
-  h.disc(p + 'hole', 'hole', 0.0025, y0 + 0.002, y0 + 0.003, x, z - len / 2 + 0.005),
+  h.hollowCylinder(p + 'rim', 'rim', 'y', w / 2 - 0.003, w / 2 - 0.001, y0 + 0.002, y0 + 0.003, [z, x]),
+  h.cylinder(p + 'hole', 'hole', 'y', 0.0025, y0 + 0.002, y0 + 0.003, [z - len / 2 + 0.005, x]),
 ] + [
   box(p + 'text-%d' % i, 'text', [x - 0.009 + 0.002 * (i % 2), y0 + 0.002, z - 0.012 + 0.008 * i], [x + 0.009 - 0.003 * (i % 3), y0 + 0.003, z - 0.0095 + 0.008 * i])
   for i in std.range(0, 3)
@@ -84,10 +83,10 @@ local idTag(p, x, z, y0, len=0.05, w=0.029) = [
 // show as rings of shell and lining on each end, two compression straps with buckles ring it and a carry strap
 // runs over the top between them. Slots: shell, lining, strap, buckle.
 local bedRoll(len, r, layers=4) =
-  [h.rod('body', 'shell', r, -len / 2 + 0.004, len / 2 - 0.004, r)]
+  [h.cylinder('body', 'shell', 'x', r, -len / 2 + 0.004, len / 2 - 0.004, [r, 0])]
   + std.flattenArrays([
     [
-      h.tube('end-%s-%d' % [e, k], if k % 2 == 0 then 'lining' else 'shell', r * k / layers, r * (k + 1) / layers - 0.002, x0, x0 + 0.004, r, 0)
+      h.hollowCylinder('end-%s-%d' % [e, k], if k % 2 == 0 then 'lining' else 'shell', 'x', r * k / layers, r * (k + 1) / layers - 0.002, x0, x0 + 0.004, [r, 0])
       for k in std.range(0, layers - 1)
     ]
     for e in ['a', 'b']
@@ -95,7 +94,7 @@ local bedRoll(len, r, layers=4) =
   ])
   + std.flattenArrays([
     [
-      h.tube('band-%d' % i, 'strap', r - 0.002, r + 0.004, x - 0.0125, x + 0.0125, r, 0),
+      h.hollowCylinder('band-%d' % i, 'strap', 'x', r - 0.002, r + 0.004, x - 0.0125, x + 0.0125, [r, 0]),
       box('buckle-%d' % i, 'buckle', [x - 0.018, 2 * r, -0.03], [x + 0.018, 2 * r + 0.008, 0.0]),
     ]
     for i in [0, 1]
@@ -161,7 +160,7 @@ local coil(prefix, cx, cz, r0, n, w, t, step) = std.flattenArrays([
   h.compound('clown_wig', 0.2,
              [
                h.dome('crown', 'skin', 0.085, 0.08, 0.014),
-               ring('rim', 'cap', 0.073, 0.081, 0, 0.004),
+               h.hollowCylinder('rim', 'cap', 'y', 0.073, 0.081, 0, 0.004),
              ]
              + [
                local a = 70 + 220 * i / 13;
@@ -249,7 +248,7 @@ local coil(prefix, cx, cz, r0, n, w, t, step) = std.flattenArrays([
              ]
              + [
                box('tab', 'tab', [-0.006, 0.004, 0.034], [0.006, 0.01, 0.044]),
-               ring('tab-hole', 'hole', 0.0, 0.0025, 0.01, 0.0105, 0, 0.04),
+               h.hollowCylinder('tab-hole', 'hole', 'y', 0.0, 0.0025, 0.01, 0.0105, [0.04, 0]),
              ],
              { guard: 'plastic-clear-blue', tab: 'plastic-blue', hole: 'plastic-charcoal' }) + { title: 'Mouthguard' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', keywords: ['martial-arts'], tags: { material: ['plastic'], setting: ['modern'], slot: ['face'] } } },
@@ -312,7 +311,7 @@ local coil(prefix, cx, cz, r0, n, w, t, step) = std.flattenArrays([
                flat('patch', 'hem', [[0.12, 0.15], [0.2, 0.15], [0.2, 0.07]], 0.06, 0.064),
              ]
              + [
-               ring('grommet-%d' % i, 'grommet', 0.004, 0.009, 0.063, 0.066, 0.18, -0.1 + 0.1 * i)
+               h.hollowCylinder('grommet-%d' % i, 'grommet', 'y', 0.004, 0.009, 0.063, 0.066, [-0.1 + 0.1 * i, 0.18])
                for i in std.range(0, 2)
              ],
              { cloth: 'plastic-blue', hem: 'cloth-navy', grommet: 'steel-galvanised' }) + { title: 'Tarp' } + stow.stows(stow.resting('sheet', [0, 0, 0]))

@@ -20,11 +20,11 @@ local lump(id, slot, w, ht, x, y, z) = [
   // A desk focusing rig 250 mm tall: a round steel foot and a three-pronged claw holding a milky white crystal cluster
   // 50 mm across, with a dozen loose crystal splinters hanging in the air round its top.
   h.compound('milky_crystal_focus', 3.5, [
-    h.disc('foot', 'steel', 0.07, 0, 0.014),
-    h.disc('foot-step', 'steel', 0.05, 0.014, 0.024),
-    h.disc('stem', 'steel', 0.016, 0.024, 0.06),
-    h.disc('cup', 'steel', 0.034, 0.06, 0.072),
-    h.tube('band', 'steel', 0.03, 0.036, -0.006, 0.006, 0.0, 0.0) + { axis: 'y', origin: [0, 0.12, 0] },
+    h.cylinder('foot', 'steel', 'y', 0.07, 0, 0.014),
+    h.cylinder('foot-step', 'steel', 'y', 0.05, 0.014, 0.024),
+    h.cylinder('stem', 'steel', 'y', 0.016, 0.024, 0.06),
+    h.cylinder('cup', 'steel', 'y', 0.034, 0.06, 0.072),
+    h.hollowCylinder('band', 'steel', 'x', 0.03, 0.036, -0.006, 0.006, [0.0, 0.0]) + { axis: 'y', origin: [0, 0.12, 0] },
   ] + std.flattenArrays([
     local a = 2 * std.pi * i / 3, c = std.cos(a), s = std.sin(a);
     [
@@ -52,13 +52,13 @@ local lump(id, slot, w, ht, x, y, z) = [
   // A household flashlight 140 mm long, lying on its side with its head at +x: a plastic tail cap and grip, an
   // aluminium body with a glass window showing a blue crystal rod inside, a flared aluminium head and a crystal lens.
   h.compound('crystal_cell_flashlight', 0.17, [
-    h.rod('tail', 'plastic', 0.014, -0.07, -0.058, 0.02),
-    h.rod('grip', 'plastic', 0.0135, -0.058, -0.02, 0.02),
-    h.rod('body', 'alu', 0.0125, -0.02, 0.026, 0.02),
+    h.cylinder('tail', 'plastic', 'x', 0.014, -0.07, -0.058, [0.02, 0]),
+    h.cylinder('grip', 'plastic', 'x', 0.0135, -0.058, -0.02, [0.02, 0]),
+    h.cylinder('body', 'alu', 'x', 0.0125, -0.02, 0.026, [0.02, 0]),
     { id: 'head', slot: 'alu', kind: 'turned', axis: 'x', profile: [[0, 0], [0, 0.0125], [0.026, 0.02], [0.03, 0.02], [0.03, 0]], origin: [0.026, 0.02, 0] },
-    h.tube('bezel', 'plastic', 0.0165, 0.0205, 0.056, 0.066, 0.02),
-    h.rod('lens', 'lens', 0.0168, 0.06, 0.068, 0.02),
-    h.rod('core', 'crystal', 0.006, 0.066, 0.07, 0.02),
+    h.hollowCylinder('bezel', 'plastic', 'x', 0.0165, 0.0205, 0.056, 0.066, [0.02, 0]),
+    h.cylinder('lens', 'lens', 'x', 0.0168, 0.06, 0.068, [0.02, 0]),
+    h.cylinder('core', 'crystal', 'x', 0.006, 0.066, 0.07, [0.02, 0]),
     box('window', 'glass', [-0.016, 0.03, -0.006], [0.02, 0.0335, 0.006]),
     box('rod', 'crystal', [-0.012, 0.0325, -0.003], [0.016, 0.034, 0.003]),
   ] + [
@@ -79,10 +79,10 @@ local lump(id, slot, w, ht, x, y, z) = [
   // A camp lantern 110 mm across and 170 mm tall to its handle: a plastic base, an aluminium canister with its domed lid
   // shut on a hinge at the back, a thin line of blue light leaking under the lid, and a wire bail handle.
   h.compound('crystal_lantern', 0.5, [
-    h.disc('base', 'plastic', 0.055, 0, 0.024),
-    h.disc('foot', 'rubber', 0.05, -0.0, 0.004),
-    h.disc('can', 'alu', 0.05, 0.024, 0.122),
-    h.disc('glow', 'crystal', 0.051, 0.12, 0.127),
+    h.cylinder('base', 'plastic', 'y', 0.055, 0, 0.024),
+    h.cylinder('foot', 'rubber', 'y', 0.05, -0.0, 0.004),
+    h.cylinder('can', 'alu', 'y', 0.05, 0.024, 0.122),
+    h.cylinder('glow', 'crystal', 'y', 0.051, 0.12, 0.127),
     h.turned('lid', 'alu', 'y', [[0, 0], [0, 0.052], [0.008, 0.052], [0.02, 0.036], [0.026, 0.016], [0.026, 0]], [0, 0.127, 0]),
     box('hinge', 'steel', [-0.012, 0.118, -0.058], [0.012, 0.132, -0.05]),
     box('latch', 'steel', [-0.006, 0.112, 0.05], [0.006, 0.134, 0.056]),
@@ -95,7 +95,7 @@ local lump(id, slot, w, ht, x, y, z) = [
     box('panel', 'plastic', [-0.016, 0.006, 0.052], [0.016, 0.02, 0.056]),
     box('knob', 'steel', [-0.004, 0.009, 0.056], [0.004, 0.017, 0.06]),
   ] + [
-    h.tube('rib-%d' % i, 'rib', 0.049, 0.052, -0.002, 0.002, 0, 0) + { axis: 'y', origin: [0, 0.045 + i * 0.03, 0] }
+    h.hollowCylinder('rib-%d' % i, 'rib', 'x', 0.049, 0.052, -0.002, 0.002) + { axis: 'y', origin: [0, 0.045 + i * 0.03, 0] }
     for i in std.range(0, 2)
   ], {
     plastic: 'plastic-charcoal',
@@ -111,13 +111,13 @@ local lump(id, slot, w, ht, x, y, z) = [
   // off the base to a loose plug.
   h.compound('crystal_floor_lamp', 6, [
     h.turned('base', 'steel', 'y', [[0, 0], [0, 0.15], [0.012, 0.15], [0.03, 0.08], [0.03, 0]], [0, 0, 0]),
-    h.disc('foot-pad', 'rubber', 0.145, -0.0, 0.004),
-    h.disc('pole', 'steel', 0.011, 0.03, 1.52),
-    h.disc('collar', 'plastic', 0.016, 0.9, 0.96),
-    h.disc('switch', 'switch', 0.006, 0.93, 0.945, 0.0, 0.016),
-    h.disc('socket', 'plastic', 0.024, 1.5, 1.56),
+    h.cylinder('foot-pad', 'rubber', 'y', 0.145, -0.0, 0.004),
+    h.cylinder('pole', 'steel', 'y', 0.011, 0.03, 1.52),
+    h.cylinder('collar', 'plastic', 'y', 0.016, 0.9, 0.96),
+    h.cylinder('switch', 'switch', 'y', 0.006, 0.93, 0.945, [0.016, 0.0]),
+    h.cylinder('socket', 'plastic', 'y', 0.024, 1.5, 1.56),
     h.turned('shade', 'shade', 'y', [[0, 0.2], [0.2, 0.08], [0.2, 0.074], [0, 0.194], [0, 0.2]], [0, 1.5, 0]),
-    h.disc('cap', 'shade', 0.08, 1.7, 1.706),
+    h.cylinder('cap', 'shade', 'y', 0.08, 1.7, 1.706),
   ] + column('bulb', 'crystal', 'y', 0.014, 1.44, 1.5, 0.004, 0, 0) + [
     h.turned('bulb-end', 'crystal', 'y', [[0, 0], [0.03, 0.013], [0.03, 0]], [0, 1.41, 0]),
     box('cord', 'cord', [0.03, 0.0, -0.003], [0.38, 0.006, 0.003]),
@@ -166,12 +166,12 @@ local lump(id, slot, w, ht, x, y, z) = [
     box('step-%d' % i, 'shell', [-hw, 0.016 + i * 0.01, -hw], [hw, 0.026 + i * 0.01, hw])
     for i in std.range(0, 21)
   ] + [
-    h.disc('collar', 'steel', 0.022, 0.236, 0.256),
+    h.cylinder('collar', 'steel', 'y', 0.022, 0.236, 0.256),
   ] + column('crystal', 'crystal', 'y', 0.016, 0.256, 0.33, 0.04, 0, 0) + [
     box('bracket-l', 'steel', [-0.09, 0.016, 0.13], [-0.08, 0.05, 0.15]),
     box('bracket-r', 'steel', [0.08, 0.016, 0.13], [0.09, 0.05, 0.15]),
-    h.tube('sight', 'glass', 0.009, 0.011, -0.08, 0.08, 0.036, 0.142),
-    h.rod('fluid', 'fluid', 0.0088, -0.08, 0.08, 0.036) + { origin: [-0.08, 0.036, 0.142] },
+    h.hollowCylinder('sight', 'glass', 'x', 0.009, 0.011, -0.08, 0.08, [0.036, 0.142]),
+    h.cylinder('fluid', 'fluid', 'x', 0.0088, -0.08, 0.08, [0.036, 0]) + { origin: [-0.08, 0.036, 0.142] },
     box('panel', 'panel', [-0.05, 0.06, 0.12], [0.05, 0.1, 0.128]),
     box('led', 'crystal', [-0.04, 0.074, 0.128], [-0.03, 0.084, 0.13]),
   ] + lump('rock-a', 'rock', 0.07, 0.11, -0.16, 0, -0.12)

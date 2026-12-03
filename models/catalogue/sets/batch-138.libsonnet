@@ -20,7 +20,7 @@ local holster(prefix, o, u, v, L, t, y0=0, s=1) =
     flat(prefix + '-strap', 'strap', [pt(L - 0.03, -0.006), pt(L - 0.012, -0.006), pt(L - 0.012, g + 0.008), pt(L - 0.03, g + 0.008)], y0 + t, y0 + t + 0.004),
   ] + (
     local c = pt(L - 0.021, g * 0.55);
-    [h.disc(prefix + '-stud', 'stud', 0.005, y0 + t + 0.004, y0 + t + 0.007, c[0], c[1])]
+    [h.cylinder(prefix + '-stud', 'stud', 'y', 0.005, y0 + t + 0.004, y0 + t + 0.007, [c[1], c[0]])]
   );
 
 // A flat buckle frame lying at height y centred on [x, z], `w` across x and `d` along z.
@@ -86,7 +86,7 @@ local buckle(id, slot, x, z, w, d, y) = [
                box('toe', 'trim', [-L / 2 - 0.004, 0, -0.032], [-L / 2 + 0.03, t + 0.002, 0.032]),
                box('rim', 'trim', [L / 2 - 0.02, 0, -0.068], [L / 2 + 0.003, t + 0.003, 0.068]),
                box('hood', 'trim', [L / 2 - 0.12, t, -0.05], [L / 2 + 0.003, t + 0.006, 0.05]),
-               h.disc('hood-stud', 'buckle', 0.006, t + 0.006, t + 0.009, L / 2 - 0.1, 0),
+               h.cylinder('hood-stud', 'buckle', 'y', 0.006, t + 0.006, t + 0.009, [0, L / 2 - 0.1]),
                // Welts stitched along both edges.
                flat('welt-a', 'trim', [[-L / 2, 0.026], [0.1, 0.031], [0.1, 0.036], [-L / 2, 0.031]], t, t + 0.002),
                flat('welt-b', 'trim', [[-L / 2, -0.031], [0.1, -0.036], [0.1, -0.031], [-L / 2, -0.026]], t, t + 0.002),
@@ -159,8 +159,8 @@ local buckle(id, slot, x, z, w, d, y) = [
   local r = 0.0525, w = 0.07, t = 0.006;
   h.compound('ankle_holster', 0.2,
              [
-               h.tube('lining', 'lining', r - t - 0.004, r - t + 0.001, -w / 2 - 0.004, w / 2 + 0.004, r, 0),
-               h.tube('band', 'band', r - t, r, -w / 2, w / 2, r, 0),
+               h.hollowCylinder('lining', 'lining', 'x', r - t - 0.004, r - t + 0.001, -w / 2 - 0.004, w / 2 + 0.004, [r, 0]),
+               h.hollowCylinder('band', 'band', 'x', r - t, r, -w / 2, w / 2, [r, 0]),
              ]
              + holster('holster', [-0.06, -0.022], [1, 0], [0, 1], 0.12, 0.026, 2 * r - 0.004, 0.8),
              { band: 'leather-tan', lining: 'cloth-charcoal', body: 'leather-brown', trim: 'leather-black', strap: 'leather-black', stud: 'brass-dull' }) + { title: 'Ankle holster' }

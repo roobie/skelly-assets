@@ -22,8 +22,8 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
   // A twin contact lens case, 52 mm long and 17 mm tall: two round wells joined by a bridge, one screw
   // cap blue and one green to tell left from right.
   h.compound('contact_lenses', 0.0094, [
-    turned('well-left', 'body', 'y', [[0, 0], [0, 0.011], [0.011, 0.011], [0.011, 0]], [-0.014, 0, 0]),
-    turned('well-right', 'body', 'y', [[0, 0], [0, 0.011], [0.011, 0.011], [0.011, 0]], [0.014, 0, 0]),
+    h.cylinder('well-left', 'body', 'y', 0.011, 0, 0.011, [0, -0.014]),
+    h.cylinder('well-right', 'body', 'y', 0.011, 0, 0.011, [0, 0.014]),
     box('bridge', 'body', [-0.012, 0, -0.005], [0.012, 0.006, 0.005]),
     turned('cap-left', 'left', 'y', [[0.009, 0], [0.009, 0.0125], [0.017, 0.0125], [0.017, 0]], [-0.014, 0, 0]),
     turned('cap-right', 'right', 'y', [[0.009, 0], [0.009, 0.0125], [0.017, 0.0125], [0.017, 0]], [0.014, 0, 0]),

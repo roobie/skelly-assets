@@ -30,7 +30,7 @@ local wrapBand(prefix, slot, r, t, a0, a1, steps, cz, y0, y1) = std.flattenArray
 local onArc(r, ang, cz) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
 // Round buttons at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.004) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y, y + t, x, zs[i])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [zs[i], x])
   for i in std.range(0, std.length(zs) - 1)
 ];
 local spread(a, b, n) = if n == 1 then [a] else [a + (b - a) * i / (n - 1) for i in std.range(0, n - 1)];
@@ -129,7 +129,7 @@ local jacket(o) =
     ] + (if p.flap > 0 then [
            box('flap-%d' % (i * 2 + m), 'flap', [x - p.w / 2 - 0.003, ht + 0.004, p.z + p.d / 2 - p.flap], [x + p.w / 2 + 0.003, ht + 0.008, p.z + p.d / 2 + 0.003]),
          ] else [])
-    + (if p.snap then [h.disc('pocket-snap-%d' % (i * 2 + m), 'button', 0.005, ht + 0.008, ht + 0.012, x, p.z + p.d / 2 - p.flap / 2)] else [])
+    + (if p.snap then [h.cylinder('pocket-snap-%d' % (i * 2 + m), 'button', 'y', 0.005, ht + 0.008, ht + 0.012, [p.z + p.d / 2 - p.flap / 2, x])] else [])
     for i in std.range(0, std.length(c.pockets) - 1)
     for pk in [c.pockets[i]]
     for m in (if std.get(pk, 'single', false) then [0] else [0, 1])
@@ -138,7 +138,7 @@ local jacket(o) =
   + (if c.epaulettes then std.flattenArrays([
        [
          strip('epaulette-%d' % (s + 1), 'flap', [s * (w / 2 - 0.005), cz + 0.02], [s * (cr + 0.015), cz + 0.035], ht, 0.03),
-         h.disc('epaulette-button-%d' % (s + 1), 'button', c.buttonR, ht + 0.004, ht + 0.008, s * (cr + 0.03), cz + 0.034),
+         h.cylinder('epaulette-button-%d' % (s + 1), 'button', 'y', c.buttonR, ht + 0.004, ht + 0.008, [cz + 0.034, s * (cr + 0.03)]),
        ]
        for s in [-1, 1]
      ]) else [])
@@ -151,10 +151,10 @@ local jacket(o) =
        local x = s * (w / 2 - sl.r - 0.004), z0 = -d / 2 + 0.01, len = d / 2 - 0.04 - z0, p = 'sleeve-%d-' % (s + 1);
        [h.turned(p + 'roll', 'sleeve', 'z', [[0, 0], [0, sl.r * 0.85], [0.01, sl.r], [len, sl.r], [len, 0]], [x, ht, z0])]
        + [
-         h.turned('%sring-%d' % [p, i], 'stitch', 'z', [[0, 0], [0, sl.r + 0.002], [0.004, sl.r + 0.002], [0.004, 0]], [x, ht, z0 + 0.03 + i * 0.045])
+         h.cylinder('%sring-%d' % [p, i], 'stitch', 'z', sl.r + 0.002, z0 + 0.03 + i * 0.045, z0 + 0.03 + i * 0.045 + 0.004, [x, ht])
          for i in std.range(0, std.floor((len - 0.05) / 0.045))
        ]
-       + [h.turned(p + 'cuff', 'cuff', 'z', [[0, 0], [0, sl.r + 0.003], [0.016, sl.r + 0.003], [0.016, 0]], [x, ht, z0])]
+       + [h.cylinder(p + 'cuff', 'cuff', 'z', sl.r + 0.003, z0, z0 + 0.016, [x, ht])]
        for s in [-1, 1]
      ]))
   + (if c.hood == null then [] else
@@ -251,7 +251,7 @@ local apron(o={}) =
     box('pocket-seam', 'binding', [-0.002, ht + t, -d / 2 + 0.02], [0.002, ht + t + 0.002, -0.055]),
     box('pocket-hem', 'binding', [-0.085, ht + t, -0.063], [0.085, ht + t + 0.002, -0.055]),
   ] + (if c.rivets then [
-         h.disc('rivet-%d-%d' % [i, j], 'rivet', 0.004, ht + t, ht + t + 0.003, [-0.08, 0, 0.08][i], [-d / 2 + 0.026, -0.061][j])
+         h.cylinder('rivet-%d-%d' % [i, j], 'rivet', 'y', 0.004, ht + t, ht + t + 0.003, [[-d / 2 + 0.026, -0.061][j], [-0.08, 0, 0.08][i]])
          for i in [0, 1, 2]
          for j in [0, 1]
        ] else [])
@@ -399,7 +399,7 @@ local visor(o) =
     for i in std.range(0, c.steps - 1)
   ];
 // A closed ring on y between radii r0 and r1 from y0 to y1: hat bands, sweatbands, rolled edges.
-local ring(id, slot, r0, r1, y0, y1) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [0, y0, 0]);
+local ring(id, slot, r0, r1, y0, y1) = h.hollowCylinder(id, slot, 'y', r0, r1, y0, y1);
 // A whole hat: `crown` options, and optional `brim`, `visor` and `band` ({ r, y0, ht }, slot band) options, `seams`
 // (a count of radial seams down a crown's top at height `seamY`) and `button` (a top button at height `buttonY`).
 local hat(o) =
@@ -413,7 +413,7 @@ local hat(o) =
     h.prism('seam-%d' % i, 'seam', 'y', [[0, 0], [r1 * cs - w * sn, r1 * sn + w * cs], [r1 * cs + w * sn, r1 * sn - w * cs]], c.seamY, c.seamY + 0.003)
     for i in std.range(0, c.seams - 1)
   ]
-  + (if c.button then [h.disc('button', 'button', 0.008, c.buttonY, c.buttonY + 0.006)] else []);
+  + (if c.button then [h.cylinder('button', 'button', 'y', 0.008, c.buttonY, c.buttonY + 0.006)] else []);
 
 // Eyewear stands on its lower rims, front on +z, temples folded behind. `kind` picks the shape:
 //   'spectacles' two superellipse lenses `a` by `b` (exponent p) in rims `rim` wide, `gap` apart; `half` flat-tops
@@ -480,8 +480,8 @@ local goggles(c) =
     local s = if side == 'l' then -1 else 1;
     [
       h.turned('cup-' + side, 'cup', 'z', [[0, rOut - 0.003], [0, rOut + 0.003], [depth - 0.004, rOut], [depth - 0.004, rIn], [0, rIn - 0.003], [0, rOut - 0.003]], [s * cx, y, -depth]),
-      h.turned('rim-' + side, 'rim', 'z', [[0, rIn - 0.002], [0, rOut + 0.002], [0.006, rOut + 0.002], [0.006, rIn - 0.002], [0, rIn - 0.002]], [s * cx, y, -0.006]),
-      h.turned('lens-' + side, 'lens', 'z', [[0, 0], [0, rIn], [0.002, rIn], [0.002, 0]], [s * cx, y, -0.004]),
+      h.hollowCylinder('rim-' + side, 'rim', 'z', rIn - 0.002, rOut + 0.002, -0.006, 0, [s * cx, y]),
+      h.cylinder('lens-' + side, 'lens', 'z', rIn, -0.004, -0.002, [s * cx, y]),
       sbox('lug-' + side, 'rim', [s * (cx + rOut - 0.002), y - strapW / 2, -depth + 0.002], [s * (cx + rOut + 0.006), y + strapW / 2, -depth + 0.012]),
     ]
     + (if c.vents then [
@@ -517,7 +517,7 @@ local mailCurtain(o) =
   + h.crescent('band', 'band', r0 - 0.006, r0 + 0.022, a0 - 4, a1 + 4, c.steps, 0, 0.008, 0, cz)
   + [
     local p = onArc(r0 + 0.008, a, cz);
-    h.disc('hole-%d' % i, 'hole', 0.004, 0.008, 0.0095, p[0], p[1])
+    h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[1], p[0]])
     for i in std.range(0, c.holes - 1)
     for a in [a0 + 4 + (a1 - a0 - 8) * i / (c.holes - 1)]
   ]

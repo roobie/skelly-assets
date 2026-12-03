@@ -97,7 +97,7 @@ local knitTube(prefix, cx, w0, w1, d, t, rb, ribPitch=0.012) =
   h.compound('long_witch_dress', 1, witchDress({ w: w, d: d, ht: ht, folds: 5, sw: 0.075, points: 4, pl: 0.045, cuffL: 0.065, neckR: 0.055 }) + [
     h.ball('pouch', 'pouch', 0.045, px, ht + 0.02, pz, 0.45),
     turned('pouch-neck', 'pouch', 'z', [[0, 0], [0, 0.013], [0.022, 0.013], [0.032, 0.022], [0.035, 0.022], [0.035, 0]], [px, ht + 0.02, pz + 0.032]),
-    turned('pouch-cord', 'cord', 'z', [[0, 0.012], [0, 0.016], [0.006, 0.016], [0.006, 0.012], [0, 0.012]], [px, ht + 0.02, pz + 0.048]),
+    h.hollowCylinder('pouch-cord', 'cord', 'z', 0.012, 0.016, pz + 0.048, pz + 0.048 + 0.006, [px, ht + 0.02]),
     strip('pouch-tie-l', 'cord', [px - 0.012, pz + 0.052], [px - 0.035, pz + 0.11], ht, 0.005, 0.004),
     strip('pouch-tie-r', 'cord', [px + 0.012, pz + 0.052], [px + 0.02, pz + 0.115], ht, 0.005, 0.004),
   ], { cloth: 'cloth-black', sleeve: 'cloth-black', hole: 'void-black', trim: 'cloth-purple', point: 'cloth-black', pouch: 'cloth-purple', cord: 'cloth-cream' }) + { title: 'Long witch dress' }
@@ -138,10 +138,10 @@ local knitTube(prefix, cx, w0, w1, d, t, rb, ribPitch=0.012) =
   h.compound('bellyband', 0.16, [
     box('body', 'knit', [-w / 2 + r, 0, -d / 2 + r], [w / 2 - r, t, d / 2 - r]),
   ] + [
-    turned('fold-%d' % (s + 1), 'knit', 'z', [[0, 0], [0, r], [d - 2 * r, r], [d - 2 * r, 0]], [s * (w / 2 - r), r, -d / 2 + r])
+    h.cylinder('fold-%d' % (s + 1), 'knit', 'z', r, -d / 2 + r, -d / 2 + r + (d - 2 * r), [s * (w / 2 - r), r])
     for s in [-1, 1]
   ] + [
-    turned('welt-%d' % (s + 1), 'rib', 'x', [[0, 0], [0, r + 0.002], [w - 2 * r, r + 0.002], [w - 2 * r, 0]], [-w / 2 + r, r + 0.002, s * (d / 2 - r)])
+    h.cylinder('welt-%d' % (s + 1), 'rib', 'x', r + 0.002, -w / 2 + r, -w / 2 + r + (w - 2 * r), [r + 0.002, s * (d / 2 - r)])
     for s in [-1, 1]
   ] + [
     local x = -w / 2 + 0.014 + i * 0.008;

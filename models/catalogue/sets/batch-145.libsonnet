@@ -16,7 +16,6 @@ local arcZ(prefix, slot, r0, r1, a0, a1, steps, z0, z1, cx=0, cy=0) =
   ];
 
 // A flat ring lying on y between radii r0 and r1, from y0 to y1.
-local ringY(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // A bead of radius r resting on y0, turned about y.
 local bead(id, slot, r, x, y0, z) = h.turned(id, slot, 'y', [[0, 0], [0, r * 0.55], [r * 0.3, r * 0.92], [r, r], [r * 1.7, r * 0.92], [r * 2, r * 0.55], [r * 2, 0]], [x, y0, z]);
@@ -78,14 +77,14 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A black leather collar lying flat, 135 mm across and 22 mm tall: a closed band buckled at the back, a steel ring
   // at the front with a small bell lying beside it.
   h.compound('leather_collar', 0.068, [
-    ringY('band', 'band', 0.061, 0.065, 0, 0.022),
+    h.hollowCylinder('band', 'band', 'y', 0.061, 0.065, 0, 0.022),
     box('buckle-top', 'metal', [-0.013, 0.02, -0.069], [0.013, 0.024, -0.064]),
     box('buckle-bottom', 'metal', [-0.013, -0.0, -0.069], [0.013, 0.004, -0.064]),
     box('buckle-l', 'metal', [-0.013, 0, -0.069], [-0.009, 0.024, -0.064]),
     box('buckle-r', 'metal', [0.009, 0, -0.069], [0.013, 0.024, -0.064]),
     box('tongue', 'metal', [-0.002, 0.004, -0.069], [0.002, 0.02, -0.066]),
     box('tail', 'band', [0.013, 0.002, -0.068], [0.04, 0.02, -0.064]),
-    h.turned('d-ring', 'metal', 'z', [[0, 0.007], [0, 0.011], [0.003, 0.011], [0.003, 0.007], [0, 0.007]], [0, 0.011, 0.065]),
+    h.hollowCylinder('d-ring', 'metal', 'z', 0.007, 0.011, 0.065, 0.068, [0, 0.011]),
     bead('bell', 'bell', 0.009, 0, 0, 0.088),
     box('bell-slot', 'slot', [-0.006, 0.017, 0.087], [0.006, 0.0185, 0.089]),
   ], { band: 'leather-black', metal: 'metal-silver', bell: 'brass-polished', slot: 'screen-black' }) + { title: 'Leather collar' }
@@ -94,7 +93,7 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A necklace of animal teeth lying flat, 200 mm across: a leather thong loop with nine pointed teeth strung along
   // its front, the longest in the middle.
   h.compound('teeth_necklace', 0.017, [
-    ringY('thong', 'thong', 0.083, 0.087, 0, 0.003),
+    h.hollowCylinder('thong', 'thong', 'y', 0.083, 0.087, 0, 0.003),
   ] + [
     local a = -60 + 15 * i;
     local len = 0.022 + 0.01 * std.cos(rad(a * 1.4));
@@ -105,7 +104,7 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
 
   // A gold bangle lying flat, 72 mm across and 4 mm tall, set round its top with six black onyx stones.
   h.compound('onyx_gold_bracelet', 0.03, [
-    ringY('band', 'metal', 0.028, 0.036, 0, 0.004),
+    h.hollowCylinder('band', 'metal', 'y', 0.028, 0.036, 0, 0.004),
   ] + [
     cabochon('stone-%d' % i, 'stone', 0.0035, 0.002, 0.032 * std.sin(rad(60 * i)), 0.004, 0.032 * std.cos(rad(60 * i)))
     for i in std.range(0, 5)
@@ -117,9 +116,9 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   h.compound('onyx_gold_cufflinks', 0.02, std.flattenArrays([
     [
       box('bar-' + s, 'metal', [x - 0.008, 0, -0.002], [x + 0.008, 0.003, 0.002]),
-      h.disc('post-' + s, 'metal', 0.002, 0.003, 0.008, x, 0),
-      h.disc('face-' + s, 'metal', 0.008, 0.008, 0.011, x, 0),
-      h.disc('stone-' + s, 'stone', 0.006, 0.0105, 0.013, x, 0),
+      h.cylinder('post-' + s, 'metal', 'y', 0.002, 0.003, 0.008, [0, x]),
+      h.cylinder('face-' + s, 'metal', 'y', 0.008, 0.008, 0.011, [0, x]),
+      h.cylinder('stone-' + s, 'stone', 'y', 0.006, 0.0105, 0.013, [0, x]),
     ]
     for s in ['l', 'r']
     for x in [if s == 'l' then -0.012 else 0.012]
@@ -129,8 +128,8 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A pair of gold drop earrings lying flat, each 30 mm long: a gold hoop with a gold cap holding a black onyx drop.
   h.compound('onyx_gold_earring', 0.007, std.flattenArrays([
     [
-      ringY('hoop-' + s, 'metal', 0.005, 0.007, 0, 0.002, x, 0),
-      h.disc('cap-' + s, 'metal', 0.0025, 0, 0.004, x, 0.0085),
+      h.hollowCylinder('hoop-' + s, 'metal', 'y', 0.005, 0.007, 0, 0.002, [0, x]),
+      h.cylinder('cap-' + s, 'metal', 'y', 0.0025, 0, 0.004, [0.0085, x]),
       bead('drop-' + s, 'stone', 0.005, x, 0, 0.015),
     ]
     for s in ['l', 'r']
@@ -141,9 +140,9 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A gold chain necklace lying flat in a loop, 140 mm across, with an oval gold pendant at the front set with a
   // domed black onyx.
   h.compound('onyx_gold_pendant_necklace', 0.05, [
-    ringY('chain', 'metal', 0.069, 0.071, 0, 0.002),
+    h.hollowCylinder('chain', 'metal', 'y', 0.069, 0.071, 0, 0.002),
     box('bail', 'metal', [-0.002, 0, 0.069], [0.002, 0.003, 0.078]),
-    h.disc('bezel', 'metal', 0.01, 0, 0.003, 0, 0.087),
+    h.cylinder('bezel', 'metal', 'y', 0.01, 0, 0.003, [0.087, 0]),
     cabochon('stone', 'stone', 0.0075, 0.003, 0, 0.003, 0.087),
   ], { metal: 'metal-gold', stone: 'gem-onyx' }) + { title: 'Onyx and gold pendant necklace' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'stone'], slot: ['neck'] } } },
@@ -151,8 +150,8 @@ local tiaraStone(id, a, y, r) = h.turned(id, 'stone', 'z', [[0, 0], [0, r], [0.0
   // A gold ring standing upright, 22 mm across and 26 mm tall: a plain band with a domed black onyx in a raised
   // setting on top.
   h.compound('onyx_gold_ring', 0.007, [
-    h.turned('band', 'metal', 'z', [[0, 0.009], [0, 0.011], [0.004, 0.011], [0.004, 0.009], [0, 0.009]], [0, 0.011, -0.002]),
-    h.disc('setting', 'metal', 0.0045, 0.02, 0.023, 0, 0),
+    h.hollowCylinder('band', 'metal', 'z', 0.009, 0.011, -0.002, 0.002, [0, 0.011]),
+    h.cylinder('setting', 'metal', 'y', 0.0045, 0.02, 0.023),
     cabochon('stone', 'stone', 0.004, 0.003, 0, 0.023, 0),
   ], { metal: 'metal-gold', stone: 'gem-onyx' }) + { title: 'Onyx and gold ring' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'stone'], slot: ['hands'] } } },

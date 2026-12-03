@@ -138,8 +138,8 @@ local legwear(o) =
        [
          box('cargo-%d' % (s + 1), 'pocket', [x - p.w / 2, ht, p.z - p.d / 2], [x + p.w / 2, ht + 0.014, p.z + p.d / 2]),
          box('cargo-flap-%d' % (s + 1), 'flap', [x - p.w / 2 - 0.004, ht + 0.014, p.z + p.d / 2 - 0.035], [x + p.w / 2 + 0.004, ht + 0.018, p.z + p.d / 2 + 0.004]),
-         h.disc('cargo-stud-%d' % (s + 1), 'stud', 0.006, ht + 0.018, ht + 0.022, x, p.z + p.d / 2 - 0.02),
-         h.disc('drain-%d' % (s + 1), 'stud', 0.004, ht + 0.014, ht + 0.016, x, p.z - p.d / 2 + 0.012),
+         h.cylinder('cargo-stud-%d' % (s + 1), 'stud', 'y', 0.006, ht + 0.018, ht + 0.022, [p.z + p.d / 2 - 0.02, x]),
+         h.cylinder('drain-%d' % (s + 1), 'stud', 'y', 0.004, ht + 0.014, ht + 0.016, [p.z - p.d / 2 + 0.012, x]),
        ]
        for s in [-1, 1]
      ]));
@@ -215,7 +215,7 @@ taxonomy.inherit({ keywords: ['diving'] }, [
   // A 5 mm neoprene cold-water hood standing upright, 310 mm tall: a snug hood whose bib slumps on the floor in a long
   // front flap and a shorter back flap, 416 mm from front to back, a blue-bound face opening, a flatlock seam up the back and a vent valve on the crown.
   h.compound('thick_wetsuit_hood', 0.35, hood(bibProfile, hoodFace, bibFlaps + [
-    h.disc('vent', 'vent', 0.012, 0.296, 0.312, 0, 0.0),
+    h.cylinder('vent', 'vent', 'y', 0.012, 0.296, 0.312, [0.0, 0]),
   ] + h.crescent('bib-seam', 'stitch', rAt(bibProfile, 0.06) - 0.004, rAt(bibProfile, 0.06) + 0.003, -170, 170, 16, 0.06, 0.066)), { cloth: 'neoprene-black', face: 'screen-black', trim: 'cloth-blue', stitch: 'canvas-grey', vent: 'plastic-charcoal' }) + { title: 'Thick wetsuit hood' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['rubber'], slot: ['head'], setting: ['modern'] } } },
 

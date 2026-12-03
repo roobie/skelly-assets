@@ -11,9 +11,7 @@ local gym(category, materials, keywords) = { taxonomy: {
   keywords: keywords,
 } };
 // A bar of radius `r` along z from z0 to z1, its axis at (x, y).
-local barZ(id, slot, r, z0, z1, x, y) = h.turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
 // A bar of radius `r` along x from x0 to x1, its axis at (y, z).
-local barX(id, slot, r, x0, x1, y, z=0) = h.turned(id, slot, 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, y, z]);
 // A flat bar `w` wide from x0 to x1, running in the yz plane from [y, z] point `a` to `b`: sloped uprights and legs.
 local slant(id, slot, a, b, w, x0, x1) =
   local dy = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dy * dy + dz * dz);
@@ -27,7 +25,7 @@ local pair(id, slot, min, max) = [
   box(id + '-r', slot, [-max[0], min[1], min[2]], [-min[0], max[1], max[2]]),
 ];
 // A wheel of radius `r`, `w` wide, turned about x from x0, its axle at (y, z).
-local wheel(id, slot, r, w, x0, y, z) = barX(id, slot, r, x0, x0 + w, y, z) + round;
+local wheel(id, slot, r, w, x0, y, z) = h.cylinder(id, slot, 'x', r, x0, x0 + w, [y, z]) + round;
 
 // A dumbbell lying along x on its heads: a knurled handle `grip` long and `hr` in radius between two heads `w` wide.
 // Hex heads, `r` to their corners, rest on a flat; round heads roll. Slots: handle, knurl, head, collar.
@@ -37,10 +35,10 @@ local dumbbell(grip, hr, r, w, hex=true) =
     if hex then h.prism(id, 'head', 'x', [[cy + r * std.sin(k * std.pi / 3), r * std.cos(k * std.pi / 3)] for k in std.range(0, 5)], x0, x1)
     else h.turned(id, 'head', 'x', [[0, r * 0.85], [0, r], [x1 - x0, r], [x1 - x0, r * 0.85]], [x0, cy, 0]) + round;
   [
-    barX('handle', 'handle', hr, -half - collar - w * 0.6, half + collar + w * 0.6, cy),
-    barX('knurl', 'knurl', hr + 0.0008, -half * 0.75, half * 0.75, cy),
-    barX('collar-l', 'collar', hr * 1.6, -half - collar, -half, cy),
-    barX('collar-r', 'collar', hr * 1.6, half, half + collar, cy),
+    h.cylinder('handle', 'handle', 'x', hr, -half - collar - w * 0.6, half + collar + w * 0.6, [cy, 0]),
+    h.cylinder('knurl', 'knurl', 'x', hr + 0.0008, -half * 0.75, half * 0.75, [cy, 0]),
+    h.cylinder('collar-l', 'collar', 'x', hr * 1.6, -half - collar, -half, [cy, 0]),
+    h.cylinder('collar-r', 'collar', 'x', hr * 1.6, half, half + collar, [cy, 0]),
     head('head-l', -half - collar - w, -half - collar),
     head('head-r', half + collar, half + collar + w),
   ];
@@ -48,13 +46,13 @@ local dumbbell(grip, hr, r, w, hex=true) =
 // A standard 20 kg bar 2.2 m long lying along x with its axis at height `y`: a 28 mm shaft knurled either side of the
 // middle, sleeve collars 1.31 m apart and 50 mm sleeves out to the end caps. Slots: shaft, knurl, sleeve.
 local barbell(y) = [
-  barX('shaft', 'shaft', 0.014, -0.655, 0.655, y),
-  barX('knurl-l', 'knurl', 0.0145, -0.6, -0.1, y),
-  barX('knurl-r', 'knurl', 0.0145, 0.1, 0.6, y),
-  barX('collar-l', 'sleeve', 0.035, -0.685, -0.655, y),
-  barX('collar-r', 'sleeve', 0.035, 0.655, 0.685, y),
-  barX('sleeve-l', 'sleeve', 0.025, -1.1, -0.685, y),
-  barX('sleeve-r', 'sleeve', 0.025, 0.685, 1.1, y),
+  h.cylinder('shaft', 'shaft', 'x', 0.014, -0.655, 0.655, [y, 0]),
+  h.cylinder('knurl-l', 'knurl', 'x', 0.0145, -0.6, -0.1, [y, 0]),
+  h.cylinder('knurl-r', 'knurl', 'x', 0.0145, 0.1, 0.6, [y, 0]),
+  h.cylinder('collar-l', 'sleeve', 'x', 0.035, -0.685, -0.655, [y, 0]),
+  h.cylinder('collar-r', 'sleeve', 'x', 0.035, 0.655, 0.685, [y, 0]),
+  h.cylinder('sleeve-l', 'sleeve', 'x', 0.025, -1.1, -0.685, [y, 0]),
+  h.cylinder('sleeve-r', 'sleeve', 'x', 0.025, 0.685, 1.1, [y, 0]),
 ];
 // A weight plate `r` in radius and `t` thick turned about `axis` from `origin`, its 51 mm bore round a raised steel
 // hub; a bumper plate is rubber to its edge, an iron plate has a raised rim. Slots: plate, hub.
@@ -132,11 +130,11 @@ local kettlebell(r, cy) =
     slant('post-rear', 'frame', [0.12, -0.45], [0.38, -0.3], 0.06, -0.03, 0.03),
     box('rail', 'frame', [-0.09, 0.37, -0.58], [0.09, 0.4, 0.46]),
     box('ladder', 'frame', [-0.025, 0.12, -0.25], [0.025, 0.15, 0.2]),
-    barX('pin', 'pin', 0.012, -0.07, 0.07, 0.3, 0.33),
+    h.cylinder('pin', 'pin', 'x', 0.012, -0.07, 0.07, [0.3, 0.33]),
     box('back-pad', 'pad', [-0.14, 0.4, -0.62], [0.14, 0.465, 0.11]),
     box('seat-pad', 'pad', [-0.14, 0.4, 0.14], [0.14, 0.465, 0.48]),
-    barZ('handle', 'frame', 0.015, 0.5, 0.62, 0, 0.09),
-    barZ('grip', 'rubber', 0.018, 0.54, 0.62, 0, 0.09),
+    h.cylinder('handle', 'frame', 'z', 0.015, 0.5, 0.62, [0, 0.09]),
+    h.cylinder('grip', 'rubber', 'z', 0.018, 0.54, 0.62, [0, 0.09]),
   ] + pair('cap-front', 'rubber', [0.2, 0, 0.43], [0.27, 0.065, 0.51]) + [
     wheel('wheel-l', 'rubber', 0.04, 0.03, 0.3, 0.04, -0.59),
     wheel('wheel-r', 'rubber', 0.04, 0.03, -0.33, 0.04, -0.59),
@@ -155,13 +153,13 @@ local kettlebell(r, cy) =
     box('top-front', 'frame', [-0.56, 2.175, 0.5 - up], [0.56, 2.25, 0.5 + up]),
     box('top-back', 'frame', [-0.56, 2.175, -0.5 - up], [0.56, 2.25, -0.5 + up]),
     box('base-back', 'frame', [-0.56, 0, -0.5 - up], [0.56, 0.075, -0.5 + up]),
-    barX('pull-up', 'bar', 0.016, -0.6, 0.6, 2.13, 0.5 + up + 0.02),
+    h.cylinder('pull-up', 'bar', 'x', 0.016, -0.6, 0.6, [2.13, 0.5 + up + 0.02]),
   ] + pair('foot', 'frame', [0.56 - up, 0, -0.62], [0.56 + up, 0.075, 0.62])
   + pair('top-side', 'frame', [0.56 - up, 2.175, -0.5], [0.56 + up, 2.25, 0.5])
   + pair('hook', 'frame', [0.53, 1.3, 0.5 - up - 0.08], [0.59, 1.36, 0.5 - up]) + pair('hook-lip', 'frame', [0.53, 1.36, 0.5 - up - 0.08], [0.59, 1.42, 0.5 - up - 0.065])
   + pair('liner', 'liner', [0.535, 1.36, 0.5 - up - 0.065], [0.585, 1.37, 0.5 - up])
   + pair('safety', 'frame', [0.535, 0.72, -0.62], [0.585, 0.77, 0.62])
-  + [barZ('horn-%s-%d' % [side[0], i], 'bar', 0.025, -0.5 - up - 0.25, -0.5 - up, side[1], [0.45, 0.95][i]) for side in [['l', 0.56], ['r', -0.56]] for i in [0, 1]]
+  + [h.cylinder('horn-%s-%d' % [side[0], i], 'bar', 'z', 0.025, -0.5 - up - 0.25, -0.5 - up, [side[1], [0.45, 0.95][i]]) for side in [['l', 0.56], ['r', -0.56]] for i in [0, 1]]
   + pair('pad', 'rubber', [0.56 - up - 0.005, 0, -0.64], [0.56 + up + 0.005, 0.01, -0.58]) + pair('pad-front', 'rubber', [0.56 - up - 0.005, 0, 0.58], [0.56 + up + 0.005, 0.01, 0.64]),
   { frame: 'paint-graphite', bar: 'steel-bright', liner: 'uhmw-white', rubber: 'rubber-black' }) + { title: 'Power rack' }
   + { voxelGrain: 0.01 } + gym('recreation', ['metal'], ['strength-training', 'weightlifting']),
@@ -182,10 +180,10 @@ local kettlebell(r, cy) =
   + [
     slant('upright-l', 'frame', [0.25, 0.82], [1.12, 0.64], 0.07, 0.32, 0.39),
     slant('upright-r', 'frame', [0.25, 0.82], [1.12, 0.64], 0.07, -0.39, -0.32),
-    barZ('handrail-l', 'frame', 0.017, 0.28, 0.66, 0.36, 1.02),
-    barZ('handrail-r', 'frame', 0.017, 0.28, 0.66, -0.36, 1.02),
-    barZ('grip-l', 'step', 0.02, 0.3, 0.5, 0.36, 1.02),
-    barZ('grip-r', 'step', 0.02, 0.3, 0.5, -0.36, 1.02),
+    h.cylinder('handrail-l', 'frame', 'z', 0.017, 0.28, 0.66, [0.36, 1.02]),
+    h.cylinder('handrail-r', 'frame', 'z', 0.017, 0.28, 0.66, [-0.36, 1.02]),
+    h.cylinder('grip-l', 'step', 'z', 0.02, 0.3, 0.5, [0.36, 1.02]),
+    h.cylinder('grip-r', 'step', 'z', 0.02, 0.3, 0.5, [-0.36, 1.02]),
   ] + pair('foot-rear', 'step', [0.3, 0, -0.9], [0.38, 0.04, -0.82]) + pair('foot-front', 'step', [0.3, 0, 0.82], [0.38, 0.04, 0.9]),
   { frame: 'paint-graphite', belt: 'rubber-tread', shell: 'plastic-charcoal', screen: 'screen-black', readout: 'lcd-green', key: 'paint-red', step: 'rubber-black' }) + { title: 'Treadmill' }
   + { voxelGrain: 0.01 } + gym('recreation', ['plastic', 'metal'], ['cardio', 'fitness']),
@@ -199,17 +197,17 @@ local kettlebell(r, cy) =
     slant('neck', 'frame', [0.41, 0.52], [0.6, 0.78], 0.07, -0.04, 0.04),
     box('leg-front', 'frame', [-0.05, 0.04, 0.82], [0.05, 0.5, 0.92]),
     box('foot-front', 'frame', [-0.28, 0, 0.85], [0.28, 0.04, 0.95]),
-    barX('fan', 'cage', 0.27, -0.13, 0.13, 0.5, 0.9) + round,
-    barX('cover-l', 'shell', 0.22, 0.13, 0.15, 0.5, 0.9) + round,
-    barX('cover-r', 'shell', 0.22, -0.15, -0.13, 0.5, 0.9) + round,
+    h.cylinder('fan', 'cage', 'x', 0.27, -0.13, 0.13, [0.5, 0.9]) + round,
+    h.cylinder('cover-l', 'shell', 'x', 0.22, 0.13, 0.15, [0.5, 0.9]) + round,
+    h.cylinder('cover-r', 'shell', 'x', 0.22, -0.15, -0.13, [0.5, 0.9]) + round,
     slant('arm', 'frame', [0.7, 0.75], [1.0, 0.56], 0.04, -0.02, 0.02),
     box('monitor', 'shell', [-0.1, 0.96, 0.5], [0.1, 1.12, 0.55]),
     box('readout', 'readout', [-0.075, 1.0, 0.495], [0.075, 1.09, 0.5]),
     box('carriage', 'frame', [-0.06, 0.44, -0.4], [0.06, 0.46, -0.15]),
     box('seat', 'shell', [-0.15, 0.46, -0.42], [0.15, 0.51, -0.13]),
-    barX('handle', 'frame', 0.014, -0.27, 0.27, 0.56, 0.63),
-    barX('grip-l', 'grip', 0.018, 0.14, 0.27, 0.56, 0.63),
-    barX('grip-r', 'grip', 0.018, -0.27, -0.14, 0.56, 0.63),
+    h.cylinder('handle', 'frame', 'x', 0.014, -0.27, 0.27, [0.56, 0.63]),
+    h.cylinder('grip-l', 'grip', 'x', 0.018, 0.14, 0.27, [0.56, 0.63]),
+    h.cylinder('grip-r', 'grip', 'x', 0.018, -0.27, -0.14, [0.56, 0.63]),
   ] + [
     slant('footrest-' + s[0], 'shell', [0.36, 0.34], [0.52, 0.48], 0.02, s[1], s[1] + 0.13)
     for s in [['l', 0.04], ['r', -0.17]]
@@ -240,7 +238,7 @@ local kettlebell(r, cy) =
     box('foot-x', 'frame', [-0.32, 0, -0.035], [0.32, 0.05, 0.035]),
     box('foot-z', 'frame', [-0.035, 0, -0.32], [0.035, 0.05, 0.32]),
   ] + [
-    barZ('horn-%s-%d' % [s[0], i], 'horn', 0.025, s[1], s[2], 0, [0.3, 0.6, 0.9][i])
+    h.cylinder('horn-%s-%d' % [s[0], i], 'horn', 'z', 0.025, s[1], s[2], [0, [0.3, 0.6, 0.9][i]])
     for s in [['front', 0.035, 0.26], ['back', -0.26, -0.035]]
     for i in [0, 1, 2]
   ], { frame: 'paint-graphite', horn: 'steel-bright' }) + { title: 'Plate tree' }

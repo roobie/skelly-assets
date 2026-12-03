@@ -29,7 +29,7 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   h.compound('toilet_brush', 0.13, [
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.009], [0.01, 0.012], [0.2, 0.011], [0.28, 0.008], [0.3, 0.007], [0.3, 0]], [0, 0.04, 0]),
     ring('hook', 'handle', [[0, 0.012], [0, 0.016], [0.008, 0.016], [0.008, 0.012]], [-0.008, 0.04, 0]),
-    turned('stem', 'stem', 'x', [[0, 0], [0, 0.003], [0.085, 0.003], [0.085, 0]], [0.295, 0.04, 0]),
+    h.cylinder('stem', 'stem', 'x', 0.003, 0.295, 0.38, [0.04, 0]),
     // Tufted rows: the bristle head's outline steps in and out along the stem.
     turned('bristles', 'bristles', 'x', [[0, 0], [0, 0.03], [0.006, 0.04], [0.012, 0.036], [0.018, 0.04], [0.024, 0.036], [0.03, 0.04], [0.036, 0.036], [0.042, 0.04], [0.048, 0.036], [0.054, 0.04], [0.06, 0.036], [0.066, 0.038], [0.075, 0.028], [0.083, 0.012], [0.083, 0]], [0.3, 0.04, 0]),
   ], { handle: 'plastic-gloss-white', stem: 'steel-stainless', bristles: 'plastic-grey' }) + { title: 'Toilet brush' } + h.gripOn('toilet_brush', 'handle') + {
@@ -61,7 +61,7 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   // A soft foam hair roller 60 mm long and 26 mm across on a plastic core, its hinged clip lying along the top.
   h.compound('hair_curler', 0.0057, [
     turned('foam', 'foam', 'x', [[0, 0], [0, 0.011], [0.003, 0.013], [0.057, 0.013], [0.06, 0.011], [0.06, 0]], [-0.03, 0.013, 0]),
-    turned('core', 'core', 'x', [[0, 0], [0, 0.005], [0.066, 0.005], [0.066, 0]], [-0.033, 0.013, 0]),
+    h.cylinder('core', 'core', 'x', 0.005, -0.033, 0.033, [0.013, 0]),
     box('clip', 'core', [-0.035, 0.026, -0.002], [0.028, 0.028, 0.002]),
     box('hinge', 'core', [-0.037, 0.01, -0.002], [-0.033, 0.028, 0.002]),
   ], { foam: 'foam-orange', core: 'plastic-pink' }) + { title: 'Hair curler' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['hygiene'] } },
@@ -69,10 +69,10 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   // A curling iron 350 mm long: a 130 mm handle with a swivel cord stub, a 160 mm ceramic barrel 25 mm across
   // under its spring clamp, the clamp's lever over the handle and a cool tip.
   h.compound('curling_iron', 0.3, [
-    turned('cord', 'cord', 'x', [[0, 0], [0, 0.004], [0.04, 0.004], [0.04, 0]], [-0.05, 0.016, 0]),
+    h.cylinder('cord', 'cord', 'x', 0.004, -0.05, -0.010000000000000002, [0.016, 0]),
     turned('relief', 'handle', 'x', [[0, 0], [0, 0.006], [0.025, 0.009], [0.025, 0]], [-0.015, 0.016, 0]),
     turned('handle', 'handle', 'x', [[0, 0], [0, 0.013], [0.02, 0.016], [0.11, 0.016], [0.13, 0.014], [0.13, 0]], [0, 0.016, 0]),
-    turned('barrel', 'barrel', 'x', [[0, 0], [0, 0.0125], [0.16, 0.0125], [0.16, 0]], [0.13, 0.016, 0]),
+    h.cylinder('barrel', 'barrel', 'x', 0.0125, 0.13, 0.29, [0.016, 0]),
     turned('tip', 'handle', 'x', [[0, 0], [0, 0.011], [0.02, 0.008], [0.03, 0]], [0.29, 0.016, 0]),
     box('clamp', 'clamp', [0.14, 0.026, -0.009], [0.285, 0.031, 0.009]),
     box('lever', 'clamp', [0.06, 0.033, -0.006], [0.145, 0.038, 0.006]),
@@ -100,10 +100,10 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   h.compound('hair_dryer', 0.5, [
     turned('barrel', 'body', 'x', [[0, 0], [0, 0.04], [0.02, 0.045], [0.16, 0.045], [0.19, 0.035], [0.19, 0]], [-0.08, 0.185, 0]),
     turned('nozzle', 'nozzle', 'x', [[0, 0], [0, 0.034], [0.04, 0.028], [0.06, 0.028], [0.06, 0]], [0.11, 0.185, 0]),
-    turned('grille', 'grille', 'x', [[0, 0], [0, 0.036], [0.004, 0.036], [0.004, 0]], [-0.084, 0.185, 0]),
+    h.cylinder('grille', 'grille', 'x', 0.036, -0.084, -0.08, [0.185, 0]),
     prism('handle', 'body', 'z', [[-0.04, 0.012], [0, 0.012], [0.025, 0.15], [-0.025, 0.15]], -0.016, 0.016),
     box('switch', 'switch', [-0.004, 0.09, 0.016], [0.012, 0.12, 0.019]),
-    turned('cord', 'cord', 'y', [[0, 0], [0, 0.006], [0.014, 0.006], [0.014, 0]], [-0.02, 0, 0]),
+    h.cylinder('cord', 'cord', 'y', 0.006, 0, 0.014, [0, -0.02]),
   ], { body: 'plastic-gloss-white', nozzle: 'plastic-charcoal', grille: 'plastic-charcoal', switch: 'plastic-pink', cord: 'plastic-black' }) + { title: 'Hair dryer' } + h.gripOn('hair_dryer', 'handle') + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['appliance', 'hygiene'] } },
@@ -138,7 +138,7 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
   // narrowing to a stepped seal ring.
   h.compound('bellows_plunger', 0.55, [
     box('grip', 'handle', [-0.02, 0.064, -0.06], [0.01, 0.096, 0.06]),
-    turned('handle', 'handle', 'x', [[0, 0], [0, 0.013], [0.38, 0.013], [0.38, 0]], [0, 0.08, 0]),
+    h.cylinder('handle', 'handle', 'x', 0.013, 0, 0.38, [0.08, 0]),
     turned('bellows', 'bellows', 'x', [
       [0, 0], [0, 0.03], [0.02, 0.07], [0.04, 0.08], [0.06, 0.07], [0.08, 0.08], [0.1, 0.07], [0.12, 0.08], [0.14, 0.07], [0.16, 0.078], [0.18, 0.06], [0.19, 0.04], [0.19, 0],
     ], [0.37, 0.08, 0]),
@@ -149,10 +149,10 @@ local ring(id, slot, profile, origin) = turned(id, slot, 'x', profile + [profile
 
   // A toilet plunger 540 mm long: a 450 mm wooden handle and a red rubber cup 150 mm across, open at +x.
   h.compound('toilet_plunger', 0.26, [
-    turned('handle', 'handle', 'x', [[0, 0], [0, 0.011], [0.45, 0.011], [0.45, 0]], [0, 0.075, 0]),
+    h.cylinder('handle', 'handle', 'x', 0.011, 0, 0.45, [0.075, 0]),
     turned('cap', 'handle', 'x', [[0, 0], [0, 0.008], [0.005, 0.011], [0.005, 0]], [-0.005, 0.075, 0]),
     ring('cup', 'cup', [[0, 0.01], [0, 0.02], [0.02, 0.05], [0.07, 0.075], [0.09, 0.075], [0.09, 0.066], [0.068, 0.064], [0.02, 0.04], [0.008, 0.01]], [0.43, 0.075, 0]),
-    turned('plug', 'cup', 'x', [[0, 0], [0, 0.012], [0.03, 0.012], [0.03, 0]], [0.42, 0.075, 0]),
+    h.cylinder('plug', 'cup', 'x', 0.012, 0.42, 0.45, [0.075, 0]),
   ], { handle: 'wood-oak', cup: 'plastic-red' }) + { title: 'Toilet plunger' } + h.gripOn('toilet_plunger', 'handle') + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'household', tags: { material: ['rubber', 'wood'], place: ['bathroom'], setting: ['modern'] }, keywords: ['cleaning'] } },

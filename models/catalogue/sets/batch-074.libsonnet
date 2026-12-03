@@ -1,12 +1,11 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local rod = h.rod;
-local tube = h.tube;
+local cylinder = h.cylinder;
+local hollowCylinder = h.hollowCylinder;
 
 // A pole lying along x from `x0` to `x1` with radius `r`, its axis at (y, z).
-local pole(id, slot, r, x0, x1, y, z) = rod(id, slot, r, x0, x1, y) + { origin: [x0, y, z] };
+local pole(id, slot, r, x0, x1, y, z) = cylinder(id, slot, 'x', r, x0, x1, [y, 0]) + { origin: [x0, y, z] };
 
 // A bundle of poles along x, `length` long, wrapped in a rolled hide and tied with thongs: the hide roll
 // sits on top of the poles, which show at both ends. `broken` snaps one pole short and lets a torn hide
@@ -29,13 +28,13 @@ local shelterBundle(length, poleR, rows, hideR, ties, broken=false) =
     // The snapped end of the short pole, splintered.
     pole('splinter', 'pole-dark', poleR * 0.5, half * 0.35, half * 0.35 + poleR * 4, centres[1].y + poleR * 0.3, centres[1].z),
   ] else []) + [
-    tube('hide', 'hide', 0, hideR, -hideHalf, hideHalf, hideY),
-    tube('hide-edge', 'hide-edge', hideR * 0.35, hideR + 0.003, -hideHalf - 0.004, -hideHalf, hideY),
-    tube('hide-edge-b', 'hide-edge', hideR * 0.35, hideR + 0.003, hideHalf, hideHalf + 0.004, hideY),
+    hollowCylinder('hide', 'hide', 'x', 0, hideR, -hideHalf, hideHalf, [hideY, 0]),
+    hollowCylinder('hide-edge', 'hide-edge', 'x', hideR * 0.35, hideR + 0.003, -hideHalf - 0.004, -hideHalf, [hideY, 0]),
+    hollowCylinder('hide-edge-b', 'hide-edge', 'x', hideR * 0.35, hideR + 0.003, hideHalf, hideHalf + 0.004, [hideY, 0]),
   ] + std.flattenArrays([
     [
       // A rawhide thong round poles and hide together.
-      tube('tie-%d-hide' % i, 'tie', hideR - 0.002, hideR + 0.004, x - 0.008, x + 0.008, hideY),
+      hollowCylinder('tie-%d-hide' % i, 'tie', 'x', hideR - 0.002, hideR + 0.004, x - 0.008, x + 0.008, [hideY, 0]),
       box('tie-%d-a' % i, 'tie', [x - 0.008, 0, -bundleR - 0.004], [x + 0.008, packTop, -bundleR]),
       box('tie-%d-b' % i, 'tie', [x - 0.008, 0, bundleR], [x + 0.008, packTop, bundleR + 0.004]),
       box('tie-%d-top' % i, 'tie', [x - 0.008, packTop - 0.004, -bundleR - 0.004], [x + 0.008, packTop, bundleR + 0.004]),
@@ -55,17 +54,17 @@ local shelterBundle(length, poleR, rows, hideR, ties, broken=false) =
 local tentBag(length, r) =
   local half = length / 2;
   [
-    tube('bag', 'bag', 0, r, -half, half, r),
-    tube('end-a', 'trim', 0, r * 0.92, -half - 0.006, -half, r),
+    hollowCylinder('bag', 'bag', 'x', 0, r, -half, half, [r, 0]),
+    hollowCylinder('end-a', 'trim', 'x', 0, r * 0.92, -half - 0.006, -half, [r, 0]),
     turned('mouth', 'trim', 'x', [[0, 0], [0, r * 0.92], [0.02, r * 0.45], [0.03, r * 0.3], [0.03, 0]], [half, r, 0]),
-    tube('cord', 'cord', 0, 0.004, half + 0.03, half + 0.06, r),
-    tube('toggle', 'toggle', 0, 0.008, half + 0.058, half + 0.072, r),
+    hollowCylinder('cord', 'cord', 'x', 0, 0.004, half + 0.03, half + 0.06, [r, 0]),
+    hollowCylinder('toggle', 'toggle', 'x', 0, 0.008, half + 0.058, half + 0.072, [r, 0]),
     // A zipped pocket for the poles along the near side.
     box('pole-pocket', 'pocket', [-half * 0.85, r * 0.45, r * 0.7], [half * 0.7, r * 1.25, r * 1.08]),
     box('zip', 'zip', [-half * 0.85, r * 1.25, r * 0.86], [half * 0.7, r * 1.25 + 0.003, r * 0.92]),
     box('label', 'label', [-half * 0.25, r * 1.8, -r * 0.35], [half * 0.15, r * 2 + 0.002, r * 0.35]),
   ] + [
-    tube('strap-%d' % i, 'strap', r, r + 0.004, x - 0.012, x + 0.012, r)
+    hollowCylinder('strap-%d' % i, 'strap', 'x', r, r + 0.004, x - 0.012, x + 0.012, [r, 0])
     for i in [0, 1]
     for x in [[-half * 0.5, half * 0.5][i]]
   ] + [
@@ -81,9 +80,9 @@ local tentBag(length, r) =
     h.prism('base', 'body', 'x', [[0, -0.08], [0, 0.08], [0.10, 0.06], [0.10, -0.055]], -0.065, 0.065),
     box('foot', 'foot', [-0.064, 0, -0.079], [0.064, 0.006, 0.079]),
     h.prism('panel', 'panel', 'x', [[0.006, 0.0786], [0.094, 0.0610], [0.094, 0.0625], [0.006, 0.0801]], -0.055, 0.055),
-    disc('neck', 'motor', 0.024, 0.10, 0.112, 0, -0.005),
+    cylinder('neck', 'motor', 'y', 0.024, 0.10, 0.112, [-0.005, 0]),
     turned('cup', 'cup', 'y', [[0, 0], [0, 0.026], [0.012, 0.028], [0.030, 0.022], [0.034, 0.012], [0.034, 0]], [0, 0.112, -0.005]),
-    disc('cup-well', 'well', 0.009, 0.1465, 0.147, 0, -0.005),
+    cylinder('cup-well', 'well', 'y', 0.009, 0.1465, 0.147, [-0.005, 0]),
     turned('dial', 'dial', 'z', [[0, 0], [0, 0.013], [0.012, 0.012], [0.012, 0]], [-0.025, 0.05, 0.072]),
     box('dial-mark', 'mark', [-0.0265, 0.054, 0.0835], [-0.0235, 0.062, 0.085]),
     box('switch', 'switch', [0.016, 0.038, 0.072], [0.040, 0.062, 0.082]),
@@ -100,7 +99,7 @@ local tentBag(length, r) =
     // The spout leaves the body low on its front and climbs to an open lip above the shoulder.
     h.prism('spout-root', 'glass', 'x', [[0.09, 0.085], [0.11, 0.13], [0.13, 0.13], [0.13, 0.085]], -0.009, 0.009),
     turned('spout', 'glass', 'y', [[0, 0], [0, 0.010], [0.37, 0.008], [0.38, 0.012], [0.38, 0]], [0, 0.11, 0.135]),
-    turned('spout-water', 'water', 'y', [[0, 0], [0, 0.006], [0.12, 0.006], [0.12, 0]], [0, 0.11, 0.135]),
+    h.cylinder('spout-water', 'water', 'y', 0.006, 0.11, 0.23, [0.135, 0]),
     turned('stopper', 'stopper', 'y', [[0, 0], [0, 0.011], [0.02, 0.013], [0.02, 0]], [0, 0.405, 0]),
   ], { stand: 'wood-oak', glass: 'glass-clear', water: 'water', stopper: 'cork' }) + { title: 'Weather glass' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['glass', 'wood'] } } },
@@ -117,7 +116,7 @@ local tentBag(length, r) =
     for i in [0, 1, 2, 3]
     for z in [0.035 + i * 0.022]
   ] + [
-    turned('gauge-%d' % i, 'gauge', 'y', [[0, 0], [0, 0.022], [0.006, 0.022], [0.006, 0]], [x, 0.047, 0.06])
+    h.cylinder('gauge-%d' % i, 'gauge', 'y', 0.022, 0.047, 0.053, [0.06, x])
     for i in [0, 1]
     for x in [[0.105, 0.16][i]]
   ] + [

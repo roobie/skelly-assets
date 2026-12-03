@@ -5,10 +5,9 @@ local turned = h.turned;
 // A limb standing on y from `y0` to `y1`, radius `r0` at the bottom and `r1` at the top.
 local limbY(id, slot, r0, r1, y0, y1, x, z) = turned(id, slot, 'y', [[0, 0], [0, r0], [y1 - y0, r1], [y1 - y0, 0]], [x, y0, z]);
 // A limb lying along z from `z0` to `z1`, its axis at [x, y].
-local limbZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
 // A moulded action figure 150 mm tall standing on a round peg base, front on +z, fists at its sides.
 local figure = [
-  h.disc('base', 'base', 0.035, 0, 0.006),
+  h.cylinder('base', 'base', 'y', 0.035, 0, 0.006),
   box('boot-l', 'boot', [-0.022, 0.006, -0.01], [-0.004, 0.03, 0.014]),
   box('boot-r', 'boot', [0.004, 0.006, -0.01], [0.022, 0.03, 0.014]),
   limbY('leg-l', 'suit', 0.008, 0.011, 0.03, 0.074, -0.013, 0),
@@ -49,15 +48,15 @@ taxonomy.inherit({ keywords: ['toy'] }, [
   h.compound('teddy_bear', 0.2, [
     h.ball('body', 'fur', 0.075, 0, 0.11, 0, 1.25),
     h.ball('belly', 'pale', 0.052, 0, 0.1, 0.033, 1.2),
-    limbZ('leg-l', 'fur', 0.032, 0, 0.11, -0.045, 0.032),
-    limbZ('leg-r', 'fur', 0.032, 0, 0.11, 0.045, 0.032),
-    limbZ('pad-l', 'pale', 0.024, 0.11, 0.114, -0.045, 0.032),
-    limbZ('pad-r', 'pale', 0.024, 0.11, 0.114, 0.045, 0.032),
+    h.cylinder('leg-l', 'fur', 'z', 0.032, 0, 0.11, [-0.045, 0.032]),
+    h.cylinder('leg-r', 'fur', 'z', 0.032, 0, 0.11, [0.045, 0.032]),
+    h.cylinder('pad-l', 'pale', 'z', 0.024, 0.11, 0.114, [-0.045, 0.032]),
+    h.cylinder('pad-r', 'pale', 'z', 0.024, 0.11, 0.114, [0.045, 0.032]),
     limbY('arm-l', 'fur', 0.024, 0.026, 0.09, 0.19, -0.078, 0.02),
     limbY('arm-r', 'fur', 0.024, 0.026, 0.09, 0.19, 0.078, 0.02),
     h.ball('paw-l', 'fur', 0.025, -0.078, 0.09, 0.02),
     h.ball('paw-r', 'fur', 0.025, 0.078, 0.09, 0.02),
-    turned('ribbon', 'ribbon', 'y', [[0, 0], [0, 0.048], [0.012, 0.048], [0.012, 0]], [0, 0.19, 0]),
+    h.cylinder('ribbon', 'ribbon', 'y', 0.048, 0.19, 0.202),
     box('bow', 'ribbon', [-0.03, 0.184, 0.04], [0.03, 0.208, 0.056]),
     h.ball('head', 'fur', 0.065, 0, 0.26, 0.005),
     h.ball('ear-l', 'fur', 0.024, -0.05, 0.315, 0, 0.9),
@@ -103,13 +102,13 @@ taxonomy.inherit({ keywords: ['toy'] }, [
   // gap and a tail ending in a finger loop lying beside it.
   h.compound('yoyo', 0.049, [
     turned('halves', 'shell', 'z', [[0, 0], [0, 0.026], [0.004, 0.032], [0.014, 0.032], [0.0155, 0.007], [0.0195, 0.007], [0.021, 0.032], [0.031, 0.032], [0.035, 0.026], [0.035, 0]], [0, 0.032, -0.0175]),
-    turned('string-wound', 'string', 'z', [[0, 0], [0, 0.016], [0.004, 0.016], [0.004, 0]], [0, 0.032, -0.002]),
-    turned('cap-front', 'cap', 'z', [[0, 0], [0, 0.013], [0.002, 0.013], [0.002, 0]], [0, 0.032, 0.0175]),
-    turned('cap-back', 'cap', 'z', [[0, 0], [0, 0.013], [0.002, 0.013], [0.002, 0]], [0, 0.032, -0.0195]),
+    h.cylinder('string-wound', 'string', 'z', 0.016, -0.002, 0.002, [0, 0.032]),
+    h.cylinder('cap-front', 'cap', 'z', 0.013, 0.0175, 0.0195, [0, 0.032]),
+    h.cylinder('cap-back', 'cap', 'z', 0.013, -0.0195, -0.0175, [0, 0.032]),
     box('string-drop', 'string', [0.003, 0, -0.001], [0.005, 0.03, 0.001]),
     box('string-tail', 'string', [0.003, 0, -0.001], [0.05, 0.002, 0.001]),
     box('string-bend', 'string', [0.048, 0, -0.001], [0.05, 0.002, 0.05]),
-    turned('loop', 'string', 'y', [[0, 0.008], [0, 0.0105], [0.002, 0.0105], [0.002, 0.008], [0, 0.008]], [0.049, 0, 0.06]),
+    h.hollowCylinder('loop', 'string', 'y', 0.008, 0.0105, 0, 0.002, [0.06, 0.049]),
   ], { shell: 'plastic-red', string: 'cord-cotton', cap: 'plastic-white' }) + { title: 'Yo-yo' }
   + h.inHand('yoyo', 'halves') + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', tags: { material: ['plastic'], setting: ['modern'] } } },
 ])

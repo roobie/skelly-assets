@@ -1,6 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // An [x, z] outline as a prism lying flat on y from `y0` to `y1`.
 local flat(id, slot, outline, y0, y1) = h.prism(id, slot, 'y', [[p[1], p[0]] for p in outline], y0, y1);
 // A roughly square cut of cloth `s` across: corners nudged off true so it reads as cut by hand.
@@ -31,15 +31,15 @@ local fray(prefix, slot, s, y0, y1) = [
 local roll(id, massKg, length, r, layers, outer, inner, extra=[], extraFinish={}) =
   local half = length / 2;
   h.compound(id, massKg, [
-    h.rod('core', 'inner', r * 0.25, -half - 0.006, half + 0.004, r),
+    cylinder('core', 'inner', 'x', r * 0.25, -half - 0.006, half + 0.004, [r, 0]),
   ] + [
     local r0 = r * (0.25 + 0.75 * i / layers), r1 = r * (0.25 + 0.75 * (i + 1) / layers), jog = [0.004, -0.003, 0.002, -0.005, 0.003][i % 5];
-    h.tube('layer-%d' % i, if i % 2 == 0 then 'outer' else 'inner', r0, r1, -half + jog, half + jog * 0.5, r, 0)
+    h.hollowCylinder('layer-%d' % i, if i % 2 == 0 then 'outer' else 'inner', 'x', r0, r1, -half + jog, half + jog * 0.5, [r, 0])
     for i in std.range(0, layers - 1)
   ] + [
     box('edge', 'outer', [-half + 0.004, r * 1.7, -0.002], [half - 0.003, r * 1.7 + 0.004, r * 0.75]),
   ] + [
-    h.tube('tie-%d' % i, 'tie', r, r + 0.003, x - 0.003, x + 0.003, r, 0)
+    h.hollowCylinder('tie-%d' % i, 'tie', 'x', r, r + 0.003, x - 0.003, x + 0.003, [r, 0])
     for i in [0, 1]
     for x in [[-half * 0.6, half * 0.6][i]]
   ] + extra, { outer: outer, inner: inner, tie: 'cord-cotton' } + extraFinish);
@@ -108,11 +108,11 @@ local scraps(id, massKg, finish) = h.compound(id, massKg, [
     h.ball('ball', 'yarn', 0.04, 0, 0.04, 0, 1, 14),
   ] + [
     local x = [-0.028, -0.014, 0, 0.014, 0.028][i], r = std.sqrt(0.0016 - x * x);
-    h.tube('wrap-x-%d' % i, 'wind', r - 0.004, r + 0.0015, x - 0.0015, x + 0.0015, 0.04, 0)
+    h.hollowCylinder('wrap-x-%d' % i, 'wind', 'x', r - 0.004, r + 0.0015, x - 0.0015, x + 0.0015, [0.04, 0])
     for i in std.range(0, 4)
   ] + [
     local z = [-0.02, 0, 0.02][i], r = std.sqrt(0.0016 - z * z);
-    h.turned('wrap-z-%d' % i, 'wind', 'z', [[0, r - 0.004], [0, r + 0.0015], [0.003, r + 0.0015], [0.003, r - 0.004], [0, r - 0.004]], [0, 0.04, z - 0.0015])
+    h.hollowCylinder('wrap-z-%d' % i, 'wind', 'z', r - 0.004, r + 0.0015, z - 0.0015, z - 0.0015 + 0.003, [0, 0.04])
     for i in std.range(0, 2)
   ] + [
     box('end-a', 'wind', [0.03, 0.002, 0.03], [0.07, 0.006, 0.034]),

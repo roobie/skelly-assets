@@ -1,18 +1,17 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A ring of wire turned about y, radius `r`, `t` thick, its underside at height `y`.
-local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [t, r], [t, r - t], [0, r - t]], [0, y, 0]);
 [
   // A hand mirror 280 mm long lying face up: a round walnut frame 140 mm across with a silvered glass face and a
   // flat handle running off along +x.
   h.compound('mirror', 0.21, [
-    disc('frame', 'frame', 0.07, 0, 0.012),
-    disc('glass', 'glass', 0.062, 0.012, 0.014),
+    cylinder('frame', 'frame', 'y', 0.07, 0, 0.012),
+    cylinder('glass', 'glass', 'y', 0.062, 0.012, 0.014),
     box('neck', 'frame', [0.062, 0, -0.016], [0.08, 0.012, 0.016]),
     box('handle', 'frame', [0.08, 0.001, -0.013], [0.21, 0.011, 0.013]),
-    disc('knob', 'frame', 0.015, 0.001, 0.011, 0.205, 0),
+    cylinder('knob', 'frame', 'y', 0.015, 0.001, 0.011, [0, 0.205]),
   ], { frame: 'wood-walnut', glass: 'mirror-silver' }) + { title: 'Mirror' }
   + h.gripOn('mirror', 'handle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['wood', 'glass'] } } },
 
@@ -30,10 +29,10 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
   // A micro motor 25 mm across and 50 mm long with its shaft, lying along x: a steel can with flats top and bottom,
   // a white plastic end cap with two solder tabs and a bearing boss at the shaft end.
   h.compound('micro_motor', 0.052, [
-    h.rod('can', 'can', 0.0125, -0.016, 0.014, 0.0125),
-    h.rod('cap', 'cap', 0.0115, 0.014, 0.02, 0.0125),
-    h.rod('boss', 'can', 0.004, -0.019, -0.016, 0.0125),
-    h.rod('shaft', 'shaft', 0.0012, -0.03, -0.019, 0.0125),
+    cylinder('can', 'can', 'x', 0.0125, -0.016, 0.014, [0.0125, 0]),
+    cylinder('cap', 'cap', 'x', 0.0115, 0.014, 0.02, [0.0125, 0]),
+    cylinder('boss', 'can', 'x', 0.004, -0.019, -0.016, [0.0125, 0]),
+    cylinder('shaft', 'shaft', 'x', 0.0012, -0.03, -0.019, [0.0125, 0]),
     box('tab-a', 'tab', [0.02, 0.018, -0.002], [0.024, 0.02, 0.002]),
     box('tab-b', 'tab', [0.02, 0.005, -0.002], [0.024, 0.007, 0.002]),
     box('label', 'label', [-0.012, 0.0215, -0.006], [0.01, 0.0255, 0.006]),
@@ -89,7 +88,7 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
     for z0 in [if s == 'f' then 0.21 else -0.216]
     for z1 in [if s == 'f' then 0.216 else -0.21]
   ] + [
-    wireLoop('line-%d' % i, 'line', 0.09 - i * 0.012, 0.012, 0.386 + i * 0.006) + { origin: [-0.14, 0.386 + i * 0.006, 0] }
+    h.hollowCylinder('line-%d' % i, 'line', 'y', (0.09 - i * 0.012) - 0.012, 0.09 - i * 0.012, 0.386 + i * 0.006, 0.386 + i * 0.006 + 0.012) + { origin: [-0.14, 0.386 + i * 0.006, 0] }
     for i in [0, 1, 2]
   ] + [
     box('link-a', 'steel', [0.1, 0.386, -0.05], [0.18, 0.398, -0.03]),
@@ -110,7 +109,7 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
 
   // A small coil of piano wire about 40 mm across, five loose turns held by a twist of the same wire.
   h.compound('piano_wire', 0.02, [
-    wireLoop('turn-%d' % i, 'wire', [0.02, 0.021, 0.019, 0.0205, 0.0195][i], 0.002, i * 0.0015)
+    h.hollowCylinder('turn-%d' % i, 'wire', 'y', ([0.02, 0.021, 0.019, 0.0205, 0.0195][i]) - 0.002, [0.02, 0.021, 0.019, 0.0205, 0.0195][i], i * 0.0015, i * 0.0015 + 0.002)
     for i in std.range(0, 4)
   ] + [
     box('twist', 'wire', [0.016, 0, -0.002], [0.024, 0.009, 0.002]),
@@ -121,25 +120,25 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
   // A bed pillow rolled for carrying, 360 mm long and 180 mm across, its cotton case showing the spiral of the roll at
   // each end, the loose edge lying along the top, tied with cord in two places.
   h.compound('pillow', 0.7, [
-    h.tube('outer', 'case', 0.074, 0.09, -0.18, 0.18, 0.09, 0),
-    h.tube('middle', 'fill', 0.048, 0.07, -0.176, 0.176, 0.09, 0),
-    h.rod('core', 'case', 0.044, -0.178, 0.178, 0.09),
-    h.tube('gap-a', 'shadow', 0.07, 0.074, -0.17, 0.17, 0.09, 0),
-    h.tube('gap-b', 'shadow', 0.044, 0.048, -0.17, 0.17, 0.09, 0),
+    h.hollowCylinder('outer', 'case', 'x', 0.074, 0.09, -0.18, 0.18, [0.09, 0]),
+    h.hollowCylinder('middle', 'fill', 'x', 0.048, 0.07, -0.176, 0.176, [0.09, 0]),
+    cylinder('core', 'case', 'x', 0.044, -0.178, 0.178, [0.09, 0]),
+    h.hollowCylinder('gap-a', 'shadow', 'x', 0.07, 0.074, -0.17, 0.17, [0.09, 0]),
+    h.hollowCylinder('gap-b', 'shadow', 'x', 0.044, 0.048, -0.17, 0.17, [0.09, 0]),
     box('edge', 'case', [-0.18, 0.17, 0.012], [0.18, 0.181, 0.045]),
-    h.tube('tie-a', 'cord', 0.09, 0.094, -0.11, -0.098, 0.09, 0),
-    h.tube('tie-b', 'cord', 0.09, 0.094, 0.098, 0.11, 0.09, 0),
+    h.hollowCylinder('tie-a', 'cord', 'x', 0.09, 0.094, -0.11, -0.098, [0.09, 0]),
+    h.hollowCylinder('tie-b', 'cord', 'x', 0.09, 0.094, 0.098, 0.11, [0.09, 0]),
   ], { case: 'cloth-cream', fill: 'cloth-white', shadow: 'cloth-rag-shadow', cord: 'cord-cotton' }) + { title: 'Pillow' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['fabric'] } } },
 
   // A piezo igniter 70 mm long lying along x: a black plastic body with a red push button at -x, an aluminium sleeve
   // with a lock nut, and a bare electrode wire bent at the tip.
   h.compound('piezo_igniter', 0.0053, [
-    h.rod('button', 'button', 0.005, -0.03, -0.022, 0.007),
-    h.rod('body', 'body', 0.007, -0.022, 0.008, 0.007),
-    h.rod('sleeve', 'sleeve', 0.0035, 0.008, 0.03, 0.007),
-    h.rod('nut', 'sleeve', 0.006, 0.012, 0.016, 0.007),
-    h.rod('electrode', 'wire', 0.001, 0.03, 0.04, 0.007),
+    cylinder('button', 'button', 'x', 0.005, -0.03, -0.022, [0.007, 0]),
+    cylinder('body', 'body', 'x', 0.007, -0.022, 0.008, [0.007, 0]),
+    cylinder('sleeve', 'sleeve', 'x', 0.0035, 0.008, 0.03, [0.007, 0]),
+    cylinder('nut', 'sleeve', 'x', 0.006, 0.012, 0.016, [0.007, 0]),
+    cylinder('electrode', 'wire', 'x', 0.001, 0.03, 0.04, [0.007, 0]),
     box('tip', 'wire', [0.038, 0.007, -0.001], [0.04, 0.013, 0.001]),
   ], { button: 'plastic-red', body: 'plastic-black', sleeve: 'alu-bare', wire: 'steel-bright' }) + { title: 'Piezo igniter' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] }, keywords: ['fire-starting'] } },
@@ -147,13 +146,13 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
   // A twisted-wire bore brush 350 mm long lying along x: a steel finger loop at -x, a long twisted shaft and a cotton
   // brush head 100 mm long with a rounded tip.
   h.compound('bore_brush', 0.043, [
-    wireLoop('loop', 'wire', 0.02, 0.004, 0.006) + { origin: [-0.16, 0.006, 0] },
-    h.rod('shaft', 'wire', 0.002, -0.141, 0.06, 0.009),
+    h.hollowCylinder('loop', 'wire', 'y', 0.02 - 0.004, 0.02, 0.006, 0.01) + { origin: [-0.16, 0.006, 0] },
+    cylinder('shaft', 'wire', 'x', 0.002, -0.141, 0.06, [0.009, 0]),
   ] + [
-    h.rod('twist-%d' % i, 'wire', 0.003, -0.13 + i * 0.03, -0.124 + i * 0.03, 0.009)
+    cylinder('twist-%d' % i, 'wire', 'x', 0.003, -0.13 + i * 0.03, -0.124 + i * 0.03, [0.009, 0])
     for i in std.range(0, 6)
   ] + [
-    h.rod('brush', 'cotton', 0.009, 0.06, 0.16, 0.009),
+    cylinder('brush', 'cotton', 'x', 0.009, 0.06, 0.16, [0.009, 0]),
     turned('tip', 'cotton', 'x', [[0, 0], [0, 0.009], [0.006, 0.007], [0.01, 0]], [0.16, 0.009, 0]),
   ], { wire: 'steel-galvanised', cotton: 'cloth-bright-white' }) + { title: 'Bore brush' }
   + h.gripOn('bore_brush', 'shaft') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'fabric'] } } },
@@ -165,7 +164,7 @@ local wireLoop(id, slot, r, t, y) = turned(id, slot, 'y', [[0, r - t], [0, r], [
       [0, 0], [0, 0.062], [0.006, 0.065], [0.14, 0.086], [0.15, 0.09], [0.15, 0.086], [0.136, 0.082], [0.006, 0.061],
       [0.006, 0],
     ]),
-    turned('rim', 'pot', 'y', [[0, 0.084], [0, 0.092], [0.012, 0.092], [0.012, 0.084], [0, 0.084]], [0, 0.138, 0]),
+    h.hollowCylinder('rim', 'pot', 'y', 0.084, 0.092, 0.138, 0.15),
   ], { pot: 'paint-terracotta' }) + { title: 'Plastic flower pot' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['gardening'] } },
 ]

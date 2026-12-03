@@ -34,18 +34,18 @@ local spring(id, x, y, z, radius, length, turns, wire) =
     { carbon: 'paint-charcoal', brass: 'brass-dull', steel: 'steel-grey', copper: 'copper' }, 'crossbar', ['metal']),
   // A removable valve-control rod with forked clevises, locknuts, bell crank and a return spring.
   row('governor_linkage', 'Governor linkage', 2.5,
-    [h.rod('rod', 'steel', 0.012, -0.140, 0.140, 0.040)]
+    [h.cylinder('rod', 'steel', 'x', 0.012, -0.140, 0.140, [0.040, 0])]
     + std.flattenArrays([
       local x = side * 0.140;
       [
         h.prism('locknut-%d' % side, 'brass', 'x', [[0.040 + 0.020 * std.cos(i * std.pi / 3), 0.020 * std.sin(i * std.pi / 3)] for i in std.range(0, 5)], x - 0.008, x + 0.008),
         h.box('fork-top-%d' % side, 'steel', [x - 0.036, 0.052, -0.020], [x + 0.036, 0.060, 0.020]),
         h.box('fork-bottom-%d' % side, 'steel', [x - 0.036, 0.020, -0.020], [x + 0.036, 0.028, 0.020]),
-        h.turned('pin-%d' % side, 'brass', 'y', [[0, 0], [0, 0.008], [0.048, 0.008], [0.048, 0]], [x + side * 0.026, 0.016, 0]),
+        h.cylinder('pin-%d' % side, 'brass', 'y', 0.008, 0.016, 0.064, [0, x + side * 0.026]),
       ] for side in [-1, 1]
     ])
     + h.bend('crank', 'steel', [[-0.026, 0.040], [0, 0.040], [0.044, 0.116]], 0.024, -0.010, 0.010)
-    + [h.turned('pivot', 'brass', 'z', [[0, 0], [0, 0.020], [0.032, 0.020], [0.032, 0]], [0, 0.040, -0.016])]
+    + [h.cylinder('pivot', 'brass', 'z', 0.020, -0.016, 0.016, [0, 0.040])]
     + spring('return', -0.100, 0.090, 0, 0.014, 0.130, 10, 0.004)
     + h.pipe('spring-end', 'steel', [[-0.100, 0.104], [-0.118, 0.104], [-0.118, 0.054]], 0.002)
     + h.pipe('spring-crank', 'steel', [[0.030, 0.104], [0.044, 0.104], [0.044, 0.116]], 0.002),

@@ -1,7 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 // A flat ring lying on the floor, centred at (x, z), from radius r0 to r1 and `t` thick.
-local ringFlat(id, slot, r0, r1, t, x, y, z) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], [x, y, z]);
 // How far a boot's heel block rises above its sole, under the bare heel.
 local bootHeel = 0.01;
 // One boot standing with its toe on +z, centred on x = `xc`. `b` holds length `l`, width `w`, sole `s`, toe height
@@ -12,7 +11,7 @@ local boot(p, xc, b) =
   local shaftY = s + b.instep - 0.01, rise = top - 0.02 - (s + b.instep);
   [
     box(p + '-sole', 'sole', [xc - b.w / 2 - 0.004, 0, z0 - 0.004], [xc + b.w / 2 + 0.004, s, zt]),
-    h.disc(p + '-sole-toe', 'sole', b.w / 2 + 0.004, 0, s, xc, zt),
+    h.cylinder(p + '-sole-toe', 'sole', 'y', b.w / 2 + 0.004, 0, s, [zt, xc]),
     box(p + '-heel', 'sole', [xc - b.w / 2 - 0.004, 0, z0 - 0.006], [xc + b.w / 2 + 0.004, s + bootHeel, z0 + 0.07]),
     h.prism(p + '-vamp', 'upper', 'x', [[s, z0], [s, zt], [s + b.toe, zt], [s + b.instep, zs], [s + b.instep, z0]], xc - b.w / 2, xc + b.w / 2),
     h.turned(p + '-toe', 'toe', 'y', [[0, 0], [0, b.w / 2], [b.toe * 0.6, b.w / 2], [b.toe, b.w * 0.3], [b.toe, 0]], [xc, s, zt]),
@@ -56,7 +55,7 @@ local beltStrap(len, w, t=0.004) = [
       box('pouch-%d' % i, 'pouch', [x - 0.08, 0.005, -0.03], [x + 0.08, 0.045, 0.17]),
       box('pocket-%d' % i, 'pocket', [x - 0.07, 0.045, 0.06], [x + 0.07, 0.058, 0.16]),
       box('welt-%d' % i, 'strap', [x - 0.08, 0.045, -0.03], [x + 0.08, 0.05, -0.018]),
-      h.turned('driver-%d' % i, 'handle', 'z', [[0, 0], [0, 0.012], [0.08, 0.012], [0.08, 0]], [x - 0.04, 0.03, -0.09]),
+      h.cylinder('driver-%d' % i, 'handle', 'z', 0.012, -0.09, -0.009999999999999995, [x - 0.04, 0.03]),
       box('pliers-%d-a' % i, 'handle', [x + 0.02, 0.03, -0.09], [x + 0.032, 0.045, 0.0]),
       box('pliers-%d-b' % i, 'handle', [x + 0.045, 0.03, -0.09], [x + 0.057, 0.045, 0.0]),
     ]
@@ -64,7 +63,7 @@ local beltStrap(len, w, t=0.004) = [
     for x in [[-0.26, 0.2][i]]
   ]) + [
     box('hammer-tab', 'strap', [-0.05, 0.005, 0.02], [-0.02, 0.009, 0.07]),
-    ringFlat('hammer-ring', 'buckle', 0.024, 0.03, 0.006, -0.035, 0.005, 0.095),
+    h.hollowCylinder('hammer-ring', 'buckle', 'y', 0.024, 0.03, 0.005, 0.011, [0.095, -0.035]),
   ] + [
     box('loop-%d' % i, 'strap', [x - 0.012, 0.005, -0.028], [x + 0.012, 0.02, 0.028])
     for i in [0, 1, 2]
@@ -91,7 +90,7 @@ local beltStrap(len, w, t=0.004) = [
   h.compound('bast_sandals', 0.076, std.flattenArrays([
     [
       box(p + '-sole', 'sole', [xc - 0.0475, 0, -0.13], [xc + 0.0475, sole, 0.08]),
-      h.disc(p + '-sole-toe', 'sole', 0.0475, 0, sole, xc, 0.08),
+      h.cylinder(p + '-sole-toe', 'sole', 'y', 0.0475, 0, sole, [0.08, xc]),
     ] + [
       box('%s-weave-%d' % [p, i], 'weave', [xc - 0.044, sole, -0.12 + i * 0.03], [xc + 0.044, 0.01, -0.108 + i * 0.03])
       for i in std.range(0, 6)

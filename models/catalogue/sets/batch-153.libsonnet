@@ -11,7 +11,7 @@ local fold(w, d, ht, folds) =
     local inset = (i % 2) * std.min(0.006, w * 0.03);
     [
       box('fold-%d' % i, 'cloth', [-w / 2 + inset, i * t, -d / 2], [w / 2 - inset, (i + 1) * t, d / 2 - r]),
-      h.rod('edge-%d' % i, 'cloth', r, -w / 2 + inset, w / 2 - inset, i * t + r) + { origin: [-w / 2 + inset, i * t + r, d / 2 - r] },
+      h.cylinder('edge-%d' % i, 'cloth', 'x', r, -w / 2 + inset, w / 2 - inset, [i * t + r, 0]) + { origin: [-w / 2 + inset, i * t + r, d / 2 - r] },
     ]
     for i in std.range(0, folds - 1)
   ]);
@@ -33,7 +33,7 @@ local trousers(o) =
        box('loop-%d' % i, 'loop', [x - 0.005, ht + 0.004, z0 - 0.002], [x + 0.005, ht + 0.008, z0 + c.band + 0.004])
        for i in [0, 1, 2]
        for x in [[-w * 0.38, -w * 0.05, w * 0.3][i]]
-     ] + [h.disc('button', 'button', 0.008, ht + 0.004, ht + 0.009, w * 0.42, z0 + c.band / 2)]
+     ] + [h.cylinder('button', 'button', 'y', 0.008, ht + 0.004, ht + 0.009, [z0 + c.band / 2, w * 0.42])]
      else [
        box('cord', 'cord', [-0.006, ht + 0.004, z0 + c.band * 0.3], [0.006, ht + 0.008, z0 + c.band * 0.7]),
        box('cord-end-a', 'cord', [-0.02, ht + 0.004, z0 + c.band], [-0.014, ht + 0.007, z0 + c.band + 0.07]),
@@ -49,7 +49,7 @@ local trousers(o) =
        [
          box('cargo', 'pocket', [p.x - p.w / 2, ht, p.z - p.d / 2], [p.x + p.w / 2, ht + 0.012, p.z + p.d / 2]),
          box('cargo-flap', 'flap', [p.x - p.w / 2 - 0.004, ht + 0.012, p.z - p.d / 2 - 0.004], [p.x + p.w / 2 + 0.004, ht + 0.016, p.z - p.d / 2 + p.flap]),
-         h.disc('cargo-stud', 'stud', 0.006, ht + 0.016, ht + 0.02, p.x, p.z - p.d / 2 + p.flap - 0.01),
+         h.cylinder('cargo-stud', 'stud', 'y', 0.006, ht + 0.016, ht + 0.02, [p.z - p.d / 2 + p.flap - 0.01, p.x]),
        ])
   + (if c.knee == null then [] else [
        box('knee', 'knee', [-w / 2 + 0.01, ht, c.knee.z - c.knee.d / 2], [-0.006, ht + 0.004, c.knee.z + c.knee.d / 2]),
@@ -74,7 +74,7 @@ local loincloth(w, l, t, patches, ragged=true, cordR=0.004, span=0.6) =
        for i in [0, 1, 2, 3]
      ] else [])
   + [box('hem', 'cloth', [-w / 2 - 0.005, 0, z0], [w / 2 + 0.005, t + 0.004, z0 + 0.02])]
-  + [h.rod('cord', 'cord', cordR, -w / 2 - 0.03, w / 2 + 0.03, cordR) + { origin: [-w / 2 - 0.03, cordR, z0 + 0.01] }]
+  + [h.cylinder('cord', 'cord', 'x', cordR, -w / 2 - 0.03, w / 2 + 0.03, [cordR, 0]) + { origin: [-w / 2 - 0.03, cordR, z0 + 0.01] }]
   + [
     box('cord-end-%d' % k, 'cord', [s * (w / 2 + 0.03) - cordR, 0, z0 + 0.01], [s * (w / 2 + 0.03) + cordR, 2 * cordR, z0 + 0.01 + (span - w) / 2 - 0.03])
     for k in [0, 1]
@@ -142,7 +142,7 @@ local folded(id, mass, o, finish) = h.compound(id, mass, trousers(o), finish) + 
     [
       h.prism('skirt', 'cloth', 'y', [[-0.07, -0.13], [-0.07, 0.13], [0.07, 0.18], [0.07, -0.18]], 0, 0.008),
       box('waistband', 'waistband', [-0.132, 0, -0.07], [0.132, 0.012, -0.045]),
-      h.disc('button', 'button', 0.007, 0.012, 0.016, 0.1, -0.058),
+      h.cylinder('button', 'button', 'y', 0.007, 0.012, 0.016, [-0.058, 0.1]),
       h.prism('hem', 'seam', 'y', [[0.05, -0.172], [0.05, 0.172], [0.056, 0.174], [0.056, -0.174]], 0.008, 0.01),
       box('fly', 'seam', [0.03, 0.008, -0.045], [0.034, 0.01, 0.03]),
     ] + [

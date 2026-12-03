@@ -13,7 +13,6 @@ local flat(id, slot, pts, y0, y1) = h.prism(id, slot, 'y', [[p[1], p[0]] for p i
 local polar(r, a, cx=0, cz=0) = [cx + r * std.sin(rad(a)), cz + r * std.cos(rad(a))];
 
 // A flat ring lying on y between radii r0 and r1.
-local ringY(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // Clip-on tie: blade half width along z, from the knot (z = -0.17) to the shoulders of the tip (z = 0.18).
 local clipHw(z) = 0.02 + (0.0425 - 0.02) * (z + 0.17) / 0.35;
@@ -126,7 +125,7 @@ local cowlRibs = 32;
     h.prism('fold-%d' % i, 'cloth', 'y', [[q[1], q[0]] for q in [[xa - 0.004, -0.06], [xa + 0.004, -0.06], [xb + 0.011, 0.1], [xb - 0.011, 0.1]]], 0.003, 0.003 + 0.004 + 0.006 * (i % 2))
     for i in std.range(0, 6)
   ] + [
-    h.disc('lace-%d' % i, 'lace', 0.0085, 0, 0.004, -0.13 + 0.0163 * i, 0.101)
+    h.cylinder('lace-%d' % i, 'lace', 'y', 0.0085, 0, 0.004, [0.101, -0.13 + 0.0163 * i])
     for i in std.range(0, 16)
   ] + [
     box('comb-bar', 'comb', [-0.06, 0.003, -0.09], [0.06, 0.012, -0.074]),
@@ -134,7 +133,7 @@ local cowlRibs = 32;
     box('comb-tooth-%d' % i, 'comb', [-0.057 + 0.0074 * i, 0.003, -0.074], [-0.055 + 0.0074 * i, 0.006, -0.05])
     for i in std.range(0, 15)
   ] + [
-    h.disc('pearl-%d' % i, 'pearl', 0.0035, 0.012, 0.017, -0.048 + 0.012 * i, -0.082)
+    h.cylinder('pearl-%d' % i, 'pearl', 'y', 0.0035, 0.012, 0.017, [-0.082, -0.048 + 0.012 * i])
     for i in std.range(0, 8)
   ], { cloth: 'mesh-white', lace: 'lace-white', comb: 'metal-silver', pearl: 'pearl' }) + { title: 'Wedding veil' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['head'], state: ['folded'] } } },
@@ -170,8 +169,8 @@ local cowlRibs = 32;
     box('fringe-%d' % i, 'strand', [-0.145 + 0.0125 * i, 0, 0.15], [-0.141 + 0.0125 * i, 0.004, 0.172 + 0.006 * (i % 3)])
     for i in std.range(0, 23)
   ] + [
-    ringY('cord-a', 'cord', 0.078, 0.087, 0.026, 0.032),
-    ringY('cord-b', 'cord', 0.082, 0.091, 0.032, 0.038, 0.004, 0.003),
+    h.hollowCylinder('cord-a', 'cord', 'y', 0.078, 0.087, 0.026, 0.032),
+    h.hollowCylinder('cord-b', 'cord', 'y', 0.082, 0.091, 0.032, 0.038, [0.003, 0.004]),
   ], { cloth: 'straw-wicker', strand: 'plant-dried', cord: 'jute' }) + { title: 'Grass keffiyeh' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plant'], setting: ['modern'], slot: ['head'], state: ['folded'] } } },
 

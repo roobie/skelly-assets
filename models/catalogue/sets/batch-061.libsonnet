@@ -2,7 +2,7 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A flat ring turned about `axis`, `t` thick from radius `r0` to `r1`, starting at `origin`.
 local ring(id, slot, axis, r0, r1, t, origin) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin);
 // An arc of convex quads in the xy plane round (cx, cy), radii r0 to r1, from angle a0 to a1 degrees (0 is +x,
@@ -24,14 +24,14 @@ local cutoffBlade(r, cx, cy) = [
   + arc('guard-back', 'guard', r * 0.45, r + 0.010, 15, 215, 10, cx, cy, -0.012, -0.008);
 // A closed rear handle along x from x0 to x1 standing on the floor, its grip `grip` at height y. Slots: handle, grip.
 local rearHandle(x0, x1, y) = [
-  turned('grip', 'grip', 'x', [[0, 0], [0, 0.016], [x1 - x0 - 0.02, 0.016], [x1 - x0 - 0.02, 0]], [x0 + 0.02, y, 0]),
+  h.cylinder('grip', 'grip', 'x', 0.016, x0 + 0.02, x0 + 0.02 + (x1 - x0 - 0.02), [y, 0]),
   box('handle-post', 'handle', [x0, 0, -0.014], [x0 + 0.022, y + 0.014, 0.014]),
   box('handle-foot', 'handle', [x0, 0, -0.016], [x1, 0.020, 0.016]),
   box('trigger', 'handle', [x1 - 0.07, y - 0.034, -0.007], [x1 - 0.03, y - 0.012, 0.007]),
 ];
 // A front loop handle arched across the body at x, its top bar along z at height y, z0 to z1. Slot: handle.
 local loopHandle(x, y, z0, z1, foot) = [
-  turned('loop-top', 'handle', 'z', [[0, 0], [0, 0.013], [z1 - z0, 0.013], [z1 - z0, 0]], [x, y, z0]),
+  h.cylinder('loop-top', 'handle', 'z', 0.013, z0, z1, [x, y]),
   box('loop-near', 'handle', [x - 0.012, foot, z1 - 0.012], [x + 0.012, y + 0.010, z1 + 0.010]),
   box('loop-far', 'handle', [x - 0.012, foot, z0 - 0.010], [x + 0.012, y + 0.010, z0 + 0.012]),
 ];
@@ -76,11 +76,11 @@ local segment(i, n, r0, r) =
     box('crankcase', 'engine', [-0.15, 0.020, -0.080], [0.13, 0.130, 0.070]),
     box('cover', 'body', [-0.12, 0.130, -0.070], [0.11, 0.270, 0.060]),
     box('filter', 'cover', [-0.10, 0.270, -0.060], [0.06, 0.300, 0.050]),
-    turned('starter', 'engine', 'z', [[0, 0], [0, 0.060], [0.020, 0.060], [0.020, 0]], [-0.02, 0.120, -0.100]),
+    h.cylinder('starter', 'engine', 'z', 0.060, -0.100, -0.08, [-0.02, 0.120]),
     box('starter-grip', 'handle', [-0.03, 0.180, -0.112], [0.01, 0.192, -0.098]),
     box('muffler', 'muffler', [0.13, 0.040, -0.020], [0.18, 0.120, 0.060]),
     box('tank', 'body', [-0.33, 0.020, -0.060], [-0.15, 0.110, 0.060]),
-    disc('fuel-cap', 'cover', 0.018, 0.110, 0.125, -0.27, 0.0),
+    cylinder('fuel-cap', 'cover', 'y', 0.018, 0.110, 0.125, [0.0, -0.27]),
   ], { blade: 'steel-bright', guard: 'plastic-orange', body: 'plastic-orange', cover: 'plastic-white', engine: 'paint-charcoal', muffler: 'steel-grey', handle: 'plastic-black', grip: 'rubber-black' }) + { title: 'Petrol cut-off saw' }
   + h.gripOn('petrol_cut_off_saw', 'grip') + stow.stows(stow.resting('machine', [0.088, 0, -0.014])) + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'plastic'], setting: ['modern'] } } },
 
@@ -113,13 +113,13 @@ local segment(i, n, r0, r) =
     box('tray', 'tray', [-0.100, 0, -0.0675], [0.100, 0.045, 0.0675]),
     box('post-a', 'tray', [-0.100, 0.045, -0.004], [-0.092, 0.165, 0.004]),
     box('post-b', 'tray', [0.092, 0.045, -0.004], [0.100, 0.165, 0.004]),
-    turned('bar', 'tray', 'x', [[0, 0], [0, 0.007], [0.184, 0.007], [0.184, 0]], [-0.092, 0.158, 0]),
+    h.cylinder('bar', 'tray', 'x', 0.007, -0.092, 0.092, [0.158, 0]),
   ] + std.flattenArrays([
     local x = -0.062 + i * 0.062, z = (if j == 0 then -0.034 else 0.034);
     [
       turned('bottle-%d-%d' % [i, j], 'glass', 'y', [[0, 0], [0, 0.029], [0.088, 0.029], [0.102, 0.012], [0.110, 0.011], [0.110, 0]], [x, 0.004, z]),
       ring('label-%d-%d' % [i, j], 'label', 'y', 0.0285, 0.0295, 0.045, [x, 0.030, z]),
-      disc('cap-%d-%d' % [i, j], if (i + j) % 2 == 0 then 'cap-a' else 'cap-b', 0.013, 0.114, 0.130, x, z),
+      cylinder('cap-%d-%d' % [i, j], if (i + j) % 2 == 0 then 'cap-a' else 'cap-b', 'y', 0.013, 0.114, 0.130, [z, x]),
     ]
     for i in [0, 1, 2]
     for j in [0, 1]

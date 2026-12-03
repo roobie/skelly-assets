@@ -3,7 +3,6 @@ local box = h.box;
 local rad(d) = d * std.pi / 180;
 
 // A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`, for hat bands and rolled brim edges.
-local ring(id, slot, y0, ht, r0, r1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [ht, r1], [ht, r0], [0, r0]], [x, y0, z]);
 // A hollow shell turned about y from an outside path of [y, r] points running from the brim edge up to the crown
 // (ending on the axis), returned down the inside `t` lower and in, so the hat stays open underneath.
 local shell(id, slot, outside, t) =
@@ -63,9 +62,9 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   h.compound('straw_hat', 0.12,
              [
                shell('hat', 'straw', [[0.006, 0.2], [0.016, 0.17], [0.026, 0.12], [0.03, 0.1], [0.09, 0.094], [0.112, 0.08], [0.122, 0.05], [0.125, 0]], 0.006),
-               ring('band', 'band', 0.028, 0.024, 0.092, 0.099),
+               h.hollowCylinder('band', 'band', 'y', 0.092, 0.099, 0.028, 0.052),
              ]
-             + [ring('plait-%d' % i, 'plait', [0.026, 0.02, 0.012][i] - 0.002, 0.005, [0.125, 0.15, 0.178][i], [0.125, 0.15, 0.178][i] + 0.006) for i in [0, 1, 2]]
+             + [h.hollowCylinder('plait-%d' % i, 'plait', 'y', [0.125, 0.15, 0.178][i], [0.125, 0.15, 0.178][i] + 0.006, [0.026, 0.02, 0.012][i] - 0.002, [0.026, 0.02, 0.012][i] - 0.002 + 0.005) for i in [0, 1, 2]]
              + [box('bow', 'band', [0.07, 0.03, 0.06], [0.09, 0.05, 0.08])],
              { straw: 'straw-wicker', plait: 'straw-wicker', band: 'cloth-brown' }) + { title: 'Straw hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plant'], slot: ['head'] } } },
@@ -75,9 +74,9 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   h.compound('top_hat', 0.2,
              [
                shell('crown', 'silk', [[0.012, 0.088], [0.06, 0.084], [0.12, 0.086], [0.16, 0.09], [0.165, 0.088], [0.165, 0]], 0.004),
-               ring('brim', 'silk', 0.006, 0.006, 0.084, 0.145),
-               ring('brim-roll', 'silk', 0.006, 0.012, 0.137, 0.15),
-               ring('band', 'band', 0.012, 0.032, 0.085, 0.091),
+               h.hollowCylinder('brim', 'silk', 'y', 0.084, 0.145, 0.006, 0.012),
+               h.hollowCylinder('brim-roll', 'silk', 'y', 0.137, 0.15, 0.006, 0.018),
+               h.hollowCylinder('band', 'band', 'y', 0.085, 0.091, 0.012, 0.044),
              ],
              { silk: 'satin-black', band: 'cloth-charcoal' }) + { title: 'Top hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['formalwear'], tags: { material: ['fabric'], slot: ['head'] } } },
@@ -92,7 +91,7 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   h.compound('tricorne', 0.62,
              [
                h.dome('crown', 'leather', 0.085, 0.065, 0.006, 'y', [0, 0.07, 0]),
-               ring('crown-wall', 'leather', 0, 0.072, 0.079, 0.085),
+               h.hollowCylinder('crown-wall', 'leather', 'y', 0.079, 0.085, 0, 0.072),
                h.prism('brim', 'leather', 'y', cs, 0, 0.006),
              ]
              // Each wall is cut into segments that rise from its middle toward the corners, where the brim is pinned up.
@@ -106,7 +105,7 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
              ])
              + [
                h.turned('cockade', 'cockade', 'y', [[0, 0], [0, 0.02], [0.012, 0.022], [0.026, 0.016], [0.034, 0]], [ck[0], low * 0.4, ck[1]]),
-               h.disc('button', 'braid', 0.008, low * 0.4 + 0.03, low * 0.4 + 0.038, ck[0], ck[1]),
+               h.cylinder('button', 'braid', 'y', 0.008, low * 0.4 + 0.03, low * 0.4 + 0.038, [ck[1], ck[0]]),
              ],
              { leather: 'leather-black', braid: 'metal-gold', cockade: 'cloth-black' }) + { title: 'Tricorne' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], slot: ['head'] } } },
@@ -134,8 +133,8 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   h.compound('wizard_hat', 0.1,
              [
                shell('cone', 'cloth', wizardPath, wizardWall),
-               ring('brim', 'cloth', 0, 0.006, wizardFoot - wizardWall, 0.19),
-               ring('band', 'band', 0.006, bandTop - 0.006, radiusAt(wizardPath, bandTop) - 0.004, wizardFoot + 0.003),
+               h.hollowCylinder('brim', 'cloth', 'y', wizardFoot - wizardWall, 0.19, 0, 0.006),
+               h.hollowCylinder('band', 'band', 'y', radiusAt(wizardPath, bandTop) - 0.004, wizardFoot + 0.003, 0.006, bandTop),
              ]
              + coneStar('star-a', 0, 0.05, 0.022) + coneStar('star-b', -0.025, 0.25, 0.016) + coneStar('star-c', 0.012, 0.33, 0.012)
              + sideStar('star-d', 1, 0.01, 0.19, 0.018) + sideStar('star-e', -1, -0.01, 0.23, 0.016) + sideStar('star-f', 1, -0.02, 0.29, 0.012)
@@ -148,9 +147,9 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   h.compound('zucchetto', 0.021,
              [
                h.dome('cap', 'silk', 0.085, 0.04, 0.005, 'y', [0, 0, 0]),
-               ring('rim', 'silk', 0, 0.006, 0.08, 0.087),
-               h.disc('stem', 'silk', 0.005, 0.036, 0.052),
-               h.disc('stem-knot', 'silk', 0.008, 0.05, 0.056),
+               h.hollowCylinder('rim', 'silk', 'y', 0.08, 0.087, 0, 0.006),
+               h.cylinder('stem', 'silk', 'y', 0.005, 0.036, 0.052),
+               h.cylinder('stem-knot', 'silk', 'y', 0.008, 0.05, 0.056),
              ],
              { silk: 'cloth-crimson' }) + { title: 'Zucchetto' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['religious'], tags: { material: ['fabric'], slot: ['head'] } } },
@@ -158,18 +157,16 @@ local wizardPath = [[0.006, wizardFoot], [0.006 + wizardHead, wizardFoot - 0.005
   // Panoramic night-vision goggles as they come off a helmet, 178 mm across, 132 mm deep and 92 mm tall: four
   // image tubes on one housing, the inner pair with rubber eyecups at the back (-z) and the outer pair set back
   // and wider for the side view, green-coated objective lenses at the front (+z), and the helmet mount shoe on top.
-  local tube(id, x, y, r, z0, z1) = h.turned(id, 'body', 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
-  local lens(id, x, y, r, z) = h.turned(id, 'lens', 'z', [[0, 0], [0, r], [0.003, r], [0.003, 0]], [x, y, z]);
   h.compound('panoramic_night_vision_goggles', 0.63,
              std.flattenArrays([
                [
-                 tube('inner-%d' % i, s * 0.03, 0.021, 0.019, -0.04, 0.07),
-                 h.turned('ring-%d' % i, 'trim', 'z', [[0, 0.016], [0, 0.021], [0.008, 0.021], [0.008, 0.016], [0, 0.016]], [s * 0.03, 0.021, 0.055]),
-                 lens('lens-in-%d' % i, s * 0.03, 0.021, 0.015, 0.07),
+                 h.cylinder('inner-%d' % i, 'body', 'z', 0.019, -0.04, 0.07, [s * 0.03, 0.021]),
+                 h.hollowCylinder('ring-%d' % i, 'trim', 'z', 0.016, 0.021, 0.055, 0.063, [s * 0.03, 0.021]),
+                 h.cylinder('lens-in-%d' % i, 'lens', 'z', 0.015, 0.07, 0.073, [s * 0.03, 0.021]),
                  h.turned('eyecup-%d' % i, 'rubber', 'z', [[0, 0.012], [0, 0.021], [0.02, 0.02], [0.02, 0.014], [0, 0.012]], [s * 0.03, 0.021, -0.06]),
-                 tube('outer-%d' % i, s * 0.07, 0.019, 0.017, -0.012, 0.06),
-                 h.turned('ring-out-%d' % i, 'trim', 'z', [[0, 0.014], [0, 0.019], [0.007, 0.019], [0.007, 0.014], [0, 0.014]], [s * 0.07, 0.019, 0.047]),
-                 lens('lens-out-%d' % i, s * 0.07, 0.019, 0.013, 0.06),
+                 h.cylinder('outer-%d' % i, 'body', 'z', 0.017, -0.012, 0.06, [s * 0.07, 0.019]),
+                 h.hollowCylinder('ring-out-%d' % i, 'trim', 'z', 0.014, 0.019, 0.047, 0.054, [s * 0.07, 0.019]),
+                 h.cylinder('lens-out-%d' % i, 'lens', 'z', 0.013, 0.06, 0.063, [s * 0.07, 0.019]),
                  box('cheek-%d' % i, 'body', [if s > 0 then 0.045 else -0.085, 0.012, -0.01], [if s > 0 then 0.085 else -0.045, 0.034, 0.03]),
                  box('focus-%d' % i, 'trim', [if s > 0 then 0.03 else -0.05, 0.036, 0.0], [if s > 0 then 0.05 else -0.03, 0.044, 0.012]),
                ]

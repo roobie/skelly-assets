@@ -1,6 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A cast ingot as stacked layers `step` thick, tapering from a `l` by `w` base to a top `inset` smaller each side,
 // with a flat stamp plate on top. Front on +z.
 local ingot(id, massKg, l, w, ht, inset, step, finish) =
@@ -27,14 +27,14 @@ local rail(id, massKg, length) = h.compound(id, massKg, [
   box('running-top', 'top', [-length / 2, 0.166, -0.034], [length / 2, 0.172, 0.034]),
   // Two fishplate bolt holes through the web at one end, painted dark.
 ] + [
-  h.turned('hole-%d' % i, 'hole', 'z', [[0, 0], [0, 0.013], [0.018, 0.013], [0.018, 0]], [[-length / 2 + 0.06, -length / 2 + 0.16][i], 0.074, -0.009])
+  cylinder('hole-%d' % i, 'hole', 'z', 0.013, -0.009, 0.009, [[-length / 2 + 0.06, -length / 2 + 0.16][i], 0.074])
   for i in [0, 1]
 ], { rail: 'scrap-rusted', top: 'steel-bright', hole: 'plastic-charcoal' });
 // A pipe along x, `length` long, with a band of thread at each end.
 local pipe(id, massKg, length, r, wall, finish, thread) = h.compound(id, massKg, [
-  h.tube('pipe', 'pipe', r - wall, r, -length / 2, length / 2),
+  h.hollowCylinder('pipe', 'pipe', 'x', r - wall, r, -length / 2, length / 2),
 ] + if thread == null then [] else [
-  h.tube('thread-%d' % i, 'thread', r - wall, r + 0.0006, [-length / 2, length / 2 - 0.02][i], [-length / 2 + 0.02, length / 2][i])
+  h.hollowCylinder('thread-%d' % i, 'thread', 'x', r - wall, r + 0.0006, [-length / 2, length / 2 - 0.02][i], [-length / 2 + 0.02, length / 2][i])
   for i in [0, 1]
 ], { pipe: finish } + if thread == null then {} else { thread: thread });
 // One fan blade's [z, x] outline: a flared paddle from the hub at radius r0 out to r1, turned by angle a.
@@ -86,22 +86,22 @@ local blade(a, r0, r1) =
     for i in std.range(0, 4)
   ] + [
     h.turned('hub', 'hub', 'y', [[0, 0], [0, 0.03], [0.012, 0.03], [0.02, 0.022], [0.024, 0.008], [0.024, 0]]),
-    disc('bore', 'bore', 0.005, 0.024, 0.026),
+    cylinder('bore', 'bore', 'y', 0.005, 0.024, 0.026),
   ], { blade: 'steel-galvanised', hub: 'steel-grey', bore: 'plastic-charcoal' }) + { title: 'Metal fan blades' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'vehicle-parts', tags: { material: ['metal'] } } },
 
   // A heavy steel oven or grill rack, 600 by 400 mm: a 6 mm frame round eleven 4 mm cross wires on two
   // 4 mm runners.
   h.compound('heavy_wire_rack', 0.89, [
-    h.rod('frame-front', 'frame', 0.003, -0.3, 0.3, 0.007) + { origin: [-0.3, 0.007, 0.197] },
-    h.rod('frame-back', 'frame', 0.003, -0.3, 0.3, 0.007) + { origin: [-0.3, 0.007, -0.197] },
+    cylinder('frame-front', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, 0]) + { origin: [-0.3, 0.007, 0.197] },
+    cylinder('frame-back', 'frame', 'x', 0.003, -0.3, 0.3, [0.007, 0]) + { origin: [-0.3, 0.007, -0.197] },
   ] + [
-    h.turned('frame-side-%d' % i, 'frame', 'z', [[0, 0], [0, 0.003], [0.394, 0.003], [0.394, 0]], [[-0.297, 0.297][i], 0.007, -0.197])
+    cylinder('frame-side-%d' % i, 'frame', 'z', 0.003, -0.197, 0.197, [[-0.297, 0.297][i], 0.007])
     for i in [0, 1]
   ] + [
-    h.turned('wire-%d' % i, 'wire', 'z', [[0, 0], [0, 0.002], [0.394, 0.002], [0.394, 0]], [-0.25 + i * 0.05, 0.006, -0.197])
+    cylinder('wire-%d' % i, 'wire', 'z', 0.002, -0.197, 0.197, [-0.25 + i * 0.05, 0.006])
     for i in std.range(0, 10)
   ] + [
-    h.rod('runner-%d' % i, 'frame', 0.002, -0.297, 0.297, 0.002) + { origin: [-0.297, 0.002, [-0.1, 0.1][i]] }
+    cylinder('runner-%d' % i, 'frame', 'x', 0.002, -0.297, 0.297, [0.002, 0]) + { origin: [-0.297, 0.002, [-0.1, 0.1][i]] }
     for i in [0, 1]
   ], { frame: 'steel-stainless', wire: 'steel-stainless' }) + { title: 'Heavy wire rack' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -110,12 +110,12 @@ local blade(a, r0, r1) =
   h.compound('hinge', 0.23, [
     box('leaf-a', 'leaf', [-0.05, 0, -0.041], [0.05, 0.003, -0.005]),
     box('leaf-b', 'leaf', [-0.05, 0, 0.005], [0.05, 0.003, 0.041]),
-    h.turned('knuckle', 'knuckle', 'x', [[0, 0], [0, 0.005], [0.1, 0.005], [0.1, 0]], [-0.05, 0.005, 0]),
+    cylinder('knuckle', 'knuckle', 'x', 0.005, -0.05, 0.05, [0.005, 0]),
   ] + [
-    h.turned('pin-%d' % i, 'pin', 'x', [[0, 0], [0, 0.0035], [0.003, 0.0035], [0.003, 0]], [[-0.053, 0.05][i], 0.005, 0])
+    cylinder('pin-%d' % i, 'pin', 'x', 0.0035, [-0.053, 0.05][i], [-0.053, 0.05][i] + 0.003, [0.005, 0])
     for i in [0, 1]
   ] + [
-    disc('hole-%d-%d' % [s, j], 'hole', 0.0035, 0, 0.0032, [-0.032, 0, 0.032][j], [-0.024, 0.024][s])
+    cylinder('hole-%d-%d' % [s, j], 'hole', 'y', 0.0035, 0, 0.0032, [[-0.024, 0.024][s], [-0.032, 0, 0.032][j]])
     for s in [0, 1]
     for j in [0, 1, 2]
   ], { leaf: 'steel-bright', knuckle: 'steel-bright', pin: 'steel-grey', hole: 'plastic-charcoal' }) + { title: 'Hinge' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },

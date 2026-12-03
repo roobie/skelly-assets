@@ -34,16 +34,16 @@ local mirrorArmour() =
   local yL = 0.008;
   local disc(p, r, x, z) = [
     h.dome(p, 'disc', r, 0.014, 0.004, 'y', [x, yL, z]),
-    h.turned(p + '-rim', 'rim', 'y', [[0, r - 0.008], [0, r + 0.004], [0.008, r + 0.004], [0.008, r - 0.008], [0, r - 0.008]], [x, yL, z]),
+    h.hollowCylinder(p + '-rim', 'rim', 'y', r - 0.008, r + 0.004, yL, yL + 0.008, [z, x]),
     h.dome(p + '-boss', 'rim', r * 0.2, 0.012, 0.004, 'y', [x, yL + 0.012, z]),
   ] + [
-    h.disc('%s-orn-%d' % [p, i], 'rim', 0.006, yL + 0.004, yL + 0.012, x + r * 0.62 * std.sin(i * std.pi / 4), z + r * 0.62 * std.cos(i * std.pi / 4))
+    h.cylinder('%s-orn-%d' % [p, i], 'rim', 'y', 0.006, yL + 0.004, yL + 0.012, [z + r * 0.62 * std.cos(i * std.pi / 4), x + r * 0.62 * std.sin(i * std.pi / 4)])
     for i in std.range(0, 7)
   ];
   local plate(id, x0, z0, x1, z1) = [
     box(id, 'plate', [x0, yL, z0], [x1, yL + 0.004, z1]),
-    h.disc(id + '-rv-a', 'rivet', 0.005, yL + 0.004, yL + 0.007, x0 + 0.012, z0 + 0.012),
-    h.disc(id + '-rv-b', 'rivet', 0.005, yL + 0.004, yL + 0.007, x1 - 0.012, z1 - 0.012),
+    h.cylinder(id + '-rv-a', 'rivet', 'y', 0.005, yL + 0.004, yL + 0.007, [z0 + 0.012, x0 + 0.012]),
+    h.cylinder(id + '-rv-b', 'rivet', 'y', 0.005, yL + 0.004, yL + 0.007, [z1 - 0.012, x1 - 0.012]),
   ];
   [flat('jerkin', 'leather', out, 0, yL)]
   + disc('chest-disc', 0.105, 0, -0.07)
@@ -149,19 +149,19 @@ local sheetGuard(o) =
   // Hammer marks: shallow dents scattered over the front sheet.
   + [
     local p = [[-0.12, -0.08], [0.06, -0.15], [0.14, 0.04], [-0.05, 0.12], [-0.15, 0.17], [0.1, 0.18]][i];
-    h.disc('dent-%d' % i, 'dent', 0.014, top(p[0]) - 0.002, top(p[0]) + 0.0005, p[0], p[1] * l / 0.52)
+    h.cylinder('dent-%d' % i, 'dent', 'y', 0.014, top(p[0]) - 0.002, top(p[0]) + 0.0005, [p[1] * l / 0.52, p[0]])
     for i in std.range(0, 5)
   ]
   + std.flattenArrays([
     local z = c.belts[i];
     [sbox('belt-%d' % i, 'strap', [-w / 2 - 0.08, 0, z], [w / 2 + 0.08, top(0) + 0.004, z + 0.035])]
-    + [h.disc('belt-%d-rivet-%d' % [i, j], 'rivet', 0.006, top(0) + 0.004, top(0) + 0.009, -0.15 + j * 0.1, z + 0.0175) for j in [0, 1, 2, 3]]
+    + [h.cylinder('belt-%d-rivet-%d' % [i, j], 'rivet', 'y', 0.006, top(0) + 0.004, top(0) + 0.009, [z + 0.0175, -0.15 + j * 0.1]) for j in [0, 1, 2, 3]]
     for i in std.range(0, std.length(c.belts) - 1)
   ])
   + std.flattenArrays([
     [
       sbox('shoulder-belt-' + sideName(s), 'strap', [s * 0.09, 0, -l / 2 - 0.08], [s * 0.125, top(s * 0.11) + 0.004, -l / 2 + 0.07]),
-      h.disc('shoulder-rivet-' + sideName(s), 'rivet', 0.006, top(s * 0.11) + 0.004, top(s * 0.11) + 0.009, s * 0.1075, -l / 2 + 0.045),
+      h.cylinder('shoulder-rivet-' + sideName(s), 'rivet', 'y', 0.006, top(s * 0.11) + 0.004, top(s * 0.11) + 0.009, [-l / 2 + 0.045, s * 0.1075]),
     ]
     for s in sides
   ]);
@@ -193,7 +193,7 @@ local cuirass(o) =
   + (if c.lining then [flat('lining', 'lining', [[-w / 2 + 0.03, l / 2 - 0.01], [w / 2 - 0.03, l / 2 - 0.01], [w / 2 - 0.03, l / 2 + 0.018], [-w / 2 + 0.03, l / 2 + 0.018]], 0, y0 + 0.002)] else [])
   + (if c.edgeRivets then [
        local p = [[-w / 2 + 0.09, -l / 2 + 0.025], [-0.06, -l / 2 + 0.025], [0.06, -l / 2 + 0.025], [w / 2 - 0.09, -l / 2 + 0.025], [-w / 2 + 0.035, -0.03], [w / 2 - 0.035, -0.03], [-w / 2 + 0.035, 0.08], [w / 2 - 0.035, 0.08], [-w / 2 + 0.05, l / 2 - 0.03], [-0.07, l / 2 - 0.03], [0.07, l / 2 - 0.03], [w / 2 - 0.05, l / 2 - 0.03]][i];
-       h.disc('edge-rivet-%d' % i, 'rivet', 0.007, top(p[0]) - 0.001, top(p[0]) + 0.005, p[0], p[1])
+       h.cylinder('edge-rivet-%d' % i, 'rivet', 'y', 0.007, top(p[0]) - 0.001, top(p[0]) + 0.005, [p[1], p[0]])
        for i in std.range(0, 11)
      ] else [])
   + std.flattenArrays([
@@ -367,7 +367,7 @@ local patches(list, y) = [
                box('zip-pull', 'zip', [0.032, 0.065, 0.005], [0.05, 0.069, 0.025]),
                box('crotch-strap', 'cloth', [-0.035, 0.06, -0.2], [0.035, 0.066, -0.11]),
                box('crotch-strap-drop', 'cloth', [-0.035, 0.0, -0.176], [0.035, 0.066, -0.17]),
-               h.disc('strap-snap', 'zip', 0.008, 0.066, 0.07, 0, -0.19),
+               h.cylinder('strap-snap', 'zip', 'y', 0.008, 0.066, 0.07, [-0.19, 0]),
              ],
              { cloth: 'cloth-bright-white', collar: 'cloth-bright-white', sleeve: 'cloth-bright-white', zip: 'plastic-charcoal' }) + { title: 'Fencing jacket' } + h.headEndOnPlusZ
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['fabric'], slot: ['torso'], setting: ['modern'], state: ['folded'] } } },

@@ -7,7 +7,6 @@ local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 
 // Helmets standing upright as they are found, front on +z.
 
 // A closed ring turned about y from y0 to y1 between radii r0 and r1, centred on (x, z).
-local ring(id, slot, r0, r1, y0, y1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 
 // The [x, z] point at angle `ang` degrees on a circle of radius r round [0, cz] (0 points to +z).
 local onArc(r, ang, cz=0) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
@@ -36,9 +35,9 @@ local potHelm(id, mass, r, ht, finishes) =
   local hy = 0.022;
   h.compound(id, mass, [
     h.turned('pot', 'pot', 'y', [[0, 0], [0, r], [ht - 0.016, r], [ht - 0.006, r - 0.006], [ht, r - 0.018], [ht, 0]]),
-    ring('rim', 'rim', r - 0.004, r + 0.004, 0, 0.007),
+    h.hollowCylinder('rim', 'rim', 'y', r - 0.004, r + 0.004, 0, 0.007),
     // The base's turned ring, which now sits on top.
-    ring('base-ring', 'rim', r * 0.6, r * 0.6 + 0.004, ht, ht + 0.002),
+    h.hollowCylinder('base-ring', 'rim', 'y', r * 0.6, r * 0.6 + 0.004, ht, ht + 0.002),
   ]
   + std.flattenArrays([
     sideHandle('handle-%d' % (s + 1), 'handle', s, r, hy)
@@ -104,7 +103,7 @@ local potHelm(id, mass, r, ht, finishes) =
   local r = 0.13, ht = 0.29;
   h.compound('stockpot_helmet', 1.3, [
     h.turned('pot', 'pot', 'y', [[0, 0], [0, r], [ht - 0.012, r], [ht - 0.004, r - 0.005], [ht, r - 0.014], [ht, 0]]),
-    ring('rim', 'pot', r - 0.003, r + 0.004, 0.006, 0.013),
+    h.hollowCylinder('rim', 'pot', 'y', r - 0.003, r + 0.004, 0.006, 0.013),
   ]
   // The T: the eye slot across the front and the drop below it for nose and mouth, the blanket behind both.
   + wrapBand('t-bar', 'cut', r + 0.0015, 0.003, -38, 38, 10, flatAt(0.17), flatAt(0.195))
@@ -115,7 +114,7 @@ local potHelm(id, mass, r, ht, finishes) =
     h.turned('blanket-%d' % i, 'blanket', 'y', [[0, 0], [0, 0.024], [0.004, 0.027], [0.008, 0.02], [0.008, 0]], [p[0], 0, p[1]])
     for i in std.range(0, 11)
   ]
-  + [ring('blanket-fill', 'blanket', r - 0.03, r - 0.002, 0, 0.006)]
+  + [h.hollowCylinder('blanket-fill', 'blanket', 'y', r - 0.03, r - 0.002, 0, 0.006)]
   + std.flattenArrays([
     sideHandle('handle-%d' % (s + 1), 'handle', s, r, 0.04, 0.06, 0.028, 0.01)
     + [

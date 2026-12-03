@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A point `r` out from [cx, cz] at angle `a` degrees, 0 towards +z, as [x, z].
 local polar(r, a, cx=0, cz=0) = [cx + r * std.sin(a * std.pi / 180), cz + r * std.cos(a * std.pi / 180)];
 // A flat diamond lying on y from y0 to y1, pointing out at angle `a` from radius r0 to r1, `w` wide at its middle.
@@ -29,17 +29,17 @@ local dummy(id, massKg, armour) =
   local wood = [
     box('foot-x', 'foot', [-0.32, 0, -0.05], [0.32, 0.09, 0.05]),
     box('foot-z', 'foot', [-0.05, 0, -0.32], [0.05, 0.09, 0.32]),
-    disc('post', 'wood', 0.065, 0.09, 1.02),
+    cylinder('post', 'wood', 'y', 0.065, 0.09, 1.02),
     box('hips', 'wood', [-0.17, 0.9, -0.1], [0.17, 1.02, 0.1]),
     box('torso', 'wood', [-0.21, 1.02, -0.11], [0.21, 1.48, 0.11]),
-    disc('neck', 'wood', 0.05, 1.48, 1.55),
+    cylinder('neck', 'wood', 'y', 0.05, 1.48, 1.55),
     h.ball('head', 'wood', 0.11, 0, 1.65, 0, 1.1),
-    turned('arm-l', 'wood', 'y', [[0, 0], [0, 0.045], [0.26, 0.045], [0.26, 0]], [-0.26, 1.2, 0]),
-    turned('arm-r', 'wood', 'y', [[0, 0], [0, 0.045], [0.26, 0.045], [0.26, 0]], [0.26, 1.2, 0]),
+    h.cylinder('arm-l', 'wood', 'y', 0.045, 1.2, 1.46, [0, -0.26]),
+    h.cylinder('arm-r', 'wood', 'y', 0.045, 1.2, 1.46, [0, 0.26]),
     box('shoulder-l', 'wood', [-0.31, 1.4, -0.06], [-0.21, 1.47, 0.06]),
     box('shoulder-r', 'wood', [0.21, 1.4, -0.06], [0.31, 1.47, 0.06]),
-    turned('forearm-l', 'wood', 'z', [[0, 0], [0, 0.04], [0.28, 0.04], [0.28, 0]], [-0.26, 1.24, 0]),
-    turned('forearm-r', 'wood', 'z', [[0, 0], [0, 0.04], [0.28, 0.04], [0.28, 0]], [0.26, 1.24, 0]),
+    h.cylinder('forearm-l', 'wood', 'z', 0.04, 0, 0.28, [-0.26, 1.24]),
+    h.cylinder('forearm-r', 'wood', 'z', 0.04, 0, 0.28, [0.26, 1.24]),
     h.ball('fist-l', 'wood', 0.05, -0.26, 1.27, 0.3),
     h.ball('fist-r', 'wood', 0.05, 0.26, 1.27, 0.3),
   ];
@@ -59,14 +59,14 @@ local dummy(id, massKg, armour) =
     box('pauldron-l-side', 'rust', [-0.33, 1.36, -0.08], [-0.315, 1.49, 0.08]),
     box('pauldron-r', 'rust', [0.17, 1.47, -0.08], [0.33, 1.49, 0.08]),
     box('pauldron-r-side', 'rust', [0.315, 1.36, -0.08], [0.33, 1.49, 0.08]),
-    h.tube('guard-l', 'sheet', 0.04, 0.052, 0.06, 0.24, 0, 0) + { axis: 'z', origin: [-0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
-    h.tube('guard-r', 'sheet', 0.04, 0.052, 0.06, 0.24, 0, 0) + { axis: 'z', origin: [0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
+    h.hollowCylinder('guard-l', 'sheet', 'x', 0.04, 0.052, 0.06, 0.24) + { axis: 'z', origin: [-0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
+    h.hollowCylinder('guard-r', 'sheet', 'x', 0.04, 0.052, 0.06, 0.24) + { axis: 'z', origin: [0.26, 1.24, 0.06], profile: [[0, 0.04], [0, 0.052], [0.18, 0.052], [0.18, 0.04], [0, 0.04]] },
     turned('bucket', 'bucket', 'y', [[0, 0.125], [0.17, 0.115], [0.17, 0], [0.165, 0], [0.165, 0.11], [0, 0.12], [0, 0.125]], [0, 1.56, 0]),
     box('slit', 'tape', [-0.07, 1.65, 0.11], [0.07, 1.67, 0.13]),
     box('skirt', 'rust', [-0.19, 0.84, 0.1], [0.19, 1.03, 0.112]),
     box('shin', 'sheet', [-0.075, 0.25, 0.06], [0.075, 0.7, 0.072]),
   ] + [
-    disc('bolt-%d' % i, 'bolt', 0.008, 0, 0.008) + { axis: 'z', origin: [[-0.16, 0.16, -0.16, 0.16][i], [1.25, 1.25, 1.43, 1.43][i], 0.122] }
+    cylinder('bolt-%d' % i, 'bolt', 'y', 0.008, 0, 0.008) + { axis: 'z', origin: [[-0.16, 0.16, -0.16, 0.16][i], [1.25, 1.25, 1.43, 1.43][i], 0.122] }
     for i in std.range(0, 3)
   ];
   h.compound(id, massKg, wood + (if armour then plates + [tape[3], tape[4], tape[6]] else tape),
@@ -127,17 +127,17 @@ local dummy(id, massKg, armour) =
   h.compound('spare_tire_carrier', 6, [
     box('arm', 'body', [-0.33, 0, -0.025], [0.33, 0.05, 0.025]),
     box('bracket', 'body', [-0.4, 0, -0.08], [-0.33, 0.008, 0.08]),
-    disc('knuckle-a', 'pin', 0.018, 0.008, 0.03, -0.38, -0.055),
-    disc('knuckle-b', 'pin', 0.018, 0.008, 0.03, -0.38, 0.055),
-    disc('pin', 'pin', 0.008, 0.03, 0.04, -0.38, -0.055),
-    disc('pin-b', 'pin', 0.008, 0.03, 0.04, -0.38, 0.055),
+    cylinder('knuckle-a', 'pin', 'y', 0.018, 0.008, 0.03, [-0.055, -0.38]),
+    cylinder('knuckle-b', 'pin', 'y', 0.018, 0.008, 0.03, [0.055, -0.38]),
+    cylinder('pin', 'pin', 'y', 0.008, 0.03, 0.04, [-0.055, -0.38]),
+    cylinder('pin-b', 'pin', 'y', 0.008, 0.03, 0.04, [0.055, -0.38]),
     h.prism('gusset', 'body', 'y', [[0.025, 0.12], [0.025, 0.25], [0.1, 0.25]], 0, 0.006),
     h.prism('gusset-b', 'body', 'y', [[-0.025, 0.12], [-0.025, 0.25], [-0.1, 0.25]], 0, 0.006),
-    disc('plate', 'body', 0.1, 0, 0.008, 0.33, 0),
-    disc('hub', 'stud', 0.035, 0.008, 0.02, 0.33, 0),
+    cylinder('plate', 'body', 'y', 0.1, 0, 0.008, [0, 0.33]),
+    cylinder('hub', 'stud', 'y', 0.035, 0.008, 0.02, [0, 0.33]),
   ] + [
     local p = polar(0.057, i * 72, 0.33, 0);
-    disc('stud-%d' % i, 'stud', 0.007, 0.008, 0.05, p[0], p[1])
+    cylinder('stud-%d' % i, 'stud', 'y', 0.007, 0.008, 0.05, [p[1], p[0]])
     for i in std.range(0, 4)
   ] + [
     box('latch', 'latch', [-0.31, 0.05, -0.012], [-0.17, 0.062, 0.012]),
@@ -180,11 +180,11 @@ local dummy(id, massKg, armour) =
     turned('skirt', 'straw', 'y', [[0, 0], [0, 0.058], [0.008, 0.058], [0.07, 0.04], [0.13, 0.02], [0.13, 0]]),
     turned('bodice', 'straw', 'y', [[0, 0], [0, 0.02], [0.03, 0.024], [0.055, 0.02], [0.065, 0.012], [0.065, 0]], [0, 0.13, 0]),
     h.ball('head', 'straw', 0.026, 0, 0.222, 0, 1.1),
-    h.rod('arms', 'arm', 0.007, -0.075, 0.075, 0.175),
-    h.tube('wrist-l', 'tie', 0.007, 0.0095, -0.066, -0.06, 0.175, 0),
-    h.tube('wrist-r', 'tie', 0.007, 0.0095, 0.06, 0.066, 0.175, 0),
-    turned('neck-tie', 'tie', 'y', [[0, 0], [0, 0.014], [0.006, 0.014], [0.006, 0]], [0, 0.193, 0]),
-    turned('waist-tie', 'tie', 'y', [[0, 0], [0, 0.023], [0.006, 0.023], [0.006, 0]], [0, 0.127, 0]),
+    cylinder('arms', 'arm', 'x', 0.007, -0.075, 0.075, [0.175, 0]),
+    h.hollowCylinder('wrist-l', 'tie', 'x', 0.007, 0.0095, -0.066, -0.06, [0.175, 0]),
+    h.hollowCylinder('wrist-r', 'tie', 'x', 0.007, 0.0095, 0.06, 0.066, [0.175, 0]),
+    h.cylinder('neck-tie', 'tie', 'y', 0.014, 0.193, 0.199),
+    h.cylinder('waist-tie', 'tie', 'y', 0.023, 0.127, 0.133),
   ] + [
     local p = polar(0.057, i * 30);
     box('stalk-%d' % i, 'dark', [p[0] - 0.002, 0, p[1] - 0.002], [p[0] + 0.002, 0.016, p[1] + 0.002])
@@ -195,10 +195,10 @@ local dummy(id, massKg, armour) =
   // A cut sunflower head 260 mm across lying face up: a domed brown disc of seeds 170 mm across ringed with
   // yellow petals over green bracts, with a stub of stalk behind.
   h.compound('sunflower', 0.66, [
-    disc('back', 'green', 0.09, 0, 0.022),
+    cylinder('back', 'green', 'y', 0.09, 0, 0.022),
     turned('seeds', 'seeds', 'y', [[0, 0], [0, 0.085], [0.006, 0.084], [0.012, 0.06], [0.014, 0]], [0, 0.022, 0]),
-    disc('centre', 'core', 0.03, 0.035, 0.038),
-    h.rod('stalk', 'green', 0.014, -0.2, -0.05, 0.012),
+    cylinder('centre', 'core', 'y', 0.03, 0.035, 0.038),
+    cylinder('stalk', 'green', 'x', 0.014, -0.2, -0.05, [0.012, 0]),
   ] + [
     petal('bract-%d' % i, 'green', i * 20 + 10, 0.07, 0.115, 0.035, 0.012, 0.018)
     for i in std.range(0, 17)
@@ -244,18 +244,18 @@ local dummy(id, massKg, armour) =
     box('block', 'ceramic', [-0.036, 0.003, -0.016], [-0.016, 0.021, 0.016]),
     box('strip-brass', 'brass', [-0.03, 0.017, -0.005], [0.028, 0.019, 0.005]),
     box('strip-steel', 'steel', [-0.03, 0.015, -0.005], [0.028, 0.017, 0.005]),
-    disc('contact', 'silver', 0.003, 0.019, 0.021, 0.024, 0),
+    cylinder('contact', 'silver', 'y', 0.003, 0.019, 0.021, [0, 0.024]),
     box('post', 'steel', [0.032, 0.003, -0.006], [0.038, 0.032, 0.006]),
     box('arm', 'steel', [0.018, 0.028, -0.005], [0.038, 0.031, 0.005]),
-    disc('screw', 'brass', 0.0025, 0.021, 0.042, 0.024, 0),
-    disc('knob', 'knob', 0.009, 0.034, 0.042, 0.024, 0),
-    disc('fixed', 'silver', 0.003, 0.025, 0.028, 0.024, 0),
-    disc('terminal-a', 'brass', 0.004, 0.021, 0.026, -0.03, -0.009),
-    disc('terminal-b', 'brass', 0.004, 0.021, 0.026, -0.03, 0.009),
+    cylinder('screw', 'brass', 'y', 0.0025, 0.021, 0.042, [0, 0.024]),
+    cylinder('knob', 'knob', 'y', 0.009, 0.034, 0.042, [0, 0.024]),
+    cylinder('fixed', 'silver', 'y', 0.003, 0.025, 0.028, [0, 0.024]),
+    cylinder('terminal-a', 'brass', 'y', 0.004, 0.021, 0.026, [-0.009, -0.03]),
+    cylinder('terminal-b', 'brass', 'y', 0.004, 0.021, 0.026, [0.009, -0.03]),
     box('lug-a', 'copper', [-0.034, 0.021, -0.014], [-0.02, 0.023, -0.004]),
     box('lug-b', 'copper', [-0.034, 0.021, 0.004], [-0.02, 0.023, 0.014]),
-    disc('hole-a', 'hole', 0.0025, 0.003, 0.004, -0.045, 0),
-    disc('hole-b', 'hole', 0.0025, 0.003, 0.004, 0.045, 0),
+    cylinder('hole-a', 'hole', 'y', 0.0025, 0.003, 0.004, [0, -0.045]),
+    cylinder('hole-b', 'hole', 'y', 0.0025, 0.003, 0.004, [0, 0.045]),
   ], { steel: 'steel-grey', ceramic: 'ceramic-white', brass: 'brass-polished', silver: 'metal-silver', knob: 'plastic-black', copper: 'copper', hole: 'coal-black' }) + { title: 'Thermostat' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -269,8 +269,8 @@ local dummy(id, massKg, armour) =
     ]
     for i in std.range(0, 4)
   ]) + [
-    h.rod('stalks', 'rib', 0.008, -0.14, -0.1, 0.008),
-    h.tube('string', 'tie', 0.008, 0.011, -0.128, -0.12, 0.008, 0),
+    cylinder('stalks', 'rib', 'x', 0.008, -0.14, -0.1, [0.008, 0]),
+    h.hollowCylinder('string', 'tie', 'x', 0.008, 0.011, -0.128, -0.12, [0.008, 0]),
   ], { leaf: 'leaf-green', rib: 'cloth-sage', tie: 'cord-cotton' }) + { title: 'Raw tobacco' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'nature', tags: { material: ['plant'] } } },
 

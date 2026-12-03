@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-local tube = h.tube;
-local disc = h.disc;
+local hollowCylinder = h.hollowCylinder;
+local cylinder = h.cylinder;
 // A curved plate lying along x from x0 to x1, its crown up and its long edges on the floor: an arc of inner radius
 // `r` and thickness `t` that spans `a` degrees either side of the top round an axis at height y and depth z, built
 // from `n` flat facets because a prism must be convex.
@@ -18,7 +18,6 @@ local arc(id, slot, r, t, a, x0, x1, z, n=8, y=null) =
     for i in std.range(0, n - 1)
   ];
 // A strap or tape band round a tube of outer radius r lying along x, `w` wide from x.
-local band(id, slot, r, x, w, z, t=0.003) = tube(id, slot, r - 0.004, r + t, x, x + w, r, z);
 // A sleeve laid flat along x, `l` long from its shoulder at -x (w0 across) to its cuff at +x (w1 across), `t` thick,
 // centred on depth z. Two slanting facets give it a soft taper.
 local flatSleeve(id, slot, l, w0, w1, t, z, x0=null) =
@@ -73,8 +72,8 @@ local platedArm(id, r, a, x0, x1, z) =
 local cop(id, x, z, r, ht) = [
   h.turned(id, 'plate', 'y', [[0, 0], [0, r], [ht * 0.35, r * 0.93], [ht * 0.75, r * 0.65], [ht, r * 0.2], [ht, 0]], [x, 0, z]),
   h.prism(id + '-wing', 'plate', 'y', [[z - r * 0.7, x - r * 0.5], [z + r * 0.7, x - r * 0.5], [z + r * 0.45, x - r * 1.5], [z - r * 0.45, x - r * 1.5]], 0, 0.004),
-  disc(id + '-rivet-a', 'rivet', 0.005, 0.004, 0.007, x - r * 1.2, z - r * 0.3),
-  disc(id + '-rivet-b', 'rivet', 0.005, 0.004, 0.007, x - r * 1.2, z + r * 0.3),
+  cylinder(id + '-rivet-a', 'rivet', 'y', 0.005, 0.004, 0.007, [z - r * 0.3, x - r * 1.2]),
+  cylinder(id + '-rivet-b', 'rivet', 'y', 0.005, 0.004, 0.007, [z + r * 0.3, x - r * 1.2]),
 ];
 // A tapered gambeson or padded sleeve, quilted across in ridges, with the laces that tie it to a shirt at its
 // shoulder end.
@@ -94,7 +93,7 @@ local quiltedTube(id, l, r, z, pitch) =
       [[pitch * i + pitch * 0.15, r + bump], [pitch * i + pitch * 0.85, r + bump], [pitch * (i + 1), r]]
       for i in std.range(0, n - 1)
     ]) + [[l - 0.03, r], [l - 0.03, inner], [0, inner]], [x0, r + bump, z]),
-    tube(id + '-cuff', 'binding', inner, r + 0.002, x0 + l - 0.03, x0 + l, r + bump, z),
+    hollowCylinder(id + '-cuff', 'binding', 'x', inner, r + 0.002, x0 + l - 0.03, x0 + l, [r + bump, z]),
   ] + [
     box(id + '-lace-%d' % i, 'lace', [x0 - 0.06, 0, z + (i - 0.5) * r - 0.003], [x0 + 0.01, 0.004, z + (i - 0.5) * r + 0.003])
     for i in [0, 1]
@@ -116,7 +115,7 @@ local quiltedTube(id, l, r, z, pitch) =
     platedArm('upper-%d' % s, 0.06, 75, -0.25, -0.04, s * 0.11)
     + platedArm('fore-%d' % s, 0.05, 75, 0.04, 0.26, s * 0.11)
     + [
-      disc('cop-rivet-%d' % s, 'rivet', 0.006, 0.065, 0.07, 0, s * 0.11),
+      cylinder('cop-rivet-%d' % s, 'rivet', 'y', 0.006, 0.065, 0.07, [s * 0.11, 0]),
     ] + arc('cop-%d' % s, 'plate', 0.066, 0.004, 80, -0.05, 0.05, s * 0.11, 10) + [
       h.turned('cop-boss-%d' % s, 'plate', 'y', [[0, 0], [0, 0.03], [0.008, 0.024], [0.012, 0]], [0, 0.055, s * 0.11]),
     ]
@@ -187,9 +186,9 @@ local quiltedTube(id, l, r, z, pitch) =
   // plastic cap 90 mm across on top.
   h.compound('elbow_pads', 0.18, std.flattenArrays([
     [
-      tube('sleeve-%d' % s, 'cloth', 0.038, 0.048, -0.06, 0.06, 0.048, s * 0.065),
-      tube('hem-a-%d' % s, 'hem', 0.04, 0.05, -0.06, -0.052, 0.048, s * 0.065),
-      tube('hem-b-%d' % s, 'hem', 0.04, 0.05, 0.052, 0.06, 0.048, s * 0.065),
+      hollowCylinder('sleeve-%d' % s, 'cloth', 'x', 0.038, 0.048, -0.06, 0.06, [0.048, s * 0.065]),
+      hollowCylinder('hem-a-%d' % s, 'hem', 'x', 0.04, 0.05, -0.06, -0.052, [0.048, s * 0.065]),
+      hollowCylinder('hem-b-%d' % s, 'hem', 'x', 0.04, 0.05, 0.052, 0.06, [0.048, s * 0.065]),
       h.turned('cap-dome-%d' % s, 'cap', 'y', [[0, 0], [0, 0.03], [0.008, 0.026], [0.014, 0.016], [0.016, 0]], [0, 0.1, s * 0.065]),
     ] + arc('cap-%d' % s, 'cap', 0.048, 0.008, 55, -0.045, 0.045, s * 0.065, 8, 0.048)
     for s in [-1, 1]

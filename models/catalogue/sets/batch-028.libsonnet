@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A ring of radii r0 to r1 and `t` long about `axis`, starting at `origin`; it closes on its first point so the
 // hole stays open.
 local ring(id, slot, axis, r0, r1, t, origin) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin);
@@ -41,7 +41,7 @@ local forkPieces(t) = [
   // white inside.
   h.compound('ceramic_mug', 0.31, [
     turned('body', 'glaze', 'y', [[0, 0], [0, 0.04], [0.003, 0.042], [0.095, 0.042], [0.095, 0.038], [0.008, 0.038], [0.008, 0]]),
-    disc('floor', 'inside', 0.038, 0.008, 0.01),
+    cylinder('floor', 'inside', 'y', 0.038, 0.008, 0.01),
     loop('handle', 'glaze', 0.059, 0.05, 0.013, 0.021, 0.01),
   ], { glaze: 'paint-oxblood', inside: 'ceramic-white' }) + { title: 'Ceramic mug' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'household', tags: { material: ['ceramic'], setting: ['modern'] } } },
@@ -68,8 +68,8 @@ local forkPieces(t) = [
   h.compound('coffeepot', 0.39, [
     turned('body', 'glass', 'y', [[0, 0], [0, 0.065], [0.01, 0.072], [0.06, 0.075], [0.11, 0.062], [0.14, 0.05], [0.14, 0.046], [0.11, 0.058], [0.06, 0.071], [0.01, 0.068], [0.005, 0.06], [0.005, 0]]),
     ring('collar', 'plastic', 'y', 0.046, 0.056, 0.03, [0, 0.14, 0]),
-    disc('lid', 'plastic', 0.05, 0.165, 0.172),
-    disc('knob', 'plastic', 0.012, 0.172, 0.182),
+    cylinder('lid', 'plastic', 'y', 0.05, 0.165, 0.172),
+    cylinder('knob', 'plastic', 'y', 0.012, 0.172, 0.182),
     h.prism('spout', 'plastic', 'z', [[-0.058, 0.15], [-0.058, 0.17], [-0.072, 0.172], [-0.066, 0.15]], -0.012, 0.012),
     box('handle-top', 'plastic', [0.056, 0.148, -0.008], [0.1, 0.165, 0.008]),
     box('handle-grip', 'plastic', [0.088, 0.05, -0.009], [0.102, 0.165, 0.009]),
@@ -105,7 +105,7 @@ local forkPieces(t) = [
   // coals, a loop on the lid and a wire bail over the top; 285 mm across the bail ears.
   h.compound('dutch_oven', 8.3, [
     turned('pot', 'iron', 'y', [[0, 0], [0, 0.13], [0.105, 0.13], [0.105, 0.124], [0.008, 0.124], [0.008, 0]], [0, 0.03, 0]),
-    disc('lid', 'iron', 0.136, 0.135, 0.143),
+    cylinder('lid', 'iron', 'y', 0.136, 0.135, 0.143),
     ring('lid-rim', 'iron', 'y', 0.124, 0.136, 0.015, [0, 0.143, 0]),
     box('lid-post-a', 'iron', [-0.03, 0.143, -0.006], [-0.022, 0.165, 0.006]),
     box('lid-post-b', 'iron', [0.022, 0.143, -0.006], [0.03, 0.165, 0.006]),
@@ -113,7 +113,7 @@ local forkPieces(t) = [
     box('ear-a', 'iron', [-0.142, 0.085, -0.012], [-0.126, 0.115, 0.012]),
     box('ear-b', 'iron', [0.126, 0.085, -0.012], [0.142, 0.115, 0.012]),
   ] + [
-    disc('leg-%d' % i, 'iron', 0.012, 0, 0.032, 0.09 * std.sin(2 * std.pi * i / 3), 0.09 * std.cos(2 * std.pi * i / 3))
+    cylinder('leg-%d' % i, 'iron', 'y', 0.012, 0, 0.032, [0.09 * std.cos(2 * std.pi * i / 3), 0.09 * std.sin(2 * std.pi * i / 3)])
     for i in [0, 1, 2]
   ] + bail('bail', 'wire', 0.134, 0.1, 0.008, 36), { iron: 'iron-cast', wire: 'steel-grey' }) + { title: 'Dutch oven' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['metal'] }, keywords: ['cooking'] } },
@@ -139,12 +139,12 @@ local forkPieces(t) = [
   h.compound('improvised_oven', 2.1, [
     turned('pot', 'steel', 'y', [[0, 0], [0, 0.11], [0.15, 0.11], [0.15, 0.106], [0.005, 0.106], [0.005, 0]], [0, 0.004, 0]),
     ring('soot', 'soot', 'y', 0.106, 0.1105, 0.04, [0, 0, 0]),
-    disc('soot-base', 'soot', 0.106, 0, 0.004),
+    cylinder('soot-base', 'soot', 'y', 0.106, 0, 0.004),
     ring('trivet', 'wire', 'y', 0.07, 0.08, 0.004, [0, 0.04, 0]),
     box('trivet-bar-a', 'wire', [-0.075, 0.04, -0.003], [0.075, 0.044, 0.003]),
     box('trivet-bar-b', 'wire', [-0.003, 0.04, -0.075], [0.003, 0.044, 0.075]),
-    disc('lid', 'steel', 0.114, 0.154, 0.16, 0.02, -0.09),
-    disc('lid-knob', 'knob', 0.016, 0.16, 0.176, 0.02, -0.09),
+    cylinder('lid', 'steel', 'y', 0.114, 0.154, 0.16, [-0.09, 0.02]),
+    cylinder('lid-knob', 'knob', 'y', 0.016, 0.16, 0.176, [-0.09, 0.02]),
     box('handle-a', 'steel', [-0.125, 0.12, -0.02], [-0.11, 0.132, 0.02]),
     box('handle-b', 'steel', [0.11, 0.12, -0.02], [0.125, 0.132, 0.02]),
   ] + [
@@ -167,8 +167,8 @@ local forkPieces(t) = [
   // and an arched handle with a black grip; 190 mm over the spout.
   h.compound('kettle', 0.58, [
     turned('body', 'steel', 'y', [[0, 0], [0, 0.082], [0.006, 0.085], [0.09, 0.075], [0.13, 0.06], [0.145, 0.045], [0.145, 0]]),
-    disc('lid', 'steel', 0.045, 0.145, 0.15),
-    disc('knob', 'grip', 0.012, 0.15, 0.164),
+    cylinder('lid', 'steel', 'y', 0.045, 0.145, 0.15),
+    cylinder('knob', 'grip', 'y', 0.012, 0.15, 0.164),
     h.prism('spout', 'steel', 'z', [[-0.06, 0.03], [-0.08, 0.03], [-0.105, 0.125], [-0.095, 0.13]], -0.009, 0.009),
     box('post-a', 'steel', [-0.042, 0.12, -0.006], [-0.034, 0.2, 0.006]),
     box('post-b', 'steel', [0.034, 0.12, -0.006], [0.042, 0.2, 0.006]),

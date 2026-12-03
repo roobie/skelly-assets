@@ -1,10 +1,9 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 local deg = std.pi / 180;
 // A flat ring standing on y, `t` thick, from radius `r0` to `r1`, its centre at (x, y0, z).
-local washer(id, slot, r0, r1, t, x, y0, z) = turned(id, slot, 'y', [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], [x, y0, z]);
 // A cut stone of radius `r` and height `ht` sitting table up on y0 at (x, z).
 local stone(id, slot, r, ht, x, y0, z) = turned(id, slot, 'y', [[0, 0], [0, r], [ht * 0.45, r], [ht, r * 0.55], [ht, 0]], [x, y0, z]);
 // An [x, z] outline as the [z, x] points a prism on y takes.
@@ -84,7 +83,7 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
 
   // A rigid bangle 66 mm across and 6 mm deep lying flat, ten small stones set round its top face.
   h.compound('gem_bracelet', 0.04, [
-    washer('band', 'metal', 0.029, 0.033, 0.006, 0, 0, 0),
+    h.hollowCylinder('band', 'metal', 'y', 0.029, 0.033, 0, 0.006),
   ] + [
     stone('stone-%d' % i, 'gem', 0.0025, 0.003, 0.031 * std.sin(i * 36 * deg), 0.006, 0.031 * std.cos(i * 36 * deg))
     for i in std.range(0, 9)
@@ -94,9 +93,9 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
   // A pair of small hoop earrings lying flat side by side, each a 16 mm hoop with a 7 mm stone hanging from it.
   h.compound('gem_earrings', 0.004, std.flattenArrays([
     [
-      washer('hoop-%d' % i, 'metal', 0.006, 0.008, 0.002, x, 0, -0.006),
+      h.hollowCylinder('hoop-%d' % i, 'metal', 'y', 0.006, 0.008, 0, 0.002, [-0.006, x]),
       box('bail-%d' % i, 'metal', [x - 0.001, 0, 0.002], [x + 0.001, 0.002, 0.005]),
-      disc('setting-%d' % i, 'metal', 0.004, 0, 0.002, x, 0.008),
+      cylinder('setting-%d' % i, 'metal', 'y', 0.004, 0, 0.002, [0.008, x]),
       stone('stone-%d' % i, 'gem', 0.0035, 0.003, x, 0.002, 0.008),
     ]
     for i in [0, 1]
@@ -106,17 +105,17 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
 
   // A 450 mm chain necklace laid in a ring 140 mm across, an 18 mm stone pendant on a bail at its front.
   h.compound('gem_pendant_necklace', 0.045, [
-    washer('chain', 'metal', 0.068, 0.070, 0.002, 0, 0, 0),
+    h.hollowCylinder('chain', 'metal', 'y', 0.068, 0.070, 0, 0.002),
     box('bail', 'metal', [-0.0015, 0, 0.069], [0.0015, 0.003, 0.075]),
-    disc('setting', 'metal', 0.009, 0, 0.003, 0, 0.083),
+    cylinder('setting', 'metal', 'y', 0.009, 0, 0.003, [0.083, 0]),
     stone('stone', 'gem', 0.007, 0.004, 0, 0.003, 0.083),
   ], jewel) + { title: 'Gem pendant necklace' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'glass'], slot: ['neck'] } } },
 
   // A finger ring 21 mm across and 4 mm wide standing on its edge, a 7 mm stone in a cup setting on top.
   h.compound('gem_ring', 0.006, [
-    turned('band', 'metal', 'z', [[0, 0.0085], [0, 0.0105], [0.004, 0.0105], [0.004, 0.0085], [0, 0.0085]], [0, 0.0105, -0.002]),
-    disc('setting', 'metal', 0.004, 0.0195, 0.023),
+    h.hollowCylinder('band', 'metal', 'z', 0.0085, 0.0105, -0.002, 0.002, [0, 0.0105]),
+    cylinder('setting', 'metal', 'y', 0.004, 0.0195, 0.023),
     stone('stone', 'gem', 0.0035, 0.004, 0, 0.023, 0),
   ], jewel) + { title: 'Gem ring' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['jewellery'], tags: { material: ['metal', 'glass'], slot: ['hands'] } } },
@@ -173,11 +172,11 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
   // face up; a pin runs across the back.
   h.compound('deputy_badge', 0.032, [
     ] + star('star', 'metal', 6, 0.030, 0.015, 0.002, 0.004) + [
-    disc('seal', 'metal', 0.011, 0.004, 0.006),
-    washer('lettering', 'ink', 0.0115, 0.0135, 0.001, 0, 0.004, 0),
+    cylinder('seal', 'metal', 'y', 0.011, 0.004, 0.006),
+    h.hollowCylinder('lettering', 'ink', 'y', 0.0115, 0.0135, 0.004, 0.005),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
   ] + [
-    disc('tip-%d' % k, 'metal', 0.0035, 0.002, 0.005, t[0], t[1])
+    cylinder('tip-%d' % k, 'metal', 'y', 0.0035, 0.002, 0.005, [t[1], t[0]])
     for k in std.range(0, 5)
     for t in [starTips(6, 0.031)[k]]
   ], { metal: 'steel-grey', ink: 'plastic-black', pin: 'steel-bright' }) + { title: 'Deputy badge' }
@@ -190,8 +189,8 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
     ] + fan('holder', 'leather', shield(1.18), 0.002, 0.004, [0, 0])
     + fan('rim', 'rim', shield(1), 0.004, 0.006, [0, 0])
     + fan('shield', 'metal', shield(0.88), 0.006, 0.007, [0, 0]) + [
-    disc('seal', 'rim', 0.012, 0.007, 0.009, 0, 0.002),
-    disc('enamel', 'enamel', 0.009, 0.009, 0.010, 0, 0.002),
+    cylinder('seal', 'rim', 'y', 0.012, 0.007, 0.009, [0.002, 0]),
+    cylinder('enamel', 'enamel', 'y', 0.009, 0.009, 0.010, [0.002, 0]),
     box('panel', 'rim', [-0.018, 0.007, -0.024], [0.018, 0.008, -0.014]),
     box('plate', 'rim', [-0.012, 0.007, 0.017], [0.012, 0.009, 0.024]),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
@@ -217,8 +216,8 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
       [0, -0.044], [0.005, -0.040], [0.022, -0.046], [0.018, -0.036], [0.006, -0.032], [-0.006, -0.032], [-0.018, -0.036],
       [-0.022, -0.046], [-0.005, -0.040],
     ], 0.002, 0.005, [0, -0.037]) + [
-    disc('seal', 'seal', 0.013, 0.004, 0.006, 0, 0.002),
-    washer('ring', 'metal', 0.010, 0.013, 0.001, 0, 0.006, 0.002),
+    cylinder('seal', 'seal', 'y', 0.013, 0.004, 0.006, [0.002, 0]),
+    h.hollowCylinder('ring', 'metal', 'y', 0.010, 0.013, 0.006, 0.007, [0.002, 0]),
     box('figure', 'metal', [-0.002, 0.006, -0.006], [0.002, 0.008, 0.008]),
     box('scales', 'metal', [-0.006, 0.006, -0.004], [0.006, 0.007, -0.002]),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
@@ -238,9 +237,9 @@ local jewel = { metal: 'metal-gold', gem: 'gem-purple' };
   // A marshal's five-pointed star inside a ring, 62 mm across, all bright silver, lying face up with a pin behind:
   // the star stands proud of the ring, and fine engraved letters run round the ring.
   h.compound('marshal_badge', 0.06, [
-    washer('ring', 'metal', 0.024, 0.031, 0.002, 0, 0.002, 0),
+    h.hollowCylinder('ring', 'metal', 'y', 0.024, 0.031, 0.002, 0.004),
     ] + star('star', 'metal', 5, 0.025, 0.011, 0.002, 0.008) + [
-    disc('seal', 'seal', 0.008, 0.008, 0.010),
+    cylinder('seal', 'seal', 'y', 0.008, 0.008, 0.010),
     box('pin', 'pin', [-0.012, 0, -0.001], [0.012, 0.002, 0.001]),
   ] + [
     local a = (k * 72 + (j - 2) * 8) * deg;

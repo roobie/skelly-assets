@@ -1,8 +1,8 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local tube = h.tube;
+local cylinder = h.cylinder;
+local hollowCylinder = h.hollowCylinder;
 // A solid cylinder along `axis` from `a0` to `a1` on that axis, its axis through `origin` (the axis coordinate ignored).
 local cyl(id, slot, axis, r, a0, a1, origin) =
   local o = [if ['x', 'y', 'z'][i] == axis then a0 else origin[i] for i in [0, 1, 2]];
@@ -36,7 +36,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
   h.compound('compressor', 7.5, [
     box('base', 'base', [-0.1, 0.012, -0.075], [0.1, 0.018, 0.075]),
   ] + [
-    disc('grommet-%d' % i, 'rubber', 0.011, 0, 0.022, [-0.082, 0.082][i % 2], [-0.058, 0.058][std.floor(i / 2)])
+    cylinder('grommet-%d' % i, 'rubber', 'y', 0.011, 0, 0.022, [[-0.058, 0.058][std.floor(i / 2)], [-0.082, 0.082][i % 2]])
     for i in std.range(0, 3)
   ] + [
     turned('shell', 'shell', 'y', [[0, 0], [0, 0.07], [0.015, 0.079], [0.12, 0.08], [0.15, 0.074], [0.17, 0.056], [0.182, 0.03], [0.186, 0]], [0, 0.018, 0]),
@@ -45,7 +45,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
     cyl('stub-suction', 'copper', 'y', 0.0045, 0.16, 0.235, [-0.035, 0, -0.02]),
     cyl('stub-discharge', 'copper', 'y', 0.0035, 0.16, 0.225, [0.03, 0, -0.02]),
     cyl('stub-process', 'copper', 'y', 0.003, 0.16, 0.215, [0, 0, 0.035]),
-    disc('crimp', 'copper', 0.0045, 0.215, 0.22, 0, 0.035),
+    cylinder('crimp', 'copper', 'y', 0.0045, 0.215, 0.22, [0.035, 0]),
   ], { base: 'steel-grey', rubber: 'rubber-black', shell: 'paint-charcoal', seam: 'steel-parkerized', terminal: 'plastic-black', copper: 'copper' }) + { title: 'Compressor' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'] } } },
 
@@ -96,7 +96,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
   h.compound('makeshift_air_filter', 0.12, [
     turned('bottle', 'bottle', 'x', [[0, 0.049], [0, 0.055], [0.12, 0.055], [0.15, 0.04], [0.165, 0.016], [0.165, 0.012], [0.16, 0.012], [0.145, 0.035], [0.117, 0.049], [0, 0.049]], [-0.09, 0.055, 0]),
     cyl('fill', 'paper', 'x', 0.048, -0.075, 0.06, [0, 0.055, 0]),
-    turned('neck', 'bottle', 'x', [[0, 0.012], [0, 0.016], [0.02, 0.016], [0.02, 0.012], [0, 0.012]], [0.075, 0.055, 0]),
+    h.hollowCylinder('neck', 'bottle', 'x', 0.012, 0.016, 0.075, 0.095, [0.055, 0]),
     ring('hose', 'hose', 'x', 0.011, 0.017, 0.085, 0.15, [0, 0.055, 0]),
     ring('tape-neck', 'tape', 'x', 0.016, 0.02, 0.07, 0.1, [0, 0.055, 0]),
     ring('tape-rim', 'tape', 'x', 0.055, 0.058, -0.09, -0.065, [0, 0.055, 0]),
@@ -136,8 +136,8 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
     cyl('nipple-out', 'copper', 'y', 0.006, 0.11, 0.15, [0.016, 0, 0]),
     ring('barb-in', 'copper', 'y', 0.006, 0.0075, 0.138, 0.144, [-0.016, 0, 0]),
     ring('barb-out', 'copper', 'y', 0.006, 0.0075, 0.138, 0.144, [0.016, 0, 0]),
-    disc('bore-in', 'bore', 0.0035, 0.15, 0.1502, -0.016, 0),
-    disc('bore-out', 'bore', 0.0035, 0.15, 0.1502, 0.016, 0),
+    cylinder('bore-in', 'bore', 'y', 0.0035, 0.15, 0.1502, [0, -0.016]),
+    cylinder('bore-out', 'bore', 'y', 0.0035, 0.15, 0.1502, [0, 0.016]),
   ], { can: 'steel-bright', solder: 'lead', tape: 'tape-grey', wire: 'steel-grey', copper: 'copper', bore: 'plastic-black' }) + { title: 'Makeshift oil filter' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'vehicle-parts', tags: { material: ['metal'] }, keywords: ['improvised'] } },
 
@@ -159,11 +159,11 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
     box('tab-%d' % i, 'steel', [ends[i][0] - 0.022, 0.003, ends[i][1] - 0.022], [ends[i][0] + 0.022, 0.007, ends[i][1] + 0.022])
     for i in std.range(0, 4)
   ] + [
-    disc('tab-hole-%d' % i, 'hole', 0.007, 0.007, 0.0072, ends[i][0], ends[i][1])
+    cylinder('tab-hole-%d' % i, 'hole', 'y', 0.007, 0.007, 0.0072, [ends[i][1], ends[i][0]])
     for i in std.range(0, 4)
   ] + [
-    disc('buckle', 'buckle', 0.05, 0.003, 0.018),
-    disc('dial', 'dial', 0.032, 0.018, 0.026),
+    cylinder('buckle', 'buckle', 'y', 0.05, 0.003, 0.018),
+    cylinder('dial', 'dial', 'y', 0.032, 0.018, 0.026),
     box('dial-grip', 'buckle', [-0.028, 0.026, -0.005], [0.028, 0.032, 0.005]),
   ], { webbing: 'webbing-black', pad: 'cloth-red', steel: 'steel-bright', hole: 'plastic-black', buckle: 'alu-bare', dial: 'paint-red' }) + { title: 'Five-point harness' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'vehicle-parts', tags: { material: ['fabric'] } } },
@@ -203,7 +203,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
     finned('cylinder-right', 'iron', 0.045, 0.066, 0.24, 0.016, 8, 0.075, 0),
     box('head-left', 'head', [-0.145, 0.376, -0.07], [-0.005, 0.41, 0.07]),
     box('head-right', 'head', [0.005, 0.376, -0.07], [0.145, 0.41, 0.07]),
-    turned('pipe', 'copper', 'x', [[0, 0], [0, 0.009], [0.13, 0.009], [0.13, 0]], [-0.065, 0.393, 0.08]),
+    h.cylinder('pipe', 'copper', 'x', 0.009, -0.065, 0.065, [0.393, 0.08]),
     box('pipe-drop-left', 'copper', [-0.074, 0.384, 0.055], [-0.056, 0.402, 0.089]),
     box('pipe-drop-right', 'copper', [0.056, 0.384, 0.055], [0.074, 0.402, 0.089]),
     cyl('intake-left', 'filter', 'y', 0.04, 0.41, 0.45, [-0.075, 0, -0.02]),
@@ -214,28 +214,28 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
   // A 400 mm length of heavy-wall steel pipe, 48 mm across with an 11 mm wall, threaded at both ends: one end open
   // to show the thick wall, the other under a red plastic thread cap, with a yellow pressure-rating stripe.
   h.compound('heavy_duty_pipe', 4.2, [
-    tube('pipe', 'pipe', 0.013, 0.024, -0.2, 0.2, 0.0245, 0),
-    tube('thread-left', 'thread', 0.013, 0.0243, -0.2, -0.17, 0.0245, 0),
-    tube('thread-right', 'thread', 0.013, 0.0243, 0.17, 0.2, 0.0245, 0),
+    hollowCylinder('pipe', 'pipe', 'x', 0.013, 0.024, -0.2, 0.2, [0.0245, 0]),
+    hollowCylinder('thread-left', 'thread', 'x', 0.013, 0.0243, -0.2, -0.17, [0.0245, 0]),
+    hollowCylinder('thread-right', 'thread', 'x', 0.013, 0.0243, 0.17, 0.2, [0.0245, 0]),
     turned('cap', 'cap', 'x', [[0, 0.0235], [0, 0.0275], [0.035, 0.0275], [0.035, 0], [0.031, 0], [0.031, 0.0235], [0, 0.0235]], [0.174, 0.0245, 0]),
-    tube('stripe', 'stripe', 0.023, 0.0242, -0.02, 0.02, 0.0245, 0),
+    hollowCylinder('stripe', 'stripe', 'x', 0.023, 0.0242, -0.02, 0.02, [0.0245, 0]),
   ], { pipe: 'steel-grey', thread: 'steel-parkerized', cap: 'plastic-red', stripe: 'paint-crane-yellow' }) + { title: 'Heavy-duty pipe' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
   // A loose set of heavy forged steel pipe fittings for 48 mm pipe, spread over about 330 by 230 mm: a 90-degree
   // elbow, a tee, a domed end cap, a coupling and a weld-neck flange with four bolt holes.
   h.compound('heavy_duty_pipe_fittings', 3.5, [
-    tube('elbow-x', 'forged', 0.012, 0.024, -0.15, -0.09, 0.024, -0.07),
-    turned('elbow-z', 'forged', 'z', [[0, 0.012], [0, 0.024], [0.06, 0.024], [0.06, 0.012], [0, 0.012]], [-0.15, 0.024, -0.07]),
+    hollowCylinder('elbow-x', 'forged', 'x', 0.012, 0.024, -0.15, -0.09, [0.024, -0.07]),
+    h.hollowCylinder('elbow-z', 'forged', 'z', 0.012, 0.024, -0.07, -0.010000000000000009, [-0.15, 0.024]),
     h.ball('elbow-knee', 'forged', 0.025, -0.15, 0.024, -0.07),
-    tube('tee-run', 'forged', 0.012, 0.024, 0.0, 0.11, 0.024, -0.08),
+    hollowCylinder('tee-run', 'forged', 'x', 0.012, 0.024, 0.0, 0.11, [0.024, -0.08]),
     ring('tee-branch', 'forged', 'y', 0.012, 0.024, 0.024, 0.085, [0.055, 0, -0.08]),
     turned('cap', 'forged', 'y', [[0, 0], [0, 0.027], [0.03, 0.027], [0.038, 0.022], [0.044, 0.012], [0.046, 0]], [-0.1, 0, 0.07]),
-    turned('coupling', 'forged', 'z', [[0, 0.012], [0, 0.027], [0.055, 0.027], [0.055, 0.012], [0, 0.012]], [0.0, 0.027, 0.04]),
+    h.hollowCylinder('coupling', 'forged', 'z', 0.012, 0.027, 0.04, 0.095, [0.0, 0.027]),
     ring('flange', 'flange', 'y', 0.013, 0.065, 0, 0.016, [0.12, 0, 0.07]),
     turned('flange-neck', 'flange', 'y', [[0, 0.013], [0, 0.04], [0.012, 0.028], [0.04, 0.024], [0.04, 0.013], [0, 0.013]], [0.12, 0.016, 0.07]),
   ] + [
-    disc('bolt-hole-%d' % i, 'hole', 0.007, 0.016, 0.0162, 0.12 + 0.05 * std.cos(std.pi / 2 * i + std.pi / 4), 0.07 + 0.05 * std.sin(std.pi / 2 * i + std.pi / 4))
+    cylinder('bolt-hole-%d' % i, 'hole', 'y', 0.007, 0.016, 0.0162, [0.07 + 0.05 * std.sin(std.pi / 2 * i + std.pi / 4), 0.12 + 0.05 * std.cos(std.pi / 2 * i + std.pi / 4)])
     for i in std.range(0, 3)
   ], { forged: 'steel-parkerized', flange: 'steel-grey', hole: 'plastic-black' }) + { title: 'Heavy-duty pipe fittings' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
@@ -243,7 +243,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
   // A flanged gate valve, 270 mm long and 330 mm tall: a short heavy-wall pipe body with a bolted flange at each end,
   // a swollen gate chamber, a bonnet, a rising stem and a red spoked handwheel 150 mm across.
   h.compound('heavy_duty_valve', 7.9, [
-    tube('body', 'body', 0.016, 0.03, -0.12, 0.12, 0.07, 0),
+    hollowCylinder('body', 'body', 'x', 0.016, 0.03, -0.12, 0.12, [0.07, 0]),
     ring('flange-left', 'body', 'x', 0.016, 0.07, -0.135, -0.115, [0, 0.07, 0]),
     ring('flange-right', 'body', 'x', 0.016, 0.07, 0.115, 0.135, [0, 0.07, 0]),
   ] + [
@@ -288,7 +288,7 @@ local finned(id, slot, r0, r1, y0, pitch, fins, x, z) =
     cyl('manway-flange', 'nozzle', 'y', 0.17, 0.98, 1.01, [0.2, 0, 0]),
     cyl('manway-cover', 'cover', 'y', 0.17, 1.01, 1.04, [0.2, 0, 0]),
   ] + [
-    disc('manway-bolt-%d' % i, 'bolt', 0.012, 1.04, 1.055, 0.2 + 0.145 * std.cos(std.pi / 4 * i), 0.145 * std.sin(std.pi / 4 * i))
+    cylinder('manway-bolt-%d' % i, 'bolt', 'y', 0.012, 1.04, 1.055, [0.145 * std.sin(std.pi / 4 * i), 0.2 + 0.145 * std.cos(std.pi / 4 * i)])
     for i in std.range(0, 7)
   ] + [
     cyl('nozzle-%d' % i, 'nozzle', 'y', 0.035, 0.8, 0.95, [x, 0, 0])

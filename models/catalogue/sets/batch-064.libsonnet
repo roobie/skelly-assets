@@ -3,7 +3,6 @@ local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
 // A closed ring standing on y, bore r0 and rim r1, from y0 to y1 at (x, z).
-local ring(id, slot, r0, r1, y0, y1, x, z) = turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [x, y0, z]);
 // A bar `w` wide lying on y from (xa, za) to (xb, zb), between heights y0 and y1.
 local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   local dx = xb - xa, dz = zb - za, l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
@@ -54,12 +53,12 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   // A propane forge: an insulated steel drum 280 mm across and 340 mm long lying front to back on a welded stand,
   // its mouth on +z lined with fire brick and glowing, a burner tube standing in its top fed by a hose. 0.56 m tall.
   h.compound('gas_forge', 15, [
-    turned('shell', 'shell', 'z', [[0, 0], [0, 0.14], [0.34, 0.14], [0.34, 0]], [0, 0.26, -0.17]),
-    turned('lining', 'lining', 'z', [[0, 0.065], [0, 0.125], [0.012, 0.125], [0.012, 0.065], [0, 0.065]], [0, 0.26, 0.17]),
-    turned('fire', 'fire', 'z', [[0, 0], [0, 0.066], [0.004, 0.066], [0.004, 0]], [0, 0.26, 0.17]),
-    turned('back', 'lining', 'z', [[0, 0], [0, 0.125], [0.008, 0.125], [0.008, 0]], [0, 0.26, -0.178]),
-    turned('collar', 'burner', 'y', [[0, 0], [0, 0.030], [0.035, 0.030], [0.035, 0]], [0, 0.385, 0]),
-    turned('burner', 'burner', 'y', [[0, 0], [0, 0.018], [0.15, 0.018], [0.15, 0]], [0, 0.40, 0]),
+    h.cylinder('shell', 'shell', 'z', 0.14, -0.17, 0.17, [0, 0.26]),
+    h.hollowCylinder('lining', 'lining', 'z', 0.065, 0.125, 0.17, 0.182, [0, 0.26]),
+    h.cylinder('fire', 'fire', 'z', 0.066, 0.17, 0.174, [0, 0.26]),
+    h.cylinder('back', 'lining', 'z', 0.125, -0.178, -0.17, [0, 0.26]),
+    h.cylinder('collar', 'burner', 'y', 0.030, 0.385, 0.42),
+    h.cylinder('burner', 'burner', 'y', 0.018, 0.40, 0.55),
     turned('bell', 'bell', 'y', [[0, 0], [0, 0.020], [0.010, 0.036], [0.050, 0.036], [0.050, 0]], [0, 0.50, 0]),
     box('hose-top', 'hose', [-0.007, 0.535, -0.32], [0.007, 0.549, -0.03]),
     box('hose-down', 'hose', [-0.007, 0, -0.334], [0.007, 0.549, -0.32]),
@@ -95,7 +94,7 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   // A sheet of riveted mail 250 mm square laid flat, its rows of rings standing proud and its far edge rolled up.
   h.compound('mild_steel_mail_sheet', 0.95, [
     box('sheet', 'mail', [-0.125, 0, -0.125], [0.125, 0.004, 0.11]),
-    turned('roll', 'mail', 'x', [[0, 0], [0, 0.012], [0.25, 0.012], [0.25, 0]], [-0.125, 0.012, 0.113]),
+    h.cylinder('roll', 'mail', 'x', 0.012, -0.125, 0.125, [0.012, 0.113]),
   ] + [
     box('row-%d' % i, 'rings', [-0.123, 0.004, -0.121 + 0.012 * i], [0.123, 0.006, -0.117 + 0.012 * i])
     for i in std.range(0, 18)
@@ -116,8 +115,8 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
   h.compound('metalworking_tongs', 0.94, [
     box('jaw-a', 'jaw', [0, 0.001, 0.002], [0.105, 0.019, 0.014]),
     box('jaw-b', 'jaw', [0, 0.001, -0.014], [0.105, 0.019, -0.002]),
-    h.disc('boss', 'boss', 0.020, 0.002, 0.018, 0.115, 0),
-    h.disc('rivet', 'rivet', 0.007, 0.018, 0.021, 0.115, 0),
+    h.cylinder('boss', 'boss', 'y', 0.020, 0.002, 0.018, [0, 0.115]),
+    h.cylinder('rivet', 'rivet', 'y', 0.007, 0.018, 0.021, [0, 0.115]),
     bar('rein-a', 'rein', 0.125, 0.006, 0.44, 0.030, 0.011, 0.005, 0.015),
     bar('rein-b', 'rein', 0.125, -0.006, 0.44, -0.030, 0.011, 0.005, 0.015),
   ], { jaw: 'steel-blued', boss: 'steel-blued', rivet: 'steel-bright', rein: 'steel-grey' }) + { title: 'Metalworking tongs' } + h.gripOn('metalworking_tongs', 'rein-a') + {
@@ -137,8 +136,8 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
     box('trough', 'trough', [-0.05, 0.09, -0.17], [0.05, 0.19, 0.17]),
     box('water', 'water', [-0.04, 0.19, -0.16], [0.04, 0.192, 0.16]),
     turned('wheel', 'wheel', 'x', [[0, 0], [0, 0.140], [0.005, 0.150], [0.045, 0.150], [0.05, 0.140], [0.05, 0]], [-0.025, 0.40, 0]),
-    h.rod('axle', 'iron', 0.010, -0.13, 0.20, 0.40),
-    turned('hub', 'iron', 'x', [[0, 0], [0, 0.030], [0.064, 0.030], [0.064, 0]], [-0.032, 0.40, 0]),
+    h.cylinder('axle', 'iron', 'x', 0.010, -0.13, 0.20, [0.40, 0]),
+    h.cylinder('hub', 'iron', 'x', 0.030, -0.032, 0.032, [0.40, 0]),
     box('crank', 'iron', [0.18, 0.30, -0.010], [0.192, 0.41, 0.010]),
     box('rod', 'iron', [0.192, 0.08, -0.006], [0.200, 0.31, 0.006]),
     box('treadle', 'treadle', [0.17, 0.06, -0.05], [0.25, 0.08, 0.30]),
@@ -165,8 +164,8 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
     box('edge', 'edge', [-0.13, 0.012, 0.030], [0.13, 0.015, 0.034]),
     box('tang-a', 'blade', [-0.150, 0.010, -0.020], [-0.130, 0.018, 0.012]),
     box('tang-b', 'blade', [0.130, 0.010, -0.020], [0.150, 0.018, 0.012]),
-    turned('ferrule-a', 'ferrule', 'z', [[0, 0], [0, 0.012], [0.012, 0.012], [0.012, 0]], [-0.140, 0.014, -0.032]),
-    turned('ferrule-b', 'ferrule', 'z', [[0, 0], [0, 0.012], [0.012, 0.012], [0.012, 0]], [0.140, 0.014, -0.032]),
+    h.cylinder('ferrule-a', 'ferrule', 'z', 0.012, -0.032, -0.02, [-0.140, 0.014]),
+    h.cylinder('ferrule-b', 'ferrule', 'z', 0.012, -0.032, -0.02, [0.140, 0.014]),
     turned('handle-a', 'handle', 'z', [[0, 0], [0, 0.009], [0.020, 0.013], [0.090, 0.014], [0.110, 0.010], [0.110, 0]], [-0.140, 0.014, -0.142]),
     turned('handle-b', 'handle', 'z', [[0, 0], [0, 0.009], [0.020, 0.013], [0.090, 0.014], [0.110, 0.010], [0.110, 0]], [0.140, 0.014, -0.142]),
   ], { blade: 'steel-blued', edge: 'steel-bright', ferrule: 'brass-dull', handle: 'wood-walnut' }) + { title: 'Steel scraper' } + h.gripOn('steel_scraper', 'handle-a') + {
@@ -190,22 +189,22 @@ local bar(id, slot, xa, za, xb, zb, w, y0, y1) =
     box('base', 'block', [-0.13, 0.04, -0.025], [-0.03, 0.06, 0.025]),
     box('cheek-a', 'block', [-0.13, 0.06, -0.025], [-0.09, 0.085, 0.025]),
     box('cheek-b', 'block', [-0.07, 0.06, -0.025], [-0.03, 0.085, 0.025]),
-    turned('groove', 'groove', 'z', [[0, 0], [0, 0.010], [0.05, 0.010], [0.05, 0]], [-0.08, 0.065, -0.025]),
+    h.cylinder('groove', 'groove', 'z', 0.010, -0.025, 0.025, [-0.08, 0.065]),
     box('top-base', 'block', [0.02, 0, -0.025], [0.12, 0.02, 0.025]),
     box('top-cheek-a', 'block', [0.02, 0.02, -0.025], [0.06, 0.045, 0.025]),
     box('top-cheek-b', 'block', [0.08, 0.02, -0.025], [0.12, 0.045, 0.025]),
-    turned('top-groove', 'groove', 'z', [[0, 0], [0, 0.010], [0.05, 0.010], [0.05, 0]], [0.07, 0.025, -0.025]),
-    turned('rod', 'rod', 'z', [[0, 0], [0, 0.006], [0.23, 0.006], [0.23, 0]], [0.07, 0.022, 0.025]),
-    ring('eye', 'rod', 0.012, 0.020, 0.017, 0.027, 0.07, 0.272),
-    ring('die-a', 'die', 0.008, 0.025, 0, 0.022, 0.175, -0.035),
-    ring('die-b', 'die', 0.005, 0.022, 0, 0.020, 0.175, 0.030),
+    h.cylinder('top-groove', 'groove', 'z', 0.010, -0.025, 0.025, [0.07, 0.025]),
+    h.cylinder('rod', 'rod', 'z', 0.006, 0.025, 0.255, [0.07, 0.022]),
+    h.hollowCylinder('eye', 'rod', 'y', 0.012, 0.020, 0.017, 0.027, [0.272, 0.07]),
+    h.hollowCylinder('die-a', 'die', 'y', 0.008, 0.025, 0, 0.022, [-0.035, 0.175]),
+    h.hollowCylinder('die-b', 'die', 'y', 0.005, 0.022, 0, 0.020, [0.030, 0.175]),
   ], { block: 'steel-grey', groove: 'steel-bright', rod: 'steel-blued', die: 'steel-hardened' }) + { title: 'Swage' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'] } } },
 
   // Stainless kitchen tongs 300 mm long lying on their side, open: two pressed arms sprung from a looped end, with
   // scalloped heads and rubber grips.
   h.compound('tongs', 0.17, [
     box('loop', 'arm', [-0.012, 0, -0.008], [0.002, 0.018, 0.008]),
-    turned('pull', 'arm', 'y', [[0, 0.007], [0, 0.011], [0.003, 0.011], [0.003, 0.007], [0, 0.007]], [-0.018, 0.0075, 0]),
+    h.hollowCylinder('pull', 'arm', 'y', 0.007, 0.011, 0.0075, 0.0105, [0, -0.018]),
     bar('arm-a', 'arm', 0, 0.006, 0.26, 0.030, 0.003, 0, 0.018),
     bar('arm-b', 'arm', 0, -0.006, 0.26, -0.030, 0.003, 0, 0.018),
     bar('grip-a', 'grip', 0.015, 0.0075, 0.12, 0.0172, 0.006, 0.001, 0.017),

@@ -129,8 +129,8 @@ local winter = { l: 0.31, w: 0.118, t: 0.028, layers: 5, ankle: 0.1, top: 0.26, 
   // pale shaft, its top turned out in a deep fur cuff, with a cord tie at the ankle.
   h.compound('faux_fur_boots', 1, pair(fauxFur, 0.03, function(p, cx) [
     band(p + 'tie', 'tie', fauxFur, cx, 0.1, 0.106, 0.003),
-    h.disc(p + 'bobble-a', 'tie', 0.009, 0.112, 0.13, cx - 0.012, shaftZ(fauxFur) + 0.075),
-    h.disc(p + 'bobble-b', 'tie', 0.009, 0.104, 0.122, cx + 0.012, shaftZ(fauxFur) + 0.075),
+    h.cylinder(p + 'bobble-a', 'tie', 'y', 0.009, 0.112, 0.13, [shaftZ(fauxFur) + 0.075, cx - 0.012]),
+    h.cylinder(p + 'bobble-b', 'tie', 'y', 0.009, 0.104, 0.122, [shaftZ(fauxFur) + 0.075, cx + 0.012]),
   ]), { sole: 'plastic-grey', upper: 'cloth-khaki', shaft: 'wool-grey', collar: 'cloth-white', lining: 'felt-grey', tie: 'cloth-khaki' }) + { title: 'Faux fur boots', soleLift: soleLift(fauxFur) }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', keywords: ['cold-weather'], tags: { material: ['fabric'], setting: ['modern'], slot: ['feet'] } } },
 

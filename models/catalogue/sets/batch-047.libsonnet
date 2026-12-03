@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A ring of round stock turned about y: centre radius `R`, stock radius `t`, its underside at `y`.
 local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
   [t + t * std.sin(2 * std.pi * i / n), R + t * std.cos(2 * std.pi * i / n)]
@@ -14,7 +14,6 @@ local coil(prefix, slot, n, R, t, y0=0) = [
   for i in std.range(0, n - 1)
 ];
 // A band of cable wound round the coil's own stock at x, standing on the floor: the loose end tied round the bundle.
-local wrap(id, slot, x, r0, r1, w) = turned(id, slot, 'z', [[0, r0], [0, r1], [w, r1], [w, r0], [0, r0]], [x, r1, -w / 2]);
 // A forged steel tow hook lying flat at height y: a shank from x along `dir` (1 or -1) at depth z, then an open bowl
 // curling toward -z. Slots: hook.
 local hook(prefix, x, z, dir, y, t) =
@@ -49,7 +48,7 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
   // An orange household extension cord 10 m long and 8 mm thick, wound in a loose coil 330 mm across with its
   // tail wrapped round the bundle, a moulded plug with two prongs and a single socket lying on top at the front.
   h.compound('extension_cable', 1.5, coil('loop', 'cable', 10, 0.15, 0.004) + [
-    wrap('wrap', 'cable', 0.161, 0.018, 0.022, 0.03),
+    h.hollowCylinder('wrap', 'cable', 'z', 0.018, 0.022, -0.03 / 2, -0.03 / 2 + 0.03, [0.161, 0.022]),
     box('plug', 'cable', [-0.09, 0.024, 0.14], [-0.054, 0.042, 0.168]),
     box('plug-grip', 'cable', [-0.054, 0.027, 0.148], [-0.04, 0.039, 0.16]),
     box('prong-a', 'prong', [-0.108, 0.031, 0.146], [-0.09, 0.035, 0.149]),
@@ -65,9 +64,9 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
   // A heavy tow cable: 9 m of 12 mm steel wire rope in a black plastic jacket, coiled 440 mm across, with a crimped
   // steel sleeve and a forged hook on each end lying on top of the coil.
   h.compound('heavy_duty_tow_cable', 5.9, coil('loop', 'cable', 7, 0.2, 0.006) + [
-    wrap('wrap', 'cable', -0.216, 0.022, 0.028, 0.04),
-    h.tube('sleeve-l', 'sleeve', 0, 0.009, -0.12, -0.08, 0.03, 0.2),
-    h.tube('sleeve-r', 'sleeve', 0, 0.009, 0.08, 0.12, 0.03, 0.2),
+    h.hollowCylinder('wrap', 'cable', 'z', 0.022, 0.028, -0.04 / 2, -0.04 / 2 + 0.04, [-0.216, 0.028]),
+    h.hollowCylinder('sleeve-l', 'sleeve', 'x', 0, 0.009, -0.12, -0.08, [0.03, 0.2]),
+    h.hollowCylinder('sleeve-r', 'sleeve', 'x', 0, 0.009, 0.08, 0.12, [0.03, 0.2]),
     box('tail-l', 'cable', [-0.08, 0.024, 0.194], [-0.02, 0.036, 0.206]),
     box('tail-r', 'cable', [0.02, 0.024, 0.194], [0.08, 0.036, 0.206]),
   ] + hook('hook-l', -0.12, 0.2, -1, 0.024, 0.012) + hook('hook-r', 0.12, 0.2, 1, 0.024, 0.012),
@@ -92,8 +91,8 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
     ], 0, 0.006),
     box('tab', 'body', [-0.118, 0, -0.012], [-0.092, 0.004, 0.012]),
     box('tab-hole', 'cap', [-0.112, 0.004, -0.005], [-0.103, 0.005, 0.005]),
-    h.rod('neck', 'cap', 0.011, 0.096, 0.104, 0.011),
-    h.rod('cap', 'cap', 0.0135, 0.104, 0.124, 0.0135),
+    cylinder('neck', 'cap', 'x', 0.011, 0.096, 0.104, [0.011, 0]),
+    cylinder('cap', 'cap', 'x', 0.0135, 0.104, 0.124, [0.0135, 0]),
     box('label', 'label', [-0.055, 0.006, -0.03], [0.02, 0.007, 0.03]),
   ], { body: 'plastic-clear-blue', cap: 'plastic-blue', label: 'plastic-white' }) + { title: 'Collapsible bottle' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'], state: ['folded'] }, keywords: ['camping'] } },
@@ -105,9 +104,9 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
       [0, 0], [0, 0.034], [0.003, 0.0365], [0.19, 0.0365], [0.205, 0.033], [0.218, 0.024], [0.226, 0.02],
       [0.232, 0.02], [0.232, 0],
     ]),
-    disc('base-ring', 'trim', 0.0368, 0.004, 0.008),
-    disc('cap', 'cap', 0.024, 0.232, 0.252),
-    turned('loop', 'cap', 'z', [[0, 0.008], [0, 0.0125], [0.008, 0.0125], [0.008, 0.008], [0, 0.008]], [0, 0.252, -0.004]),
+    cylinder('base-ring', 'trim', 'y', 0.0368, 0.004, 0.008),
+    cylinder('cap', 'cap', 'y', 0.024, 0.232, 0.252),
+    h.hollowCylinder('loop', 'cap', 'z', 0.008, 0.0125, -0.004, 0.004, [0, 0.252]),
   ], { steel: 'steel-stainless', trim: 'steel-grey', cap: 'plastic-black' }) + { title: 'Steel water bottle' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -117,17 +116,17 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
   local legs = [0, 120, 240];
   h.compound('acetylene_cooker', 0.76, [
     turned('base', 'steel', 'y', [[0, 0.06], [0, 0.075], [0.006, 0.075], [0.006, 0.06], [0, 0.06]]),
-    disc('hub', 'steel', 0.018, 0, 0.008),
+    cylinder('hub', 'steel', 'y', 0.018, 0, 0.008),
     box('spoke-x', 'steel', [-0.062, 0, -0.006], [0.062, 0.005, 0.006]),
-    disc('column', 'brass', 0.011, 0.008, 0.05),
+    cylinder('column', 'brass', 'y', 0.011, 0.008, 0.05),
     turned('bowl', 'brass', 'y', [[0, 0], [0, 0.013], [0.012, 0.036], [0.018, 0.038], [0.018, 0]], [0, 0.048, 0]),
-    disc('crown', 'crown', 0.034, 0.066, 0.072),
-    disc('cap', 'brass', 0.018, 0.072, 0.076),
-    h.rod('feed', 'brass', 0.005, 0.008, 0.11, 0.024),
+    cylinder('crown', 'crown', 'y', 0.034, 0.066, 0.072),
+    cylinder('cap', 'brass', 'y', 0.018, 0.072, 0.076),
+    cylinder('feed', 'brass', 'x', 0.005, 0.008, 0.11, [0.024, 0]),
     box('valve', 'brass', [0.098, 0.012, -0.011], [0.122, 0.038, 0.011]),
-    disc('knob', 'knob', 0.011, 0.038, 0.054, 0.11, 0),
-    h.rod('barb', 'brass', 0.004, 0.122, 0.148, 0.025),
-    h.rod('barb-ridge', 'brass', 0.0055, 0.13, 0.134, 0.025),
+    cylinder('knob', 'knob', 'y', 0.011, 0.038, 0.054, [0, 0.11]),
+    cylinder('barb', 'brass', 'x', 0.004, 0.122, 0.148, [0.025, 0]),
+    cylinder('barb-ridge', 'brass', 'x', 0.0055, 0.13, 0.134, [0.025, 0]),
   ] + std.flattenArrays([
     local a = legs[i] * std.pi / 180 + std.pi / 3, s = std.sin(a), c = std.cos(a);
     [
@@ -177,18 +176,18 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
     box('column', 'frame', [-0.032, 0.018, -0.135], [0.032, 0.38, -0.075]),
     box('rib', 'frame', [-0.012, 0.018, -0.075], [0.012, 0.16, -0.045]),
     box('arm', 'frame', [-0.036, 0.33, -0.135], [0.036, 0.38, 0.04]),
-    disc('chuck-boss', 'frame', 0.04, 0.31, 0.33),
-    disc('chuck', 'steel', 0.03, 0.285, 0.31),
-    disc('roller-1', 'steel', 0.014, 0.285, 0.305, 0.048, -0.006),
-    disc('roller-2', 'steel', 0.012, 0.285, 0.305, 0.044, 0.024),
-    disc('spindle', 'steel', 0.012, 0.38, 0.41),
+    cylinder('chuck-boss', 'frame', 'y', 0.04, 0.31, 0.33),
+    cylinder('chuck', 'steel', 'y', 0.03, 0.285, 0.31),
+    cylinder('roller-1', 'steel', 'y', 0.014, 0.285, 0.305, [-0.006, 0.048]),
+    cylinder('roller-2', 'steel', 'y', 0.012, 0.285, 0.305, [0.024, 0.044]),
+    cylinder('spindle', 'steel', 'y', 0.012, 0.38, 0.41),
     box('crank', 'steel', [-0.012, 0.41, -0.012], [0.17, 0.424, 0.012]),
     turned('knob', 'knob', 'y', [[0, 0], [0, 0.012], [0.012, 0.016], [0.04, 0.016], [0.05, 0.01], [0.05, 0]], [0.155, 0.424, 0]),
-    disc('post', 'steel', 0.012, 0.018, 0.13),
-    disc('table', 'steel', 0.05, 0.13, 0.145),
-    h.rod('pivot', 'steel', 0.012, 0.032, 0.044, 0.085) + { origin: [0.032, 0.085, -0.1] },
+    cylinder('post', 'steel', 'y', 0.012, 0.018, 0.13),
+    cylinder('table', 'steel', 'y', 0.05, 0.13, 0.145),
+    cylinder('pivot', 'steel', 'x', 0.012, 0.032, 0.044, [0.085, 0]) + { origin: [0.032, 0.085, -0.1] },
     box('lever', 'steel', [0.044, 0.078, -0.11], [0.2, 0.092, -0.09]),
-    h.rod('grip', 'knob', 0.013, 0.2, 0.25, 0.085) + { origin: [0.2, 0.085, -0.1] },
+    cylinder('grip', 'knob', 'x', 0.013, 0.2, 0.25, [0.085, 0]) + { origin: [0.2, 0.085, -0.1] },
   ], { frame: 'paint-green', steel: 'steel-bright', knob: 'wood-walnut' }) + { title: 'Can sealer' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 ]

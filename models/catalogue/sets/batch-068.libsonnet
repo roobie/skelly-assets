@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 local pi = 3.141592653589793;
 // A flat piece lying on y from `y0` to `y1`, its convex outline given as [x, z] points.
 local flatY(id, slot, pts, y0, y1) = h.prism(id, slot, 'y', [[p[1], p[0]] for p in pts], y0, y1);
@@ -14,7 +14,6 @@ local strip(a, b, w) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;
   [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
 // A rod along x from `x0` to `x1`, its axis at (y, z).
-local rodAt(id, slot, r, x0, x1, y, z) = turned(id, slot, 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, y, z]);
 // A rod along z from `z0` to `z1`, its axis at (x, y).
 local rodZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[z0, 0], [z0, r], [z1, r], [z1, 0]], [x, y, 0]);
 // Frets from a nut at `nut` towards -x on a scale `scale` long, `half` either side of the middle, standing on `y`.
@@ -26,15 +25,15 @@ local frets(n, nut, scale, half, y) = [
   // A concert flute, 660 mm long and 19 mm across: a silver tube with a crown cap, a lip plate near the head end, two
   // joint rings and a row of key cups on a side rod down the body and foot.
   h.compound('flute', 0.4, [
-    rodAt('body', 'body', 0.0095, -0.325, 0.33, 0.0095, 0),
-    rodAt('crown', 'keys', 0.011, -0.335, -0.325, 0.0095, 0),
-    rodAt('ring-head', 'keys', 0.0108, -0.13, -0.118, 0.0095, 0),
-    rodAt('ring-foot', 'keys', 0.0108, 0.2, 0.212, 0.0095, 0),
+    h.cylinder('body', 'body', 'x', 0.0095, -0.325, 0.33, [0.0095, 0]),
+    h.cylinder('crown', 'keys', 'x', 0.011, -0.335, -0.325, [0.0095, 0]),
+    h.cylinder('ring-head', 'keys', 'x', 0.0108, -0.13, -0.118, [0.0095, 0]),
+    h.cylinder('ring-foot', 'keys', 'x', 0.0108, 0.2, 0.212, [0.0095, 0]),
     flatY('lip', 'keys', ellipse(-0.258, 0, 0.014, 0.01, 12), 0.0145, 0.021),
     flatY('hole', 'hole', ellipse(-0.258, 0, 0.005, 0.0035, 10), 0.021, 0.022),
-    rodAt('rod', 'keys', 0.0022, -0.07, 0.3, 0.014, 0.0105),
+    h.cylinder('rod', 'keys', 'x', 0.0022, -0.07, 0.3, [0.014, 0.0105]),
   ] + [
-    disc('key-%d' % i, 'cup', 0.0068, 0.0145, 0.022, -0.06 + i * 0.029, if i % 3 == 1 then 0.002 else 0)
+    cylinder('key-%d' % i, 'cup', 'y', 0.0068, 0.0145, 0.022, [if i % 3 == 1 then 0.002 else 0, -0.06 + i * 0.029])
     for i in std.range(0, 11)
   ] + [
     box('arm-%d' % i, 'keys', [-0.063 + i * 0.029, 0.013, 0.002], [-0.057 + i * 0.029, 0.017, 0.0105])
@@ -54,7 +53,7 @@ local frets(n, nut, scale, half, y) = [
     flatY('hole', 'hole', ellipse(0.02, -0.025, 0.017, 0.017, 16), 0.055, 0.056),
     box('tail-bar', 'metal', [0.19, 0.055, -0.064], [0.2, 0.063, -0.004]),
   ] + [
-    disc('pin-%d' % i, 'metal', 0.0035, 0.055, 0.072, pegs[i][0] + (pegs[i][1] + 0.05) * 0.1, pegs[i][1])
+    cylinder('pin-%d' % i, 'metal', 'y', 0.0035, 0.055, 0.072, [pegs[i][1], pegs[i][0] + (pegs[i][1] + 0.05) * 0.1])
     for i in std.range(0, 4)
   ] + [
     flatY('string-%d' % i, 'string', strip([pegs[i][0] + (pegs[i][1] + 0.05) * 0.1, pegs[i][1]], tails[i], 0.002), 0.06, 0.062)
@@ -68,7 +67,7 @@ local frets(n, nut, scale, half, y) = [
   local bowlY = 0.19;
   h.compound('golden_krar', 18, [
     turned('bowl', 'bowl', 'z', [[-0.11, 0], [-0.11, 0.06], [-0.08, 0.13], [-0.04, 0.17], [0, 0.18], [0, 0]], [0, bowlY, 0]),
-    turned('skin', 'skin', 'z', [[0, 0], [0, 0.172], [0.005, 0.172], [0.005, 0]], [0, bowlY, 0]),
+    h.cylinder('skin', 'skin', 'z', 0.172, 0, 0.005, [0, bowlY]),
     flatZ('arm-left', 'frame', strip([-0.11, bowlY + 0.08], [-0.33, 0.95], 0.04), -0.06, -0.02),
     flatZ('arm-right', 'frame', strip([0.11, bowlY + 0.08], [0.33, 0.95], 0.04), -0.06, -0.02),
     box('yoke', 'frame', [-0.38, 0.92, -0.065], [0.38, 0.97, -0.015]),
@@ -100,10 +99,10 @@ local frets(n, nut, scale, half, y) = [
     box('nut', 'nut', [0.17, 0.058, -0.019], [0.176, 0.068, 0.019]),
     flatY('head', 'sides', [[0.176, -0.02], [0.285, -0.028], [0.285, 0.028], [0.176, 0.02]], 0.042, 0.056),
   ] + frets(12, 0.17, 0.33, 0.019, 0.064) + [
-    disc('post-%d' % i, 'metal', 0.004, 0.056, 0.064, [0.21, 0.25][std.floor(i / 2)], [-0.014, 0.014][i % 2])
+    cylinder('post-%d' % i, 'metal', 'y', 0.004, 0.056, 0.064, [[-0.014, 0.014][i % 2], [0.21, 0.25][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ] + [
-    disc('button-%d' % i, 'button', 0.008, 0.028, 0.042, [0.21, 0.25][std.floor(i / 2)], [-0.014, 0.014][i % 2])
+    cylinder('button-%d' % i, 'button', 'y', 0.008, 0.028, 0.042, [[-0.014, 0.014][i % 2], [0.21, 0.25][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ] + [
     flatY('string-%d' % i, 'string', strip([-0.229, -0.015 + i * 0.01], [0.173, -0.012 + i * 0.008], 0.002), 0.066, 0.068)
@@ -148,8 +147,8 @@ local frets(n, nut, scale, half, y) = [
   // A steel dog whistle, 60 mm long and 10 mm across: a tube with a flattened mouthpiece, a sound window, a knurled
   // tuning sleeve and a lanyard ring at the far end.
   h.compound('dog_whistle', 0.023, [
-    rodAt('tube', 'body', 0.005, -0.026, 0.02, 0.006, 0),
-    rodAt('sleeve', 'sleeve', 0.0058, -0.024, -0.008, 0.006, 0),
+    h.cylinder('tube', 'body', 'x', 0.005, -0.026, 0.02, [0.006, 0]),
+    h.cylinder('sleeve', 'sleeve', 'x', 0.0058, -0.024, -0.008, [0.006, 0]),
     box('mouth', 'body', [0.02, 0.003, -0.004], [0.034, 0.009, 0.004]),
     box('window', 'hole', [0.012, 0.0105, -0.002], [0.017, 0.0115, 0.002]),
     turned('ring', 'body', 'z', [[-0.001, 0.0035], [-0.001, 0.0055], [0.001, 0.0055], [0.001, 0.0035], [-0.001, 0.0035]], [-0.031, 0.006, 0]),
@@ -161,14 +160,14 @@ local frets(n, nut, scale, half, y) = [
   // short length of cord to a plug.
   h.compound('electric_shears', 0.87, [
     turned('body', 'body', 'x', [[0, 0], [0, 0.014], [0.02, 0.026], [0.15, 0.03], [0.2, 0.033], [0.23, 0.03], [0.23, 0]], [-0.14, 0.035, 0]),
-    rodAt('grip', 'grip', 0.0305, -0.08, 0.02, 0.035, 0),
+    h.cylinder('grip', 'grip', 'x', 0.0305, -0.08, 0.02, [0.035, 0]),
     box('switch', 'switch', [0.03, 0.064, -0.008], [0.055, 0.07, 0.008]),
     box('head', 'body', [0.08, 0.008, -0.036], [0.13, 0.058, 0.036]),
     box('comb', 'blade', [0.13, 0.012, -0.038], [0.16, 0.018, 0.038]),
     box('cutter', 'cutter', [0.13, 0.018, -0.032], [0.158, 0.024, 0.032]),
-    disc('nut', 'blade', 0.008, 0.058, 0.068, 0.11, 0),
-    rodAt('relief', 'grip', 0.008, -0.165, -0.14, 0.035, 0),
-    rodAt('cord', 'grip', 0.004, -0.24, -0.165, 0.035, 0),
+    cylinder('nut', 'blade', 'y', 0.008, 0.058, 0.068, [0, 0.11]),
+    h.cylinder('relief', 'grip', 'x', 0.008, -0.165, -0.14, [0.035, 0]),
+    h.cylinder('cord', 'grip', 'x', 0.004, -0.24, -0.165, [0.035, 0]),
     box('plug', 'plug', [-0.28, 0.022, -0.015], [-0.24, 0.048, 0.015]),
     box('prong-a', 'blade', [-0.296, 0.03, -0.008], [-0.28, 0.04, -0.006]),
     box('prong-b', 'blade', [-0.296, 0.03, 0.006], [-0.28, 0.04, 0.008]),

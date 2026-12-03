@@ -6,9 +6,9 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 // wired into a line rather than a radio, which carries an aerial instead.
 local top = 0.180, centre = 0.005;
 local terminal(id, x, cap) = [
-  h.disc(id + '-base', cap, 0.008, top, top + 0.005, x, -0.038),
-  h.disc(id + '-post', 'brass', 0.003, top + 0.005, top + 0.017, x, -0.038),
-  h.disc(id + '-nut', 'brass', 0.006, top + 0.012, top + 0.017, x, -0.038),
+  h.cylinder(id + '-base', cap, 'y', 0.008, top, top + 0.005, [-0.038, x]),
+  h.cylinder(id + '-post', 'brass', 'y', 0.003, top + 0.005, top + 0.017, [-0.038, x]),
+  h.cylinder(id + '-nut', 'brass', 'y', 0.006, top + 0.012, top + 0.017, [-0.038, x]),
 ];
 local cup(id, x) = h.turned(id, 'handset', 'y', [[0, 0], [0, 0.020], [0.004, 0.027], [0.019, 0.027], [0.023, 0.020], [0.023, 0]], [x, top + 0.001, centre]);
 local pieces = [
@@ -24,7 +24,7 @@ local pieces = [
   // The ringing generator's crank, folded down on the right side.
   h.turned('crank-hub', 'metal', 'x', [[0, 0], [0, 0.018], [0.010, 0.016], [0.010, 0]], [-0.135, 0.105, 0]),
   h.box('crank-arm', 'metal', [-0.142, 0.040, -0.007], [-0.134, 0.108, 0.007]),
-  h.turned('crank-knob', 'knob', 'x', [[0, 0], [0, 0.008], [0.022, 0.008], [0.022, 0]], [-0.164, 0.046, 0]),
+  h.cylinder('crank-knob', 'knob', 'x', 0.008, -0.164, -0.142, [0.046, 0]),
   // The handset's cradle: a saddle under each end of its handle, cheeks either side.
 ] + std.flattenArrays([
   [

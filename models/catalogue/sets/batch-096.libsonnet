@@ -61,13 +61,13 @@ local cartridgeStrap(len, sw, t, n, cr, loopW) =
   [
     box('run-a', 'strap', [x0, 0, zA], [x1 - 0.02, t, zA + sw]),
     box('run-b', 'strap', [x0, 0, zB], [x1, t, zB + sw]),
-    h.disc('fold', 'strap', sw + gap / 2, 0, t, x0, 0),
+    h.cylinder('fold', 'strap', 'y', sw + gap / 2, 0, t, [0, x0]),
     box('buckle', 'buckle', [x1 - 0.035, t, zA - 0.004], [x1 - 0.02, t + 0.005, zA + sw + 0.004]),
     box('tongue', 'strap', [x1 - 0.03, 0, zA + sw * 0.3], [x1 + 0.01, t * 0.9, zA + sw * 0.7]),
   ]
   + [
     local x = x0 + 0.08 + k * pitch, zc = zB + sw / 2, ri = cr + 0.0005, ro = cr + 0.004;
-    h.turned('loop-%d' % k, 'loop', 'z', [[0, ri], [0, ro], [loopW, ro], [loopW, ri], [0, ri]], [x, t + ro - 0.001, zc - loopW / 2])
+    h.hollowCylinder('loop-%d' % k, 'loop', 'z', ri, ro, zc - loopW / 2, zc - loopW / 2 + loopW, [x, t + ro - 0.001])
     for k in std.range(0, n - 1)
   ];
 [
@@ -112,7 +112,7 @@ local cartridgeStrap(len, sw, t, n, cr, loopW) =
     box('fuzz', 'hook', [-0.115, -0.002, -0.024], [-0.08, 0, 0.024]),
   ] + [
     local x = -0.05 + k * 0.025, ri = 0.0065, ro = 0.009;
-    h.turned('loop-%d' % k, 'loop', 'z', [[0, ri], [0, ro], [0.04, ro], [0.04, ri], [0, ri]], [x, 0.003 + ro - 0.001, -0.02])
+    h.hollowCylinder('loop-%d' % k, 'loop', 'z', ri, ro, -0.02, 0.02, [x, 0.003 + ro - 0.001])
     for k in std.range(0, 4)
   ], { band: 'cloth-canvas', loop: 'cloth-canvas', hook: 'hook-loop-grey' }) + { title: 'Wrist cartridge band' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['fabric'], slot: ['wrist'] } } },
@@ -126,7 +126,7 @@ local cartridgeStrap(len, sw, t, n, cr, loopW) =
     [
       box('pocket-%d' % k, 'cloth', [x - 0.04, 0.004, -0.09], [x + 0.04, 0.028, 0.095]),
       box('flap-%d' % k, 'flap', [x - 0.042, 0.028, -0.092], [x + 0.042, 0.031, -0.035]),
-      h.disc('stud-%d' % k, 'stud', 0.006, 0.031, 0.034, x, -0.045),
+      h.cylinder('stud-%d' % k, 'stud', 'y', 0.006, 0.031, 0.034, [-0.045, x]),
     ]
     for k in std.range(0, 3)
   ]) + [

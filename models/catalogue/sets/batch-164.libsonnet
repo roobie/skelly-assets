@@ -20,7 +20,6 @@ local grab(prefix, slot, w, y, z=0, rise=0.03, t=0.012) = [
   box(prefix + '-bar', slot, [-w / 2, y + rise - t * 0.6, z - t / 2], [w / 2, y + rise, z + t / 2]),
 ];
 // A cylinder lying along x from `x0` to `x1`, its axis at height `r` so it rests on the floor.
-local lying(id, slot, r, x0, x1, z=0) = h.turned(id, slot, 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, r, z]);
 // A carry handle arching over a lying cylinder of radius `r`: two tabs down its sides and a strap across the top,
 // `w` wide along x, centred at x.
 local overHandle(prefix, slot, r, x, w, rise=0.03) = [
@@ -36,13 +35,13 @@ local hide(id) = h.compound(id, 0.25, [
   h.turned('lump-b', 'hide', 'y', [[0, 0], [0, 0.025], [0.025, 0.035], [0.05, 0.025], [0.06, 0]], [-0.04, 0.035, -0.02]),
   h.turned('neck', 'hide', 'y', [[0, 0], [0, 0.02], [0.03, 0.016], [0.03, 0]], [0, 0.135, 0]),
   // The drawstring wound round the neck, tied in a bow with its ends hanging.
-  h.turned('tie', 'tie', 'y', [[0, 0], [0, 0.023], [0.01, 0.023], [0.01, 0]], [0, 0.145, 0]),
-  h.turned('bow-a', 'tie', 'z', [[0, 0], [0, 0.009], [0.006, 0.009], [0.006, 0]], [0.012, 0.155, 0.02]),
-  h.turned('bow-b', 'tie', 'z', [[0, 0], [0, 0.009], [0.006, 0.009], [0.006, 0]], [-0.012, 0.155, 0.02]),
+  h.cylinder('tie', 'tie', 'y', 0.023, 0.145, 0.155),
+  h.cylinder('bow-a', 'tie', 'z', 0.009, 0.02, 0.026, [0.012, 0.155]),
+  h.cylinder('bow-b', 'tie', 'z', 0.009, 0.02, 0.026, [-0.012, 0.155]),
   box('tail-a', 'tie', [0.003, 0.07, 0.022], [0.009, 0.15, 0.028]),
   box('tail-b', 'tie', [-0.012, 0.09, 0.02], [-0.006, 0.15, 0.026]),
   // The closed mouth: a dark pucker inside the crumpled flaps.
-  h.disc('mouth', 'mouth', 0.012, 0.165, 0.178),
+  h.cylinder('mouth', 'mouth', 'y', 0.012, 0.165, 0.178),
 ] + [
   // Gathers: creases running down from the tie over the shoulder of the sack.
   local a = rad(360 * i / 10 + 9), r0 = 0.02, r1 = [0.06, 0.047, 0.034][k], y0 = [0.1, 0.115, 0.127][k];
@@ -157,9 +156,9 @@ local hide(id) = h.compound(id, 0.25, [
   // A roll-top dry duffel 650 mm long and 300 mm across lying along x, closed at -x and rolled flat at +x, with two
   // carry handles over the top, lashing cord across it and shoulder straps down its back.
   h.compound('dry_duffel_bag', 1.3, [
-    lying('body', 'body', 0.15, -0.32, 0.26),
+    h.cylinder('body', 'body', 'x', 0.15, -0.32, 0.26, [0.15, 0]),
     h.turned('taper', 'body', 'x', [[0, 0], [0, 0.15], [0.05, 0.08], [0.05, 0]], [0.26, 0.15, 0]),
-    h.turned('cap', 'end', 'x', [[0, 0], [0, 0.152], [0.015, 0.152], [0.015, 0]], [-0.335, 0.15, 0]),
+    h.cylinder('cap', 'end', 'x', 0.152, -0.335, -0.32, [0.15, 0]),
     box('roll', 'end', [0.3, 0.02, -0.03], [0.35, 0.28, 0.03]),
     box('clip-top', 'clip', [0.29, 0.28, -0.02], [0.33, 0.31, 0.02]),
     box('clip-bottom', 'clip', [0.29, 0.0, 0.03], [0.33, 0.04, 0.07]),
@@ -175,9 +174,9 @@ local hide(id) = h.compound(id, 0.25, [
   // A canvas duffel 600 mm long and 300 mm across lying along x, zipped along the top, with darker end panels, two
   // carry handles over the top and a shoulder strap lying in front of it.
   h.compound('duffel_bag', 0.69, [
-    lying('body', 'body', 0.15, -0.28, 0.28),
-    lying('end-left', 'end', 0.153, -0.3, -0.28),
-    lying('end-right', 'end', 0.153, 0.28, 0.3),
+    h.cylinder('body', 'body', 'x', 0.15, -0.28, 0.28, [0.15, 0]),
+    h.cylinder('end-left', 'end', 'x', 0.153, -0.3, -0.28, [0.153, 0]),
+    h.cylinder('end-right', 'end', 'x', 0.153, 0.28, 0.3, [0.153, 0]),
     box('zip', 'zip', [-0.25, 0.296, -0.006], [0.25, 0.302, 0.006]),
     box('pull', 'zip', [0.2, 0.3, 0.006], [0.215, 0.306, 0.025]),
     box('ring-left', 'zip', [-0.31, 0.2, -0.008], [-0.3, 0.24, 0.008]),
@@ -224,16 +223,16 @@ local hide(id) = h.compound(id, 0.25, [
   // A golf bag 250 mm across and 900 mm tall standing on its foot, with a moulded top cuff and dividers, a long
   // front pocket, an umbrella sleeve at its side, two folded stand legs and shoulder straps on its back.
   h.compound('golf_bag', 1.8, [
-    h.disc('body', 'body', 0.12, 0.04, 0.82),
-    h.disc('foot', 'trim', 0.125, 0, 0.06),
-    h.turned('cuff', 'trim', 'y', [[0, 0.11], [0, 0.13], [0.08, 0.13], [0.08, 0.11], [0, 0.11]], [0, 0.82, 0]),
-    h.disc('well', 'well', 0.11, 0.86, 0.88),
+    h.cylinder('body', 'body', 'y', 0.12, 0.04, 0.82),
+    h.cylinder('foot', 'trim', 'y', 0.125, 0, 0.06),
+    h.hollowCylinder('cuff', 'trim', 'y', 0.11, 0.13, 0.82, 0.9),
+    h.cylinder('well', 'well', 'y', 0.11, 0.86, 0.88),
     box('divider-x', 'trim', [-0.11, 0.86, -0.006], [0.11, 0.895, 0.006]),
     box('divider-z', 'trim', [-0.006, 0.86, -0.11], [0.006, 0.895, 0.11]),
     box('pocket', 'pocket', [-0.07, 0.12, 0.1], [0.07, 0.62, 0.15]),
     box('pocket-zip', 'zip', [-0.065, 0.6, 0.15], [0.065, 0.606, 0.153]),
     box('pocket-top', 'pocket', [-0.06, 0.66, 0.1], [0.06, 0.76, 0.14]),
-    h.disc('umbrella', 'pocket', 0.025, 0.1, 0.8, 0.13, 0.0),
+    h.cylinder('umbrella', 'pocket', 'y', 0.025, 0.1, 0.8, [0.0, 0.13]),
     box('leg-left', 'leg', [-0.07, 0.1, -0.135], [-0.06, 0.78, -0.125]),
     box('leg-right', 'leg', [0.06, 0.1, -0.135], [0.07, 0.78, -0.125]),
     box('hinge', 'trim', [-0.08, 0.76, -0.14], [0.08, 0.8, -0.11]),
@@ -256,7 +255,7 @@ local hide(id) = h.compound(id, 0.25, [
     box('trigger', 'trigger', [-0.01, 0.37, -0.006], [0.01, 0.39, 0.006]),
     box('foot-a', 'handle', [-0.22, 0, -0.03], [-0.19, 0.01, 0.03]),
     box('foot-b', 'handle', [0.19, 0, -0.03], [0.22, 0.01, 0.03]),
-    h.turned('port', 'port', 'x', [[0, 0], [0, 0.018], [0.002, 0.018], [0.002, 0]], [0.272, 0.2, 0.02]),
+    h.cylinder('port', 'port', 'x', 0.018, 0.272, 0.274, [0.2, 0.02]),
   ] + grab('handle', 'handle', 0.13, 0.373, 0, 0.04, 0.015), {
     shell: 'plastic-black', seam: 'steel-grey', latch: 'steel-bright', handle: 'plastic-matte-black', trigger: 'plastic-charcoal', port: 'velvet-black',
   }) + { title: 'Gun briefcase' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', keywords: ['luggage'], tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
@@ -273,8 +272,8 @@ local hide(id) = h.compound(id, 0.25, [
     box('handle-c', 'body', [-0.12, 0.46, 0.04], [-0.1, 0.52, 0.06]),
     box('handle-bar', 'body', [-0.12, 0.5, -0.06], [0.04, 0.52, 0.06]),
     box('handle-post', 'body', [0.02, 0.46, -0.06], [0.04, 0.52, 0.06]),
-    h.disc('spout', 'cap', 0.025, 0.46, 0.5, 0.12, 0),
-    h.disc('cap', 'cap', 0.03, 0.5, 0.53, 0.12, 0),
+    h.cylinder('spout', 'cap', 'y', 0.025, 0.46, 0.5, [0, 0.12]),
+    h.cylinder('cap', 'cap', 'y', 0.03, 0.5, 0.53, [0, 0.12]),
     box('strap-top', 'strap', [-0.15, 0.36, -0.1], [0.15, 0.39, -0.0825]),
     box('strap-bottom', 'strap', [-0.15, 0.06, -0.1], [0.15, 0.09, -0.0825]),
   ] + shoulderStraps(0.08, 0.05, 0.42, -0.1, 0.045, 0.015), {

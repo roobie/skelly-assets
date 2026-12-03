@@ -18,7 +18,6 @@ local wrapBand(prefix, slot, r, t, a0, a1, steps, cz, y0, y1) = std.flattenArray
 local onArc(r, ang, cz) = [r * std.sin(rad(ang)), cz + r * std.cos(rad(ang))];
 
 // A closed ring turned about y from y0 to y1 between radii r0 and r1.
-local ring(id, slot, r0, r1, y0, y1) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [0, y0, 0]);
 
 // A clear visor standing on its lower edge with a brow bracket and a slot clip at each end, as batch 130's face
 // shields have. Slots: visor, bracket, clip.
@@ -73,7 +72,7 @@ local closeHelm(id, mass, heavy, raised) =
   h.compound(id, mass,
              [
                // Gorget lames, each lapping over the one below.
-               ring('lame-%d' % i, 'steel', 0.112 - 0.006 * i - (if heavy then 0 else 0.008), 0.118 - 0.006 * i - (if heavy then 0 else 0.008), 0.016 * i, 0.016 * i + (if heavy then 0.018 else 0.028))
+               h.hollowCylinder('lame-%d' % i, 'steel', 'y', 0.112 - 0.006 * i - (if heavy then 0 else 0.008), 0.118 - 0.006 * i - (if heavy then 0 else 0.008), 0.016 * i, 0.016 * i + (if heavy then 0.018 else 0.028))
                for i in std.range(0, lames - 1)
              ]
              + std.flattenArrays([
@@ -124,7 +123,7 @@ local closeHelm(id, mass, heavy, raised) =
              + h.crescent('flap', 'brim', 0.214, 0.31, 118, 242, 10, 0, 0.003)
              + h.crescent('flap-hem', 'hem', 0.3, 0.31, 118, 242, 10, 0.003, 0.006)
              + h.crescent('hem', 'hem', 0.207, 0.215, -118, 118, 18, 0.003, 0.006)
-             + [ring('collar', 'brim', 0.114, 0.118, 0, 0.03)]
+             + [h.hollowCylinder('collar', 'brim', 'y', 0.114, 0.118, 0, 0.03)]
              + [
                local p = onArc(0.112, a, 0);
                sbox('clip-%d' % i, 'clip', [p[0] - 0.008, 0.012, p[1] - 0.008], [p[0] + 0.008, 0.026, p[1] + 0.008])

@@ -6,7 +6,7 @@ local prism(id, slot, axis, profile, start, end) =
   local n = std.length(profile);
   local area = std.sum([profile[i][0] * profile[(i + 1) % n][1] - profile[(i + 1) % n][0] * profile[i][1] for i in std.range(0, n - 1)]);
   h.prism(id, slot, axis, if area > 0 then profile else std.reverse(profile), start, end);
-local rod = h.rod;
+local cylinder = h.cylinder;
 local inHand = h.inHand;
 // A cylinder standing on y from `y0` to `y1`.
 local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radius], [y1, radius], [y1, 0]]);
@@ -36,10 +36,10 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
     prism('bag', 'bag', 'z', [[-0.075, 0.009], [-0.065, 0], [0.065, 0], [0.075, 0.009], [0.065, 0.02], [-0.065, 0.02]], -0.045, 0.045),
     box('label', 'label', [-0.05, 0.02, -0.032], [0.045, 0.021, 0.032]),
     box('tab', 'bag', [0.075, 0.008, -0.012], [0.09, 0.01, 0.012]),
-    rod('port-a', 'port', 0.0035, -0.092, -0.07, 0.009) + { origin: [-0.092, 0.009, -0.014] },
-    rod('port-b', 'port', 0.0035, -0.092, -0.07, 0.009) + { origin: [-0.092, 0.009, 0.014] },
-    rod('cap-a', 'cap', 0.004, -0.1, -0.092, 0.009) + { origin: [-0.1, 0.009, -0.014] },
-    rod('cap-b', 'tip', 0.004, -0.1, -0.092, 0.009) + { origin: [-0.1, 0.009, 0.014] },
+    cylinder('port-a', 'port', 'x', 0.0035, -0.092, -0.07, [0.009, 0]) + { origin: [-0.092, 0.009, -0.014] },
+    cylinder('port-b', 'port', 'x', 0.0035, -0.092, -0.07, [0.009, 0]) + { origin: [-0.092, 0.009, 0.014] },
+    cylinder('cap-a', 'cap', 'x', 0.004, -0.1, -0.092, [0.009, 0]) + { origin: [-0.1, 0.009, -0.014] },
+    cylinder('cap-b', 'tip', 'x', 0.004, -0.1, -0.092, [0.009, 0]) + { origin: [-0.1, 0.009, 0.014] },
   ], { bag: 'plastic-clear', label: 'paper-white', port: 'plastic-white', cap: 'plastic-blue', tip: 'plastic-red' }) + { title: 'Saline' } + inHand('saline', 'bag') + h.label('label', '+y') + { voxelGrain: 0.004 } + { taxonomy: { category: 'medical', tags: { material: ['plastic'], place: ['hospital'], setting: ['modern'] } } },
 
   // A reused 250 ml trigger spray bottle of homemade deodorising wash, 55 mm across and 200 mm tall,
@@ -50,7 +50,7 @@ local disc(id, slot, radius, y0, y1) = turned(id, slot, 'y', [[y0, 0], [y0, radi
     box('head', 'head', [-0.025, 0.158, -0.012], [0.028, 0.188, 0.012]),
     box('nozzle', 'nozzle', [0.028, 0.172, -0.005], [0.038, 0.182, 0.005]),
     prism('trigger', 'trigger', 'z', [[0.012, 0.158], [0.022, 0.158], [0.026, 0.13], [0.018, 0.13]], -0.006, 0.006),
-    rod('tube', 'head', 0.006, -0.025, -0.012, 0.18),
+    cylinder('tube', 'head', 'x', 0.006, -0.025, -0.012, [0.18, 0]),
     turned('tape', 'tape', 'y', [[0.05, 0], [0.05, 0.028], [0.08, 0.028], [0.08, 0]]),
   ], { bottle: 'plastic-frosted', head: 'plastic-white', nozzle: 'plastic-black', trigger: 'plastic-blue', tape: 'tape-grey' }) + { title: 'Spray bottle of skunk neutraliser' } + inHand('skunk_neutralizer', 'bottle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'medical', tags: { material: ['plastic'], setting: ['modern'] } } },
 

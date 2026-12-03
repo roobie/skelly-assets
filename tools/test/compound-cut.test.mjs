@@ -9,7 +9,7 @@ const cut = (call) =>
     evaluateJsonnet(
       `
   local h = import 'tools/packages/thing-authoring-tool/compound.libsonnet';
-  local cap = h.disc('cap', 'cap', 0.05, 0, 0.01, 0, 0.12);
+  local cap = h.cylinder('cap', 'cap', 'y', 0.05, 0, 0.01, [0.12, 0]);
   local cut = h.cut;
   [p.id for p in ${call}]`,
       repo,

@@ -23,7 +23,7 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
   // A furled white bloom on a short stem, 75 mm long and 14 mm across, lying along x: petals curled tight into a
   // rod around a pinch of yellow pollen that shows at the open tip.
   h.compound('pale_assassins_bloom', 0.0028, [
-    h.rod('stem', 'stem', 0.002, -0.035, -0.004, 0.007),
+    h.cylinder('stem', 'stem', 'x', 0.002, -0.035, -0.004, [0.007, 0]),
     h.turned('sepal', 'stem', 'x', [[0, 0], [0, 0.0035], [0.006, 0.006], [0.008, 0]], [-0.006, 0.007, 0]),
     h.turned('bloom', 'petal', 'x', [[0, 0], [0, 0.005], [0.011, 0.007], [0.011, 0.0055], [0.022, 0.0072], [0.022, 0.0058], [0.034, 0.0068], [0.034, 0]], [0, 0.007, 0]),
     h.turned('lip', 'petal', 'x', [[0, 0.003], [0, 0.0045], [0.004, 0.007], [0.006, 0.007], [0.006, 0.003], [0, 0.003]], [0.034, 0.007, 0]),
@@ -35,13 +35,13 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
     petal('leaf-%d' % k, 'leaf', -20 + 10 * k, 0.002, 0.06 - 0.004 * std.abs(k - 2), 0.016, 0.002 * (k % 2), 0.002 * (k % 2) + 0.002)
     for k in std.range(0, 4)
   ] + [
-    h.rod('stalk-%d' % k, 'stalk', 0.002, -0.025, 0.004, 0.003) + { origin: [-0.025, 0.003, -0.006 + 0.004 * k] }
+    h.cylinder('stalk-%d' % k, 'stalk', 'x', 0.002, -0.025, 0.004, [0.003, 0]) + { origin: [-0.025, 0.003, -0.006 + 0.004 * k] }
     for k in std.range(0, 3)
   ] + [
     h.prism('root-%d' % k, 'root', 'y', [[-0.003 + 0.003 * k, -0.025], [-0.002 + 0.003 * k, -0.025], [-0.012 + 0.009 * k, -0.05], [-0.013 + 0.009 * k, -0.05]], 0.001, 0.0035)
     for k in std.range(0, 3)
   ] + [
-    h.turned('tie', 'tie', 'x', [[0, 0], [0, 0.0065], [0.008, 0.0065], [0.008, 0]], [-0.018, 0.0035, 0]),
+    h.cylinder('tie', 'tie', 'x', 0.0065, -0.018, -0.009999999999999998, [0.0035, 0]),
   ], { leaf: 'plant-purple', stalk: 'plant-dried', root: 'bark-birch', tie: 'jute' }) + { title: 'Bitterleaf bundle' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'nature', tags: { material: ['plant'], setting: ['fantasy'] } } },
   // A flower head 96 mm across on a stub of stem, lying face up: forty petals set in a golden-angle spiral that wind
   // inward and climb as they go, so each ring repeats the one outside it at a smaller scale, around a glowing heart.
@@ -51,9 +51,9 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
           0.002 + 0.006 * f, 0.008 + 0.040 * std.sqrt(f), 0.008 + 0.016 * std.sqrt(f), 0.012 + 0.012 * (1 - f), 0.015 + 0.014 * (1 - f))
     for i in std.range(0, 39)
   ] + [
-    h.disc('heart', 'heart', 0.006, 0.02, 0.031),
-    h.disc('cup', 'stem', 0.012, 0.004, 0.014),
-    h.disc('stem', 'stem', 0.004, 0, 0.006),
+    h.cylinder('heart', 'heart', 'y', 0.006, 0.02, 0.031),
+    h.cylinder('cup', 'stem', 'y', 0.012, 0.004, 0.014),
+    h.cylinder('stem', 'stem', 'y', 0.004, 0, 0.006),
   ], { outer: 'petal-pink', inner: 'plastic-pink', core: 'lycra-red', heart: 'crystal-glow-violet', stem: 'leaf-green' }) + { title: 'Spiral rose' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'nature', tags: { material: ['plant'], setting: ['fantasy'] } } },
   // Blacksmith's ingots, 120 by 70 by 30 mm, of three odd metals.
   ingot('crimson_metal_ingot', 1.6, 'metal-crimson', 'rust-red') + { title: 'Crimson metal ingot' } + { taxonomy: { category: 'materials', tags: { material: ['metal'], setting: ['fantasy'] } } },
@@ -67,16 +67,16 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
       [0.30, 0.13], [0.31, 0.13], [0.31, 0.12], [0.30, 0.104], [0.26, 0.117], [0.21, 0.157], [0.15, 0.172], [0.09, 0.164],
       [0.03, 0.127], [0.008, 0.075], [0.008, 0],
     ], [0, 0.05, 0]),
-    h.turned('band-a', 'chitin', 'y', [[0, 0.17], [0, 0.184], [0.025, 0.184], [0.025, 0.17], [0, 0.17]], [0, 0.18, 0]),
+    h.hollowCylinder('band-a', 'chitin', 'y', 0.17, 0.184, 0.18, 0.205),
     h.turned('band-b', 'chitin', 'y', [[0, 0.14], [0, 0.153], [0.02, 0.15], [0.02, 0.135], [0, 0.14]], [0, 0.29, 0]),
     h.turned('band-c', 'chitin', 'y', [[0, 0.11], [0, 0.149], [0.02, 0.164], [0.02, 0.12], [0, 0.11]], [0, 0.08, 0]),
-    h.turned('lip', 'chitin', 'y', [[0, 0.118], [0, 0.135], [0.012, 0.135], [0.012, 0.118], [0, 0.118]], [0, 0.35, 0]),
+    h.hollowCylinder('lip', 'chitin', 'y', 0.118, 0.135, 0.35, 0.362),
   ] + [
     local a = 2 * std.pi * k / 3;
     h.turned('foot-%d' % k, 'chitin', 'y', [[0, 0], [0, 0.005], [0.04, 0.016], [0.07, 0.02], [0.07, 0]], [0.11 * std.cos(a), 0, 0.11 * std.sin(a)])
     for k in std.range(0, 2)
   ] + [
-    h.turned('handle-%d' % k, 'chitin', 'z', [[0, 0.022], [0, 0.034], [0.012, 0.034], [0.012, 0.022], [0, 0.022]], [(2 * k - 1) * 0.175, 0.28, -0.006])
+    h.hollowCylinder('handle-%d' % k, 'chitin', 'z', 0.022, 0.034, -0.006, 0.006, [(2 * k - 1) * 0.175, 0.28])
     for k in std.range(0, 1)
   ], { body: 'void-black', chitin: 'chitin-black' }) + { title: 'Black chitin cauldron' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['bone'], setting: ['fantasy'] } } },
   // A tall alchemist's stockpot, 300 mm across and 300 mm high under a domed lid with a knob, a loop handle each side
@@ -85,8 +85,8 @@ local ingot(id, massKg, metal, rune) = h.compound(id, massKg, [
     h.turned('pot', 'pot', 'y', [[0, 0], [0, 0.145], [0.006, 0.15], [0.29, 0.15], [0.295, 0.155], [0.3, 0.155], [0.3, 0.147], [0.004, 0.147], [0.004, 0]]),
     h.dome('lid', 'pot', 0.153, 0.03, 0.002, 'y', [0, 0.3, 0]),
     h.turned('knob', 'pot', 'y', [[0, 0], [0, 0.008], [0.012, 0.008], [0.016, 0.018], [0.024, 0.018], [0.024, 0]], [0, 0.326, 0]),
-    h.turned('rune-band', 'pot', 'y', [[0, 0.149], [0, 0.152], [0.006, 0.152], [0.006, 0.149], [0, 0.149]], [0, 0.11, 0]),
-    h.turned('rune-band-b', 'pot', 'y', [[0, 0.149], [0, 0.152], [0.006, 0.152], [0.006, 0.149], [0, 0.149]], [0, 0.17, 0]),
+    h.hollowCylinder('rune-band', 'pot', 'y', 0.149, 0.152, 0.11, 0.116),
+    h.hollowCylinder('rune-band-b', 'pot', 'y', 0.149, 0.152, 0.17, 0.176),
   ] + [
     local a = 2 * std.pi * k / 12, c = std.cos(a), s = std.sin(a);
     h.prism('rune-%d' % k, 'rune', 'y', [

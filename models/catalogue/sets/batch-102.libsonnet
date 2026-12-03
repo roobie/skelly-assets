@@ -32,12 +32,12 @@ local shoe(p, xc, given) =
     box(p + '-collar-left', 'collar', [xc - cw - 0.004, top - 0.02, z0 + 0.012], [xc - cw + 0.008, top, zs - 0.008]),
     box(p + '-collar-right', 'collar', [xc + cw - 0.008, top - 0.02, z0 + 0.012], [xc + cw + 0.004, top, zs - 0.008]),
   ] + (if split then [
-    h.disc(p + '-sole-big', 'sole', b.w * 0.16 + 0.004, y0, s, big[0], big[1]),
-    h.disc(p + '-sole-rest', 'sole', b.w * 0.27 + 0.004, y0, s, rest[0], rest[1]),
+    h.cylinder(p + '-sole-big', 'sole', 'y', b.w * 0.16 + 0.004, y0, s, [big[1], big[0]]),
+    h.cylinder(p + '-sole-rest', 'sole', 'y', b.w * 0.27 + 0.004, y0, s, [rest[1], rest[0]]),
     dome(p + '-toe-big', 'toe', b.w * 0.16, big, b.toe),
     dome(p + '-toe-rest', 'toe', b.w * 0.27, rest, b.toe * 0.85),
   ] else [
-    h.disc(p + '-sole-toe', 'sole', b.w / 2 + 0.004, y0, s, xc, zt),
+    h.cylinder(p + '-sole-toe', 'sole', 'y', b.w / 2 + 0.004, y0, s, [zt, xc]),
     dome(p + '-toe', 'toe', b.w / 2, [xc, zt], b.toe),
   ]) + (if b.laces == 0 then [] else [
     box(p + '-tongue', 'upper', [xc - b.w * 0.2, shaftY, zs], [xc + b.w * 0.2, top + 0.008, zs + 0.006]),
@@ -123,7 +123,7 @@ local pump(p, xc) =
   [
     h.prism(p + '-arch', 'sole', 'x', [[hh, z0], [ys(zb), zb], [ys(zb) + t, zb], [hh + t, z0]], xc - w / 2, xc + w / 2),
     box(p + '-ball', 'sole', [xc - w / 2, 0, zb], [xc + w / 2, 0.008, zt]),
-    h.disc(p + '-ball-toe', 'sole', w / 2, 0, 0.008, xc, zt),
+    h.cylinder(p + '-ball-toe', 'sole', 'y', w / 2, 0, 0.008, [zt, xc]),
     // The insole showing inside the open back.
     h.prism(p + '-insole', 'insole', 'x', [[hh + t, z0 + 0.004], [ys(zv) + t, zv], [ys(zv) + t + 0.002, zv], [hh + t + 0.002, z0 + 0.004]], xc - w / 2 + 0.003, xc + w / 2 - 0.003),
     // The stiletto, wider where it meets the sole, with a black cap.
@@ -150,9 +150,9 @@ local sandal(p, xc) =
   ];
   [
     box(p + '-sole', 'sole', [xc - w / 2, 0, z0], [xc + w / 2, s - 0.006, zt]),
-    h.disc(p + '-sole-toe', 'sole', w / 2, 0, s - 0.006, xc, zt),
+    h.cylinder(p + '-sole-toe', 'sole', 'y', w / 2, 0, s - 0.006, [zt, xc]),
     box(p + '-footbed', 'footbed', [xc - w / 2, s - 0.006, z0], [xc + w / 2, s, zt]),
-    h.disc(p + '-footbed-toe', 'footbed', w / 2, s - 0.006, s, xc, zt),
+    h.cylinder(p + '-footbed-toe', 'footbed', 'y', w / 2, s - 0.006, s, [zt, xc]),
   ] + [
     // Tread lugs standing proud along the sole's sides.
     box('%s-lug-%d-%d' % [p, i, j], 'sole', [xc + [-1, 1][j] * (w / 2) - 0.003, 0, z0 + 0.01 + i * 0.04], [xc + [-1, 1][j] * (w / 2) + 0.003, 0.012, z0 + 0.03 + i * 0.04])
@@ -187,7 +187,7 @@ local knee = { l: 0.29, w: 0.1, s: 0.022, heel: 0.03, toe: 0.055, instep: 0.085,
     for i in [0, 1]
     for side in [['left', 'right'][i]]
   ] + [
-    h.disc('%s-spike-%d-%d' % [p, i, j], 'spike', 0.006, 0, 0.006, xc + [-0.03, 0.03][j], -0.12 + i * 0.07)
+    h.cylinder('%s-spike-%d-%d' % [p, i, j], 'spike', 'y', 0.006, 0, 0.006, [-0.12 + i * 0.07, xc + [-0.03, 0.03][j]])
     for i in std.range(0, 3)
     for j in [0, 1]
   ]) + { title: 'Golf shoes' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], setting: ['modern'], slot: ['feet'] } } },
@@ -298,7 +298,7 @@ local knee = { l: 0.29, w: 0.1, s: 0.022, heel: 0.03, toe: 0.055, instep: 0.085,
     tie: 'cord-olive',
   }, function(p, xc) [
     h.prism(p + '-panel', 'panel', 'x', [[0.055, 0.0], [0.04, 0.09], [0.048, 0.09], [0.067, 0.0]], xc - 0.032, xc + 0.032),
-    h.disc(p + '-panel-toe', 'panel', 0.032, 0.035, 0.044, xc, 0.088),
+    h.cylinder(p + '-panel-toe', 'panel', 'y', 0.032, 0.035, 0.044, [0.088, xc]),
     box(p + '-tie-front', 'tie', [xc - 0.03, 0.062, -0.001], [xc + 0.03, 0.066, 0.004]),
     box(p + '-tie-end', 'tie', [xc + 0.03, 0.04, -0.001], [xc + 0.034, 0.066, 0.004]),
   ]) + { title: 'Moccasins' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['leather'], slot: ['feet'] } } },

@@ -3,11 +3,8 @@ local box = h.box;
 local turned = h.turned;
 local prism = h.prism;
 // A rod or button standing on y from `y0`, `height` tall.
-local post(id, slot, x, y0, z, radius, height) = turned(id, slot, 'y', [[0, 0], [0, radius], [height, radius], [height, 0]], [x, y0, z]);
 // A wheel or knob facing +z from a face at `z0`.
-local dial(id, slot, x, y, z0, radius, depth) = turned(id, slot, 'z', [[0, 0], [0, radius], [depth, radius], [depth, 0]], [x, y, z0]);
 // A wheel or knob facing +x from a face at `x0`.
-local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0], [0, radius], [depth, radius], [depth, 0]], [x0, y, z]);
 [
   // A floor thickness planer, 1.21 m long with its infeed and outfeed tables out, 1.05 m tall: a closed
   // stand, the cast bed, four posts carrying the cutter head and the height crank on top.
@@ -17,19 +14,19 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
     box('bed', 'table', [-0.30, 0.55, -0.25], [0.30, 0.62, 0.25]),
     box('infeed', 'table', [-0.605, 0.595, -0.20], [-0.30, 0.615, 0.20]),
     box('outfeed', 'table', [0.30, 0.595, -0.20], [0.605, 0.615, 0.20]),
-    turned('infeed-roller', 'steel', 'z', [[0, 0], [0, 0.015], [0.40, 0.015], [0.40, 0]], [-0.58, 0.63, -0.20]),
-    turned('outfeed-roller', 'steel', 'z', [[0, 0], [0, 0.015], [0.40, 0.015], [0.40, 0]], [0.58, 0.63, -0.20]),
-    post('post-a', 'steel', -0.22, 0.62, -0.22, 0.025, 0.20),
-    post('post-b', 'steel', 0.22, 0.62, -0.22, 0.025, 0.20),
-    post('post-c', 'steel', -0.22, 0.62, 0.22, 0.025, 0.20),
-    post('post-d', 'steel', 0.22, 0.62, 0.22, 0.025, 0.20),
+    h.cylinder('infeed-roller', 'steel', 'z', 0.015, -0.20, 0.2, [-0.58, 0.63]),
+    h.cylinder('outfeed-roller', 'steel', 'z', 0.015, -0.20, 0.2, [0.58, 0.63]),
+    h.cylinder('post-a', 'steel', 'y', 0.025, 0.62, 0.82, [-0.22, -0.22]),
+    h.cylinder('post-b', 'steel', 'y', 0.025, 0.62, 0.82, [-0.22, 0.22]),
+    h.cylinder('post-c', 'steel', 'y', 0.025, 0.62, 0.82, [0.22, -0.22]),
+    h.cylinder('post-d', 'steel', 'y', 0.025, 0.62, 0.82, [0.22, 0.22]),
     box('head', 'head', [-0.26, 0.80, -0.27], [0.26, 0.98, 0.27]),
     box('motor', 'motor', [-0.14, 0.82, -0.40], [0.14, 0.97, -0.27]),
-    turned('dust-port', 'head', 'x', [[0, 0], [0, 0.055], [0.10, 0.055], [0.10, 0]], [0.26, 0.90, 0]),
-    post('crank-hub', 'steel', 0, 0.98, 0, 0.03, 0.03),
+    h.cylinder('dust-port', 'head', 'x', 0.055, 0.26, 0.36, [0.90, 0]),
+    h.cylinder('crank-hub', 'steel', 'y', 0.03, 0.98, 1.01),
     turned('crank-wheel', 'steel', 'y', [[0, 0.09], [0, 0.12], [0.02, 0.12], [0.02, 0.09]], [0, 1.01, 0]),
     box('crank-spoke', 'steel', [-0.10, 1.01, -0.01], [0.10, 1.03, 0.01]),
-    post('crank-handle', 'handle', 0.10, 1.03, 0, 0.012, 0.03),
+    h.cylinder('crank-handle', 'handle', 'y', 0.012, 1.03, 1.06, [0, 0.10]),
     box('switch', 'switch', [-0.08, 0.40, 0.26], [0.08, 0.50, 0.29]),
     box('button', 'button', [-0.03, 0.43, 0.29], [0.03, 0.47, 0.30]),
   ], { stand: 'paint-charcoal', table: 'iron-cast', steel: 'steel-grey', head: 'paint-cream', motor: 'paint-charcoal', handle: 'plastic-black', switch: 'plastic-yellow', button: 'plastic-red' }) + { title: 'Planer' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] }, keywords: ['woodworking'] } },
@@ -47,14 +44,14 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
     box('pull-b', 'steel', [0.04, 0.40, 0.31], [0.06, 0.55, 0.33]),
     box('top', 'top', [-0.735, 0.86, -0.35], [0.735, 0.90, 0.35]),
     box('plate', 'plate', [-0.15, 0.90, -0.11], [0.15, 0.903, 0.11]),
-    post('bit', 'steel', 0, 0.903, 0, 0.014, 0.035),
+    h.cylinder('bit', 'steel', 'y', 0.014, 0.903, 0.938),
     box('mitre-track', 'plate', [-0.735, 0.90, 0.20], [0.735, 0.903, 0.22]),
     box('fence', 'plate', [-0.60, 0.90, -0.12], [0.60, 0.98, -0.08]),
     box('fence-gap', 'steel', [-0.05, 0.90, -0.08], [0.05, 0.93, -0.075]),
     box('fence-clamp-a', 'steel', [-0.60, 0.86, -0.12], [-0.56, 0.98, 0.36]),
     box('fence-clamp-b', 'steel', [0.56, 0.86, -0.12], [0.60, 0.98, 0.36]),
     box('hood', 'hood', [-0.08, 0.90, -0.20], [0.08, 0.98, -0.12]),
-    turned('dust-port', 'hood', 'z', [[0, 0], [0, 0.05], [0.10, 0.05], [0.10, 0]], [0, 0.94, -0.30]),
+    h.cylinder('dust-port', 'hood', 'z', 0.05, -0.30, -0.19999999999999998, [0, 0.94]),
     box('switch', 'switch', [0.30, 0.78, 0.30], [0.42, 0.84, 0.34]),
     box('paddle', 'paddle', [0.33, 0.79, 0.34], [0.39, 0.83, 0.36]),
   ], { cabinet: 'paint-police-blue', foot: 'steel-grey', door: 'paint-police-blue', steel: 'steel-grey', top: 'iron-cast', plate: 'alu-bare', hood: 'plastic-black', switch: 'plastic-yellow', paddle: 'plastic-red' }) + { title: 'Router table' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] }, keywords: ['woodworking'] } },
@@ -70,14 +67,14 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
     box('foot-%d' % i, 'foot', [[-0.47, 0.41, -0.03, -0.03][i], 0, [-0.03, -0.03, -0.47, 0.41][i]], [[-0.41, 0.47, 0.03, 0.03][i], 0.015, [0.03, 0.03, -0.41, 0.47][i]])
     for i in std.range(0, 3)
   ] + [
-    post('hub', 'frame', 0, 0.50, 0, 0.025, 0.08),
-    post('pole', 'frame', 0, 0.55, 0, 0.014, 0.65),
-    post('collar', 'knob', 0, 1.18, 0, 0.022, 0.04),
-    post('mast', 'frame', 0, 1.20, 0, 0.010, 0.27),
+    h.cylinder('hub', 'frame', 'y', 0.025, 0.50, 0.58),
+    h.cylinder('pole', 'frame', 'y', 0.014, 0.55, 1.2),
+    h.cylinder('collar', 'knob', 'y', 0.022, 1.18, 1.22),
+    h.cylinder('mast', 'frame', 'y', 0.010, 1.20, 1.47),
     box('yoke-bar', 'frame', [-0.17, 1.46, -0.01], [0.17, 1.48, 0.01]),
     box('yoke-a', 'frame', [-0.17, 1.46, -0.01], [-0.155, 1.58, 0.01]),
     box('yoke-b', 'frame', [0.155, 1.46, -0.01], [0.17, 1.58, 0.01]),
-    sideDial('yoke-knob', 'knob', 0.17, 1.56, 0, 0.018, 0.02),
+    h.cylinder('yoke-knob', 'knob', 'x', 0.018, 0.17, 0.19, [1.56, 0]),
     box('head', 'head', [-0.14, 1.46, -0.05], [0.14, 1.66, 0.04]),
     box('lens', 'lens', [-0.12, 1.48, 0.04], [0.12, 1.64, 0.045]),
     box('bezel-top', 'head', [-0.14, 1.64, 0.04], [0.14, 1.66, 0.06]),
@@ -94,15 +91,15 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
   // 0.44 m drum shade over the bulb.
   h.compound('standing_lamp', 5, [
     turned('base', 'base', 'y', [[0, 0], [0, 0.14], [0.015, 0.14], [0.03, 0.11], [0.03, 0]]),
-    post('collar', 'base', 0, 0.03, 0, 0.022, 0.04),
-    post('pole', 'pole', 0, 0.07, 0, 0.011, 1.38),
+    h.cylinder('collar', 'base', 'y', 0.022, 0.03, 0.07),
+    h.cylinder('pole', 'pole', 'y', 0.011, 0.07, 1.45),
     box('switch', 'switch', [0.008, 1.10, -0.012], [0.035, 1.16, 0.012]),
-    post('socket', 'switch', 0, 1.45, 0, 0.022, 0.06),
+    h.cylinder('socket', 'switch', 'y', 0.022, 1.45, 1.51),
     turned('bulb', 'bulb', 'y', [[0, 0], [0, 0.018], [0.03, 0.032], [0.07, 0.032], [0.09, 0]], [0, 1.51, 0]),
     turned('shade', 'shade', 'y', [[1.40, 0.21], [1.40, 0.22], [1.70, 0.16], [1.70, 0.15]]),
     box('spider-a', 'pole', [-0.15, 1.69, -0.006], [0.15, 1.70, 0.006]),
     box('spider-b', 'pole', [-0.006, 1.69, -0.15], [0.006, 1.70, 0.15]),
-    post('spider-hub', 'pole', 0, 1.60, 0, 0.008, 0.10),
+    h.cylinder('spider-hub', 'pole', 'y', 0.008, 1.60, 1.7),
   ], { base: 'paint-charcoal', pole: 'steel-stainless', switch: 'plastic-black', bulb: 'glass-clear', shade: 'cloth-cotton' }) + { title: 'Standing lamp' } + { taxonomy: { category: 'lighting', tags: { material: ['metal', 'fabric'], setting: ['modern'] } } },
 
   // A mains water purifier, 0.36 m wide and 0.5 m tall: a cabinet with a UV lamp tube along its top,
@@ -114,18 +111,18 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
     turned('bowl-%d' % i, 'bowl', 'y', [[0, 0], [0, 0.042], [0.20, 0.048], [0.20, 0]], [-0.11 + i * 0.11, 0.12, 0.14])
     for i in std.range(0, 2)
   ] + [
-    turned('cap-%d' % i, 'steel', 'y', [[0, 0], [0, 0.052], [0.04, 0.052], [0.04, 0]], [-0.11 + i * 0.11, 0.32, 0.14])
+    h.cylinder('cap-%d' % i, 'steel', 'y', 0.052, 0.32, 0.36, [0.14, -0.11 + i * 0.11])
     for i in std.range(0, 2)
   ] + [
-    turned('uv-tube', 'tube', 'x', [[0, 0], [0, 0.035], [0.34, 0.035], [0.34, 0]], [-0.17, 0.46, -0.02]),
+    h.cylinder('uv-tube', 'tube', 'x', 0.035, -0.17, 0.17, [0.46, -0.02]),
     box('uv-saddle-a', 'steel', [-0.14, 0.42, -0.05], [-0.11, 0.44, 0.01]),
     box('uv-saddle-b', 'steel', [0.11, 0.42, -0.05], [0.14, 0.44, 0.01]),
-    sideDial('inlet', 'steel', -0.22, 0.46, -0.02, 0.015, 0.05),
+    h.cylinder('inlet', 'steel', 'x', 0.015, -0.22, -0.17, [0.46, -0.02]),
     box('display', 'display', [-0.08, 0.37, 0.10], [0.08, 0.41, 0.105]),
     box('lamp', 'lamp', [0.10, 0.38, 0.10], [0.12, 0.40, 0.105]),
-    sideDial('tap-stem', 'steel', 0.18, 0.12, -0.02, 0.012, 0.06),
-    post('tap-spout', 'steel', 0.225, 0.07, -0.02, 0.01, 0.05),
-    post('tap-handle', 'handle', 0.21, 0.13, -0.02, 0.012, 0.04),
+    h.cylinder('tap-stem', 'steel', 'x', 0.012, 0.18, 0.24, [0.12, -0.02]),
+    h.cylinder('tap-spout', 'steel', 'y', 0.01, 0.07, 0.12000000000000001, [-0.02, 0.225]),
+    h.cylinder('tap-handle', 'handle', 'y', 0.012, 0.13, 0.17, [-0.02, 0.21]),
   ], { cabinet: 'paint-white', steel: 'steel-stainless', bowl: 'plastic-blue', tube: 'steel-stainless', display: 'glass-lens-green', lamp: 'glass-lens-amber', handle: 'plastic-blue' }) + { title: 'Stationary water purifier' } + { taxonomy: { category: 'electrical', tags: { material: ['metal', 'plastic'], setting: ['modern'] }, keywords: ['water-purification'] } },
 
   // A cabinet table saw, 1.35 m across its fence rail and 1.02 m tall: a closed base, a cast top with two
@@ -135,24 +132,24 @@ local sideDial(id, slot, x0, y, z, radius, depth) = turned(id, slot, 'x', [[0, 0
     box('plinth', 'cabinet', [-0.27, 0, -0.27], [0.27, 0.05, 0.27]),
     box('cabinet', 'cabinet', [-0.25, 0.05, -0.25], [0.25, 0.80, 0.25]),
     box('motor-cover', 'cabinet', [-0.15, 0.25, -0.32], [0.15, 0.55, -0.25]),
-    turned('dust-port', 'steel', 'z', [[0, 0], [0, 0.05], [0.08, 0.05], [0.08, 0]], [0, 0.12, -0.33]),
+    h.cylinder('dust-port', 'steel', 'z', 0.05, -0.33, -0.25, [0, 0.12]),
     box('top', 'top', [-0.35, 0.80, -0.34], [0.35, 0.86, 0.34]),
     box('wing-a', 'top', [-0.65, 0.82, -0.34], [-0.35, 0.86, 0.34]),
     box('wing-b', 'top', [0.35, 0.82, -0.34], [0.65, 0.86, 0.34]),
     box('throat', 'throat', [-0.11, 0.86, -0.17], [-0.05, 0.862, 0.17]),
-    turned('blade', 'blade', 'x', [[0, 0], [0, 0.127], [0.003, 0.127], [0.003, 0]], [-0.0815, 0.81, 0]),
+    h.cylinder('blade', 'blade', 'x', 0.127, -0.0815, -0.0785, [0.81, 0]),
     prism('riving-knife', 'blade', 'x', [[0.86, -0.24], [0.95, -0.17], [0.95, -0.13], [0.86, -0.13]], -0.082, -0.078),
     box('rail-bracket', 'steel', [-0.675, 0.76, 0.34], [0.675, 0.84, 0.36]),
-    turned('rail', 'steel', 'x', [[0, 0], [0, 0.025], [1.35, 0.025], [1.35, 0]], [-0.675, 0.81, 0.385]),
+    h.cylinder('rail', 'steel', 'x', 0.025, -0.675, 0.675, [0.81, 0.385]),
     box('fence', 'fence', [0.20, 0.86, -0.34], [0.25, 0.93, 0.36]),
     box('fence-head', 'fence', [0.18, 0.78, 0.36], [0.27, 0.93, 0.43]),
     box('fence-lever', 'handle', [0.21, 0.93, 0.38], [0.24, 0.95, 0.46]),
     box('switch', 'switch', [-0.40, 0.70, 0.36], [-0.28, 0.79, 0.40]),
     box('switch-paddle', 'paddle', [-0.37, 0.72, 0.40], [-0.31, 0.77, 0.42]),
-    dial('height-wheel', 'wheel', 0, 0.55, 0.25, 0.08, 0.025),
-    dial('height-knob', 'handle', 0.06, 0.55, 0.275, 0.012, 0.05),
-    sideDial('tilt-wheel', 'wheel', 0.25, 0.55, 0, 0.08, 0.025),
-    sideDial('tilt-knob', 'handle', 0.275, 0.55, 0.06, 0.012, 0.05),
+    h.cylinder('height-wheel', 'wheel', 'z', 0.08, 0.25, 0.275, [0, 0.55]),
+    h.cylinder('height-knob', 'handle', 'z', 0.012, 0.275, 0.325, [0.06, 0.55]),
+    h.cylinder('tilt-wheel', 'wheel', 'x', 0.08, 0.25, 0.275, [0.55, 0]),
+    h.cylinder('tilt-knob', 'handle', 'x', 0.012, 0.275, 0.325, [0.55, 0.06]),
   ], { cabinet: 'paint-charcoal', steel: 'steel-grey', top: 'iron-cast', throat: 'plastic-red', blade: 'steel-grey', fence: 'alu-bare', handle: 'plastic-black', switch: 'plastic-yellow', paddle: 'plastic-red', wheel: 'iron-cast' }) + { title: 'Table saw' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] }, keywords: ['woodworking'] } },
 
   // A round bulkhead light, 0.2 m across and 0.09 m deep, as it hangs on a wall facing +z: a steel back

@@ -18,7 +18,7 @@ local collar(prefix, slot, r, wd, y, ht, cz, gap=35) = h.crescent(prefix, slot, 
 
 // Round buttons or snaps at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.004) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y, y + t, x, zs[i])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [zs[i], x])
   for i in std.range(0, std.length(zs) - 1)
 ];
 
@@ -93,9 +93,9 @@ local hakama(id, mass) =
     strip('collar-r', 'collar', [0.03, d / 2], [0.06, -d / 2], ht + 0.006, 0.026),
     strip('cord-l', 'gold', [-0.045, 0.0], [-0.01, -0.01], ht + 0.01, 0.006),
     strip('cord-r', 'gold', [0.045, 0.0], [0.01, -0.01], ht + 0.01, 0.006),
-    h.disc('cord-knot', 'gold', 0.01, ht + 0.01, ht + 0.018, 0, -0.01),
-    h.disc('crest-l', 'gold', 0.016, ht + 0.006, ht + 0.01, -w / 2 + 0.045, d / 2 - 0.06),
-    h.disc('crest-r', 'gold', 0.016, ht + 0.006, ht + 0.01, w / 2 - 0.045, d / 2 - 0.06),
+    h.cylinder('cord-knot', 'gold', 'y', 0.01, ht + 0.01, ht + 0.018, [-0.01, 0]),
+    h.cylinder('crest-l', 'gold', 'y', 0.016, ht + 0.006, ht + 0.01, [d / 2 - 0.06, -w / 2 + 0.045]),
+    h.cylinder('crest-r', 'gold', 'y', 0.016, ht + 0.006, ht + 0.01, [d / 2 - 0.06, w / 2 - 0.045]),
     strip('sprig-stem', 'gold', [0.09, -0.13], [0.13, 0.0], ht + 0.006, 0.004),
     strip('sprig-leaf-a', 'gold', [0.1, -0.09], [0.12, -0.1], ht + 0.006, 0.006),
     strip('sprig-leaf-b', 'gold', [0.115, -0.05], [0.095, -0.04], ht + 0.006, 0.006),
@@ -183,7 +183,7 @@ local hakama(id, mass) =
   // collar, a dark zip down the front, slanted pocket zips, and a yellow reflective band round the chest and sleeves.
   local w = 0.34, d = 0.3, ht = 0.035;
   h.compound('emergency_jacket', 0.6, h.foldedGarment(w, d, ht, 2) + [
-    h.turned('hood-roll', 'cloth', 'x', [[0, 0], [0, 0.016], [0.24, 0.016], [0.24, 0]], [-0.12, ht + 0.014, d / 2 - 0.03]),
+    h.cylinder('hood-roll', 'cloth', 'x', 0.016, -0.12, 0.12, [ht + 0.014, d / 2 - 0.03]),
     box('zip', 'zip', [-0.004, ht, -d / 2], [0.004, ht + 0.003, d / 2 - 0.05]),
     strip('pocket-zip-l', 'zip', [-0.13, -0.12], [-0.08, -0.05], ht, 0.006, 0.003),
     strip('pocket-zip-r', 'zip', [0.13, -0.12], [0.08, -0.05], ht, 0.006, 0.003),

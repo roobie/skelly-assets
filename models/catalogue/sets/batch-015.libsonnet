@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A solid or hollow cylinder segment on `axis` ('x' lying, 'y' standing) from `t0` to `t1`, radii `r0` to `r1`.
 // Lying segments run at height `c`. A hollow one ends its outline on its first point so the hole stays open.
 local seg(id, slot, axis, r0, r1, t0, t1, c=0) = turned(
@@ -66,10 +66,10 @@ local fibreTube(axis, length, radius, band) =
   // tying the tubes together, a carry handle on top and a yellow round marking on each tube.
   local r = 0.058, cap = 0.064, len = 0.95, x0 = -len / 2, nose = 0.11, zs = [-0.062, 0.062];
   local tube(i, z) = [
-    turned('end-%d' % i, 'cap', 'x', [[0, 0], [0, cap], [0.05, cap], [0.05, 0]], [x0, cap, z]),
-    turned('tube-%d' % i, 'tube', 'x', [[0, 0], [0, r], [len - 0.05 - nose, r], [len - 0.05 - nose, 0]], [x0 + 0.05, cap, z]),
+    h.cylinder('end-%d' % i, 'cap', 'x', cap, x0, x0 + 0.05, [cap, z]),
+    h.cylinder('tube-%d' % i, 'tube', 'x', r, x0 + 0.05, x0 + 0.05 + (len - 0.05 - nose), [cap, z]),
     turned('nose-%d' % i, 'cap', 'x', [[0, 0], [0, cap], [0.04, cap], [nose, 0.042], [nose, 0]], [x0 + len - nose, cap, z]),
-    turned('mark-%d' % i, 'mark', 'x', [[0, r], [0, r + 0.002], [0.03, r + 0.002], [0.03, r], [0, r]], [0.2, cap, z]),
+    h.hollowCylinder('mark-%d' % i, 'mark', 'x', r, r + 0.002, 0.2, 0.23, [cap, z]),
   ];
   [
     h.compound('recoilless_round_container', 2.5, tube(0, zs[0]) + tube(1, zs[1]) + [
@@ -92,14 +92,14 @@ local fibreTube(axis, length, radius, band) =
     box('yoke-foot', 'yoke', [-0.05, 0.03, -0.034], [0.05, 0.034, 0.034]),
     box('yoke-left', 'yoke', [-0.05, 0.034, -0.034], [-0.046, 0.078, 0.034]),
     box('yoke-right', 'yoke', [0.046, 0.034, -0.034], [0.05, 0.078, 0.034]),
-    disc('magnet-low', 'magnet', 0.026, 0.034, 0.036),
+    cylinder('magnet-low', 'magnet', 'y', 0.026, 0.034, 0.036),
     box('core', 'yoke', [-0.016, 0.036, -0.016], [0.016, 0.078, 0.016]),
   ] + [
     box('fin-%d' % i, 'fin', [-0.044, 0.038 + 0.006 * i, -0.052], [0.044, 0.04 + 0.006 * i, 0.052])
     for i in std.range(0, 6)
   ] + [
     box('flange', 'flange', [-0.06, 0.078, -0.036], [0.06, 0.082, 0.036]),
-    disc('insulator', 'insulator', 0.011, 0.082, 0.096),
+    cylinder('insulator', 'insulator', 'y', 0.011, 0.082, 0.096),
     turned('antenna', 'cap', 'y', [[0, 0], [0, 0.013], [0.008, 0.013], [0.013, 0.008], [0.016, 0]], [0, 0.096, 0]),
   ], {
     box: 'steel-galvanised',

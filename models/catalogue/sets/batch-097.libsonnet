@@ -1,8 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 // A ring of bore `r` lying on a strap face at `y`, its bore along z from `z0`, for one round lying across the strap.
-local loop(id, slot, x, y, z0, r, len, wall=0.003) =
-  h.turned(id, slot, 'z', [[0, r], [0, r + wall], [len, r + wall], [len, r], [0, r]], [x, y + r, z0]);
 // A soft pouch for a coiled machine-gun belt: a flapped box with a fastener tab down the front, a slit at one side
 // where the belt end feeds out, and two straps on its back. Slots: body, flap, strap, fastener.
 local beltPouch(id, massKg, w, ht, d) = h.compound(id, massKg, h.pouch(w, ht, d, ht * 0.45) + [
@@ -39,7 +37,7 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
   box('buckle', 'buckle', [l / 2 - 0.01, 0.004, -s / 2 - 0.004], [l / 2 + 0.01, 0.01, -s / 2 + w + 0.004]),
   box('buckle-tongue', 'strap', [l / 2 + 0.01, 0, -s / 2 + 0.006], [l / 2 + 0.05, 0.005, -s / 2 + w - 0.006]),
 ] + [
-  loop('loop-%d' % i, 'loop', -(n - 1) * pitch / 2 + i * pitch, 0.004, s / 2 - w, r, w)
+  h.hollowCylinder('loop-%d' % i, 'loop', 'z', r, r + 0.003, s / 2 - w, s / 2 - w + w, [-(n - 1) * pitch / 2 + i * pitch, 0.004 + r])
   for i in std.range(0, n - 1)
 ], { strap: 'leather-brown', loop: 'leather-black', buckle: 'brass' });
 [
@@ -53,7 +51,7 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
   // A leather cartridge box 180 mm wide, 110 mm tall and 55 mm deep with a deep flap over its whole front, a round
   // brass plate on the flap, a closing tab with a stud below it and two belt loops on its back.
   h.compound('cartridge_box', 0.35, h.pouch(0.18, 0.11, 0.055, 0.1, 2) + [
-    h.turned('plate', 'plate', 'z', [[0, 0], [0, 0.022], [0.003, 0.022], [0.003, 0]], [0, 0.065, 0.0305]),
+    h.cylinder('plate', 'plate', 'z', 0.022, 0.0305, 0.0335, [0, 0.065]),
     box('tab', 'strap', [-0.008, 0, 0.0305], [0.008, 0.022, 0.0335]),
     h.stud('stud', 'plate', 0, 0.009, 0.0335, 0.005),
   ], { body: 'leather-black', flap: 'leather-black', strap: 'leather-brown', plate: 'brass' }) + { title: 'Cartridge box' }
@@ -66,7 +64,7 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
     box('back-strap', 'strap', [-0.0125, 0.02, -0.032], [0.0125, 0.115, -0.028]),
   ] + std.flattenArrays([
     [
-      h.disc('cell-%d' % i, 'body', 0.024, 0, 0.12, x, 0),
+      h.cylinder('cell-%d' % i, 'body', 'y', 0.024, 0, 0.12, [0, x]),
       box('flap-%d' % i, 'flap', [x - 0.025, 0.12, -0.025], [x + 0.025, 0.124, 0.027]),
       box('flap-front-%d' % i, 'flap', [x - 0.012, 0.085, 0.024], [x + 0.012, 0.124, 0.027]),
       h.stud('stud-%d' % i, 'stud', x, 0.095, 0.027, 0.005),
@@ -82,8 +80,8 @@ local bandolier(id, massKg, l, s, w, n, r, pitch) = h.compound(id, massKg, [
     box('panel', 'strap', [-0.165, 0.01, -0.045], [0.165, 0.16, -0.04]),
   ] + h.webbing('back-strap', 'strap', -0.165, 0.165, [0.03, 0.11], -0.05, 0.005) + std.flattenArrays([
     [
-      h.disc('cell-%d' % i, 'body', 0.04, 0, 0.15, x, 0),
-      h.disc('lid-%d' % i, 'flap', 0.042, 0.15, 0.17, x, 0),
+      h.cylinder('cell-%d' % i, 'body', 'y', 0.04, 0, 0.15, [0, x]),
+      h.cylinder('lid-%d' % i, 'flap', 'y', 0.042, 0.15, 0.17, [0, x]),
       box('lid-strap-%d' % i, 'flap', [x - 0.01, 0.1, 0.038], [x + 0.01, 0.17, 0.044]),
       box('buckle-%d' % i, 'buckle', [x - 0.012, 0.1, 0.044], [x + 0.012, 0.118, 0.048]),
     ]

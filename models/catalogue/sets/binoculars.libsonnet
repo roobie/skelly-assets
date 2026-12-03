@@ -6,21 +6,20 @@ local poses = import 'models/measures/handling.libsonnet';
 // as porro binoculars rather than a roof-prism pair or night vision goggles. Each eyepiece focuses on its own ring, as
 // on service glasses, so there is no centre focus wheel on the hinge.
 local axis = 0.033;
-local ring(id, slot, r0, r1, z0, z1, x) = h.turned(id, slot, 'z', [[0, r0], [0, r1], [z1 - z0, r1], [z1 - z0, r0], [0, r0]], [x, axis, z0]);
 local side(s) =
   local n = if s > 0 then 'l' else 'r';
   local objective = s * 0.060, eyepiece = s * 0.032;
   [
     h.taperedBlock('housing-' + n, 'body', [std.min(s * 0.014, s * 0.090), axis - 0.030, -0.045], [std.max(s * 0.014, s * 0.090), axis + 0.030, 0.012], 0.012, [0.003, 0.004, 0.004], 0.006),
-    h.turned('objective-' + n, 'body', 'z', [[0, 0], [0, 0.031], [0.075, 0.031], [0.075, 0]], [objective, axis, 0.005]),
-    ring('shade-' + n, 'body', 0.026, 0.033, 0.080, 0.090, objective),
-    ring('grip-band-' + n, 'body', 0.030, 0.0325, 0.030, 0.042, objective),
-    h.turned('objective-glass-' + n, 'objective', 'z', [[0, 0], [0, 0.026], [0.003, 0.026], [0.003, 0]], [objective, axis, 0.078]),
-    h.turned('eyepiece-' + n, 'eyepiece', 'z', [[0, 0], [0, 0.016], [0.030, 0.016], [0.030, 0]], [eyepiece, axis, -0.075]),
-    ring('dioptre-' + n, 'dioptre', 0.015, 0.0195, -0.068, -0.056, eyepiece),
+    h.cylinder('objective-' + n, 'body', 'z', 0.031, 0.005, 0.08, [objective, axis]),
+    h.hollowCylinder('shade-' + n, 'body', 'z', 0.026, 0.033, 0.080, 0.090, [objective, axis]),
+    h.hollowCylinder('grip-band-' + n, 'body', 'z', 0.030, 0.0325, 0.030, 0.042, [objective, axis]),
+    h.cylinder('objective-glass-' + n, 'objective', 'z', 0.026, 0.078, 0.081, [objective, axis]),
+    h.cylinder('eyepiece-' + n, 'eyepiece', 'z', 0.016, -0.075, -0.045, [eyepiece, axis]),
+    h.hollowCylinder('dioptre-' + n, 'dioptre', 'z', 0.015, 0.0195, -0.068, -0.056, [eyepiece, axis]),
     h.box('dioptre-mark-' + n, 'mark', [eyepiece - 0.001, axis + 0.0193, -0.066], [eyepiece + 0.001, axis + 0.0200, -0.058]),
-    ring('eyecup-' + n, 'eyecup', 0.011, 0.019, -0.092, -0.075, eyepiece),
-    h.turned('ocular-' + n, 'ocular', 'z', [[0, 0], [0, 0.011], [0.002, 0.011], [0.002, 0]], [eyepiece, axis, -0.077]),
+    h.hollowCylinder('eyecup-' + n, 'eyecup', 'z', 0.011, 0.019, -0.092, -0.075, [eyepiece, axis]),
+    h.cylinder('ocular-' + n, 'ocular', 'z', 0.011, -0.077, -0.075, [eyepiece, axis]),
     h.box('strap-lug-' + n, 'hinge', [std.min(s * 0.088, s * 0.096), axis + 0.012, -0.036], [std.max(s * 0.088, s * 0.096), axis + 0.020, -0.022]),
   ]
   // Each half's knuckles, interleaved with the other's along the hinge pin.
@@ -30,7 +29,7 @@ local side(s) =
     for z in [if s > 0 then [[-0.042, -0.026], [-0.006, 0.010]][i] else [[-0.026, -0.006], [0.010, 0.020]][i]]
   ];
 local pieces = side(1) + side(-1) + [
-  h.turned('hinge', 'hinge', 'z', [[0, 0], [0, 0.012], [0.066, 0.012], [0.066, 0]], [0, axis, -0.044]),
+  h.cylinder('hinge', 'hinge', 'z', 0.012, -0.044, 0.022000000000000006, [0, axis]),
   h.turned('hinge-cap', 'hinge', 'z', [[0, 0], [0, 0.008], [0.006, 0.008], [0.008, 0.005], [0.008, 0]], [0, axis, 0.022]),
 ];
 local binoculars = h.compound('binoculars', 1.1, pieces, {

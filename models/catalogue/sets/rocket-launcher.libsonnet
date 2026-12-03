@@ -6,7 +6,6 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 local length = 0.67, capLength = 0.035, capRadius = 0.04, tubeRadius = 0.035;
 local axisY = capRadius, top = axisY + tubeRadius, x0 = -length / 2, x1 = length / 2;
 // A collar of `width` round the tube at `x`.
-local collar(id, slot, x, width, radius) = h.rod(id, slot, radius, x - width / 2, x + width / 2, axisY);
 // An open sight frame standing `height` above the tube at `x`: two posts and a top bar round its sighting gap.
 local sightFrame(prefix, x, height, halfWidth) = [
   h.box(prefix + '-foot', 'sight', [x - 0.012, top - 0.003, -halfWidth], [x + 0.012, top + 0.004, halfWidth]),
@@ -15,12 +14,12 @@ local sightFrame(prefix, x, height, halfWidth) = [
   h.box(prefix + '-bar', 'sight', [x - 0.003, top + height - 0.005, -halfWidth], [x + 0.003, top + height, halfWidth]),
 ];
 local pieces = [
-  h.rod('tube', 'body', tubeRadius, x0 + capLength, x1 - capLength, axisY),
+  h.cylinder('tube', 'body', 'x', tubeRadius, x0 + capLength, x1 - capLength, [axisY, 0]),
   h.turned('cap-rear', 'cap', 'x', [[0, 0], [0, capRadius - 0.004], [0.004, capRadius], [capLength, capRadius], [capLength, 0]], [x0, axisY, 0]),
   h.turned('cap-front', 'cap', 'x', [[0, 0], [0, capRadius], [capLength - 0.004, capRadius], [capLength, capRadius - 0.004], [capLength, 0]], [x1 - capLength, axisY, 0]),
-  collar('band-rear', 'band', x0 + capLength + 0.02, 0.016, tubeRadius + 0.002),
-  collar('band-front', 'band', x1 - capLength - 0.02, 0.016, tubeRadius + 0.002),
-  collar('marking', 'marking', 0.12, 0.014, tubeRadius + 0.001),
+  h.cylinder('band-rear', 'band', 'x', tubeRadius + 0.002, (x0 + capLength + 0.02) - 0.016 / 2, (x0 + capLength + 0.02) + 0.016 / 2, [axisY, 0]),
+  h.cylinder('band-front', 'band', 'x', tubeRadius + 0.002, (x1 - capLength - 0.02) - 0.016 / 2, (x1 - capLength - 0.02) + 0.016 / 2, [axisY, 0]),
+  h.cylinder('marking', 'marking', 'x', tubeRadius + 0.001, 0.12 - 0.014 / 2, 0.12 + 0.014 / 2, [axisY, 0]),
   // The firing mechanism's housing toward the rear, with its arming handle on the left and the trigger bar running
   // forward from it along the top.
   h.taperedBlock('housing', 'housing', [-0.15, top - 0.008, -0.02], [-0.04, top + 0.026, 0.02], 0.006, [0.003, 0.003, 0.003], 0.004),

@@ -25,7 +25,7 @@ local spread(a, b, n) = [a + (b - a) * i / (n - 1) for i in std.range(0, n - 1)]
 
 // Round buttons at x along each z in zs, on a face at y.
 local buttons(prefix, x, zs, y, r=0.008) = [
-  h.disc('%s-%d' % [prefix, i], 'button', r, y, y + 0.005, x, zs[i])
+  h.cylinder('%s-%d' % [prefix, i], 'button', 'y', r, y, y + 0.005, [zs[i], x])
   for i in std.range(0, std.length(zs) - 1)
 ];
 
@@ -124,13 +124,13 @@ local coif(id, mass, fin) =
     for x0 in [-0.06 + i * 0.012]
     for xi in [if x0 < 0 && x0 + 0.012 > 0 then 0 else std.min(std.abs(x0), std.abs(x0 + 0.012))]
   ] + [
-    h.turned('ring-%d' % i, 'stitch', 'y', [[0, 0], [0, r + 0.003], [0.006, r + 0.003], [0.006, 0]], [0, y, 0])
+    h.cylinder('ring-%d' % i, 'stitch', 'y', r + 0.003, y, y + 0.006)
     for i in std.range(0, 3)
     for y in [[0.03, 0.055, 0.08, 0.105][i]]
     for r in [[0.159, 0.14, 0.12, 0.1][i]]
   ] + [
     box('strap', 'trim', [-0.06, 0.115, 0.09], [0.06, 0.135, 0.104]),
-    h.disc('strap-button', 'button', 0.009, 0.12, 0.13, 0.05, 0.1),
+    h.cylinder('strap-button', 'button', 'y', 0.009, 0.12, 0.13, [0.1, 0.05]),
   ], fin)
   + { voxelGrain: 0.004 };
 

@@ -28,7 +28,7 @@ local mailBundle(o) =
   + mailRows('row', -inner, inner, -d / 2 + 0.008, cz - 0.075, ht)
   + (if c.coif then [] else
        h.crescent('neck', 'binding', 0.045, 0.062, -180, 180, 16, ht, ht + 0.006, 0, cz)
-       + [h.disc('neck-hole', 'hole', 0.045, ht, ht + 0.002, 0, cz)])
+       + [h.cylinder('neck-hole', 'hole', 'y', 0.045, ht, ht + 0.002, [cz, 0])])
   + (if c.sleeves then std.flattenArrays([
        [box('sleeve-%d' % (s + 1), 'mail', [if s < 0 then -w / 2 else w / 2 - sw, ht, -d / 2 + 0.04], [if s < 0 then -w / 2 + sw else w / 2, ht + st, cz + 0.03])]
        + mailRows('sleeve-%d-row' % (s + 1), if s < 0 then -w / 2 + 0.004 else w / 2 - sw + 0.004, if s < 0 then -w / 2 + sw - 0.004 else w / 2 - 0.004, -d / 2 + 0.046, cz + 0.024, ht + st)
@@ -54,10 +54,10 @@ local mailBundle(o) =
      ] else [])
   + (if c.coif then [
        h.dome('coif', 'mail', 0.105, 0.1, 0.008, 'y', [0, ht, cz - 0.01]),
-       h.turned('coif-face', 'hole', 'z', [[0, 0], [0, 0.04], [0.012, 0.04], [0.012, 0]], [0, ht + 0.05, cz + 0.068]),
-       h.turned('coif-face-rim', 'binding', 'z', [[0, 0.04], [0, 0.05], [0.01, 0.05], [0.01, 0.04], [0, 0.04]], [0, ht + 0.05, cz + 0.064]),
+       h.cylinder('coif-face', 'hole', 'z', 0.04, cz + 0.068, cz + 0.068 + 0.012, [0, ht + 0.05]),
+       h.hollowCylinder('coif-face-rim', 'binding', 'z', 0.04, 0.05, cz + 0.064, cz + 0.064 + 0.01, [0, ht + 0.05]),
      ] + [
-       h.turned('coif-ring-%d' % i, 'mail', 'y', [[0, 0], [0, r], [0.004, r], [0.004, 0]], [0, ht + y, cz - 0.01])
+       h.cylinder('coif-ring-%d' % i, 'mail', 'y', r, ht + y, ht + y + 0.004, [cz - 0.01, 0])
        for i in std.range(0, 4)
        for y in [0.012 + i * 0.018]
        for r in [std.sqrt(std.max(0, 0.1053 * 0.1053 - std.pow(y - (0.1 - 0.1053), 2))) + 0.003]
@@ -148,7 +148,7 @@ local mailFinish(m) = { mail: m, binding: 'leather-brown', hole: 'cloth-black', 
   h.compound('flight_suit', 0.94, coverall({})
     + [
       box('name-tape', 'tape', [-0.125, 0.054, 0.115], [-0.035, 0.057, 0.132]),
-      h.disc('unit-patch', 'patch', 0.024, 0.056, 0.062, 0.14, 0.08),
+      h.cylinder('unit-patch', 'patch', 'y', 0.024, 0.056, 0.062, [0.08, 0.14]),
       box('flag', 'flag', [-0.175, 0.056, 0.09], [-0.115, 0.06, 0.13]),
       box('flag-canton', 'flagb', [-0.175, 0.06, 0.112], [-0.15, 0.062, 0.13]),
       box('pen-pocket', 'pocket', [-0.17, 0.056, -0.02], [-0.125, 0.06, 0.06]),
@@ -199,7 +199,7 @@ local mailFinish(m) = { mail: m, binding: 'leather-brown', hole: 'cloth-black', 
     ] + std.flattenArrays([
       [
         box('medal-ribbon-%d' % k, 'ribbon%d' % k, [-0.15 + k * 0.035, 0.056, 0.0], [-0.135 + k * 0.035, 0.06, 0.04]),
-        h.disc('medal-%d' % k, 'button', 0.011, 0.06, 0.064, -0.1425 + k * 0.035, -0.006),
+        h.cylinder('medal-%d' % k, 'button', 'y', 0.011, 0.06, 0.064, [-0.006, -0.1425 + k * 0.035]),
       ]
       for k in [0, 1]
     ]) + [
@@ -233,7 +233,7 @@ local mailFinish(m) = { mail: m, binding: 'leather-brown', hole: 'cloth-black', 
       box('storm-flap', 'yoke', [-0.022, 0.08, -0.02], [0.022, 0.085, 0.07]),
     ] + std.flattenArrays([
       [
-        h.disc('seal-%d' % (s + 1), 'seal', 0.03, 0.086, 0.09, s * 0.1825, 0.15),
+        h.cylinder('seal-%d' % (s + 1), 'seal', 'y', 0.03, 0.086, 0.09, [0.15, s * 0.1825]),
         box('sleeve-yoke-%d' % (s + 1), 'yoke', [if s < 0 then -0.23 else 0.135, 0.086, 0.12], [if s < 0 then -0.135 else 0.23, 0.0875, 0.2]),
       ]
       for s in [-1, 1]
@@ -263,7 +263,7 @@ local mailFinish(m) = { mail: m, binding: 'leather-brown', hole: 'cloth-black', 
   // the front edge, and the boots standing on the bundle.
   h.compound('open_sealed_environment_suit', 3.3, [p + { slot: 'leg' } for p in h.foldedGarment(0.42, 0.38, 0.07, 3)]
     + [
-      h.turned('roll', 'yoke', 'x', [[0, 0], [0, 0.04], [0.42, 0.04], [0.42, 0]], [-0.21, 0.11, -0.15]),
+      h.cylinder('roll', 'yoke', 'x', 0.04, -0.21, 0.21, [0.11, -0.15]),
       box('roll-seal-l', 'seal', [-0.2, 0.1, -0.11], [-0.15, 0.13, -0.106]),
       box('knot', 'sleeve', [-0.035, 0.035, 0.19], [0.035, 0.1, 0.215]),
       box('sleeve-l', 'sleeve', [-0.16, 0.0, 0.19], [-0.035, 0.07, 0.205]),

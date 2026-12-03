@@ -34,7 +34,7 @@ local carabiner(prefix, cx, cz, y) =
   h.compound('fibrous_stalk', 0.04, [
     turned('stalk', 'stalk', 'x', [[0, 0], [0, 0.008], [0.55, 0.005], [0.55, 0]], [-0.275, 0.008, 0]),
   ] + [
-    turned('node-%d' % i, 'node', 'x', [[0, 0], [0, 0.0085 - i * 0.0007], [0.006, 0.0085 - i * 0.0007], [0.006, 0]], [-0.2 + i * 0.12, 0.008, 0])
+    h.cylinder('node-%d' % i, 'node', 'x', 0.0085 - i * 0.0007, -0.2 + i * 0.12, -0.2 + i * 0.12 + 0.006, [0.008, 0])
     for i in std.range(0, 3)
   ] + [
     strip('leaf-a', 'leaf', [-0.08, 0.006], [0.02, 0.05], 0.014, 0.008, 0.01),
@@ -73,10 +73,10 @@ local carabiner(prefix, cx, cz, y) =
       box('stand-%d-post' % i, 'stand', [x - 0.006, 0.008, -0.08], [x + 0.006, 0.06, -0.068]),
       box('target-%d-display' % i, 'body', [x - 0.04, 0.05, -0.085], [x + 0.04, 0.075, -0.06]),
       box('target-%d-screen' % i, 'screen', [x - 0.03, 0.055, -0.06], [x + 0.03, 0.07, -0.058]),
-      turned('target-%d-face' % i, 'face', 'z', [[0, 0], [0, 0.09], [0.018, 0.09], [0.018, 0]], [x, 0.165, -0.085]),
-      turned('target-%d-ring-a' % i, 'ring', 'z', [[0, 0], [0, 0.07], [0.019, 0.07], [0.019, 0]], [x, 0.165, -0.085]),
-      turned('target-%d-ring-b' % i, 'face', 'z', [[0, 0], [0, 0.048], [0.02, 0.048], [0.02, 0]], [x, 0.165, -0.085]),
-      turned('target-%d-eye' % i, 'ring', 'z', [[0, 0], [0, 0.022], [0.021, 0.022], [0.021, 0]], [x, 0.165, -0.085]),
+      h.cylinder('target-%d-face' % i, 'face', 'z', 0.09, -0.085, -0.067, [x, 0.165]),
+      h.cylinder('target-%d-ring-a' % i, 'ring', 'z', 0.07, -0.085, -0.066, [x, 0.165]),
+      h.cylinder('target-%d-ring-b' % i, 'face', 'z', 0.048, -0.085, -0.065, [x, 0.165]),
+      h.cylinder('target-%d-eye' % i, 'ring', 'z', 0.022, -0.085, -0.064, [x, 0.165]),
     ]
     for i in [0, 1]
     for x in [[-0.1, 0.11][i]]
@@ -118,7 +118,7 @@ local carabiner(prefix, cx, cz, y) =
     h.ball('ball', 'ball', r, 0, r, 0, 1, 12),
   ] + [
     local z = std.sqrt(r * r - holes[i][0] * holes[i][0] - (holes[i][1] - r) * (holes[i][1] - r));
-    turned('hole-%d' % i, 'hole', 'z', [[0, 0], [0, holes[i][2]], [0.012, holes[i][2]], [0.012, 0]], [holes[i][0], holes[i][1], z - 0.01])
+    h.cylinder('hole-%d' % i, 'hole', 'z', holes[i][2], z - 0.01, z - 0.01 + 0.012, [holes[i][0], holes[i][1]])
     for i in std.range(0, 2)
   ], { ball: 'lacquer-red', hole: 'void-black' }) + { title: 'Bowling ball' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'recreation', tags: { material: ['plastic'], setting: ['modern'] } } },

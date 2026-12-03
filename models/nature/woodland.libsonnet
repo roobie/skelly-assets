@@ -159,7 +159,7 @@ local grassBlade(i) =
     row('woodland_fallen_log', 'Fallen woodland log', 280, [
       branch('bole-a', 'trunk', [-1.9, 0.3, 0], [0.1, 0.31, 0.06], 0.34, 0.31, 0),
       branch('bole-b', 'trunk', [0.1, 0.31, 0.06], [1.8, 0.28, 0.02], 0.31, 0.28, 0),
-      h.turned('cut-end', 'cut', 'x', [[0, 0], [0, 0.3], [0.04, 0.3], [0.04, 0]], [-1.94, 0.3, 0]) + { sides: 12 },
+      h.cylinder('cut-end', 'cut', 'x', 0.3, -1.94, -1.9, [0.3, 0]) + { sides: 12 },
       branch('branch-stub', 'trunk', [-0.25, 0.5, 0.1], [0.2, 1, 0.4], 0.12, 0.07, 0),
       branch('broken-stub', 'cut', [0.2, 1, 0.4], [0.22, 1.025, 0.415], 0.07, 0.06, 0),
     ], 0.04, ['wood'], keywords=s.keywords.deadwood),

@@ -1,17 +1,14 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A flat bar `w` wide from point `a` to point `b` in the x-y plane, from z0 to z1: hanger arms, needles, wire.
 local seg(id, slot, a, b, w, z0, z1) =
   local dx = b[0] - a[0], dy = b[1] - a[1], len = std.sqrt(dx * dx + dy * dy), nx = -dy / len * w / 2, ny = dx / len * w / 2;
   h.prism(id, slot, 'z', [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], z0, z1);
 // A hollow tube along z from z0 to z1, its axis at (x, y).
-local tubeZ(id, slot, r0, r1, z0, z1, x, y) = turned(id, slot, 'z', [[0, r0], [0, r1], [z1 - z0, r1], [z1 - z0, r0], [0, r0]], [x, y, z0]);
 // A solid cylinder along z from z0 to z1, its axis at (x, y).
-local rodZ(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
 // A solid cylinder along x from x0 to x1, its axis at (y, z).
-local rodX(id, slot, r, x0, x1, y, z) = turned(id, slot, 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, y, z]);
 // A hexagon of corner radius r standing on y from y0 to y1, centred at (x, z).
 local hexY(id, slot, r, y0, y1, x, z) = h.prism(id, slot, 'y', [[z + r * std.sin(i * std.pi / 3), x + r * std.cos(i * std.pi / 3)] for i in std.range(0, 5)], y0, y1);
 // A round dial facing +z, centred at (x, y) with its face at z: white face, ticks from 225 to -45 degrees, a red band
@@ -19,7 +16,7 @@ local hexY(id, slot, r, y0, y1, x, z) = h.prism(id, slot, 'y', [[z + r * std.sin
 local dial(prefix, r, x, y, z, at) =
   local ang(t) = (225 - 270 * t) * std.pi / 180;
   [
-    rodZ(prefix + '-face', 'face', r, z - 0.002, z, x, y),
+    h.cylinder(prefix + '-face', 'face', 'z', r, z - 0.002, z, [x, y]),
   ] + [
     seg(prefix + '-tick-%d' % i, 'ink', [x + r * 0.72 * std.cos(ang(i / 10)), y + r * 0.72 * std.sin(ang(i / 10))], [x + r * 0.9 * std.cos(ang(i / 10)), y + r * 0.9 * std.sin(ang(i / 10))], 0.002, z, z + 0.001)
     for i in std.range(0, 10)
@@ -28,7 +25,7 @@ local dial(prefix, r, x, y, z, at) =
     for i in std.range(0, 3)
   ] + [
     seg(prefix + '-needle', 'ink', [x - r * 0.15 * std.cos(ang(at)), y - r * 0.15 * std.sin(ang(at))], [x + r * 0.82 * std.cos(ang(at)), y + r * 0.82 * std.sin(ang(at))], 0.003, z + 0.001, z + 0.003),
-    rodZ(prefix + '-pivot', 'ink', r * 0.1, z, z + 0.004, x, y),
+    h.cylinder(prefix + '-pivot', 'ink', 'z', r * 0.1, z, z + 0.004, [x, y]),
   ];
 [
   // A loose handful of black and galvanised iron fittings for 20 mm pipe, about 180 mm by 130 mm laid out: an elbow,
@@ -37,24 +34,24 @@ local dial(prefix, r, x, y, z, at) =
   h.compound('pipe_fittings', 0.8, [
     // Elbow, corner at (-0.06, -0.035).
     h.ball('elbow-corner', 'black', r, -0.06, r, -0.035),
-    h.tube('elbow-x', 'black', bore, r, -0.06, -0.02, r, -0.035),
-    h.tube('elbow-x-bead', 'black', bore, r + 0.002, -0.026, -0.02, r, -0.035),
-    tubeZ('elbow-z', 'black', bore, r, -0.035, 0.005, -0.06, r),
-    tubeZ('elbow-z-bead', 'black', bore, r + 0.002, -0.001, 0.005, -0.06, r),
+    h.hollowCylinder('elbow-x', 'black', 'x', bore, r, -0.06, -0.02, [r, -0.035]),
+    h.hollowCylinder('elbow-x-bead', 'black', 'x', bore, r + 0.002, -0.026, -0.02, [r, -0.035]),
+    h.hollowCylinder('elbow-z', 'black', 'z', bore, r, -0.035, 0.005, [-0.06, r]),
+    h.hollowCylinder('elbow-z-bead', 'black', 'z', bore, r + 0.002, -0.001, 0.005, [-0.06, r]),
     // Tee, run along x, branch to -z.
-    h.tube('tee-run', 'galv', bore, r, 0.0, 0.07, r, -0.03),
-    h.tube('tee-bead-a', 'galv', bore, r + 0.002, 0.0, 0.006, r, -0.03),
-    h.tube('tee-bead-b', 'galv', bore, r + 0.002, 0.064, 0.07, r, -0.03),
-    tubeZ('tee-branch', 'galv', bore, r, -0.068, -0.03, 0.035, r),
-    tubeZ('tee-branch-bead', 'galv', bore, r + 0.002, -0.068, -0.062, 0.035, r),
+    h.hollowCylinder('tee-run', 'galv', 'x', bore, r, 0.0, 0.07, [r, -0.03]),
+    h.hollowCylinder('tee-bead-a', 'galv', 'x', bore, r + 0.002, 0.0, 0.006, [r, -0.03]),
+    h.hollowCylinder('tee-bead-b', 'galv', 'x', bore, r + 0.002, 0.064, 0.07, [r, -0.03]),
+    h.hollowCylinder('tee-branch', 'galv', 'z', bore, r, -0.068, -0.03, [0.035, r]),
+    h.hollowCylinder('tee-branch-bead', 'galv', 'z', bore, r + 0.002, -0.068, -0.062, [0.035, r]),
     // Coupling, lying along x.
-    h.tube('coupling', 'galv', bore, r, 0.03, 0.068, r, 0.04),
-    h.tube('coupling-bead-a', 'galv', bore, r + 0.002, 0.03, 0.035, r, 0.04),
-    h.tube('coupling-bead-b', 'galv', bore, r + 0.002, 0.063, 0.068, r, 0.04),
+    h.hollowCylinder('coupling', 'galv', 'x', bore, r, 0.03, 0.068, [r, 0.04]),
+    h.hollowCylinder('coupling-bead-a', 'galv', 'x', bore, r + 0.002, 0.03, 0.035, [r, 0.04]),
+    h.hollowCylinder('coupling-bead-b', 'galv', 'x', bore, r + 0.002, 0.063, 0.068, [r, 0.04]),
     // Threaded nipple, lying along x.
-    h.tube('nipple', 'black', bore - 0.002, 0.0135, 0.075, 0.125, 0.0135, 0.045),
+    h.hollowCylinder('nipple', 'black', 'x', bore - 0.002, 0.0135, 0.075, 0.125, [0.0135, 0.045]),
   ] + [
-    h.tube('nipple-thread-%d' % i, 'black', bore - 0.002, 0.0145, x, x + 0.002, 0.0135, 0.045)
+    h.hollowCylinder('nipple-thread-%d' % i, 'black', 'x', bore - 0.002, 0.0145, x, x + 0.002, [0.0135, 0.045])
     for i in std.range(0, 9)
     for x in [0.076 + (if i < 5 then i else i + 7) * 0.004]
   ] + [
@@ -63,28 +60,28 @@ local dial(prefix, r, x, y, z, at) =
     turned('cap-b', 'galv', 'y', [[0, 0], [0, r + 0.002], [0.005, r + 0.002], [0.005, r], [0.017, r], [0.022, r - 0.004], [0.022, 0]], [-0.035, 0, 0.055]),
     // Hex bushing lying flat.
     hexY('bushing-hex', 'galv', 0.02, 0, 0.008, 0.1, -0.075 + 0.02),
-    disc('bushing-hole', 'dark', 0.0085, 0.008, 0.009, 0.1, -0.055),
-    turned('bushing-boss', 'galv', 'y', [[0, 0.0085], [0, 0.0145], [0.006, 0.0145], [0.006, 0.0085], [0, 0.0085]], [0.1, 0.008, -0.055]),
+    cylinder('bushing-hole', 'dark', 'y', 0.0085, 0.008, 0.009, [-0.055, 0.1]),
+    h.hollowCylinder('bushing-boss', 'galv', 'y', 0.0085, 0.0145, 0.008, 0.014, [-0.055, 0.1]),
   ], { black: 'iron-dull', galv: 'steel-galvanised', dark: 'plastic-charcoal' }) + { title: 'Pipe fittings' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
   // A dial pressure gauge built into a short length of thick-walled pipe: the pipe 200 mm long and 60 mm across with
   // threaded ends, a boss rising from its middle to a steel-cased dial 100 mm across facing front.
   h.compound('pressure_gauge', 3.6, [
-    h.tube('pipe', 'steel', 0.014, 0.03, -0.085, 0.085, 0.03, 0),
+    h.hollowCylinder('pipe', 'steel', 'x', 0.014, 0.03, -0.085, 0.085, [0.03, 0]),
   ] + [
-    h.tube('thread-%s-%d' % [side, i], 'steel', 0.014, 0.0275, x, x + 0.002, 0.03, 0)
+    h.hollowCylinder('thread-%s-%d' % [side, i], 'steel', 'x', 0.014, 0.0275, x, x + 0.002, [0.03, 0])
     for side in ['a', 'b']
     for i in std.range(0, 3)
     for x in [if side == 'a' then -0.1 + i * 0.004 else 0.087 + i * 0.004]
   ] + [
-    h.tube('thread-core-a', 'steel', 0.014, 0.026, -0.1, -0.085, 0.03, 0),
-    h.tube('thread-core-b', 'steel', 0.014, 0.026, 0.085, 0.1, 0.03, 0),
-    disc('boss', 'steel', 0.016, 0.055, 0.075),
+    h.hollowCylinder('thread-core-a', 'steel', 'x', 0.014, 0.026, -0.1, -0.085, [0.03, 0]),
+    h.hollowCylinder('thread-core-b', 'steel', 'x', 0.014, 0.026, 0.085, 0.1, [0.03, 0]),
+    cylinder('boss', 'steel', 'y', 0.016, 0.055, 0.075),
     hexY('boss-hex', 'brass', 0.014, 0.075, 0.087, 0, 0),
-    disc('stem', 'brass', 0.007, 0.087, 0.095),
-    rodZ('case', 'steel', 0.05, -0.016, 0.012, 0, 0.145),
-    tubeZ('bezel', 'chrome', 0.043, 0.052, 0.012, 0.019, 0, 0.145),
+    cylinder('stem', 'brass', 'y', 0.007, 0.087, 0.095),
+    h.cylinder('case', 'steel', 'z', 0.05, -0.016, 0.012, [0, 0.145]),
+    h.hollowCylinder('bezel', 'chrome', 'z', 0.043, 0.052, 0.012, 0.019, [0, 0.145]),
   ] + dial('dial', 0.044, 0, 0.145, 0.014, 0.35), {
     steel: 'steel-grey',
     brass: 'brass',
@@ -106,25 +103,25 @@ local dial(prefix, r, x, y, z, at) =
     for i in std.range(0, 2)
     for x in [-0.035 + i * 0.035]
   ] + [
-    rodX('bearing-housing', 'iron', 0.032, 0.06, 0.074, 0.05, -0.005),
-    rodX('shaft', 'shaft', 0.0095, 0.074, 0.122, 0.05, -0.005),
+    h.cylinder('bearing-housing', 'iron', 'x', 0.032, 0.06, 0.074, [0.05, -0.005]),
+    h.cylinder('shaft', 'shaft', 'x', 0.0095, 0.074, 0.122, [0.05, -0.005]),
     box('key', 'brightsteel', [0.085, 0.0585, -0.0075], [0.118, 0.062, -0.0025]),
-    rodX('bearing-cover', 'iron', 0.028, -0.068, -0.06, 0.05, -0.005),
-    disc('oil-cap', 'cap', 0.014, 0.09, 0.102, 0.02, -0.02),
-    disc('oil-cap-grip', 'cap', 0.006, 0.102, 0.108, 0.02, -0.02),
+    h.cylinder('bearing-cover', 'iron', 'x', 0.028, -0.068, -0.06, [0.05, -0.005]),
+    cylinder('oil-cap', 'cap', 'y', 0.014, 0.09, 0.102, [-0.02, 0.02]),
+    cylinder('oil-cap-grip', 'cap', 'y', 0.006, 0.102, 0.108, [-0.02, 0.02]),
     box('manifold', 'brass', [-0.066, 0.012, 0.035], [0.066, 0.082, 0.075]),
   ] + [
     hexY('valve-%d' % i, 'brass', 0.011, 0.082, 0.094, x, 0.055)
     for i in std.range(0, 2)
     for x in [-0.042 + i * 0.042]
   ] + [
-    rodZ('inlet-boss', 'brass', 0.017, 0.075, 0.082, -0.03, 0.045),
-    tubeZ('inlet', 'brass', 0.009, 0.013, 0.082, 0.1, -0.03, 0.045),
-    rodZ('inlet-bore', 'dark', 0.009, 0.098, 0.1005, -0.03, 0.045),
-    rodZ('outlet-boss', 'brass', 0.013, 0.075, 0.082, 0.035, 0.04),
-    turned('outlet-hex', 'brass', 'z', [[0, 0], [0, 0.0095], [0.012, 0.0095], [0.012, 0]], [0.035, 0.04, 0.082]),
-    tubeZ('outlet', 'brass', 0.004, 0.0065, 0.094, 0.104, 0.035, 0.04),
-    rodZ('outlet-bore', 'dark', 0.004, 0.1025, 0.1045, 0.035, 0.04),
+    h.cylinder('inlet-boss', 'brass', 'z', 0.017, 0.075, 0.082, [-0.03, 0.045]),
+    h.hollowCylinder('inlet', 'brass', 'z', 0.009, 0.013, 0.082, 0.1, [-0.03, 0.045]),
+    h.cylinder('inlet-bore', 'dark', 'z', 0.009, 0.098, 0.1005, [-0.03, 0.045]),
+    h.cylinder('outlet-boss', 'brass', 'z', 0.013, 0.075, 0.082, [0.035, 0.04]),
+    h.cylinder('outlet-hex', 'brass', 'z', 0.0095, 0.082, 0.094, [0.035, 0.04]),
+    h.hollowCylinder('outlet', 'brass', 'z', 0.004, 0.0065, 0.094, 0.104, [0.035, 0.04]),
+    h.cylinder('outlet-bore', 'dark', 'z', 0.004, 0.1025, 0.1045, [0.035, 0.04]),
   ], {
     iron: 'paint-charcoal',
     shaft: 'steel-grey',
@@ -146,7 +143,7 @@ local dial(prefix, r, x, y, z, at) =
     box('digit-%d' % i, 'bezel', [-0.018 + i * 0.01, 0.034, 0.012], [-0.011 + i * 0.01, 0.0345, 0.036])
     for i in std.range(0, 3)
   ] + [
-    disc('button-%d' % i, if i == 0 then 'power' else 'button', 0.005, 0.032, 0.036, -0.018 + (i % 2) * 0.036, -0.025 - std.floor(i / 2) * 0.022)
+    cylinder('button-%d' % i, if i == 0 then 'power' else 'button', 'y', 0.005, 0.032, 0.036, [-0.025 - std.floor(i / 2) * 0.022, -0.018 + (i % 2) * 0.036])
     for i in std.range(0, 3)
   ] + [
     box('socket', 'bezel', [-0.012, 0.012, -0.08], [0.012, 0.024, -0.075]),
@@ -155,8 +152,8 @@ local dial(prefix, r, x, y, z, at) =
     box('cable-c', 'cable', [-0.0025, 0, -0.125], [0.0725, 0.005, -0.12]),
     box('cable-d', 'cable', [0.0675, 0, -0.125], [0.0725, 0.005, -0.095]),
     turned('handle', 'handle', 'z', [[0, 0.004], [0.008, 0.009], [0.075, 0.01], [0.08, 0.012], [0.085, 0.012], [0.085, 0]], [0.07, 0.012, -0.1]),
-    turned('handle-end', 'handle', 'z', [[0, 0], [0, 0.004], [0.001, 0.004], [0.001, 0]], [0.07, 0.012, -0.1]),
-    rodZ('probe', 'probe', 0.003, -0.015, 0.16, 0.07, 0.012),
+    h.cylinder('handle-end', 'handle', 'z', 0.004, -0.1, -0.099, [0.07, 0.012]),
+    h.cylinder('probe', 'probe', 'z', 0.003, -0.015, 0.16, [0.07, 0.012]),
     turned('probe-tip', 'probe', 'z', [[0, 0.003], [0.006, 0.0012], [0.006, 0]], [0.07, 0.012, 0.16]),
   ], {
     boot: 'rubber-yellow',
@@ -176,14 +173,14 @@ local dial(prefix, r, x, y, z, at) =
   local r = 0.008, y = 0.012;
   h.compound('hand_crank', 0.81, [
     box('drive', 'iron', [-0.142, y - 0.0065, -0.0065], [-0.12, y + 0.0065, 0.0065]),
-    rodX('shaft', 'iron', r, -0.12, 0.06, y, 0),
-    rodX('collar', 'iron', 0.012, -0.08, -0.068, y, 0),
+    h.cylinder('shaft', 'iron', 'x', r, -0.12, 0.06, [y, 0]),
+    h.cylinder('collar', 'iron', 'x', 0.012, -0.08, -0.068, [y, 0]),
     h.ball('bend-a', 'iron', r, 0.06, y, 0),
-    rodZ('arm', 'iron', r, 0, 0.14, 0.06, y),
+    h.cylinder('arm', 'iron', 'z', r, 0, 0.14, [0.06, y]),
     h.ball('bend-b', 'iron', r, 0.06, y, 0.14),
-    rodX('pin', 'iron', r, 0.06, 0.175, y, 0.14),
-    h.tube('grip', 'grip', r, 0.012, 0.072, 0.162, y, 0.14),
-    rodX('peen', 'iron', 0.01, 0.175, 0.18, y, 0.14),
+    h.cylinder('pin', 'iron', 'x', r, 0.06, 0.175, [y, 0.14]),
+    h.hollowCylinder('grip', 'grip', 'x', r, 0.012, 0.072, 0.162, [y, 0.14]),
+    h.cylinder('peen', 'iron', 'x', 0.01, 0.175, 0.18, [y, 0.14]),
   ], { iron: 'iron-dull', grip: 'iron-cast' }) + { title: 'Hand crank' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'] } } },
 
@@ -197,12 +194,12 @@ local dial(prefix, r, x, y, z, at) =
     ], [0, 0.016, 0]),
     turned('weld-a', 'weld', 'y', [[0, 0.09], [0, 0.0915], [0.006, 0.0915], [0.006, 0.09]], [0, 0.07, 0]),
     turned('weld-b', 'weld', 'y', [[0, 0.09], [0, 0.0915], [0.006, 0.0915], [0.006, 0.09]], [0, 0.32, 0]),
-    disc('nozzle-boss', 'steel', 0.026, 0.37, 0.38),
+    cylinder('nozzle-boss', 'steel', 'y', 0.026, 0.37, 0.38),
     hexY('nozzle-hex', 'fitting', 0.017, 0.38, 0.39, 0, 0),
-    turned('nozzle', 'fitting', 'y', [[0, 0.0055], [0, 0.011], [0.01, 0.011], [0.01, 0.0055], [0, 0.0055]], [0, 0.39, 0]),
-    disc('nozzle-bore', 'dark', 0.0055, 0.398, 0.3995),
-    rodZ('side-boss', 'steel', 0.018, 0.08, 0.1, 0, 0.25),
-    turned('side-plug', 'fitting', 'z', [[0, 0], [0, 0.011], [0.012, 0.011], [0.012, 0]], [0, 0.25, 0.1]),
+    h.hollowCylinder('nozzle', 'fitting', 'y', 0.0055, 0.011, 0.39, 0.4),
+    cylinder('nozzle-bore', 'dark', 'y', 0.0055, 0.398, 0.3995),
+    h.cylinder('side-boss', 'steel', 'z', 0.018, 0.08, 0.1, [0, 0.25]),
+    h.cylinder('side-plug', 'fitting', 'z', 0.011, 0.1, 0.112, [0, 0.25]),
     box('plate', 'plate', [-0.035, 0.13, 0.088], [0.035, 0.19, 0.092]),
   ] + [
     box('plate-line-%d' % i, 'stamp', [-0.028, 0.142 + i * 0.012, 0.092], [0.028 - (i % 2) * 0.014, 0.146 + i * 0.012, 0.093])
@@ -217,23 +214,23 @@ local dial(prefix, r, x, y, z, at) =
   h.compound('well_pump', 3.5, [
     box('foot', 'iron', [-0.045, 0, -0.1], [0.045, 0.01, -0.01]),
     box('pedestal', 'iron', [-0.012, 0.01, -0.09], [0.012, cy - 0.02, -0.02]),
-    rodZ('volute', 'iron', 0.062, -0.02, 0.025, 0, cy),
-    rodZ('volute-lip', 'iron', 0.066, -0.006, 0.006, 0, cy),
+    h.cylinder('volute', 'iron', 'z', 0.062, -0.02, 0.025, [0, cy]),
+    h.cylinder('volute-lip', 'iron', 'z', 0.066, -0.006, 0.006, [0, cy]),
   ] + [
-    rodZ('bolt-%d' % i, 'bolt', 0.004, 0.006, 0.01, 0.059 * std.cos(i * std.pi / 3 + 0.3), cy + 0.059 * std.sin(i * std.pi / 3 + 0.3))
+    h.cylinder('bolt-%d' % i, 'bolt', 'z', 0.004, 0.006, 0.01, [0.059 * std.cos(i * std.pi / 3 + 0.3), cy + 0.059 * std.sin(i * std.pi / 3 + 0.3)])
     for i in std.range(0, 5)
   ] + [
     box('scroll', 'iron', [0.02, cy, -0.02], [0.062, cy + 0.052, 0.025]),
-    rodZ('eye-neck', 'iron', 0.022, 0.025, 0.055, 0, cy),
-    tubeZ('eye-flange', 'iron', 0.017, 0.036, 0.055, 0.065, 0, cy),
-    rodZ('eye-bore', 'dark', 0.017, 0.04, 0.0645, 0, cy),
+    h.cylinder('eye-neck', 'iron', 'z', 0.022, 0.025, 0.055, [0, cy]),
+    h.hollowCylinder('eye-flange', 'iron', 'z', 0.017, 0.036, 0.055, 0.065, [0, cy]),
+    h.cylinder('eye-bore', 'dark', 'z', 0.017, 0.04, 0.0645, [0, cy]),
     turned('outlet', 'iron', 'y', [[0, 0], [0, 0.019], [0.06, 0.017], [0.06, 0]], [0.042, cy + 0.03, 0.002]),
-    turned('outlet-flange', 'iron', 'y', [[0, 0.013], [0, 0.03], [0.01, 0.03], [0.01, 0.013], [0, 0.013]], [0.042, cy + 0.09, 0.002]),
-    disc('outlet-bore', 'dark', 0.013, cy + 0.098, cy + 0.0995, 0.042, 0.002),
+    h.hollowCylinder('outlet-flange', 'iron', 'y', 0.013, 0.03, cy + 0.09, cy + 0.09 + 0.01, [0.002, 0.042]),
+    cylinder('outlet-bore', 'dark', 'y', 0.013, cy + 0.098, cy + 0.0995, [0.002, 0.042]),
     turned('bracket', 'iron', 'z', [[0, 0], [0, 0.024], [0.05, 0.026], [0.07, 0.04], [0.07, 0]], [0, cy, -0.09]),
-    rodZ('shaft', 'shaft', 0.008, -0.13, -0.09, 0, cy),
+    h.cylinder('shaft', 'shaft', 'z', 0.008, -0.13, -0.09, [0, cy]),
     box('key', 'shaft', [-0.002, cy + 0.007, -0.125], [0.002, cy + 0.01, -0.1]),
-    rodZ('drain', 'bolt', 0.005, 0.0, 0.03, -0.035, cy - 0.052),
+    h.cylinder('drain', 'bolt', 'z', 0.005, 0.0, 0.03, [-0.035, cy - 0.052]),
   ], { iron: 'iron-cast', bolt: 'steel-grey', shaft: 'steel-bright', dark: 'plastic-charcoal' }) + { title: 'Well pump' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'] } } },
 
@@ -251,25 +248,25 @@ local dial(prefix, r, x, y, z, at) =
   ] + [
     box('post-a', 'rubber', [-0.15, 0.29, -0.02], [-0.13, 0.31, 0.01]),
     box('post-b', 'rubber', [0.13, 0.29, -0.02], [0.15, 0.31, 0.01]),
-    rodX('handle', 'rubber', 0.012, -0.15, 0.15, 0.32, -0.005),
+    h.cylinder('handle', 'rubber', 'x', 0.012, -0.15, 0.15, [0.32, -0.005]),
   ] + [
-    rodZ('gauge-%s-case' % s, 'chrome', 0.042, 0.11, 0.125, x, 0.205)
+    h.cylinder('gauge-%s-case' % s, 'chrome', 'z', 0.042, 0.11, 0.125, [x, 0.205])
     for s in ['low', 'high']
     for x in [if s == 'low' then -0.095 else 0.095]
   ] + dial('low', 0.037, -0.095, 0.205, 0.127, 0.2) + [
     p + { slot: if p.slot == 'face' then 'face-high' else p.slot }
     for p in dial('high', 0.037, 0.095, 0.205, 0.127, 0.55)
   ] + [
-    tubeZ('low-ring', 'blue', 0.037, 0.042, 0.125, 0.127, -0.095, 0.205),
-    tubeZ('high-ring', 'red', 0.037, 0.042, 0.125, 0.127, 0.095, 0.205),
-    rodZ('knob-low', 'blue', 0.018, 0.11, 0.135, -0.095, 0.11),
-    rodZ('knob-high', 'red', 0.018, 0.11, 0.135, 0.095, 0.11),
-    rodZ('selector', 'knob', 0.022, 0.11, 0.13, 0, 0.17),
+    h.hollowCylinder('low-ring', 'blue', 'z', 0.037, 0.042, 0.125, 0.127, [-0.095, 0.205]),
+    h.hollowCylinder('high-ring', 'red', 'z', 0.037, 0.042, 0.125, 0.127, [0.095, 0.205]),
+    h.cylinder('knob-low', 'blue', 'z', 0.018, 0.11, 0.135, [-0.095, 0.11]),
+    h.cylinder('knob-high', 'red', 'z', 0.018, 0.11, 0.135, [0.095, 0.11]),
+    h.cylinder('selector', 'knob', 'z', 0.022, 0.11, 0.13, [0, 0.17]),
     box('selector-mark', 'face', [-0.003, 0.17, 0.13], [0.003, 0.188, 0.131]),
     box('switch-plate', 'knob', [-0.015, 0.235, 0.11], [0.015, 0.265, 0.113]),
     box('switch', 'red', [-0.006, 0.243, 0.113], [0.006, 0.257, 0.123]),
   ] + [
-    rodZ('port-%d' % i, 'brass', 0.007, 0.11, 0.135, x, 0.06)
+    h.cylinder('port-%d' % i, 'brass', 'z', 0.007, 0.11, 0.135, [x, 0.06])
     for i in std.range(0, 2)
     for x in [-0.03 + i * 0.03]
   ] + [
@@ -302,7 +299,7 @@ local dial(prefix, r, x, y, z, at) =
     seg('notch-b', 'plastic', [0.17, 0.028], [0.155, 0.045], 0.008, z0, z1),
     box('tip-a', 'plastic', [-0.212, 0, -0.006], [-0.196, 0.022, 0.006]),
     box('tip-b', 'plastic', [0.196, 0, -0.006], [0.212, 0.022, 0.006]),
-    rodX('bar', 'plastic', 0.005, -0.2, 0.2, 0.006, 0),
+    h.cylinder('bar', 'plastic', 'x', 0.005, -0.2, 0.2, [0.006, 0]),
     box('neck', 'plastic', [-0.022, 0.12, -0.006], [0.022, 0.15, 0.006]),
     seg('stem', 'hook', [0, 0.148], [0, 0.19], 0.004, -0.002, 0.002),
   ] + [

@@ -48,7 +48,7 @@ local tail(len, r0, r1, n, wave, tipShare=0) = [
 // Slots: face, centre, post, bar.
 local cufflink(p, x) = [
   box(p + '-bar', 'bar', [x - 0.008, 0, -0.002], [x + 0.008, 0.004, 0.002]),
-  h.disc(p + '-post', 'post', 0.002, 0.004, 0.009, x),
+  h.cylinder(p + '-post', 'post', 'y', 0.002, 0.004, 0.009, [0, x]),
   h.turned(p + '-face', 'face', 'y', [[0, 0], [0, 0.0075], [0.002, 0.008], [0.003, 0.0075], [0.003, 0]], [x, 0.009, 0]),
   h.turned(p + '-centre', 'centre', 'y', [[0, 0], [0, 0.0045], [0.0015, 0.0045], [0.0035, 0.0025], [0.004, 0]], [x, 0.0115, 0]),
 ];
@@ -61,8 +61,8 @@ local cartridgeNecklace(id, mass, body) =
   local cr = 0.06, z0 = cr + 0.006;
   h.compound(id, mass, loop('chain', 'chain', cr, 0.0025, 0.002, 0, -176, 176)
                        + [
-                         h.tube('bail', 'bail', 0.0015, 0.0035, -0.001, 0.002, 0.0035, cr + 0.002),
-                         h.turned('rim', 'rim', 'z', [[0, 0], [0, r * 1.08], [0.002, r * 1.08], [0.002, 0]], [0, r * 1.08, z0]),
+                         h.hollowCylinder('bail', 'bail', 'x', 0.0015, 0.0035, -0.001, 0.002, [0.0035, cr + 0.002]),
+                         h.cylinder('rim', 'rim', 'z', r * 1.08, z0, z0 + 0.002, [0, r * 1.08]),
                          h.turned('case', 'case', 'z', [[0, 0], [0, r], [len - nl - r * 0.6, r]]
                                                          + (if nl > 0 then [[len - nl, rn], [len, rn]] else [[len, r]])
                                                          + [[len, 0]], [0, r * 1.08, z0 + 0.002]),
@@ -111,7 +111,7 @@ local cartridgeNecklace(id, mass, body) =
                  box('%s-tooth-%d' % [p[0], i], 'gear', [p[1] + 0.0074 * std.sin(a) - 0.001, 0.012, 0.0074 * std.cos(a) - 0.001], [p[1] + 0.0074 * std.sin(a) + 0.001, 0.0138, 0.0074 * std.cos(a) + 0.001])
                  for i in std.range(0, 11)
                ]
-               + [h.disc(p[0] + '-cog', 'gear', 0.0025, 0.0145, 0.0165, p[1] + 0.003, 0.003)]
+               + [h.cylinder(p[0] + '-cog', 'gear', 'y', 0.0025, 0.0145, 0.0165, [0.003, p[1] + 0.003])]
                for p in [['l', -0.012], ['r', 0.012]]
              ]),
              { face: 'metal-silver', centre: 'metal-silver', post: 'metal-silver', bar: 'metal-silver', gear: 'metal-gold' }) + { title: 'Gearwork cufflinks' }
@@ -122,11 +122,11 @@ local cartridgeNecklace(id, mass, body) =
   h.compound('cuffs', 0.03,
              std.flattenArrays([
                [
-                 h.turned('cuff-%d' % i, 'cloth', 'z', [[0, 0.038], [0, 0.04], [0.07, 0.04], [0.07, 0.038], [0, 0.038]], [x, 0.04, -0.035]),
+                 h.hollowCylinder('cuff-%d' % i, 'cloth', 'z', 0.038, 0.04, -0.035, 0.035, [x, 0.04]),
                  box('tab-%d' % i, 'cloth', [x - 0.012, 0.078, -0.031], [x + 0.012, 0.082, 0.031]),
                ]
-               + [h.turned('seam-%d-%d' % [i, j], 'seam', 'z', [[0, 0.036], [0, 0.042], [0.004, 0.042], [0.004, 0.036], [0, 0.036]], [x, 0.04, -0.035 + 0.066 * j]) for j in [0, 1]]
-               + [h.disc('button-%d-%d' % [i, j], 'button', 0.005, 0.082, 0.085, x + 0.004, -0.015 + 0.03 * j) for j in [0, 1]]
+               + [h.hollowCylinder('seam-%d-%d' % [i, j], 'seam', 'z', 0.036, 0.042, -0.035 + 0.066 * j, -0.035 + 0.066 * j + 0.004, [x, 0.04]) for j in [0, 1]]
+               + [h.cylinder('button-%d-%d' % [i, j], 'button', 'y', 0.005, 0.082, 0.085, [-0.015 + 0.03 * j, x + 0.004]) for j in [0, 1]]
                for i in [0, 1]
                for x in [-0.046 + 0.092 * i]
              ]),
@@ -162,13 +162,13 @@ local cartridgeNecklace(id, mass, body) =
   // open 210 mm long.
   h.compound('diving_watch', 0.14,
              [
-               h.disc('case', 'case', 0.021, 0.002, 0.012),
+               h.cylinder('case', 'case', 'y', 0.021, 0.002, 0.012),
                h.turned('bezel', 'bezel', 'y', [[0, 0.017], [0, 0.0215], [0.004, 0.0205], [0.004, 0.017], [0, 0.017]], [0, 0.012, 0]),
                box('pip', 'mark', [-0.0015, 0.016, 0.0175], [0.0015, 0.0168, 0.0205]),
-               h.disc('dial', 'dial', 0.017, 0.012, 0.014),
+               h.cylinder('dial', 'dial', 'y', 0.017, 0.012, 0.014),
                box('hand-hour', 'hand', [-0.001, 0.014, -0.001], [0.009, 0.016, 0.0015]),
                box('hand-minute', 'hand', [-0.001, 0.014, -0.014], [0.0015, 0.016, 0.001]),
-               h.rod('crown', 'case', 0.003, 0.021, 0.026, 0.007),
+               h.cylinder('crown', 'case', 'x', 0.003, 0.021, 0.026, [0.007, 0]),
              ]
              + [
                local z0 = s * (0.019 + 0.008 * i);
@@ -177,7 +177,7 @@ local cartridgeNecklace(id, mass, body) =
                for i in std.range(0, 10)
              ]
              + [box('clasp', 'link', [-0.011, 0.002, -0.11], [0.011, 0.008, -0.1])]
-             + [h.disc('lug-%d' % i, 'case', 0.003, 0.002, 0.008, p[0], p[1]) for i in std.range(0, 3) for p in [[[-0.007, -0.019], [0.007, -0.019], [-0.007, 0.019], [0.007, 0.019]][i]]],
+             + [h.cylinder('lug-%d' % i, 'case', 'y', 0.003, 0.002, 0.008, [p[1], p[0]]) for i in std.range(0, 3) for p in [[[-0.007, -0.019], [0.007, -0.019], [-0.007, 0.019], [0.007, 0.019]][i]]],
              { case: 'steel-bright', bezel: 'plastic-matte-black', mark: 'enamel-white', dial: 'lacquer-black', hand: 'enamel-white', link: 'steel-bright', centre: 'steel-grey' }) + { title: 'Diving watch' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['metal', 'plastic'], setting: ['modern'], slot: ['wrist'] } } },
 
@@ -230,7 +230,7 @@ local cartridgeNecklace(id, mass, body) =
              h.crescent('fur', 'fur', 0.052, 0.072, -168, 168, 30, 0, 0.016)
              + [
                box('fastener', 'fastener', [-0.012, 0.004, -0.07], [0.012, 0.012, -0.058]),
-               h.tube('bell-ring', 'bell', 0.0015, 0.003, -0.001, 0.001, 0.009, 0.074),
+               h.hollowCylinder('bell-ring', 'bell', 'x', 0.0015, 0.003, -0.001, 0.001, [0.009, 0.074]),
                h.turned('bell', 'bell', 'y', [[0, 0], [0, 0.007], [0.004, 0.0068], [0.01, 0.004], [0.013, 0]], [0, 0, 0.081]),
                box('bell-slit', 'slit', [-0.0045, 0.0025, 0.087], [0.0045, 0.0045, 0.0885]),
              ],

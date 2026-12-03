@@ -4,7 +4,7 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 local prism = h.prism;
 local modern(category, material) = { taxonomy: { category: category, tags: { material: material, setting: ['modern'] } } };
 // Kit that only fire and rescue crews carry; the generic kit they also carry finds its users by category alone.
@@ -12,12 +12,12 @@ local firefighting(category, material) = modern(category, material) + { taxonomy
 // The body of a hydraulic rescue tool lying along x from `x0` to `x1` with radius `r`, its axis 100 mm up: a carry
 // handle over it and two hose couplings standing behind the handle.
 local hydraulicBody(x0, x1, r) = [
-  turned('body', 'body', 'x', [[0, 0], [0, r], [x1 - x0, r], [x1 - x0, 0]], [x0, 0.1, 0]),
+  h.cylinder('body', 'body', 'x', r, x0, x1, [0.1, 0]),
   box('handle-aft', 'grip', [x0 + 0.06, 0.1 + r - 0.01, -0.015], [x0 + 0.08, 0.15 + r, 0.015]),
   box('handle-fore', 'grip', [x1 - 0.1, 0.1 + r - 0.01, -0.015], [x1 - 0.08, 0.15 + r, 0.015]),
   box('handle', 'grip', [x0 + 0.06, 0.15 + r, -0.015], [x1 - 0.08, 0.175 + r, 0.015]),
 ] + [
-  turned('coupling-%d' % i, 'coupling', 'y', [[0, 0], [0, 0.018], [0.04, 0.018], [0.04, 0]], [x0 + 0.025, 0.09 + r, 0.03 * (2 * i - 1)])
+  h.cylinder('coupling-%d' % i, 'coupling', 'y', 0.018, 0.09 + r, 0.09 + r + 0.04, [0.03 * (2 * i - 1), x0 + 0.025])
   for i in [0, 1]
 ];
 local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', coupling: 'steel-stainless', steel: 'steel-grey' };
@@ -26,32 +26,32 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   // pale label band, a chrome valve with a black handwheel on -x and its outlet facing the front.
   h.compound('breathing_air_cylinder', 8, [
     turned('body', 'body', 'y', [[0, 0], [0, 0.081], [0.008, 0.085], [0.5, 0.085], [0.56, 0.06], [0.585, 0.025], [0.585, 0]]),
-    disc('band', 'label', 0.0865, 0.3, 0.38),
-    disc('neck', 'valve', 0.02, 0.585, 0.605),
+    cylinder('band', 'label', 'y', 0.0865, 0.3, 0.38),
+    cylinder('neck', 'valve', 'y', 0.02, 0.585, 0.605),
     box('valve', 'valve', [-0.025, 0.6, -0.02], [0.03, 0.645, 0.02]),
-    turned('wheel', 'wheel', 'x', [[0, 0], [0, 0.03], [0.014, 0.03], [0.014, 0]], [-0.04, 0.622, 0]),
-    turned('outlet', 'valve', 'z', [[0, 0], [0, 0.012], [0.03, 0.012], [0.03, 0]], [0, 0.622, 0.02]),
+    h.cylinder('wheel', 'wheel', 'x', 0.03, -0.04, -0.026, [0.622, 0]),
+    h.cylinder('outlet', 'valve', 'z', 0.012, 0.02, 0.05, [0, 0.622]),
   ], { body: 'plastic-yellow', label: 'paper-white', valve: 'steel-stainless', wheel: 'plastic-black' }) + { title: 'Breathing air cylinder' }
   + stow.stows(stow.resting('bottle', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['plastic', 'metal']),
 
   // A 25 m length of 45 mm lay-flat hose rolled 360 mm across and standing on its rim, its face to the front and
   // its coupling at the hub.
   h.compound('fire_hose_roll', 9, [
-    turned('roll', 'hose', 'z', [[0, 0.04], [0, 0.18], [0.07, 0.18], [0.07, 0.04], [0, 0.04]], [0, 0.18, -0.035]),
-    turned('hub', 'hose', 'z', [[0, 0], [0, 0.04], [0.07, 0.04], [0.07, 0]], [0, 0.18, -0.035]),
-    turned('coupling', 'coupling', 'z', [[0, 0], [0, 0.034], [0.05, 0.034], [0.05, 0]], [0, 0.18, 0.02]),
-    turned('lugs', 'coupling', 'z', [[0, 0], [0, 0.046], [0.012, 0.046], [0.012, 0]], [0, 0.18, 0.05]),
+    h.hollowCylinder('roll', 'hose', 'z', 0.04, 0.18, -0.035, 0.035, [0, 0.18]),
+    h.cylinder('hub', 'hose', 'z', 0.04, -0.035, 0.035, [0, 0.18]),
+    h.cylinder('coupling', 'coupling', 'z', 0.034, 0.02, 0.07, [0, 0.18]),
+    h.cylinder('lugs', 'coupling', 'z', 0.046, 0.05, 0.062, [0, 0.18]),
   ], { hose: 'cloth-cream', coupling: 'alu-bare' }) + { title: 'Fire hose roll' }
   + stow.stows(stow.resting('hose-roll', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['fabric', 'metal']),
 
   // A hydrant standpipe 680 mm long lying on its side: an aluminium pipe with a brass foot coupling on -x and a red
   // head on +x with two outlets.
   h.compound('standpipe', 9, [
-    turned('foot', 'coupling', 'x', [[0, 0], [0, 0.045], [0.04, 0.045], [0.04, 0]], [-0.34, 0.06, 0]),
-    turned('pipe', 'pipe', 'x', [[0, 0], [0, 0.035], [0.48, 0.035], [0.48, 0]], [-0.3, 0.06, 0]),
+    h.cylinder('foot', 'coupling', 'x', 0.045, -0.34, -0.3, [0.06, 0]),
+    h.cylinder('pipe', 'pipe', 'x', 0.035, -0.3, 0.18, [0.06, 0]),
     box('head', 'head', [0.18, 0, -0.055], [0.28, 0.12, 0.055]),
   ] + [
-    turned('outlet-%d' % i, 'coupling', 'x', [[0, 0], [0, 0.025], [0.06, 0.025], [0.06, 0]], [0.28, 0.06, 0.028 * (2 * i - 1)])
+    h.cylinder('outlet-%d' % i, 'coupling', 'x', 0.025, 0.28, 0.34, [0.06, 0.028 * (2 * i - 1)])
     for i in [0, 1]
   ], { coupling: 'brass', pipe: 'alu-bare', head: 'paint-red' }) + { title: 'Standpipe' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['metal']),
@@ -67,9 +67,9 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   // A hose branch 350 mm long lying on its side: a coupling on -x, an aluminium barrel tapering to its tip at +x, a
   // rubber grip and a shut-off lever along its top.
   h.compound('branch_nozzle', 2, [
-    turned('coupling', 'coupling', 'x', [[0, 0], [0, 0.04], [0.05, 0.04], [0.05, 0]], [-0.2, 0.045, 0]),
+    h.cylinder('coupling', 'coupling', 'x', 0.04, -0.2, -0.15, [0.045, 0]),
     turned('barrel', 'barrel', 'x', [[0, 0], [0, 0.035], [0.2, 0.03], [0.3, 0.02], [0.3, 0]], [-0.15, 0.045, 0]),
-    turned('grip', 'grip', 'x', [[0, 0], [0, 0.045], [0.07, 0.045], [0.07, 0]], [-0.05, 0.045, 0]),
+    h.cylinder('grip', 'grip', 'x', 0.045, -0.05, 0.020000000000000004, [0.045, 0]),
     box('lever', 'lever', [-0.14, 0.07, -0.008], [-0.02, 0.088, 0.008]),
   ], { coupling: 'brass', barrel: 'alu-bare', grip: 'rubber-black', lever: 'paint-red' }) + { title: 'Branch nozzle' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['metal']),
@@ -88,8 +88,8 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
     box('base', 'frame', [-0.3, 0, -0.12], [0.3, 0.04, 0.12]),
     box('engine', 'engine', [-0.22, 0.04, -0.09], [0.06, 0.4, 0.08]),
     box('tank', 'body', [-0.22, 0.4, -0.09], [0.06, 0.53, 0.08]),
-    turned('volute', 'body', 'z', [[0, 0], [0, 0.12], [0.14, 0.12], [0.14, 0]], [0.18, 0.21, -0.08]),
-    turned('outlet', 'coupling', 'z', [[0, 0], [0, 0.035], [0.04, 0.035], [0.04, 0]], [0.18, 0.21, 0.06]),
+    h.cylinder('volute', 'body', 'z', 0.12, -0.08, 0.06000000000000001, [0.18, 0.21]),
+    h.cylinder('outlet', 'coupling', 'z', 0.035, 0.06, 0.1, [0.18, 0.21]),
   ] + std.flattenArrays([
     [
       box('rail-' + side.id, 'frame', [-0.3, 0.53, side.z], [0.3, 0.57, side.z + 0.04]),
@@ -106,10 +106,10 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
     box('foot', 'frame', [-0.25, 0, -0.08], [0.25, 0.03, 0.08]),
     box('leg-a', 'frame', [-0.2, 0.03, -0.04], [-0.16, 0.2, 0]),
     box('leg-b', 'frame', [0.16, 0.03, -0.04], [0.2, 0.2, 0]),
-    turned('motor', 'motor', 'z', [[0, 0], [0, 0.1], [0.08, 0.1], [0.08, 0]], [0, 0.32, -0.14]),
-    turned('shroud', 'shroud', 'z', [[0, 0], [0, 0.24], [0.08, 0.24], [0.08, 0]], [0, 0.32, -0.06]),
-    turned('guard', 'frame', 'z', [[0, 0.22], [0, 0.28], [0.06, 0.28], [0.06, 0.22], [0, 0.22]], [0, 0.32, 0.02]),
-    turned('hub', 'motor', 'z', [[0, 0], [0, 0.08], [0.06, 0.08], [0.06, 0]], [0, 0.32, 0.02]),
+    h.cylinder('motor', 'motor', 'z', 0.1, -0.14, -0.06000000000000001, [0, 0.32]),
+    h.cylinder('shroud', 'shroud', 'z', 0.24, -0.06, 0.020000000000000004, [0, 0.32]),
+    h.hollowCylinder('guard', 'frame', 'z', 0.22, 0.28, 0.02, 0.08, [0, 0.32]),
+    h.cylinder('hub', 'motor', 'z', 0.08, 0.02, 0.08, [0, 0.32]),
   ], { frame: 'steel-grey', motor: 'plastic-black', shroud: 'paint-red' }) + { title: 'Ventilation fan' }
   + stow.stows(stow.resting('machine', [0, 0, 0])) + { voxelGrain: 0.008 } + firefighting('machinery', ['metal']),
 
@@ -121,12 +121,12 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
 
   // A 1.3 m length of 110 mm hard suction hose lying on its side: black ribbed rubber with an alloy coupling at each end.
   h.compound('hard_suction_hose', 12, [
-    turned('hose', 'hose', 'x', [[0, 0], [0, 0.055], [1.2, 0.055], [1.2, 0]], [-0.6, 0.065, 0]),
+    h.cylinder('hose', 'hose', 'x', 0.055, -0.6, 0.6, [0.065, 0]),
   ] + [
-    turned('rib-%d' % i, 'hose', 'x', [[0, 0], [0, 0.061], [0.012, 0.061], [0.012, 0]], [-0.56 + i * 0.12, 0.065, 0])
+    h.cylinder('rib-%d' % i, 'hose', 'x', 0.061, -0.56 + i * 0.12, -0.56 + i * 0.12 + 0.012, [0.065, 0])
     for i in std.range(0, 9)
   ] + [
-    turned('coupling-' + end.id, 'coupling', 'x', [[0, 0], [0, 0.065], [0.05, 0.065], [0.05, 0]], [end.x, 0.065, 0])
+    h.cylinder('coupling-' + end.id, 'coupling', 'x', 0.065, end.x, end.x + 0.05, [0.065, 0])
     for end in [{ id: 'aft', x: -0.65 }, { id: 'fore', x: 0.6 }]
   ], { hose: 'rubber-black', coupling: 'alu-bare' }) + { title: 'Hard suction hose' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['rubber', 'metal']),
@@ -151,7 +151,7 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   // A telescopic rescue ram 0.97 m long lying on its side: its body, the chrome rod out of its +x end and a toothed
   // claw on each end.
   h.compound('rescue_ram', 18, hydraulicBody(-0.45, 0.25, 0.06) + [
-    turned('rod', 'rod', 'x', [[0, 0], [0, 0.035], [0.17, 0.035], [0.17, 0]], [0.25, 0.1, 0]),
+    h.cylinder('rod', 'rod', 'x', 0.035, 0.25, 0.42, [0.1, 0]),
   ] + [
     box('claw-' + end.id, 'steel', [end.x, 0, -0.06], [end.x + 0.05, 0.2, 0.06])
     for end in [{ id: 'aft', x: -0.5 }, { id: 'fore', x: 0.42 }]
@@ -162,9 +162,9 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   // and a steel inner tube ending in a point at +x.
   h.compound('rescue_strut', 8, [
     box('foot', 'steel', [-0.5, 0, -0.07], [-0.47, 0.12, 0.07]),
-    turned('tube', 'tube', 'x', [[0, 0], [0, 0.035], [0.67, 0.035], [0.67, 0]], [-0.47, 0.06, 0]),
-    turned('collar', 'collar', 'x', [[0, 0], [0, 0.045], [0.06, 0.045], [0.06, 0]], [0.17, 0.06, 0]),
-    turned('inner', 'steel', 'x', [[0, 0], [0, 0.025], [0.28, 0.025], [0.28, 0]], [0.2, 0.06, 0]),
+    h.cylinder('tube', 'tube', 'x', 0.035, -0.47, 0.20000000000000007, [0.06, 0]),
+    h.cylinder('collar', 'collar', 'x', 0.045, 0.17, 0.23, [0.06, 0]),
+    h.cylinder('inner', 'steel', 'x', 0.025, 0.2, 0.48000000000000004, [0.06, 0]),
     turned('point', 'steel', 'x', [[0, 0], [0, 0.025], [0.07, 0.005], [0.07, 0]], [0.48, 0.06, 0]),
   ], { tube: 'plastic-yellow', collar: 'plastic-black', steel: 'steel-grey' }) + { title: 'Rescue strut' }
   + stow.stows(stow.resting('bar', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['metal']),
@@ -174,7 +174,7 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   h.compound('lifting_bag', 3, [
     box('bag', 'bag', [-0.14, 0, -0.14], [0.14, 0.025, 0.14]),
     box('face', 'face', [-0.09, 0.025, -0.09], [0.09, 0.029, 0.09]),
-    turned('coupling', 'coupling', 'z', [[0, 0], [0, 0.008], [0.02, 0.008], [0.02, 0]], [0.08, 0.0125, 0.14]),
+    h.cylinder('coupling', 'coupling', 'z', 0.008, 0.14, 0.16, [0.08, 0.0125]),
   ], { bag: 'rubber-black', face: 'rubber-yellow', coupling: 'steel-stainless' }) + { title: 'Lifting bag' }
   + stow.stows(stow.resting('pad', [0, 0, 0])) + { voxelGrain: 0.004 } + firefighting('tools', ['rubber']),
 
@@ -196,9 +196,9 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
 
   // A rescue rope bag 220 mm across and 400 mm tall: red fabric with a reflective band, a drawn cuff and a carry loop.
   h.compound('rope_bag', 5, [
-    disc('bag', 'bag', 0.11, 0, 0.34),
-    disc('band', 'band', 0.112, 0.24, 0.27),
-    disc('cuff', 'cuff', 0.08, 0.34, 0.37),
+    cylinder('bag', 'bag', 'y', 0.11, 0, 0.34),
+    cylinder('band', 'band', 'y', 0.112, 0.24, 0.27),
+    cylinder('cuff', 'cuff', 'y', 0.08, 0.34, 0.37),
     box('loop', 'cuff', [-0.015, 0.37, -0.05], [0.015, 0.4, 0.05]),
   ], { bag: 'cloth-red', band: 'reflective-yellow', cuff: 'cloth-black' }) + { title: 'Rope bag' }
   + stow.stows(stow.resting('bottle', [0, 0, 0])) + { voxelGrain: 0.004 } + modern('tools', ['fabric']),
@@ -210,7 +210,7 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
     box('tank', 'body', [-0.24, 0.04, -0.1], [0.24, 0.3, 0.1]),
     box('engine', 'engine', [-0.2, 0.3, -0.09], [0.1, 0.48, 0.09]),
   ] + [
-    turned('outlet-%d' % i, 'coupling', 'z', [[0, 0], [0, 0.015], [0.03, 0.015], [0.03, 0]], [0.12 + i * 0.07, 0.17, 0.1])
+    h.cylinder('outlet-%d' % i, 'coupling', 'z', 0.015, 0.1, 0.13, [0.12 + i * 0.07, 0.17])
     for i in [0, 1]
   ] + std.flattenArrays([
     [
@@ -227,10 +227,10 @@ local hydraulicFinish = { body: 'plastic-yellow', grip: 'plastic-black', couplin
   h.compound('hydraulic_hose_reel', 22, [
     box('base', 'frame', [-0.2, 0, -0.12], [0.2, 0.04, 0.12]),
     box('post', 'frame', [-0.03, 0.04, -0.12], [0.03, 0.27, -0.1]),
-    turned('flange-back', 'frame', 'z', [[0, 0], [0, 0.22], [0.01, 0.22], [0.01, 0]], [0, 0.27, -0.1]),
-    turned('drum', 'hose', 'z', [[0, 0], [0, 0.17], [0.18, 0.17], [0.18, 0]], [0, 0.27, -0.09]),
-    turned('flange-front', 'frame', 'z', [[0, 0], [0, 0.22], [0.01, 0.22], [0.01, 0]], [0, 0.27, 0.09]),
-    turned('hub', 'coupling', 'z', [[0, 0], [0, 0.04], [0.02, 0.04], [0.02, 0]], [0, 0.27, 0.1]),
+    h.cylinder('flange-back', 'frame', 'z', 0.22, -0.1, -0.09, [0, 0.27]),
+    h.cylinder('drum', 'hose', 'z', 0.17, -0.09, 0.09, [0, 0.27]),
+    h.cylinder('flange-front', 'frame', 'z', 0.22, 0.09, 0.1, [0, 0.27]),
+    h.cylinder('hub', 'coupling', 'z', 0.04, 0.1, 0.12, [0, 0.27]),
     box('crank', 'crank', [-0.015, 0.27, 0.12], [0.015, 0.4, 0.135]),
   ], { frame: 'steel-grey', hose: 'plastic-orange', coupling: 'steel-stainless', crank: 'plastic-black' }) + { title: 'Hydraulic hose reel' }
   + stow.stows(stow.resting('machine', [0, 0, 0])) + { voxelGrain: 0.004 } + modern('machinery', ['metal', 'plastic']),

@@ -46,8 +46,8 @@ local mannequin(id, doll=null, dollMassKg=0, standMassKg=2) =
   local forearm(side) = if doll == null then {} else { normal: [-side * 0.35, 0, std.sqrt(1 - 0.35 * 0.35)], up: [0, 1, 0] };
   local backZ = -bust.pelvisDepth / 2;
   local stand = h.compound('stand', standMassKg, [
-    h.disc('base', 'steel', 0.22, 0, plate),
-    h.disc('pole', 'steel', 0.012, plate, plate + leg.length + 0.05, 0, backZ - 0.03),
+    h.cylinder('base', 'steel', 'y', 0.22, 0, plate),
+    h.cylinder('pole', 'steel', 'y', 0.012, plate, plate + leg.length + 0.05, [backZ - 0.03, 0]),
     h.box('bracket', 'steel', [-0.02, plate + leg.length + 0.01, backZ - 0.04], [0.02, plate + leg.length + 0.05, backZ + 0.01]),
   ], {}).parts[0] + { id: 'stand', finish: { steel: 'steel-grey' }, ports: [socket('pelvis', [0, plate + leg.length - hipY, 0], [0, 1, 0])] };
   {
@@ -120,8 +120,8 @@ local doll(x=0, y=0, z=0, k=1) = h.scaled([
   limbY('leg-r', 'flesh', 0.014, 0.017, 0.02, 0.12, 0.028, 0),
   h.turned('dress', 'dress', 'y', [[0, 0], [0, 0.075], [0.02, 0.07], [0.08, 0.045], [0.12, 0.042], [0.12, 0]], [0, 0.10, 0]),
   h.box('collar', 'trim', [-0.035, 0.212, -0.03], [0.035, 0.222, 0.035]),
-  h.disc('grille', 'grille', 0.016, 0, 0.004, 0, 0) + { axis: 'z', profile: [[0, 0], [0, 0.016], [0.004, 0.016], [0.004, 0]], origin: [0, 0.18, 0.043] },
-  h.disc('button', 'button', 0.006, 0, 0.003, 0, 0) + { axis: 'z', profile: [[0, 0], [0, 0.006], [0.004, 0.006], [0.004, 0]], origin: [0, 0.145, 0.058] },
+  h.cylinder('grille', 'grille', 'y', 0.016, 0, 0.004) + { axis: 'z', profile: [[0, 0], [0, 0.016], [0.004, 0.016], [0.004, 0]], origin: [0, 0.18, 0.043] },
+  h.cylinder('button', 'button', 'y', 0.006, 0, 0.003) + { axis: 'z', profile: [[0, 0], [0, 0.006], [0.004, 0.006], [0.004, 0]], origin: [0, 0.145, 0.058] },
   limbY('arm-l', 'flesh', 0.012, 0.014, 0.12, 0.215, -0.055, 0.005),
   limbY('arm-r', 'flesh', 0.012, 0.014, 0.12, 0.215, 0.055, 0.005),
   limbY('neck', 'flesh', 0.016, 0.016, 0.215, 0.235, 0, 0),
@@ -161,13 +161,13 @@ local doll(x=0, y=0, z=0, k=1) = h.scaled([
   mannequin('mannequin_decoy', doll(), 0.48, 2.52) + { title: 'Mannequin decoy' } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] } } },
   // A 76 mm by 25 mm vulcanised rubber puck with a grey printed disc on its face.
   h.compound('puck', 0.13, [
-    h.disc('puck', 'rubber', 0.038, 0, 0.0254),
-    h.disc('print', 'print', 0.02, 0.0254, 0.0262),
+    h.cylinder('puck', 'rubber', 'y', 0.038, 0, 0.0254),
+    h.cylinder('print', 'print', 'y', 0.02, 0.0254, 0.0262),
   ], { rubber: 'rubber-black', print: 'plastic-grey' }) + { title: 'Hockey puck' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'recreation', tags: { material: ['rubber'], setting: ['modern'] } } },
   // A nylon shuttlecock 90 mm tall standing on its cork base: a 25 mm domed cork and a 66 mm flared skirt.
   h.compound('shuttlecock', 0.0092, [
     h.turned('cork', 'cork', 'y', [[0, 0], [0, 0.007], [0.004, 0.0115], [0.010, 0.0125], [0.020, 0.0125], [0.020, 0]]),
-    h.turned('band', 'band', 'y', [[0, 0], [0, 0.0128], [0.006, 0.0128], [0.006, 0]], [0, 0.014, 0]),
+    h.cylinder('band', 'band', 'y', 0.0128, 0.014, 0.02),
     h.turned('skirt', 'skirt', 'y', [[0, 0.009], [0, 0.0115], [0.070, 0.033], [0.070, 0.030], [0, 0.009]], [0, 0.020, 0]),
     h.turned('ring-a', 'ring', 'y', [[0, 0.016], [0, 0.0175], [0.003, 0.0185], [0.003, 0.017], [0, 0.016]], [0, 0.040, 0]),
     h.turned('ring-b', 'ring', 'y', [[0, 0.020], [0, 0.0215], [0.003, 0.0225], [0.003, 0.021], [0, 0.020]], [0, 0.052, 0]),

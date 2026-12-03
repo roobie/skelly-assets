@@ -1,14 +1,12 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-local rod = h.rod;
+local cylinder = h.cylinder;
 // A cylinder along z from `z0` to `z1`, its axis at (x, y).
-local zrod(id, slot, r, z0, z1, x, y) = turned(id, slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x, y, z0]);
 // A round rod from p0 to p1 ([x, y, z]) drawn as `n` short cylinders standing on y, for slanted tubes and leads.
 local slant(id, slot, r, p0, p1, n) = [
   local t0 = i / n, t1 = (i + 1) / n;
-  disc('%s-%d' % [id, i], slot, r, p0[1] + (p1[1] - p0[1]) * t0, p0[1] + (p1[1] - p0[1]) * t1 + 0.001, p0[0] + (p1[0] - p0[0]) * (t0 + t1) / 2, p0[2] + (p1[2] - p0[2]) * (t0 + t1) / 2)
+  cylinder('%s-%d' % [id, i], slot, 'y', r, p0[1] + (p1[1] - p0[1]) * t0, p0[1] + (p1[1] - p0[1]) * t1 + 0.001, [p0[2] + (p1[2] - p0[2]) * (t0 + t1) / 2, p0[0] + (p1[0] - p0[0]) * (t0 + t1) / 2])
   for i in std.range(0, n - 1)
 ];
 // A lead lying flat on the bench: square sections `w` wide along a polyline of [x, z] points at height y.
@@ -19,36 +17,36 @@ local lead(id, slot, pts, w, y) = std.flattenArrays([
 ]);
 // A test probe lying along z with its tip at +z: a coloured grip with a finger guard and a steel point.
 local probe(id, slot, x, z0, y=0.006) = [
-  zrod(id + '-grip', slot, 0.005, z0, z0 + 0.1, x, y),
-  zrod(id + '-guard', slot, 0.0075, z0 + 0.075, z0 + 0.08, x, y + 0.0015),
-  zrod(id + '-tip', 'tip', 0.0012, z0 + 0.1, z0 + 0.125, x, y),
+  h.cylinder(id + '-grip', slot, 'z', 0.005, z0, z0 + 0.1, [x, y]),
+  h.cylinder(id + '-guard', slot, 'z', 0.0075, z0 + 0.075, z0 + 0.08, [x, y + 0.0015]),
+  h.cylinder(id + '-tip', 'tip', 'z', 0.0012, z0 + 0.1, z0 + 0.125, [x, y]),
 ];
 [
   // A compound microscope 340 mm tall on a cast base 140 mm by 190 mm: a back pillar and arm, a square stage with
   // slide clips over a condenser and lamp, a turret of three objectives and an upright eyepiece tube, front on +z.
   h.compound('microscope', 5, [
     box('base', 'body', [-0.07, 0, -0.1], [0.07, 0.03, 0.06]),
-    disc('base-front', 'body', 0.07, 0, 0.03, 0, 0.06),
-    disc('lamp', 'body', 0.022, 0.03, 0.06, 0, 0.02),
-    disc('lamp-lens', 'glass', 0.016, 0.06, 0.064, 0, 0.02),
+    cylinder('base-front', 'body', 'y', 0.07, 0, 0.03, [0.06, 0]),
+    cylinder('lamp', 'body', 'y', 0.022, 0.03, 0.06, [0.02, 0]),
+    cylinder('lamp-lens', 'glass', 'y', 0.016, 0.06, 0.064, [0.02, 0]),
     box('pillar', 'body', [-0.025, 0.03, -0.1], [0.025, 0.26, -0.055]),
     box('arm', 'body', [-0.02, 0.24, -0.1], [0.02, 0.285, 0.0]),
-    rod('coarse', 'knob', 0.02, -0.055, 0.055, 0.16) + { origin: [-0.055, 0.16, -0.075] },
-    rod('fine', 'knob', 0.012, -0.065, 0.065, 0.16) + { origin: [-0.065, 0.16, -0.075] },
+    cylinder('coarse', 'knob', 'x', 0.02, -0.055, 0.055, [0.16, 0]) + { origin: [-0.055, 0.16, -0.075] },
+    cylinder('fine', 'knob', 'x', 0.012, -0.065, 0.065, [0.16, 0]) + { origin: [-0.065, 0.16, -0.075] },
     box('stage-carrier', 'body', [-0.02, 0.12, -0.055], [0.02, 0.135, -0.035]),
     box('stage', 'stage', [-0.065, 0.135, -0.04], [0.065, 0.145, 0.085]),
-    disc('condenser', 'body', 0.016, 0.1, 0.135, 0, 0.02),
+    cylinder('condenser', 'body', 'y', 0.016, 0.1, 0.135, [0.02, 0]),
     box('slide', 'glass', [-0.038, 0.145, 0.007], [0.038, 0.147, 0.033]),
     box('clip-a', 'clip', [-0.05, 0.145, 0.0], [-0.03, 0.149, 0.006]),
     box('clip-b', 'clip', [0.03, 0.145, 0.0], [0.05, 0.149, 0.006]),
-    disc('turret', 'body', 0.032, 0.235, 0.255, 0, 0.02),
-    disc('objective-a', 'objective', 0.009, 0.195, 0.236, 0, 0.042),
-    disc('objective-a-band', 'band', 0.0095, 0.215, 0.22, 0, 0.042),
-    disc('objective-b', 'objective', 0.008, 0.205, 0.236, -0.019, 0.009),
-    disc('objective-c', 'objective', 0.007, 0.212, 0.236, 0.019, 0.009),
-    disc('head', 'body', 0.025, 0.255, 0.285, 0, 0.02),
-    disc('tube', 'body', 0.016, 0.285, 0.32, 0, 0.02),
-    disc('eyepiece', 'knob', 0.013, 0.32, 0.34, 0, 0.02),
+    cylinder('turret', 'body', 'y', 0.032, 0.235, 0.255, [0.02, 0]),
+    cylinder('objective-a', 'objective', 'y', 0.009, 0.195, 0.236, [0.042, 0]),
+    cylinder('objective-a-band', 'band', 'y', 0.0095, 0.215, 0.22, [0.042, 0]),
+    cylinder('objective-b', 'objective', 'y', 0.008, 0.205, 0.236, [0.009, -0.019]),
+    cylinder('objective-c', 'objective', 'y', 0.007, 0.212, 0.236, [0.009, 0.019]),
+    cylinder('head', 'body', 'y', 0.025, 0.255, 0.285, [0.02, 0]),
+    cylinder('tube', 'body', 'y', 0.016, 0.285, 0.32, [0.02, 0]),
+    cylinder('eyepiece', 'knob', 'y', 0.013, 0.32, 0.34, [0.02, 0]),
   ], { body: 'enamel-white', knob: 'plastic-black', stage: 'plastic-black', glass: 'glass-clear', clip: 'steel-stainless', objective: 'steel-stainless', band: 'paint-red' }) + { title: 'Microscope' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], place: ['laboratory'], setting: ['modern'] } } },
 
@@ -56,21 +54,21 @@ local probe(id, slot, x, z0, y=0.006) = [
   // steel pillar at the back, a focus block with knobs, and a wide head with two eyepieces angled toward the user.
   h.compound('dissecting_microscope', 4, [
     box('base', 'base', [-0.1, 0, -0.13], [0.1, 0.035, 0.11]),
-    disc('plate', 'plate', 0.05, 0.035, 0.039, 0, 0.03),
+    cylinder('plate', 'plate', 'y', 0.05, 0.035, 0.039, [0.03, 0]),
     box('clip-a', 'clip', [-0.06, 0.039, 0.0], [-0.03, 0.042, 0.008]),
     box('clip-b', 'clip', [0.03, 0.039, 0.0], [0.06, 0.042, 0.008]),
-    disc('pillar', 'pillar', 0.013, 0.035, 0.3, 0, -0.1),
+    cylinder('pillar', 'pillar', 'y', 0.013, 0.035, 0.3, [-0.1, 0]),
     box('focus', 'body', [-0.03, 0.17, -0.12], [0.03, 0.24, -0.07]),
-    rod('knob', 'knob', 0.022, -0.055, 0.055, 0.2) + { origin: [-0.055, 0.2, -0.095] },
+    cylinder('knob', 'knob', 'x', 0.022, -0.055, 0.055, [0.2, 0]) + { origin: [-0.055, 0.2, -0.095] },
     box('carrier', 'body', [-0.022, 0.19, -0.07], [0.022, 0.225, -0.03]),
     box('head', 'body', [-0.055, 0.18, -0.035], [0.055, 0.24, 0.045]),
-    rod('zoom', 'knob', 0.018, -0.07, 0.07, 0.215) + { origin: [-0.07, 0.215, 0.01] },
-    disc('objective', 'body', 0.032, 0.16, 0.18, 0, 0.012),
-    disc('objective-lens', 'glass', 0.026, 0.157, 0.16, 0, 0.012),
+    cylinder('zoom', 'knob', 'x', 0.018, -0.07, 0.07, [0.215, 0]) + { origin: [-0.07, 0.215, 0.01] },
+    cylinder('objective', 'body', 'y', 0.032, 0.16, 0.18, [0.012, 0]),
+    cylinder('objective-lens', 'glass', 'y', 0.026, 0.157, 0.16, [0.012, 0]),
     box('prism-housing', 'body', [-0.045, 0.24, -0.025], [0.045, 0.265, 0.035]),
   ] + std.flattenArrays([
     slant('eyepiece-' + s, 'body', 0.016, [x, 0.262, 0.015], [x, 0.305, 0.05], 5)
-    + [disc('cup-' + s, 'knob', 0.015, 0.302, 0.318, x, 0.054)]
+    + [cylinder('cup-' + s, 'knob', 'y', 0.015, 0.302, 0.318, [0.054, x])]
     for s in ['l', 'r']
     for x in [if s == 'l' then -0.03 else 0.03]
   ]), { body: 'enamel-white', base: 'plastic-charcoal', knob: 'plastic-black', pillar: 'steel-stainless', plate: 'paint-white', clip: 'steel-stainless', glass: 'glass-clear' }) + { title: 'Dissecting microscope' }
@@ -87,14 +85,14 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('key-a', 'key', [-0.028, 0.035, 0.012], [-0.012, 0.038, 0.02]),
     box('key-b', 'key', [-0.008, 0.035, 0.012], [0.008, 0.038, 0.02]),
     box('key-c', 'key', [0.012, 0.035, 0.012], [0.028, 0.038, 0.02]),
-    disc('dial-ring', 'key', 0.023, 0.035, 0.037, 0, -0.018),
-    disc('dial', 'knob', 0.018, 0.037, 0.043, 0, -0.018),
+    cylinder('dial-ring', 'key', 'y', 0.023, 0.035, 0.037, [-0.018, 0]),
+    cylinder('dial', 'knob', 'y', 0.018, 0.037, 0.043, [-0.018, 0]),
     box('pointer', 'digit', [-0.003, 0.043, -0.018], [0.003, 0.045, 0.0]),
-    disc('jack-a', 'jack', 0.004, 0.035, 0.037, -0.022, -0.056),
-    disc('jack-b', 'jack', 0.004, 0.035, 0.037, 0, -0.056),
-    disc('jack-c', 'jack-red', 0.004, 0.035, 0.037, 0.022, -0.056),
-    disc('plug-a', 'lead-black', 0.005, 0.037, 0.05, 0, -0.056),
-    disc('plug-b', 'lead-red', 0.005, 0.037, 0.05, 0.022, -0.056),
+    cylinder('jack-a', 'jack', 'y', 0.004, 0.035, 0.037, [-0.056, -0.022]),
+    cylinder('jack-b', 'jack', 'y', 0.004, 0.035, 0.037, [-0.056, 0]),
+    cylinder('jack-c', 'jack-red', 'y', 0.004, 0.035, 0.037, [-0.056, 0.022]),
+    cylinder('plug-a', 'lead-black', 'y', 0.005, 0.037, 0.05, [-0.056, 0]),
+    cylinder('plug-b', 'lead-red', 'y', 0.005, 0.037, 0.05, [-0.056, 0.022]),
   ]
   + lead('lead-black', 'lead-black', [[0, -0.056], [0, -0.09], [0.06, -0.1], [0.06, -0.06]], 0.003, 0.0)
   + lead('lead-red', 'lead-red', [[0.022, -0.056], [0.022, -0.085], [0.08, -0.095], [0.08, -0.06]], 0.003, 0.004)
@@ -117,10 +115,10 @@ local probe(id, slot, x, z0, y=0.006) = [
     for i in std.range(0, 8)
   ] + [
     h.prism('needle', 'needle', 'z', [[0.0, 0.045], [0.002, 0.045], [0.022, 0.09], [0.02, 0.09]], 0.006, 0.007),
-    zrod('pivot', 'needle', 0.004, 0.005, 0.009, 0, 0.045),
-    zrod('zero', 'bezel', 0.004, 0.0, 0.004, 0, 0.022),
-    zrod('post-black', 'post-black', 0.007, 0.0, 0.014, -0.035, 0.018),
-    zrod('post-red', 'post-red', 0.007, 0.0, 0.014, 0.035, 0.018),
+    h.cylinder('pivot', 'needle', 'z', 0.004, 0.005, 0.009, [0, 0.045]),
+    h.cylinder('zero', 'bezel', 'z', 0.004, 0.0, 0.004, [0, 0.022]),
+    h.cylinder('post-black', 'post-black', 'z', 0.007, 0.0, 0.014, [-0.035, 0.018]),
+    h.cylinder('post-red', 'post-red', 'z', 0.007, 0.0, 0.014, [0.035, 0.018]),
     box('foot-a', 'post-black', [-0.06, -0.0, -0.085], [-0.045, 0.004, -0.005]),
   ]
   + lead('lead-black', 'post-black', [[-0.035, 0.014], [-0.035, 0.03], [-0.02, 0.03]], 0.003, 0.0)
@@ -133,18 +131,18 @@ local probe(id, slot, x, z0, y=0.006) = [
   // A benchtop microcentrifuge 200 mm across and 120 mm tall: a round white body with a domed lid and a clear
   // window over the rotor, a sloped control panel with a display and two keys at the front.
   h.compound('microcentrifuge', 1.7, [
-    disc('body', 'body', 0.095, 0, 0.09, 0, -0.04),
+    cylinder('body', 'body', 'y', 0.095, 0, 0.09, [-0.04, 0]),
     box('panel', 'body', [-0.06, 0, 0.04], [0.06, 0.06, 0.1]),
     h.prism('slope', 'body', 'x', [[0.06, 0.04], [0.06, 0.1], [0.085, 0.04]], -0.06, 0.06),
     box('display', 'lcd', [-0.04, 0.072, 0.056], [0.04, 0.08, 0.068]),
     box('key-a', 'key', [-0.03, 0.06, 0.078], [-0.006, 0.068, 0.09]),
     box('key-b', 'key-red', [0.006, 0.06, 0.078], [0.03, 0.068, 0.09]),
     turned('lid', 'lid', 'y', [[0, 0], [0, 0.093], [0.012, 0.09], [0.025, 0.07], [0.03, 0]], [0, 0.09, -0.04]),
-    disc('rotor', 'rotor', 0.05, 0.115, 0.118, 0, -0.04),
-    disc('window', 'window', 0.06, 0.118, 0.122, 0, -0.04),
-    disc('hub', 'rotor', 0.01, 0.118, 0.124, 0, -0.04),
+    cylinder('rotor', 'rotor', 'y', 0.05, 0.115, 0.118, [-0.04, 0]),
+    cylinder('window', 'window', 'y', 0.06, 0.118, 0.122, [-0.04, 0]),
+    cylinder('hub', 'rotor', 'y', 0.01, 0.118, 0.124, [-0.04, 0]),
     box('latch', 'key', [-0.012, 0.075, 0.05], [0.012, 0.092, 0.058]),
-    disc('foot-ring', 'rotor', 0.097, 0, 0.006, 0, -0.04),
+    cylinder('foot-ring', 'rotor', 'y', 0.097, 0, 0.006, [-0.04, 0]),
   ], { body: 'plastic-white', lid: 'plastic-grey', lcd: 'lcd-green', key: 'plastic-grey', 'key-red': 'plastic-red', rotor: 'plastic-charcoal', window: 'plastic-clear' }) + { title: 'Microcentrifuge' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], place: ['laboratory'], setting: ['modern'] } } },
   // A melting point apparatus 200 mm square and 150 mm tall: a steel hot plate base with a display and keys on its
@@ -159,17 +157,17 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('key-c', 'key-red', [0.062, 0.012, 0.1], [0.08, 0.024, 0.105]),
     box('housing', 'housing', [-0.06, 0.039, -0.08], [0.06, 0.15, 0.02]),
     box('block', 'plate', [-0.045, 0.039, 0.02], [0.045, 0.085, 0.04]),
-    zrod('viewport', 'housing', 0.028, 0.02, 0.05, 0, 0.11),
-    zrod('lens-ring', 'ring', 0.023, 0.05, 0.055, 0, 0.11),
-    zrod('lens', 'glass', 0.019, 0.05, 0.057, 0, 0.11),
+    h.cylinder('viewport', 'housing', 'z', 0.028, 0.02, 0.05, [0, 0.11]),
+    h.cylinder('lens-ring', 'ring', 'z', 0.023, 0.05, 0.055, [0, 0.11]),
+    h.cylinder('lens', 'glass', 'z', 0.019, 0.05, 0.057, [0, 0.11]),
     box('lamp', 'ring', [-0.05, 0.138, 0.02], [0.05, 0.148, 0.045]),
   ] + [
     box('slot-%d' % i, 'slot', [x - 0.0035, 0.15, -0.03], [x + 0.0035, 0.151, -0.012])
     for i in [0, 1, 2]
     for x in [-0.018 + 0.018 * i]
   ] + [
-    disc('capillary', 'glass', 0.0015, 0.15, 0.19, 0.018, -0.021),
-    disc('knob', 'key', 0.011, 0.15, 0.162, 0.038, -0.06),
+    cylinder('capillary', 'glass', 'y', 0.0015, 0.15, 0.19, [-0.021, 0.018]),
+    cylinder('knob', 'key', 'y', 0.011, 0.15, 0.162, [-0.06, 0.038]),
   ], { case: 'plastic-grey', plate: 'steel-stainless', housing: 'paint-charcoal', lcd: 'lcd-green', key: 'plastic-black', 'key-red': 'plastic-red', ring: 'plastic-black', glass: 'glass-clear', slot: 'plastic-black' }) + { title: 'Melting point apparatus' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], place: ['laboratory'], setting: ['modern'] } } },
 
@@ -184,19 +182,19 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('key-b', 'key', [-0.025, 0.044, 0.04], [0.0, 0.052, 0.055]),
     box('key-c', 'key-red', [0.01, 0.044, 0.04], [0.035, 0.052, 0.055]),
     box('stand-foot', 'stand', [-0.15, 0, -0.04], [-0.085, 0.008, 0.05]),
-    disc('stand-rod', 'rod', 0.005, 0.008, 0.22, -0.135, -0.025),
+    cylinder('stand-rod', 'rod', 'y', 0.005, 0.008, 0.22, [-0.025, -0.135]),
     box('arm-clamp', 'stand', [-0.145, 0.17, -0.035], [-0.125, 0.19, -0.015]),
     box('arm', 'stand', [-0.125, 0.174, -0.03], [-0.09, 0.186, -0.02]),
     box('holder', 'stand', [-0.105, 0.17, 0.0], [-0.07, 0.19, 0.03]),
     box('holder-neck', 'stand', [-0.1, 0.174, -0.02], [-0.09, 0.186, 0.0]),
-    disc('electrode-a', 'glass', 0.005, 0.03, 0.17, -0.096, 0.015),
-    disc('electrode-a-cap', 'cap', 0.006, 0.19, 0.215, -0.096, 0.015),
-    disc('electrode-b', 'glass', 0.004, 0.035, 0.17, -0.08, 0.015),
-    disc('electrode-b-cap', 'cap', 0.005, 0.19, 0.21, -0.08, 0.015),
+    cylinder('electrode-a', 'glass', 'y', 0.005, 0.03, 0.17, [0.015, -0.096]),
+    cylinder('electrode-a-cap', 'cap', 'y', 0.006, 0.19, 0.215, [0.015, -0.096]),
+    cylinder('electrode-b', 'glass', 'y', 0.004, 0.035, 0.17, [0.015, -0.08]),
+    cylinder('electrode-b-cap', 'cap', 'y', 0.005, 0.19, 0.21, [0.015, -0.08]),
     turned('beaker', 'glass', 'y', [[0, 0], [0, 0.028], [0.07, 0.028], [0.07, 0.025], [0.004, 0.025], [0, 0]], [-0.088, 0.008, 0.015]),
-    disc('sample', 'liquid', 0.024, 0.012, 0.05, -0.088, 0.015),
-    disc('bottle', 'bottle', 0.02, 0, 0.08, 0.055, -0.075),
-    disc('bottle-cap', 'cap-blue', 0.01, 0.08, 0.095, 0.055, -0.075),
+    cylinder('sample', 'liquid', 'y', 0.024, 0.012, 0.05, [0.015, -0.088]),
+    cylinder('bottle', 'bottle', 'y', 0.02, 0, 0.08, [-0.075, 0.055]),
+    cylinder('bottle-cap', 'cap-blue', 'y', 0.01, 0.08, 0.095, [-0.075, 0.055]),
   ], { case: 'plastic-white', lcd: 'lcd-green', digit: 'plastic-black', key: 'plastic-grey', 'key-red': 'plastic-red', stand: 'plastic-charcoal', rod: 'steel-stainless', glass: 'glass-clear', cap: 'plastic-black', liquid: 'water', bottle: 'plastic-frosted', 'cap-blue': 'plastic-blue' }) + { title: 'pH meter' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], place: ['laboratory'], setting: ['modern'] } } },
 
@@ -246,8 +244,8 @@ local probe(id, slot, x, z0, y=0.006) = [
     for i in std.range(0, 10)
     for a in [(-30 + 6 * i) * std.pi / 180]
   ] + [
-    rod('telescope', 'scope', 0.011, 0.02, 0.11, 0.032) + { origin: [0.02, 0.032, 0.07] },
-    rod('eyepiece', 'handle', 0.008, 0.0, 0.02, 0.032) + { origin: [0.0, 0.032, 0.07] },
+    cylinder('telescope', 'scope', 'x', 0.011, 0.02, 0.11, [0.032, 0]) + { origin: [0.02, 0.032, 0.07] },
+    cylinder('eyepiece', 'handle', 'x', 0.008, 0.0, 0.02, [0.032, 0]) + { origin: [0.0, 0.032, 0.07] },
   ];
   h.compound('sextant', 0.71, sextant,
              { frame: 'plastic-black', arc: 'plastic-white', tick: 'plastic-black', arm: 'plastic-grey', mirror: 'mirror-silver', glass: 'glass-clear', shade: 'lens-smoke', 'shade-green': 'glass-lens-green', scope: 'plastic-charcoal', handle: 'plastic-matte-black' }) + { title: 'Sextant' }
@@ -261,18 +259,18 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('wall-back', 'box', [-0.06, 0, -0.04], [0.06, 0.025, -0.037]),
     box('wall-left', 'box', [-0.06, 0, -0.04], [-0.057, 0.025, 0.04]),
     box('wall-right', 'box', [0.057, 0, -0.04], [0.06, 0.025, 0.04]),
-    turned('ring', 'steel', 'y', [[0, 0.029], [0, 0.035], [0.005, 0.035], [0.005, 0.029], [0, 0.029]], [-0.02, 0.003, 0.0]),
-    rod('ring-arm', 'steel', 0.004, 0.012, 0.052, 0.007) + { origin: [0.012, 0.007, 0.0] },
+    h.hollowCylinder('ring', 'steel', 'y', 0.029, 0.035, 0.003, 0.008, [0.0, -0.02]),
+    cylinder('ring-arm', 'steel', 'x', 0.004, 0.012, 0.052, [0.007, 0]) + { origin: [0.012, 0.007, 0.0] },
     box('boss-a', 'boss', [0.03, 0.003, -0.035], [0.052, 0.025, -0.013]),
-    zrod('boss-a-screw', 'steel', 0.003, -0.013, 0.0, 0.041, 0.014),
+    h.cylinder('boss-a-screw', 'steel', 'z', 0.003, -0.013, 0.0, [0.041, 0.014]),
     box('boss-a-wing', 'steel', [0.033, 0.025, -0.026], [0.049, 0.029, -0.022]),
-    rod('clamp-rod', 'steel', 0.004, -0.045, 0.02, 0.014) + { origin: [-0.045, 0.014, 0.02] },
+    cylinder('clamp-rod', 'steel', 'x', 0.004, -0.045, 0.02, [0.014, 0]) + { origin: [-0.045, 0.014, 0.02] },
     box('clamp-head', 'boss', [-0.055, 0.003, 0.008], [-0.04, 0.022, 0.034]),
     box('prong-a', 'jaw', [-0.055, 0.022, 0.01], [-0.045, 0.045, 0.016]),
     box('prong-b', 'jaw', [-0.055, 0.022, 0.024], [-0.045, 0.04, 0.03]),
     box('tape', 'tape', [-0.057, 0.03, 0.008], [-0.043, 0.037, 0.032]),
     box('boss-b', 'boss', [0.028, 0.003, 0.012], [0.05, 0.025, 0.034]),
-    disc('wing-nut', 'steel', 0.004, 0.003, 0.012, 0.008, -0.03),
+    cylinder('wing-nut', 'steel', 'y', 0.004, 0.003, 0.012, [-0.03, 0.008]),
     box('wing-nut-wings', 'steel', [-0.002, 0.008, -0.032], [0.018, 0.012, -0.028]),
   ], { box: 'cardboard-corrugated', inside: 'paper-butcher', steel: 'steel-bright', boss: 'alu-bare', jaw: 'plastic-red', tape: 'tape-silver' }) + { title: 'Ring stand clamps' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'paper'], place: ['laboratory'], setting: ['modern'] } } },
@@ -289,40 +287,40 @@ local probe(id, slot, x, z0, y=0.006) = [
   ] + [
     box('deck', 'deck', [-0.72, 0.04, -0.16], [0.72, 0.046, 0.16]),
     // The intake filter: a round canister on its side with a pleated face and a clamp band.
-    rod('filter', 'filter', 0.11, -0.7, -0.52, 0.16) + { origin: [-0.7, 0.16, 0] },
-    rod('filter-band', 'band', 0.114, -0.62, -0.6, 0.16) + { origin: [-0.62, 0.16, 0] },
-    rod('filter-face', 'pleat', 0.09, -0.703, -0.7, 0.16) + { origin: [-0.703, 0.16, 0] },
+    cylinder('filter', 'filter', 'x', 0.11, -0.7, -0.52, [0.16, 0]) + { origin: [-0.7, 0.16, 0] },
+    cylinder('filter-band', 'band', 'x', 0.114, -0.62, -0.6, [0.16, 0]) + { origin: [-0.62, 0.16, 0] },
+    cylinder('filter-face', 'pleat', 'x', 0.09, -0.703, -0.7, [0.16, 0]) + { origin: [-0.703, 0.16, 0] },
     box('filter-foot', 'frame', [-0.66, 0.046, -0.06], [-0.56, 0.06, 0.06]),
   ] + [
     box('pleat-%d' % i, 'band', [-0.705, 0.08 + 0.02 * i, -0.08], [-0.703, 0.085 + 0.02 * i, 0.08])
     for i in std.range(0, 7)
   ] + [
     // The drying column: a steel cylinder of salts with domed ends and a sight strip.
-    disc('dryer', 'dryer', 0.085, 0.07, 0.55, -0.32, 0),
+    cylinder('dryer', 'dryer', 'y', 0.085, 0.07, 0.55, [0, -0.32]),
     turned('dryer-top', 'dryer', 'y', [[0, 0], [0, 0.085], [0.03, 0.06], [0.04, 0]], [-0.32, 0.55, 0]),
-    disc('dryer-ring', 'band', 0.088, 0.046, 0.07, -0.32, 0),
+    cylinder('dryer-ring', 'band', 'y', 0.088, 0.046, 0.07, [0, -0.32]),
     box('dryer-sight', 'salt', [-0.335, 0.12, 0.08], [-0.305, 0.48, 0.087]),
     // The membrane module: a long white tube on two saddles, with end caps.
-    rod('membrane', 'membrane', 0.06, -0.12, 0.5, 0.2) + { origin: [-0.12, 0.2, 0] },
-    rod('cap-a', 'band', 0.066, -0.14, -0.12, 0.2) + { origin: [-0.14, 0.2, 0] },
-    rod('cap-b', 'band', 0.066, 0.5, 0.52, 0.2) + { origin: [0.5, 0.2, 0] },
+    cylinder('membrane', 'membrane', 'x', 0.06, -0.12, 0.5, [0.2, 0]) + { origin: [-0.12, 0.2, 0] },
+    cylinder('cap-a', 'band', 'x', 0.066, -0.14, -0.12, [0.2, 0]) + { origin: [-0.14, 0.2, 0] },
+    cylinder('cap-b', 'band', 'x', 0.066, 0.5, 0.52, [0.2, 0]) + { origin: [0.5, 0.2, 0] },
     box('saddle-a', 'frame', [-0.04, 0.046, -0.05], [0.0, 0.15, 0.05]),
     box('saddle-b', 'frame', [0.38, 0.046, -0.05], [0.42, 0.15, 0.05]),
     // Gauge and outlet valve on a short manifold.
-    disc('manifold', 'brass', 0.015, 0.046, 0.2, 0.62, 0),
-    zrod('gauge', 'band', 0.04, 0.0, 0.025, 0.62, 0.24),
-    zrod('gauge-face', 'face', 0.034, 0.025, 0.028, 0.62, 0.24),
+    cylinder('manifold', 'brass', 'y', 0.015, 0.046, 0.2, [0, 0.62]),
+    h.cylinder('gauge', 'band', 'z', 0.04, 0.0, 0.025, [0.62, 0.24]),
+    h.cylinder('gauge-face', 'face', 'z', 0.034, 0.025, 0.028, [0.62, 0.24]),
     box('gauge-needle', 'band', [0.618, 0.24, 0.028], [0.622, 0.268, 0.03]),
-    disc('gauge-stem', 'brass', 0.008, 0.2, 0.205, 0.62, 0.0),
-    rod('valve', 'brass', 0.014, 0.635, 0.7, 0.12) + { origin: [0.635, 0.12, 0] },
-    disc('valve-handle', 'handle', 0.025, 0.134, 0.142, 0.67, 0),
-    disc('valve-stem', 'brass', 0.004, 0.12, 0.134, 0.67, 0),
+    cylinder('gauge-stem', 'brass', 'y', 0.008, 0.2, 0.205, [0.0, 0.62]),
+    cylinder('valve', 'brass', 'x', 0.014, 0.635, 0.7, [0.12, 0]) + { origin: [0.635, 0.12, 0] },
+    cylinder('valve-handle', 'handle', 'y', 0.025, 0.134, 0.142, [0, 0.67]),
+    cylinder('valve-stem', 'brass', 'y', 0.004, 0.12, 0.134, [0, 0.67]),
     // Hoses: filter to dryer foot, dryer top to membrane, membrane to manifold.
-    rod('hose-a', 'hose', 0.014, -0.52, -0.4, 0.16) + { origin: [-0.52, 0.16, 0] },
-    rod('hose-b', 'hose', 0.014, -0.32, -0.14, 0.6) + { origin: [-0.32, 0.6, 0] },
-    disc('hose-c', 'hose', 0.014, 0.2, 0.6, -0.14, 0) + { origin: [-0.155, 0.2, 0] },
-    rod('hose-d', 'hose', 0.012, 0.52, 0.62, 0.2) + { origin: [0.52, 0.2, 0] },
-    rod('hose-e', 'hose', 0.012, -0.405, -0.32, 0.16) + { origin: [-0.405, 0.16, 0.0] },
+    cylinder('hose-a', 'hose', 'x', 0.014, -0.52, -0.4, [0.16, 0]) + { origin: [-0.52, 0.16, 0] },
+    cylinder('hose-b', 'hose', 'x', 0.014, -0.32, -0.14, [0.6, 0]) + { origin: [-0.32, 0.6, 0] },
+    cylinder('hose-c', 'hose', 'y', 0.014, 0.2, 0.6, [0, -0.14]) + { origin: [-0.155, 0.2, 0] },
+    cylinder('hose-d', 'hose', 'x', 0.012, 0.52, 0.62, [0.2, 0]) + { origin: [0.52, 0.2, 0] },
+    cylinder('hose-e', 'hose', 'x', 0.012, -0.405, -0.32, [0.16, 0]) + { origin: [-0.405, 0.16, 0.0] },
   ], { frame: 'steel-grey', deck: 'steel-galvanised', filter: 'plastic-black', band: 'plastic-charcoal', pleat: 'paper-white', dryer: 'steel-bright', salt: 'salt-white', membrane: 'plastic-white', brass: 'brass', face: 'paint-white', handle: 'paint-red', hose: 'rubber-black' }) + { title: 'Nitrogen generator' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 
   // A rotary evaporator 700 mm wide and 600 mm tall: a heated water bath on a grey base, a motor head on a tall
@@ -333,32 +331,32 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('bath-panel', 'panel', [0.06, 0.02, 0.18], [0.3, 0.045, 0.182]),
     box('bath-display', 'lcd', [0.09, 0.026, 0.182], [0.16, 0.04, 0.184]),
     turned('bath', 'bath', 'y', [[0, 0], [0, 0.13], [0.1, 0.13], [0.1, 0.122], [0.006, 0.122], [0.006, 0]], [0.05, 0.05, 0]),
-    disc('bath-water', 'water', 0.12, 0.056, 0.13, 0.05, 0),
+    cylinder('bath-water', 'water', 'y', 0.12, 0.056, 0.13, [0, 0.05]),
     box('tower', 'body', [tower - 0.04, 0.05, -0.04], [tower + 0.04, 0.58, 0.04]),
     box('tower-cap', 'panel', [tower - 0.045, 0.58, -0.045], [tower + 0.045, 0.6, 0.045]),
     box('motor', 'body', [tower + 0.04, 0.3, -0.06], [tower + 0.16, 0.42, 0.06]),
     box('motor-face', 'panel', [tower + 0.06, 0.32, 0.06], [tower + 0.14, 0.4, 0.062]),
-    zrod('speed-knob', 'knob', 0.012, 0.062, 0.075, tower + 0.1, 0.36),
-    zrod('lift', 'knob', 0.015, 0.04, 0.06, tower, 0.2),
+    h.cylinder('speed-knob', 'knob', 'z', 0.012, 0.062, 0.075, [tower + 0.1, 0.36]),
+    h.cylinder('lift', 'knob', 'z', 0.015, 0.04, 0.06, [tower, 0.2]),
   ]
   // The vapour duct runs from the motor head down to the rotating flask.
   + slant('duct', 'glass', 0.014, [tower + 0.14, 0.32, 0], [0.03, 0.17, 0], 8)
   + [
     h.ball('flask', 'glass', 0.07, 0.05, 0.14, 0, 0.9),
     h.ball('flask-fill', 'liquid', 0.05, 0.05, 0.12, 0, 0.8),
-    disc('neck-clip', 'knob', 0.018, 0.2, 0.215, 0.025, 0),
+    cylinder('neck-clip', 'knob', 'y', 0.018, 0.2, 0.215, [0, 0.025]),
   ]
   + slant('riser', 'glass', 0.014, [tower + 0.1, 0.42, 0], [tower + 0.1, 0.46, 0], 1)
   + [
     // The condenser: a tall glass jacket with a coil inside and two hose barbs.
-    disc('condenser', 'glass', 0.03, 0.42, 0.66, tower + 0.1, 0),
-    disc('condenser-cap', 'knob', 0.022, 0.66, 0.68, tower + 0.1, 0),
+    cylinder('condenser', 'glass', 'y', 0.03, 0.42, 0.66, [0, tower + 0.1]),
+    cylinder('condenser-cap', 'knob', 'y', 0.022, 0.66, 0.68, [0, tower + 0.1]),
   ] + [
-    disc('coil-%d' % i, 'coil', 0.024, 0.44 + 0.022 * i, 0.448 + 0.022 * i, tower + 0.1, 0)
+    cylinder('coil-%d' % i, 'coil', 'y', 0.024, 0.44 + 0.022 * i, 0.448 + 0.022 * i, [0, tower + 0.1])
     for i in std.range(0, 9)
   ] + [
-    rod('barb-a', 'glass', 0.005, tower + 0.13, tower + 0.16, 0.48) + { origin: [tower + 0.13, 0.48, 0] },
-    rod('barb-b', 'glass', 0.005, tower + 0.13, tower + 0.16, 0.62) + { origin: [tower + 0.13, 0.62, 0] },
+    cylinder('barb-a', 'glass', 'x', 0.005, tower + 0.13, tower + 0.16, [0.48, 0]) + { origin: [tower + 0.13, 0.48, 0] },
+    cylinder('barb-b', 'glass', 'x', 0.005, tower + 0.13, tower + 0.16, [0.62, 0]) + { origin: [tower + 0.13, 0.62, 0] },
     box('clamp', 'knob', [tower + 0.04, 0.55, -0.012], [tower + 0.075, 0.57, 0.012]),
     // Receiving flask hangs below the motor head on the near side of the tower.
     box('take-off', 'glass', [tower + 0.06, 0.24, 0.03], [tower + 0.075, 0.3, 0.045]),
@@ -376,10 +374,10 @@ local probe(id, slot, x, z0, y=0.006) = [
     box('rim-b', 'rim', [-0.2, 0.012, 0.19], [0.2, 0.018, 0.2]),
     box('rim-c', 'rim', [-0.2, 0.012, -0.19], [-0.19, 0.018, 0.19]),
     box('rim-d', 'rim', [0.19, 0.012, -0.19], [0.2, 0.018, 0.19]),
-    turned('ring', 'coil', 'y', [[0, 0.11], [0, 0.14], [0.018, 0.14], [0.018, 0.11], [0, 0.11]], [0, 0.012, 0]),
-    turned('ring-inner', 'rim', 'y', [[0, 0.09], [0, 0.11], [0.01, 0.11], [0.01, 0.09], [0, 0.09]], [0, 0.012, 0]),
-    disc('core', 'core', 0.07, 0.012, 0.022, 0, 0),
-    disc('core-cap', 'rim', 0.02, 0.022, 0.03, 0, 0),
+    h.hollowCylinder('ring', 'coil', 'y', 0.11, 0.14, 0.012, 0.03),
+    h.hollowCylinder('ring-inner', 'rim', 'y', 0.09, 0.11, 0.012, 0.022),
+    cylinder('core', 'core', 'y', 0.07, 0.012, 0.022),
+    cylinder('core-cap', 'rim', 'y', 0.02, 0.022, 0.03),
     box('solar', 'solar', [0.12, 0.012, 0.12], [0.185, 0.016, 0.185]),
     box('solar-line', 'rim', [0.15, 0.016, 0.12], [0.153, 0.017, 0.185]),
     box('trigger', 'rim', [-0.18, 0.012, 0.15], [-0.14, 0.02, 0.18]),
@@ -394,18 +392,18 @@ local probe(id, slot, x, z0, y=0.006) = [
   // core, a forked emitter at the front and a red trigger button, lying along x with the emitter at +x.
   h.compound('teleporter', 1.1, [
     box('grip', 'grip', [-0.09, 0.0, -0.016], [-0.055, 0.075, 0.016]),
-    rod('body', 'body', 0.03, -0.11, 0.06, 0.1) + { origin: [-0.11, 0.1, 0] },
-    rod('core', 'core', 0.016, 0.06, 0.08, 0.1) + { origin: [-0.02, 0.1, 0] },
-    rod('window', 'core', 0.018, -0.03, 0.03, 0.1) + { origin: [-0.03, 0.1, 0] },
-    rod('cap', 'grip', 0.032, -0.12, -0.11, 0.1) + { origin: [-0.12, 0.1, 0] },
+    cylinder('body', 'body', 'x', 0.03, -0.11, 0.06, [0.1, 0]) + { origin: [-0.11, 0.1, 0] },
+    cylinder('core', 'core', 'x', 0.016, 0.06, 0.08, [0.1, 0]) + { origin: [-0.02, 0.1, 0] },
+    cylinder('window', 'core', 'x', 0.018, -0.03, 0.03, [0.1, 0]) + { origin: [-0.03, 0.1, 0] },
+    cylinder('cap', 'grip', 'x', 0.032, -0.12, -0.11, [0.1, 0]) + { origin: [-0.12, 0.1, 0] },
     box('fork-a', 'body', [0.06, 0.12, -0.008], [0.11, 0.13, 0.008]),
     box('fork-b', 'body', [0.06, 0.07, -0.008], [0.11, 0.08, 0.008]),
-    rod('tip-a', 'core', 0.006, 0.105, 0.115, 0.125) + { origin: [0.105, 0.125, 0] },
-    rod('tip-b', 'core', 0.006, 0.105, 0.115, 0.075) + { origin: [0.105, 0.075, 0] },
+    cylinder('tip-a', 'core', 'x', 0.006, 0.105, 0.115, [0.125, 0]) + { origin: [0.105, 0.125, 0] },
+    cylinder('tip-b', 'core', 'x', 0.006, 0.105, 0.115, [0.075, 0]) + { origin: [0.105, 0.075, 0] },
     box('button', 'button', [-0.06, 0.06, -0.005], [-0.048, 0.07, 0.005]),
     box('vent', 'grip', [-0.1, 0.128, -0.012], [-0.07, 0.132, 0.012]),
   ] + [
-    rod('coil-%d' % i, 'coil', 0.034, x, x + 0.006, 0.1) + { origin: [x, 0.1, 0] }
+    cylinder('coil-%d' % i, 'coil', 'x', 0.034, x, x + 0.006, [0.1, 0]) + { origin: [x, 0.1, 0] }
     for i in std.range(0, 4)
     for x in [-0.025 + 0.013 * i]
   ], { grip: 'plastic-matte-black', body: 'alu-bare', core: 'crystal-glow-blue', coil: 'copper', button: 'plastic-red' }) + { title: 'Teleporter' }
@@ -417,8 +415,8 @@ local probe(id, slot, x, z0, y=0.006) = [
   h.compound('vacuum_pump', 45, [
     box('base', 'base', [-0.24, 0, -0.115], [0.24, 0.015, 0.115]),
     // Motor along x on the left.
-    rod('motor', 'motor', 0.075, -0.22, -0.02, 0.1) + { origin: [-0.22, 0.1, 0.03] },
-    rod('fan-cover', 'base', 0.07, -0.24, -0.22, 0.1) + { origin: [-0.24, 0.1, 0.03] },
+    cylinder('motor', 'motor', 'x', 0.075, -0.22, -0.02, [0.1, 0]) + { origin: [-0.22, 0.1, 0.03] },
+    cylinder('fan-cover', 'base', 'x', 0.07, -0.24, -0.22, [0.1, 0]) + { origin: [-0.24, 0.1, 0.03] },
     box('motor-foot', 'base', [-0.2, 0.015, -0.03], [-0.04, 0.035, 0.09]),
     box('junction', 'motor', [-0.15, 0.17, 0.0], [-0.09, 0.2, 0.06]),
   ] + [
@@ -428,12 +426,12 @@ local probe(id, slot, x, z0, y=0.006) = [
     // Pump block on the right, taller, with an oil reservoir and sight glass on its front.
     box('pump', 'pump', [0.0, 0.015, -0.06], [0.2, 0.2, 0.1]),
     box('reservoir', 'pump', [0.02, 0.015, 0.1], [0.18, 0.12, 0.115]),
-    zrod('sight', 'oil', 0.018, 0.115, 0.118, 0.1, 0.065),
-    zrod('sight-ring', 'base', 0.022, 0.113, 0.116, 0.1, 0.065),
-    disc('inlet', 'brass', 0.018, 0.2, 0.25, 0.06, 0.02),
-    disc('inlet-flange', 'brass', 0.026, 0.25, 0.258, 0.06, 0.02),
-    disc('exhaust', 'base', 0.02, 0.2, 0.24, 0.15, 0.02),
-    disc('oil-cap', 'oil-cap', 0.014, 0.2, 0.215, 0.15, 0.07),
+    h.cylinder('sight', 'oil', 'z', 0.018, 0.115, 0.118, [0.1, 0.065]),
+    h.cylinder('sight-ring', 'base', 'z', 0.022, 0.113, 0.116, [0.1, 0.065]),
+    cylinder('inlet', 'brass', 'y', 0.018, 0.2, 0.25, [0.02, 0.06]),
+    cylinder('inlet-flange', 'brass', 'y', 0.026, 0.25, 0.258, [0.02, 0.06]),
+    cylinder('exhaust', 'base', 'y', 0.02, 0.2, 0.24, [0.02, 0.15]),
+    cylinder('oil-cap', 'oil-cap', 'y', 0.014, 0.2, 0.215, [0.07, 0.15]),
     box('handle-post-a', 'base', [-0.1, 0.2, -0.04], [-0.09, 0.3, -0.03]),
     box('handle-post-b', 'base', [0.13, 0.2, -0.04], [0.14, 0.3, -0.03]),
     box('handle', 'base', [-0.1, 0.29, -0.045], [0.14, 0.305, -0.025]),

@@ -64,11 +64,11 @@ local backPlates(p, cx, s, y, knuckle=true) =
   + (if knuckle then [box(p + 'knuckle', 'plate', [cx - 0.044, top - 0.002, 0.062], [cx + 0.044, top + 0.006, 0.076])] else [])
   + [
     local rx = [-0.034, 0.034, -0.034, 0.034][i];
-    h.disc(p + 'rivet-%d' % i, 'rivet', 0.0035, h.curvedTopAt(back, yb, 0.003, 0.08, rx) - 0.002, h.curvedTopAt(back, yb, 0.003, 0.08, rx) + 0.002, cx + rx, [0.004, 0.004, 0.05, 0.05][i])
+    h.cylinder(p + 'rivet-%d' % i, 'rivet', 'y', 0.0035, h.curvedTopAt(back, yb, 0.003, 0.08, rx) - 0.002, h.curvedTopAt(back, yb, 0.003, 0.08, rx) + 0.002, [[0.004, 0.004, 0.05, 0.05][i], cx + rx])
     for i in std.range(0, 3)
   ]
   + [
-    h.disc(p + 'wrist-rivet-%d' % i, 'rivet', 0.0035, wristTop - 0.002, wristTop + 0.002, cx + [-0.045, 0.045][i], -0.06)
+    h.cylinder(p + 'wrist-rivet-%d' % i, 'rivet', 'y', 0.0035, wristTop - 0.002, wristTop + 0.002, [-0.06, cx + [-0.045, 0.045][i]])
     for i in std.range(0, 1)
   ];
 
@@ -103,7 +103,7 @@ local mittenGauntlet(p, cx, s) =
   + h.curvedPlate(p + 'tip', 'plate', [[-0.046, 0.15], [0.046, 0.15], [0.034, 0.168], [0, 0.176], [-0.034, 0.168]], seat(t + 0.009, 0.049, 0.08), 0.003, 0.08, 6, cx, 0, 0.049)
   + [
     local yl = h.curvedTopAt([[-0.049, 0], [0.049, 0]], seat(t + 0.001 + i * 0.002, 0.049, 0.08), 0.003, 0.08, 0.042);
-    h.disc(p + 'lame-rivet-%d' % i, 'rivet', 0.003, yl - 0.002, yl + 0.002, cx + s * 0.042, 0.076 + i * 0.022)
+    h.cylinder(p + 'lame-rivet-%d' % i, 'rivet', 'y', 0.003, yl - 0.002, yl + 0.002, [0.076 + i * 0.022, cx + s * 0.042])
     for i in std.range(0, 3)
   ];
 
@@ -203,7 +203,7 @@ local sockMitt(p, cx, s) =
     sbox(p + 'cuff', 'heel', [x(-w / 2 - 0.002), 0, -0.22], [x(w / 2 + 0.002), t + 0.002, -0.19]),
     sbox(p + 'thumb-slit', 'hole', [x(0.03), t, 0.02], [x(0.045), t + 0.0015, 0.06]),
   ] + [
-    h.disc(p + 'hole-%d' % i, 'hole', 0.007, t, t + 0.0015, x([-0.03, -0.01, 0.01, 0.03][i]), 0.12)
+    h.cylinder(p + 'hole-%d' % i, 'hole', 'y', 0.007, t, t + 0.0015, [0.12, x([-0.03, -0.01, 0.01, 0.03][i])])
     for i in std.range(0, 3)
   ];
 

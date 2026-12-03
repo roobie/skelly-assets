@@ -43,9 +43,9 @@ local pieces = [
   // cap turns in, and a carrying handle at its back.
   h.turned('plate', 'plate', 'y', [[0, 0], [0, plateRadius], [plateThick, plateRadius], [plateThick + 0.012, plateRadius - 0.05], [plateThick + 0.012, 0]]) + { sides: 24 },
   h.turned('plate-rim', 'plate', 'y', [[0, plateRadius - 0.012], [0, plateRadius + 0.004], [plateThick + 0.006, plateRadius + 0.004], [plateThick + 0.006, plateRadius - 0.012], [0, plateRadius - 0.012]]) + { sides: 24 },
-  h.disc('socket', 'fitting', 0.055, plateThick, 0.06),
+  h.cylinder('socket', 'fitting', 'y', 0.055, plateThick, 0.06),
   h.ball('socket-cup', 'fitting', 0.045, 0, 0.065, 0, 0.6),
-  h.disc('carry-handle-post', 'fitting', 0.008, plateThick, 0.05, -plateRadius + 0.03, 0),
+  h.cylinder('carry-handle-post', 'fitting', 'y', 0.008, plateThick, 0.05, [0, -plateRadius + 0.03]),
   h.box('carry-handle', 'fitting', [-plateRadius + 0.022, 0.05, -0.06], [-plateRadius + 0.038, 0.06, 0.06]),
 ]
 + [
@@ -86,7 +86,7 @@ local pieces = [
   h.slantBar('spread-chain', 'bipod', legAt(-1, 0.6), legAt(1, 0.6), 0.012, 0.008, [0, 1, 0]),
   h.box('sight-mount', 'bipod', v.add(traverse, [-0.012, -0.012, -0.15]), v.add(traverse, [0.012, 0.03, -0.12])),
   h.box('sight', 'sight', v.add(traverse, [-0.04, 0.03, -0.165]), v.add(traverse, [0.03, 0.075, -0.125])),
-  h.rod('sight-scope', 'sight', 0.012, traverse[0] - 0.07, traverse[0] - 0.04, traverse[1] + 0.06, traverse[2] - 0.145),
+  h.cylinder('sight-scope', 'sight', 'x', 0.012, traverse[0] - 0.07, traverse[0] - 0.04, [traverse[1] + 0.06, traverse[2] - 0.145]),
 ];
 local mortar = h.compound('mortar_tube', 21, pieces, {
   body: 'paint-olive', fitting: 'steel-parkerized', plate: 'paint-olive', bipod: 'steel-parkerized',

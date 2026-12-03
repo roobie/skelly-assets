@@ -87,7 +87,7 @@ local triangle(id, slot, rAt, cz, ac, w, yb, yt, n=4) = std.flattenArrays([
     box('gather-%d' % i, 'hem', [-0.094 + 0.0145 * i, 0.014, -0.082], [-0.094 + 0.0145 * i + 0.007, 0.018, -0.058])
     for i in std.range(0, 13)
   ] + [
-    h.disc('bead-%d' % i, 'bead', 0.0045, 0, 0.008, -0.09 + 0.015 * i, 0.086)
+    h.cylinder('bead-%d' % i, 'bead', 'y', 0.0045, 0, 0.008, [0.086, -0.09 + 0.015 * i])
     for i in std.range(0, 12)
   ], { cloth: 'cloth-bright-white', hem: 'cloth-bright-white', tie: 'cord-cotton', bead: 'pearl' }) + { title: 'Face veil' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['face'], state: ['folded'] } } },
@@ -206,7 +206,7 @@ local triangle(id, slot, rAt, cz, ac, w, yb, yt, n=4) = std.flattenArrays([
                                   ]
                                   + std.flattenArrays([
                                     [
-                                      h.turned('rim-%d' % (s + 1), 'rim', 'z', [[0, 0], [0, 0.024], [0.014, 0.024], [0.014, 0]], [s * 0.042, 0.158, -0.02]),
+                                      h.cylinder('rim-%d' % (s + 1), 'rim', 'z', 0.024, -0.02, -0.006, [s * 0.042, 0.158]),
                                       h.turned('lens-%d' % (s + 1), 'lens', 'z', [[0, 0], [0, 0.018], [0.016, 0.016], [0.018, 0]], [s * 0.042, 0.158, -0.02]),
                                     ]
                                     for s in [-1, 1]
@@ -265,7 +265,7 @@ local triangle(id, slot, rAt, cz, ac, w, yb, yt, n=4) = std.flattenArrays([
   local half(rr) = [[0, 0]] + [[cy - bh * std.cos(rad(180 * i / 12)), rr * std.sin(rad(180 * i / 12))] for i in std.range(0, 12)];
   h.compound('pumpkin_mask', 0.32, [
     h.turned('core', 'shell', 'y', half(a - 0.02)),
-    h.disc('stalk', 'stalk', 0.014, 2 * bh - 0.01, 2 * bh + 0.02, 0, 0),
+    h.cylinder('stalk', 'stalk', 'y', 0.014, 2 * bh - 0.01, 2 * bh + 0.02),
     box('stalk-tip', 'stalk', [-0.01, 2 * bh + 0.012, -0.01], [0.022, 2 * bh + 0.026, 0.01]),
   ] + [
     // Bulging lobes round the shell; the grooves between them are the pumpkin's ribs.

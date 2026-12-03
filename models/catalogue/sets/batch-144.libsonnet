@@ -8,7 +8,6 @@ local ball(id, slot, r, x, y, z, steps=6) = h.turned(id, slot, 'y', [
   for i in std.range(0, steps)
 ], [x, y - r, z]);
 // A flat ring lying on y from y0 to y1 between radii r0 and r1, round [cx, cz].
-local ring(id, slot, r0, r1, y0, y1, cx=0, cz=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [cx, y0, cz]);
 // A chain lying flat round [cx, cz] at radius r over [a0, a1] degrees (0 points to +z): `n` links that alternate
 // lying flat and standing on edge, so the chain reads as links rather than a wire.
 local chain(prefix, slot, r, n, a0=0, a1=360, cx=0, cz=0, w=0.002) = std.flattenArrays([
@@ -30,7 +29,7 @@ local flower(prefix, slot, x, z, y0=0.002) =
   [ball(prefix + '-heart', 'heart', 0.002, x, y0 + 0.002, z)]
   + [
     local p = onArc(0.0042, i * 72 + 36, x, z);
-    h.disc('%s-petal-%d' % [prefix, i], slot, 0.003, y0, y0 + 0.002, p[0], p[1])
+    h.cylinder('%s-petal-%d' % [prefix, i], slot, 'y', 0.003, y0, y0 + 0.002, [p[1], p[0]])
     for i in std.range(0, 4)
   ];
 
@@ -38,7 +37,7 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // A cotton anklet laid out in a loop 90 mm across: a pale twisted cord strung with seven small plastic flower
   // charms, each about 14 mm across, in pink, yellow, blue, orange and white, with a knotted tie at the back.
   h.compound('flower_anklet', 0.0025,
-             [ring('cord', 'cord', 0.043, 0.046, 0, 0.002)]
+             [h.hollowCylinder('cord', 'cord', 'y', 0.043, 0.046, 0, 0.002)]
              + [box('knot', 'cord', [-0.004, 0, -0.048], [0.004, 0.004, -0.04])]
              + std.flattenArrays([
                local p = onArc(0.0445, -105 + i * 35);
@@ -98,10 +97,10 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // A costume collar laid in a ring 120 mm across: a band of white fur 25 mm wide and 20 mm thick, with a small brass
   // bell on a ring at the front and a black snap fastening at the back.
   h.compound('fur_collar', 0.02,
-             [ring('band', 'fur', 0.048, 0.062, 0, 0.02)]
+             [h.hollowCylinder('band', 'fur', 'y', 0.048, 0.062, 0, 0.02)]
              + [
                box('snap', 'snap', [-0.008, 0.008, -0.066], [0.008, 0.022, -0.058]),
-               ring('bell-ring', 'bell', 0.002, 0.004, 0.008, 0.012, 0, 0.066),
+               h.hollowCylinder('bell-ring', 'bell', 'y', 0.002, 0.004, 0.008, 0.012, [0.066, 0]),
                ball('bell', 'bell', 0.008, 0, 0.008, 0.076),
                box('bell-slot', 'slit', [-0.004, 0.0105, 0.082], [0.004, 0.0125, 0.0845]),
              ],
@@ -146,8 +145,8 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // A lip stud standing on its back, 12 mm tall: a flat 6 mm disc back, a short post and a 6 mm ball screwed on top.
   h.compound('gold_lip_stud', 0.003,
              [
-               h.disc('back', 'stud', 0.0035, 0, 0.002, 0.001, 0.001),
-               h.disc('post', 'stud', 0.001, 0.002, 0.006, 0.001, 0.001),
+               h.cylinder('back', 'stud', 'y', 0.0035, 0, 0.002, [0.001, 0.001]),
+               h.cylinder('post', 'stud', 'y', 0.001, 0.002, 0.006, [0.001, 0.001]),
                ball('ball', 'stud', 0.0028, 0.001, 0.009, 0.001),
              ],
              { stud: 'metal-gold' }) + { title: 'Gold lip stud' }
@@ -163,9 +162,9 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // at its foot.
   h.compound('gold_nose_stud', 0.0005,
              [
-               h.disc('head', 'stud', 0.0028, 0.008, 0.01, 0.001, 0.001),
-               h.disc('head-crown', 'stud', 0.001, 0.01, 0.0115, 0.001, 0.001),
-               h.disc('post', 'stud', 0.001, 0.002, 0.008, 0.001, 0.001),
+               h.cylinder('head', 'stud', 'y', 0.0028, 0.008, 0.01, [0.001, 0.001]),
+               h.cylinder('head-crown', 'stud', 'y', 0.001, 0.01, 0.0115, [0.001, 0.001]),
+               h.cylinder('post', 'stud', 'y', 0.001, 0.002, 0.008, [0.001, 0.001]),
                box('bend', 'stud', [0, 0, 0], [0.006, 0.002, 0.002]),
              ],
              { stud: 'metal-gold' }) + { title: 'Gold nose stud' }
@@ -184,13 +183,13 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // bracelet of three-piece links running to a fold clasp.
   h.compound('gold_watch', 0.15,
              [
-               h.disc('case', 'case', 0.019, 0, 0.009),
-               ring('bezel', 'case', 0.0145, 0.0195, 0.009, 0.012),
-               h.disc('dial', 'dial', 0.0145, 0.009, 0.01),
-               h.disc('crystal', 'crystal', 0.0145, 0.01, 0.0115),
+               h.cylinder('case', 'case', 'y', 0.019, 0, 0.009),
+               h.hollowCylinder('bezel', 'case', 'y', 0.0145, 0.0195, 0.009, 0.012),
+               h.cylinder('dial', 'dial', 'y', 0.0145, 0.009, 0.01),
+               h.cylinder('crystal', 'crystal', 'y', 0.0145, 0.01, 0.0115),
                box('hand-hour', 'hand', [-0.001, 0.0095, -0.009], [0.001, 0.0105, 0.0]),
                box('hand-minute', 'hand', [0, 0.0095, -0.001], [0.012, 0.0105, 0.001]),
-               h.rod('crown', 'case', 0.003, 0.019, 0.023, 0.005),
+               h.cylinder('crown', 'case', 'x', 0.003, 0.019, 0.023, [0.005, 0]),
              ]
              + std.flattenArrays([
                local z0 = s * (0.018 + 0.009 * k), z1 = s * (0.018 + 0.009 * k + 0.008);
@@ -212,10 +211,10 @@ local flower(prefix, slot, x, z, y0=0.002) =
   h.compound('holy_symbol', 0.07,
              chain('link', 'chain', 0.07, 56, 10, 350)
              + [
-               ring('bail', 'chain', 0.002, 0.004, 0, 0.003, 0, 0.074),
-               h.disc('medal', 'medal', 0.013, 0, 0.003, 0, 0.09),
-               ring('medal-rim', 'relief', 0.011, 0.013, 0.003, 0.0045, 0, 0.09),
-               h.disc('medal-boss', 'relief', 0.003, 0.003, 0.006, 0, 0.09),
+               h.hollowCylinder('bail', 'chain', 'y', 0.002, 0.004, 0, 0.003, [0.074, 0]),
+               h.cylinder('medal', 'medal', 'y', 0.013, 0, 0.003, [0.09, 0]),
+               h.hollowCylinder('medal-rim', 'relief', 'y', 0.011, 0.013, 0.003, 0.0045, [0.09, 0]),
+               h.cylinder('medal-boss', 'relief', 'y', 0.003, 0.003, 0.006, [0.09, 0]),
              ]
              + [
                local p = onArc(0.0085, i * 45, 0, 0.09);
@@ -231,15 +230,15 @@ local flower(prefix, slot, x, z, y0=0.002) =
   // A handmade pendant on a cotton cord laid in a loop 160 mm across: a 40 mm disc whittled from pale wood with a ring
   // and a cross-mark burnt into its face, hung from a cord knotted through a hole at its top.
   h.compound('holy_symbol_wood', 0.0057,
-             [ring('cord', 'cord', 0.078, 0.081, 0, 0.003)]
+             [h.hollowCylinder('cord', 'cord', 'y', 0.078, 0.081, 0, 0.003)]
              + [
                box('cord-knot', 'cord', [-0.005, 0, -0.084], [0.005, 0.006, -0.075]),
                box('cord-drop', 'cord', [-0.0015, 0, 0.08], [0.0015, 0.003, 0.092]),
-               h.disc('plaque', 'wood', 0.02, 0, 0.006, 0, 0.11),
-               ring('burn-ring', 'burn', 0.014, 0.016, 0.006, 0.007, 0, 0.11),
+               h.cylinder('plaque', 'wood', 'y', 0.02, 0, 0.006, [0.11, 0]),
+               h.hollowCylinder('burn-ring', 'burn', 'y', 0.014, 0.016, 0.006, 0.007, [0.11, 0]),
                box('burn-v', 'burn', [-0.0015, 0.006, 0.1], [0.0015, 0.007, 0.12]),
                box('burn-h', 'burn', [-0.01, 0.006, 0.1085], [0.01, 0.007, 0.1115]),
-               ring('hole-ring', 'cord', 0.0015, 0.003, 0.006, 0.008, 0, 0.0945),
+               h.hollowCylinder('hole-ring', 'cord', 'y', 0.0015, 0.003, 0.006, 0.008, [0.0945, 0]),
              ],
              { cord: 'cord-cotton', wood: 'wood-pine', burn: 'bark' }) + { title: 'Wooden holy symbol' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', keywords: ['religious'], tags: { material: ['wood', 'fabric'], slot: ['neck'] } } },
@@ -253,7 +252,7 @@ local flower(prefix, slot, x, z, y0=0.002) =
                flat('stone-1', 'stone', oval(0.0135, 0.009, 20), 0.007, 0.009),
                flat('stone-2', 'stone', oval(0.01, 0.0065, 16), 0.009, 0.011),
                flat('stone-3', 'stone', oval(0.0055, 0.0035, 12), 0.011, 0.012),
-               h.rod('pin', 'pin', 0.001, -0.016, 0.014, 0.001),
+               h.cylinder('pin', 'pin', 'x', 0.001, -0.016, 0.014, [0.001, 0]),
                box('catch', 'pin', [0.012, 0, -0.003], [0.016, 0.002, 0.003]),
              ]
              + [

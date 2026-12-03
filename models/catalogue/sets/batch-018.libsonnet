@@ -1,11 +1,9 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A hollow tube along x from `x0` to `x1`, its axis at (y, z).
-local tube(id, slot, r0, r1, x0, x1, y, z) = turned(id, slot, 'x', [[0, r0], [0, r1], [x1 - x0, r1], [x1 - x0, r0], [0, r0]], [x0, y, z]);
 // A band `w` wide round a bundle along x, centred at (x, y), from radius `r` to `r + t`.
-local band(id, slot, r, t, w, x, y) = tube(id, slot, r, r + t, x - w / 2, x + w / 2, y, 0);
 // Hex-packed centres for rods of radius `r`: rows of the given counts, bottom row on the floor.
 local pack(r, rows) = std.flattenArrays([
   [
@@ -18,10 +16,10 @@ local pack(r, rows) = std.flattenArrays([
 local pipes(id, massKg, length, r, wall, pipe) =
   local centres = pack(r, [3, 4, 3]), cy = r + 2 * r * 0.866, half = length / 2;
   h.compound(id, massKg, [
-    tube('pipe-%d' % i, 'pipe', r - wall, r, -half + (i % 3) * 0.006 - 0.006, half + (i % 3) * 0.006 - 0.006, centres[i].y, centres[i].z)
+    h.hollowCylinder('pipe-%d' % i, 'pipe', 'x', r - wall, r, -half + (i % 3) * 0.006 - 0.006, half + (i % 3) * 0.006 - 0.006, [centres[i].y, centres[i].z])
     for i in std.range(0, 9)
   ] + [
-    band('tie-%d' % i, 'tie', 4 * r * 1.02, 0.004, 0.01, x, cy)
+    h.hollowCylinder('tie-%d' % i, 'tie', 'x', 4 * r * 1.02, (4 * r * 1.02) + 0.004, x - 0.01 / 2, x + 0.01 / 2, [cy, 0])
     for i in [0, 1]
     for x in [[-half * 0.6, half * 0.6][i]]
   ], { pipe: pipe, tie: 'cord-olive' });
@@ -36,7 +34,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
   box('tie-cross-top', 'tie', [-0.003, layers * layer, -w / 2 - 0.006], [0.003, layers * layer + 0.002, w / 2 + 0.006]),
   box('tie-cross-a', 'tie', [-0.003, 0, -w / 2 - 0.006], [0.003, layers * layer + 0.002, -w / 2 - 0.004]),
   box('tie-cross-b', 'tie', [-0.003, 0, w / 2 + 0.004], [0.003, layers * layer + 0.002, w / 2 + 0.006]),
-  disc('knot', 'tie', 0.008, layers * layer + 0.002, layers * layer + 0.008),
+  cylinder('knot', 'tie', 'y', 0.008, layers * layer + 0.002, layers * layer + 0.008),
 ], { ['layer-%d' % i]: finishes[i] for i in std.range(0, std.length(finishes) - 1) } + { tie: 'cord-olive' });
 [
   // Five long sticks, each about 2.6 m long and 50 to 60 mm across, laid three under two and lashed with cord
@@ -52,10 +50,10 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     turned('stick-%d' % i, 'bark', 'x', [[0, 0], [0, sticks[i].r], [2.6, sticks[i].r * 0.75], [2.6, 0]], [sticks[i].x0, sticks[i].y, sticks[i].z])
     for i in std.range(0, 4)
   ] + [
-    disc('cut-%d' % i, 'cut', sticks[i].r * 0.85, 0, 0.003) + { axis: 'x', origin: [sticks[i].x0 - 0.002, sticks[i].y, sticks[i].z] }
+    cylinder('cut-%d' % i, 'cut', 'y', sticks[i].r * 0.85, 0, 0.003) + { axis: 'x', origin: [sticks[i].x0 - 0.002, sticks[i].y, sticks[i].z] }
     for i in std.range(0, 4)
   ] + [
-    band('lash-%d' % i, 'cord', 0.083, 0.006, 0.024, x, 0.052)
+    h.hollowCylinder('lash-%d' % i, 'cord', 'x', 0.083, 0.083 + 0.006, x - 0.024 / 2, x + 0.024 / 2, [0.052, 0])
     for i in [0, 1, 2]
     for x in [[-0.95, 0, 0.95][i]]
   ], { bark: 'bark', cut: 'wood-pine', cord: 'cord-olive' }) + { title: 'Long branch bundle' }
@@ -71,10 +69,10 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
   // together with tie wire at each end.
   local centres = pack(0.008, [3, 4, 3]);
   h.compound('bundle_rebar', 11, [
-    turned('bar-%d' % i, 'bar', 'x', [[0, 0], [0, 0.008], [0.8, 0.008], [0.8, 0]], [-0.412 + (i % 4) * 0.008, centres[i].y, centres[i].z])
+    h.cylinder('bar-%d' % i, 'bar', 'x', 0.008, -0.412 + (i % 4) * 0.008, -0.412 + (i % 4) * 0.008 + 0.8, [centres[i].y, centres[i].z])
     for i in std.range(0, 9)
   ] + [
-    band('wire-%d' % i, 'wire', 0.0325, 0.002, 0.008, x, 0.0218)
+    h.hollowCylinder('wire-%d' % i, 'wire', 'x', 0.0325, 0.0325 + 0.002, x - 0.008 / 2, x + 0.008 / 2, [0.0218, 0])
     for i in [0, 1]
     for x in [[-0.3, 0.3][i]]
   ], { bar: 'scrap-rusted', wire: 'steel-grey' }) + { title: 'Rebar bundle' }
@@ -96,7 +94,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     turned('point-%d' % i, 'point', 'x', [[0, 0], [0, 0.012], [0.2, 0.002], [0.2, 0]], [shafts[i].x0 + 1.2, shafts[i].y, shafts[i].z])
     for i in std.range(0, 4)
   ] + [
-    band('lash-%d' % i, 'cord', 0.037, 0.004, 0.02, x, 0.022)
+    h.hollowCylinder('lash-%d' % i, 'cord', 'x', 0.037, 0.037 + 0.004, x - 0.02 / 2, x + 0.02 / 2, [0.022, 0])
     for i in [0, 1]
     for x in [[-0.4, 0.3][i]]
   ], { shaft: 'wood-pine', point: 'wood-walnut', cord: 'cord-olive' }) + { title: 'Javelin bundle' }
@@ -151,11 +149,11 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
   // and on the rolled rims, with a yellow band near the top.
   h.compound('empty_canister', 0.071, [
     turned('can', 'steel', 'y', [[0, 0], [0, 0.0275], [0.11, 0.0275], [0.11, 0.0235], [0.002, 0.0235], [0.002, 0]]),
-    turned('paint', 'paint', 'y', [[0, 0.0275], [0, 0.029], [0.094, 0.029], [0.094, 0.0275], [0, 0.0275]], [0, 0.006, 0]),
-    turned('band', 'band', 'y', [[0, 0.0275], [0, 0.0292], [0.008, 0.0292], [0.008, 0.0275], [0, 0.0275]], [0, 0.08, 0]),
-    turned('rim-top', 'steel', 'y', [[0, 0.0235], [0, 0.031], [0.004, 0.031], [0.004, 0.0235], [0, 0.0235]], [0, 0.106, 0]),
+    h.hollowCylinder('paint', 'paint', 'y', 0.0275, 0.029, 0.006, 0.1),
+    h.hollowCylinder('band', 'band', 'y', 0.0275, 0.0292, 0.08, 0.088),
+    h.hollowCylinder('rim-top', 'steel', 'y', 0.0235, 0.031, 0.106, 0.11),
     turned('rim-foot', 'steel', 'y', [[0, 0.02], [0, 0.031], [0.006, 0.031], [0.006, 0.02], [0, 0.02]]),
-    disc('floor', 'floor', 0.0235, 0.002, 0.004),
+    cylinder('floor', 'floor', 'y', 0.0235, 0.002, 0.004),
   ], { steel: 'steel', floor: 'steel-stainless', paint: 'paint-olive', band: 'paint-crane-yellow' }) + { title: 'Empty canister' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], state: ['empty'] } } },
 
@@ -209,7 +207,7 @@ local patches(id, massKg, l, w, layers, layer, finishes) = h.compound(id, massKg
     box('foot', 'trim', [-0.17, 0, -0.17], [0.17, 0.005, 0.17]),
     box('drawer', 'drawer', [-0.17, 0.012, 0.18], [0.17, 0.092, 0.184]),
     box('pull', 'trim', [-0.06, 0.02, 0.184], [0.06, 0.03, 0.186]),
-    disc('lock', 'metal', 0.007, 0, 0.004) + { axis: 'z', origin: [0.13, 0.07, 0.184] },
+    cylinder('lock', 'metal', 'y', 0.007, 0, 0.004) + { axis: 'z', origin: [0.13, 0.07, 0.184] },
     h.prism('deck', 'body', 'x', [[0.1, 0.18], [0.1, -0.18], [0.2, -0.18], [0.2, -0.04], [0.13, 0.18]], -0.18, 0.09),
   ] + [
     box('key-%d-%d' % [i, j], if i == 5 && j == 0 then 'total' else if i >= 4 then 'fn' else 'key', [-0.165 + i * 0.04, slope(z) - 0.01, z - 0.013], [-0.14 + i * 0.04, slope(z - 0.013) + 0.005, z + 0.013])

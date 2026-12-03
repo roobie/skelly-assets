@@ -3,10 +3,10 @@ local box = h.box;
 // A quiver lying on the floor along x, its closed foot at x = 0 and its open mouth at +x behind a stiffened cuff.
 // Slots: body, cuff.
 local quiverTube(prefix, length, r) = [
-  h.rod(prefix + '-body', 'body', r, 0, length - 0.04, r),
-  h.tube(prefix + '-mouth', 'body', r - 0.003, r, length - 0.04, length, r, 0),
-  h.tube(prefix + '-cuff', 'cuff', r - 0.002, r + 0.003, length - 0.05, length - 0.01, r, 0),
-  h.tube(prefix + '-foot', 'cuff', r * 0.5, r + 0.002, 0, 0.02, r, 0),
+  h.cylinder(prefix + '-body', 'body', 'x', r, 0, length - 0.04, [r, 0]),
+  h.hollowCylinder(prefix + '-mouth', 'body', 'x', r - 0.003, r, length - 0.04, length, [r, 0]),
+  h.hollowCylinder(prefix + '-cuff', 'cuff', 'x', r - 0.002, r + 0.003, length - 0.05, length - 0.01, [r, 0]),
+  h.hollowCylinder(prefix + '-foot', 'cuff', 'x', r * 0.5, r + 0.002, 0, 0.02, [r, 0]),
 ];
 // A long strap lying on the floor beside a quiver at z from `z0` to `z0 + w`, its ends turning in to the quiver.
 local strapAlong(prefix, slot, x0, x1, z0, w) = [
@@ -19,7 +19,7 @@ local strapAlong(prefix, slot, x0, x1, z0, w) = [
   // its middle and a shoulder strap lying beside it.
   h.compound('cloth_quiver', 0.12, quiverTube('quiver', 0.6, 0.04)
     + strapAlong('strap', 'strap', 0.06, 0.52, 0.05, 0.025)
-    + [h.tube('tie', 'strap', 0.04, 0.043, 0.3, 0.31, 0.04, 0)], {
+    + [h.hollowCylinder('tie', 'strap', 'x', 0.04, 0.043, 0.3, 0.31, [0.04, 0])], {
     body: 'cloth-canvas',
     cuff: 'cloth-khaki',
     strap: 'cloth-khaki',
@@ -38,7 +38,7 @@ local strapAlong(prefix, slot, x0, x1, z0, w) = [
     for i in [0, 1]
     for x in [[0.12, 0.52][i]]
   ] + [
-    h.tube('band-ring-%d' % i, 'strap', 0.05, 0.053, x, x + 0.025, 0.05, 0)
+    h.hollowCylinder('band-ring-%d' % i, 'strap', 'x', 0.05, 0.053, x, x + 0.025, [0.05, 0])
     for i in [0, 1]
     for x in [[0.12, 0.52][i]]
   ], { body: 'cloth-olive-drab', cuff: 'webbing-olive-dark', bag: 'cloth-olive-drab', strap: 'webbing-olive-dark' }) + { title: 'Takedown bow quiver' }
@@ -50,8 +50,8 @@ local strapAlong(prefix, slot, x0, x1, z0, w) = [
     box('body', 'body', [-0.04, 0, -0.025], [0.04, 0.16, 0.025]),
     box('cord-front', 'cord', [-0.003, 0.11, 0.025], [0.003, 0.165, 0.028]),
     box('cord-top', 'cord', [-0.003, 0.16, -0.025], [0.003, 0.164, 0.028]),
-    h.disc('toggle', 'fastener', 0.006, 0.104, 0.112, 0, 0.03),
-    h.disc('antenna-port', 'fastener', 0.012, 0.16, 0.162, -0.02, 0),
+    h.cylinder('toggle', 'fastener', 'y', 0.006, 0.104, 0.112, [0.03, 0]),
+    h.cylinder('antenna-port', 'fastener', 'y', 0.012, 0.16, 0.162, [0, -0.02]),
   ] + [
     box('back-strap-%d' % i, 'strap', [x - 0.0125, 0.02, -0.029], [x + 0.0125, 0.15, -0.025])
     for i in [0, 1]
@@ -82,7 +82,7 @@ local strapAlong(prefix, slot, x0, x1, z0, w) = [
   // A round nylon grenade pouch 70 mm across and 115 mm tall, shaped to one grenade, under a domed lid whose tab
   // snaps down the front, with one webbing strap on its back.
   h.compound('tactical_grenade_pouch', 0.05, [
-    h.disc('body', 'body', 0.034, 0, 0.095),
+    h.cylinder('body', 'body', 'y', 0.034, 0, 0.095),
     { id: 'lid', slot: 'flap', kind: 'turned', axis: 'y', profile: [[0, 0], [0, 0.036], [0.01, 0.036], [0.017, 0.026], [0.02, 0]], origin: [0, 0.092, 0] },
     box('lid-tab', 'flap', [-0.012, 0.06, 0.033], [0.012, 0.104, 0.037]),
     h.stud('stud', 'stud', 0, 0.072, 0.037, 0.006),
