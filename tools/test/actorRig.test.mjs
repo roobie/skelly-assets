@@ -90,7 +90,9 @@ function players(buffer) {
         }
         return nodes;
       };
-      const keys = [...new Set(channels.flatMap(({ times }) => times))].sort((a, b) => a - b);
+      // The key held past the stated end is no time of the clip's.
+      const end = Math.fround(animation.extras.baked.durationSeconds);
+      const keys = [...new Set(channels.flatMap(({ times }) => times))].filter((t) => t <= end).sort((a, b) => a - b);
       return [animation.name, { at, keys, extras: animation.extras }];
     }),
   );
@@ -242,7 +244,7 @@ for (const id of MOBS) {
   });
 
   // A player reads a channel only between two key times, so every channel spans its whole animation.
-  test(`every channel of the rigged ${id} is keyed from 0 to its animation's stated end`, () => {
+  test(`every channel of the rigged ${id} is keyed from 0 to at or past its animation's stated end`, () => {
     const gltf = glbJson(rigged);
     for (const animation of gltf.animations) {
       const end = animation.extras.baked.durationSeconds;
@@ -250,7 +252,30 @@ for (const id of MOBS) {
       for (const { input } of animation.samplers) {
         const { min, max, count } = gltf.accessors[input];
         assert.ok(count >= 2, `${animation.name} has a channel of ${count} keys`);
-        assert.deepEqual([min[0], max[0]], [0, Math.fround(end)], `${animation.name} has a channel over ${min}–${max}`);
+        assert.equal(min[0], 0, `${animation.name} has a channel from ${min}`);
+        assert.ok(max[0] >= Math.fround(end), `${animation.name} has a channel to ${max}, before ${end}`);
+      }
+    }
+  });
+
+  // raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and otherwise reads the first two
+  // keys at their second, so a frame on the stated end would show that.
+  test(`a player that takes a key only before the next reads the rigged ${id}'s closing pose at its end`, () => {
+    const gltf = glbJson(rigged);
+    for (const animation of gltf.animations) {
+      const end = Math.fround(animation.extras.baked.durationSeconds);
+      for (const { input, output } of animation.samplers) {
+        const times = glbAccessor(rigged, gltf, input);
+        const values = glbAccessor(rigged, gltf, output);
+        const size = values.length / times.length;
+        const valueAt = (k) => [...values.slice(k * size, k * size + size)];
+        const closing = Math.max(
+          0,
+          times.findLastIndex((t) => t <= end),
+        );
+        const gap = times.findIndex((t, k) => t <= end && end < (times[k + 1] ?? -Infinity));
+        const read = gap === -1 ? valueAt(1) : valueAt(gap);
+        assert.deepEqual(read, valueAt(closing), `${animation.name} at its end ${end} s`);
       }
     }
   });

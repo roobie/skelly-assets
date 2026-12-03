@@ -40,7 +40,9 @@ tolerances. See `strays` in `tools/actorRigClips.mjs`.
 The file is laid out for players that assume what a Blender export gives them, since those are what they are tested
 on: the root joint hangs from a still armature node beside the mesh's, because raylib reads the root joint's parent
 without asking whether it has one; a channel that never moves is still keyed at its animation's start and end, and a
-clip of one pose holds it for a second, because raylib 5.5 reads a channel only between two key times. Weights are
+clip of one pose holds it for a second, because raylib 5.5 reads a channel only between two key times; and every
+channel holds its closing value a moment past the stated end, because raylib reads a time on the last key as the
+second key's. Weights are
 normalised bytes, the smallest that glTF allows, because a vertex that hangs wholly on one bone needs only 0 and 1,
 which bytes hold exactly.
 

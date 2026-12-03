@@ -27,6 +27,8 @@ const NAME_LIMIT = 31;
 const MESH_NODE = 0;
 const ARMATURE_NODE = 1;
 const FIRST_JOINT = 2;
+// Less than a frame at any rate a player resamples at, and far more than a float32 rounds a time of a minute by.
+const PAST_END_SECONDS = 0.001;
 
 /**
  * The bones in skeleton order: one root first, each bone after its parent, as players that walk joints in order need.
@@ -92,6 +94,11 @@ function timeAccessor(glb, times) {
  * The animation of one timeline: a rotation channel per joint and a translation channel for the root, each keyed
  * at every time or, where it never moves, at the first and last alike, since a player reads a channel only between
  * two key times (raylib 5.5 leaves a joint of one key at rest).
+ *
+ * Each channel holds its closing value once more, PAST_END_SECONDS after the timeline's end, while the extras still
+ * state the end itself: raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and a time on
+ * the last key falls through to the first two keys' second value, so a player resampling a clip of whole frames
+ * would show that pose on its last frame instead of the closing one.
  * @param {GlbBuilder} glb
  * @param {Timeline} timeline
  * @param {readonly Pick<Bone, 'id' | 'head'>[]} bones
@@ -100,16 +107,17 @@ function animation(glb, timeline, bones) {
   if (timeline.name.length > NAME_LIMIT) throw new Error(`rig: clip name ${timeline.name} is over ${NAME_LIMIT} long`);
   const end = timeline.times.at(-1) ?? 0;
   if (timeline.times[0] !== 0 || !(end > 0)) throw new Error(`rig: ${timeline.name} does not run on from time 0`);
+  const pastEnd = end + PAST_END_SECONDS;
   /** @type {number | undefined} */
   let input;
   const keyTimes = () => {
-    input ??= timeAccessor(glb, timeline.times);
+    input ??= timeAccessor(glb, [...timeline.times, pastEnd]);
     return input;
   };
   /** @type {number | undefined} */
   let ends;
   const endTimes = () => {
-    ends ??= timeAccessor(glb, [0, end]);
+    ends ??= timeAccessor(glb, [0, pastEnd]);
     return ends;
   };
   /** @type {object[]} */
@@ -123,7 +131,7 @@ function animation(glb, timeline, bones) {
    */
   const channel = (joint, path, values) => {
     const constant = isConstant(values);
-    const keys = constant ? [values[0] ?? [], values[0] ?? []] : values;
+    const keys = constant ? [values[0] ?? [], values[0] ?? []] : [...values, values.at(-1) ?? []];
     samplers.push({
       input: constant ? endTimes() : keyTimes(),
       output: glb.accessor(Float32Array.from(keys.flat()), path === 'rotation' ? 'VEC4' : 'VEC3'),
