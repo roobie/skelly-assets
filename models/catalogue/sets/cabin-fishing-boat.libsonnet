@@ -49,8 +49,6 @@ local vee(st, top) = [[0, st.keel], [-st.chine[0], st.chine[1]], [-side(st, top)
 // One side's strip of the topside between heights y0 and y1, `proud` outside it and `inset` inside it.
 local strip(st, sign, y0, y1, proud, inset) =
   [[sign * (side(st, y0) - inset), y0], [sign * (side(st, y0) + proud), y0], [sign * (side(st, y1) + proud), y1], [sign * (side(st, y1) - inset), y1]];
-// A cylinder along z from `z0` to `z1`, its axis at (x, y).
-local shaft(id, slot, radius, z0, z1, y, x=0) = h.turned(id, slot, 'z', [[0, 0], [0, radius], [z1 - z0, radius], [z1 - z0, 0]], [x, y, z0]);
 // The pieces between heights y0 and y1, in `slot`, each named for it so the bands of one piece stay apart.
 local band(pieces, slot, y0, y1) = [p { id: '%s-%s' % [p.id, slot], slot: slot } for p in h.cut(h.cut(pieces, 'y', y0, 1), 'y', y1, -1)];
 local sides = [['port', 1], ['starboard', -1]];
@@ -130,9 +128,9 @@ local house = std.flattenArrays([
   h.taperedBlock('roof', 'roof_paint', [-hs.half - 0.08, hs.roof, hs.aft - 0.1], [hs.half + 0.08, hs.roof + 0.08, rakeAt(hs.roof) + 0.12], 0.12, [0.02, 0.02, 0.02], 0.03),
   // The helm to starboard: a console under the screen, its wheel facing aft, and a pedestal seat.
   h.box('console', 'trim', [-hs.half + hs.wall, s.sole, hs.front - 0.4], [-0.12, 1.3, hs.front - hs.wall]),
-  h.turned('wheel', 'trim', 'z', [[0, 0.15], [0, 0.19], [0.03, 0.19], [0.03, 0.15], [0, 0.15]], [-0.45, 1.22, hs.front - 0.48]),
-  shaft('wheel-hub', 'trim', 0.03, hs.front - 0.48, hs.front - 0.4, 1.22, -0.45),
-  h.disc('seat-pedestal', 'steel', 0.05, s.sole, 1.05, -0.45, 0.25),
+  h.hollowCylinder('wheel', 'trim', 'z', 0.15, 0.19, hs.front - 0.48, hs.front - 0.45, [-0.45, 1.22]),
+  h.cylinder('wheel-hub', 'trim', 'z', 0.03, hs.front - 0.48, hs.front - 0.4, [-0.45, 1.22]),
+  h.cylinder('seat-pedestal', 'steel', 'y', 0.05, s.sole, 1.05, [-0.45, 0.25]),
   h.taperedBlock('seat', 'seat', [-0.65, 1.05, 0.05], [-0.25, 1.15, 0.45], 0.05, [0.01, 0.01, 0.01], 0.02),
   h.box('seat-back', 'seat', [-0.65, 1.15, 0.05], [-0.25, 1.55, 0.12]),
 ];
@@ -149,12 +147,12 @@ local fittings = std.flattenArrays([
   ], 0.035, 0.035)
   for sd in sides
 ]) + [
-  h.disc('mast', 'steel', 0.04, roofTop, mastTop, 0, mastZ),
+  h.cylinder('mast', 'steel', 'y', 0.04, roofTop, mastTop, [0, mastZ]),
   // The steaming light, on a bracket on the mast's fore side, shines ahead under the all-round light.
   h.box('steaming-light-bracket', 'steel', [-0.03, mastTop - 0.42, mastZ], [0.03, mastTop - 0.38, mastZ + 0.12]),
   h.box('steaming-light', 'lamp', [-0.05, mastTop - 0.38, mastZ + 0.06], [0.05, mastTop - 0.28, mastZ + 0.14]),
-  h.disc('masthead-light', 'lamp', 0.06, mastTop, mastTop + 0.12, 0, mastZ),
-  h.disc('radar-base', 'trim', 0.12, roofTop, roofTop + 0.04, 0, 0.75),
+  h.cylinder('masthead-light', 'lamp', 'y', 0.06, mastTop, mastTop + 0.12, [0, mastZ]),
+  h.cylinder('radar-base', 'trim', 'y', 0.12, roofTop, roofTop + 0.04, [0, 0.75]),
   h.turned('radar-dome', 'radome', 'y', [[0, 0], [0, 0.29], [0.12, 0.28], [0.2, 0.22], [0.25, 0.12], [0.26, 0]], [0, roofTop + 0.04, 0.75]),
 ];
 
@@ -166,28 +164,28 @@ local bowRail = h.bentBar('bow-rail', 'steel',
                           0.04, 0.04)
                 + [
                   local p = railPoint(z, sd[1]);
-                  h.disc('stanchion-%s-%d' % [sd[0], std.round(z * 100)], 'steel', 0.02, sheerY(z) + s.deck, p[1], p[0], p[2])
+                  h.cylinder('stanchion-%s-%d' % [sd[0], std.round(z * 100)], 'steel', 'y', 0.02, sheerY(z) + s.deck, p[1], [p[0], p[2]])
                   for sd in sides
                   for z in railZs
                 ]
-                + [h.disc('stanchion-bow', 'steel', 0.02, sheerY(3.28) + s.deck, sheerY(3.28) + s.railHeight, 0, 3.28)];
+                + [h.cylinder('stanchion-bow', 'steel', 'y', 0.02, sheerY(3.28) + s.deck, sheerY(3.28) + s.railHeight, [0, 3.28])];
 
 // The aft deck's gear: a net reel across the beam on two stands, driven at its starboard end, and rod holders on the
 // quarters.
 local r = s.reel;
 local deckGear = [
-  h.turned('net', 'net', 'x', [[0, 0], [0, r.net], [2 * r.half, r.net], [2 * r.half, 0]], [-r.half, r.axle, r.z]),
+  h.cylinder('net', 'net', 'x', r.net, -r.half, r.half, [r.axle, r.z]),
 ] + std.flattenArrays([
   // The flange and, outboard of it, the stand: their inner faces' distances from the middle.
   local flange = [r.half, r.half + 0.04], stand = [r.half + 0.04, r.half + 0.1];
   local across(range) = if sd[1] > 0 then range else [-range[1], -range[0]];
   [
-    h.turned('reel-flange-' + sd[0], 'reel', 'x', [[0, 0], [0, r.flange], [0.04, r.flange], [0.04, 0]], [across(flange)[0], r.axle, r.z]),
+    h.cylinder('reel-flange-' + sd[0], 'reel', 'x', r.flange, across(flange)[0], across(flange)[1], [r.axle, r.z]),
     h.prism('reel-stand-' + sd[0], 'reel', 'x', [[s.sole, r.z - 0.35], [s.sole, r.z + 0.35], [r.axle + 0.06, r.z + 0.06], [r.axle + 0.06, r.z - 0.06]], across(stand)[0], across(stand)[1]),
   ]
   for sd in sides
 ]) + [
-  h.turned('reel-motor', 'motor', 'x', [[0, 0], [0, 0.1], [0.16, 0.1], [0.16, 0]], [-r.half - 0.26, r.axle, r.z]),
+  h.cylinder('reel-motor', 'motor', 'x', 0.1, -r.half - 0.26, -r.half - 0.1, [r.axle, r.z]),
 ] + [
   local z = -2.95, x = sd[1] * (sheerHalf(z) - 0.03), y = sheerY(z);
   h.slantBar('rod-holder-' + sd[0], 'steel', [x, y - 0.12, z + 0.05], [x + sd[1] * 0.06, y + 0.2, z - 0.07], 0.05, 0.05, [1, 0, 0])
@@ -204,9 +202,9 @@ local outboard = [
   h.box('outboard-leg', 'leg', [-0.06, 0.02, t - 0.4], [0.06, 0.35, t - 0.18]),
   h.box('outboard-plate', 'leg', [-0.18, 0.02, t - 0.52], [0.18, 0.05, t - 0.16]),
   h.box('outboard-strut', 'leg', [-0.05, -0.14, t - 0.42], [0.05, 0.02, t - 0.22]),
-  shaft('outboard-gearcase', 'leg', 0.075, t - 0.54, t - 0.16, -0.14),
+  h.cylinder('outboard-gearcase', 'leg', 'z', 0.075, t - 0.54, t - 0.16, [0, -0.14]),
   h.box('outboard-skeg', 'leg', [-0.025, -0.42, t - 0.4], [0.025, -0.14, t - 0.26]),
-  shaft('propeller-hub', 'propeller', 0.05, t - 0.64, t - 0.54, -0.14),
+  h.cylinder('propeller-hub', 'propeller', 'z', 0.05, t - 0.64, t - 0.54, [0, -0.14]),
 ] + [
   local a = 2 * std.pi * i / 3, c = std.cos(a), sn = std.sin(a);
   local p(rad, w) = [-rad * sn - w * c, -0.14 + rad * c - w * sn];
