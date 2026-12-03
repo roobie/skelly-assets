@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { coveredSurface, shownSkin } from '../site/clearance.mjs';
-import { length, sub } from '../site/kinematics.mjs';
+import { distance } from '../site/kinematics.mjs';
 import { dollRig, restMeshes, treeMeshes } from './dollRig.mjs';
 import { dollDressing, readDoll, readDressing, wornSites } from './dress.mjs';
 import { boneMoves, ualClips } from './ualClip.mjs';
@@ -67,7 +67,7 @@ export function jointProbe(rig, rest) {
    * @param {number[]} point
    */
   const holds = ({ joint, at, bones }, bone, point) =>
-    bones.includes(bone) && (joint === 'neck' || length(sub(point, heads.get(at))) <= REACH);
+    bones.includes(bone) && (joint === 'neck' || distance(point, heads.get(at)) <= REACH);
   const probe = shownSkin(rest, coveredSurface(rig, rest), {
     watched: (bone, point) => joints.some((joint) => holds(joint, bone, point)),
     toward: UP,
