@@ -29,6 +29,7 @@ import {
 } from './filter.mjs';
 import {
   canPose,
+  clipAt,
   clipSet,
   comesApart,
   explodable,
@@ -58,7 +59,8 @@ const SUGGESTION_LIMIT = 40; // terms a combobox lists at once; typing narrows t
 const EXPLODE_EASE = 0.12; // share of the remaining way an exploding part moves each frame
 const OPEN_EASE = 0.12; // the same for the clock of the parts that open
 
-const CLIP_NAMES = { walk: 'Walk', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
+// The viewer's buttons, by the clip's path within its stance, in the order they show.
+const CLIP_NAMES = { walk: 'Walk', 'move/trudge': 'Trudge', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
 // Where a model stands in the releases, each version linking to its release page; history is null for a model no
 // release holds. A vehicle, or a site built without history, has none to show.
 function versionsOf(history) {
@@ -395,8 +397,10 @@ function initViewer() {
     if (!$('viewer').open) return;
     const v = viewer;
     const clips = clipSet(v.loaded?.clips);
-    if (v.obj && canPose(v.model, v.loaded?.clips, v.loaded?.body) && v.clip)
-      pose(v.obj, v.loaded.body, clips[v.clip], clipTime(clips[v.clip], (ms - v.t0) / 1000, v.model.walkSpeed));
+    if (v.obj && canPose(v.model, v.loaded?.clips, v.loaded?.body) && v.clip) {
+      const clip = clipAt(clips, v.clip);
+      pose(v.obj, v.loaded.body, clip, clipTime(clip, (ms - v.t0) / 1000, v.model.walkSpeed));
+    }
     spreadParts(v);
     swingParts(v);
     controls.update();
@@ -574,7 +578,7 @@ async function openViewer(model, restored = null) {
 
   if (canPose(model, loaded.clips, loaded.body)) {
     const clips = clipSet(loaded.clips);
-    const names = Object.keys(CLIP_NAMES).filter((n) => playable(clips[n]));
+    const names = Object.keys(CLIP_NAMES).filter((n) => playable(clipAt(clips, n)));
     const pick = (name) => {
       viewer.clip = name;
       viewer.view = name === names[0] ? null : name;

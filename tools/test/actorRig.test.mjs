@@ -10,7 +10,7 @@ const { exportMob } = await import('../mobs.mjs');
 const { outputPath, readMobRows, riggedPack } = await import('../layout.mjs');
 const { glbAccessor, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
-const { clipEntries, clipPlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
+const { clipEntries, clipPlaySeconds, isClipNode, slerp } = await import('../../site/clipFrames.mjs');
 const { rigTimelines } = await import('../actorRigClips.mjs');
 const { riggedGlb } = await import('../actorRig.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
@@ -199,7 +199,13 @@ const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('
 
 // The names a consumer of a mob's clips already knows them by, written out rather than walked as the bake walks them.
 const NAMES = {
-  bogling: ['standing/attack', 'standing/flinch', 'standing/idle/aggravated', 'standing/idle/slack', 'standing/walk'],
+  bogling: [
+    'standing/attack/lunge-grab',
+    'standing/flinch/light',
+    'standing/idle/aggravated',
+    'standing/idle/slack',
+    'standing/move/trudge',
+  ],
 };
 
 for (const id of MOBS) {
@@ -240,6 +246,19 @@ for (const id of MOBS) {
 
   test(`the rigged ${id} has an animation for each clip, named by its path through the clips file`, () => {
     assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));
+  });
+
+  // raylib keeps 31 characters of an animation's name.
+  test(`every clip path of ${id} fits raylib's 31 characters`, () => {
+    for (const path of clipPaths(clips)) assert.ok(path.length <= 31, `${path} is ${path.length} long`);
+  });
+
+  // A path that is a clip holds no clip, or a reader that plays it would hide what it holds from one that lists.
+  test(`no clip of ${id}'s holds another clip, so each is at one path`, () => {
+    for (const [path, clip] of clipEntries(clips))
+      for (const [key, child] of Object.entries(clip))
+        if (typeof child === 'object' && child !== null)
+          assert.ok(!isClipNode(child), `${path.join('/')} holds a clip at ${key}`);
   });
 
   if (NAMES[id])

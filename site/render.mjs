@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { decodeFrame, sampleClip } from './clipFrames.mjs';
+import { clipEntries, decodeFrame, sampleClip } from './clipFrames.mjs';
 import { explode } from './explode.mjs';
 import { wearFabrics } from './fabric.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
@@ -327,9 +327,11 @@ function printedLabel({ text, at, normal, up, size: [width, height] }) {
 
 export const clipSet = (clips) => clips?.standing ?? clips?.crawling ?? clips;
 export const playable = (clip) => clip?.kind === 'pose';
+/** The clip of a stance's set at `path`, its keys joined by `/`, or undefined where the set has none. */
+export const clipAt = (set, path) => path.split('/').reduce((node, key) => node?.[key], set);
 export const initialClip = (clips) => clips.idle ?? clips.walk;
 export const canPose = (model, clips, body) =>
-  Boolean(model.body && body && clipSet(clips) && Object.values(clipSet(clips)).some(playable));
+  Boolean(model.body && body && clipSet(clips) && [...clipEntries(clipSet(clips))].some(([, clip]) => playable(clip)));
 
 export function instance(loaded, model) {
   const scene = loaded.scene.clone(true);

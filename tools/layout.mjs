@@ -46,6 +46,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {Readonly<Record<string, { color: string | Template['materials'][string]['color']; emissive?: number; charged?: boolean }>>} [materials]
  * @property {NonNullable<Template['parts']>} [parts]
  * @property {string} [attack_clip]
+ * @property {Readonly<Record<string, string>>} [clip_paths]
  * @property {number} [budget_headroom]
  * @property {Partial<Template['budgets']>} [budgets]
  * @property {LookAtProfile} [lookAt]

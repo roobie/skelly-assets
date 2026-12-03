@@ -252,18 +252,16 @@ test("the showcase lists every model of the manifest at its pack path, ships the
           );
         }
         assert.ok(
-          Object.values(set).some((clip) => ['pose', 'overlay', 'jointDelta'].includes(clip?.kind)),
+          [...clipEntries(set)].some(([, clip]) => ['pose', 'overlay', 'jointDelta'].includes(clip.kind)),
           `${model.file} has no viewer-playable clip`,
         );
-        for (const name of ['walk', 'attack', 'idle'])
-          if (set[name]?.kind === 'pose')
-            for (const time of [0, 1.234]) {
-              const clip = set[name];
+        for (const [path, clip] of clipEntries(set))
+          if (clip.kind === 'pose')
+            for (const time of [0, 1.234])
               assert.ok(
                 sampleClip(clip, time, (a) => a),
-                `${model.file} has an unsampleable ${name} clip`,
+                `${model.file} has an unsampleable ${path.join('/')} clip`,
               );
-            }
         // Death falls run on the render clock, so its span key differs from every other finite clip's.
         for (const [direction, clip] of Object.entries(set.death ?? {}))
           for (const time of [0, 1.234]) {
