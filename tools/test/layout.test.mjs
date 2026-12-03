@@ -44,7 +44,7 @@ function fixtureRoot() {
   return root;
 }
 
-test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy, and nothing else", () => {
+test("every pack a recipe file, a roster pack, a mob row or a sound file names is declared, with each model pack's smooth copy and each mob pack's rigged one, and nothing else", () => {
   const root = fixtureRoot();
   try {
     assert.deepEqual(
@@ -56,6 +56,7 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
         'fixture.sounds',
         'fixture.recipe.smooth',
         'fixture.roster.smooth',
+        'fixture.mobs.rigged',
       ]),
     );
     assert.deepEqual(readRoster(root), [{ packId: 'fixture.roster', id: 'fixture_gun' }]);
@@ -64,15 +65,19 @@ test("every pack a recipe file, a roster pack, a mob row or a sound file names i
   }
 });
 
-test('a source naming a pack as a smooth copy is refused, so no smooth pack is two packs', () => {
-  const root = fixtureRoot();
-  try {
-    writeFileSync(join(root, 'models/export.json'), JSON.stringify({ 'fixture.roster.smooth': ['fixture_gun'] }));
-    assert.throws(() => declaredPacks(root), /smooth pack's name: fixture\.roster\.smooth/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+for (const companion of ['fixture.roster.smooth', 'fixture.mobs.rigged'])
+  test(`a source naming a pack as a companion, ${companion}, is refused, so no companion pack is two packs`, () => {
+    const root = fixtureRoot();
+    try {
+      writeFileSync(join(root, 'models/export.json'), JSON.stringify({ [companion]: ['fixture_gun'] }));
+      assert.throws(
+        () => declaredPacks(root),
+        new RegExp(`companion pack's name: ${companion.replaceAll('.', '\\.')}`),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
 test('a directory under built/ that no pack declares is reported; flat files are not directories', () => {
   const declared = new Set(['fixture.a']);

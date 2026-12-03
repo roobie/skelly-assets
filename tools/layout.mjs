@@ -236,9 +236,17 @@ export const readSoundRows = (root = repo) =>
 const SMOOTH = '.smooth';
 /** @param {string} packId */
 export const smoothPack = (packId) => `${packId}${SMOOTH}`;
-// The pack a smooth pack is the copy of, or undefined for a pack that is not one.
+// A mob pack's rigged actors ship as a pack of their own beside it, so a consumer that poses actors from their body
+// and clips never loads them; the why is in docs/decisions/0025-rigged-actors.md.
+const RIGGED = '.rigged';
 /** @param {string} packId */
-export const smoothedPack = (packId) => (packId.endsWith(SMOOTH) ? packId.slice(0, -SMOOTH.length) : undefined);
+export const riggedPack = (packId) => `${packId}${RIGGED}`;
+// The pack a companion pack (a smooth copy or rigged actors) goes with, or undefined for a pack that is not one.
+/** @param {string} packId */
+export const companionBase = (packId) => {
+  const suffix = [SMOOTH, RIGGED].find((end) => packId.endsWith(end));
+  return suffix === undefined ? undefined : packId.slice(0, -suffix.length);
+};
 
 /**
  * @param {string} [root]
@@ -246,10 +254,11 @@ export const smoothedPack = (packId) => (packId.endsWith(SMOOTH) ? packId.slice(
  */
 export function declaredPacks(root = repo) {
   const models = new Set([...recipePackIds(root), ...readRoster(root).map((row) => row.packId)]);
-  const declared = new Set([...models, ...mergedMobRows(root).map(({ merged }) => merged.pack), ...soundPackIds(root)]);
-  const named = [...declared].filter((pack) => smoothedPack(pack) !== undefined);
-  if (named.length > 0) throw new Error(`a source declares a smooth pack's name: ${named.sort().join(' ')}`);
-  return new Set([...declared, ...[...models].map(smoothPack)]);
+  const mobs = new Set(mergedMobRows(root).map(({ merged }) => merged.pack));
+  const declared = new Set([...models, ...mobs, ...soundPackIds(root)]);
+  const named = [...declared].filter((pack) => companionBase(pack) !== undefined);
+  if (named.length > 0) throw new Error(`a source declares a companion pack's name: ${named.sort().join(' ')}`);
+  return new Set([...declared, ...[...models].map(smoothPack), ...[...mobs].map(riggedPack)]);
 }
 
 // Every directory directly under built/ must be a declared pack; flat files are not directories.
