@@ -182,9 +182,8 @@ const taskHash = (task, bake) => createHash('sha256').update(bake).update(keyedT
 /**
  * Each of `sets`' clips, as `wieldClips` bakes them, and the `wieldProblems` of their frames, by set: each class from
  * the cache folder when what it reads and the bake are as they were, else baked and kept, since closing the hands on a
- * weapon is most of the bake. The missing classes are baked on a pool of `workers` threads. A class keeps its problems
- * rather than its reports, which the cache could not carry whole. `bake` is the fingerprint of the code that bakes,
- * which a test may change. With `shard`, only that shard of the classes is baked, so CI can spread a clean build's bakes
+ * weapon is most of the bake. The missing classes are baked on a pool of `workers` threads. `bake` is the fingerprint of
+ * the code that bakes, which a test may change. With `shard`, only that shard of the classes is baked, so CI can spread a clean build's bakes
  * over runners like its models (`wieldShard`), and each set holds only the shard's clips. With `prune`, entries none of
  * `sets` uses any more go, so only a run over every set may prune.
  */
@@ -197,17 +196,20 @@ export async function wieldResults(
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
   const classes = wieldTasks(rig, sets, meshOf).map(({ set, task }) => ({ set, task, hash: taskHash(task, bake) }));
   const mine = shard === undefined ? classes : shardUnits(classes, shard);
-  const stored = mine.map(({ hash }) => folder?.get(hash));
-  const missing = stored.flatMap((result, k) => (result === undefined ? [k] : []));
-  if (missing.length > 0) {
+  // By hash, so classes that read the same are baked once.
+  const stored = new Map(mine.map(({ hash }) => [hash, folder?.get(hash)]));
+  const missing = new Map(
+    mine.filter(({ hash }) => stored.get(hash) === undefined).map(({ hash, task }) => [hash, task]),
+  );
+  if (missing.size > 0) {
     /** @type {WorkerPool<typeof bakeClass>} */
-    const pool = workerPool(BAKE, 'bakeClass', Math.min(workers, missing.length));
+    const pool = workerPool(BAKE, 'bakeClass', Math.min(workers, missing.size));
     try {
-      // By class, never by completion: the clips' order is the order they are written in.
       await Promise.all(
-        missing.map(async (k) => {
-          stored[k] = await pool.run(mine[k].task);
-          folder?.put(mine[k].hash, stored[k]);
+        [...missing].map(async ([hash, task]) => {
+          const result = await pool.run(task);
+          stored.set(hash, result);
+          folder?.put(hash, result);
         }),
       );
     } finally {
@@ -215,14 +217,15 @@ export async function wieldResults(
     }
   }
   if (prune) folder?.prune(new Set(classes.map(({ hash }) => hash)));
+  // By class, never by completion: the clips' order is the order they are written in.
   const results = mapValues(sets, (_, set) => {
-    const own = mine.flatMap(({ set: of }, k) => (of === set ? [stored[k]] : []));
+    const own = mine.filter(({ set: of }) => of === set).map(({ hash }) => stored.get(hash));
     return {
       clips: Object.assign({}, ...own.map(({ clips }) => clips)),
       problems: own.flatMap(({ problems }) => problems),
     };
   });
-  return { results, reused: mine.length - missing.length, baked: missing.length };
+  return { results, reused: mine.length - missing.size, baked: missing.size };
 }
 
 /**

@@ -282,7 +282,7 @@ export function wieldClips(rig, { wields, weapons, gait }, meshOf) {
 
 // One class's clips and their frames' reports, as `wieldClips` bakes them. A class reads nothing of another, so each
 // is the unit the bake caches.
-export function classClips(rig, wields, gait, name, cls, carried, meshOf) {
+function classClips(rig, wields, gait, name, cls, carried, meshOf) {
   const { weapon, sockets } = carried;
   const clips = {},
     reports = {};
