@@ -18,10 +18,10 @@ import {
   clampJointAngles,
   composed,
   cross,
+  distance,
   IDENTITY_M,
   jointAngles,
   jointRotation,
-  length,
   mulMM,
   mulMV,
   normalize,
@@ -686,7 +686,7 @@ export function solveCCD(rig, pose, chain, target, { end: endAt, iterations = 24
       if (AXES.some((k) => Math.abs(kept[k] - angles[k]) > 1e-6)) report?.push({ bone: id, asked: angles, held: kept });
       pose = { ...pose, rotations: { ...pose.rotations, [id]: jointRotation(bone, kept) } };
     }
-    residual = length(sub(applyPoint(transformOf(boneTransforms(rig.bones, pose), tip.id), reach), target));
+    residual = distance(applyPoint(transformOf(boneTransforms(rig.bones, pose), tip.id), reach), target);
   }
   return { pose, residual };
 }

@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A regular slotted carton knocked down flat, lying on y: the two visible panels side by side along x
 // (`length` + `width` of the built box), the flaps above and below them along z (half the `width` each), a
 // slot between the flaps at the panel fold and a glue tab at -x. Every fold is drawn as a pale crease line.
@@ -77,7 +77,7 @@ local flatCarton(length, width, height, thickness, crease) =
     box('frill-a', 'canvas', [0.03, 0.52, -0.02], [0.09, 0.56, 0.02]),
     box('frill-b', 'canvas', [-0.08, 0.52, -0.01], [-0.03, 0.55, 0.03]),
     box('frill-c', 'canvas', [-0.02, 0.52, 0.04], [0.02, 0.57, 0.08]),
-    turned('tie', 'cord', 'y', [[0, 0], [0, 0.038], [0.016, 0.038], [0.016, 0]], [0, 0.46, 0]),
+    h.cylinder('tie', 'cord', 'y', 0.038, 0.46, 0.476),
     box('tie-end-a', 'cord', [0.032, 0.39, 0.03], [0.04, 0.47, 0.038]),
     box('tie-end-b', 'cord', [0.02, 0.4, 0.036], [0.028, 0.47, 0.044]),
   ], { canvas: 'cloth-canvas', cord: 'cord-olive' }) + { title: 'Canvas sack' }
@@ -104,10 +104,10 @@ local flatCarton(length, width, height, thickness, crease) =
   // label, grip ribs above it and a white screw cap on a neck ring.
   h.compound('plastic_bottle', 0.52, [
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.028], [0.006, 0.033], [0.125, 0.033], [0.15, 0.024], [0.163, 0.0135], [0.168, 0.0135], [0.168, 0]]),
-    turned('rib-a', 'bottle', 'y', [[0, 0], [0, 0.0345], [0.004, 0.0345], [0.004, 0]], [0, 0.112, 0]),
-    turned('rib-b', 'bottle', 'y', [[0, 0], [0, 0.0345], [0.004, 0.0345], [0.004, 0]], [0, 0.02, 0]),
-    turned('label', 'label', 'y', [[0, 0], [0, 0.0345], [0.06, 0.0345], [0.06, 0]], [0, 0.044, 0]),
-    disc('neck-ring', 'cap', 0.017, 0.162, 0.165),
+    h.cylinder('rib-a', 'bottle', 'y', 0.0345, 0.112, 0.116),
+    h.cylinder('rib-b', 'bottle', 'y', 0.0345, 0.02, 0.024),
+    h.cylinder('label', 'label', 'y', 0.0345, 0.044, 0.104),
+    cylinder('neck-ring', 'cap', 'y', 0.017, 0.162, 0.165),
     turned('cap', 'cap', 'y', [[0, 0], [0, 0.0155], [0.015, 0.0155], [0.016, 0.014], [0.016, 0]], [0, 0.166, 0]),
   ], { bottle: 'plastic-clear-blue', label: 'plastic-blue', cap: 'plastic-white' }) + { title: 'Plastic bottle' }
   + h.inHand('plastic_bottle', 'bottle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'] } } },

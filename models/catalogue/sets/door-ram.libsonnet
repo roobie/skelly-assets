@@ -7,9 +7,9 @@ local paintable = import 'packages/thing-authoring-tool/paintable.libsonnet';
 local axis = 0.07, tubeTop = axis + 0.05, gripY = tubeTop + 0.075;
 // A loop handle over the tube from `x0` to `x1`, its rubber grip sleeve along the top run.
 local handle(id, x0, x1) = h.pipe(id, 'handle', [[x0, tubeTop - 0.008], [x0 + 0.022, gripY], [x1 - 0.022, gripY], [x1, tubeTop - 0.008]], 0.011)
-                           + [h.rod(id + '-grip', 'grip', 0.017, x0 + 0.028, x1 - 0.028, gripY)];
+                           + [h.cylinder(id + '-grip', 'grip', 'x', 0.017, x0 + 0.028, x1 - 0.028, [gripY, 0])];
 local pieces = [
-  h.rod('tube', 'body', 0.05, -0.29, 0.24, axis),
+  h.cylinder('tube', 'body', 'x', 0.05, -0.29, 0.24, [axis, 0]),
   h.turned('rear-cap', 'cap', 'x', [[0, 0], [0, 0.048], [0.005, 0.056], [0.016, 0.056], [0.016, 0]], [-0.305, axis, 0]),
   // The head: a tapered weld neck flaring from the tube into a 140 mm striking block chamfered at its face.
   h.turned('neck', 'face', 'x', [[0, 0], [0, 0.052], [0.025, 0.066], [0.025, 0]], [0.23, axis, 0]),

@@ -1,0 +1,52 @@
+{
+  "id": "ual_leg",
+  "file": "assets/models/ual_leg.glb",
+  "parts": {
+    "thigh": {
+      "node": "thigh:thigh",
+      "massKg": 7,
+      "centreOfMass": [
+        0,
+        -0.2168475460122699,
+        -0.001652070552147239
+      ]
+    },
+    "calf": {
+      "node": "calf:calf",
+      "massKg": 3,
+      "centreOfMass": [
+        -7.063172579171689e-17,
+        -0.5733466836734694,
+        -0.022194260204081634
+      ]
+    },
+    "foot": {
+      "node": "foot:foot",
+      "massKg": 0.8,
+      "centreOfMass": [
+        -2.1404899035248581e-16,
+        -0.8756310882494777,
+        -0.00915335155119756
+      ]
+    },
+    "ball": {
+      "node": "ball:ball",
+      "massKg": 0.2,
+      "centreOfMass": [
+        0.003211267605633469,
+        -0.9115955734406439,
+        0.14185714285714288
+      ]
+    }
+  },
+  "anchors": {
+    "hip": [
+      0,
+      0,
+      0
+    ]
+  },
+  "paintable": [
+    "skin"
+  ]
+}

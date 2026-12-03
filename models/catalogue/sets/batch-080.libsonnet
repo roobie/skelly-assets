@@ -10,8 +10,6 @@ local bar(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz);
   local nx = -dz / l * w / 2, nz = dx / l * w / 2;
   flat(id, slot, [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], y0, y1);
-// A wrap of lashing round a haft along x at x, radius r, w wide.
-local wrap(id, x, r, w) = turned(id, 'lashing', 'x', [[0, 0], [0, r], [w, r], [w, 0]], [x - w / 2, 0, 0]);
 // A turned haft along x, L long and r thick, swelling to a knob at the butt; split into grip and haft so the hand
 // takes the lower third.
 local haft(L, r) = [
@@ -49,7 +47,6 @@ local arc(prefix, slot, r0, r1, a0, a1, steps, cx, cy, z0, z1) =
     for i in std.range(0, steps - 1)
   ];
 // A flat ring turned about `axis`, `t` thick from radius r0 to r1.
-local ring(id, slot, axis, r0, r1, t, origin) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], origin);
 // A chainsaw standing on its base with the bar to +x on the +z side: a powerhead, a closed rear handle with its
 // trigger, a wrap handle over the top, the chain brake guard in front of it, and a bar and chain 0.48 m long.
 // `engine` adds a pull starter and fuel cap; otherwise a battery sits in the top. Slots: body, cover, handle, grip,
@@ -69,20 +66,20 @@ local chainsaw(engine) =
     prism('chain', 'chain', 'z', barOutline(0.010), bz - 0.0032, bz + 0.0032),
     box('spike', 'handle', [0.10, 0.03, 0.070], [0.112, 0.17, 0.094]),
     // Closed rear handle.
-    turned('rear-grip', 'grip', 'x', [[0, 0], [0, 0.016], [0.10, 0.016], [0.10, 0]], [-0.24, 0.165, 0]),
+    h.cylinder('rear-grip', 'grip', 'x', 0.016, -0.24, -0.14, [0.165, 0]),
     box('rear-post', 'handle', [-0.245, 0, -0.016], [-0.222, 0.180, 0.016]),
     box('rear-foot', 'handle', [-0.245, 0, -0.018], [-0.14, 0.024, 0.018]),
     box('trigger', 'handle', [-0.20, 0.128, -0.007], [-0.165, 0.150, 0.007]),
     // Wrap handle over the top and down the left side.
-    turned('loop-top', 'handle', 'z', [[0, 0], [0, 0.014], [0.20, 0.014], [0.20, 0]], [0.045, 0.285, -0.12]),
+    h.cylinder('loop-top', 'handle', 'z', 0.014, -0.12, 0.08, [0.045, 0.285]),
     box('loop-right', 'handle', [0.033, 0.20, 0.068], [0.057, 0.297, 0.082]),
     box('loop-left', 'handle', [0.033, 0.03, -0.132], [0.057, 0.297, -0.110]),
     box('loop-foot', 'handle', [0.033, 0.03, -0.12], [0.057, 0.05, -0.085]),
     box('brake', 'guard', [0.085, 0.215, -0.10], [0.095, 0.31, 0.075]),
   ] + (if engine then [
          box('starter-cover', 'cover', [-0.11, 0.04, -0.105], [0.0, 0.18, -0.085]),
-         turned('starter-grip', 'starter', 'x', [[0, 0], [0, 0.009], [0.06, 0.009], [0.06, 0]], [-0.085, 0.20, -0.112]),
-         h.disc('fuel-cap', 'starter', 0.018, 0.235, 0.248, -0.06, -0.03),
+         h.cylinder('starter-grip', 'starter', 'x', 0.009, -0.085, -0.025, [0.20, -0.112]),
+         h.cylinder('fuel-cap', 'starter', 'y', 0.018, 0.235, 0.248, [-0.06, -0.03]),
          box('muffler', 'chain', [0.06, 0.05, -0.084], [0.10, 0.12, -0.03]),
        ] else [
          box('battery', 'battery', [-0.11, 0.17, -0.055], [0.0, 0.25, 0.050]),
@@ -123,8 +120,8 @@ local chainsaw(engine) =
   local r = 0.083, cx = 0.09, cy = 0.098, bz = 0.035;
   h.compound('cordless_circular_saw', 3, [
     box('shoe', 'shoe', [-0.12, 0.012, -0.075], [0.24, 0.018, 0.060]),
-    ring('blade', 'blade', 'z', 0.010, r, 0.0024, [cx, cy, bz - 0.0012]),
-    ring('arbor', 'guard', 'z', 0, 0.020, 0.024, [cx, cy, bz - 0.006]),
+    h.hollowCylinder('blade', 'blade', 'z', 0.010, r, bz - 0.0012, bz - 0.0012 + 0.0024, [cx, cy]),
+    h.cylinder('arbor', 'guard', 'z', 0.020, bz - 0.006, bz - 0.006 + 0.024, [cx, cy]),
   ] + arc('upper-rim', 'guard', r + 0.004, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz + 0.012)
     + arc('upper-face', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz + 0.007, bz + 0.012)
     + arc('upper-back', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz - 0.007)
@@ -134,7 +131,7 @@ local chainsaw(engine) =
       turned('motor', 'body', 'z', [[0, 0], [0, 0.040], [0.010, 0.046], [0.085, 0.046], [0.095, 0.036], [0.095, 0]], [cx - 0.01, 0.105, -0.085]),
       box('gearcase', 'body', [cx - 0.045, 0.06, bz - 0.022], [cx + 0.035, 0.15, bz - 0.010]),
       box('neck', 'body', [-0.06, 0.10, -0.030], [0.03, 0.20, 0.010]),
-      turned('handle-grip', 'grip', 'x', [[0, 0], [0, 0.017], [0.12, 0.017], [0.12, 0]], [-0.12, 0.215, -0.010]),
+      h.cylinder('handle-grip', 'grip', 'x', 0.017, -0.12, 0, [0.215, -0.010]),
       box('handle-front', 'handle', [0.0, 0.17, -0.025], [0.03, 0.232, 0.005]),
       box('trigger', 'handle', [-0.06, 0.177, -0.017], [-0.03, 0.20, -0.003]),
       box('handle-rear', 'handle', [-0.12, 0.175, -0.025], [-0.09, 0.215, 0.005]),
@@ -151,8 +148,8 @@ local chainsaw(engine) =
   h.compound('copper_ax', 0.72, haft(0.35, 0.012) + [
     flat('wedge', 'head', [[0.285, -0.022], [0.315, -0.022], [0.335, 0.062], [0.265, 0.062]], -0.008, 0.008),
     flat('wedge-edge', 'edge', [[0.265, 0.062], [0.335, 0.062], [0.338, 0.076], [0.262, 0.076]], -0.003, 0.003),
-    wrap('lash-a', 0.262, 0.0135, 0.016),
-    wrap('lash-b', 0.334, 0.0135, 0.012),
+    h.cylinder('lash-a', 'lashing', 'x', 0.0135, 0.262 - 0.016 / 2, 0.262 - 0.016 / 2 + 0.016),
+    h.cylinder('lash-b', 'lashing', 'x', 0.0135, 0.334 - 0.012 / 2, 0.334 - 0.012 / 2 + 0.012),
   ], { haft: 'wood-birch', head: 'copper', edge: 'copper', lashing: 'skin-rawhide' }) + { title: 'Copper ax' }
   + h.gripOn('copper_ax', 'grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['metal', 'wood'] } } },
 
@@ -186,8 +183,8 @@ local chainsaw(engine) =
 
   // A 560 mm stone axe lying flat: a ground stone celt through a split stick, bound above and below with rawhide.
   h.compound('primitive_axe', 1, haft(0.56, 0.016) + celt('celt', 0.50, -0.045, 0.11, 0.040, 0.070, 0.015) + [
-    wrap('lash-a', 0.462, 0.0185, 0.022),
-    wrap('lash-b', 0.538, 0.0185, 0.018),
+    h.cylinder('lash-a', 'lashing', 'x', 0.0185, 0.462 - 0.022 / 2, 0.462 - 0.022 / 2 + 0.022),
+    h.cylinder('lash-b', 'lashing', 'x', 0.0185, 0.538 - 0.018 / 2, 0.538 - 0.018 / 2 + 0.018),
   ], { haft: 'wood-birch', stone: 'stone-grey', lashing: 'skin-rawhide' }) + { title: 'Primitive ax' }
   + h.gripOn('primitive_axe', 'grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', tags: { material: ['stone', 'wood'], setting: ['prehistoric'] } } },
 
@@ -201,7 +198,7 @@ local chainsaw(engine) =
     flat('blade', 'blade', [[0.10, -0.055], [0.46, -0.055], [0.46, -0.020], [0.10, 0.060]], -0.002, 0.002),
     flat('teeth', 'teeth', [[0.13, -0.060], [0.455, -0.060], [0.455, -0.055], [0.13, -0.055]], -0.0025, 0.0025),
   ] + [
-    h.turned('screw-%d' % i, 'screw', 'y', [[0, 0], [0, 0.0055], [0.026, 0.0055], [0.026, 0]], [0.112, -0.013, [-0.040, 0.0, 0.040][i]])
+    h.cylinder('screw-%d' % i, 'screw', 'y', 0.0055, -0.013, 0.013, [0.112, [-0.040, 0.0, 0.040][i]])
     for i in [0, 1, 2]
   ], { handle: 'wood-pine', blade: 'steel-bright', teeth: 'steel-grey', screw: 'brass' }) + { title: 'Saw' }
   + h.gripOn('saw', 'grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['woodworking'], tags: { material: ['metal', 'wood'], setting: ['modern'] } } },

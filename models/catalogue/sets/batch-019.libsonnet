@@ -1,17 +1,13 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-// A flat ring standing on y, `t` thick, from radius `r0` to `r1`, its centre at (x, y0, z).
-local washer(id, slot, r0, r1, t, x, y0, z) = turned(id, slot, 'y', [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], [x, y0, z]);
-// The same ring standing on its edge, turned about `axis` ('x' or 'z'), centred at (x, y, z).
-local edgeRing(id, slot, axis, r0, r1, t, x, y, z) = turned(id, slot, axis, [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]],
-                                                              if axis == 'x' then [x - t / 2, y, z] else [x, y, z - t / 2]);
+local cylinder = h.cylinder;
 // Chain links of 8 mm stock, 40 mm across with a 24 mm opening, every other one standing on its edge.
 local linkR0 = 0.012, linkR1 = 0.020, linkT = 0.008, linkY = 0.020, pitch = 0.026;
 local chainRun(name, n, x0, z) = [
-  if i % 2 == 0 then washer('%s-%d' % [name, i], 'link', linkR0, linkR1, linkT, x0 + i * pitch, linkY - linkT / 2, z)
-  else edgeRing('%s-%d' % [name, i], 'link', 'z', linkR0, linkR1, linkT, x0 + i * pitch, linkY, z)
+  local x = x0 + i * pitch;
+  if i % 2 == 0 then h.hollowCylinder('%s-%d' % [name, i], 'link', 'y', linkR0, linkR1, linkY - linkT / 2, linkY + linkT / 2, [x, z])
+  else h.hollowCylinder('%s-%d' % [name, i], 'link', 'z', linkR0, linkR1, z - linkT / 2, z + linkT / 2, [x, linkY])
   for i in std.range(0, n - 1)
 ];
 // The top edge of a ceramic plate 250 mm wide with 60 mm shooter's cuts off its top corners, at `x`.
@@ -33,12 +29,12 @@ local tooth(i, n) =
   ], 0, 0.002);
 // One chamomile head lying face up at the end of a stem along x.
 local flower(i, x, z, len) = [
-  h.rod('stem-%d' % i, 'stem', 0.0015, x - len, x, 0.0015) + { origin: [x - len, 0.0015, z] },
-  disc('petals-%d' % i, 'petal', 0.010, 0, 0.002, x, z),
+  cylinder('stem-%d' % i, 'stem', 'x', 0.0015, x - len, x, [0.0015, z]),
+  cylinder('petals-%d' % i, 'petal', 'y', 0.010, 0, 0.002, [x, z]),
   turned('eye-%d' % i, 'eye', 'y', [[0, 0], [0, 0.0045], [0.002, 0.004], [0.004, 0.002], [0.0045, 0]], [x, 0.002, z]),
 ];
 // A flat gear lying on y: a disc with `n` teeth round radius `r`, its teeth `d` deep; tooth points are [z, x].
-local gear(id, slot, r, d, n, t, x, y0, z) = [disc(id, slot, r - d + 0.0005, y0, y0 + t, x, z)] + [
+local gear(id, slot, r, d, n, t, x, y0, z) = [cylinder(id, slot, 'y', r - d + 0.0005, y0, y0 + t, [x, z])] + [
   local a = 2 * std.pi * i / n, w = std.pi / n;
   h.prism('%s-tooth-%d' % [id, i], slot, 'y', [
     [z + (r - d) * std.sin(a - w * 0.5), x + (r - d) * std.cos(a - w * 0.5)],
@@ -79,9 +75,9 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   h.compound('chain', 3.5,
              chainRun('a', 23, -0.286, -0.078) + chainRun('b', 23, -0.286, -0.026) + chainRun('c', 23, -0.286, 0.026) + chainRun('d', 23, -0.286, 0.078)
              + [
-               edgeRing('turn-ab', 'link', 'x', linkR0, linkR1, linkT, 0.286, linkY, -0.052),
-               edgeRing('turn-bc', 'link', 'x', linkR0, linkR1, linkT, -0.286, linkY, 0),
-               edgeRing('turn-cd', 'link', 'x', linkR0, linkR1, linkT, 0.286, linkY, 0.052),
+               h.hollowCylinder('turn-ab', 'link', 'x', linkR0, linkR1, 0.286 - linkT / 2, 0.286 + linkT / 2, [linkY, -0.052]),
+               h.hollowCylinder('turn-bc', 'link', 'x', linkR0, linkR1, -0.286 - linkT / 2, -0.286 + linkT / 2, [linkY, 0]),
+               h.hollowCylinder('turn-cd', 'link', 'x', linkR0, linkR1, 0.286 - linkT / 2, 0.286 + linkT / 2, [linkY, 0.052]),
              ], { link: 'steel-grey' }) + { title: 'Chain' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
@@ -108,8 +104,8 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
 
   // An 8 inch (204 mm) circular saw blade, 2 mm plate with a 16 mm arbor hole and 24 hooked teeth.
   h.compound('circular_saw_blade', 0.44, [
-    washer('plate', 'plate', 0.008, 0.092, 0.002, 0, 0, 0),
-    washer('collar', 'collar', 0.008, 0.025, 0.002, 0, 0.002, 0),
+    h.hollowCylinder('plate', 'plate', 'y', 0.008, 0.092, 0, 0.002),
+    h.hollowCylinder('collar', 'collar', 'y', 0.008, 0.025, 0.002, 0.004),
   ] + [tooth(i, 24) for i in std.range(0, 23)], { plate: 'steel-stainless', collar: 'steel-blued', tooth: 'steel-grey' }) + { title: 'Circular saw blade' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } } },
   // A lump of fresh potter's clay about 90 by 70 mm and 45 mm high, squashed where it was set down.
@@ -133,10 +129,10 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   h.compound('clock', 0.61, [
     turned('case', 'case', 'z', [[0, 0], [0, 0.052], [0.004, 0.055], [0.040, 0.055], [0.040, 0]], [0, cy, -0.024]),
     turned('bezel', 'bezel', 'z', [[0, 0.046], [0, 0.056], [0.006, 0.054], [0.006, 0.046], [0, 0.046]], [0, cy, 0.016]),
-    turned('face', 'face', 'z', [[0, 0], [0, 0.047], [0.002, 0.047], [0.002, 0]], [0, cy, 0.016]),
+    h.cylinder('face', 'face', 'z', 0.047, 0.016, 0.018, [0, cy]),
     hand('hour', 10.17, 0.026, 0.006, 0, cy, 0.018),
     hand('minute', 2, 0.038, 0.004, 0, cy, 0.020),
-    turned('pin', 'hand', 'z', [[0, 0], [0, 0.003], [0.006, 0.003], [0.006, 0]], [0, cy, 0.018]),
+    h.cylinder('pin', 'hand', 'z', 0.003, 0.018, 0.024, [0, cy]),
     turned('bell-left', 'bell', 'y', [[0, 0], [0, 0.030], [0.012, 0.026], [0.022, 0.016], [0.026, 0]], [-0.030, 0.124, 0]),
     turned('bell-right', 'bell', 'y', [[0, 0], [0, 0.030], [0.012, 0.026], [0.022, 0.016], [0.026, 0]], [0.030, 0.124, 0]),
     box('bridge', 'bell', [-0.004, 0.126, -0.004], [0.004, 0.138, 0.004]),
@@ -152,12 +148,12 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
     + gear('wheel-mid', 'brass', 0.014, 0.0025, 20, 0.002, 0.022, 0, 0.018)
     + gear('wheel-small', 'brass', 0.010, 0.002, 14, 0.002, 0.020, 0, -0.024)
     + gear('pinion', 'steel', 0.006, 0.002, 8, 0.004, -0.006, 0.002, -0.004) + [
-    washer('balance', 'steel', 0.008, 0.011, 0.002, -0.026, 0, 0.022),
+    h.hollowCylinder('balance', 'steel', 'y', 0.008, 0.011, 0, 0.002, [-0.026, 0.022]),
     box('balance-spoke', 'steel', [-0.036, 0, 0.021], [-0.016, 0.002, 0.023]),
-    disc('arbor-large', 'steel', 0.002, 0, 0.014, -0.006, -0.004),
-    disc('arbor-mid', 'steel', 0.002, 0, 0.010, 0.022, 0.018),
-    disc('arbor-small', 'steel', 0.002, 0, 0.008, 0.020, -0.024),
-    disc('arbor-balance', 'steel', 0.002, 0, 0.008, -0.026, 0.022),
+    cylinder('arbor-large', 'steel', 'y', 0.002, 0, 0.014, [-0.006, -0.004]),
+    cylinder('arbor-mid', 'steel', 'y', 0.002, 0, 0.010, [0.022, 0.018]),
+    cylinder('arbor-small', 'steel', 'y', 0.002, 0, 0.008, [0.020, -0.024]),
+    cylinder('arbor-balance', 'steel', 'y', 0.002, 0, 0.008, [-0.026, 0.022]),
   ], { brass: 'brass', steel: 'steel-grey' }) + { title: 'Clockworks' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
@@ -166,12 +162,12 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
   h.compound('condensing_unit', 13, [
     box('base', 'base', [-0.200, 0, -0.130], [0.200, 0.008, 0.130]),
     turned('compressor', 'compressor', 'y', [[0, 0], [0, 0.070], [0.150, 0.070], [0.180, 0.058], [0.198, 0.035], [0.204, 0]], [-0.110, 0.008, 0]),
-    disc('terminal', 'cover', 0.022, 0.090, 0.120, -0.110, 0.072) + { axis: 'z', origin: [-0.110, 0.110, 0.060], profile: [[0, 0], [0, 0.022], [0.020, 0.022], [0.020, 0]] },
-    disc('suction-riser', 'tube', 0.006, 0.190, 0.281, -0.090, 0.040),
-    h.rod('suction', 'tube', 0.006, -0.096, 0.170, 0.275) + { origin: [-0.096, 0.275, 0.040] },
-    disc('discharge-riser', 'tube', 0.004, 0.170, 0.279, -0.060, -0.040),
-    h.rod('discharge', 'tube', 0.004, -0.064, 0.170, 0.275) + { origin: [-0.064, 0.275, -0.040] },
-    turned('shroud', 'base', 'x', [[0, 0.110], [0, 0.118], [0.050, 0.118], [0.050, 0.110], [0, 0.110]], [0.080, 0.140, 0]),
+    cylinder('terminal', 'cover', 'z', 0.022, 0.060, 0.08, [-0.110, 0.110]),
+    cylinder('suction-riser', 'tube', 'y', 0.006, 0.190, 0.281, [-0.090, 0.040]),
+    cylinder('suction', 'tube', 'x', 0.006, -0.096, 0.170, [0.275, 0.040]),
+    cylinder('discharge-riser', 'tube', 'y', 0.004, 0.170, 0.279, [-0.060, -0.040]),
+    cylinder('discharge', 'tube', 'x', 0.004, -0.064, 0.170, [0.275, -0.040]),
+    h.hollowCylinder('shroud', 'base', 'x', 0.110, 0.118, 0.080, 0.13, [0.140, 0]),
     box('shroud-foot', 'base', [0.080, 0.008, -0.050], [0.130, 0.024, 0.050]),
     turned('motor', 'cover', 'x', [[0, 0], [0, 0.032], [0.040, 0.032], [0.045, 0.012], [0.050, 0]], [0.040, 0.140, 0]),
     box('motor-arm-a', 'base', [0.060, 0.024, -0.006], [0.072, 0.108, 0.006]),
@@ -183,7 +179,7 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
     box('end-a', 'base', [0.156, 0.008, -0.126], [0.200, 0.296, -0.120]),
     box('end-b', 'base', [0.156, 0.008, 0.120], [0.200, 0.296, 0.126]),
   ] + [
-    turned('pass-%d' % i, 'tube', 'z', [[0, 0], [0, 0.005], [0.264, 0.005], [0.264, 0]], [0.168 + (i % 2) * 0.020, 0.040 + i * 0.040, -0.132])
+    h.cylinder('pass-%d' % i, 'tube', 'z', 0.005, -0.132, 0.132, [0.168 + (i % 2) * 0.020, 0.040 + i * 0.040])
     for i in std.range(0, 5)
   ], { base: 'steel-galvanised', compressor: 'paint-charcoal', cover: 'plastic-black', tube: 'copper', blade: 'plastic-black', fins: 'alu-bare' }) + { title: 'Condensing unit' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
@@ -206,21 +202,21 @@ local wireTurn(id, slot, r, w, x0, y, z) = turned(id, slot, 'x', [[0, r], [w, r 
     wireTurn('turn-%d' % i, 'wire', 0.015, 0.002, -0.096 + i * pitch, cy, 0)
     for i in std.range(0, turns - 1)
   ] + [
-    h.rod('lead-a', 'wire', 0.002, -0.140, -0.094, 0.004),
-    h.rod('lead-b', 'wire', 0.002, 0.094, 0.140, 0.004),
-    edgeRing('eye-a', 'wire', 'z', 0.003, 0.006, 0.004, -0.146, 0.006, 0),
-    edgeRing('eye-b', 'wire', 'z', 0.003, 0.006, 0.004, 0.146, 0.006, 0),
+    cylinder('lead-a', 'wire', 'x', 0.002, -0.140, -0.094, [0.004, 0]),
+    cylinder('lead-b', 'wire', 'x', 0.002, 0.094, 0.140, [0.004, 0]),
+    h.hollowCylinder('eye-a', 'wire', 'z', 0.003, 0.006, -0.002, 0.002, [-0.146, 0.006]),
+    h.hollowCylinder('eye-b', 'wire', 'z', 0.003, 0.006, -0.002, 0.002, [0.146, 0.006]),
   ], { wire: 'steel-grey' }) + { title: 'Crude heating element' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['improvised'] } },
 
   // A small mechanical delay fuze 46 mm long: a threaded steel nose, an olive plastic body with a striker lever along
   // its side, and a safety pin with a pull ring.
   h.compound('delay_fuze', 0.03, [
-    turned('nose', 'steel', 'x', [[0, 0], [0, 0.005], [0.012, 0.005], [0.012, 0]], [-0.024, 0.007, 0]),
+    h.cylinder('nose', 'steel', 'x', 0.005, -0.024, -0.012, [0.007, 0]),
     turned('body', 'body', 'x', [[0, 0], [0, 0.007], [0.022, 0.007], [0.026, 0.004], [0.026, 0]], [-0.012, 0.007, 0]),
     box('lever', 'steel', [-0.010, 0.012, -0.003], [0.012, 0.016, 0.003]),
     box('pin', 'steel', [0.004, 0.004, 0.006], [0.006, 0.010, 0.012]),
-    edgeRing('ring', 'steel', 'x', 0.004, 0.007, 0.002, 0.005, 0.007, 0.019),
+    h.hollowCylinder('ring', 'steel', 'x', 0.004, 0.007, 0.004, 0.006, [0.007, 0.019]),
   ], { steel: 'steel-grey', body: 'polymer-od-green' }) + { title: 'Delay fuze' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'weapon-parts', tags: { material: ['metal', 'plastic'], setting: ['modern'], weapon: ['explosive'] } } },
 

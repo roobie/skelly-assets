@@ -103,7 +103,7 @@ local medal(id, mass) =
                leg('leg-right-stripe', 'stripe', 1, 0.0035, 2 * t + 0.0006, 2 * t + 0.0012),
                h.box('bar', 'medal', [-0.019, 0, -0.004], [0.019, 0.005, 0.004]),
                torus('bail', 'medal', 0.0045, 0.0012, 'z', [0, 0.003, 0.0075], 6),
-               h.disc('disc', 'medal', r, 0, 0.003, 0, mz),
+               h.cylinder('disc', 'medal', 'y', r, 0, 0.003, [0, mz]),
                torus('rim', 'medal', r - 0.0018, 0.0018, 'y', [0, 0.003, mz], 6),
                flat('star-core', 'relief', [star[i] for i in std.range(0, 9) if i % 2 == 1], 0.003, 0.005),
              ]
@@ -225,7 +225,7 @@ local medal(id, mass) =
   local R = 0.065, ht = 0.04;
   h.compound('bow_tie_collar', 0.02,
              [
-               h.turned('band', 'collar', 'y', [[0, R - 0.002], [0, R], [ht, R], [ht, R - 0.002], [0, R - 0.002]]),
+               h.hollowCylinder('band', 'collar', 'y', R - 0.002, R, 0, ht),
                h.prism('wing-left', 'collar', 'z', [[-0.003, ht], [-0.02, ht], [-0.012, ht - 0.016]], R - 0.004, R + 0.002),
                h.prism('wing-right', 'collar', 'z', [[0.003, ht], [0.012, ht - 0.016], [0.02, ht]], R - 0.004, R + 0.002),
                h.prism('bow-left', 'bow', 'z', [[-0.004, 0.02], [-0.047, 0.004], [-0.047, 0.036]], R + 0.002, R + 0.01),
@@ -240,7 +240,7 @@ local medal(id, mass) =
   // so the bar passes through the collar's eyelets.
   h.compound('collar_bar', 0.0064,
              [
-               h.rod('bar', 'metal', 0.0015, -0.024, 0.024, 0.003),
+               h.cylinder('bar', 'metal', 'x', 0.0015, -0.024, 0.024, [0.003, 0]),
                ball('end-left', 'metal', 0.0035, -0.0255, 0, -0.0005),
                ball('end-right', 'metal', 0.0035, 0.0255, 0, -0.0005),
              ],
@@ -289,7 +289,7 @@ local medal(id, mass) =
              ]
              + [
                local p = onCircle(c[0], c[1], 0, lz);
-               h.disc('spot-%d' % c[1], 'patina', c[2], 0.0068, 0.0074, p[0], p[1])
+               h.cylinder('spot-%d' % c[1], 'patina', 'y', c[2], 0.0068, 0.0074, [p[0], p[1]])
                for c in [[0.006, 40, 0.0025], [0.011, 200, 0.002], [0.004, 280, 0.0018]]
              ],
              { metal: 'copper', patina: 'paint-green' }) + { title: 'Copper locket' }

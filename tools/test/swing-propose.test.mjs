@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sweepTasks, sweepVehicle, swingReport } from '../swingClearance.mjs';
+import { sweepTasks, swingReport } from '../swingClearance.mjs';
 import { proposeFix } from '../swingPropose.mjs';
+import { sweepVehicle } from '../vehicleSweep.mjs';
 
 const GRAIN = 0.03125;
 const box = (id, min, max) => ({ id, kind: 'box', slot: 'paint', min, max });

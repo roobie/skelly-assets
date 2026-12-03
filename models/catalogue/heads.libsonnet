@@ -212,6 +212,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/batch-207.libsonnet': heads.of(import 'models/catalogue/sets/batch-207.libsonnet'),
   'models/catalogue/sets/bayonet.libsonnet': heads.of(import 'models/catalogue/sets/bayonet.libsonnet'),
   'models/catalogue/sets/binoculars.libsonnet': heads.of(import 'models/catalogue/sets/binoculars.libsonnet'),
+  'models/catalogue/sets/breach-charge.libsonnet': heads.of(import 'models/catalogue/sets/breach-charge.libsonnet'),
   'models/catalogue/sets/cans.libsonnet': heads.of(import 'models/catalogue/sets/cans.libsonnet'),
   'models/catalogue/sets/cavalry-sabre.libsonnet': heads.of(import 'models/catalogue/sets/cavalry-sabre.libsonnet'),
   'models/catalogue/sets/clothing-bags.libsonnet': heads.of(import 'models/catalogue/sets/clothing-bags.libsonnet'),
