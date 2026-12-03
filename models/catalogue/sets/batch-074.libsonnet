@@ -22,7 +22,7 @@ local shelterBundle(length, poleR, rows, hideR, ties, broken=false) =
     // The snapped end of the short pole, splintered.
     cylinder('splinter', 'pole-dark', 'x', poleR * 0.5, half * 0.35, half * 0.35 + poleR * 4, [centres[1].y + poleR * 0.3, centres[1].z]),
   ] else []) + [
-    hollowCylinder('hide', 'hide', 'x', 0, hideR, -hideHalf, hideHalf, [hideY, 0]),
+    cylinder('hide', 'hide', 'x', hideR, -hideHalf, hideHalf, [hideY, 0]),
     hollowCylinder('hide-edge', 'hide-edge', 'x', hideR * 0.35, hideR + 0.003, -hideHalf - 0.004, -hideHalf, [hideY, 0]),
     hollowCylinder('hide-edge-b', 'hide-edge', 'x', hideR * 0.35, hideR + 0.003, hideHalf, hideHalf + 0.004, [hideY, 0]),
   ] + std.flattenArrays([
@@ -48,11 +48,11 @@ local shelterBundle(length, poleR, rows, hideR, ties, broken=false) =
 local tentBag(length, r) =
   local half = length / 2;
   [
-    hollowCylinder('bag', 'bag', 'x', 0, r, -half, half, [r, 0]),
-    hollowCylinder('end-a', 'trim', 'x', 0, r * 0.92, -half - 0.006, -half, [r, 0]),
+    cylinder('bag', 'bag', 'x', r, -half, half, [r, 0]),
+    cylinder('end-a', 'trim', 'x', r * 0.92, -half - 0.006, -half, [r, 0]),
     turned('mouth', 'trim', 'x', [[0, 0], [0, r * 0.92], [0.02, r * 0.45], [0.03, r * 0.3], [0.03, 0]], [half, r, 0]),
-    hollowCylinder('cord', 'cord', 'x', 0, 0.004, half + 0.03, half + 0.06, [r, 0]),
-    hollowCylinder('toggle', 'toggle', 'x', 0, 0.008, half + 0.058, half + 0.072, [r, 0]),
+    cylinder('cord', 'cord', 'x', 0.004, half + 0.03, half + 0.06, [r, 0]),
+    cylinder('toggle', 'toggle', 'x', 0.008, half + 0.058, half + 0.072, [r, 0]),
     // A zipped pocket for the poles along the near side.
     box('pole-pocket', 'pocket', [-half * 0.85, r * 0.45, r * 0.7], [half * 0.7, r * 1.25, r * 1.08]),
     box('zip', 'zip', [-half * 0.85, r * 1.25, r * 0.86], [half * 0.7, r * 1.25 + 0.003, r * 0.92]),

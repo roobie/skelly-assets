@@ -52,10 +52,10 @@ local heatPack(used) =
   // sand and gravel in plain bands held by a white frame, a lid with a knob and a tap at the foot.
   h.compound('charcoal_water_filter', 1.9, [
     h.cylinder('foot', 'frame', 'y', 0.066, 0, 0.02),
-    h.hollowCylinder('gravel', 'gravel', 'y', 0, 0.062, 0.02, 0.06),
-    h.hollowCylinder('sand', 'sand', 'y', 0, 0.062, 0.06, 0.1),
-    h.hollowCylinder('charcoal', 'charcoal', 'y', 0, 0.062, 0.1, 0.2),
-    h.hollowCylinder('pad', 'pad', 'y', 0, 0.063, 0.2, 0.21),
+    h.cylinder('gravel', 'gravel', 'y', 0.062, 0.02, 0.06),
+    h.cylinder('sand', 'sand', 'y', 0.062, 0.06, 0.1),
+    h.cylinder('charcoal', 'charcoal', 'y', 0.062, 0.1, 0.2),
+    h.cylinder('pad', 'pad', 'y', 0.063, 0.2, 0.21),
     h.cylinder('reservoir', 'reservoir', 'y', 0.062, 0.21, 0.28),
     h.cylinder('lid', 'frame', 'y', 0.066, 0.28, 0.292),
     h.cylinder('knob', 'frame', 'y', 0.015, 0.292, 0.3),
@@ -73,7 +73,7 @@ local heatPack(used) =
   // front fuel door and side handles, a domed lid with a vent, a dial thermometer and a top handle.
   h.compound('charcoal_smoker', 10, [
     h.turned('bowl', 'body', 'y', [[0, 0], [0, 0.1], [0.04, 0.14], [0.06, 0.15], [0.06, 0]], [0, 0.1, 0]),
-    h.hollowCylinder('body', 'body', 'y', 0, 0.15, 0.16, 0.46),
+    h.cylinder('body', 'body', 'y', 0.15, 0.16, 0.46),
     h.hollowCylinder('band', 'trim', 'y', 0.148, 0.154, 0.455, 0.47),
     h.turned('lid', 'body', 'y', [[0, 0], [0, 0.152], [0.04, 0.14], [0.09, 0.09], [0.115, 0.03], [0.118, 0]], [0, 0.47, 0]),
     h.cylinder('vent', 'trim', 'y', 0.03, 0.586, 0.592),
@@ -107,7 +107,7 @@ local heatPack(used) =
     box('door-latch', 'rim', [0.016, 0.042, 0.064], [0.026, 0.052, 0.07]),
     h.cylinder('valve', 'pilot', 'z', 0.006, 0.058, 0.08, [-0.03, 0.105]),
     h.cylinder('valve-knob', 'pilot', 'z', 0.009, 0.08, 0.086, [-0.03, 0.105]),
-    h.hollowCylinder('flue-out', 'flue', 'z', 0, 0.014, -0.1, -0.05, [0, 0.11]),
+    h.cylinder('flue-out', 'flue', 'z', 0.014, -0.1, -0.05, [0, 0.11]),
     h.hollowCylinder('flue-up', 'flue', 'y', 0.01, 0.014, 0.096, 0.3, [0, -0.105]),
     h.hollowCylinder('flue-cap', 'rim', 'y', 0.01, 0.02, 0.29, 0.296, [0, -0.105]),
   ], { tank: 'iron-dull', rim: 'steel-grey', grate: 'iron-cast', door: 'iron-cast', pilot: 'brass', flue: 'steel-galvanised' }) + { title: 'Charcoal cooker' } + {
@@ -182,7 +182,7 @@ local heatPack(used) =
     h.cylinder('dial', 'dial', 'z', 0.016, 0.136, 0.146, [0, 0.03]),
   ] + std.flattenArrays([
     [
-      h.hollowCylinder('tray-%d' % i, 'tray', 'y', 0, 0.136, 0.06 + i * 0.032, 0.088 + i * 0.032),
+      h.cylinder('tray-%d' % i, 'tray', 'y', 0.136, 0.06 + i * 0.032, 0.088 + i * 0.032),
       h.hollowCylinder('lip-%d' % i, 'lip', 'y', 0.132, 0.14, 0.088 + i * 0.032, 0.092 + i * 0.032),
     ]
     for i in std.range(0, 4)

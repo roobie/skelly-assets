@@ -178,7 +178,7 @@ local nylon = {
       box('adjuster', 'buckle', [-0.04, 0, 0.12], [-0.01, 0.009, 0.16]),
       box('adjuster-bar', 'buckle', [-0.027, 0.009, 0.118], [-0.023, 0.011, 0.162]),
       box('lead', 'strap', [0.35, 0, -0.016], [0.42, 0.003, 0.016]),
-      h.hollowCylinder('bungee', 'bungee', 'x', 0, 0.014, 0.42, 0.52, [0.014, 0]),
+      h.cylinder('bungee', 'bungee', 'x', 0.014, 0.42, 0.52, [0.014, 0]),
       box('lead-end', 'strap', [0.52, 0, -0.012], [0.55, 0.004, 0.012]),
       h.cylinder('swivel', 'hook', 'y', 0.012, 0, 0.01, [0.565, 0]),
       box('hook-shank', 'hook', [0.575, 0, -0.005], [0.62, 0.008, 0.005]),

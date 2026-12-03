@@ -64,8 +64,8 @@ local knife(prefix, x, w, z0, z1, hl, tip=0.04) = [
   // steel sleeve and a forged hook on each end lying on top of the coil.
   h.compound('heavy_duty_tow_cable', 5.9, coil('loop', 'cable', 7, 0.2, 0.006) + [
     h.hollowCylinder('wrap', 'cable', 'z', 0.022, 0.028, -0.04 / 2, -0.04 / 2 + 0.04, [-0.216, 0.028]),
-    h.hollowCylinder('sleeve-l', 'sleeve', 'x', 0, 0.009, -0.12, -0.08, [0.03, 0.2]),
-    h.hollowCylinder('sleeve-r', 'sleeve', 'x', 0, 0.009, 0.08, 0.12, [0.03, 0.2]),
+    h.cylinder('sleeve-l', 'sleeve', 'x', 0.009, -0.12, -0.08, [0.03, 0.2]),
+    h.cylinder('sleeve-r', 'sleeve', 'x', 0.009, 0.08, 0.12, [0.03, 0.2]),
     box('tail-l', 'cable', [-0.08, 0.024, 0.194], [-0.02, 0.036, 0.206]),
     box('tail-r', 'cable', [0.02, 0.024, 0.194], [0.08, 0.036, 0.206]),
   ] + hook('hook-l', -0.12, 0.2, -1, 0.024, 0.012) + hook('hook-r', 0.12, 0.2, 1, 0.024, 0.012),

@@ -150,7 +150,7 @@ local foldedScarf(w, d, ht, folds) =
     for i in std.range(0, 2)
     for r in [[0.145, 0.175, 0.205][i]]
   ] + [
-    h.hollowCylinder('crown-stitch-%d' % i, ['yellow', 'white'][i % 2], 'y', 0.0, 0.1 - 0.026 * (y - 0.03) / 0.17 + 0.003, y, y + 0.01)
+    h.cylinder('crown-stitch-%d' % i, ['yellow', 'white'][i % 2], 'y', 0.1 - 0.026 * (y - 0.03) / 0.17 + 0.003, y, y + 0.01)
     for i in std.range(0, 2)
     for y in [[0.06, 0.11, 0.16][i]]
   ] + [
@@ -227,7 +227,7 @@ local foldedScarf(w, d, ht, folds) =
     h.turned('cone-2', 'cloth', 'y', [[0, 0], [0, 0.066], [0.1, 0.042], [0.1, 0]], [0.012, 0.132, 0]),
     h.turned('cone-3', 'cloth', 'y', [[0, 0], [0, 0.042], [0.07, 0.024], [0.07, 0]], [0.035, 0.232, 0]),
     coneX('tip', 'cloth', 0.024, 0.09, 0.05, 0.31),
-    h.hollowCylinder('band', 'band', 'y', 0.0, 0.094, 0.012, 0.04),
+    h.cylinder('band', 'band', 'y', 0.094, 0.012, 0.04),
     box('buckle', 'buckle', [-0.018, 0.016, 0.088], [0.018, 0.038, 0.097]),
     box('buckle-hole', 'band', [-0.011, 0.022, 0.094], [0.011, 0.032, 0.098]),
   ], { cloth: 'cloth-charcoal', band: 'cloth-purple', buckle: 'brass-dull' }) + { title: 'Pointed hat' } + { taxonomy: { category: 'clothing', keywords: ['costume'], tags: { material: ['fabric'], setting: ['fantasy'], slot: ['head'] } } },
@@ -240,7 +240,7 @@ local foldedScarf(w, d, ht, folds) =
       [0, 0], [0, 0.092], [0.082, 0.09], [0.088, 0.086], [0.088, 0.078],
       [0.074, 0.072], [0.074, 0.062], [0.084, 0.058], [0.084, 0],
     ], [0, 0.008, 0]),
-    h.hollowCylinder('band', 'band', 'y', 0.0, 0.094, 0.008, 0.032),
+    h.cylinder('band', 'band', 'y', 0.094, 0.008, 0.032),
     box('bow', 'band', [0.088, 0.014, -0.012], [0.098, 0.03, 0.012]),
   ], { cloth: 'felt-grey', band: 'satin-black' }) + { title: 'Pork pie hat' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
@@ -249,7 +249,7 @@ local foldedScarf(w, d, ht, folds) =
   // 105 mm tall: a broad flat top over a stiff band, a sewn eagle badge on the front above a glossy plastic peak, and
   // a strap across the band.
   h.compound('mail_carrier_cap', 0.15, [
-    h.hollowCylinder('band', 'band', 'y', 0.0, 0.09, 0, 0.05),
+    h.cylinder('band', 'band', 'y', 0.09, 0, 0.05),
     h.turned('crown', 'cloth', 'y', [[0, 0], [0, 0.088], [0.035, 0.112], [0.045, 0.12], [0.055, 0.118], [0.057, 0]], [0, 0.045, -0.006]),
     h.cylinder('top-seam', 'seam', 'y', 0.112, 0.1, 0.1035, [0, -0.006]),
   ] + sector('peak', 'peak', 0.085, 0.092, 0.16, -72, 72, 10, 0.016, 0.022)

@@ -236,7 +236,7 @@ local hangHook(id, x, y, z, r, foot) =
   // A steel butchering rack folded for carrying: three 600 mm legs and a crossbar strapped together, with three
   // open S-hooks hung over the bar and a short chain coiled on the ground against the legs.
   h.compound('metal_butcher_rack', 2.8, [
-    h.hollowCylinder('leg-%d' % i, 'tube', 'x', 0.0, 0.011, -0.3, 0.3, [p.y, p.z])
+    h.cylinder('leg-%d' % i, 'tube', 'x', 0.011, -0.3, 0.3, [p.y, p.z])
     for i in std.range(0, 2)
     for p in [h.hexPack(0.0125, [2, 1])[i]]
   ] + [

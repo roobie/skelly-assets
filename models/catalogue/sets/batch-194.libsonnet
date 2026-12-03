@@ -140,16 +140,16 @@ local beetle(prefix, slot, r, side) =
   // holding a flame that never goes out.
   h.compound('everburning_torch', 0.8, [
     h.turned('shaft', 'wood', 'x', [[0, 0], [0, 0.015], [0.01, 0.016], [0.36, 0.019], [0.4, 0.024], [0.4, 0]], [-0.2, 0, 0]),
-    h.hollowCylinder('band-butt', 'brass', 'x', 0.0, 0.018, -0.196, -0.184),
-    h.hollowCylinder('band-grip', 'brass', 'x', 0.0, 0.019, -0.06, -0.05),
-    h.hollowCylinder('band-neck', 'brass', 'x', 0.0, 0.023, 0.17, 0.186),
+    h.cylinder('band-butt', 'brass', 'x', 0.018, -0.196, -0.184),
+    h.cylinder('band-grip', 'brass', 'x', 0.019, -0.06, -0.05),
+    h.cylinder('band-neck', 'brass', 'x', 0.023, 0.17, 0.186),
     h.turned('cup', 'brass', 'x', [[0, 0], [0, 0.024], [0.04, 0.034], [0.046, 0.036], [0.046, 0]], [0.2, 0, 0]),
     h.turned('flame', 'flame', 'x', [[0, 0], [0, 0.03], [0.02, 0.028], [0.045, 0.018], [0.065, 0.006], [0.075, 0]], [0.246, 0, 0]),
     h.turned('flame-core', 'core', 'x', [[0, 0], [0, 0.016], [0.02, 0.012], [0.035, 0]], [0.256, 0, 0]),
   ] + [
     // Engraved rings and a spiral of carved bands between the grip and the neck.
     local x = -0.04 + 0.03 * i;
-    h.hollowCylinder('carving-%d' % i, 'carve', 'x', 0.0, 0.0175 + 0.003 * (x + 0.19) / 0.35, x, x + 0.006)
+    h.cylinder('carving-%d' % i, 'carve', 'x', 0.0175 + 0.003 * (x + 0.19) / 0.35, x, x + 0.006)
     for i in std.range(0, 6)
   ], { wood: 'wood-oak', brass: 'brass-dull', carve: 'wood-walnut', flame: 'glow-flame', core: 'cloth-yellow' }) + { title: 'Everburning torch' } + {
     // Laid out along x, flame at +x, as the torch family is.
@@ -176,9 +176,9 @@ local beetle(prefix, slot, r, side) =
     h.turned('socket', 'brass', 'x', [[0, 0], [0, 0.011], [0.008, 0.012], [0.022, 0.009], [0.022, 0]], [-0.162, 0, 0]),
     h.turned('grip', 'wood', 'x', [[0, 0], [0, 0.009], [0.1, 0.0095], [0.11, 0.0075], [0.11, 0]], [-0.14, 0, 0]),
     h.turned('shaft', 'wood', 'x', [[0, 0], [0, 0.0075], [0.22, 0.004], [0.22, 0]], [-0.03, 0, 0]),
-    h.hollowCylinder('collar', 'brass', 'x', 0.0, 0.0095, -0.035, -0.027),
+    h.cylinder('collar', 'brass', 'x', 0.0095, -0.035, -0.027),
   ] + [
-    h.hollowCylinder('grip-ring-%d' % i, 'carve', 'x', 0.0, 0.0105, -0.13 + 0.02 * i, -0.124 + 0.02 * i)
+    h.cylinder('grip-ring-%d' % i, 'carve', 'x', 0.0105, -0.13 + 0.02 * i, -0.124 + 0.02 * i)
     for i in std.range(0, 4)
   ], { wood: 'wood-walnut', carve: 'wood-oak', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-socket wand' } + h.gripOn('crystal_socket_wand', 'grip') + {
     voxelGrain: 0.002,

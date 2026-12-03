@@ -21,7 +21,7 @@ local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
   // A battery toothbrush, 230 mm long: a 29 mm thick handle with a power button, a slim neck and a round brush head.
   h.compound('electric_toothbrush', 0.089, [
     h.turned('body', 'body', 'x', [[0, 0], [0, 0.013], [0.006, 0.0145], [0.150, 0.0135], [0.172, 0.006], [0.172, 0]], [0, 0.0145, 0]),
-    h.hollowCylinder('band', 'band', 'x', 0, 0.0148, 0.004, 0.016, [0.0145, 0]),
+    h.cylinder('band', 'band', 'x', 0.0148, 0.004, 0.016, [0.0145, 0]),
     h.box('button', 'button', [0.095, 0.026, -0.005], [0.112, 0.0302, 0.005]),
     h.box('light', 'band', [0.075, 0.026, -0.002], [0.082, 0.0290, 0.002]),
     h.cylinder('neck', 'body', 'x', 0.0045, 0.170, 0.214, [0.0145, 0]),
@@ -45,10 +45,10 @@ local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
   // A cotton canvas hammock rolled for carrying: a 320 mm roll 90 mm across, tied twice, gathered at each end into a rope loop.
   h.compound('hammock', 0.82, [
     h.cylinder('roll', 'cloth', 'x', 0.045, -0.160, 0.160, [0.045, 0]),
-    h.hollowCylinder('stripe-a', 'stripe', 'x', 0, 0.0455, -0.110, -0.080, [0.045, 0]),
-    h.hollowCylinder('stripe-b', 'stripe', 'x', 0, 0.0455, 0.080, 0.110, [0.045, 0]),
-    h.hollowCylinder('tie-a', 'rope', 'x', 0, 0.048, -0.040, -0.030, [0.045, 0]),
-    h.hollowCylinder('tie-b', 'rope', 'x', 0, 0.048, 0.030, 0.040, [0.045, 0]),
+    h.cylinder('stripe-a', 'stripe', 'x', 0.0455, -0.110, -0.080, [0.045, 0]),
+    h.cylinder('stripe-b', 'stripe', 'x', 0.0455, 0.080, 0.110, [0.045, 0]),
+    h.cylinder('tie-a', 'rope', 'x', 0.048, -0.040, -0.030, [0.045, 0]),
+    h.cylinder('tie-b', 'rope', 'x', 0.048, 0.030, 0.040, [0.045, 0]),
   ] + gatheredEnds('cloth', 'rope', 0.160, 0.045, 0.045), { cloth: 'cloth-canvas', stripe: 'cloth-orange', rope: 'cord-cotton' }) + { title: 'Hammock' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'furniture', tags: { material: ['fabric'], state: ['folded'] }, keywords: ['camping'] } },
   // A cord net hammock bundled for carrying: 360 mm of gathered netting 70 mm across, tied twice, ending in rope loops.
   h.compound('hammock_net', 0.4, [
@@ -56,8 +56,8 @@ local gatheredEnds(slot, rope, x, r, y) = std.flattenArrays([
     h.cylinder('net-%d' % i, 'net', 'x', 0.011, -0.180, 0.180, [c.y, c.z])
     for i in std.range(0, 5)
   ] + [
-    h.hollowCylinder('tie-a', 'rope', 'x', 0, 0.036, -0.060, -0.050, [0.036, 0]),
-    h.hollowCylinder('tie-b', 'rope', 'x', 0, 0.036, 0.050, 0.060, [0.036, 0]),
+    h.cylinder('tie-a', 'rope', 'x', 0.036, -0.060, -0.050, [0.036, 0]),
+    h.cylinder('tie-b', 'rope', 'x', 0.036, 0.050, 0.060, [0.036, 0]),
   ] + gatheredEnds('net', 'rope', 0.180, 0.030, 0.036), { net: 'cord-cotton', rope: 'jute' }) + { title: 'Hammock net' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'furniture', tags: { material: ['fabric'], state: ['folded'] }, keywords: ['camping'] } },
   // A small pewter serving bowl, 110 mm across and 45 mm deep on a low foot ring.
   h.compound('pewter_bowl', 0.3, [

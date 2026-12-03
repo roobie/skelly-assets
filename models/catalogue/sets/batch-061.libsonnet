@@ -17,7 +17,7 @@ local arc(prefix, slot, r0, r1, a0, a1, steps, cx, cy, z0, z1) =
 // Slots: blade, guard.
 local cutoffBlade(r, cx, cy) = [
   h.hollowCylinder('blade', 'blade', 'z', 0.012, r, -0.002, 0.002, [cx, cy]),
-  h.hollowCylinder('arbor', 'guard', 'z', 0, 0.030, -0.016, 0, [cx, cy]),
+  h.cylinder('arbor', 'guard', 'z', 0.030, -0.016, 0, [cx, cy]),
 ] + arc('guard-rim', 'guard', r + 0.003, r + 0.010, 15, 215, 10, cx, cy, -0.012, 0.012)
   + arc('guard-front', 'guard', r * 0.45, r + 0.010, 15, 215, 10, cx, cy, 0.008, 0.012)
   + arc('guard-back', 'guard', r * 0.45, r + 0.010, 15, 215, 10, cx, cy, -0.012, -0.008);

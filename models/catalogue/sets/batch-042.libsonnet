@@ -10,9 +10,9 @@ local bone(length) = h.scaled([
   ball('knob', 'bone', 0.016, -0.165, 0.028, -0.012, 0.9),
   ball('knuckle-a', 'bone', 0.02, 0.175, 0.023, 0.016, 0.95),
   ball('knuckle-b', 'bone', 0.019, 0.172, 0.023, -0.017, 0.95),
-  h.hollowCylinder('band-a', 'band', 'x', 0, 0.0125, -0.09, -0.08, [0.024, 0]),
-  h.hollowCylinder('band-b', 'band', 'x', 0, 0.012, 0.01, 0.016, [0.024, 0]),
-  h.hollowCylinder('band-c', 'band', 'x', 0, 0.0128, 0.11, 0.122, [0.024, 0]),
+  h.cylinder('band-a', 'band', 'x', 0.0125, -0.09, -0.08, [0.024, 0]),
+  h.cylinder('band-b', 'band', 'x', 0.012, 0.01, 0.016, [0.024, 0]),
+  h.cylinder('band-c', 'band', 'x', 0.0128, 0.11, 0.122, [0.024, 0]),
 ], length / 0.4);
 // A rough rock from convex lobes, each an [x, z] outline lifted from y0 to y1 in slices that swell and shrink,
 // with each slice nudged by `lean` so the sides read rounded and uneven. Slots are the lobes' own.

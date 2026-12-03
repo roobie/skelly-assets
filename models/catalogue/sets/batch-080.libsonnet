@@ -121,7 +121,7 @@ local chainsaw(engine) =
   h.compound('cordless_circular_saw', 3, [
     box('shoe', 'shoe', [-0.12, 0.012, -0.075], [0.24, 0.018, 0.060]),
     h.hollowCylinder('blade', 'blade', 'z', 0.010, r, bz - 0.0012, bz - 0.0012 + 0.0024, [cx, cy]),
-    h.hollowCylinder('arbor', 'guard', 'z', 0, 0.020, bz - 0.006, bz - 0.006 + 0.024, [cx, cy]),
+    h.cylinder('arbor', 'guard', 'z', 0.020, bz - 0.006, bz - 0.006 + 0.024, [cx, cy]),
   ] + arc('upper-rim', 'guard', r + 0.004, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz + 0.012)
     + arc('upper-face', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz + 0.007, bz + 0.012)
     + arc('upper-back', 'guard', r * 0.35, r + 0.012, 0, 180, 10, cx, cy, bz - 0.012, bz - 0.007)

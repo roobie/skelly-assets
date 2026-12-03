@@ -329,7 +329,7 @@ local ridingHelmet(id, mass, peak, fin) =
              [
                shell('cap', 'leather', larmorPath, 0.006, lift),
                h.hollowCylinder('brow', 'band', 'y', 0.104, 0.114, lift - 0.004, lift - 0.004 + 0.024),
-               h.hollowCylinder('crown-knot', 'band', 'y', 0, 0.016, lift + 0.142, lift + 0.142 + 0.008),
+               h.cylinder('crown-knot', 'band', 'y', 0.016, lift + 0.142, lift + 0.142 + 0.008),
                box('lace-l', 'lace', [-0.112, 0, -0.004], [-0.106, lift + 0.004, 0.004]),
                box('lace-r', 'lace', [0.106, 0, -0.004], [0.112, lift + 0.004, 0.004]),
                box('lace-tail-l', 'lace', [-0.112, 0, 0.004], [-0.106, 0.004, 0.04]),
