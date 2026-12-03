@@ -37,8 +37,7 @@ const sideSign = (s: Side): number => (s === 'L' ? -1 : 1);
 
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
-/** The params only the gait reads, so a figure may move by other values of them without its body changing: a row's
- * run sets its own (tools/actorClips.mjs). */
+/** Params that move the figure without shaping its body, so a row's run may set its own (tools/actorClips.mjs). */
 export const HUMANOID_MOTION_PARAMS = [
   'armSwing',
   'armRaise',
@@ -95,6 +94,18 @@ export const HUMANOID_GAIT_STYLE_PARAMS = [
   /** Share of leg length the hips sink as each landing takes the body's weight, recovering by push-off. */
   'sink',
 ] as const;
+
+/** What each gait style may be set to. Each is a magnitude along the direction its meaning fixes (forward, toward the
+ * stance side, toward the stance foot, down), so a negative would pitch the trunk back, roll the head away, shift the
+ * weight off the foot or lift the body: none a gait style says. The tops are where the motion stops reading as a gait. */
+export const HUMANOID_GAIT_STYLE_RANGES: Readonly<
+  Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], { readonly min: number; readonly max: number }>
+> = {
+  lurch: { min: 0, max: 45 },
+  headSway: { min: 0, max: 45 },
+  waddle: { min: 0, max: 1 },
+  sink: { min: 0, max: 0.5 },
+};
 
 export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> &
   Partial<Readonly<Record<(typeof HUMANOID_GAIT_STYLE_PARAMS)[number], number>>> & {

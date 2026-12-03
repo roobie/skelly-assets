@@ -535,33 +535,63 @@ test("a row's run is a second standing gait by motion params of its own at a pac
 const turnBetween = (a, b) =>
   2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
 
-test("the bogling's run plays at standing/move/run, a grounded loop without a pop that covers ground faster than its trudge", async () => {
+test("a mob row's run is a grounded loop without a pop that covers ground faster than its walk", async () => {
   const { readMobRows } = await import('../layout.mjs');
   const { decodeFrame, groundFit } = await import('../actorCompose.mjs');
   const { clipPlaySeconds, nodeAt } = await import('../../site/clipFrames.mjs');
-  const row = readMobRows().find((candidate) => candidate.id === 'bogling');
-  const { body, clips } = await bakeRow(row);
-  const trudge = nodeAt(clips, ['standing', 'move', 'trudge']);
-  const run = nodeAt(clips, ['standing', 'move', 'run']);
-  assert.equal(run?.kind, 'pose');
-  assert.equal(run.loop, true);
-  const metresPerSecond = (clip) => (clip.strideMetres * clip.cycles) / clipPlaySeconds(clip, row.walk_speed);
-  assert(metresPerSecond(run) > metresPerSecond(trudge), 'the run outpaces the trudge');
-  const boneIds = body.bones.map((bone) => bone.id);
-  for (const [name, clip] of Object.entries({ trudge, run })) {
-    for (const [i, frame] of clip.frames.entries()) {
-      const { lowest } = groundFit(body, decodeFrame(frame), boneIds);
-      assert(Math.abs(lowest) < 0.02, `the ${name} stands on the ground at frame ${i}, not ${lowest} m off it`);
+  const running = readMobRows().filter((row) => row.run !== undefined);
+  assert(running.length > 0, 'a row has a run');
+  for (const row of running) {
+    const pathOf = (clip) => (row.clip_paths?.[`standing/${clip}`] ?? `standing/${clip}`).split('/');
+    const { body, clips } = await bakeRow(row);
+    const walk = nodeAt(clips, pathOf('walk'));
+    const run = nodeAt(clips, pathOf('run'));
+    assert.equal(run?.kind, 'pose', `${row.id} bakes its run`);
+    assert.equal(run.loop, true);
+    assert.equal(run.speedMetresPerSecond, row.run.speed);
+    const metresPerSecond = (clip) => (clip.strideMetres * clip.cycles) / clipPlaySeconds(clip, row.walk_speed);
+    assert(metresPerSecond(run) > metresPerSecond(walk), `${row.id}'s run outpaces its walk`);
+    const boneIds = body.bones.map((bone) => bone.id);
+    for (const [name, clip] of Object.entries({ walk, run })) {
+      for (const [i, frame] of clip.frames.entries()) {
+        const { lowest } = groundFit(body, decodeFrame(frame), boneIds);
+        assert(
+          Math.abs(lowest) < 0.02,
+          `${row.id}'s ${name} stands on the ground at frame ${i}, not ${lowest} m off it`,
+        );
+      }
+      // The step from the last frame round to the first is no larger than any step within the loop.
+      const steps = clip.frames.map((frame, i) => {
+        const next = clip.frames[(i + 1) % clip.frames.length];
+        return Math.max(
+          ...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])),
+        );
+      });
+      assert(steps.at(-1) <= Math.max(...steps.slice(0, -1)), `${row.id}'s ${name} loops without a pop`);
     }
-    // The step from the last frame round to the first is no larger than any step within the loop.
-    const steps = clip.frames.map((frame, i) => {
-      const next = clip.frames[(i + 1) % clip.frames.length];
-      return Math.max(
-        ...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])),
-      );
-    });
-    assert(steps.at(-1) <= Math.max(...steps.slice(0, -1)), `the ${name} loops without a pop`);
   }
+});
+
+test('a row sets a run only where a standing humanoid bakes it, and refuses one it cannot by its id', async () => {
+  const run = { speed: 2, params: { limp: 0 } };
+  const refused = (model) =>
+    assert.rejects(bakeFixture(model, { id: 'chaser', run }), /models\/mobs\.json: chaser sets a run/, model);
+  await refused('acid');
+  await refused('legless-humanoid');
+  const { clips } = await bakeFixture('humanoid', { run });
+  assert.equal(clips.standing.run.kind, 'pose');
+});
+
+test('a run keeps each gait style to the range its meaning allows, and refuses one outside it by the row id', async () => {
+  const { HUMANOID_GAIT_STYLE_RANGES } = await import('../packages/mobgen/src/mob/humanoid.ts');
+  for (const [name, { min, max }] of Object.entries(HUMANOID_GAIT_STYLE_RANGES))
+    for (const value of [min - 1, max + 1, Number.NaN])
+      await assert.rejects(
+        bakeFixture('humanoid', { id: 'chaser', run: { speed: 2, params: { [name]: value } } }),
+        new RegExp(`chaser sets run ${name} ${value}, which must be from ${min} to ${max}`),
+      );
+  for (const [name, { min, max }] of Object.entries(HUMANOID_GAIT_STYLE_RANGES))
+    for (const value of [min, max]) await bakeFixture('humanoid', { run: { speed: 2, params: { [name]: value } } });
 });
 
 test('a humanoid row that does not crawl bakes no crawling set', async () => {

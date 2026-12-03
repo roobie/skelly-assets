@@ -15,6 +15,7 @@ import { rigTimelines } from './actorRigClips.mjs';
 import { moveClips } from './clipPaths.mjs';
 import { glbBuilder } from './glb.mjs';
 import { meshBones } from './packages/mobgen/src/core/mesh.ts';
+import { HUMANOID_GAIT_STYLE_RANGES } from './packages/mobgen/src/mob/humanoid.ts';
 import { LOOK_AT_PROFILES } from './packages/mobgen/src/mob/lookAtProfiles.ts';
 
 /** @type {Readonly<Record<string, (figure: Figure, template: Template, row: MobRow) => Clips>>} */
@@ -68,6 +69,25 @@ export function actorGlb(id, realized, mesh) {
 }
 
 /**
+ * Refuses by its id a run the row's body cannot bake: only a standing humanoid has a second gait to give, and each
+ * gait style it sets keeps to the range its meaning allows.
+ * @param {MobRow} row
+ * @param {Template} template
+ */
+function assertRunBakeable(row, template) {
+  if (row.run === undefined) return;
+  if (template.bodyPlan !== 'humanoid' || template.legCut !== undefined)
+    throw new RangeError(`models/mobs.json: ${row.id} sets a run, which only a standing humanoid bakes`);
+  for (const [name, range] of Object.entries(HUMANOID_GAIT_STYLE_RANGES)) {
+    const value = row.run.params[name];
+    if (value !== undefined && !(value >= range.min && value <= range.max))
+      throw new RangeError(
+        `models/mobs.json: ${row.id} sets run ${name} ${value}, which must be from ${range.min} to ${range.max}`,
+      );
+  }
+}
+
+/**
  * The actor's files by role: `body`, `clips`, `genome` and `glb`, which the row's fields of those names place, and
  * `rigged`, which the glb's path places in the row's rigged pack (tools/layout.mjs, `riggedPack`). Every file is in
  * the model frame (tools/actorFrame.mjs); positions stay unscaled and rotations local. The genome is every value the
@@ -82,6 +102,7 @@ export function actorGlb(id, realized, mesh) {
 export function bakeActor(row, template, generated) {
   const emitClips = clipEmitters[template.bodyPlan];
   if (!emitClips) throw new Error(`unsupported actor body plan ${template.bodyPlan}`);
+  assertRunBakeable(row, template);
   for (const field of /** @type {const} */ (['glb', 'body', 'clips', 'genome']))
     if (typeof row[field] !== 'string' || !row[field]) throw new Error(`pose row requires ${field}`);
   const model = row.model ?? row.template;
