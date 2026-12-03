@@ -96,7 +96,7 @@ local sheetBlock = { y: t.top + 0.05, z: bd.aft - t.wall / 2 };
 local fittings = [
   // The daggerboard trunk standing up from the cockpit sole at its fore end.
   h.box('trunk', 'trunk', [-t.half, c.floor, bd.aft - t.wall], [t.half, t.top, bd.aft + bd.chord + t.wall]),
-  h.disc('mast-collar', 'metal', m.radius + 0.012, deckAt(m.z) - 0.01, deckAt(m.z) + 0.02, 0, m.z),
+  h.cylinder('mast-collar', 'metal', 'y', m.radius + 0.012, deckAt(m.z) - 0.01, deckAt(m.z) + 0.02, [0, m.z]),
   h.box('bow-fitting', 'metal', [-0.015, deckAt(2.04) - 0.01, 1.98], [0.015, deckAt(2.04) + 0.025, 2.08]),
   // The hiking strap along the cockpit sole.
   h.box('hiking-strap', 'strap', [-0.025, c.floor, c.aft + 0.1], [0.025, c.floor + 0.02, bd.aft - 0.05]),
@@ -114,7 +114,7 @@ local leech = h.vec.unit([sl.head[0] - sl.clew[0], sl.head[1] - sl.clew[1], 0]);
 local roach = [leechMid[0] + leech[1] * sl.roach, leechMid[1] - leech[0] * sl.roach];
 local rigPieces = [
   h.turned('mast', 'spar', 'y', [[0, 0], [0, m.radius], [m.taperFrom - m.foot, m.radius], [m.top - m.foot, m.tipRadius], [m.top - m.foot, 0]], [0, m.foot, m.z]),
-  h.turned('boom', 'spar', 'z', [[0, 0], [0, bm.radius], [m.z - m.radius - bm.end, bm.radius], [m.z - m.radius - bm.end, 0]], [0, bm.y, bm.end]),
+  h.cylinder('boom', 'spar', 'z', bm.radius, bm.end, m.z - m.radius, [0, bm.y]),
   h.box('gooseneck', 'metal', [-0.02, bm.y - 0.03, m.z - m.radius - 0.03], [0.02, bm.y + 0.03, m.z - m.radius + 0.005]),
   h.box('boom-end', 'metal', [-0.035, bm.y - 0.035, bm.end - 0.01], [0.035, bm.y + 0.035, bm.end + 0.06]),
   h.prism('sail', 'sail', 'x', [sl.tack, sl.clew, roach, sl.head], -sl.half, sl.half),
@@ -147,7 +147,7 @@ local r = measures.rudder, rh = r.head;
 local rudderPieces = [
   h.box('stock', 'stock', [-rh.half, rh.low, rh.aft], [rh.half, rh.high, r.transom - 0.03]),
   h.prism('blade', 'foil', 'x', [[rh.high - 0.18, r.transom - 0.06], [r.tip + 0.07, r.transom - 0.06], [r.tip, r.transom - 0.12], [r.tip, rh.aft], [r.tip + 0.07, rh.aft - 0.06], [rh.high - 0.18, rh.aft - 0.1]], -r.half, r.half),
-  h.turned('pivot', 'metal', 'x', [[0, 0], [0, 0.02], [2 * rh.half + 0.01, 0.02], [2 * rh.half + 0.01, 0]], [-rh.half - 0.005, r.pivot[0], r.pivot[1]]),
+  h.cylinder('pivot', 'metal', 'x', 0.02, -rh.half - 0.005, rh.half + 0.005, r.pivot),
   h.slantBar('tiller', 'tiller', [0, rh.high - 0.03, (rh.aft + r.transom) / 2], [0, rh.high + 0.09, -1.25], 0.04, 0.035, [1, 0, 0]),
 ] + [
   h.box('pintle-%d' % i, 'metal', [-0.02, y - 0.015, r.transom - 0.03], [0.02, y + 0.015, r.transom])
