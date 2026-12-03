@@ -62,6 +62,10 @@ local fingertips = deltoid.y - leg.hip[1] - (arm.upperLength + arm.foreLength + 
 // hangs loose over it.
 local sleeveEase = 0.018;
 local sleeveHeadDepth = 2 * deltoid.radius + sleeveEase;
+// Where an upper sleeve ends: past the ball the upper arm carries at the elbow, which reaches no further below the
+// joint than half the forearm's depth (src/families/avatarLimbs.ts, `elbow`). The forearm's sleeve swings off the ball
+// as the elbow bends, so only a piece on the upper arm keeps it covered.
+local upperSleeveEnd = -arm.upperLength - arm.foreWidth / 2 - arm.foreDepthExtra;
 // The highest the shoulder, slope or deltoid, set out by `rise` reaches over [x0, x1] on one side: the slope falls
 // outward, so it is highest at the inner end, and the deltoid at its centre.
 local shoulderY(xs, rise) =
@@ -106,8 +110,8 @@ local voxelReach = (bust.voxelGrain + shellGrain) / 2;
 local row(id, pieces, finish) = h.compound(id, 0.1, pieces, finish) + { voxelGrain: shellGrain };
 
 // A worn shell's row. `covers` names the doll parts or regions the shell encloses at rest, which a consumer stops
-// drawing while it is worn, so it lists nothing the shell leaves showing. No upper sleeve encloses its part: the elbow's
-// cap reaches below the sleeve's end, where the fore sleeve takes over.
+// drawing while it is worn, so it lists nothing the shell leaves showing. An armour's upper-arm piece does not enclose
+// its part: the elbow's ball reaches below the piece's end, where the forearm's takes over.
 // A shell is titled for its garment and the part it covers, as `named(garment title, part label)`; the label is
 // authored beside the shell it names. A template given no garment title leaves its shells untitled.
 local named(garment, label) = if garment == null then null else garment + ', ' + label;
@@ -337,7 +341,7 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
       h.box('buckle', sl.fastener, [0.1, hem + 0.002, lowFront + 0.004], [0.135, hem + 0.033, lowFront + 0.008]),
     ] else []) + (if s.hood == null then [] else hood(sl.hood, sl.lining, l.chest.depth, s.hood));
     local gs = layers[s.sleeveLayer];
-    local upper = [oct('sleeve', sl.body, -arm.upperLength - arm.seamOverlap, 0.03, arm.upperWidth + 2 * gs + 0.01, sleeveHeadDepth + 2 * gs, 0.02 + s.round)];
+    local upper = [oct('sleeve', sl.body, upperSleeveEnd, 0.03, arm.upperWidth + 2 * gs + 0.01, sleeveHeadDepth + 2 * gs, 0.02 + s.round)];
     // The cuff reaches past the wrist, so its end does not lie on the forearm's.
     local fore = [
       oct('sleeve', sl.body, -arm.foreLength + 0.01, arm.seamOverlap, arm.foreWidth + 2 * gs + 0.008, arm.upperDepth + 2 * gs + 0.004, 0.02 + s.round),
@@ -405,7 +409,7 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
     local uw = arm.upperWidth + 2 * g + 0.01, ud = sleeveHeadDepth + 2 * g;
     local upper = [
       oct('sleeve', sl.cloth, -arm.upperLength / 2, 0.03, uw, ud, 0.02),
-      oct('sleeve-flare', sl.cloth, -arm.upperLength - arm.seamOverlap, -arm.upperLength / 2 + 0.01, uw + 0.02, ud + 0.03, 0.025, cx=-0.01),
+      oct('sleeve-flare', sl.cloth, upperSleeveEnd, -arm.upperLength / 2 + 0.01, uw + 0.02, ud + 0.03, 0.025, cx=-0.01),
     ];
     // The forearm sleeve widens in tiers to a bell past the wrist; each tier keeps its body-side face just off the
     // forearm, so the hanging sleeve clears the hip.
