@@ -27,8 +27,17 @@ const NAME_LIMIT = 31;
 const MESH_NODE = 0;
 const ARMATURE_NODE = 1;
 const FIRST_JOINT = 2;
-// Less than a frame at any rate a player resamples at, and far more than a float32 rounds a time of a minute by.
-const PAST_END_SECONDS = 0.001;
+// The steps by which the held key is tried past the end (see heldTime): less than a frame at any rate a player
+// resamples at, and far more than a float32 rounds a time of a minute by.
+const HELD_STEP_SECONDS = 0.001;
+// raylib resamples an animation over its last key's float32 time, and each of its versions keeps its own rate: the
+// time of the last frame each would take, as its C arithmetic gives it. 5.5 steps 17 ms (GLTF_ANIMDELAY); 5.6 samples
+// 60 times a second (GLTF_FRAMERATE).
+/** @type {readonly ((last: number) => number)[]} */
+const RAYLIB_LAST_FRAMES = [
+  (last) => Math.fround(Math.fround(Math.trunc(Math.fround(Math.fround(last * 1000) / 17)) * 17) / 1000),
+  (last) => Math.fround(Math.trunc(Math.fround(last * 60)) / 60),
+];
 
 /**
  * The bones in skeleton order: one root first, each bone after its parent, as players that walk joints in order need.
@@ -91,14 +100,25 @@ function timeAccessor(glb, times) {
 }
 
 /**
+ * When a channel holds its closing value once more after `end`: the first step past it on which no version of raylib
+ * takes its last frame. raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and a time on
+ * the last key falls through to the first two keys' second value, so a last frame on the end, or on the held key,
+ * would show that pose instead of the closing one.
+ * @param {number} end
+ */
+function heldTime(end) {
+  for (let steps = 1; steps * HELD_STEP_SECONDS < 1 / 60; steps++) {
+    const held = Math.fround(end + steps * HELD_STEP_SECONDS);
+    if (RAYLIB_LAST_FRAMES.every((lastFrame) => lastFrame(held) < held)) return held;
+  }
+  throw new Error(`rig: raylib takes a last frame on every key just past ${end} s`);
+}
+
+/**
  * The animation of one timeline: a rotation channel per joint and a translation channel for the root, each keyed
  * at every time or, where it never moves, at the first and last alike, since a player reads a channel only between
- * two key times (raylib 5.5 leaves a joint of one key at rest).
- *
- * Each channel holds its closing value once more, PAST_END_SECONDS after the timeline's end, while the extras still
- * state the end itself: raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and a time on
- * the last key falls through to the first two keys' second value, so a player resampling a clip of whole frames
- * would show that pose on its last frame instead of the closing one.
+ * two key times (raylib 5.5 leaves a joint of one key at rest). Each channel holds its closing value once more just
+ * past the timeline's end (see heldTime), while the extras still state the end itself.
  * @param {GlbBuilder} glb
  * @param {Timeline} timeline
  * @param {readonly Pick<Bone, 'id' | 'head'>[]} bones
@@ -107,7 +127,7 @@ function animation(glb, timeline, bones) {
   if (timeline.name.length > NAME_LIMIT) throw new Error(`rig: clip name ${timeline.name} is over ${NAME_LIMIT} long`);
   const end = timeline.times.at(-1) ?? 0;
   if (timeline.times[0] !== 0 || !(end > 0)) throw new Error(`rig: ${timeline.name} does not run on from time 0`);
-  const pastEnd = end + PAST_END_SECONDS;
+  const pastEnd = heldTime(end);
   /** @type {number | undefined} */
   let input;
   const keyTimes = () => {

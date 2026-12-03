@@ -283,9 +283,14 @@ for (const id of MOBS) {
   });
 
   // raylib's GetPoseAtTimeGLTF takes a key only for a time before the next key's, and otherwise reads the first two
-  // keys at their second, so a frame on the stated end would show that.
-  test(`a player that takes a key only before the next reads the rigged ${id}'s closing pose at its end`, () => {
+  // keys at their second. It resamples up to the last key's time, its last frame at 5.5's 17 ms steps or 5.6's 60
+  // frames a second as its float arithmetic falls, so a frame on the stated end or on the last key would show that.
+  test(`raylib reads the rigged ${id}'s closing pose on every frame from its end`, () => {
     const gltf = glbJson(rigged);
+    const lastFrames = [
+      (last) => Math.fround(Math.fround(Math.trunc(Math.fround(Math.fround(last * 1000) / 17)) * 17) / 1000),
+      (last) => Math.fround(Math.trunc(Math.fround(last * 60)) / 60),
+    ];
     for (const animation of gltf.animations) {
       const end = Math.fround(animation.extras.baked.durationSeconds);
       for (const { input, output } of animation.samplers) {
@@ -293,13 +298,12 @@ for (const id of MOBS) {
         const values = glbAccessor(rigged, gltf, output);
         const size = values.length / times.length;
         const valueAt = (k) => [...values.slice(k * size, k * size + size)];
-        const closing = Math.max(
-          0,
-          times.findLastIndex((t) => t <= end),
-        );
-        const gap = times.findIndex((t, k) => t <= end && end < (times[k + 1] ?? -Infinity));
-        const read = gap === -1 ? valueAt(1) : valueAt(gap);
-        assert.deepEqual(read, valueAt(closing), `${animation.name} at its end ${end} s`);
+        const closing = valueAt(times.findLastIndex((t) => t <= end));
+        for (const time of [end, ...lastFrames.map((lastFrame) => lastFrame(times.at(-1)))].filter((t) => t >= end)) {
+          const gap = times.findIndex((t, k) => t <= time && time < (times[k + 1] ?? -Infinity));
+          const read = gap === -1 ? [valueAt(1)] : [valueAt(gap), valueAt(gap + 1)];
+          for (const value of read) assert.deepEqual(value, closing, `${animation.name} at ${time} s, from ${end} s`);
+        }
       }
     }
   });
