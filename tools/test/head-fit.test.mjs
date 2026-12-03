@@ -1,3 +1,6 @@
+// @ts-check
+/** @import { BoxesMesh, PointBounds } from './boxes.mjs' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { helmetFindings, seatFindings, treeHelmetFindings, treeSeatFindings } from '../head-fit.mjs';
@@ -9,6 +12,7 @@ const HEAD = boxes([
   [-0.02, 0.96, -0.025],
   [0.02, 1, 0.025],
 ]);
+/** @param {number} gap */
 const shell = (gap) => {
   const x = 0.02 + gap,
     z = 0.025 + gap,
@@ -39,6 +43,10 @@ const shell = (gap) => {
     ),
   ];
 };
+/**
+ * @param {number} at
+ * @param {number} turn
+ */
 const findings = (at, turn) =>
   seatFindings({
     head: HEAD,
@@ -53,12 +61,15 @@ test('a shell clears the head where the head frame and its worn place seat it', 
 });
 
 test('a shell seated into the head is reported, whether too low or turned across it', () => {
-  for (const [at, turn] of [
+  /** @type {[at: number, turn: number][]} */
+  const seats = [
     [0.2, 90],
     [0.21, 0],
-  ]) {
+  ];
+  for (const [at, turn] of seats) {
     const [only, ...rest] = findings(at, turn);
     assert.deepEqual(rest, []);
+    assert.ok(only, 'the shell is reported');
     assert.match(only, /^shell: \d+ of \d+ points of its surface lie inside the head/);
   }
 });
@@ -69,9 +80,16 @@ test('an empty seat table is a finding, not a pass', () => {
 
 // A solid helmet 10 mm off the head at the sides, standing up to `top` in its own frame, with its brow anchor seated 30
 // mm under the head's top, so the head stands up to 0.07 in the helmet's frame.
+/** @type {Vec3} */
 const HEAD_BROW = [0, 0.97, 0];
+/** @param {readonly BoxesMesh[]} meshes */
 const helmetFindingsOf = (meshes) =>
   helmetFindings({ head: HEAD, headBrow: HEAD_BROW, meshes, brow: [0, 0.04, 0], model: 'helmet' });
+/**
+ * @param {number} bottom
+ * @param {number} top
+ * @returns {PointBounds}
+ */
 const block = (bottom, top) => [
   [-0.03, bottom, -0.035],
   [0.03, top, 0.035],
@@ -84,6 +102,7 @@ test('a solid helmet round the head hides it', () => {
 test('a solid helmet too short for the head shows the head over its top', () => {
   const [only, ...rest] = helmetFindingsOf([boxes(block(0, 0.06))]);
   assert.deepEqual(rest, []);
+  assert.ok(only, 'the helmet is reported');
   assert.match(only, /^helmet: \d+ points of the head show outside it, the highest at \(-?0\.0\d+, 0\.070, /);
 });
 
