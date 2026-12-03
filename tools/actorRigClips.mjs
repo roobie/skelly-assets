@@ -274,13 +274,15 @@ function motionTimeline(idle, seed) {
 }
 
 /**
- * An overlay over the stance's base, at its own frames' times.
+ * An overlay over the stance's base, at its own frames' times. An overlay runs once over its duration, so one that
+ * loops is refused rather than keyed as if it did not.
  * @param {FileBody} body
- * @param {OverlayClip} clip
+ * @param {OverlayClip & { loop?: boolean }} clip
  * @param {string} stance
  * @param {{ name: string; pose: Pose }} base
  */
 function overlayTimeline(body, clip, stance, base) {
+  if (clip.loop) throw new Error('an overlay cannot loop');
   return {
     ...refinedKeys(evenTimes(clip.frames.length, clip.durationSimSeconds, false), (time) =>
       frameOf(applyOverlay(body, base.pose, clip, time, SIDE, stance)),

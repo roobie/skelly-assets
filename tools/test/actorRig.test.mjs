@@ -216,6 +216,14 @@ for (const id of MOBS) {
       parent[path.at(-1)] = { ...clip, frames: clip.frames.slice(0, 1) };
       assert.throws(() => rigTimelines(body, single, row), /a clip of 1 frames cannot run over/);
     });
+  if (overlay)
+    test(`an overlay of ${id}'s that loops fails its bake`, () => {
+      const [[stance, ...path], clip] = overlay;
+      const looped = structuredClone(clips);
+      const parent = path.slice(0, -1).reduce((node, key) => node[key], looped[stance]);
+      parent[path.at(-1)] = { ...clip, loop: true };
+      assert.throws(() => rigTimelines(body, looped, row), /an overlay cannot loop/);
+    });
 
   // A gait's joint deltas run round with its phase however few frames it states, and its animation says it loops.
   const gait = [...clipEntries(clips)].find(([, clip]) => clip.kind === 'jointDelta' && clip.loop);
