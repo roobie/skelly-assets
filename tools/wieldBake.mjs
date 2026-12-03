@@ -64,18 +64,10 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
  * @property {KeyFrame} [drawn]
  */
 /** @typedef {{ from: string; offset?: Vec3 }} Anchor A named point of the weapon, moved. */
-/** @typedef {Anchor & { into: Vec3; axis?: Vec3 }} Pressed */
-/**
- * @typedef {object} HandSpec A hand on the weapon: where its socket lies, and how the hand closes on it.
- * @property {string} hands
- * @property {number} [grip]
- * @property {number} [slant]
- * @property {number} [seat]
- * @property {string} [from]
- * @property {Vec3} [offset]
- * @property {Vec3} into
- * @property {Vec3} [axis]
- */
+/** @typedef {Anchor & { into: Vec3; axis: Vec3; seat?: undefined }} Pressed A hand's socket pressed onto the weapon at an anchor. */
+/** @typedef {{ seat: number; into: Vec3; from?: undefined }} Seated A hand's socket a seat along the handle. */
+/** @typedef {{ hands: string; grip?: number; slant?: number }} Closing How a hand closes on its socket. */
+/** @typedef {Closing & (Pressed | Seated)} HandSpec A hand on the weapon: where its socket lies, and how the hand closes on it. */
 /** @typedef {{ model: string; lead: string; butt?: Anchor; hands: Readonly<Record<string, HandSpec>> }} ClassWeapon */
 /** @typedef {{ arms: string; lean?: number; sway?: number; swayLimitDeg?: number }} Carry How a walk carries the arms. */
 /**
@@ -118,7 +110,7 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
  * @param {string} kind
  * @returns {T}
  */
-const lookup = (record, id, kind) => {
+export const lookup = (record, id, kind) => {
   const found = record[id];
   if (found === undefined) throw new Error(`no ${kind} named ${id}`);
   return found;
@@ -129,7 +121,7 @@ const lookup = (record, id, kind) => {
  * @param {Strike} spec
  * @param {KeyName} key
  */
-const keyOf = (spec, key) => {
+export const keyOf = (spec, key) => {
   const frame = spec[key];
   if (!frame) throw new Error(`a strike names no ${key} key`);
   return frame;

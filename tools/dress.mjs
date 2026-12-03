@@ -1096,7 +1096,7 @@ export const dollModels = (dressing) => [dressing.bust, ...dressing.limbs.map(({
  * The doll from `filesOf(id)`, each doll model's `{ glb, entry }`: its parts from its GLB and anchors from its things
  * sidecar, as a built tree holds them or a build generates them.
  * @param {DollDressing} dressing
- * @param {(id: string) => { glb: Buffer; entry: { anchors?: Readonly<Record<string, Vec3>> } }} filesOf
+ * @param {(id: string) => { glb: Buffer; entry: { anchors?: Readonly<Record<string, Vec3>> | undefined } }} filesOf
  */
 export const dollFrom = (dressing, filesOf) =>
   dollOf(
