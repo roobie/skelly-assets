@@ -22,7 +22,7 @@ local lines(prefix, slot, x0, x1, z0, z1, n, y) = [
   // rolled rim and a riveted loop handle each side.
   h.compound('stock_pot', 1.6, [
     turned('body', 'body', 'y', [[0.006, 0], [0.006, 0.128], [0.236, 0.128], [0.240, 0.131], [0.244, 0.128], [0.240, 0.124], [0.012, 0.124], [0.012, 0]]),
-    turned('base', 'base', 'y', [[0, 0], [0, 0.122], [0.010, 0.122], [0.010, 0]]),
+    h.cylinder('base', 'base', 'y', 0.122, 0, 0.010),
   ] + potHandle('handle-a', 1, 0.128, 0.205, 0.025) + potHandle('handle-b', -1, 0.128, 0.205, 0.025), {
     body: 'steel-stainless', base: 'alu-bare', handle: 'steel-grey',
   }) + { title: 'Stock pot' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['metal'], place: ['kitchen'], setting: ['modern'] }, keywords: ['cooking'] } },

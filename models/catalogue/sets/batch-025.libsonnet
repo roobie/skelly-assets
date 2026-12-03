@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A ring of round stock turned about y: centre radius `R`, stock radius `t`, its underside at `y`.
 local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
   [t + t * std.sin(2 * std.pi * i / n), R + t * std.cos(2 * std.pi * i / n)]
@@ -21,8 +21,8 @@ local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
     box('chip-a', 'chip', [0.008, 0.012, -0.028], [0.030, 0.016, -0.010]),
     box('chip-b', 'chip', [0.036, 0.012, -0.028], [0.050, 0.016, -0.016]),
     box('chip-c', 'chip', [0.010, 0.012, 0.002], [0.022, 0.015, 0.014]),
-    disc('cap-a', 'cap', 0.004, 0.012, 0.024, 0.036, 0.008),
-    disc('cap-b', 'cap', 0.004, 0.012, 0.024, 0.046, 0.008),
+    cylinder('cap-a', 'cap', 'y', 0.004, 0.012, 0.024, [0.036, 0.008]),
+    cylinder('cap-b', 'cap', 'y', 0.004, 0.012, 0.024, [0.046, 0.008]),
     box('header', 'chip', [-0.040, 0.012, 0.020], [-0.010, 0.020, 0.026]),
     turned('socket', 'socket', 'z', [[0, 0], [0, 0.005], [0.006, 0.005], [0.006, 0.0035], [0.014, 0.0035], [0.014, 0]], [0.030, 0.014, 0.034]),
     box('led', 'led', [0.044, 0.012, 0.026], [0.048, 0.015, 0.030]),
@@ -31,7 +31,7 @@ local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
   // A sap spile: a steel tube 80 mm long, 12 mm across at the head, tapering to a 7 mm spout, with a bucket hook.
   h.compound('tree_spile', 0.018, [
     turned('tube', 'tube', 'x', [[0, 0.003], [0, 0.006], [0.012, 0.006], [0.014, 0.0045], [0.060, 0.0045], [0.080, 0.0035], [0.080, 0.002], [0, 0.002], [0, 0.003]], [-0.040, 0.008, 0]),
-    turned('collar', 'tube', 'x', [[0, 0.0045], [0, 0.008], [0.003, 0.008], [0.003, 0.0045], [0, 0.0045]], [-0.026, 0.008, 0]),
+    h.hollowCylinder('collar', 'tube', 'x', 0.0045, 0.008, -0.026, -0.023, [0.008, 0]),
     box('hook-stem', 'hook', [-0.022, 0, -0.001], [-0.018, 0.004, 0.001]),
     box('hook-foot', 'hook', [-0.022, 0, -0.001], [-0.010, 0.002, 0.001]),
     box('hook-tip', 'hook', [-0.012, 0, -0.001], [-0.010, 0.004, 0.001]),
@@ -41,12 +41,12 @@ local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
   // a small split ring through the tail.
   h.compound('rugged_usb_drive', 0.062, [
     turned('body', 'body', 'x', [[0, 0], [0, 0.0075], [0.004, 0.0085], [0.036, 0.0085], [0.036, 0]], [-0.030, 0.0085, 0]),
-    turned('knurl-a', 'knurl', 'x', [[0, 0], [0, 0.0086], [0.004, 0.0086], [0.004, 0]], [-0.020, 0.0085, 0]),
-    turned('knurl-b', 'knurl', 'x', [[0, 0], [0, 0.0086], [0.004, 0.0086], [0.004, 0]], [-0.012, 0.0085, 0]),
-    turned('seal', 'seal', 'x', [[0, 0], [0, 0.0088], [0.002, 0.0088], [0.002, 0]], [0.006, 0.0085, 0]),
+    h.cylinder('knurl-a', 'knurl', 'x', 0.0086, -0.020, -0.016, [0.0085, 0]),
+    h.cylinder('knurl-b', 'knurl', 'x', 0.0086, -0.012, -0.008, [0.0085, 0]),
+    h.cylinder('seal', 'seal', 'x', 0.0088, 0.006, 0.008, [0.0085, 0]),
     turned('cap', 'cap', 'x', [[0, 0], [0, 0.0085], [0.020, 0.0085], [0.024, 0.0065], [0.024, 0]], [0.008, 0.0085, 0]),
-    turned('lug', 'body', 'x', [[0, 0], [0, 0.003], [0.004, 0.003], [0.004, 0]], [-0.034, 0.0085, 0]),
-    turned('ring', 'ring', 'z', [[0, 0.0045], [0, 0.0065], [0.002, 0.0065], [0.002, 0.0045], [0, 0.0045]], [-0.039, 0.0085, -0.001]),
+    h.cylinder('lug', 'body', 'x', 0.003, -0.034, -0.03, [0.0085, 0]),
+    h.hollowCylinder('ring', 'ring', 'z', 0.0045, 0.0065, -0.001, 0.001, [-0.039, 0.0085]),
   ], { body: 'steel-stainless', knurl: 'steel-grey', seal: 'rubber-black', cap: 'steel-stainless', ring: 'steel-bright' }) + { title: 'Rugged USB drive' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['computer'] } },
 
   // A curled sheet of willow bark about 260 by 90 mm and 7 mm thick, grey furrowed outside up over a pale inner layer.
@@ -103,8 +103,8 @@ local torus(id, slot, R, t, y, x=0, z=0, n=10) = turned(id, slot, 'y', [
     turned('husk', 'husk', 'x', [[0, 0], [0, 0.008], [0.015, 0.016], [0.035, 0.026], [0.070, 0.028], [0.105, 0.026], [0.125, 0.016], [0.140, 0.008], [0.140, 0]], [-0.070, 0.028, 0]),
     turned('tail-a', 'husk', 'x', [[0, 0], [0, 0.012], [0.018, 0.005], [0.018, 0]], [-0.088, 0.028, 0]),
     turned('tail-b', 'husk', 'x', [[0, 0], [0, 0.005], [0.018, 0.012], [0.018, 0]], [0.070, 0.028, 0]),
-    turned('tie-a', 'tie', 'x', [[0, 0], [0, 0.0095], [0.004, 0.0095], [0.004, 0]], [-0.070, 0.028, 0]),
-    turned('tie-b', 'tie', 'x', [[0, 0], [0, 0.0095], [0.004, 0.0095], [0.004, 0]], [0.066, 0.028, 0]),
+    h.cylinder('tie-a', 'tie', 'x', 0.0095, -0.070, -0.066, [0.028, 0]),
+    h.cylinder('tie-b', 'tie', 'x', 0.0095, 0.066, 0.07, [0.028, 0]),
     box('rice', 'rice', [-0.040, 0.044, -0.012], [0.040, 0.057, 0.012]),
     box('vein-a', 'vein', [-0.050, 0.044, -0.020], [0.050, 0.056, -0.017]),
     box('vein-b', 'vein', [-0.050, 0.044, 0.017], [0.050, 0.056, 0.020]),

@@ -12,19 +12,19 @@ local plate(id, slot, outline, t, y=0) = prism(id, slot, 'y', outline, y, y + t)
     plate('sheet-b', 'alu', [[0.004, 0.006], [0.026, 0.002], [0.03, 0.03], [0.016, 0.044], [0.008, 0.026]], 0.0015),
     box('angle-floor', 'alu', [0.008, 0, -0.03], [0.046, 0.0015, -0.018]),
     box('angle-wall', 'alu', [0.008, 0.0015, -0.0195], [0.046, 0.012, -0.018]),
-    h.tube('ring', 'alu', 0.0062, 0.0075, -0.006, 0.009, 0.0075, 0.022),
+    h.hollowCylinder('ring', 'alu', 'x', 0.0062, 0.0075, -0.006, 0.009, [0.0075, 0.022]),
   ], { alu: 'alu-bare' }) + { title: 'Scrap aluminium' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 
   // A few brass chunks on about 90 by 70 mm: a 25 mm stub of hex bar, a short threaded pipe nipple and a
   // squashed lump of sheet.
   h.compound('scrap_brass', 0.18, [
-    turned('hex-bar', 'brass', 'x', [[0, 0], [0, 0.0125], [0.028, 0.0125], [0.028, 0]], [-0.04, 0.011, -0.016]),
+    h.cylinder('hex-bar', 'brass', 'x', 0.0125, -0.04, -0.012, [0.011, -0.016]),
     prism('hex-face', 'brass', 'x', [
       [0.011 + 0.0125 * std.sin(std.pi * k / 3), -0.016 + 0.0125 * std.cos(std.pi * k / 3)]
       for k in std.range(0, 5)
     ], -0.041, -0.04),
-    h.tube('nipple', 'brass', 0.0085, 0.0105, 0.0, 0.034, 0.0105, 0.014),
-    h.tube('nipple-thread', 'brass', 0.0085, 0.0113, 0.0, 0.009, 0.0105, 0.014),
+    h.hollowCylinder('nipple', 'brass', 'x', 0.0085, 0.0105, 0.0, 0.034, [0.0105, 0.014]),
+    h.hollowCylinder('nipple-thread', 'brass', 'x', 0.0085, 0.0113, 0.0, 0.009, [0.0105, 0.014]),
     plate('lump', 'brass', [[-0.03, -0.012], [-0.018, 0.02], [-0.034, 0.03], [-0.04, 0.0]], 0.006),
     plate('lump-fold', 'brass', [[-0.032, -0.006], [-0.022, 0.014], [-0.034, 0.02]], 0.004, 0.006),
   ], { brass: 'brass' }) + { title: 'Scrap brass' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
@@ -55,7 +55,7 @@ local plate(id, slot, outline, t, y=0) = prism(id, slot, 'y', outline, y, y + t)
     for i in std.range(0, 5)
   ] + [
     plate('ribbed', 'tin', [[0.004, -0.038], [0.026, -0.038], [0.026, -0.002], [0.004, -0.002]], 0.0006, 0.0006),
-    h.tube('curl', 'tin', 0.009, 0.0096, 0.0, 0.03, 0.0096, 0.008),
+    h.hollowCylinder('curl', 'tin', 'x', 0.009, 0.0096, 0.0, 0.03, [0.0096, 0.008]),
     plate('strip', 'tin', [[0.022, 0.006], [0.028, 0.006], [0.022, 0.04], [0.016, 0.04]], 0.0006),
   ], { tin: 'steel-bright' }) + { title: 'Scrap tin' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['metal'] } } },
 

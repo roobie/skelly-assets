@@ -2,7 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
 // Open slatted walls round a rectangle `lx` by `lz`, from `y0` to `y1`: posts `bar` wide with gaps as wide, `wall`
 // thick, for a vented plastic basket. Slot: wall.
 local slats(lx, lz, y0, y1, bar, wall) =
@@ -23,8 +22,6 @@ local band(id, slot, lx, lz, y0, y1, wall) = [
   box(id + '-left', slot, [-lx / 2, y0, -lz / 2], [-lx / 2 + wall, y1, lz / 2]),
   box(id + '-right', slot, [lx / 2 - wall, y0, -lz / 2], [lx / 2, y1, lz / 2]),
 ];
-// A horizontal band round a turned basket, standing on y, from `y0` to `y1` at radius `r`, `wall` thick.
-local ring(id, slot, r, y0, y1, wall) = turned(id, slot, 'y', [[0, r - wall], [0, r], [y1 - y0, r], [y1 - y0, r - wall], [0, r - wall]], [0, y0, 0]);
 // A collapsible rubber drum emptied and pressed flat, lying along x: a flat rubber body `length` long, `width` wide and
 // `thick` high, its ends tapering into gathered collars round a flat steel end fitting of radius `plate` at each end,
 // a valve on the +x fitting, a towing ring on each fitting and D-rings along both sides, with a stencilled panel on
@@ -81,7 +78,7 @@ local collapsedDrum(length, width, thick, plate) =
   h.compound('trashcan', 1.5, [
     turned('tub', 'tub', 'y', [[0, 0], [0, 0.17], [0.46, 0.195], [0.46, 0.185], [0.012, 0.16], [0.012, 0]]),
     turned('foot', 'tub', 'y', [[0, 0.165], [0, 0.175], [0.02, 0.176], [0.02, 0.165], [0, 0.165]]),
-    turned('lip', 'tub', 'y', [[0, 0.19], [0, 0.2], [0.02, 0.2], [0.02, 0.19], [0, 0.19]], [0, 0.44, 0]),
+    h.hollowCylinder('lip', 'tub', 'y', 0.19, 0.2, 0.44, 0.46),
     box('handle-left', 'tub', [-0.215, 0.38, -0.05], [-0.19, 0.4, 0.05]),
     box('handle-right', 'tub', [0.19, 0.38, -0.05], [0.215, 0.4, 0.05]),
     turned('lid', 'lid', 'y', [[0, 0], [0, 0.203], [0.02, 0.203], [0.04, 0.17], [0.05, 0.1], [0.05, 0]], [0, 0.46, 0]),
@@ -98,13 +95,13 @@ local collapsedDrum(length, width, thick, plate) =
     box('lid', 'lid', [-0.3, 1.06, -0.38], [0.3, 1.1, 0.36]),
     box('lid-lip', 'lid', [-0.29, 1.03, -0.39], [0.29, 1.1, -0.37]),
     box('hinge', 'lid', [-0.27, 1.06, 0.34], [0.27, 1.11, 0.38]),
-    turned('grip', 'grip', 'x', [[0, 0], [0, 0.018], [0.5, 0.018], [0.5, 0]], [-0.25, 1.1, 0.38]),
+    h.cylinder('grip', 'grip', 'x', 0.018, -0.25, 0.25, [1.1, 0.38]),
     box('grip-left', 'body', [-0.27, 1.06, 0.34], [-0.22, 1.12, 0.4]),
     box('grip-right', 'body', [0.22, 1.06, 0.34], [0.27, 1.12, 0.4]),
     box('foot', 'body', [-0.2, 0, -0.29], [0.2, 0.06, -0.2]),
-    turned('axle', 'axle', 'x', [[0, 0], [0, 0.015], [0.64, 0.015], [0.64, 0]], [-0.32, 0.1, 0.3]),
-    turned('wheel-left', 'wheel', 'x', [[0, 0], [0, 0.1], [0.05, 0.1], [0.05, 0]], [-0.32, 0.1, 0.3]),
-    turned('wheel-right', 'wheel', 'x', [[0, 0], [0, 0.1], [0.05, 0.1], [0.05, 0]], [0.27, 0.1, 0.3]),
+    h.cylinder('axle', 'axle', 'x', 0.015, -0.32, 0.32, [0.1, 0.3]),
+    h.cylinder('wheel-left', 'wheel', 'x', 0.1, -0.32, -0.27, [0.1, 0.3]),
+    h.cylinder('wheel-right', 'wheel', 'x', 0.1, 0.27, 0.32, [0.1, 0.3]),
   ], { body: 'plastic-green', lid: 'plastic-green', grip: 'plastic-green', axle: 'steel', wheel: 'rubber-black' }) + { title: 'Large trash can' } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'] } } } + { forward: '-z' },
 
   // A large round straw basket, 440 mm across the top and 400 mm tall: woven bands of two straw tones round a
@@ -115,7 +112,7 @@ local collapsedDrum(length, width, thick, plate) =
     turned('weave-%d' % i, 'weave', 'y', [[0, 0.168 + 0.045 * (0.03 + i * 0.05) / 0.38], [0, 0.176 + 0.045 * (0.03 + i * 0.05) / 0.38], [0.025, 0.176 + 0.045 * (0.055 + i * 0.05) / 0.38], [0.025, 0.168 + 0.045 * (0.055 + i * 0.05) / 0.38], [0, 0.168 + 0.045 * (0.03 + i * 0.05) / 0.38]], [0, 0.03 + i * 0.05, 0])
     for i in std.range(0, 6)
   ] + [
-    ring('rim', 'rim', 0.225, 0.37, 0.4, 0.022),
+    h.hollowCylinder('rim', 'rim', 'y', 0.225 - 0.022, 0.225, 0.37, 0.4),
   ] + std.flattenArrays([
     [
       box('handle-%s-front' % s.id, 'rim', [s.x0, 0.38, -0.07], [s.x0 + 0.016, 0.47, -0.05]),

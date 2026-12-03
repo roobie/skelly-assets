@@ -60,9 +60,9 @@ local pauldronScale = 1.25;
 local ps = pauldronScale;
 local upperAdd = [
   round(h.dome('pauldron', 'plate', 0.19 * ps, 0.12 * ps, 0.028 * ps, 'y', [0, -0.03 * ps, 0])),
-  round(h.disc('pauldron-rim', 'insignia', 0.198 * ps, -0.05 * ps, -0.025 * ps)),
-  round(h.disc('pauldron-lame-1', 'plate', 0.17 * ps, -0.09 * ps, -0.045 * ps)),
-  round(h.disc('pauldron-lame-2', 'trim', 0.14 * ps, -0.125 * ps, -0.085 * ps)),
+  round(h.cylinder('pauldron-rim', 'insignia', 'y', 0.198 * ps, -0.05 * ps, -0.025 * ps)),
+  round(h.cylinder('pauldron-lame-1', 'plate', 'y', 0.17 * ps, -0.09 * ps, -0.045 * ps)),
+  round(h.cylinder('pauldron-lame-2', 'trim', 'y', 0.14 * ps, -0.125 * ps, -0.085 * ps)),
   h.box('comb', 'trim', [-0.012 * ps, 0.08 * ps, -0.12 * ps], [0.012 * ps, 0.108 * ps, 0.12 * ps]),
   oct('rerebrace', 'plate', -arm.upperLength - arm.seamOverlap, -0.14, uw + 0.05, ud + 0.05, 0.03),
 ];
@@ -137,13 +137,13 @@ local helmet = [
   h.box('cheek-%d' % i, 'plate', [[-(side + 0.027), side - 0.02][i], foot + 0.015, -0.04], [[-(side - 0.02), side + 0.027][i], 0.2, front - 0.015])
   for i in [0, 1]
 ] + [
-  round(h.rod('ear-%d' % i, 'trim', 0.055, [-(side + 0.055), side + 0.025][i], [-(side + 0.025), side + 0.055][i], 0.13))
+  round(h.cylinder('ear-%d' % i, 'trim', 'x', 0.055, [-(side + 0.055), side + 0.025][i], [-(side + 0.025), side + 0.055][i], [0.13, 0]))
   for i in [0, 1]
 ] + [
   h.box('bolt-%d' % i, 'rivet', [[-(side + 0.03), side][i], foot + 0.025, 0.1], [[-side, side + 0.03][i], foot + 0.05, 0.12])
   for i in [0, 1]
 ] + [
-  round(h.rod('filter', 'trim', 0.03, -(side + 0.09), -(side + 0.03), foot + 0.045, 0.09)),
+  round(h.cylinder('filter', 'trim', 'x', 0.03, -(side + 0.09), -(side + 0.03), [foot + 0.045, 0.09])),
 ];
 
 local body = fit.trooper('armor_heavy', livery, title='Heavy body armour');

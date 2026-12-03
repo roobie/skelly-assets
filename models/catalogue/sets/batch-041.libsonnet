@@ -38,24 +38,24 @@ local sheetRow(id, massKg, w, d, heights, thickness, finish, grain) =
   h.compound('filter_port_40mm', 0.024, [
     h.turned('body', 'body', 'y', [[0, 0], [0, 0.0225], [0.004, 0.0225], [0.004, 0.019], [0.022, 0.019], [0.022, 0.013], [0.03, 0.013], [0.03, 0]]),
   ] + [
-    h.turned('thread-%d' % i, 'thread', 'y', [[0, 0.0185], [0, 0.0208], [0.0016, 0.0208], [0.0016, 0.0185], [0, 0.0185]], [0, 0.0065 + i * 0.0035, 0])
+    h.hollowCylinder('thread-%d' % i, 'thread', 'y', 0.0185, 0.0208, 0.0065 + i * 0.0035, 0.0065 + i * 0.0035 + 0.0016)
     for i in std.range(0, 3)
   ] + [
-    h.turned('ring', 'ring', 'y', [[0, 0.0125], [0, 0.0155], [0.004, 0.0155], [0.004, 0.0125], [0, 0.0125]], [0, 0.022, 0]),
-    h.turned('flange-grip', 'thread', 'y', [[0, 0.022], [0, 0.0228], [0.004, 0.0228], [0.004, 0.022], [0, 0.022]], [0, 0, 0]),
+    h.hollowCylinder('ring', 'ring', 'y', 0.0125, 0.0155, 0.022, 0.026),
+    h.hollowCylinder('flange-grip', 'thread', 'y', 0.022, 0.0228, 0, 0.004),
     // The open bore, painted flush because compound pieces only add.
-    h.disc('bore', 'bore', 0.0085, 0.029, 0.031),
+    h.cylinder('bore', 'bore', 'y', 0.0085, 0.029, 0.031),
   ], { body: 'plastic-clear', thread: 'plastic-frosted', ring: 'steel-grey', bore: 'paint-charcoal' }) + { title: '40 mm filter port' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['plastic'], setting: ['modern'] } } },
 
   // A gas mask's inhalation valve, 35 mm across and 13 mm tall: a black plastic seat with a snap spigot under it and a
   // thin amber rubber flap held down by a centre pin.
   h.compound('inhalation_valve', 0.004, [
-    h.turned('seat', 'seat', 'y', [[0, 0.0135], [0, 0.0175], [0.008, 0.0175], [0.008, 0.0135], [0, 0.0135]], [0, 0, 0]),
-    h.turned('spigot', 'seat', 'y', [[0, 0.0095], [0, 0.0125], [0.005, 0.0125], [0.005, 0.0095], [0, 0.0095]], [0, -0.005, 0]),
+    h.hollowCylinder('seat', 'seat', 'y', 0.0135, 0.0175, 0, 0.008),
+    h.hollowCylinder('spigot', 'seat', 'y', 0.0095, 0.0125, -0.005, 0),
     box('spoke-x', 'seat', [-0.014, 0, -0.0015], [0.014, 0.003, 0.0015]),
     box('spoke-z', 'seat', [-0.0015, 0, -0.014], [0.0015, 0.003, 0.014]),
-    h.disc('flap', 'flap', 0.0135, 0.003, 0.005),
-    h.disc('pin', 'seat', 0.0035, 0.005, 0.008),
+    h.cylinder('flap', 'flap', 'y', 0.0135, 0.003, 0.005),
+    h.cylinder('pin', 'seat', 'y', 0.0035, 0.005, 0.008),
   ], { seat: 'plastic-matte-black', flap: 'rubber-gum' }) + { title: 'Inhalation valve' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'materials', tags: { material: ['plastic', 'rubber'], setting: ['modern'] } } },
 
   // A 152 mm square of stretch fabric lying loose, rippled where it was cut from a garment.

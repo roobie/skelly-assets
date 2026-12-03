@@ -3,15 +3,13 @@ local f = import 'packages/thing-authoring-tool/footwear.libsonnet';
 local boots = import 'models/measures/footwear.libsonnet';
 local g = import 'packages/thing-authoring-tool/garments.libsonnet';
 local box = h.box;
-// A ring on y between radii r0 and r1 from y0 to y1.
-local ring(id, slot, r0, r1, y0, y1) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [0, y0, 0]);
 // A circlet standing on its lower edge, front on +z: a wooden band of radius r and height ht, metal bands round both
 // edges, metal studs round it and a pointed metal plaque at the front. Slots: band, trim.
 local circlet(r, ht) =
   [
-    ring('band', 'band', r - 0.006, r, 0, ht),
-    ring('rim-low', 'trim', r - 0.006, r + 0.002, 0, 0.004),
-    ring('rim-high', 'trim', r - 0.006, r + 0.002, ht - 0.004, ht),
+    h.hollowCylinder('band', 'band', 'y', r - 0.006, r, 0, ht),
+    h.hollowCylinder('rim-low', 'trim', 'y', r - 0.006, r + 0.002, 0, 0.004),
+    h.hollowCylinder('rim-high', 'trim', 'y', r - 0.006, r + 0.002, ht - 0.004, ht),
     h.prism('plaque', 'trim', 'z', [[-0.022, 0], [0.022, 0], [0.022, ht], [0, ht + 0.03], [-0.022, ht]], r - 0.002, r + 0.003),
     h.prism('plaque-inset', 'band', 'z', [[-0.01, 0.008], [0.01, 0.008], [0.01, ht], [0, ht + 0.016], [-0.01, ht]], r + 0.003, r + 0.005),
   ] + [

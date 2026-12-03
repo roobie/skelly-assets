@@ -30,7 +30,8 @@ import {
 } from '../site/kinematics.mjs';
 import { compilePose, frameAngles } from '../site/poseFile.mjs';
 import { dollRig } from './dollRig.mjs';
-import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER, readDressing } from './dress.mjs';
+import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER } from './dress.mjs';
+import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';

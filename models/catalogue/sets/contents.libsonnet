@@ -58,8 +58,8 @@ local capsule(id, length, radius, x, z) = [
     cone('tuft', 'leaf', 0.016, 0.01),
     h.taperedBlock('bud-a', 'leaf', [0.006, 0, -0.012], [0.018, 0.012, 0], 0.003, [0.003, 0.003, 0.003], 0.002),
     h.taperedBlock('bud-b', 'leaf', [-0.02, 0, 0.002], [-0.008, 0.009, 0.014], 0.003, [0.003, 0.003, 0.003], 0.002),
-    h.rod('stalk-a', 'stem', 0.0015, -0.026, -0.006, 0.003),
-    turned('stalk-b', 'stem', 'z', [[0, 0], [0, 0.0015], [0.012, 0.0015], [0.012, 0]], [0.002, 0.003, 0.012]),
+    h.cylinder('stalk-a', 'stem', 'x', 0.0015, -0.026, -0.006, [0.003, 0]),
+    h.cylinder('stalk-b', 'stem', 'z', 0.0015, 0.012, 0.024, [0.002, 0.003]),
   ], { leaf: 'plant-dried', stem: 'wood-walnut' }) + { title: 'Leaf heap' } + loose('medical', ['plant']),
 
   // A spill of dry grit, 60 mm across and 18 mm tall, with a few coarse grains beside it.

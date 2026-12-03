@@ -39,7 +39,7 @@ local pieces = [
   ]
   for layer in [{ name: 'face', y: [face, face + 0.005] }, { name: 'back', y: [s.back - win.glass, s.back] }]
 ] + [
-  h.turned('handle', 'handle', 'z', [[0, 0], [0, 0.016], [0.12, 0.016], [0.12, 0]], [hand, 0.022, -0.06]),
+  h.cylinder('handle', 'handle', 'z', 0.016, -0.06, 0.06, [hand, 0.022]),
 ] + [
   h.box('handle-post-%d' % i, 'fitting', [hand - 0.014, 0.01, z - 0.0075], [hand + 0.014, s.back, z + 0.0075])
   for i in [0, 1]

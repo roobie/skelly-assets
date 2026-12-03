@@ -168,8 +168,7 @@ local mounts = [
   for i in std.range(0, ovalSteps - 1)
 ];
 local wrap = menuki('menuki-omote', omoteMenuki, 1) + menuki('menuki-ura', uraMenuki, -1) + [
-  h.turned('mekugi', 'mekugi', 'z', [[0, 0], [0, mekugiRadius], [tsukaWidth + ito, mekugiRadius], [tsukaWidth + ito, 0]],
-           [diamondAt(mekugiAt), 0, -halfZ - ito / 2]),
+  h.cylinder('mekugi', 'mekugi', 'z', mekugiRadius, -halfZ - ito / 2, -halfZ - ito / 2 + (tsukaWidth + ito), [diamondAt(mekugiAt), 0]),
 ] + [
   sideIto(k, sign, side[0], side[1])
   for k in std.range(0, diamonds)

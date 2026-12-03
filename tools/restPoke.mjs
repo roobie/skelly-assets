@@ -9,25 +9,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
-import { restClearance } from '../site/clearance.mjs';
-import { compareCodeUnits } from './codeUnitOrder.mjs';
-import { coverGaps, dollRig, restMeshes } from './dollRig.mjs';
-import {
-  dollDressings,
-  dollModels,
-  dollOf,
-  fittedGarments,
-  modelMeshes,
-  modelParts,
-  readDressing,
-  wornPieces,
-  wornSites,
-} from './dress.mjs';
+import { dollDressings, dollModels, fittedGarments, wornPieces } from './dress.mjs';
+import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
-import { closureCode } from './importClosure.mjs';
+import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
-import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
+import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -56,65 +44,20 @@ function garmentTask(garment, { models, dressing, doll }, files) {
   return { garment, dressing, doll, pieces };
 }
 
-// One garment at rest, the unit a worker runs: `pokes`, the deepest poke of each body part out of each piece, as
-// [{ bone, piece, depth }], and `gaps`, what its pieces declare they cover but do not enclose (tools/dollRig.mjs,
-// `coverGaps`). Both read the same doll and pieces, so they are probed and kept together.
-export function probeGarment({ garment, dressing, doll: figure, pieces }) {
-  // A Buffer crosses to a worker thread as a plain Uint8Array, and the GLB readers take a Buffer.
-  const glbs = new Map(
-    [...Object.entries(figure), ...pieces.map((piece) => [piece.id, piece])].map(([id, { glb }]) => [
-      id,
-      Buffer.from(glb.buffer, glb.byteOffset, glb.byteLength),
-    ]),
-  );
-  const doll = dollOf(
-    dressing,
-    Object.fromEntries(
-      Object.entries(figure).map(([id, { anchors }]) => [id, { parts: modelParts(glbs.get(id)), anchors }]),
-    ),
-  );
-  const rig = dollRig(doll, dressing);
-  const meshes = new Map();
-  // Only whole models are kept: the cover check picks a few primitives of a doll part, once each.
-  const meshesOf = (id, keep) => {
-    if (keep) return modelMeshes(glbs.get(id), keep);
-    if (!meshes.has(id)) meshes.set(id, modelMeshes(glbs.get(id)));
-    return meshes.get(id);
-  };
-  // A garment with pieces is placed by them alone, so it has no loose box or anchors to read.
-  const loose = (id) => {
-    throw new Error(`${garment}: ${id} is placed loose, not by its worn pieces`);
-  };
-  const sites = wornSites({ id: garment }, { dressing, doll, models: pieces, boxOf: loose, anchorsOf: loose });
-  const deepest = new Map();
-  for (const { bone, piece, depth } of restClearance(rig, restMeshes(rig, sites, meshesOf)).pokes) {
-    const pair = `${bone}\0${piece}`;
-    if (!(deepest.get(pair)?.depth >= depth)) deepest.set(pair, { bone, piece, depth });
-  }
-  const pokes = [...deepest.values()].sort(
-    (a, b) => compareCodeUnits(a.bone, b.bone) || compareCodeUnits(a.piece, b.piece),
-  );
-  return { pokes, gaps: coverGaps(rig, sites, meshesOf) };
-}
-
-const HERE = import.meta.dirname;
-// The code a probe runs: this module's import closure. A cached probe is only as good as the code and the runtime that
-// made it.
-const checkerHash = () => codeFingerprint(HERE, closureCode(HERE, [import.meta.filename]));
+// The module a worker thread runs a probe in: the code a cached probe is keyed by, and no more, so a change to this
+// driver misses nothing. A cached probe is only as good as the code and the runtime that made it.
+const PROBE = new URL('./garmentProbe.mjs', import.meta.url);
+const checkerHash = () => pinnedFingerprint(PROBE);
 const CACHE_FOLDER = 'rest-poke';
 
 // A GLB stands in the key by its digest: the key is what made the result, and the bytes are only how it was carried.
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export const keyedTask = (task) =>
+  JSON.stringify(task, function bytesByDigest(name, value) {
+    return this[name] instanceof Uint8Array ? digest(this[name]) : value;
+  });
 const taskHash = (task, checker) =>
-  createHash('sha256')
-    .update(checker)
-    .update(
-      JSON.stringify(task, function bytesByDigest(name, value) {
-        return this[name] instanceof Uint8Array ? digest(this[name]) : value;
-      }),
-    )
-    .digest('hex')
-    .slice(0, 32);
+  createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 
 // The pokes and cover gaps of every fitted garment among `models` ({ id, tags }) on every doll, by doll
 // then garment (`probeGarment`): from the cache folder when a garment's inputs and the checker are as they were, else
@@ -166,7 +109,7 @@ export async function restPokeResults(
     else results[entry.doll][entry.garment] = stored;
   }
   if (missing.length > 0) {
-    const pool = workerPool(import.meta.url, 'probeGarment', Math.min(workers, missing.length));
+    const pool = workerPool(PROBE, 'probeGarment', Math.min(workers, missing.length));
     try {
       await Promise.all(
         missing.map(async ({ doll, garment, task, hash }) => {

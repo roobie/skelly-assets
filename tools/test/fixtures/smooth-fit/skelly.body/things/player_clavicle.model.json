@@ -1,0 +1,25 @@
+{
+  "id": "player_clavicle",
+  "file": "assets/models/player_clavicle.glb",
+  "parts": {
+    "clavicle": {
+      "node": "clavicle:bust",
+      "massKg": 1,
+      "centreOfMass": [
+        -0.11877985569135621,
+        -0.01681077897216905,
+        -0.09323766750110443
+      ]
+    }
+  },
+  "anchors": {
+    "clavicle": [
+      0,
+      0,
+      0
+    ]
+  },
+  "paintable": [
+    "skin"
+  ]
+}

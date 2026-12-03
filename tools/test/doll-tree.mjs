@@ -5,17 +5,10 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { after } from 'node:test';
 import { modelSources } from '../check-sources.mjs';
-import { dollRig, restMeshes, treeMeshes } from '../dollRig.mjs';
-import {
-  dollDressing,
-  dollDressings,
-  dollModels,
-  modelBox,
-  PLAYER,
-  readDoll,
-  readDressing,
-  wornSites,
-} from '../dress.mjs';
+import { dollRig, restMeshes } from '../dollRig.mjs';
+import { treeMeshes } from '../dollRigExport.mjs';
+import { dollDressing, dollDressings, dollModels, modelBox, PLAYER, wornSites } from '../dress.mjs';
+import { readDoll, readDressing } from '../dressingFiles.mjs';
 import { thingEntryFile } from '../layout.mjs';
 import { readPressCheck } from '../press-check.mjs';
 import { manifestTaxonomy } from '../taxonomy.mjs';
