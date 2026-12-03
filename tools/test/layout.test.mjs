@@ -107,6 +107,24 @@ test('every mob row names a pack and actor output paths', () => {
   }
 });
 
+test('a mob row whose run is not a speed above zero and numeric params is refused by its id', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mob-run-'));
+  const sheet = JSON.parse(readFileSync(join(repo, 'models/mobs.json'), 'utf8'));
+  mkdirSync(join(root, 'models'));
+  try {
+    for (const run of [2, { params: {} }, { speed: 0, params: {} }, { speed: 2 }, { speed: 2, params: { limp: 'x' } }]) {
+      sheet.mobs = [{ id: 'runner', template: 'humanoid', pack: 'fixture', run }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.throws(() => readMobRows(root), /runner needs .*run/, JSON.stringify(run));
+    }
+    sheet.mobs = [{ id: 'runner', template: 'humanoid', pack: 'fixture', run: { speed: 2, params: { limp: 0 } } }];
+    writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+    assert.deepEqual(readMobRows(root)[0]?.run, { speed: 2, params: { limp: 0 } });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the roster builder writes each id at its pack path, with its sidecar and its smooth copy, and nowhere else', () => {
   const [{ packId, id }] = readRoster();
   const out = mkdtempSync(join(tmpdir(), 'roster-'));

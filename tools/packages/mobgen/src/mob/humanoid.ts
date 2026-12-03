@@ -37,6 +37,20 @@ const sideSign = (s: Side): number => (s === 'L' ? -1 : 1);
 
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
+/** The params only the gait reads, so a figure may move by other values of them without its body changing: a row's
+ * run sets its own (tools/actorClips.mjs). */
+export const HUMANOID_MOTION_PARAMS = [
+  'armSwing',
+  'armRaise',
+  'limp',
+  'strideFactor',
+  'pelvisSway',
+  'spineTwist',
+  'headLoll',
+  'jawChatter',
+  'footLift',
+] as const;
+
 /** Params sampled in this fixed order (see core/generate.ts's sampleParams). */
 export const HUMANOID_PARAM_ORDER = [
   'height',
@@ -65,15 +79,7 @@ export const HUMANOID_PARAM_ORDER = [
   'pantsTear',
   'hairCover',
   'woundCount',
-  'armSwing',
-  'armRaise',
-  'limp',
-  'strideFactor',
-  'pelvisSway',
-  'spineTwist',
-  'headLoll',
-  'jawChatter',
-  'footLift',
+  ...HUMANOID_MOTION_PARAMS,
 ] as const;
 
 export type HumanoidParams = Readonly<Record<(typeof HUMANOID_PARAM_ORDER)[number], number>> & {

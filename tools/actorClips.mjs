@@ -1,7 +1,7 @@
 // @ts-check
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
-/** @import { MobRow } from './layout.mjs' */
+/** @import { MobRow, MobRun } from './layout.mjs' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Pose } from './packages/mobgen/src/core/pose.ts' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
@@ -48,6 +48,7 @@ import {
   stepLengthMeters,
   walkPose,
 } from './packages/mobgen/src/mob/gait.ts';
+import { HUMANOID_MOTION_PARAMS } from './packages/mobgen/src/mob/humanoid.ts';
 import { idleBasePose, idleMotion } from './packages/mobgen/src/mob/idle.ts';
 import {
   INSECT_LUNGE,
@@ -68,7 +69,7 @@ import { flinchClipFor, HIT_FLINCH } from './packages/mobgen/src/mob/reactions.t
 import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mob/walker/motion.ts';
 
 /** @typedef {Pick<MobRow, 'walk_frames' | 'attack_frames'>} FrameCounts */
-/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'crawls' | 'crawl_stride' | 'walk_speed'>} HumanoidRow */
+/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'crawls' | 'crawl_stride' | 'walk_speed' | 'run'>} HumanoidRow */
 /**
  * How a pose clip is sampled and what it states of itself: its frame count, whether it loops, the span its cursor runs
  * (see `poseClip`), and the moments and speeds a consumer reads beside its frames. `duration` and `period` are refused,
@@ -89,6 +90,7 @@ import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mo
  * @property {number} [takeoffAtSimSeconds]
  * @property {number} [landAtSimSeconds]
  * @property {number} [idleBlendSpeed]
+ * @property {number} [speedMetresPerSecond]
  */
 
 /** @param {Figure['genome']} genome a humanoid's, whose params are its template's, which the gait names */
@@ -479,7 +481,8 @@ export function walkerClips(figure, _template, row) {
 /**
  * Both locomotion sets use the same figure, including injured crawling on a standing rig. A row's `crawls` flag
  * selects whether it bakes a crawling set at all: built data holds only what the game uses. Its crawl walk
- * states the row's authored `crawl_stride` as `strideMetres`, like the standing walk states its own distance.
+ * states the row's authored `crawl_stride` as `strideMetres`, like the standing walk states its own distance. A row's
+ * `run` bakes a second standing gait the same way, so a chase and a wander are the game's to choose between.
  * @param {Pick<Figure, 'realized' | 'genome' | 'seed'>} figure
  * @param {HumanoidRow & { legCut?: number | undefined }} row
  */
@@ -549,8 +552,27 @@ export function humanoidPoseClips(figure, row) {
       ]),
     ),
     walk: standingGait(actor, row.walk_speed, { idleBlendSpeed: IDLE_BLEND_SPEED_MPS }),
+    // A run is played at its own pace, not the row's walk speed, so it states it.
+    ...(row.run === undefined
+      ? {}
+      : { run: standingGait(runner(actor, row.run), row.run.speed, { speedMetresPerSecond: row.run.speed }) }),
   };
   return crawling ? { standing, crawling } : { standing };
+}
+
+const MOTION_PARAMS = new Set(/** @type {readonly string[]} */ (HUMANOID_MOTION_PARAMS));
+
+/**
+ * The walker as it runs: the same body moving by the run's motion params, with a cache of its own, since the step
+ * plans it keeps are drawn from the params.
+ * @param {LoopingWalker} walker
+ * @param {MobRun} run
+ * @returns {LoopingWalker}
+ */
+function runner(walker, run) {
+  const unknown = Object.keys(run.params).filter((name) => !MOTION_PARAMS.has(name));
+  if (unknown.length > 0) throw new RangeError(`a run sets only motion params, not ${unknown.join(', ')}`);
+  return { ...walker, params: { ...walker.params, ...run.params }, cache: createGaitCache() };
 }
 
 /**

@@ -3,6 +3,7 @@
 // file (a recipe file, a roster pack in models/export.json, a mob row's `pack` in models/mobs.json or a sound file).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
+import { isObject } from './facetTerms.mjs';
 import { recipePackIds } from './recipes.mjs';
 import { inheritTaxonomy } from './taxonomy.mjs';
 
@@ -47,12 +48,19 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {NonNullable<Template['parts']>} [parts]
  * @property {string} [attack_clip]
  * @property {Readonly<Record<string, string>>} [clip_paths]
+ * @property {MobRun} [run]
  * @property {number} [budget_headroom]
  * @property {Partial<Template['budgets']>} [budgets]
  * @property {LookAtProfile} [lookAt]
  * @property {MobPaint} [paint]
  */
 /** @typedef {MobRowFields & Record<string, unknown>} MobRow */
+/**
+ * A standing humanoid's second gait: the pace it runs at and the motion params it runs by in place of its genome's.
+ * @typedef {object} MobRun
+ * @property {number} speed metres a second
+ * @property {Readonly<Record<string, number>>} params
+ */
 
 /**
  * A sound row with the files it is baked to under its pack.
@@ -151,6 +159,21 @@ const mergedMobRows = (root) => {
   });
 };
 
+/**
+ * A row's run as written, or the refusal of it. Which params a run may set is its body plan's to say (tools/actorClips.mjs).
+ * @param {unknown} run
+ * @param {(what: string) => Error} refuse
+ * @returns {MobRun}
+ */
+function mobRun(run, refuse) {
+  if (!isObject(run)) throw refuse('a run of a speed and params');
+  const { speed, params } = run;
+  if (typeof speed !== 'number' || !(speed > 0)) throw refuse('a run speed above zero');
+  if (!isObject(params) || !Object.values(params).every(Number.isFinite))
+    throw refuse('run params mapping a param to a number');
+  return { speed, params: /** @type {Readonly<Record<string, number>>} */ (params) };
+}
+
 // models/mobs.json's rows with the sheet's defaults applied; a row's taxonomy inherits the defaults' by the taxonomy rule.
 /**
  * @param {string} [root]
@@ -190,6 +213,7 @@ export function readMobRows(root = repo) {
       idle,
       crawls,
       ...(merged.paint === undefined ? {} : { paint: /** @type {MobPaint} */ (merged.paint) }),
+      ...(merged.run === undefined ? {} : { run: mobRun(merged.run, refuse) }),
       seed: number('seed'),
       scale: number('scale'),
       lod_divisor: number('lod_divisor'),

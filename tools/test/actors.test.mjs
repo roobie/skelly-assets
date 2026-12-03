@@ -22,14 +22,25 @@ const swapFrame = ({ root, rotations, ...rest }) => ({
 });
 
 // Exercise the on-disk row boundary while sharing the existing live-pose assertions.
-async function bakeFixture(model, options = {}) {
+async function bakeRow(row) {
   const { exportMob } = await import('../mobs.mjs');
   const { outputPath } = await import('../layout.mjs');
   const { mkdtempSync, readFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const out = mkdtempSync(join(tmpdir(), 'actor-clips-'));
-  const row = {
+  try {
+    const { model: indexModel } = exportMob(row, out);
+    const bytes = (file) => readFileSync(join(out, outputPath(row.pack, file)));
+    const read = (file) => JSON.parse(bytes(file));
+    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb), indexModel };
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}
+
+function bakeFixture(model, options = {}) {
+  return bakeRow({
     id: `fixture.${model}`,
     type: `fixture.${model}`,
     template: model,
@@ -50,15 +61,7 @@ async function bakeFixture(model, options = {}) {
     clips: 'fixture/actor.clips.json',
     genome: 'fixture/actor.genome.json',
     ...options,
-  };
-  try {
-    const { model: indexModel } = exportMob(row, out);
-    const bytes = (file) => readFileSync(join(out, outputPath(row.pack, file)));
-    const read = (file) => JSON.parse(bytes(file));
-    return { body: read(row.body), clips: read(row.clips), genome: read(row.genome), glb: bytes(row.glb), indexModel };
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
+  });
 }
 
 const cellFixture = () => ({
@@ -498,6 +501,56 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
     () => humanoidPoseClips(templateFigure('legless-humanoid', 1), { ...row, crawls: false, legCut: 0.55 }),
     RangeError,
   );
+});
+
+test("a row's run is a second standing gait by motion params of its own at a pace it states, leaving the walk as drawn", async () => {
+  const { humanoidPoseClips } = await import('../actorClips.mjs');
+  const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
+  const figure = templateFigure('humanoid', 1);
+  const row = { walkCycles: 1, walk_frames: 8, walk_speed: 0.8, crawls: false };
+  const walking = humanoidPoseClips(figure, row);
+  assert(!('run' in walking.standing), 'a row without a run bakes none');
+  const running = humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { armSwing: 30 } } });
+  assert.deepEqual(running.standing.walk, walking.standing.walk);
+  const { run } = running.standing;
+  assert.equal(run.loop, true);
+  assert.equal(run.speedMetresPerSecond, 2.4);
+  assert(run.strideMetres > 0);
+  assert.notDeepEqual(run.frames, walking.standing.walk.frames);
+  assert.throws(
+    () => humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { height: 3 } } }),
+    /a run sets only motion params, not height/,
+  );
+});
+
+// The angle between two unit quaternions, in radians.
+const turnBetween = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+
+test("the bogling's run plays at standing/move/run, a grounded loop without a pop that covers ground faster than its trudge", async () => {
+  const { readMobRows } = await import('../layout.mjs');
+  const { decodeFrame, groundFit } = await import('../actorCompose.mjs');
+  const { clipPlaySeconds, nodeAt } = await import('../../site/clipFrames.mjs');
+  const row = readMobRows().find((candidate) => candidate.id === 'bogling');
+  const { body, clips } = await bakeRow(row);
+  const trudge = nodeAt(clips, ['standing', 'move', 'trudge']);
+  const run = nodeAt(clips, ['standing', 'move', 'run']);
+  assert.equal(run?.kind, 'pose');
+  assert.equal(run.loop, true);
+  const metresPerSecond = (clip) => (clip.strideMetres * clip.cycles) / clipPlaySeconds(clip, row.walk_speed);
+  assert(metresPerSecond(run) > metresPerSecond(trudge), 'the run outpaces the trudge');
+  const boneIds = body.bones.map((bone) => bone.id);
+  for (const [name, clip] of Object.entries({ trudge, run })) {
+    for (const [i, frame] of clip.frames.entries()) {
+      const { lowest } = groundFit(body, decodeFrame(frame), boneIds);
+      assert(Math.abs(lowest) < 0.02, `the ${name} stands on the ground at frame ${i}, not ${lowest} m off it`);
+    }
+    // The step from the last frame round to the first is no larger than any step within the loop.
+    const steps = clip.frames.map((frame, i) => {
+      const next = clip.frames[(i + 1) % clip.frames.length];
+      return Math.max(...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])));
+    });
+    assert(steps.at(-1) <= Math.max(...steps.slice(0, -1)), `the ${name} loops without a pop`);
+  }
 });
 
 test('a humanoid row that does not crawl bakes no crawling set', async () => {
