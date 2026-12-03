@@ -422,15 +422,8 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
   const { humanoidPoseClips } = await import('../actorClips.mjs');
   const { decodeFrame } = await import('../actorCompose.mjs');
   const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
-  const {
-    advanceClock,
-    createGaitCache,
-    footRestExtents,
-    INITIAL_CLOCK,
-    legGeometryFor,
-    stepLengthMeters,
-    walkPose,
-  } = await import('../packages/mobgen/src/mob/gait.ts');
+  const { advanceClock, createGaitCache, footRestExtents, INITIAL_CLOCK, legGeometryFor, stepLengthMeters, walkPose } =
+    await import('../packages/mobgen/src/mob/gait.ts');
   const { idleBasePose } = await import('../packages/mobgen/src/mob/idle.ts');
   const { crawlGaitPose } = await import('../packages/mobgen/src/mob/crawl.ts');
   const figure = templateFigure('humanoid', 1);
@@ -539,7 +532,8 @@ test("a row's run is a second standing gait by motion params of its own at a pac
 });
 
 // The angle between two unit quaternions, in radians.
-const turnBetween = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+const turnBetween = (a, b) =>
+  2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
 
 test("the bogling's run plays at standing/move/run, a grounded loop without a pop that covers ground faster than its trudge", async () => {
   const { readMobRows } = await import('../layout.mjs');
@@ -562,7 +556,9 @@ test("the bogling's run plays at standing/move/run, a grounded loop without a po
     // The step from the last frame round to the first is no larger than any step within the loop.
     const steps = clip.frames.map((frame, i) => {
       const next = clip.frames[(i + 1) % clip.frames.length];
-      return Math.max(...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])));
+      return Math.max(
+        ...Object.keys(frame.rotations).map((id) => turnBetween(frame.rotations[id], next.rotations[id])),
+      );
     });
     assert(steps.at(-1) <= Math.max(...steps.slice(0, -1)), `the ${name} loops without a pop`);
   }

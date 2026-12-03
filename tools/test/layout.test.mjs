@@ -112,7 +112,13 @@ test('a mob row whose run is not a speed above zero and numeric params is refuse
   const sheet = JSON.parse(readFileSync(join(repo, 'models/mobs.json'), 'utf8'));
   mkdirSync(join(root, 'models'));
   try {
-    for (const run of [2, { params: {} }, { speed: 0, params: {} }, { speed: 2 }, { speed: 2, params: { limp: 'x' } }]) {
+    for (const run of [
+      2,
+      { params: {} },
+      { speed: 0, params: {} },
+      { speed: 2 },
+      { speed: 2, params: { limp: 'x' } },
+    ]) {
       sheet.mobs = [{ id: 'runner', template: 'humanoid', pack: 'fixture', run }];
       writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
       assert.throws(() => readMobRows(root), /runner needs .*run/, JSON.stringify(run));
