@@ -4,6 +4,8 @@
 // states where the weapon's grip is and how it is turned against the chest, so its pose file states world points that
 // would drift from the frame if written by hand, as the press check's do.
 // Usage: node tools/wields.mjs [--built built]
+/** @import { Mat3, Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { Solid } from '../site/clearance.mjs' */
 /** @import { bakeClass } from './wieldBake.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
 import { createHash } from 'node:crypto';
@@ -41,11 +43,17 @@ export const readWields = (root = repo, file = 'wields/wields.libsonnet') =>
 
 const fromEulerXyz = ([x, y, z]) => [rotX(x), rotY(y), rotZ(z)].reduce(mulMM);
 
+/** @typedef {{ eye: Vec3; direction: Vec3 }} Sight */
+/** @typedef {{ held: Mat3; at: Vec3; anchors: Readonly<Record<string, Vec3>>; sight?: Sight | undefined }} Weapon A held model: its turn into the held axes, its grip point and named points in its file. */
+/** @typedef {{ at: Vec3; into: Vec3; axis: Vec3 }} Socket */
+/** @typedef {Readonly<Record<string, Socket>>} Sockets */
+
 /**
  * What the wields need of a held model, from its sidecar (`grip`, `roll`, `anchors`) and its mesh: the turn `held`
  * that carries its file's axes onto the held axes (working end +z, up +y), the grip point `at` in its file, its named
  * points in its file (`anchors`, the grip point among them as `grip`), a gun's sight (`sight`: the `eye` point and the
  * `direction` it looks along, in its file) and its solid.
+ * @returns {Weapon & { solid: Solid }}
  */
 export function heldWeapon(entry, mesh) {
   const held = mulMM(fromEulerXyz(entry.grip?.turn ?? [0, 0, 0]), rotZ(entry.roll ?? 0));
@@ -64,6 +72,7 @@ export function heldWeapon(entry, mesh) {
  * working end, on the handle's axis, the palm facing it from the side `into` (held axes) points away from, the thumb
  * toward the working end. A game's figure holds an item with its grip point on the palm's face, so the doll's palm
  * meets the axis rather than the handle's surface, and a clip baked on the doll seats the weapon in the figure's fist.
+ * @returns {Socket}
  */
 export function gripSocket(weapon, { seat, into }) {
   const toFile = transpose(weapon.held);
@@ -81,6 +90,7 @@ const PRESS_REACH = 0.03;
  * The socket a hand closes on at a named point of the weapon, in its file: the anchor `from` (`heldWeapon`'s
  * `anchors`), moved by `offset` (held axes, metres), pressed along `into` (held axes, from the palm into the weapon)
  * onto the weapon's surface, so a reshaped weapon carries the palm with it. `axis` is the way the thumb points.
+ * @returns {Socket}
  */
 export function anchorSocket(weapon, { from, offset, into, axis }) {
   const toFile = transpose(weapon.held);
