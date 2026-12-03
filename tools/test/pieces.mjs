@@ -7,6 +7,7 @@ import { lookup } from '../wieldBake.mjs';
 
 /** @typedef {Piece & { readonly slot: string }} SlottedPiece A piece as a part draws it, finished by its slot. */
 /** @typedef {{ readonly pieces: readonly SlottedPiece[]; readonly finish: Readonly<Record<string, string>> }} DrawnPieces A drawn part: its pieces and the finish of each piece's slot. */
+/** @typedef {DrawnPieces & { readonly site: string; readonly mass: number }} FittedPart A drawn part as its site places it, and what it weighs. */
 
 /**
  * A piece's shape and material, ignoring the id and slot names, which a fused row may prefix with a part's site.

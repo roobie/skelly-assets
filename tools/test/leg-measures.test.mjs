@@ -1,4 +1,5 @@
 // @ts-check
+/** @import { Skeleton } from '../dollRig.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -12,7 +13,7 @@ import { dollTree, repo } from './doll-tree.mjs';
 
 // The player's leg measures beside UAL's, the hips' foot the player's bust stands on in UAL's frame, and UAL's
 // skeleton.
-/** @type {{ player: LegMeasures; ual: LegMeasures; bustBase: Vec3; skeleton: Record<string, { head: Vec3 }> }} */
+/** @type {{ player: LegMeasures; ual: LegMeasures; bustBase: Vec3; skeleton: Skeleton }} */
 const { player, ual, bustBase, skeleton } = JSON.parse(
   evaluateJsonnet(
     `

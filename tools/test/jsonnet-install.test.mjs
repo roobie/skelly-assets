@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,6 +22,7 @@ import { installJsonnetArchive } from '../jsonnet/setup.mjs';
 
 const EXECUTABLE_NAME = process.platform === 'win32' ? 'jsonnet.exe' : 'jsonnet';
 
+/** @param {string} content */
 function fixtureArchive(content) {
   const directory = mkdtempSync(join(tmpdir(), 'jsonnet-install-fixture-'));
   try {
@@ -34,6 +36,7 @@ function fixtureArchive(content) {
   }
 }
 
+/** @param {(target: string) => void} body */
 function withTarget(body) {
   const target = mkdtempSync(join(tmpdir(), 'jsonnet-install-target-'));
   try {
