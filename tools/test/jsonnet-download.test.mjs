@@ -1,30 +1,40 @@
+// @ts-check
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
 import { downloadWithRetry } from '../jsonnet/setup.mjs';
 
 // Serves `statuses` in order (the last repeats); reports how many requests arrived.
+/** @param {readonly number[]} statuses */
 async function stubServer(statuses) {
+  const last = statuses.at(-1);
+  assert.ok(last !== undefined, 'a stub server serves at least one status');
   let requests = 0;
   const server = createServer((_request, response) => {
-    const status = statuses[Math.min(requests, statuses.length - 1)];
+    const status = statuses[requests] ?? last;
     requests += 1;
     response.writeHead(status);
     response.end(status === 200 ? 'archive-bytes' : 'upstream trouble');
   });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object', 'the stub server listens on a port');
   return {
-    url: `http://127.0.0.1:${server.address().port}/go-jsonnet.tar.gz`,
+    url: `http://127.0.0.1:${address.port}/go-jsonnet.tar.gz`,
     requests: () => requests,
     close: () => new Promise((done) => server.close(done)),
   };
 }
 
 function recordingSleep() {
+  /** @type {number[]} */
   const waits = [];
   return {
     waits,
+    /** @param {number} milliseconds */
     sleep: async (milliseconds) => {
       waits.push(milliseconds);
     },
@@ -50,7 +60,7 @@ test('persistent 5xx fails with the URL and last status after the configured att
   try {
     await assert.rejects(
       downloadWithRetry(stub.url, { attempts: 3, delaysMs: [1, 2], sleep }),
-      (error) => error.message.includes(stub.url) && error.message.includes('504'),
+      (error) => error instanceof Error && error.message.includes(stub.url) && error.message.includes('504'),
     );
     assert.equal(stub.requests(), 3);
     assert.equal(waits.length, 2);
@@ -80,7 +90,10 @@ test('network errors are retried, then reported with the URL', async () => {
   };
   await assert.rejects(
     downloadWithRetry('http://example.invalid/x', { attempts: 3, delaysMs: [1], fetchImpl, sleep }),
-    (error) => error.message.includes('http://example.invalid/x') && error.message.includes('fetch failed'),
+    (error) =>
+      error instanceof Error &&
+      error.message.includes('http://example.invalid/x') &&
+      error.message.includes('fetch failed'),
   );
   assert.equal(calls, 3);
   assert.deepEqual(waits, [1, 1]);
