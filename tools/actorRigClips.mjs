@@ -10,7 +10,7 @@
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 /** @import { MobRow } from './layout.mjs' */
 
-import { clipEntries, clipPlaySeconds, slerp } from '../site/clipFrames.mjs';
+import { clipEntries, clipPlaySeconds, isClipNode, isMotionClip, slerp } from '../site/clipFrames.mjs';
 import { applyJointDelta, applyMotion, applyOverlay, decodeFrame } from './actorCompose.mjs';
 import { mat3ToQuat } from './packages/mobgen/src/core/math.ts';
 
@@ -53,16 +53,7 @@ const REFINE_DEPTH = 16;
 // the build rather than make every mob's idles that much longer.
 const IDLE_LOOP_LIMIT_SECONDS = 30;
 
-/**
- * @param {Readonly<Record<string, unknown>>} node
- * @returns {node is Readonly<Record<string, unknown>> & { kind: string }}
- */
-const isKinded = (node) => typeof node.kind === 'string';
-/**
- * @param {Readonly<Record<string, unknown>>} node
- * @returns {node is { base: Frame; motion: readonly IdleOscillator[] }}
- */
-const isMotion = (node) => node.base !== undefined && Array.isArray(node.motion);
+/** @typedef {{ base: Frame; motion: readonly IdleOscillator[] }} MotionClip */
 
 /**
  * What a clip states beside its frames, as the clips file has it.
@@ -111,13 +102,18 @@ const firstFrame = (clip) => {
 };
 
 /**
- * Whether the timeline runs round: an idle's motion, a gait, or a loop of more than one frame.
+ * The pose a clip rests in: an idle's motion its base, any other clip its first frame.
+ * @param {Readonly<Record<string, unknown>>} clip
+ */
+const restPose = (clip) =>
+  decodeFrame(isMotionClip(clip) ? clip.base : firstFrame(/** @type {Clip} */ (/** @type {unknown} */ (clip))));
+
+/**
+ * Whether the timeline runs round: an idle's motion, or a loop of more than one frame.
  * @param {Readonly<Record<string, unknown>>} node
  */
 const isLooped = (node) =>
-  isMotion(node) ||
-  node.cursor === 'gaitPhase' ||
-  (node.loop === true && Array.isArray(node.frames) && node.frames.length > 1);
+  isMotionClip(node) || (node.loop === true && Array.isArray(node.frames) && node.frames.length > 1);
 
 /**
  * The shortest time after which every period has come round a whole number of times.
@@ -227,14 +223,10 @@ function refinedKeys(times, frameAt) {
 function stanceBase(set, stance, row) {
   const idle = /** @type {Readonly<Record<string, unknown>> | undefined} */ (set.idle);
   if (idle === undefined) throw new Error(`${stance} has no idle to compose its clips over`);
-  if (isKinded(idle))
-    return {
-      name: `${stance}/idle`,
-      pose: decodeFrame(firstFrame(/** @type {Clip} */ (/** @type {unknown} */ (idle)))),
-    };
+  if (isClipNode(idle)) return { name: `${stance}/idle`, pose: restPose(idle) };
   const chosen = /** @type {Readonly<Record<string, unknown>> | undefined} */ (idle[row.idle]);
-  if (chosen === undefined || !isMotion(chosen)) throw new Error(`${stance} has no idle ${row.idle}`);
-  return { name: `${stance}/idle/${row.idle}`, pose: decodeFrame(chosen.base) };
+  if (chosen === undefined || !isClipNode(chosen)) throw new Error(`${stance} has no idle ${row.idle}`);
+  return { name: `${stance}/idle/${row.idle}`, pose: restPose(chosen) };
 }
 
 /**
@@ -273,7 +265,7 @@ function poseTimeline(clip, row) {
 
 /**
  * An idle's motion over the time its oscillators take to come round together.
- * @param {{ base: Frame; motion: readonly IdleOscillator[] }} idle
+ * @param {MotionClip} idle
  * @param {number} seed
  */
 function motionTimeline(idle, seed) {
@@ -303,14 +295,17 @@ function overlayTimeline(body, clip, stance, base) {
 
 /**
  * Joint deltas over the stance's base at their own frames' places: a gait's through its stride at the row's walk
- * speed, which also weights it, and a timed or progress clip's through its seconds, one where it states none.
+ * speed, which also weights it, and a timed or progress clip's through its seconds, one where it states none. A clip
+ * loops as any clip does, by its `loop`, and only a gait's cursor runs round to meet it.
  * @param {FileBody} body
  * @param {JointDeltaClip & { loop?: boolean }} clip
  * @param {{ name: string; pose: Pose }} base
  * @param {RigRow} row
  */
 function jointDeltaTimeline(body, clip, base, row) {
-  const loop = clip.cursor === 'gaitPhase';
+  const loop = Boolean(clip.loop);
+  if (loop !== (clip.cursor === 'gaitPhase'))
+    throw new Error(`a ${clip.cursor} cursor cannot run a clip whose loop is ${loop}`);
   const span = loop ? playSeconds(clip, row) : (clip.durationSimSeconds ?? 1);
   const live = { speed: row.walk_speed, side: SIDE };
   return {
@@ -345,7 +340,7 @@ export function rigTimelines(body, clips, row) {
    * @param {string} stance
    */
   const timelineOf = (node, stance) => {
-    if (isMotion(node)) return motionTimeline(node, body.seed);
+    if (isMotionClip(node)) return motionTimeline(/** @type {MotionClip} */ (node), body.seed);
     switch (node.kind) {
       case 'pose':
         return poseTimeline(/** @type {Clip & Readonly<Record<string, unknown>>} */ (node), row);

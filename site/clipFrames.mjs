@@ -49,11 +49,18 @@ export function clipPlaySeconds(clip, walkSpeed) {
 }
 
 /**
- * Whether a node of a clips file is a clip: one of a kind, or an idle's motion, which states the oscillators that
- * turn its base instead. Any other node groups clips under its keys.
+ * Whether a clip is an idle's motion, which states the oscillators that turn its base rather than frames.
+ * @param {Readonly<Record<string, unknown>>} node
+ * @returns {node is { base: Frame; motion: readonly unknown[] }}
+ */
+export const isMotionClip = (node) => Array.isArray(node.motion);
+
+/**
+ * Whether a node of a clips file is a clip: one of a kind, or an idle's motion. Any other node groups clips under its
+ * keys.
  * @param {Readonly<Record<string, unknown>>} node
  */
-const isClipNode = (node) => typeof node.kind === 'string' || Array.isArray(node.motion);
+export const isClipNode = (node) => typeof node.kind === 'string' || isMotionClip(node);
 
 /**
  * Every clip at or under `node`, in the file's order, with its path of keys from `node`.
