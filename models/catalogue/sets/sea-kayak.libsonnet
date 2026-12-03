@@ -142,17 +142,17 @@ local kayak = h.compound('sea_kayak', 23, std.flattenArrays([length(i) for i in 
   bungee: 'webbing-black', fitting: 'plastic-black', seat: 'plastic-charcoal', rudder: 'alu-bare', toggle: 'plastic-black',
 });
 // A two-piece touring paddle 2.2 m long, its blades unfeathered and asymmetric, the longer edge on the same side at
-// both ends, lying flat along x.
-local blade = [[0.62, -0.016], [0.72, -0.045], [0.88, -0.07], [1.04, -0.066], [1.095, -0.035], [1.1, 0], [1.09, 0.04], [1.04, 0.085], [0.92, 0.095], [0.78, 0.06], [0.62, 0.016]];
+// both ends, lying flat along z. The blade's outline is [z, x] from the middle of the shaft out to the tip.
+local blade = [[0.62, 0.016], [0.72, 0.045], [0.88, 0.07], [1.04, 0.066], [1.095, 0.035], [1.1, 0], [1.09, -0.04], [1.04, -0.085], [0.92, -0.095], [0.78, -0.06], [0.62, -0.016]];
 local shaftY = 0.015;
 local paddle = h.compound('kayak_paddle', 0.95, [
-  h.cylinder('shaft', 'shaft', 'x', shaftY, -0.68, 0.68, [shaftY, 0]),
-  h.cylinder('ferrule', 'ferrule', 'x', shaftY + 0.0015, -0.04, 0.04, [shaftY, 0]),
+  h.cylinder('shaft', 'shaft', 'z', shaftY, -0.68, 0.68, [0, shaftY]),
+  h.cylinder('ferrule', 'ferrule', 'z', shaftY + 0.0015, -0.04, 0.04, [0, shaftY]),
 ] + [
-  h.prism('blade-%s' % e[0], 'body', 'y', [[e[1] * p[1], e[1] * p[0]] for p in blade], shaftY - 0.006, shaftY + 0.006)
+  h.prism('blade-%s' % e[0], 'body', 'y', [[e[1] * p[0], e[1] * p[1]] for p in blade], shaftY - 0.006, shaftY + 0.006)
   for e in [['a', 1], ['b', -1]]
 ] + [
-  h.cylinder('drip-ring-%s' % e[0], 'ferrule', 'x', 0.04, e[1] * 0.52 - 0.004, e[1] * 0.52 + 0.004, [shaftY, 0])
+  h.cylinder('drip-ring-%s' % e[0], 'ferrule', 'z', 0.04, e[1] * 0.52 - 0.004, e[1] * 0.52 + 0.004, [0, shaftY])
   for e in [['a', 1], ['b', -1]]
 ], { body: 'plastic-white', shaft: 'plastic-black', ferrule: 'plastic-charcoal' });
 [
@@ -161,7 +161,7 @@ local paddle = h.compound('kayak_paddle', 0.95, [
     anchors: { seat: { part: 'sea_kayak', solid: 'seat-pan', fraction: [0.5, 1, 0.5] } },
     taxonomy: { category: 'boats', tags: { material: ['plastic'], setting: ['modern'] } },
   },
-  paintable.compound(paddle, ['body']) + { forward: '+x' } + h.gripOn('kayak_paddle', 'shaft') + {
+  paintable.compound(paddle, ['body']) + h.gripOn('kayak_paddle', 'shaft') + {
     title: 'Kayak paddle',
     voxelGrain: 0.004,
     taxonomy: { category: 'boats', tags: { material: ['plastic'], setting: ['modern'] } },
