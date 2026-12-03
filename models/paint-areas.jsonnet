@@ -10,7 +10,7 @@
   paint: 'The main painted vehicle panels, excluding separately named roof, band or stripe areas.',
   roof_paint: 'The separately coloured painted roof panels of a vehicle.',
   band: 'A broad contrasting band around a vehicle body.',
-  stripe: 'A contrasting stripe on vehicle panels.',
+  stripe: 'A contrasting stripe on vehicle panels or a barrier rail.',
   label: 'The printed label surface of a container, independent of the container itself.',
   underwear: 'The base undergarment drawn on a doll beneath removable clothing.',
   upper: 'The main upper and shaft of footwear, above its sole and excluding a separately finished toe cap or collar.',
