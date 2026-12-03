@@ -30,7 +30,7 @@ export const bag = (params: Readonly<Record<string, string>>) => {
   }
   const front = -d.depth / 2 - d.pocketDepth / 2;
   const solids = [
-    box('body', [d.width, d.height, d.depth], [0, d.height / 2, 0], 'body'),
+    box('body', [d.width, d.height, d.depth], [0, d.height / 2, 0], 'cloth'),
     box('front-pocket', [d.width * 0.76, d.pocketHeight, d.pocketDepth], [0, d.pocketHeight / 2, front], 'trim'),
     box(
       'left-strap',
@@ -65,13 +65,13 @@ export const boots = (params: Readonly<Record<string, string>>) => {
   return [-1, 1].flatMap((side) => {
     const x = (side * (bootWidth + d.gap)) / 2;
     return [
-      box(`sole-${side}`, [bootWidth, d.height * 0.13, d.depth], [x, d.height * 0.065, d.depth * 0.08], 'trim'),
-      box(`toe-${side}`, [bootWidth, d.height * 0.42, d.depth * 0.58], [x, d.height * 0.34, -d.depth * 0.13], 'body'),
+      box(`sole-${side}`, [bootWidth, d.height * 0.13, d.depth], [x, d.height * 0.065, d.depth * 0.08], 'sole'),
+      box(`toe-${side}`, [bootWidth, d.height * 0.42, d.depth * 0.58], [x, d.height * 0.34, -d.depth * 0.13], 'upper'),
       box(
         `shaft-${side}`,
         [bootWidth * 0.76, d.height * 0.68, d.depth * 0.48],
         [x, d.height * 0.52, d.depth * 0.26],
-        'body',
+        'upper',
       ),
     ];
   });

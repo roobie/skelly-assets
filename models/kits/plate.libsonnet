@@ -5,9 +5,9 @@
 local armour = import 'models/armour.libsonnet';
 local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
-local bust = import 'models/measures/bust.libsonnet';
 local arm = import 'models/measures/arm.libsonnet';
 local leg = import 'models/measures/leg.libsonnet';
+local armetSeat = import 'models/armet-seat.libsonnet';
 local oct = fit.oct;
 local g = fit.layers.over;
 
@@ -24,53 +24,9 @@ local row(id, pieces, grain=fineGrain) = h.compound(id, 0.1, pieces, livery) + {
 // A fitted row with `add` appended to its pieces.
 local extend(r, add, grain=fineGrain) = fit.refit(r, std.parseJson(r.parts[0].params.pieces) + add, grain);
 
-// Body: breastplate with a keel over a plackart, three fauld lames, a pair of tassets in front, a gorget of two lames.
-local waistTop = bust.pelvisHeight + bust.waistHeight;
-local ribTop = waistTop + bust.ribHeight;
-local chestTop = ribTop + bust.chestHeight;
-local cut = bust.torsoChamfer / 2;
-local chestW = bust.chestWidth + 2 * g + 0.03, chestD = bust.chestDepth + 2 * g + 0.045;
-local lowW = bust.pelvisWidth + 2 * g, lowD = bust.pelvisDepth + 2 * g;
-local skirtTop = waistTop - 0.04;
-// The breast stands this far off the shoulders, cut to their slope.
-local shoulderRise = 0.015;
-// A shoulder strap lies on the breast's top: sunk this far into it, so no gap shows, and standing this far proud of it.
-local strapSink = 0.003, strapProud = 0.005;
-local body = [
-  oct('plackart', 'plate', skirtTop, ribTop + 0.01, bust.waistWidth + 2 * g + 0.02, bust.ribDepth + 2 * g + 0.03, cut),
-  oct('plackart-rim', 'trim', skirtTop, skirtTop + 0.012, bust.waistWidth + 2 * g + 0.03, bust.ribDepth + 2 * g + 0.04, cut),
-  oct('breast', 'plate', ribTop - 0.04, chestTop + shoulderRise, chestW, chestD, 0.07) + { clip: fit.trapezius(shoulderRise) },
-  oct('breast-rim', 'trim', ribTop - 0.04, ribTop - 0.026, chestW + 0.01, chestD + 0.01, 0.07),
-  // The keel: a ridge down the breast's front, turning the lance aside.
-  h.prism('keel', 'trim', 'y', [[chestD / 2 - 0.004, -0.035], [chestD / 2 + 0.03, 0], [chestD / 2 - 0.004, 0.035]], ribTop - 0.03, chestTop - 0.02),
-  // A cap over each deltoid, so the pauldron meets plate as the arm lifts it. It stands two of the row's voxels off the
-  // deltoid, so rounding to them cannot sink it into the deltoid.
-  fit.deltoidCap('shoulder-left', 'plate', 1, 2 * fineGrain),
-  fit.deltoidCap('shoulder-right', 'plate', -1, 2 * fineGrain),
-  oct('gorget-1', 'plate', chestTop - 0.01, chestTop + 0.04, bust.neckWidth + 0.09, bust.neckWidth + 0.09, 0.03, cz=-0.01),
-  oct('gorget-2', 'plate', chestTop + 0.025, chestTop + 0.075, bust.neckWidth + 0.075, bust.neckWidth + 0.075, 0.028, cz=-0.01),
-  oct('gorget-lip', 'trim', chestTop + 0.07, chestTop + 0.085, bust.neckWidth + 0.085, bust.neckWidth + 0.085, 0.028, cz=-0.01),
-] + [
-  // Fauld lames, each wider than the last and overlapping the one above.
-  oct('fauld-%d' % i, 'plate', skirtTop - (i + 1) * 0.055 + 0.005, skirtTop - i * 0.055 + 0.012, lowW + 0.014 * (i + 1), lowD + 0.014 * (i + 1), cut)
-  for i in [0, 1, 2]
-] + [
-  oct('fauld-rim', 'trim', skirtTop - 0.165, skirtTop - 0.15, lowW + 0.056, lowD + 0.056, cut),
-] + [
-  // Tassets hang over the front of each thigh, flared outward, short enough to clear the walking leg.
-  h.box('tasset-%d-%d' % [k, i], 'plate', [[-0.16, 0.02][k] - 0.012 * i, skirtTop - 0.165 - 0.045 * (i + 1) + 0.01, lowD / 2 + 0.03 - 0.004 * i],
-        [[-0.02, 0.16][k] + 0.012 * i, skirtTop - 0.165 - 0.045 * i + 0.01, lowD / 2 + 0.03 + 0.012 - 0.004 * i])
-  for k in [0, 1]
-  for i in [0, 1]
-] + [
-  // Straps and rivets: shoulder straps over the breast's top from front to back, buckles on the breast's edge.
-  fit.slopeBand('strap-%d' % k, 'strap', [[-0.13, 0.11][k], [-0.11, 0.13][k]], [-chestD / 2, chestD / 2],
-                [shoulderRise - strapSink, shoulderRise + strapProud])
-  for k in [0, 1]
-] + [
-  h.box('rivet-%d' % k, 'rivet', [[-0.19, 0.178][k], ribTop + 0.06, chestD / 2 - 0.03], [[-0.178, 0.19][k], ribTop + 0.075, chestD / 2 - 0.018])
-  for k in [0, 1]
-];
+// The harness's body, its pieces over the girdle shared with the clavicles.
+local harness = import 'models/kits/plate-harness.libsonnet';
+local girdle = fit.girdleShares('armor_plate', harness.over);
 
 // Upper arm: a rounded pauldron turned about the shoulder with three lames stepping down, and a rerebrace.
 local uw = arm.upperWidth + 2 * g, ud = arm.upperDepth + 2 * g;
@@ -98,22 +54,22 @@ local fore = [
 
 // Thigh: a cuisse with a rim at the hip and a strap or two. Bulk goes front and back, as the legs stand close together.
 local tw = leg.thighWidth + 2 * g, td = leg.thighDepth + 2 * g;
-local thigh = [
-  oct('cuisse', 'plate', -leg.thighLength + 0.02, -0.05, tw + 0.02, td + 0.03, leg.thighChamfer / 2 + 0.015),
-  oct('cuisse-rim', 'trim', -0.065, -0.05, tw + 0.03, td + 0.04, leg.thighChamfer / 2 + 0.015),
+local thigh = fit.onThigh([
+  oct('cuisse', 'plate', -leg.thighLength + 0.02, fit.crotch - 0.03, tw + 0.02, td + 0.03, leg.thighChamfer / 2 + 0.015),
+  oct('cuisse-rim', 'trim', fit.crotch - 0.045, fit.crotch - 0.03, tw + 0.03, td + 0.04, leg.thighChamfer / 2 + 0.015),
   oct('cuisse-hem', 'trim', -leg.thighLength + 0.02, -leg.thighLength + 0.034, tw + 0.03, td + 0.04, leg.thighChamfer / 2 + 0.015),
-  h.prism('cuisse-ridge', 'trim', 'y', [[(td + 0.03) / 2 - 0.002, -0.016], [(td + 0.03) / 2 + 0.014, 0], [(td + 0.03) / 2 - 0.002, 0.016]], -leg.thighLength + 0.06, -0.08),
+  h.prism('cuisse-ridge', 'trim', 'y', [[(td + 0.03) / 2 - 0.002, -0.016], [(td + 0.03) / 2 + 0.014, 0], [(td + 0.03) / 2 - 0.002, 0.016]], -leg.thighLength + 0.06, fit.crotch - 0.06),
 ] + [
   oct('strap-%d' % i, 'strap', y, y + 0.022, tw + 0.032, td + 0.042, leg.thighChamfer / 2 + 0.015)
   for i in [0, 1]
-  for y in [[-0.2, -0.3][i]]
-];
+  for y in [fit.downThigh([0.45, 0.7][i])]
+]);
 
 // Shin: a poleyn (knee cop with a fan) over a greave with a front ridge.
 local shinLength = leg.length - leg.thighLength - leg.shoeHeight;
 local sw = leg.shinWidth + 2 * g, sd = leg.shinDepth + 2 * g;
 local kneeD = sd + 0.04;
-local shin = [
+local shin = fit.onShin([
   oct('poleyn', 'plate', -0.07, 0.065, sw + 0.05, kneeD, 0.03),
   round(h.dome('poleyn-cop', 'trim', 0.058, 0.032, 0.009, 'z', [0, 0, kneeD / 2 - 0.004])),
   round(h.turned('poleyn-fan', 'trim', 'x', [[0, 0], [0, 0.05], [0.008, 0.042], [0.016, 0]], [sw / 2 + 0.014, 0, 0])),
@@ -121,7 +77,7 @@ local shin = [
   h.prism('greave-ridge', 'trim', 'y', [[(sd + 0.025) / 2 - 0.002, -0.016], [(sd + 0.025) / 2 + 0.014, 0], [(sd + 0.025) / 2 - 0.002, 0.016]], -shinLength + 0.03, -0.1),
   oct('greave-rim', 'trim', -shinLength - leg.ankleOverlap, -shinLength + 0.012, sw + 0.04, sd + 0.035, leg.shinChamfer / 2 + 0.015),
   oct('greave-top', 'trim', -0.075, -0.062, sw + 0.04, sd + 0.035, leg.shinChamfer / 2 + 0.015),
-];
+]);
 
 // Gauntlet: a flared steel cuff (from `hands`) and a plate with a knuckle bar over the back of the hand.
 local palmX = arm.palmThickness / 2 + fit.layers.normal, palmZ = arm.palmWidth / 2 + fit.layers.normal;
@@ -133,29 +89,33 @@ local palmAdd = [
 // Sabaton shaft: lames up the ankle.
 local shaftAdd(r) =
   local shaft = [p for p in std.parseJson(r.parts[0].params.pieces) if p.id == 'shaft'][0];
-  [oct('lame-%d' % i, 'collar', shaft.start + 0.04 + i * 0.045, shaft.start + 0.07 + i * 0.045, 0.14, 0.14, 0.03) for i in [0, 1]];
+  fit.onShin([oct('lame-%d' % i, 'collar', shaft.start + 0.04 + i * 0.045, shaft.start + 0.07 + i * 0.045, 0.14, 0.14, 0.03) for i in [0, 1]]);
 
 // The armet: a rounded skull with a low comb, a neck flange, and a pointed visor over a vision slit with breaths below.
-// Its brow anchor is the point of its skull that a seat with the slit over the eyes puts at the hairline.
-local slit = { min: [-0.085, 0.178, 0.112], max: [0.085, 0.192, 0.122] };
-local skull = { radius: 0.135, y0: 0.03, y1: 0.27 };
-local helmetBase = fit.eyesAt((slit.min[1] + slit.max[1]) / 2);
+// Its brow anchor is the point of its skull that a seat with the slit over the eyes puts at the hairline. The skull is
+// drawn round the head that seat puts it on, short of the hair's top, which the crown closes over; each fitting stands
+// on the face of the skull it meets, so a taller or deeper head carries them with it.
+local slitHeights = armetSeat.slit;
+local helmetBase = armetSeat.base;
+local head = fit.headroom(helmetBase);
+local radius = head.reach + 0.023, foot = head.chin - 0.019, top = head.top - 0.02;
+local slit = { min: [-0.085, slitHeights[0], radius - 0.023], max: [0.085, slitHeights[1], radius - 0.013] };
 local helmet = [
-  round(h.disc('flange', 'trim', 0.15, 0, 0.034)),
-  round(h.disc('shell', 'plate', skull.radius, skull.y0, skull.y1)),
-  round(h.dome('crown', 'plate', 0.135, 0.085, 0.014, 'y', [0, 0.265, 0])),
-  round(h.disc('brim', 'trim', 0.142, 0.255, 0.27)),
-  h.box('comb', 'trim', [-0.012, 0.27, -0.12], [0.012, 0.325, 0.11]),
+  round(h.disc('flange', 'trim', radius + 0.015, foot - 0.03, foot + 0.004)),
+  round(h.disc('shell', 'plate', radius, foot, top)),
+  round(h.dome('crown', 'plate', radius, 0.085, 0.014, 'y', [0, top - 0.005, 0])),
+  round(h.disc('brim', 'trim', radius + 0.007, top - 0.015, top)),
+  h.box('comb', 'trim', [-0.012, top, -(radius - 0.015)], [0.012, top + 0.055, radius - 0.025]),
   // Pointed visor, hinged at the sides, over a pale slit.
-  h.prism('visor', 'plate', 'x', [[0.15, 0.115], [0.25, 0.115], [0.255, 0.14], [0.215, 0.185], [0.15, 0.17]], -0.1, 0.1),
-  h.prism('bevor', 'plate', 'x', [[0.03, 0.115], [0.15, 0.115], [0.15, 0.165], [0.1, 0.205], [0.04, 0.17]], -0.09, 0.09),
+  h.prism('visor', 'plate', 'x', [[0.15, radius - 0.02], [0.25, radius - 0.02], [0.255, radius + 0.005], [0.215, radius + 0.05], [0.15, radius + 0.035]], -0.1, 0.1),
+  h.prism('bevor', 'plate', 'x', [[foot, radius - 0.02], [0.15, radius - 0.02], [0.15, radius + 0.03], [foot + 0.07, radius + 0.07], [foot + 0.01, radius + 0.035]], -0.09, 0.09),
   h.box('slit', 'lens', slit.min, slit.max),
-  h.box('visor-ridge', 'trim', [-0.01, 0.15, 0.17], [0.01, 0.245, 0.19]),
+  h.box('visor-ridge', 'trim', [-0.01, 0.15, radius + 0.035], [0.01, 0.245, radius + 0.055]),
 ] + [
-  h.box('breath-%d' % i, 'lens', [0.02 + (i % 2) * 0.03 - 0.014, 0.065 + (i - i % 2) * 0.017, 0.185], [0.02 + (i % 2) * 0.03 - 0.004, 0.073 + (i - i % 2) * 0.017, 0.2])
+  h.box('breath-%d' % i, 'lens', [0.02 + (i % 2) * 0.03 - 0.014, foot + 0.035 + (i - i % 2) * 0.017, radius + 0.05], [0.02 + (i % 2) * 0.03 - 0.004, foot + 0.043 + (i - i % 2) * 0.017, radius + 0.065])
   for i in [0, 1, 2, 3]
 ] + [
-  round(h.rod('pivot-%d' % i, 'rivet', 0.02, [-0.165, 0.138][i], [-0.138, 0.165][i], 0.18))
+  round(h.rod('pivot-%d' % i, 'rivet', 0.02, [-(radius + 0.03), radius + 0.003][i], [-(radius + 0.003), radius + 0.03][i], 0.18))
   for i in [0, 1]
 ];
 
@@ -164,7 +124,7 @@ local gloves = fit.hands('gauntlet_plate', gauntlet, {
   slots: { hand: 'hand', cuff: 'plate', hem: 'trim', ridge: 'rivet' },
 }, 'Plate gauntlets');
 local boots = fit.feet('sabaton_plate', sabaton,
-                       { l: 0.35, w: 0.13, s: 0.04, toe: 0.115, instep: 0.155, top: 0.32, shaft: 0.15, laces: 0 }, { covers: ['foot'] }, title='Plate sabatons');
+                       { room: 0.08, w: 0.13, s: 0.04, toe: 0.115, instep: 0.065, top: 0.19, laces: 0 }, { covers: ['foot'] }, title='Plate sabatons');
 
 // Each item's rows, in item order. The breastplate encloses the trunk and the greave the shin, so each hides that skin;
 // the shoulders stay drawn under the pauldrons, which ride the upper arm, and so do the arms and thighs, whose plates
@@ -172,7 +132,8 @@ local boots = fit.feet('sabaton_plate', sabaton,
 local fitted(r) = local seg = std.split(r.id, '_worn_')[1]; if seg == 'palm' then extend(r, palmAdd) else if seg == 'shaft' then extend(r, shaftAdd(r)) else r;
 local set = {
   armor_plate: { rows: [
-    row('armor_plate_worn_body', body) + { title: 'Plate body armour', covers: ['trunk'] },
+    row('armor_plate_worn_body', harness.pieces + girdle.trunk) + { title: 'Plate body armour', covers: ['trunk'] },
+    row('armor_plate_worn_clavicle', girdle.clavicle) + { title: 'Plate shoulder armour' },
     row('armor_plate_worn_upper', upper, 0.008) + { title: 'Plate upper arm armour' },
     row('armor_plate_worn_fore', fore) + { title: 'Plate forearm armour' },
   ] },
@@ -186,9 +147,9 @@ local set = {
     rows: [h.compound('helmet_plate_armet', 3.0, helmet, livery + { lens: 'rubber-black' }) + {
       title: 'Plate armet',
       voxelGrain: 0.006,
-      anchors: { brow: fit.browAnchor('helmet_plate_armet', 'shell', [-skull.radius, skull.y0, -skull.radius], [skull.radius, skull.y1, skull.radius],
-                                      fit.headroom(helmetBase).brow) },
+      anchors: { brow: fit.browAnchor('helmet_plate_armet', 'shell', [-radius, foot, -radius], [radius, top, radius], head.brow) },
     }],
   },
 };
-std.flattenArrays([armour.of('medieval', set[k].rows) for k in std.objectFields(set)])
+[(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])
+ for row in std.flattenArrays([armour.of('medieval', set[k].rows) for k in std.objectFields(set)])]

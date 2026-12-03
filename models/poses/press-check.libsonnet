@@ -36,19 +36,20 @@ local support = { hold: crease { socket: 'support', beneath: true, pole: [0, -1,
 local handle(offset) = { from: 'charging_handle', offset: offset, on: 'charging-handle' };
 local pinch = {
   hold: crease {
-    socket: { at: handle([0.051, -0.02, 0.03]), into: [-0.75, -0.5, -0.433], axis: [-0.625, 0.75, 0.217] },
+    socket: { at: handle([0.074, -0.009, 0.047]), into: [-0.626, -0.452, -0.636], axis: [-0.688, 0.704, 0.178] },
     pole: [0.483, -0.866, -0.129],
-    pinch: { thumb: handle([0.009, 0, -0.005]), index: handle([0.0195, 0, 0.003]) },
+    pinch: { thumb: handle([0.004, -0.001, -0.005]), index: handle([0.0215, 0, 0.003]) },
   },
   hands: 'pinch',
 };
 // Unsighted fire: the bore level ahead with the stock in the shoulder, the eyes over the rifle rather than on its
-// sights, the right elbow out to the side, since a lower elbow bends the wrist on the raked grip past its limit; the
-// check starts and ends where a shooter fires from. Turned: rolled to bring the port up toward the eyes, the right
-// elbow lifted toward the shoulder as the grip hand rolls it, the head tilted over the rifle.
+// sights, the right elbow out to the side, since a lower elbow bends the wrist on the raked grip past its limit, and a
+// little back, so the upper arm opens away from the stock rather than closing over it; the check starts and ends where
+// a shooter fires from. Turned: rolled to bring the port up toward the eyes, the right elbow lifted toward the shoulder
+// as the grip hand rolls it, the head tilted over the rifle.
 // The ejection port's anchor is the middle of the port's opening.
 local port(offset) = { from: 'ejection', offset: offset };
-local ready = { carry: { pitch: 0, yaw: 0, roll: 0 }, gripPole: [-0.94, 0, 0], look: { from: 'muzzle', offset: [0, 0, 3] }, left: support };
+local ready = { carry: { pitch: 0, yaw: 0, roll: 0 }, gripPole: [-0.94, 0, -0.3], look: { from: 'muzzle', offset: [0, 0, 3] }, left: support };
 local turned = { carry: { pitch: 15, yaw: 0, roll: -45 }, gripPole: [-0.853, -0.174, 0.492], look: port([-0.01, 0.01, 0]), tilt: 20 };
 // A press check draws the carrier only far enough to show the case head in the chamber, a short pull, not the full
 // stroke a rack takes, so the round stays in the chamber. The carrier's first movement springs the port cover open,
@@ -60,18 +61,20 @@ local cover(offset) = port(offset) { on: 'port-cover' };
 // The hand that shuts the cover: the index reaching, the other fingers curled out of its way.
 local coverHand = {
   hold: crease { pole: [0.5, -0.87, 0] },
-  hands: { curl: { middle: 0.8, ring: 0.9, little: 0.9 }, thumb: { across: 0.4, oppose: 0.6, lift: 0.3 } },
+  hands: { curl: { middle: 0.8, ring: 0.9, pinky: 0.9 }, thumb: { across: 0.4, oppose: 0.6, lift: 0.3 } },
 };
 local retracted = { moved: coverOpen { 'charging-handle': pull, 'bolt-carrier': pull } };
 {
   rifle: 'rifle_assault',
-  // Bladed, the left shoulder forward (negative spine twist turns the figure toward its right), leaning in.
-  stance: { spine: [4, -20, 0], 'thigh.R': [5, 0, -3], 'thigh.L': [5, 0, 3] },
-  // The butt pad's middle and the pocket it stands in: a point in the torso's frame, from the right shoulder joint. The
-  // pocket is ahead of the shoulder joint, on the flat of the chest just inside the arm, so the stock bears on the chest
-  // by its inner edge however the rifle rolls, rather than lying along the slope where the chest turns toward the arm.
+  // Bladed, the left shoulder forward (negative spine twist turns the figure toward its right), leaning in, far enough
+  // that the left hand reaches the handguard from a shoulder joint set back on the chest.
+  stance: { spine: [4, -35, 0], 'thigh.R': [5, 0, -3], 'thigh.L': [5, 0, 3] },
+  // The butt pad's middle and the pocket it stands in (guns/pocket.libsonnet). The pocket is ahead of the shoulder
+  // joint, on the flat of the chest just inside the arm, so the stock bears on the chest by its inner edge however the
+  // rifle rolls, rather than lying along the slope where the chest turns toward the arm; nearer the middle, the rolled
+  // stock's lower edge would dig into the deep chest.
   butt: { from: 'butt' },
-  pocket: [0.015, -0.11, 0.07],
+  pocket: (import 'guns/pocket.libsonnet')(-0.046, 0.11, 0.04),
   // The right palm on the pistol grip, each frame giving the elbow's pole.
   sockets: sockets,
   easing: 'minimum-jerk',
@@ -87,7 +90,7 @@ local retracted = { moved: coverOpen { 'charging-handle': pull, 'bolt-carrier': 
       into: 0.12,
       moved: coverOpen,
       left: {
-        hold: crease { socket: { at: port([0.078, 0.009, -0.021]), into: [-1, 0, 0], axis: [0, 1, 0] }, pole: [0.2, -1, -0.4], close: false },
+        hold: crease { socket: { at: port([0.078, 0.029, -0.021]), into: [-1, 0, 0], axis: [0, 1, 0] }, pole: [0.2, -1, -0.4], close: false },
         hands: { curl: 0.1, thumb: { across: 0.2, oppose: 0.4, lift: 0.2 } },
       },
     },

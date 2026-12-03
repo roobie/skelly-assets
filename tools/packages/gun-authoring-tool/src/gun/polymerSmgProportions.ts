@@ -1,11 +1,40 @@
 import { SMG_CHARGING_HANDLE } from './compactSmgProportions.ts';
-import { citedBarrel, stockReachU } from './tracedSmgProportions.ts';
+import {
+  type BoxMagazine,
+  boxMagazinePieces,
+  citedBarrel,
+  forwardLeanDegrees,
+  leaningWell,
+  stockReachU,
+} from './tracedSmgProportions.ts';
 
 const barrelTipThreadedU = 16;
 // The reference shows only a threaded muzzle; the plain cut keeps the thread's length off the tip.
 const barrelTipPlainU = 15;
 const receiverRearX = -22.5;
 const receiverTopU = 3.5;
+const receiverBottomU = -2.5;
+const receiverHalfWidthU = 2;
+const receiverChamferU = 0.25;
+// The handguard and the nose block it runs into are much narrower than the receiver behind them.
+const frontHalfWidthU = 1.5;
+// The cited barrel length runs from the threaded muzzle tip back to the breech.
+const barrel = citedBarrel(200, barrelTipThreadedU);
+// A straight box tilted forward along the reference's rear face, square at every corner: its top hides in the well,
+// which hugs it in thin walls down to about the guard's depth, and its floorplate stands proud of the body where the
+// reference's lands.
+const magazine = {
+  port: [-7, -3],
+  leanDegrees: forwardLeanDegrees([-9, -3], [-5.25, -20]),
+  body: { x: [-2, 1.75], y: [-17, 0] },
+  floorplate: { x: [-2.25, 2], y: [-17.75, -17] },
+  halfWidthU: 1,
+} as const satisfies BoxMagazine;
+const magwell = {
+  x: [-9.5, -4.75],
+  y: [-5.5, receiverBottomU],
+  ...leaningWell(magazine, { faceU: 0.05, sideU: 0.25 }),
+} as const;
 
 /**
  * Side-reference trace estimates in the gun frame: x from the receiver's front face, y from the bore. The
@@ -17,15 +46,12 @@ export const POLYMER_SMG_PROPORTIONS = {
     rearX: receiverRearX,
     frontX: 0,
     topU: receiverTopU,
-    bottomU: -2.5,
-    halfWidthU: 2.5,
-    chamferU: 0.25,
-    topFlatHalfWidthU: 2.25,
+    bottomU: receiverBottomU,
+    halfWidthU: receiverHalfWidthU,
+    chamferU: receiverChamferU,
     // A short chamfer rounds the slab's top rear edge into the stock hinge.
     endCapSlope: { from: [receiverRearX, 3], to: [-22, receiverTopU] },
     rearLug: { x: [receiverRearX, -22], y: [-3.25, -2.5] },
-    // The floor opens over the magazine well's inner span, not the section's default.
-    magazineWellX: [-9.25, -4.25],
     // A full-length top rail on a riser, ahead of the rear sight.
     rail: {
       face: 'top',
@@ -52,26 +78,35 @@ export const POLYMER_SMG_PROPORTIONS = {
     aperture: { eyeX: -19.5, centreY: 5.5, halfU: 0.25 },
     eyeReliefU: 6,
   },
-  // The cited barrel length runs from the threaded muzzle tip back to the breech.
+  // Closed on the breech, the bolt fills the whole ejection port, as the reference shows it through the opening.
+  // It is centred on the bore, so it stands as far below the bore as the port's top stands above it. It recoils no
+  // further than the cocking handle can pull it, which takes its face behind the magazine's opening and leaves the
+  // spent case under the port.
+  bolt: { lengthU: 9.25, halfHeightU: 1.5, halfWidthU: 1.25, travelU: 8.25 },
+  // The UMP9's published rate (Heckler & Koch UMP, Wikipedia): slower than the compact SMG's, as its long travel needs.
+  cyclicRpm: 700,
+  // The reference's dark opening inside the port's frame, which stands a little above the bore.
+  ejectionPort: { x: [-10.5, -5.75], y: [-0.5, 1.5] },
   barrel: {
-    ...citedBarrel(200, barrelTipThreadedU),
+    ...barrel,
     tipU: { threaded: barrelTipThreadedU, plain: barrelTipPlainU },
     radiusU: 0.625,
     collar: { x: [12, 14.75], radiusU: 1 },
   },
   // The handguard's nose block caps the cocking tube; a tall hood ring guards the post.
   frontSight: {
-    block: { x: [8.25, 12], y: [-2.75, 2.75], halfWidthU: 2.25 },
+    block: { x: [8.25, 12], y: [-2.75, 2.75], halfWidthU: frontHalfWidthU },
     tower: { x: [8.75, 11.25], y: [2.75, 4.5], halfWidthU: 1 },
     hood: { x: [8.75, 11.25], centreY: 5.5, outerRadiusU: 1, wallU: 0.25 },
     post: { x: [9.75, 10.25], baseY: 4.5, halfWidthU: 0.125 },
   },
-  // Slotted rails run along both sides and the bottom, ahead of the receiver and behind the nose block.
+  // The reference runs the handguard on flush with the receiver's top and bottom, the cocking tube sunk in its top;
+  // slotted rails run along both sides and the bottom, ahead of the receiver and behind the nose block.
   handguard: {
     lengthU: 8.25,
-    topU: 1.25,
-    bottomU: -2.75,
-    halfWidthU: 2.25,
+    topU: receiverTopU,
+    bottomU: receiverBottomU,
+    halfWidthU: frontHalfWidthU,
     rails: (['left', 'right', 'bottom'] as const).map((face) => ({
       face,
       x: [0.75, 7.5] as const,
@@ -83,11 +118,14 @@ export const POLYMER_SMG_PROPORTIONS = {
       toothLengthU: 0.5,
     })),
   },
-  // The same notched tube and knob as the compact SMG's, lower on the receiver, the knob reaching past the wider
-  // handguard's side.
+  // The same notched tube and knob as the compact SMG's, lower on the receiver. The reference's slot reaches back to
+  // about -2, into the receiver; the tube stops at the closed bolt's face on the breech, which it would otherwise
+  // overlap, and the notch's stem slot sits one wall ahead of that. The knob stands off the receiver's wider side far
+  // enough to turn up into that notch clear of its top edge.
   chargingHandle: {
     ...SMG_CHARGING_HANDLE,
-    tube: { ...SMG_CHARGING_HANDLE.tube, centreY: 2 },
+    tube: { ...SMG_CHARGING_HANDLE.tube, centreY: 2, rearX: barrel.breechU },
+    notchX: barrel.breechU + 0.5,
     knob: { ...SMG_CHARGING_HANDLE.knob, radial: [2.5, 3.25] },
   },
   // One polymer piece: the housing, the large guard and the well, with the grip's front as the guard's rear.
@@ -101,7 +139,7 @@ export const POLYMER_SMG_PROPORTIONS = {
       [-9.5, -4],
       [-9.5, -2.5],
     ],
-    magwell: { x: [-9.5, -4], y: [-7, -2.5], wallU: 0.25, innerHalfWidthU: 1.25 },
+    magwell,
     trigger: [
       [-15, -4.25],
       [-14.5, -6.25],
@@ -141,24 +179,10 @@ export const POLYMER_SMG_PROPORTIONS = {
       ],
     ],
   },
-  // A straight box tilted forward: its top hides in the well, its floorplate stands proud of the body.
   magazine: {
-    port: [-7, -3],
-    halfWidthU: 1,
-    pieces: [
-      [
-        [-9, -3],
-        [-5.25, -3],
-        [-1.5, -20],
-        [-5.25, -20],
-      ],
-      [
-        [-5.5, -20],
-        [-1.25, -20],
-        [-1.25, -20.75],
-        [-5.5, -20.75],
-      ],
-    ],
+    port: magazine.port,
+    halfWidthU: magazine.halfWidthU,
+    pieces: boxMagazinePieces(magazine),
   },
   // The side-folding skeleton stock, traced extended: an open frame of bars between a hinge block on the
   // receiver's rear face and the butt plate. The overall length runs from the muzzle tip to the plate's rear face.

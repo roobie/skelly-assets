@@ -12,7 +12,7 @@ local plus(a, b) = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 // An accessory's pieces in the part's frame, renamed after its site so they cannot clash with the core's or another
 // fitting's of the same row. The body paint slot keeps its name, so a site's paint repaints the fused part as it
-// repaints the core and each accessory (`docs/decisions/0003-vehicle-paint.md`).
+// repaints the core and each accessory (`docs/decisions/0024-named-paint-areas.md`).
 local paint = 'paint';
 local fitted(accessory) = {
   local role = accessory.site,

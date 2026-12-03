@@ -11,8 +11,8 @@
     width: 0.40, height: 0.58, depth: 0.24, pocketHeight: 0.18, pocketDepth: 0.05, flapHeight: 0.12, strapWidth: 0.03, handleHeight: 0.05,
   },
   finish:: {
-    fanny_pack: { body: 'plastic-blue', trim: 'paint-charcoal' },
-    school_backpack: { body: 'plastic-red', trim: 'paint-charcoal' },
-    hiking_backpack: { body: 'cord-olive', trim: 'paint-charcoal' },
+    fanny_pack: { cloth: 'plastic-blue', trim: 'paint-charcoal' },
+    school_backpack: { cloth: 'plastic-red', trim: 'paint-charcoal' },
+    hiking_backpack: { cloth: 'cord-olive', trim: 'paint-charcoal' },
   },
 }

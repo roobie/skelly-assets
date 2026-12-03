@@ -3,7 +3,7 @@
 // mirrored far-side twin, its title, and the tags the vehicle adds to its body's. Sources are
 // models/vehicles/<vehicle>.placements.libsonnet, built from models/vehicles/site.libsonnet; a variant names its parent
 // and is laid out from its sites. A site's finish is the paint its copy of the part starts with. The why is in
-// docs/decisions/0001-vehicle-placements.md and docs/decisions/0003-vehicle-paint.md.
+// docs/decisions/0001-vehicle-placements.md and docs/decisions/0024-named-paint-areas.md.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Forward } from './packages/thing-core/src/frame.ts' */
 /** @import { LoadOutStowage } from './stowage.mjs' */
@@ -24,7 +24,7 @@ import { titleProblems } from './titles.mjs';
  * @property {string} part
  * @property {Vec3} at
  * @property {true} [mirror]
- * @property {string} [finish]
+ * @property {Record<string, string>} [finish]
  * @property {string} [rides]
  * @property {Readonly<Record<string, string>>} [stowed] slot id -> item
  * @property {string} [behind]
@@ -217,10 +217,15 @@ function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowag
     }
     const placed = byModel.get(site?.part) ?? [];
     if (site?.finish !== undefined) {
-      if (!Object.hasOwn(finishes, site.finish))
-        problems.push(`${where}: finish ${site.finish} is not in the finish library`);
-      if (placed.length > 0 && !placed.some(({ paintable }) => (paintable?.length ?? 0) > 0)) {
-        problems.push(`${where}: ${site.part} has no paintable slot for finish ${site.finish}`);
+      if (site.finish === null || typeof site.finish !== 'object' || Array.isArray(site.finish)) {
+        problems.push(`${where}: finish must be a map from paint area to finish id`);
+      } else {
+        for (const [area, finish] of Object.entries(site.finish)) {
+          if (placed.length > 0 && !placed.some(({ paintable }) => paintable?.includes(area)))
+            problems.push(`${where}: unknown paint area ${area} on ${site.part}`);
+          if (typeof finish !== 'string' || !Object.hasOwn(finishes, finish))
+            problems.push(`${where}: finish for ${area}: ${finish} is not in the finish library`);
+        }
       }
     }
     problems.push(...modelPackProblems(where, site?.part, pack, reachable, byModel));

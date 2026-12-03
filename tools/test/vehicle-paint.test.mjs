@@ -47,14 +47,14 @@ const bodies = (indexImport, ids) =>
 const drawnSlots = (part) => new Set(JSON.parse(part.params.pieces).map((piece) => piece.slot));
 
 // A part as a vehicle shows it: its shape, mass and ports, and the material of each slot it draws, where a paintable
-// slot takes the site's finish when it has one.
+// slot takes its own area's entry in the site's finish map when present.
 function shown(part, finish) {
   const { finish: slots, paintable = [], ...rest } = part;
   const drawn = drawnSlots(part);
   const looks = Object.fromEntries(
     Object.entries(slots)
       .filter(([slot]) => drawn.has(slot))
-      .map(([slot, material]) => [slot, paintable.includes(slot) ? (finish ?? material) : material]),
+      .map(([slot, material]) => [slot, paintable.includes(slot) ? (finish?.[slot] ?? material) : material]),
   );
   return { ...rest, finish: looks };
 }
@@ -76,7 +76,7 @@ test('a merged vehicle still places a part at every former site', () => {
         assert.deepEqual(where, was, `${vehicle}/${site.id}`);
         // A site may paint its part itself; merging leaves that paint alone on a site it does not move.
         if (part !== own) moved.push({ where: `${vehicle}/${site.id}`, lender: part, own, finish, ownFinish });
-        else assert.equal(finish, ownFinish, `${vehicle}/${site.id}`);
+        else assert.deepEqual(finish, ownFinish, `${vehicle}/${site.id}`);
       }
     }
     assert.ok(moved.length > 0, 'no vehicle borrows a pressing, so nothing was merged');
