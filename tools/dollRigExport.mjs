@@ -1,5 +1,7 @@
+// @ts-check
 // The export of each doll's rig for a game, and the reader of a built tree's part meshes. They read and write files, so
 // they live apart from the rig itself (tools/dollRig.mjs), which a cached check keys its work by (tools/importClosure.mjs).
+/** @import { MeshesOf } from './dollRig.mjs' */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { dollRig } from './dollRig.mjs';
@@ -41,15 +43,22 @@ export function exportDollRigs(out, manifest, root = repo) {
   return { files: written.map(({ file }) => file), dolls: written.map(({ entry }) => entry) };
 }
 
-// A built tree's part meshes by model id, read once each.
+/**
+ * A built tree's part meshes by model id, read once each.
+ * @param {string} built
+ * @param {Parameters<typeof readDoll>[1]} manifest
+ * @returns {MeshesOf}
+ */
 export function treeMeshes(built, manifest) {
+  /** @type {Map<string, ReturnType<typeof modelMeshes>>} */
   const cache = new Map();
   return (id) => {
-    if (!cache.has(id)) {
-      const entry = manifest.models.find((model) => model.id === id && model.path.endsWith('.glb'));
-      if (!entry) throw new Error(`the built tree holds no ${id}`);
-      cache.set(id, modelMeshes(readFileSync(join(built, entry.pack, entry.path))));
-    }
-    return cache.get(id);
+    const known = cache.get(id);
+    if (known) return known;
+    const entry = manifest.models.find((model) => model.id === id && model.path.endsWith('.glb'));
+    if (!entry) throw new Error(`the built tree holds no ${id}`);
+    const meshes = modelMeshes(readFileSync(join(built, entry.pack, entry.path)));
+    cache.set(id, meshes);
+    return meshes;
   };
 }
