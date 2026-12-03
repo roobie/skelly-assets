@@ -212,6 +212,20 @@ catalogue does, so its cache key does not depend on which side loaded it. Releas
 `packRelease`. The showcase reads this authority rather than maintaining its own model selection; see
 `../site/build.mjs`.
 
+A check or sweep that reads a built tree (`--built <dir>`, as in `smooth-fit.mjs`) need not pay for a full build, which
+costs about 72 CPU-minutes. Every push run of the assets workflow keeps its tree as the `built-1` artifact for 7 days,
+so for a commit on main:
+
+```sh
+run=$(mise x -- gh run list -w assets.yml -e push -c <sha> --json databaseId -q '.[0].databaseId')
+mise x -- gh run download "$run" -n built-1 -D <dir>
+node tools/smooth-fit.mjs --built <dir>
+```
+
+A commit older than a week has no artifact. A tagged one has its `v*` release, and the latest main has the `edge`
+release; both are packed per pack, so unpack each archive beside the manifest. Any other commit is built with
+`build-all.mjs`.
+
 Keep engine import caches in consumers; `.gdignore` excludes the authoring tree from Godot scanning.
 
 The UAL doll's rest skeleton is measured once from Quaternius's mannequin, a third-party reference kept apart from the
