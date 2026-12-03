@@ -37,8 +37,38 @@ with a library entry that many unrelated surfaces share. Later repainting need n
 placement sites. A paintable surface takes no role shade, because a shade would make the swapped library material
 differ from what an export in that finish carries.
 
+Painted colour is the finish colour multiplied by the vertex's baked shade. A model intended to look flat bakes
+shade one. The shade is `TEXCOORD_4.y` on a crowd body and `COLOR_0` on a material-surfaced model; when that attribute
+is absent, the consumer uses one. Keeping the surface variation as a separate multiplier preserves its look when a
+finish changes, without tinting the new finish by the old colour or flattening every painted copy.
+
 Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
 vehicle-paint decision: the same ownership applies to every model that declares an area, not only vehicle panels.
+
+Generated bodies opt in through their content rows, which name a map from generator material to area. A generator
+key alone does not establish a surface's meaning: the same key can draw exposed flesh, fur or water in different
+rows. The sheet declares named maps and a row opts in by its map's name; another body can name another map without
+another row shape. Without a map it keeps its existing baked colours and file layout. A map cannot name gore or the
+cut material: the row boundary refuses those materials before either body or part export.
+
+An opted-in crowd body carries the area on each vertex because its single primitive has no separate material
+surfaces to mark. Its `TEXCOORD_4` is a float pair: x is zero for an unpainted vertex or a one-based index into the
+node's `extras.paintAreas`; y carries the original voxel shade factor, or one for an unpainted vertex. The GLB owns
+its ordered name table so changing a shared vocabulary's order cannot change what an index means. Existing vertex
+colours remain the fallback.
+The body's sidecar and its pack's `actors/index.json` list `paintable` areas actually drawn, as thing metadata does,
+not every area admitted by the source map. A variant without hair therefore does not list hair.
+
+A zombie kind's body looks cover skin and hair together for each figure seed. Clothing belongs to independently
+chosen outfit items, not to the kind's body finish set, so baked shirt and trouser surfaces stay outside that map.
+Body paint does not provide clothing, armour, loot or garment coverage.
+
+A cut part marks its finish materials with the same area names as its source body. Each finish group must have one
+area, including whether it is unpainted, because one material cannot selectively repaint two surfaces within it.
+Cut faces and gore remain unmarked; a flesh chunk marks only its skin underside. Parts use the ordinary thing
+paint contract, not the body's vertex attribute. Each painted part primitive keeps one source colour in its material
+and the voxel shade alone in all three `COLOR_0` channels, without clamping the multiplier. Unpainted and cut groups
+keep their baked vertex colours under a white material. Thing models with no colour attribute have shade one.
 
 ## Consequences
 

@@ -4,9 +4,11 @@
 /** @import { MobRow } from './layout.mjs' */
 /** @import { MaterialDef } from './packages/mobgen/src/core/body.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
+import { CUT_MATERIAL } from './severedPartBake.mjs';
 import { installJsonnetSources } from './sources.mjs';
 
 await installJsonnetSources();
+const { PAINT_AREAS } = await import('./packages/thing-core/src/materials.ts');
 // Literal specifiers, so static analysis such as knip sees which templates a mob row can name.
 const { consumableTemplate, registerTemplate } = await import('./packages/mobgen/src/core/template.ts');
 await import('./packages/mobgen/src/mob/templates.ts');
@@ -39,6 +41,12 @@ const hex = (colour) =>
  * @returns {Template}
  */
 export function templateFor(row) {
+  for (const [material, area] of Object.entries(row.paint?.areas ?? {})) {
+    if (material === 'gore' || material === CUT_MATERIAL)
+      throw new Error(`models/mobs.json: ${row.id} material ${material} cannot be painted`);
+    if (!Object.hasOwn(PAINT_AREAS, area))
+      throw new Error(`models/mobs.json: ${row.id} material ${material} names unlisted paint area ${area}`);
+  }
   const base = consumableTemplate(row.template);
   /** @type {Record<string, MaterialDef>} */
   const materials = { ...base.materials };
