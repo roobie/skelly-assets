@@ -4,8 +4,11 @@
 // states where the weapon's grip is and how it is turned against the chest, so its pose file states world points that
 // would drift from the frame if written by hand, as the press check's do.
 // Usage: node tools/wields.mjs [--built built]
+/** @import { bakeClass } from './wieldBake.mjs' */
+/** @import { WorkerPool } from './workerPool.mjs' */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { COINCIDENT, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
@@ -14,22 +17,15 @@ import { dollRig } from './dollRig.mjs';
 import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
-import { closureCode } from './importClosure.mjs';
+import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { poseJson, r4 } from './keyFrames.mjs';
 import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
 import { readLocomotion } from './locomotion.mjs';
-import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
-import {
-  anchorPoint,
-  classClips,
-  clipName,
-  keyName,
-  mapValues,
-  poseOf,
-  strikeMoves,
-  wieldProblems,
-} from './wieldBake.mjs';
+import { resultFolder } from './packages/thing-export/src/cache.ts';
+import { plain } from './plainData.mjs';
+import { anchorPoint, clipName, keyName, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
+import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 const POSES = 'models/poses';
@@ -149,17 +145,17 @@ export function wieldSequences(wields) {
   return sequences;
 }
 
-const HERE = import.meta.dirname;
-// The code a bake runs: this module's import closure. A cached bake is only as good as the code and the runtime that
-// made it.
-const bakeHash = () => codeFingerprint(HERE, closureCode(HERE, [import.meta.filename]));
+const BAKE = new URL('./wieldBake.mjs', import.meta.url);
+// The code a bake runs: the import closure of its compute module, and no driver, cache or pool code. A cached bake is
+// only as good as the code and the runtime that made it.
+const bakeHash = () => pinnedFingerprint(BAKE);
 const CACHE_FOLDER = 'wields';
 
-// What `classClips` reads, so its key changes with nothing else the wields or the gait say. The weapon's solid is its
-// mesh's, which the key holds.
+// What `bakeClass` reads, so its key changes with nothing else the wields or the gait say. The weapon's solid is its
+// mesh's, which the key holds. Plain, so the task keyed as JSON is the task the worker is posted.
 const bakeTask = (rig, { easing, framesPerSecond }, { bones, walks }, name, cls, { weapon, sockets }, meshOf) => {
   const { solid, ...held } = weapon ?? {};
-  return {
+  return plain({
     rig,
     easing,
     framesPerSecond,
@@ -169,50 +165,64 @@ const bakeTask = (rig, { easing, framesPerSecond }, { bones, walks }, name, cls,
     weapon: held,
     sockets,
     mesh: cls.weapon ? meshOf(cls.weapon.model) : null,
-  };
+  });
 };
-const taskHash = (task, bake) =>
-  createHash('sha256').update(bake).update(JSON.stringify(task)).digest('hex').slice(0, 32);
+/** The task of each class of `sets`, with the set it is in. */
+export const wieldTasks = (rig, sets, meshOf) =>
+  Object.entries(sets).flatMap(([set, { wields, weapons, gait }]) =>
+    Object.entries(wields.classes).map(([name, cls]) => ({
+      set,
+      task: bakeTask(rig, wields, gait, name, cls, weapons[name], meshOf),
+    })),
+  );
+/** A class's task as the string its key hashes. */
+export const keyedTask = (task) => JSON.stringify(task);
+const taskHash = (task, bake) => createHash('sha256').update(bake).update(keyedTask(task)).digest('hex').slice(0, 32);
 
 /**
  * Each of `sets`' clips, as `wieldClips` bakes them, and the `wieldProblems` of their frames, by set: each class from
  * the cache folder when what it reads and the bake are as they were, else baked and kept, since closing the hands on a
- * weapon is most of the bake. A class keeps its problems rather than its reports, which the cache could not carry
- * whole. `bake` is the fingerprint of the code that bakes, which a test may change. With `shard`, only that shard of
- * the classes is baked, so CI can spread a clean build's bakes over runners like its models (`wieldShard`), and each
- * set holds only the shard's clips. With `prune`, entries none of `sets` uses any more go, so only a run over every set
- * may prune.
+ * weapon is most of the bake. The missing classes are baked on a pool of `workers` threads. A class keeps its problems
+ * rather than its reports, which the cache could not carry whole. `bake` is the fingerprint of the code that bakes,
+ * which a test may change. With `shard`, only that shard of the classes is baked, so CI can spread a clean build's bakes
+ * over runners like its models (`wieldShard`), and each set holds only the shard's clips. With `prune`, entries none of
+ * `sets` uses any more go, so only a run over every set may prune.
  */
-export function wieldResults(rig, sets, meshOf, { cache, prune = false, shard, bake = bakeHash() } = {}) {
+export async function wieldResults(
+  rig,
+  sets,
+  meshOf,
+  { cache, workers = availableParallelism(), prune = false, shard, bake = bakeHash() } = {},
+) {
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
-  const classes = Object.entries(sets).flatMap(([set, { wields, weapons, gait }]) =>
-    Object.entries(wields.classes).map(([name, cls]) => {
-      const inputs = [rig, wields, gait, name, cls, weapons[name], meshOf];
-      return { set, inputs, hash: taskHash(bakeTask(...inputs), bake) };
-    }),
-  );
+  const classes = wieldTasks(rig, sets, meshOf).map(({ set, task }) => ({ set, task, hash: taskHash(task, bake) }));
   const mine = shard === undefined ? classes : shardUnits(classes, shard);
-  let reused = 0;
-  const made = mine.map(({ set, inputs, hash }) => {
-    const stored = folder?.get(hash);
-    if (stored !== undefined) {
-      reused++;
-      return { set, ...stored };
+  const stored = mine.map(({ hash }) => folder?.get(hash));
+  const missing = stored.flatMap((result, k) => (result === undefined ? [k] : []));
+  if (missing.length > 0) {
+    /** @type {WorkerPool<typeof bakeClass>} */
+    const pool = workerPool(BAKE, 'bakeClass', Math.min(workers, missing.length));
+    try {
+      // By class, never by completion: the clips' order is the order they are written in.
+      await Promise.all(
+        missing.map(async (k) => {
+          stored[k] = await pool.run(mine[k].task);
+          folder?.put(mine[k].hash, stored[k]);
+        }),
+      );
+    } finally {
+      await pool.close();
     }
-    const { clips, reports } = classClips(...inputs);
-    const result = { clips, problems: wieldProblems(reports) };
-    folder?.put(hash, result);
-    return { set, ...result };
-  });
+  }
   if (prune) folder?.prune(new Set(classes.map(({ hash }) => hash)));
   const results = mapValues(sets, (_, set) => {
-    const own = made.filter((result) => result.set === set);
+    const own = mine.flatMap(({ set: of }, k) => (of === set ? [stored[k]] : []));
     return {
       clips: Object.assign({}, ...own.map(({ clips }) => clips)),
       problems: own.flatMap(({ problems }) => problems),
     };
   });
-  return { results, reused, baked: mine.length - reused };
+  return { results, reused: mine.length - missing.length, baked: missing.length };
 }
 
 /**
@@ -231,7 +241,7 @@ export async function wieldShard(modelOf, { root = repo, sets = WIELD_SETS, cach
   const ids = new Set([...dollModels(dollDressing(readDressing(root), PLAYER)), ...weapons]);
   const files = new Map(await Promise.all([...ids].map(async (id) => [id, await modelOf(id)])));
   const { rig, meshOf, sets: read } = wieldModels((id) => files.get(id), { root, sets });
-  wieldResults(rig, read, meshOf, { cache, shard });
+  await wieldResults(rig, read, meshOf, { cache, shard });
 }
 
 /** The doll's rig and its parts' sites as the built tree holds them, with what the wields need of it. */
@@ -328,14 +338,14 @@ export const WIELD_SETS = {
  * Writes each of `sets` of the player's baked wields (all of `WIELD_SETS` unless given) into the built tree `out`,
  * whose models `manifest` lists, for a game to play on the rig exportDollRigs writes: each set's clips by name. Refuses
  * a set whose frames show any `wieldProblems`. Returns the files written, under their packs, and the manifest's motions
- * entries for them. `cache`, `prune` and `bake` are `wieldResults`'.
+ * entries for them. `cache`, `workers`, `prune` and `bake` are `wieldResults`'.
  * @param {string} out
  * @param {Parameters<typeof treeFiles>[1]} manifest
- * @param {{ root?: string; sets?: WieldSets; cache?: string | undefined; prune?: boolean; bake?: string }} [options]
+ * @param {{ root?: string; sets?: WieldSets; cache?: string | undefined; workers?: number; prune?: boolean; bake?: string }} [options]
  */
-export function exportWields(out, manifest, { root = repo, sets = WIELD_SETS, ...options } = {}) {
+export async function exportWields(out, manifest, { root = repo, sets = WIELD_SETS, ...options } = {}) {
   const { rig, dressing, meshOf, sets: read } = wieldModels(treeFiles(out, manifest), { root, sets });
-  const { results: baked } = wieldResults(rig, read, meshOf, options);
+  const { results: baked } = await wieldResults(rig, read, meshOf, options);
   const problems = Object.values(baked).flatMap(({ problems }) => problems);
   if (problems.length > 0) throw new Error(`baked wields: ${problems.join('; ')}`);
   const files = new Map();

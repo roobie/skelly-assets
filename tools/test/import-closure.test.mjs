@@ -189,7 +189,7 @@ test('the overlap check is keyed by the vector math its solids are built on', ()
 // A probe or a bake reads a model as its built bytes, so the code that built the model must not key it: a change to
 // that code which leaves the bytes alone costs no probe; see docs/decisions/0019-garment-rest-check.md.
 test('a check that reads built models is keyed by no authoring tool', () => {
-  for (const module of ['garmentProbe.mjs', 'wields.mjs', 'vehicleSweep.mjs', 'siteOverlap.mjs']) {
+  for (const module of ['garmentProbe.mjs', 'wieldBake.mjs', 'wields.mjs', 'vehicleSweep.mjs', 'siteOverlap.mjs']) {
     const authoring = closureOf(module).filter((file) => /^packages\/[a-z-]+-authoring-tool\//.test(file));
     assert.deepEqual(authoring, [], module);
   }
@@ -342,7 +342,7 @@ const codeOf = (/** @type {string} */ text) =>
 // The compute of a cached check is a function of its task alone, so what keys it is its code: it imports no module of
 // the runtime and no npm package, and names no process, global or module location that could make it read the machine
 // it runs on.
-for (const compute of ['garmentProbe.mjs', 'vehicleSweep.mjs']) {
+for (const compute of ['garmentProbe.mjs', 'vehicleSweep.mjs', 'wieldBake.mjs']) {
   test(`${compute}, keyed by what it imports, is a function of its task alone`, () => {
     const { code, pins, builtins } = pinnedClosure(tools, [join(tools, compute)]);
     assert.deepEqual(pins, {});
@@ -361,4 +361,14 @@ test('the probe of a garment is keyed by the kinematics and the dressing geometr
   const { code } = pinnedClosure(tools, [join(tools, 'garmentProbe.mjs')]);
   assert.ok(code.includes('../site/kinematics.mjs'));
   assert.ok(code.includes('dress.mjs'));
+});
+
+// The wield bake is keyed by its compute alone: the gait it walks by and the kinematics it poses by key it, and the
+// driver that reads the models, the cache and the pool do not.
+test('the wield bake is keyed by the gait, the key frames and the pose compiler it runs, and by no driver', () => {
+  const { code } = pinnedClosure(tools, [join(tools, 'wieldBake.mjs')]);
+  for (const file of ['gait.mjs', 'keyFrames.mjs', '../site/kinematics.mjs', '../site/poseFile.mjs'])
+    assert.ok(code.includes(file), file);
+  for (const file of ['wields.mjs', 'locomotion.mjs', 'workerPool.mjs', 'plainData.mjs'])
+    assert.ok(!code.includes(file), file);
 });

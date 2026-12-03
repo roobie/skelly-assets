@@ -370,6 +370,33 @@ export function classClips(rig, wields, gait, name, cls, carried, meshOf) {
 }
 
 /**
+ * What `bakeClass` is given: all that `classClips` reads of a class, as plain data, so a cache can key it as JSON and a
+ * worker be posted it. `mesh` is the class's weapon's model at rest, null for a class with none.
+ * @typedef {{
+ *   rig: any; easing: any; framesPerSecond: number; gait: { bones: any; walks: any }; name: string; cls: any;
+ *   weapon: any; sockets: any; mesh: { positions: number[]; indices: number[] } | null;
+ * }} BakeTask
+ */
+
+/**
+ * One class's clips and the problems its frames show (`wieldProblems`), from the task alone. A class keeps its problems
+ * rather than its reports, which the cache could not carry whole.
+ * @param {BakeTask} task
+ */
+export function bakeClass({ rig, easing, framesPerSecond, gait, name, cls, weapon, sockets, mesh }) {
+  const { clips, reports } = classClips(
+    rig,
+    { easing, framesPerSecond },
+    gait,
+    name,
+    cls,
+    { weapon, sockets },
+    () => mesh,
+  );
+  return { clips, problems: wieldProblems(reports) };
+}
+
+/**
  * The held walks of class `name`, as `classClips` bakes them: each walk of `gait` in each stance the class walks in
  * (`cls.walks`), named `<class>_<walk>_<stance>`, shaped as the empty walk (`walkLoop`) with the class's `held` seat, and
  * their frames' reports. The arms carry as the stance's `arms` says (models/poses/wields/wields.libsonnet). `stances`
