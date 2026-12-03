@@ -87,7 +87,7 @@ local trim =
   [
     inHull('transom-cap', 'trim', [-1, m.sheer.transom - 0.01, m.transom - 0.01], [1, m.sheer.transom + 0.02, m.transom + m.transomThick + 0.01]),
     inHull('bow-deck', 'trim', [-1, m.sheer.bow - 0.02, m.bow - m.bowDeck], [1, m.sheer.bow, m.bow]),
-    h.rod('bow-handle', 'trim', 0.012, -0.12, 0.12, m.sheer.bow + 0.05, m.bow - 0.08),
+    h.cylinder('bow-handle', 'trim', 'x', 0.012, -0.12, 0.12, [m.sheer.bow + 0.05, m.bow - 0.08]),
   ]
   + [
     h.box('bow-handle-post-%s' % side.name, 'trim', [side.s * 0.11 - 0.012, m.sheer.bow, m.bow - 0.092], [side.s * 0.11 + 0.012, m.sheer.bow + 0.05, m.bow - 0.068])
@@ -112,7 +112,7 @@ local trim =
                 [inset(midPlane(side.s), -0.006), flip(inset(midPlane(side.s), 0.002))]),
     ] + [
       local y = floor + 0.025, x = midHalf(y);
-      h.rod('rivet-%s-%d' % [side.name, rivet.i], 'trim', 0.006, if side.s > 0 then x else -x - 0.012, if side.s > 0 then x + 0.012 else -x, y, rivet.z)
+      h.cylinder('rivet-%s-%d' % [side.name, rivet.i], 'trim', 'x', 0.006, if side.s > 0 then x else -x - 0.012, if side.s > 0 then x + 0.012 else -x, [y, rivet.z])
       for rivet in rivets
     ] + h.bentBar('gunwale-%s' % side.name, 'trim', [
       [side.s * (midHalf(m.sheer.transom) - 0.01), m.sheer.transom + 0.012, m.transom],
@@ -161,9 +161,9 @@ local outboard =
     h.box('skeg', 'leg', [-0.008, plate - 0.19, -0.24], [0.008, plate - 0.08, -0.12]),
     h.turned('prop-hub', 'metal', 'z', [[0, 0], [0, 0.018], [0.04, 0.03], [0.04, 0]], [0, plate - 0.08, -0.35]),
     h.slantBar('tiller', 'body', [0, 0.2, -0.08], [0, 0.26, 0.32], 0.045, 0.035, [0, 1, 0]),
-    h.turned('tiller-grip', 'grip', 'z', [[0, 0], [0, 0.022], [0.14, 0.022], [0.14, 0]], [0, 0.265, 0.3]),
+    h.cylinder('tiller-grip', 'grip', 'z', 0.022, 0.3, 0.44, [0, 0.265]),
   ] + [
-    h.turned('clamp-screw-%s' % side.name, 'metal', 'z', [[0, 0], [0, 0.008], [0.04, 0.008], [0.04, 0]], [side.s * 0.06, -0.1, 0.03])
+    h.cylinder('clamp-screw-%s' % side.name, 'metal', 'z', 0.008, 0.03, 0.07, [side.s * 0.06, -0.1])
     for side in sides
   ] + [
     local a = 2 * std.pi * i / 3, c = std.cos(a), s = std.sin(a), y = plate - 0.08;
