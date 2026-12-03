@@ -418,9 +418,15 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
   const { humanoidPoseClips } = await import('../actorClips.mjs');
   const { decodeFrame } = await import('../actorCompose.mjs');
   const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
-  const { createGaitCache, footRestExtents, legGeometryFor, stepLengthMeters, walkPose } = await import(
-    '../packages/mobgen/src/mob/gait.ts'
-  );
+  const {
+    advanceClock,
+    createGaitCache,
+    footRestExtents,
+    INITIAL_CLOCK,
+    legGeometryFor,
+    stepLengthMeters,
+    walkPose,
+  } = await import('../packages/mobgen/src/mob/gait.ts');
   const { idleBasePose } = await import('../packages/mobgen/src/mob/idle.ts');
   const { crawlGaitPose } = await import('../packages/mobgen/src/mob/crawl.ts');
   const figure = templateFigure('humanoid', 1);
@@ -465,8 +471,8 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
     'the walk loop spans its plan period in strides',
   );
   for (const [i, frame] of clips.standing.walk.frames.entries()) {
-    const steps = (2 * row.walkCycles * i) / clips.standing.walk.frames.length;
-    const pose = walkPose(actor, { stepIndex: Math.floor(steps), progress: steps % 1 }, row.walk_speed);
+    const metres = (loopMetres * i) / clips.standing.walk.frames.length;
+    const pose = walkPose(actor, advanceClock(INITIAL_CLOCK, metres, basis), row.walk_speed);
     close(decodeFrame(frame), swapFrame({ root: pose.root, rotations: pose.rotations }));
   }
   const end = walkPose(actor, { stepIndex: 2 * row.walkCycles, progress: 0 }, row.walk_speed);

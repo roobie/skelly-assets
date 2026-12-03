@@ -7,6 +7,7 @@
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { AttackClip } from './packages/mobgen/src/mob/attack.ts' */
+/** @import { WalkActor } from './packages/mobgen/src/mob/gait.ts' */
 /** @import { HumanoidParams } from './packages/mobgen/src/mob/humanoid.ts' */
 /** @import { ClipDef, ClipFrame } from './packages/mobgen/src/mob/keyframes.ts' */
 /** @import { FrameOptions } from './packages/mobgen/src/mob/leaper/motion.ts' */
@@ -38,9 +39,11 @@ import {
 } from './packages/mobgen/src/mob/dragon.ts';
 import { FLOATER_CAST, floaterCastPose, floaterDriftPose, floaterIdlePose } from './packages/mobgen/src/mob/floater.ts';
 import {
+  advanceClock,
   createGaitCache,
   footRestExtents,
   IDLE_BLEND_SPEED_MPS,
+  INITIAL_CLOCK,
   legGeometryFor,
   stepLengthMeters,
   walkPose,
@@ -471,6 +474,8 @@ export function walkerClips(figure, _template, row) {
   };
 }
 
+/** @typedef {WalkActor & { planPeriodSteps: number }} LoopingWalker a walker whose step plans repeat, so it bakes a loop */
+
 /**
  * Both locomotion sets use the same figure, including injured crawling on a standing rig. A row's `crawls` flag
  * selects whether it bakes a crawling set at all: built data holds only what the game uses. Its crawl walk
@@ -504,19 +509,35 @@ export function humanoidPoseClips(figure, row) {
       }
     : undefined;
   if (row.legCut !== undefined) return { crawling };
-  const gaitBasis = {
-    params: actor.params,
-    geomL: legGeometryFor(actor.bones, actor.extents, 'L'),
-    speed: row.walk_speed,
-    seed: actor.seed,
-    cache: actor.cache,
-    planPeriodSteps: actor.planPeriodSteps,
+  /**
+   * A standing gait at `speed`, both feet once over each of the row's cycles, stating the ground one cycle covers.
+   * Its cursor is the share of that ground travelled, as the live gait's clock is distance, so a long step takes
+   * longer than a short one and a planted foot keeps pace with the ground a game advances the loop by.
+   * @param {LoopingWalker} mover
+   * @param {number} speed
+   * @param {Omit<PoseClipSpan, 'frames' | 'loop'>} [span] what the loop states of itself besides its stride
+   */
+  const standingGait = (mover, speed, span) => {
+    const basis = {
+      params: mover.params,
+      geomL: legGeometryFor(mover.bones, mover.extents, 'L'),
+      speed,
+      seed: mover.seed,
+      cache: mover.cache,
+      planPeriodSteps: mover.planPeriodSteps,
+    };
+    const loopMetres = Array.from({ length: mover.planPeriodSteps }, (_, step) =>
+      stepLengthMeters(basis, step),
+    ).reduce((sum, length) => sum + length, 0);
+    return poseClip((cursor) => walkPose(mover, advanceClock(INITIAL_CLOCK, cursor * loopMetres, basis), speed), {
+      frames: row.walk_frames * row.walkCycles,
+      loop: true,
+      strideMetres: loopMetres / row.walkCycles,
+      samplePeriod: 1,
+      cycles: row.walkCycles,
+      ...span,
+    });
   };
-  const standingStrideMetres =
-    Array.from({ length: actor.planPeriodSteps }, (_, step) => stepLengthMeters(gaitBasis, step)).reduce(
-      (sum, length) => sum + length,
-      0,
-    ) / row.walkCycles;
   const standing = {
     idle: Object.fromEntries(
       /** @type {const} */ (['slack', 'aggravated']).map((stance) => [
@@ -527,20 +548,7 @@ export function humanoidPoseClips(figure, row) {
         },
       ]),
     ),
-    walk: poseClip(
-      (cursor) => {
-        const steps = cursor * 2 * row.walkCycles;
-        return walkPose(actor, { stepIndex: Math.floor(steps), progress: steps % 1 }, row.walk_speed);
-      },
-      {
-        frames: row.walk_frames * row.walkCycles,
-        loop: true,
-        strideMetres: standingStrideMetres,
-        samplePeriod: 1,
-        cycles: row.walkCycles,
-        idleBlendSpeed: IDLE_BLEND_SPEED_MPS,
-      },
-    ),
+    walk: standingGait(actor, row.walk_speed, { idleBlendSpeed: IDLE_BLEND_SPEED_MPS }),
   };
   return crawling ? { standing, crawling } : { standing };
 }
