@@ -18,8 +18,10 @@ local jeansShells = fit.trousers('jeans', { cloth: 'cloth-pants-player', trim: '
 local rubberBoots = fit.feet('rubber_boots', { upper: 'rubber-black', toe: 'rubber-black', sole: 'rubber-offblack', collar: 'rubber-offblack' },
                              { room: 0.03, w: 0.13, s: 0.025, toe: 0.085, instep: 0.02, top: 0.29, laces: 0 }, { ease: 0.016, covers: ['sole'] }, worn.groundTitle(ground, 'rubber_boots'));
 // High-tops: a shoe that stopped below the ankle bone would pass beneath it, so the probe would take it as covered.
+// The vamp rises past the ankle, up inside the shaft, which stands off the shin to clear it, so the shaft's base
+// lifting off the vamp as the ankle flexes does not bare the ankle's cap.
 local sneakers = fit.feet('sneakers', { upper: 'cloth-pants-player', toe: 'rubber-black', sole: 'rubber-black', collar: 'rubber-black' },
-                          { room: 0.03, w: 0.13, s: 0.025, toe: 0.075, instep: 0, top: 0.065, laces: 0 }, title=worn.groundTitle(ground, 'sneakers'));
+                          { room: 0.03, w: 0.13, s: 0.025, toe: 0.075, instep: 0.02, top: 0.065, laces: 0 }, { ease: 0.006 }, worn.groundTitle(ground, 'sneakers'));
 [paint.compound(row, if std.startsWith(row.id, 'jeans_') then ['cloth'] else ['cloth', 'trim'])
  for row in worn.shells(clothing(['fabric']), jacketShells.rows + hoodieShells.rows + jeansShells.rows)]
 + [paint.compound(row, ['upper', 'sole']) for row in worn.shells(clothing(['rubber']), rubberBoots.rows)
