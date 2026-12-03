@@ -12,6 +12,7 @@
 /** @import { ClipDef, ClipFrame } from './packages/mobgen/src/mob/keyframes.ts' */
 /** @import { FrameOptions } from './packages/mobgen/src/mob/leaper/motion.ts' */
 import { fusedFigure } from './actorFigure.mjs';
+import { isStepTiming, STEP_TIMINGS } from './layout.mjs';
 import { clamp, mat3ToQuat, smoothstep } from './packages/mobgen/src/core/math.ts';
 import { consumableTemplate } from './packages/mobgen/src/core/template.ts';
 import { acidDeathPose, acidIdlePose, acidStrideLength } from './packages/mobgen/src/mob/acidPoses.ts';
@@ -69,7 +70,7 @@ import { flinchClipFor, HIT_FLINCH } from './packages/mobgen/src/mob/reactions.t
 import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mob/walker/motion.ts';
 
 /** @typedef {Pick<MobRow, 'walk_frames' | 'attack_frames'>} FrameCounts */
-/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'crawls' | 'crawl_stride' | 'walk_speed' | 'run'>} HumanoidRow */
+/** @typedef {FrameCounts & Pick<MobRow, 'walkCycles' | 'step_timing' | 'crawls' | 'crawl_stride' | 'walk_speed' | 'run'>} HumanoidRow */
 /**
  * How a pose clip is sampled and what it states of itself: its frame count, whether it loops, the span its cursor runs
  * (see `poseClip`), and the moments and speeds a consumer reads beside its frames. `duration` and `period` are refused,
@@ -490,6 +491,7 @@ export function humanoidPoseClips(figure, row) {
   if (!(Number.isInteger(row.walkCycles) && row.walkCycles > 0))
     throw new RangeError('walkCycles must be a positive integer');
   if (typeof row.crawls !== 'boolean') throw new TypeError('crawls must be a boolean');
+  if (!isStepTiming(row.step_timing)) throw new TypeError(`step_timing must be ${STEP_TIMINGS.join(' or ')}`);
   if (row.legCut !== undefined && !row.crawls) throw new RangeError('a legless rig only crawls');
   const actor = {
     bones: figure.realized.body.bones,
@@ -514,8 +516,10 @@ export function humanoidPoseClips(figure, row) {
   if (row.legCut !== undefined) return { crawling };
   /**
    * A standing gait at `speed`, both feet once over each of the row's cycles, stating the ground one cycle covers.
-   * Its cursor is the share of that ground travelled, as the live gait's clock is distance, so a long step takes
-   * longer than a short one and a planted foot keeps pace with the ground a game advances the loop by.
+   * With `distance` step timing its cursor is the share of that ground travelled, as the live gait's clock is
+   * distance, so a long step takes longer than a short one and a planted foot keeps pace with the ground a game
+   * advances the loop by. With `even` timing every step takes the same share of the loop, as a mob's walk was drawn
+   * before it chose otherwise.
    * @param {LoopingWalker} mover
    * @param {number} speed
    * @param {Omit<PoseClipSpan, 'frames' | 'loop'>} [span] what the loop states of itself besides its stride
@@ -532,7 +536,13 @@ export function humanoidPoseClips(figure, row) {
     const loopMetres = Array.from({ length: mover.planPeriodSteps }, (_, step) =>
       stepLengthMeters(basis, step),
     ).reduce((sum, length) => sum + length, 0);
-    return poseClip((cursor) => walkPose(mover, advanceClock(INITIAL_CLOCK, cursor * loopMetres, basis), speed), {
+    /** @param {number} cursor */
+    const clockAt = (cursor) => {
+      if (row.step_timing === 'distance') return advanceClock(INITIAL_CLOCK, cursor * loopMetres, basis);
+      const steps = cursor * mover.planPeriodSteps;
+      return { stepIndex: Math.floor(steps), progress: steps % 1 };
+    };
+    return poseClip((cursor) => walkPose(mover, clockAt(cursor), speed), {
       frames: row.walk_frames * row.walkCycles,
       loop: true,
       strideMetres: loopMetres / row.walkCycles,

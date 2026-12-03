@@ -125,6 +125,26 @@ test('a mob row whose run is not a speed above zero and numeric params is refuse
   }
 });
 
+test('a mob row takes the step timing it names, and one it does not know is refused by its id', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mob-timing-'));
+  const sheet = JSON.parse(readFileSync(join(repo, 'models/mobs.json'), 'utf8'));
+  mkdirSync(join(root, 'models'));
+  try {
+    for (const step_timing of ['distance', 'even']) {
+      sheet.mobs = [{ id: 'walker', template: 'humanoid', pack: 'fixture', step_timing }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.equal(readMobRows(root)[0]?.step_timing, step_timing);
+    }
+    for (const step_timing of ['time', 1, null]) {
+      sheet.mobs = [{ id: 'walker', template: 'humanoid', pack: 'fixture', step_timing }];
+      writeFileSync(join(root, 'models/mobs.json'), JSON.stringify(sheet));
+      assert.throws(() => readMobRows(root), /walker needs a step_timing/, String(step_timing));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the roster builder writes each id at its pack path, with its sidecar and its smooth copy, and nowhere else', () => {
   const [{ packId, id }] = readRoster();
   const out = mkdtempSync(join(tmpdir(), 'roster-'));

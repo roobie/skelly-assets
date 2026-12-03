@@ -34,6 +34,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {number} lod_divisor
  * @property {number} walk_speed
  * @property {number} walkCycles
+ * @property {StepTiming} step_timing
  * @property {number} walk_frames
  * @property {number} attack_frames
  * @property {number} crawl_stride
@@ -55,6 +56,17 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {MobPaint} [paint]
  */
 /** @typedef {MobRowFields & Record<string, unknown>} MobRow */
+/**
+ * How a standing gait's loop shares its time between steps: `even` gives every step the same time, `distance` the
+ * time its length takes, as the live gait does.
+ * @typedef {typeof STEP_TIMINGS[number]} StepTiming
+ */
+export const STEP_TIMINGS = /** @type {const} */ (['even', 'distance']);
+/**
+ * @param {unknown} value
+ * @returns {value is StepTiming}
+ */
+export const isStepTiming = (value) => STEP_TIMINGS.some((timing) => timing === value);
 /**
  * A standing humanoid's second gait: the pace it runs at and the motion params it runs by in place of its genome's.
  * @typedef {object} MobRun
@@ -191,7 +203,7 @@ export function readMobRows(root = repo) {
       if (typeof value !== 'number') throw refuse(`a number ${field}`);
       return value;
     };
-    const { template, idle, crawls, paint } = merged;
+    const { template, idle, crawls, paint, step_timing } = merged;
     if (
       paint !== undefined &&
       (typeof paint !== 'object' ||
@@ -206,12 +218,14 @@ export function readMobRows(root = repo) {
     if (typeof template !== 'string') throw refuse('a template');
     if (typeof idle !== 'string') throw refuse('an idle');
     if (typeof crawls !== 'boolean') throw refuse('crawls, true or false');
+    if (!isStepTiming(step_timing)) throw refuse(`a step_timing of ${STEP_TIMINGS.join(' or ')}`);
     // Each key keeps the place it has in the merged row, so the row reads as it is written.
     return {
       ...merged,
       template,
       idle,
       crawls,
+      step_timing,
       ...(merged.paint === undefined ? {} : { paint: /** @type {MobPaint} */ (merged.paint) }),
       ...(merged.run === undefined ? {} : { run: mobRun(merged.run, refuse) }),
       seed: number('seed'),

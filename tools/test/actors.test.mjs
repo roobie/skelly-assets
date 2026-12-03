@@ -50,6 +50,7 @@ function bakeFixture(model, options = {}) {
     pack: 'fixture.pack',
     lod_divisor: 0,
     walkCycles: 1,
+    step_timing: 'even',
     walk_speed: 0.8,
     walk_frames: 8,
     attack_frames: 9,
@@ -433,7 +434,7 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
   const { idleBasePose } = await import('../packages/mobgen/src/mob/idle.ts');
   const { crawlGaitPose } = await import('../packages/mobgen/src/mob/crawl.ts');
   const figure = templateFigure('humanoid', 1);
-  const row = { walkCycles: 3, walk_frames: 8, walk_speed: 0.8 };
+  const row = { walkCycles: 3, step_timing: 'even', walk_frames: 8, walk_speed: 0.8 };
   const { clips } = await bakeFixture('humanoid', row);
   const actor = {
     bones: figure.realized.body.bones,
@@ -473,11 +474,23 @@ test('humanoid pose clips reproduce live standing and crawling poses over a clos
     Math.abs(clips.standing.walk.strideMetres * row.walkCycles - loopMetres) <= 1e-12,
     'the walk loop spans its plan period in strides',
   );
-  for (const [i, frame] of clips.standing.walk.frames.entries()) {
-    const metres = (loopMetres * i) / clips.standing.walk.frames.length;
-    const pose = walkPose(actor, advanceClock(INITIAL_CLOCK, metres, basis), row.walk_speed);
-    close(decodeFrame(frame), swapFrame({ root: pose.root, rotations: pose.rotations }));
-  }
+  /**
+   * @param {{ frames: unknown[] }} walk
+   * @param {(share: number) => { stepIndex: number, progress: number }} clockAt the live clock at a share of the loop
+   */
+  const reproduces = (walk, clockAt) => {
+    for (const [i, frame] of walk.frames.entries()) {
+      const pose = walkPose(actor, clockAt(i / walk.frames.length), row.walk_speed);
+      close(decodeFrame(frame), swapFrame({ root: pose.root, rotations: pose.rotations }));
+    }
+  };
+  reproduces(clips.standing.walk, (share) => {
+    const steps = share * actor.planPeriodSteps;
+    return { stepIndex: Math.floor(steps), progress: steps % 1 };
+  });
+  const byDistance = (await bakeFixture('humanoid', { ...row, step_timing: 'distance' })).clips;
+  assert.equal(byDistance.standing.walk.strideMetres, clips.standing.walk.strideMetres);
+  reproduces(byDistance.standing.walk, (share) => advanceClock(INITIAL_CLOCK, share * loopMetres, basis));
   const end = walkPose(actor, { stepIndex: 2 * row.walkCycles, progress: 0 }, row.walk_speed);
   close(decodeFrame(clips.standing.walk.frames[0]), swapFrame({ root: end.root, rotations: end.rotations }));
   close(decodeFrame(clips.crawling.idle.frames[0]), swapFrame(crawlGaitPose(figure.realized, 0, 0)));
@@ -507,7 +520,7 @@ test("a row's run is a second standing gait by motion params of its own at a pac
   const { humanoidPoseClips } = await import('../actorClips.mjs');
   const { templateFigure } = await import('../packages/mobgen/src/mob/humanoidFigure.ts');
   const figure = templateFigure('humanoid', 1);
-  const row = { walkCycles: 1, walk_frames: 8, walk_speed: 0.8, crawls: false };
+  const row = { walkCycles: 1, step_timing: 'distance', walk_frames: 8, walk_speed: 0.8, crawls: false };
   const walking = humanoidPoseClips(figure, row);
   assert(!('run' in walking.standing), 'a row without a run bakes none');
   const running = humanoidPoseClips(figure, { ...row, run: { speed: 2.4, params: { armSwing: 30 } } });
@@ -1016,6 +1029,7 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
         pack: 'fixture.pack',
         lod_divisor: 0,
         walkCycles: 1,
+        step_timing: 'even',
         walk_speed: 0.8,
         walk_frames: 8,
         attack_frames: 9,
