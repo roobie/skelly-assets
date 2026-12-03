@@ -18,27 +18,36 @@ const { quatToMat3, mulMM, mulMV } = await import('../packages/mobgen/src/core/m
 // (slerp for rotations) and skins each vertex by its joint, while a consumer of the clips composes them with
 // tools/actorCompose.mjs over the base, side and speed the rigged GLB states it chose. The two place each bone's head
 // and tail alike, in metres, to KEY_TOLERANCE at every key, which is the float32 rounding of a skeleton's chain, and
-// halfway between keys to BETWEEN_TOLERANCE: a pose clip's frames interpolate the same way in both, while a composed
-// clip's live composition curves where its keys run straight, by up to a quarter of a degree at each joint
-// (tools/actorRigClips.mjs), which over the bogling's chains of under a metre is a few millimetres.
+// between keys to BETWEEN_TOLERANCE: a pose clip's frames interpolate the same way in both, while a composed clip's
+// live composition curves where its keys run straight, by up to a quarter of a degree at each joint and a millimetre
+// at the root (tools/actorRigClips.mjs), which over chains of under a metre is a few millimetres. Between keys is
+// sampled off the middle too, where a sharp bend strays most when it lies off it.
 const KEY_TOLERANCE = 1e-5;
 const BETWEEN_TOLERANCE = { pose: 1e-5, composed: 5e-3 };
-// An idle's motion is keyed densely over minutes; this many of its keys, spread through it, are sampled.
+const BETWEEN_KEYS = [0.25, 0.5, 0.75];
+// A composed clip also keeps, between keys, to the tolerances its extras state for each joint's turn and the root's
+// place, give or take the float32 rounding of its keys.
+const ROUNDING = { deg: 1e-3, metres: 1e-6 };
+// An idle's motion is keyed densely over many seconds; this many of its keys, spread through it, are sampled.
 const SAMPLED_KEYS = 240;
 
-const bogling = readMobRows().find((row) => row.id === 'bogling');
-assert.ok(bogling, 'models/mobs.json has the bogling');
+// The bogling idles on motion and plays overlays; an acid zombie's clips are joint deltas; a brute shambler also
+// crawls, its root lifted by whichever part touches the ground.
+const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5'];
 
-/** The bogling's body, clips and rigged GLB, baked from its row. */
-function bake() {
+/** The mob's row, body, clips and rigged GLB, baked from its row. */
+function bake(id) {
+  const row = readMobRows().find((candidate) => candidate.id === id);
+  assert.ok(row, `models/mobs.json has ${id}`);
   const out = mkdtempSync(join(tmpdir(), 'actor-rig-'));
   try {
-    exportMob(bogling, out);
+    exportMob(row, out);
     const read = (pack, file) => readFileSync(join(out, outputPath(pack, file)));
     return {
-      body: JSON.parse(read(bogling.pack, bogling.body)),
-      clips: JSON.parse(read(bogling.pack, bogling.clips)),
-      rigged: read(riggedPack(bogling.pack), bogling.glb),
+      row,
+      body: JSON.parse(read(row.pack, row.body)),
+      clips: JSON.parse(read(row.pack, row.clips)),
+      rigged: read(riggedPack(row.pack), row.glb),
     };
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -109,7 +118,7 @@ function skinTransforms(buffer, nodes) {
 }
 
 /** The pose the clips file gives at `time` for the clip at `path`, composed as the animation's extras state. */
-function clipPose(body, clips, path, time, baked) {
+function clipPose({ row, body, clips }, path, time, baked) {
   const [stance, ...rest] = path.split('/');
   const clip = rest.reduce((node, key) => node[key], clips[stance]);
   const base = () => {
@@ -118,7 +127,7 @@ function clipPose(body, clips, path, time, baked) {
     return idle.kind ? decodeFrame(idle.frames[0]) : decodeFrame(idle.base);
   };
   if (clip.motion) return applyMotion(decodeFrame(clip.base), clip.motion, time, baked.seed);
-  const span = () => clipPlaySeconds(clip, bogling.walk_speed);
+  const span = () => clipPlaySeconds(clip, row.walk_speed);
   switch (clip.kind) {
     case 'pose':
       return decodeFrame(sampleClip(clip, clip.loop ? time / span() : time));
@@ -134,51 +143,85 @@ function clipPose(body, clips, path, time, baked) {
   }
 }
 
+/**
+ * How far the joints' pose `nodes` strays from the composed `pose`: the largest turn between a joint's rotation and
+ * its bone's, in degrees, and the root's distance, in metres.
+ */
+function strayOf(buffer, bones, nodes, pose) {
+  const gltf = glbJson(buffer);
+  const joints = gltf.skins[0].joints;
+  const deg = Math.max(
+    ...bones.map((bone, j) => {
+      const got = quatToMat3(nodes[joints[j]].rotation);
+      const want = pose.rotations[bone.id] ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      const trace = want.reduce((sum, x, i) => sum + x * got[i], 0);
+      return (Math.acos(Math.max(-1, Math.min(1, (trace - 1) / 2))) * 180) / Math.PI;
+    }),
+  );
+  const root = nodes[joints[0]].translation.map((x, i) => x - bones[0].head[i] - pose.root[i]);
+  return { deg, metres: Math.hypot(...root) };
+}
+
 /** Every clip in the clips file by path, as the rigged GLB names its animations. */
 const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('/')).sort();
 
-const { body, clips, rigged } = bake();
-const animations = players(rigged);
+for (const id of MOBS) {
+  const baked = bake(id);
+  const { body, clips, rigged } = baked;
+  const animations = players(rigged);
 
-test('the rigged bogling has an animation for each clip, named by its path through the clips file', () => {
-  assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));
-});
-
-test('the rigged bogling has a joint per body bone, in body order, skinned at each bone', () => {
-  const gltf = glbJson(rigged);
-  const joints = gltf.skins[0].joints.map((node) => gltf.nodes[node].name);
-  assert.deepEqual(
-    joints,
-    body.bones.map((bone) => bone.id),
-  );
-});
-
-for (const [name, animation] of animations)
-  test(`the rigged bogling's ${name} places every bone as the clips file composes it`, () => {
-    const { keys, extras } = animation;
-    const stride = Math.max(1, Math.floor(keys.length / SAMPLED_KEYS));
-    const sampled = keys.filter((_, k) => k % stride === 0);
-    const composed = extras.clip.kind !== 'pose';
-    const between = composed ? BETWEEN_TOLERANCE.composed : BETWEEN_TOLERANCE.pose;
-    const error = (time) => {
-      const expected = boneTransforms(body.bones, clipPose(body, clips, name, time, extras.baked));
-      const skins = skinTransforms(rigged, animation.at(time));
-      return Math.max(
-        ...body.bones.flatMap((bone, j) =>
-          [bone.head, bone.tail].map((point) => {
-            const want = expected.get(bone.id);
-            const got = skins[j];
-            const a = mulMV(want.r, point).map((x, i) => x + want.t[i]);
-            const b = mulMV(got.r, point).map((x, i) => x + got.t[i]);
-            return Math.hypot(...a.map((x, i) => x - b[i]));
-          }),
-        ),
-      );
-    };
-    // A loop's closing key is its first again, which the clips file reaches by wrapping round.
-    for (const time of sampled) assert.ok(error(time) <= KEY_TOLERANCE, `${name} at key ${time}: ${error(time)} m`);
-    for (const [k, time] of sampled.slice(0, -1).entries()) {
-      const mid = (time + (keys[keys.indexOf(time) + 1] ?? time)) / 2;
-      assert.ok(error(mid) <= between, `${name} at ${mid}, between keys ${k}: ${error(mid)} m`);
-    }
+  test(`the rigged ${id} has an animation for each clip, named by its path through the clips file`, () => {
+    assert.deepEqual([...animations.keys()].sort(), clipPaths(clips));
   });
+
+  test(`the rigged ${id} has a joint per body bone, in body order, skinned at each bone`, () => {
+    const gltf = glbJson(rigged);
+    const joints = gltf.skins[0].joints.map((node) => gltf.nodes[node].name);
+    assert.deepEqual(
+      joints,
+      body.bones.map((bone) => bone.id),
+    );
+  });
+
+  for (const [name, animation] of animations)
+    test(`the rigged ${id}'s ${name} places every bone as the clips file composes it`, () => {
+      const { keys, extras } = animation;
+      const stride = Math.max(1, Math.floor(keys.length / SAMPLED_KEYS));
+      const sampled = keys.filter((_, k) => k % stride === 0);
+      const composed = extras.clip.kind !== 'pose';
+      const between = composed ? BETWEEN_TOLERANCE.composed : BETWEEN_TOLERANCE.pose;
+      const error = (time) => {
+        const expected = boneTransforms(body.bones, clipPose(baked, name, time, extras.baked));
+        const skins = skinTransforms(rigged, animation.at(time));
+        return Math.max(
+          ...body.bones.flatMap((bone, j) =>
+            [bone.head, bone.tail].map((point) => {
+              const want = expected.get(bone.id);
+              const got = skins[j];
+              const a = mulMV(want.r, point).map((x, i) => x + want.t[i]);
+              const b = mulMV(got.r, point).map((x, i) => x + got.t[i]);
+              return Math.hypot(...a.map((x, i) => x - b[i]));
+            }),
+          ),
+        );
+      };
+      // A loop's closing key is its first again, which the clips file reaches by wrapping round.
+      for (const time of sampled) assert.ok(error(time) <= KEY_TOLERANCE, `${name} at key ${time}: ${error(time)} m`);
+      for (const time of sampled.slice(0, -1)) {
+        const next = keys[keys.indexOf(time) + 1] ?? time;
+        for (const at of BETWEEN_KEYS) {
+          const t = time + (next - time) * at;
+          assert.ok(error(t) <= between, `${name} at ${t}, between keys at ${time} and ${next}: ${error(t)} m`);
+          const { toleranceDeg, rootToleranceMetres } = extras.baked;
+          if (toleranceDeg === undefined) continue;
+          const stray = strayOf(rigged, body.bones, animation.at(t), clipPose(baked, name, t, extras.baked));
+          assert.ok(stray.deg <= toleranceDeg + ROUNDING.deg, `${name} at ${t} turns a joint ${stray.deg}° off`);
+          if (rootToleranceMetres !== undefined)
+            assert.ok(
+              stray.metres <= rootToleranceMetres + ROUNDING.metres,
+              `${name} at ${t} places the root ${stray.metres} m off`,
+            );
+        }
+      }
+    });
+}

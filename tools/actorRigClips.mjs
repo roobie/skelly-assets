@@ -35,8 +35,12 @@ const SIDE = 1;
 // composition by at most this many degrees at any joint, and the root by at most this many metres.
 const TOLERANCE_DEG = 0.25;
 const ROOT_TOLERANCE_METRES = 0.001;
-// How many times a gap between keys may be halved to meet the tolerance, which a composition that jumps never does.
-const REFINE_DEPTH = 6;
+// What a timeline keyed by refinedKeys states it keeps to.
+const REFINED = { toleranceDeg: TOLERANCE_DEG, rootToleranceMetres: ROOT_TOLERANCE_METRES };
+// How many times a gap between keys may be halved to meet the tolerance. A composition that jumps never meets it,
+// and one that only bends meets it well before: the sharpest bend of any mob's, a crawler's root lifted where a hand
+// comes down, is met with keys a third of a millisecond apart, a 128th of its frames' gap.
+const REFINE_DEPTH = 16;
 // An idle's motion is keyed over the whole time its oscillators take to all come round together.
 const MOTION_LOOP_LIMIT_SECONDS = 600;
 
@@ -136,18 +140,21 @@ function motionStep(motion) {
 }
 
 /**
- * Whether the pose halfway between keys `a` and `b`, read in a straight line, strays from `mid` beyond the tolerance.
+ * Whether keys `a` and `b`, read in a straight line, may stray beyond the tolerance, judged by the pose `mid`
+ * halfway between them. Where the composition bends one way all through the gap, the straight line strays furthest
+ * at most twice as far as it does halfway, wherever the bend is sharpest, so halfway is held to half the tolerance:
+ * held to the whole, a sharp bend off the middle, as a crawler's root makes where a hand comes down, strays beyond it.
  * @param {Frame} a
  * @param {Frame} b
  * @param {Frame} mid
  */
 function strays(a, b, mid) {
   const root = mid.root.map((x, i) => x - ((a.root[i] ?? 0) + (b.root[i] ?? 0)) / 2);
-  if (Math.hypot(...root) > ROOT_TOLERANCE_METRES) return true;
+  if (Math.hypot(...root) > ROOT_TOLERANCE_METRES / 2) return true;
   return Object.entries(mid.rotations).some(([id, q]) => {
     const line = slerp(a.rotations[id] ?? IDENTITY_Q, b.rotations[id] ?? IDENTITY_Q, 0.5);
     const cos = Math.min(1, Math.abs(line.reduce((dot, x, i) => dot + x * (q[i] ?? 0), 0)));
-    return (2 * Math.acos(cos) * 180) / Math.PI > TOLERANCE_DEG;
+    return (2 * Math.acos(cos) * 180) / Math.PI > TOLERANCE_DEG / 2;
   });
 }
 
@@ -169,7 +176,8 @@ function refinedKeys(times, frameAt) {
   const fill = (a, b, depth) => {
     const time = (a.time + b.time) / 2;
     const mid = { time, frame: frameAt(time) };
-    if (depth >= REFINE_DEPTH || !strays(a.frame, b.frame, mid.frame)) return;
+    if (!strays(a.frame, b.frame, mid.frame)) return;
+    if (depth >= REFINE_DEPTH) throw new Error(`a composition jumps near ${time} s, where no keys can follow it`);
     fill(a, mid, depth + 1);
     refined.push(mid);
     fill(mid, b, depth + 1);
@@ -263,7 +271,7 @@ function overlayTimeline(body, clip, stance, base) {
     ...refinedKeys(evenTimes(clip.frames.length, clip.durationSimSeconds, false), (time) =>
       frameOf(applyOverlay(body, base.pose, clip, time, SIDE, stance)),
     ),
-    baked: { base: base.name, side: SIDE, toleranceDeg: TOLERANCE_DEG },
+    baked: { base: base.name, side: SIDE, ...REFINED },
   };
 }
 
@@ -283,7 +291,7 @@ function jointDeltaTimeline(body, clip, base, row) {
     ...refinedKeys(evenTimes(clip.frames.length, span, loop), (time) =>
       frameOf(applyJointDelta(body, base.pose, clip, loop ? (2 * Math.PI * time) / span : time, live)),
     ),
-    baked: { base: base.name, side: SIDE, walkSpeed: row.walk_speed, toleranceDeg: TOLERANCE_DEG },
+    baked: { base: base.name, side: SIDE, walkSpeed: row.walk_speed, ...REFINED },
   };
 }
 
@@ -334,11 +342,15 @@ export function rigTimelines(body, clips, row) {
     }
   };
   return [...clipEntries(sets)].map(([path, node]) => {
-    const { baked, ...keys } = timelineOf(node, path[0] ?? '');
-    return {
-      name: path.join('/'),
-      ...keys,
-      extras: { clip: clipFacts(node), baked: { loop: isLooped(node), ...baked } },
-    };
+    const name = path.join('/');
+    /** @type {ReturnType<typeof timelineOf>} */
+    let timeline;
+    try {
+      timeline = timelineOf(node, path[0] ?? '');
+    } catch (error) {
+      throw new Error(`${name}: ${error instanceof Error ? error.message : error}`, { cause: error });
+    }
+    const { baked, ...keys } = timeline;
+    return { name, ...keys, extras: { clip: clipFacts(node), baked: { loop: isLooped(node), ...baked } } };
   });
 }

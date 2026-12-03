@@ -32,7 +32,10 @@ rest (the row's idle where a stance has several), with side 1, at the row's walk
 over the time all its oscillators take to come round together, so the animation loops without a seam. Every composed
 clip is keyed within a quarter of a degree of its live composition at each joint: an idle at a step its oscillators
 bound, and overlays and joint deltas by halving a gap where keying it straight would stray further, since their
-curves are not known in closed form. See `tools/actorRigClips.mjs`.
+curves are not known in closed form. Those also keep the root within a millimetre, because a crawler's root rises
+and falls with whatever touches the ground. A gap is judged by its middle against half the tolerance, since a sharp
+bend off the middle strays up to twice as far there, and a composition that no halving can follow fails the build.
+The extras state both tolerances. See `tools/actorRigClips.mjs`.
 
 The data the plain GLB packs into colour alpha and texture coordinates go under attributes of the application's own
 names in the rigged file, because a generic player reads the standard ones for what glTF says they are: alpha as
