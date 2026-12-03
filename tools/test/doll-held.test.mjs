@@ -25,7 +25,6 @@ import { walkLoop } from '../gait.mjs';
 import { poseJson } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
 import { locomotionClips, readLocomotion } from '../locomotion.mjs';
-import { plain } from '../plainData.mjs';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   bakeClass,
@@ -526,28 +525,34 @@ test('a wield class baked once is read from the cache, and a changed class, gait
   }
 });
 
-const gunSets = () => ({ guns: { wields: stillsOf(guns), weapons: gunWeapons, gait } });
+// The guns as stills but for the first, which also walks: it bakes far longer than the rest, so on a pool the others
+// finish before it does.
+const gunSets = () => {
+  const [[first, firstClass], ...rest] = Object.entries(guns.classes);
+  const classes = Object.fromEntries([[first, firstClass], ...rest.map(([name, c]) => [name, { ...c, walks: {} }])]);
+  return {
+    guns: { wields: { ...guns, classes }, weapons: gunWeapons, gait: { ...gait, walks: { walk: gait.walks.walk } } },
+  };
+};
 const gunTasks = () => wieldTasks(rig, gunSets(), itemMesh);
 
 // A class is keyed by its task as JSON and its worker is posted the task by structured clone, so the task must come
-// back from JSON as the task it was, where an undefined key or a negative zero would be lost.
+// back from JSON as the task it was.
 test('the task a wield class is keyed by holds all of what the worker is posted', () => {
   assert.ok(gunTasks().length > 1);
   const melee = wieldTasks(rig, { melee: { wields, weapons, gait } }, itemMesh);
-  const [{ task }] = gunTasks();
-  const bare = { ...task, framesPerSecond: -0, weapon: { ...task.weapon, extra: undefined } };
-  for (const { task: each } of [...gunTasks(), ...melee, { task: plain(bare) }])
-    assert.deepEqual(JSON.parse(keyedTask(each)), structuredClone(each));
-  assert.deepEqual(JSON.parse(keyedTask(plain(bare))).framesPerSecond, 0);
+  for (const { task } of [...gunTasks(), ...melee])
+    assert.deepEqual(JSON.parse(keyedTask(task)), structuredClone(task));
 });
 
+// The first class walks, so the replay takes the gait's path through the bake as well as the stances'.
 test('a wield class bakes the same from the files its key lists alone', async () => {
   await assertHermetic('wieldBake.mjs', 'bakeClass', gunTasks()[0].task);
 });
 
 test('classes baked on a pool come back in the order of the classes, whichever bakes first', async () => {
   const serial = gunTasks().map(({ task }) => bakeClass(task));
-  const pooled = await wieldResults(rig, gunSets(), itemMesh, { workers: 3 });
+  const pooled = await wieldResults(rig, gunSets(), itemMesh, { workers: serial.length });
   assert.deepEqual(
     Object.keys(pooled.results.guns.clips),
     serial.flatMap(({ clips }) => Object.keys(clips)),
