@@ -25,6 +25,7 @@ import { shardUnits } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
 import { AXES, perAxis } from './packages/construct/src/foundation/math.ts';
 import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
+import { key } from './pairKey.mjs';
 import { solid } from './pieceSolid.mjs';
 
 /**
@@ -87,12 +88,6 @@ const repo = resolve(import.meta.dirname, '..');
 const SITE_PIECES = 'models/vehicles/site-pieces.json';
 /** @returns {SitePieces} */
 export const readSitePieces = (root = repo) => JSON.parse(readFileSync(join(root, SITE_PIECES), 'utf8'));
-
-/**
- * @param {string} a
- * @param {string} b
- */
-export const key = (a, b) => [a, b].sort().join('\n');
 
 /**
  * The deepest point two solids share, as how far inside both it lies (m), or 0 when they share no more than `inside`:

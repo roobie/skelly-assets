@@ -16,14 +16,14 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
     turned('body', 'body', 'y', [[0, 0], [0, r - 0.004], [0.006, r], [ht, r], [ht + r * 0.3, r * 0.75], [top, r * 0.3], [top, 0]]),
     shell('foot', 'foot', 'y', [[0, r - 0.006], [0, r + 0.003], [0.02, r + 0.003], [0.02, r - 0.006]], [0, -0.002, 0]),
     box('label', 'label', [-r * 0.6, ht * 0.35, r - 0.01], [r * 0.6, ht * 0.75, r + 0.003]),
-    h.disc('neck', 'valve', r * 0.22, top - 0.004, vy + 0.012),
+    h.cylinder('neck', 'valve', 'y', r * 0.22, top - 0.004, vy + 0.012),
     box('valve', 'valve', [-r * 0.3, vy + 0.008, -0.016], [r * 0.45, vy + valveHt, 0.016]),
-    h.turned('gauge', 'gauge', 'z', [[0, 0], [0, 0.014], [0.008, 0.014], [0.008, 0]], [-r * 0.05, vy + valveHt * 0.55, 0.016]),
+    h.cylinder('gauge', 'gauge', 'z', 0.014, 0.016, 0.024, [-r * 0.05, vy + valveHt * 0.55]),
     box('carry', 'valve', [-r * 1.1, vy + valveHt - 0.012, -0.009], [-r * 0.3, vy + valveHt - 0.002, 0.009]),
     box('lever', 'lever', [-r * 1.15, vy + valveHt + 0.012, -0.010], [r * 0.4, vy + valveHt + 0.020, 0.010]),
     box('lever-pin', 'lever', [r * 0.25, vy + valveHt - 0.004, -0.006], [r * 0.4, vy + valveHt + 0.014, 0.006]),
-    h.rod('hose-out', 'hose', hoseR, r * 0.45, hx + hoseR, vy + valveHt * 0.4),
-    turned('hose', 'hose', 'y', [[0, 0], [0, hoseR], [vy + valveHt * 0.4 - nozzle[1], hoseR], [vy + valveHt * 0.4 - nozzle[1], 0]], [hx, nozzle[1], 0]),
+    h.cylinder('hose-out', 'hose', 'x', hoseR, r * 0.45, hx + hoseR, [vy + valveHt * 0.4, 0]),
+    h.cylinder('hose', 'hose', 'y', hoseR, nozzle[1], vy + valveHt * 0.4, [hx, 0]),
     box('clip', 'foot', [r - 0.004, nozzle[1] + 0.01, -0.012], [hx + nozzle[0] + 0.004, nozzle[1] + 0.022, 0.012]),
     turned('nozzle', 'nozzle', 'y', [[0, nozzle[0] * 0.5], [0, nozzle[0]], [nozzle[2], nozzle[0] * 0.6], [nozzle[2], 0]], [hx, nozzle[1] - nozzle[2], 0]),
   ];
@@ -44,9 +44,9 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
   // and a label band round its middle.
   h.compound('throw_extinguisher', 0.4, [
     h.ball('ball', 'body', 0.042, 0, 0.042, 0),
-    h.disc('band', 'label', 0.0425, 0.036, 0.048),
-    h.disc('neck', 'body', 0.014, 0.08, 0.094),
-    h.disc('cap', 'cap', 0.017, 0.094, 0.104),
+    h.cylinder('band', 'label', 'y', 0.0425, 0.036, 0.048),
+    h.cylinder('neck', 'body', 'y', 0.014, 0.08, 0.094),
+    h.cylinder('cap', 'cap', 'y', 0.017, 0.094, 0.104),
     shell('ring', 'ring', 'z', [[-0.002, 0.008], [-0.002, 0.013], [0.002, 0.013], [0.002, 0.008]], [0, 0.118, 0]),
   ], { body: 'paint-red', label: 'paper-white', cap: 'plastic-black', ring: 'steel-grey' }) + { title: 'Throwable extinguisher' } + h.inHand('throw_extinguisher', 'ball') + {
     voxelGrain: 0.002,
@@ -67,8 +67,8 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
   // A 760 mm forged Halligan bar lying flat, drawn at 0.9 scale from a 845 mm sketch: a 30 mm shaft with a fork at -x, and at +x an adze blade on +z and a
   // tapered pike on -z.
   h.compound('halligan', 5.4, h.scaled([
-    turned('shaft', 'shaft', 'x', [[0, 0], [0, 0.017], [0.66, 0.017], [0.66, 0]], [0.02, 0, 0]),
-    turned('collar', 'head', 'x', [[0, 0], [0, 0.024], [0.06, 0.024], [0.06, 0]], [0.68, 0, 0]),
+    h.cylinder('shaft', 'shaft', 'x', 0.017, 0.02, 0.68),
+    h.cylinder('collar', 'head', 'x', 0.024, 0.68, 0.74),
     prism('adze', 'head', 'y', [[0.02, 0.695], [0.02, 0.74], [0.1, 0.76], [0.115, 0.745], [0.1, 0.70]], -0.008, 0.008),
     prism('adze-edge', 'edge', 'y', [[0.1, 0.70], [0.115, 0.745], [0.12, 0.742], [0.104, 0.698]], -0.004, 0.004),
     prism('pike', 'head', 'y', [[-0.02, 0.69], [-0.02, 0.735], [-0.15, 0.716], [-0.15, 0.712]], -0.012, 0.012),
@@ -76,7 +76,7 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
     prism('tine-a', 'edge', 'y', [[0.004, -0.02], [0.024, -0.02], [0.03, -0.075], [0.018, -0.085], [0.006, -0.06]], -0.006, 0.006),
     prism('tine-b', 'edge', 'y', [[-0.004, -0.02], [-0.006, -0.06], [-0.018, -0.085], [-0.03, -0.075], [-0.024, -0.02]], -0.006, 0.006),
   ] + [
-    turned('knurl-%d' % i, 'knurl', 'x', [[0, 0], [0, 0.0185], [0.012, 0.0185], [0.012, 0]], [0.1 + i * 0.03, 0, 0])
+    h.cylinder('knurl-%d' % i, 'knurl', 'x', 0.0185, 0.1 + i * 0.03, 0.1 + i * 0.03 + 0.012)
     for i in std.range(0, 5)
   ], 0.9), { shaft: 'steel-grey', head: 'steel-grey', edge: 'steel-bright', knurl: 'steel-parkerized' }) + { title: 'Halligan bar' } + h.gripOn('halligan', 'shaft') + stow.stows(stow.seat('hung-tool', [0.684, -0.02, -0.014], [0, -1, 0], [1, 0, 0])) + {
     voxelGrain: 0.004,
@@ -84,7 +84,7 @@ local extinguisher(r, ht, valveHt, hoseR, nozzle) =
   // A 1.6 m pike pole lying flat: a yellow fibreglass shaft with a rubber butt grip, and a steel head with a straight
   // spike and a hook curving back on +z.
   h.compound('pike_pole', 2, [
-    turned('shaft', 'shaft', 'x', [[0, 0], [0, 0.016], [1.48, 0.016], [1.48, 0]]),
+    h.cylinder('shaft', 'shaft', 'x', 0.016, 0, 1.48),
     turned('grip', 'grip', 'x', [[0, 0], [0, 0.02], [0.3, 0.019], [0.3, 0]]),
     turned('ferrule', 'head', 'x', [[0, 0], [0, 0.02], [0.07, 0.019], [0.07, 0]], [1.47, 0, 0]),
     turned('spike', 'head', 'x', [[0, 0], [0, 0.012], [0.06, 0.002], [0.06, 0]], [1.54, 0, 0]),

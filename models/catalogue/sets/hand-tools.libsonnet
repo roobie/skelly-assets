@@ -1,10 +1,10 @@
 local b = import 'packages/thing-authoring-tool/hand-tools.libsonnet';
-local item = b.item, compound = b.compound, box = b.box, turned = b.turned, prism = b.prism, gripOn = b.gripOn;
+local item = b.item, compound = b.compound, box = b.box, turned = b.turned, prism = b.prism, gripOn = b.gripOn, cylinder = b.cylinder;
 // A butt hinge opened flat, knuckle along x at (cx, cz): two leaves of 0.027 m either side of a 0.007 m knuckle.
 local hinge(name, cx, cz) = [
   box(name + '-leaf-a', 'leaf', [cx - 0.0375, 0, cz - 0.030], [cx + 0.0375, 0.002, cz - 0.0035]),
   box(name + '-leaf-b', 'leaf', [cx - 0.0375, 0, cz + 0.0035], [cx + 0.0375, 0.002, cz + 0.030]),
-  turned(name + '-knuckle', 'knuckle', 'x', [[0, 0], [0, 0.0035], [0.075, 0.0035], [0.075, 0]], [cx - 0.0375, 0.0035, cz]),
+  cylinder(name + '-knuckle', 'knuckle', 'x', 0.0035, cx - 0.0375, cx + 0.0375, [0.0035, cz]),
 ];
 // A wood screw lying across the lid, head at its start.
 local screw(name, z) = turned(name, 'screw', 'x', [[0, 0], [0, 0.0045], [0.003, 0.0045], [0.003, 0.0028], [0.050, 0.0028], [0.053, 0]], [-0.025, 0.0395, z]);
@@ -51,7 +51,7 @@ local screw(name, z) = turned(name, 'screw', 'x', [[0, 0], [0, 0.0045], [0.003, 
   compound('taped_flashlight_mount', 0.120, [
     box('plate', 'plate', [-0.060, 0, -0.025], [0.065, 0.003, 0.025]),
     turned('torch', 'torch', 'x', [[0, 0], [0, 0.014], [0.100, 0.014], [0.115, 0.019], [0.125, 0.019], [0.125, 0]], [-0.060, 0.022, 0]),
-    turned('lens', 'lens', 'x', [[0.125, 0], [0.125, 0.017], [0.130, 0.017], [0.130, 0]], [-0.060, 0.022, 0]),
+    cylinder('lens', 'lens', 'x', 0.017, 0.065, 0.07, [0.022, 0]),
     box('band-a', 'band', [-0.040, 0, -0.021], [-0.032, 0.041, 0.021]),
     box('band-b', 'band', [0.010, 0, -0.021], [0.018, 0.041, 0.021]),
   ], { plate: 'steel-grey', torch: 'polymer-black', lens: 'plastic-white', band: 'tape-grey' }) + { title: 'Taped flashlight mount' } + { voxelGrain: 0.004, taxonomy: { category: 'weapon-parts', keywords: ['improvised'], tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
@@ -59,6 +59,6 @@ local screw(name, z) = turned(name, 'screw', 'x', [[0, 0], [0, 0.0045], [0.003, 
   compound('scrap_foregrip', 0.180, [
     box('plate', 'plate', [-0.025, 0.080, -0.025], [0.025, 0.086, 0.025]),
     turned('handle', 'handle', 'y', [[0, 0], [0, 0.018], [0.010, 0.022], [0.070, 0.022], [0.080, 0.018], [0.080, 0]]),
-    turned('sleeve', 'sleeve', 'y', [[0.015, 0], [0.015, 0.0235], [0.065, 0.0235], [0.065, 0]]),
+    cylinder('sleeve', 'sleeve', 'y', 0.0235, 0.015, 0.065),
   ], { plate: 'scrap-rusted', handle: 'wood-birch', sleeve: 'rubber-black' }) + { title: 'Scrap foregrip' } + { voxelGrain: 0.004, taxonomy: { category: 'weapon-parts', keywords: ['improvised'], tags: { material: ['metal', 'wood'] } } },
 ]

@@ -11,7 +11,7 @@ local washboard(w, ht) =
     h.box('rail-foot', 'frame', [-half + stile, 0.040, -0.012], [half - stile, 0.070, 0.012]),
     h.box('back', 'board', [-half + stile, 0.070, -0.008], [half - stile, ht - 0.100, -0.004]),
   ] + [
-    h.rod('rib-%d' % i, 'rib', 0.006, -half + stile, half - stile, rib0 + 0.008 + i * 0.016)
+    h.cylinder('rib-%d' % i, 'rib', 'x', 0.006, -half + stile, half - stile, [rib0 + 0.008 + i * 0.016, 0])
     for i in std.range(0, n - 1)
   ];
 [
@@ -25,12 +25,12 @@ local washboard(w, ht) =
     h.box('rib-%d' % i, 'rib', [-0.115, 0.048, -0.130 + i * 0.020], [0.115, 0.050, -0.122 + i * 0.020])
     for i in std.range(0, 9)
   ] + [
-    h.disc('bezel', 'bezel', 0.040, 0.046, 0.049, 0, 0.105),
-    h.disc('dial', 'dial', 0.034, 0.049, 0.050, 0, 0.105),
+    h.cylinder('bezel', 'bezel', 'y', 0.040, 0.046, 0.049, [0, 0.105]),
+    h.cylinder('dial', 'dial', 'y', 0.034, 0.049, 0.050, [0, 0.105]),
     h.box('needle', 'needle', [-0.001, 0.050, 0.080], [0.001, 0.051, 0.106]),
-    h.disc('lens', 'lens', 0.034, 0.050, 0.052, 0, 0.105),
+    h.cylinder('lens', 'lens', 'y', 0.034, 0.050, 0.052, [0, 0.105]),
   ] + [
-    h.disc('foot-%d' % i, 'skirt', 0.010, 0, 0.004, [-0.12, 0.12][i % 2], [-0.12, 0.12][std.floor(i / 2)])
+    h.cylinder('foot-%d' % i, 'skirt', 'y', 0.010, 0, 0.004, [[-0.12, 0.12][i % 2], [-0.12, 0.12][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ], { housing: 'enamel-white', skirt: 'rubber-black', tread: 'rubber-black', rib: 'plastic-charcoal', bezel: 'steel-stainless', dial: 'paper-white', needle: 'plastic-red', lens: 'glass-clear' }) + { title: 'Bathroom scale' } + {
     voxelGrain: 0.004,
@@ -110,9 +110,9 @@ local washboard(w, ht) =
   // A string mop, 1.3 m long, lying along x: a 24 mm wooden pole with a hanging hole at the butt, a steel clamp
   // collar and a fan of cotton yarn strands at +x.
   h.compound('mop', 0.52, [
-    h.rod('pole', 'pole', 0.012, -0.650, 0.360, 0.016),
-    h.disc('hang', 'hole', 0.003, 0.027, 0.029, -0.635, 0),
-    h.tube('collar', 'collar', 0.010, 0.020, 0.340, 0.400, 0.016, 0),
+    h.cylinder('pole', 'pole', 'x', 0.012, -0.650, 0.360, [0.016, 0]),
+    h.cylinder('hang', 'hole', 'y', 0.003, 0.027, 0.029, [-0.635, 0]),
+    h.hollowCylinder('collar', 'collar', 'x', 0.010, 0.020, 0.340, 0.400, [0.016, 0]),
     h.box('clamp-wing', 'collar', [0.360, 0.030, -0.006], [0.380, 0.040, 0.006]),
   ] + [
     local a = (i - 6) * 0.075;
@@ -126,12 +126,12 @@ local washboard(w, ht) =
   // A collapsible flat mop folded for storage, 600 mm long: three nested aluminium tube sections with locking collars,
   // a blue plastic grip and a 350 by 120 mm microfibre pad on a swivel frame at +x.
   h.compound('collapsible_mop', 0.5, [
-    h.rod('grip', 'grip', 0.014, -0.300, -0.200, 0.060),
-    h.rod('outer', 'tube', 0.012, -0.200, 0.060, 0.060),
-    h.tube('lock-a', 'grip', 0.012, 0.016, 0.060, 0.080, 0.060, 0),
-    h.rod('middle', 'tube', 0.010, 0.080, 0.150, 0.060),
-    h.tube('lock-b', 'grip', 0.010, 0.014, 0.150, 0.166, 0.060, 0),
-    h.rod('inner', 'tube', 0.008, 0.166, 0.230, 0.060),
+    h.cylinder('grip', 'grip', 'x', 0.014, -0.300, -0.200, [0.060, 0]),
+    h.cylinder('outer', 'tube', 'x', 0.012, -0.200, 0.060, [0.060, 0]),
+    h.hollowCylinder('lock-a', 'grip', 'x', 0.012, 0.016, 0.060, 0.080, [0.060, 0]),
+    h.cylinder('middle', 'tube', 'x', 0.010, 0.080, 0.150, [0.060, 0]),
+    h.hollowCylinder('lock-b', 'grip', 'x', 0.010, 0.014, 0.150, 0.166, [0.060, 0]),
+    h.cylinder('inner', 'tube', 'x', 0.008, 0.166, 0.230, [0.060, 0]),
     h.box('swivel', 'grip', [0.226, 0.026, -0.010], [0.250, 0.060, 0.010]),
     h.box('frame', 'frame', [0.180, 0.016, -0.175], [0.300, 0.026, 0.175]),
     h.box('pad', 'pad', [0.176, 0, -0.178], [0.304, 0.016, 0.178]),
@@ -178,18 +178,18 @@ local washboard(w, ht) =
   // top of the roll under the ties, a sharpened glass blade poking out of one end and a scrap of mirror tucked against
   // the back.
   h.compound('makeshift_haircut_kit', 0.25, [
-    h.turned('roll', 'leather', 'x', [[0, 0], [0, 0.034], [0.170, 0.034], [0.170, 0]], [-0.100, 0.034, 0]),
+    h.cylinder('roll', 'leather', 'x', 0.034, -0.100, 0.07, [0.034, 0]),
     h.box('flap', 'flap', [-0.100, 0.020, 0.030], [0.070, 0.050, 0.038]),
-    h.tube('tie-a', 'cord', 0.034, 0.037, -0.060, -0.054, 0.034, 0),
-    h.tube('tie-b', 'cord', 0.034, 0.037, 0.030, 0.036, 0.034, 0),
+    h.hollowCylinder('tie-a', 'cord', 'x', 0.034, 0.037, -0.060, -0.054, [0.034, 0]),
+    h.hollowCylinder('tie-b', 'cord', 'x', 0.034, 0.037, 0.030, 0.036, [0.034, 0]),
     h.box('mirror', 'mirror', [-0.080, 0.018, -0.040], [0.000, 0.050, -0.036]),
     h.prism('blade-a', 'steel', 'y', [[0.0, -0.004], [0.007, -0.004], [0.013, 0.074], [0.010, 0.082]], 0.069, 0.073),
     h.prism('blade-b', 'steel', 'y', [[0.0, -0.004], [-0.007, -0.004], [-0.013, 0.074], [-0.010, 0.082]], 0.069, 0.073),
-    h.disc('pivot', 'pivot', 0.004, 0.073, 0.075, 0.0, 0.0),
+    h.cylinder('pivot', 'pivot', 'y', 0.004, 0.073, 0.075, [0, 0]),
     h.box('shank-a', 'steel', [-0.046, 0.069, 0.002], [-0.004, 0.073, 0.008]),
     h.box('shank-b', 'steel', [-0.046, 0.069, -0.008], [-0.004, 0.073, -0.002]),
-    h.turned('loop-a-ring', 'steel', 'y', [[0, 0.007], [0, 0.012], [0.004, 0.012], [0.004, 0.007], [0, 0.007]], [-0.056, 0.069, 0.010]),
-    h.turned('loop-b-ring', 'steel', 'y', [[0, 0.007], [0, 0.012], [0.004, 0.012], [0.004, 0.007], [0, 0.007]], [-0.056, 0.069, -0.010]),
+    h.hollowCylinder('loop-a-ring', 'steel', 'y', 0.007, 0.012, 0.069, 0.073, [-0.056, 0.010]),
+    h.hollowCylinder('loop-b-ring', 'steel', 'y', 0.007, 0.012, 0.069, 0.073, [-0.056, -0.010]),
     h.prism('shard', 'glass', 'y', [[-0.008, 0.070], [0.012, 0.070], [0.0, 0.100]], 0.020, 0.024),
     h.box('shard-wrap', 'cord', [0.070, 0.018, -0.010], [0.080, 0.026, 0.014]),
   ], { leather: 'leather-brown', flap: 'leather-tan', cord: 'cord-cotton', mirror: 'mirror-silver', steel: 'steel-bright', pivot: 'steel-grey', glass: 'glass-clear' }) + { title: 'Makeshift haircut kit' } + h.gripOn('makeshift_haircut_kit', 'roll') + {
@@ -203,8 +203,8 @@ local washboard(w, ht) =
     h.box('stitch-a', 'cord', [-0.075, 0.006, -0.060], [0.075, 0.007, -0.057]),
     h.box('strap', 'cord', [0.060, 0.006, -0.002], [0.075, 0.010, 0.006]),
     h.prism('mirror', 'mirror', 'y', [[0.004, -0.060], [0.050, -0.040], [0.040, 0.004], [0.000, -0.020]], 0.006, 0.010),
-    h.rod('grip', 'grip', 0.007, -0.064, 0.004, 0.017),
-    h.tube('grip-cord', 'cord', 0.007, 0.0085, -0.040, -0.020, 0.017, 0),
+    h.cylinder('grip', 'grip', 'x', 0.007, -0.064, 0.004, [0.017, 0]),
+    h.hollowCylinder('grip-cord', 'cord', 'x', 0.007, 0.0085, -0.040, -0.020, [0.017, 0]),
     h.prism('edge', 'glass', 'x', [[0.010, -0.010], [0.024, -0.010], [0.022, 0.004], [0.012, 0.012]], 0.004, 0.064),
     h.box('soap', 'soap', [0.020, 0.012, 0.022], [0.050, 0.030, 0.050]),
   ], { leather: 'leather-brown', pocket: 'leather-tan', cord: 'cord-cotton', mirror: 'mirror-silver', grip: 'wood-oak', glass: 'glass-clear', soap: 'wax-cream' }) + { title: 'Makeshift shaving kit' } + {

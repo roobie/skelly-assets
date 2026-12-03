@@ -25,7 +25,7 @@ local padTop = under(pad.x0) + 0.002 - slope * pad.x0;
 local pieces = h.smoothPlate('sheet', 'sheet', outline, 0, s.t, s.r, 16)
   + h.plateRim('edging', 'trim', outline, 0, s.t, s.r, 0.012, 0.002, step=0.025)
   + [
-    h.turned('handle', 'handle', 'z', [[0, 0], [0, 0.014], [0.12, 0.014], [0.12, 0]], [hand, 0.022, -0.06]),
+    h.cylinder('handle', 'handle', 'z', 0.014, -0.06, 0.06, [hand, 0.022]),
   ] + [
     h.box('handle-post-%d' % i, 'fitting', [hand - 0.013, 0.01, z - 0.0075], [hand + 0.013, under(hand) + 0.002, z + 0.0075])
     for i in [0, 1]

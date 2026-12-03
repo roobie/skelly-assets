@@ -19,7 +19,7 @@ local taper(id, slot, a, b, w0, w1, y, t) =
 
 // Round heads of rivets or bolts at each [x, z] in pts, on a face at y.
 local rivets(prefix, slot, pts, y, r=0.005, t=0.004) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y, y + t, pts[i][0], pts[i][1])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [pts[i][0], pts[i][1]])
   for i in std.range(0, std.length(pts) - 1)
 ];
 
@@ -101,7 +101,7 @@ local mirrorArmor(id, mass, style) =
          ]
          + rivets(p + '-rivet', 'rivet', [[cx + sx * (w / 2 - 0.024), cz + sz3 * (l / 2 - 0.024)] for sx in [-1, 1] for sz3 in [-1, 1]], y + pt, 0.005, 0.003))
     + (if disc then [
-         h.disc(p + '-disc-rim', 'plate', 0.068, y, y + pt + 0.002, cx, cz),
+         h.cylinder(p + '-disc-rim', 'plate', 'y', 0.068, y, y + pt + 0.002, [cx, cz]),
          h.dome(p + '-disc', 'mirror', 0.06, 0.014, 0.004, 'y', [cx, y + pt + 0.002, cz]),
        ] else []);
   h.compound(id, mass,
@@ -219,11 +219,11 @@ local mirrorArmor(id, mass, style) =
                                          + std.flattenArrays([
                                            [
                                              taper('long-bone-%d' % (s + 1), 'bone', [s * sx, 0.06], [s * sx, -0.13], 0.016, 0.016, st, 0.01),
-                                             h.disc('long-knob-a-%d' % (s + 1), 'bone', 0.016, st, st + 0.012, s * sx, 0.065),
-                                             h.disc('long-knob-b-%d' % (s + 1), 'bone', 0.016, st, st + 0.012, s * sx, -0.135),
+                                             h.cylinder('long-knob-a-%d' % (s + 1), 'bone', 'y', 0.016, st, st + 0.012, [s * sx, 0.065]),
+                                             h.cylinder('long-knob-b-%d' % (s + 1), 'bone', 'y', 0.016, st, st + 0.012, [s * sx, -0.135]),
                                              strip('long-carve-%d' % (s + 1), 'carving', [s * sx, 0.03], [s * sx, -0.1], st + 0.01, 0.004, 0.002),
                                            ] + [
-                                             h.disc('knuckle-%d-%d' % [s + 1, k], 'bone', 0.011, st, st + 0.01, s * (sx + [-0.02, 0.0, 0.02][k]), 0.115 + [0, 0.02, 0][k])
+                                             h.cylinder('knuckle-%d-%d' % [s + 1, k], 'bone', 'y', 0.011, st, st + 0.01, [s * (sx + [-0.02, 0.0, 0.02][k]), 0.115 + [0, 0.02, 0][k]])
                                              for k in [0, 1, 2]
                                            ]
                                            for s in [-1, 1]

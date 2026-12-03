@@ -1,11 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
-// A knob turned along z, its back face at z0.
-local dial(id, slot, x, y, z0, radius, depth) = turned(id, slot, 'z', [[0, 0], [0, radius], [depth, radius], [depth, 0]], [x, y, z0]);
-// A wire stub along z from z0 to z1 at (x, y).
-local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], [z1 - z0, 0.003], [z1 - z0, 0]], [x, y, z0]);
+local cylinder = h.cylinder;
 [
   // An oven's broiler drawer, 660 mm wide, 440 mm deep and 90 mm tall: an open sheet-steel tray with
   // runner lips along its sides and an enamelled front panel with a finger pull along its top.
@@ -50,7 +46,7 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     for i in [0, 1, 2]
     for s in ['l', 'r']
   ] + [
-    turned('wire-%d' % i, ['wire-red', 'wire-blue', 'wire-red'][i], 'y', [[0, 0], [0, 0.004], [0.1 - i * 0.02, 0.004], [0.1 - i * 0.02, 0]], [-0.1 + i * 0.08, 0.572 + i * 0.02, 0.27])
+    h.cylinder('wire-%d' % i, ['wire-red', 'wire-blue', 'wire-red'][i], 'y', 0.004, 0.572 + i * 0.02, 0.572 + i * 0.02 + (0.1 - i * 0.02), [-0.1 + i * 0.08, 0.27])
     for i in [0, 1, 2]
   ], { foot: 'rubber-black', shell: 'paint-white', liner: 'paint-charcoal', bay: 'steel-galvanised', ridge: 'paint-charcoal', 'wire-red': 'plastic-red', 'wire-blue': 'plastic-blue' }) + { title: 'Oven cabinet' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], place: ['kitchen'], setting: ['modern'] } } },
@@ -63,13 +59,13 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     box('fascia', 'fascia', [-0.32, 0.004, 0.016], [0.32, 0.116, 0.02]),
     box('display', 'display', [-0.05, 0.04, 0.02], [0.05, 0.08, 0.022]),
     box('board', 'board', [-0.12, 0.02, -0.008], [0.12, 0.1, 0]),
-    dial('knob-a', 'knob', -0.24, 0.06, 0.02, 0.022, 0.024),
-    dial('knob-b', 'knob', -0.14, 0.06, 0.02, 0.022, 0.024),
-    dial('knob-c', 'knob', 0.14, 0.06, 0.02, 0.022, 0.024),
-    dial('knob-d', 'knob', 0.24, 0.06, 0.02, 0.022, 0.024),
-    wire('wire-a', 'wire-red', -0.08, 0.05, -0.03, 0),
-    wire('wire-b', 'wire-blue', 0, 0.06, -0.035, 0),
-    wire('wire-c', 'wire-yellow', 0.08, 0.05, -0.025, 0),
+    h.cylinder('knob-a', 'knob', 'z', 0.022, 0.02, 0.044, [-0.24, 0.06]),
+    h.cylinder('knob-b', 'knob', 'z', 0.022, 0.02, 0.044, [-0.14, 0.06]),
+    h.cylinder('knob-c', 'knob', 'z', 0.022, 0.02, 0.044, [0.14, 0.06]),
+    h.cylinder('knob-d', 'knob', 'z', 0.022, 0.02, 0.044, [0.24, 0.06]),
+    h.cylinder('wire-a', 'wire-red', 'z', 0.003, -0.03, 0, [-0.08, 0.05]),
+    h.cylinder('wire-b', 'wire-blue', 'z', 0.003, -0.035, 0, [0, 0.06]),
+    h.cylinder('wire-c', 'wire-yellow', 'z', 0.003, -0.025, 0, [0.08, 0.05]),
   ], { steel: 'steel-grey', fascia: 'glass-grey', display: 'lcd-green', board: 'circuit-green', knob: 'plastic-black', 'wire-red': 'plastic-red', 'wire-blue': 'plastic-blue', 'wire-yellow': 'plastic-yellow' }) + { title: 'Oven controls' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['metal', 'glass'], place: ['kitchen'], setting: ['modern'] } } },
 
@@ -82,7 +78,7 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     box('inner-glass', 'window', [-0.24, -0.002, -0.17], [0.24, 0, 0.15]),
     box('post-a', 'handle', [-0.25, 0.05, 0.19], [-0.23, 0.08, 0.21]),
     box('post-b', 'handle', [0.23, 0.05, 0.19], [0.25, 0.08, 0.21]),
-    turned('handle', 'handle', 'x', [[0, 0], [0, 0.012], [0.54, 0.012], [0.54, 0]], [-0.27, 0.088, 0.2]),
+    h.cylinder('handle', 'handle', 'x', 0.012, -0.27, 0.27, [0.088, 0.2]),
     box('hinge-a', 'hinge', [-0.29, 0.012, -0.32], [-0.27, 0.03, -0.2]),
     box('hinge-b', 'hinge', [0.27, 0.012, -0.32], [0.29, 0.03, -0.2]),
   ], { frame: 'paint-charcoal', window: 'glass-grey', handle: 'steel-stainless', hinge: 'steel-grey' }) + { title: 'Oven door' }
@@ -104,10 +100,10 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     + h.plateBand('band-top', 'iron', towerOutline, 0, tower.t, tower.r, 0, 0, -0.36, tower.half - 0.02, 0.04, 10)
     + h.plateBand('band-foot', 'iron', towerOutline, 0, tower.t, tower.r, 0, 0, 0.36, tower.half - 0.02, 0.04, 10)
     + [
-      disc('boss-flange', 'iron', 0.1, towerCrown - 0.006, towerCrown + 0.003),
+      cylinder('boss-flange', 'iron', 'y', 0.1, towerCrown - 0.006, towerCrown + 0.003),
       h.dome('boss', 'iron', 0.08, 0.05, 0.004, 'y', [0, towerCrown + 0.002, 0], 12),
       // The handgrip runs across the hollow behind the boss, clear of the floor the rim rests on.
-      h.rod('grip', 'grip', 0.015, -0.065, 0.065, 0.026),
+      cylinder('grip', 'grip', 'x', 0.015, -0.065, 0.065, [0.026, 0]),
       box('grip-post-a', 'grip', [-0.08, 0.014, -0.015], [-0.065, 0.052, 0.015]),
       box('grip-post-b', 'grip', [0.065, 0.014, -0.015], [0.08, 0.052, 0.015]),
     ], { board: 'wood-oak', iron: 'iron-dull', grip: 'wood-walnut' }) + { title: 'Tower shield' }
@@ -135,7 +131,7 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
   h.compound('kite_shield', 2.9, h.smoothPlate('board', 'face', kiteOutline, 0, kite.t, kite.r, 16)
     + h.plateRim('binding', 'binding', kiteOutline, 0, kite.t, kite.r, 0.016, 0.002, step=0.025)
     + [
-      disc('boss-flange', 'iron', 0.07, kiteCrown - 0.004, kiteCrown + 0.002, 0, hand),
+      cylinder('boss-flange', 'iron', 'y', 0.07, kiteCrown - 0.004, kiteCrown + 0.002, [0, hand]),
       h.dome('boss', 'iron', 0.06, 0.03, 0.003, 'y', [0, kiteCrown + 0.001, hand], 10),
     ] + [
       // Each strap hangs across the hollow of the back, its ends fixed where the board curves down to meet them.
@@ -158,16 +154,16 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     box('pan', 'top', [-0.3, 0, -0.26], [0.3, 0.04, 0.26]),
     box('lip', 'top', [-0.3, 0.04, 0.25], [0.3, 0.045, 0.26]),
   ] + [
-    disc('bowl-%d' % i, 'bowl', burners[i].r, 0.04, 0.043, burners[i].x, burners[i].z)
+    cylinder('bowl-%d' % i, 'bowl', 'y', burners[i].r, 0.04, 0.043, [burners[i].x, burners[i].z])
     for i in std.range(0, 3)
   ] + [
-    disc('hole-%d' % i, 'hole', burners[i].r * 0.25, 0.043, 0.0445, burners[i].x, burners[i].z)
+    cylinder('hole-%d' % i, 'hole', 'y', burners[i].r * 0.25, 0.043, 0.0445, [burners[i].x, burners[i].z])
     for i in std.range(0, 3)
   ] + [
     box('block-%d' % i, 'block', [burners[i].x - burners[i].r - 0.02, 0.043, burners[i].z - 0.015], [burners[i].x - burners[i].r + 0.01, 0.06, burners[i].z + 0.015])
     for i in std.range(0, 3)
   ] + [
-    wire('wire-%d' % i, ['wire-red', 'wire-blue'][i % 2], -0.2 + i * 0.13, 0.02, -0.32 + (i % 2) * 0.02, -0.26)
+    h.cylinder('wire-%d' % i, ['wire-red', 'wire-blue'][i % 2], 'z', 0.003, -0.32 + (i % 2) * 0.02, -0.26, [-0.2 + i * 0.13, 0.02])
     for i in std.range(0, 3)
   ], { top: 'enamel-white', bowl: 'steel-stainless', hole: 'paint-charcoal', block: 'ceramic-white', 'wire-red': 'plastic-red', 'wire-blue': 'plastic-blue' }) + { title: 'Oven stovetop' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], place: ['kitchen'], setting: ['modern'] }, keywords: ['cooking'] } },
@@ -178,8 +174,8 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
     turned('bottle', 'bottle', 'y', [[0, 0], [0, 0.028], [0.11, 0.028], [0.125, 0.014], [0.125, 0]]),
     turned('nozzle', 'bottle', 'y', [[0, 0], [0, 0.012], [0.035, 0.003], [0.035, 0]], [0, 0.125, 0]),
     turned('tip', 'tip', 'y', [[0, 0], [0, 0.004], [0.007, 0.003], [0.007, 0]], [0, 0.158, 0]),
-    turned('label', 'label', 'y', [[0, 0], [0, 0.0285], [0.075, 0.0285], [0.075, 0]], [0, 0.02, 0]),
-    turned('swatch', 'swatch', 'y', [[0, 0], [0, 0.029], [0.03, 0.029], [0.03, 0]], [0, 0.04, 0]),
+    h.cylinder('label', 'label', 'y', 0.0285, 0.02, 0.095),
+    h.cylinder('swatch', 'swatch', 'y', 0.029, 0.04, 0.07),
   ], { bottle: 'plastic-white', tip: 'plastic-black', label: 'plastic-charcoal', swatch: 'cloth-brown' }) + { title: 'Hair dye' }
   + h.inHand('hair_dye', 'bottle') + { voxelGrain: 0.004 } + { taxonomy: { category: 'household', tags: { material: ['plastic'], setting: ['modern'] }, keywords: ['hygiene'] } },
 
@@ -188,9 +184,9 @@ local wire(id, slot, x, y, z0, z1) = turned(id, slot, 'z', [[0, 0], [0, 0.003], 
   local lumps = [[-0.012, 0.012, 0.008], [0.014, 0.011, -0.006], [0, 0.01, -0.016], [-0.004, 0.026, 0.004], [0.012, 0.03, 0.012]];
   h.compound('potassium', 0.24, [
     turned('jar', 'glass', 'y', [[0, 0], [0, 0.035], [0.08, 0.035], [0.08, 0.031], [0.004, 0.031], [0.004, 0], [0, 0]]),
-    disc('oil', 'oil', 0.031, 0.004, 0.068),
-    disc('lid', 'lid', 0.036, 0.08, 0.095),
-    turned('label', 'label', 'y', [[0, 0.035], [0, 0.0355], [0.04, 0.0355], [0.04, 0.035], [0, 0.035]], [0, 0.02, 0]),
+    cylinder('oil', 'oil', 'y', 0.031, 0.004, 0.068),
+    cylinder('lid', 'lid', 'y', 0.036, 0.08, 0.095),
+    h.hollowCylinder('label', 'label', 'y', 0.035, 0.0355, 0.02, 0.06),
   ] + [
     h.ball('lump-%d' % i, 'metal', 0.008, lumps[i][0], 0.004 + lumps[i][1], lumps[i][2], 0.7)
     for i in std.range(0, std.length(lumps) - 1)

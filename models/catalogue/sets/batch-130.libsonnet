@@ -34,7 +34,7 @@ local faceShield(id, mass, r, span, ht, t, frame, fin) =
                          local p = onArc(r + 0.004, s * (span + 2), cz);
                          [
                            sbox('arm-%d' % (s + 1), 'bracket', [p[0] - s * 0.012, ht - 0.02, p[1] + 0.01], [p[0] + s * 0.002, ht + 0.012, p[1] - 0.05]),
-                           h.disc('pivot-%d' % (s + 1), 'clip', 0.012, ht - 0.016, ht + 0.016, p[0] - s * 0.005, p[1] - 0.025),
+                           h.cylinder('pivot-%d' % (s + 1), 'clip', 'y', 0.012, ht - 0.016, ht + 0.016, [p[0] - s * 0.005, p[1] - 0.025]),
                          ] + clip('clip-%d' % (s + 1), p[0] - s * 0.005, ht - 0.004, p[1] - 0.05, s)
                          for s in [-1, 1]
                        ])
@@ -62,7 +62,7 @@ local mailCurtain(id, mass, r0, r1, rows) =
                        + h.crescent('band', 'band', r0 - 0.006, r0 + 0.022, a0 - 4, a1 + 4, 30, 0, 0.008, 0, cz)
                        + [
                          local p = onArc(r0 + 0.008, a, cz);
-                         h.disc('hole-%d' % i, 'hole', 0.004, 0.008, 0.0095, p[0], p[1])
+                         h.cylinder('hole-%d' % i, 'hole', 'y', 0.004, 0.008, 0.0095, [p[0], p[1]])
                          for i in std.range(0, 12)
                          for a in [a0 + 4 + (a1 - a0 - 8) * i / 12]
                        ]
@@ -98,7 +98,7 @@ local faceMask(id, mass, trim, fin) =
                        + std.flattenArrays([
                          local p = onArc(r - 0.002, s * (span - 4), cz);
                          [
-                           h.disc('hinge-%d' % (s + 1), 'hook', 0.007, 0.07, 0.096, p[0], p[1]),
+                           h.cylinder('hinge-%d' % (s + 1), 'hook', 'y', 0.007, 0.07, 0.096, [p[0], p[1]]),
                            sbox('hook-%d' % (s + 1), 'hook', [p[0] - 0.003, 0.09, p[1]], [p[0] + 0.003, 0.13, p[1] - 0.012]),
                            sbox('hook-tip-%d' % (s + 1), 'hook', [p[0] - 0.003, 0.12, p[1] - 0.012], [p[0] + 0.003, 0.13, p[1] - 0.026]),
                          ]
@@ -138,7 +138,7 @@ local oval(a, b, p, n, cx, cy) = [
       h.turned('cup-%d' % (s + 1), 'cup', 'y', [[0, 0], [0, 0.038], [0.018, 0.038], [0.03, 0.03], [0.036, 0.018], [0.038, 0]], [s * 0.05, 0.012, 0]),
       h.turned('cushion-%d' % (s + 1), 'cushion', 'y', [[0, 0], [0, 0.041], [0.006, 0.043], [0.012, 0.041], [0.012, 0]], [s * 0.05, 0, 0]),
       // The sprung arm from the cup's crown back to the clip, with a pivot where it meets the cup.
-      h.disc('boss-%d' % (s + 1), 'arm', 0.009, 0.048, 0.056, s * 0.05, 0),
+      h.cylinder('boss-%d' % (s + 1), 'arm', 'y', 0.009, 0.048, 0.056, [s * 0.05, 0]),
       sbox('arm-%d' % (s + 1), 'arm', [s * 0.05 - 0.0025, 0.05, 0], [s * 0.05 + 0.0025, 0.055, -0.1]),
       sbox('arm-rise-%d' % (s + 1), 'arm', [s * 0.05 - 0.0025, 0.05, -0.096], [s * 0.05 + 0.0025, 0.07, -0.1]),
     ] + [
@@ -204,20 +204,20 @@ local oval(a, b, p, n, cx, cy) = [
   ] + std.flattenArrays([
     [
       h.turned('objective-%d' % (s + 1), 'housing', 'z', [[0, 0], [0, 0.026], [0.035, 0.026], [0.04, 0.029], [0.04, 0]], [s * 0.038, 0.037, 0.03]),
-      h.turned('glass-%d' % (s + 1), 'objective', 'z', [[0, 0], [0, 0.022], [0.002, 0.022], [0.002, 0]], [s * 0.038, 0.037, 0.07]),
+      h.cylinder('glass-%d' % (s + 1), 'objective', 'z', 0.022, 0.07, 0.072, [s * 0.038, 0.037]),
       h.turned('eyepiece-%d' % (s + 1), 'housing', 'z', [[0, 0], [0, 0.02], [0.028, 0.02], [0.03, 0]], [s * 0.032, 0.037, -0.035], ),
-      h.turned('eyecup-%d' % (s + 1), 'eyecup', 'z', [[0, 0.013], [0, 0.021], [0.012, 0.021], [0.012, 0.013], [0, 0.013]], [s * 0.032, 0.037, -0.047]),
-      h.turned('display-%d' % (s + 1), 'display', 'z', [[0, 0], [0, 0.013], [0.002, 0.013], [0.002, 0]], [s * 0.032, 0.037, -0.04]),
+      h.hollowCylinder('eyecup-%d' % (s + 1), 'eyecup', 'z', 0.013, 0.021, -0.047, -0.035, [s * 0.032, 0.037]),
+      h.cylinder('display-%d' % (s + 1), 'display', 'z', 0.013, -0.04, -0.038, [s * 0.032, 0.037]),
     ]
     for s in [-1, 1]
   ]) + [
-    h.turned('battery-cap', 'knob', 'x', [[0, 0], [0, 0.014], [0.018, 0.014], [0.018, 0]], [0.05, 0.037, -0.005]),
-    h.turned('focus-knob', 'knob', 'y', [[0, 0], [0, 0.009], [0.008, 0.009], [0.008, 0]], [0, 0.072, 0.018]),
-    h.disc('lamp', 'display', 0.003, 0.06, 0.064, 0.04, 0.03),
+    h.cylinder('battery-cap', 'knob', 'x', 0.014, 0.05, 0.068, [0.037, -0.005]),
+    h.cylinder('focus-knob', 'knob', 'y', 0.009, 0.072, 0.08, [0, 0.018]),
+    h.cylinder('lamp', 'display', 'y', 0.003, 0.06, 0.064, [0.04, 0.03]),
     // The swing arm rising from the top and running back to the dovetail shoe.
     sbox('arm-post', 'mount', [-0.01, 0.072, -0.02], [0.01, 0.1, 0]),
     sbox('arm', 'mount', [-0.01, 0.092, -0.06], [0.01, 0.104, 0]),
-    h.turned('arm-pivot', 'mount', 'x', [[0, 0], [0, 0.008], [0.026, 0.008], [0.026, 0]], [-0.013, 0.098, -0.012]),
+    h.cylinder('arm-pivot', 'mount', 'x', 0.008, -0.013, 0.013, [0.098, -0.012]),
     h.prism('shoe', 'mount', 'z', [[-0.016, 0.104], [0.016, 0.104], [0.022, 0.124], [-0.022, 0.124]], -0.075, -0.05),
   ], { housing: 'plastic-charcoal', objective: 'screen-black', eyecup: 'vinyl-black', display: 'lcd-green', knob: 'plastic-matte-black', mount: 'steel-parkerized' }) + { title: 'Powered thermal night vision goggles' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic'], setting: ['modern'], slot: ['face'] } } },

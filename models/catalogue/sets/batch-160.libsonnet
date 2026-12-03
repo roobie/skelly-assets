@@ -21,14 +21,14 @@ local foldedScarf(len, w, folds, t, tail, ribs) =
     for i in std.range(0, folds - 2)
   ] + [
     // the rolled edge joining layer i to layer i + 1, at -x after even layers and +x after odd ones
-    h.turned('fold-%d' % i, 'cloth', 'z', [[0, 0], [0, r], [w, r], [w, 0]], [if i % 2 == 0 then x0 + r else x1 - r, (i + 1) * t, -w / 2])
+    h.cylinder('fold-%d' % i, 'cloth', 'z', r, -w / 2, -w / 2 + w, [if i % 2 == 0 then x0 + r else x1 - r, (i + 1) * t])
     for i in std.range(0, folds - 2)
   ] + [
     // the top layer, its ribs and the drop off the +x end to the floor
     box('top-%d' % k, if k % 2 == 0 then 'cloth' else 'rib', [x0 + r, ht - t, -w / 2 + k * ribW], [x1, ht, -w / 2 + (k + 1) * ribW])
     for k in std.range(0, 2 * ribs - 1)
   ] + [
-    h.turned('drape-bend', 'cloth', 'z', [[0, 0], [0, t], [w, t], [w, 0]], [x1, ht - t, -w / 2]),
+    h.cylinder('drape-bend', 'cloth', 'z', t, -w / 2, -w / 2 + w, [x1, ht - t]),
     box('drape', 'cloth', [x1, 0, -w / 2], [x1 + t, ht - t, w / 2]),
   ] + [
     box('tail-%d' % k, if k % 2 == 0 then 'cloth' else 'rib', [x1, 0, -w / 2 + k * ribW], [x1 + tail, t, -w / 2 + (k + 1) * ribW])
@@ -50,7 +50,7 @@ local fringe(x0, w, n) = [
 // The scarf end at x0 rounded off across width w, t thick, with two fur pompoms of slot `cloth` on short cords of
 // slot `cord` lying out beyond it.
 local furEnd(x0, w, t) = [
-  h.turned('end-round', 'cloth', 'z', [[0, 0], [0, t], [w, t], [w, 0]], [x0, 0, -w / 2]),
+  h.cylinder('end-round', 'cloth', 'z', t, -w / 2, -w / 2 + w, [x0, 0]),
 ] + std.flattenArrays([
   [
     box('cord-%d' % i, 'cord', [x0, 0, z - 0.002], [x0 + 0.02 + 0.01 * i, 0.004, z + 0.002]),

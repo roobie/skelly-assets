@@ -20,8 +20,8 @@ local shoulder = h.clipped('shoulder', 'cloth', [0, 0, -0.14], [0.26, 0.125, 0.1
 local pieces = [
   h.taperedBlock('bag', 'cloth', [-0.3, 0, -0.15], [0.15, 0.13, 0.15], 0.06, [0.03, 0.03, 0.03], 0.035),
   shoulder,
-  h.rod('neck', 'cloth', 0.024, 0.25, 0.29, neckY),
-  h.rod('tie', 'tie', 0.03, 0.262, 0.276, neckY),
+  h.cylinder('neck', 'cloth', 'x', 0.024, 0.25, 0.29, [neckY, 0]),
+  h.cylinder('tie', 'tie', 'x', 0.03, 0.262, 0.276, [neckY, 0]),
   h.turned('tuft', 'cloth', 'x', [[0, 0], [0, 0.022], [0.03, 0.042], [0.04, 0.046], [0.045, 0.036], [0.045, 0]], [0.288, neckY, 0]),
   // The tie's loose ends, hanging from its knot down the bag's shoulder.
   h.box('tie-end-a', 'tie', [0.262, 0.012, 0.022], [0.27, neckY, 0.03]),

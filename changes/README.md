@@ -33,6 +33,9 @@ Upgrade:
 - Place `kettle_spout` wherever you place `kettle`.
 ```
 
+A PR that reshapes a row not yet released edits that row's pending note rather than adding a second one, since a
+release deletes the notes it gathers and no released row's note is left to edit; that edit counts as the PR's note.
+
 A PR that changes nothing a consumer or a builder notices, such as a CI or test change, carries the
 `no-changelog` label instead. CI checks every note and that a PR without that label adds one; see
 `tools/changelog.mjs`.

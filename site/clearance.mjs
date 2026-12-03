@@ -22,10 +22,12 @@ import {
   add,
   applyPoint,
   cross,
+  distance,
   dot,
   IDENTITY_M,
   length,
   mulMV,
+  norm,
   normalize,
   scale,
   sub,
@@ -146,6 +148,11 @@ function boundsOf(points) {
  */
 const boxesMeet = (a, b, margin) => AXES.every((k) => a.min[k] - margin <= b.max[k] && b.min[k] <= a.max[k] + margin);
 
+// The per-point queries (boxDistance, rayHit, triangleDistance, nearest, rayMeets, winding, firstHit) run millions of
+// times in a sweep, so they build no array per call: an intermediate vector is its components, a face list is a loop
+// where a callback (`reduce`) would allocate a closure, and `nearest` recurses in both arms of its ternary rather than
+// order a pair; folding them back into `sub` and `reduce` brings the garbage collector back.
+
 // How far `p` lies outside the box, zero inside it.
 /**
  * @param {Box} box
@@ -153,7 +160,8 @@ const boxesMeet = (a, b, margin) => AXES.every((k) => a.min[k] - margin <= b.max
  */
 function boxDistance({ min, max }, p) {
   let sum = 0;
-  for (const a of AXES) {
+  for (let i = 0; i < 3; i++) {
+    const a = /** @type {AxisIndex} */ (i);
     const off = Math.max(min[a] - p[a], 0, p[a] - max[a]);
     sum += off * off;
   }
@@ -173,7 +181,7 @@ export function subdivided(mesh, pitch = PITCH) {
   /** @param {Triangle} corners */
   const split = (corners) => {
     /** @param {AxisIndex} k */
-    const side = (k) => length(sub(corners[NEXT[k]], corners[k]));
+    const side = (k) => distance(corners[NEXT[k]], corners[k]);
     const sides = /** @type {const} */ ([side(0), side(1), side(2)]);
     const longest = Math.max(...sides);
     const k = AXES.find((at) => sides[at] === longest);
@@ -225,18 +233,30 @@ export function sampledSurface(mesh, pitch = PITCH) {
  * @param {Triangle} triangle
  */
 function rayHit(p, dir, [a, b, c]) {
-  const e1 = sub(b, a),
-    e2 = sub(c, a);
-  const h = cross(dir, e2);
-  const det = dot(e1, h);
+  // Every vector of the method as its components, since a ray meets each of a mesh's triangles and a miss allocates nothing:
+  // e1 = b - a, e2 = c - a, h = dir × e2, s = p - a, q = s × e1.
+  const e1x = b[0] - a[0],
+    e1y = b[1] - a[1],
+    e1z = b[2] - a[2];
+  const e2x = c[0] - a[0],
+    e2y = c[1] - a[1],
+    e2z = c[2] - a[2];
+  const hx = dir[1] * e2z - dir[2] * e2y,
+    hy = dir[2] * e2x - dir[0] * e2z,
+    hz = dir[0] * e2y - dir[1] * e2x;
+  const det = e1x * hx + e1y * hy + e1z * hz;
   if (Math.abs(det) < EPSILON) return null;
-  const s = sub(p, a),
-    u = dot(s, h) / det;
+  const sx = p[0] - a[0],
+    sy = p[1] - a[1],
+    sz = p[2] - a[2];
+  const u = (sx * hx + sy * hy + sz * hz) / det;
   if (u < 0 || u > 1) return null;
-  const q = cross(s, e1);
-  const v = dot(dir, q) / det;
+  const qx = sy * e1z - sz * e1y,
+    qy = sz * e1x - sx * e1z,
+    qz = sx * e1y - sy * e1x;
+  const v = (dir[0] * qx + dir[1] * qy + dir[2] * qz) / det;
   if (v < 0 || u + v > 1) return null;
-  const t = dot(e2, q) / det;
+  const t = (e2x * qx + e2y * qy + e2z * qz) / det;
   // det is the ray against the face's normal (e1 × e2), negated: positive when the ray enters the face's front.
   return t > EPSILON ? { t, side: det > 0 ? -1 : 1 } : null;
 }
@@ -247,34 +267,62 @@ function rayHit(p, dir, [a, b, c]) {
  * @param {Triangle} triangle
  */
 function triangleDistance(p, [a, b, c]) {
-  const ab = sub(b, a),
-    ac = sub(c, a),
-    ap = sub(p, a);
-  const d1 = dot(ab, ap),
-    d2 = dot(ac, ap);
-  if (d1 <= 0 && d2 <= 0) return length(ap);
-  const bp = sub(p, b),
-    d3 = dot(ab, bp),
-    d4 = dot(ac, bp);
-  if (d3 >= 0 && d4 <= d3) return length(bp);
+  // With ab = b - a, ac = c - a, ap = p - a, bp = p - b and cp = p - c.
+  const d1 = dotOfOffsets(b, a, p, a),
+    d2 = dotOfOffsets(c, a, p, a);
+  if (d1 <= 0 && d2 <= 0) return distance(p, a);
+  const d3 = dotOfOffsets(b, a, p, b),
+    d4 = dotOfOffsets(c, a, p, b);
+  if (d3 >= 0 && d4 <= d3) return distance(p, b);
   const vc = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) return length(sub(ap, scale(ab, d1 / (d1 - d3))));
-  const cp = sub(p, c),
-    d5 = dot(ab, cp),
-    d6 = dot(ac, cp);
-  if (d6 >= 0 && d5 <= d6) return length(cp);
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return distanceToLerp(p, a, b, d1 / (d1 - d3));
+  const d5 = dotOfOffsets(b, a, p, c),
+    d6 = dotOfOffsets(c, a, p, c);
+  if (d6 >= 0 && d5 <= d6) return distance(p, c);
   const vb = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) return length(sub(ap, scale(ac, d2 / (d2 - d6))));
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return distanceToLerp(p, a, c, d2 / (d2 - d6));
   const va = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    return length(sub(bp, scale(sub(c, b), w)));
-  }
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return distanceToLerp(p, b, c, (d4 - d3) / (d4 - d3 + (d5 - d6)));
   const denom = 1 / (va + vb + vc);
-  const v = vb * denom,
-    w = vc * denom;
-  return length(sub(ap, [ab[0] * v + ac[0] * w, ab[1] * v + ac[1] * w, ab[2] * v + ac[2] * w]));
+  return distanceToBarycentric(p, a, b, c, vb * denom, vc * denom);
 }
+
+// `dot(sub(a, b), sub(c, d))` without the arrays.
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @param {Vec3} c
+ * @param {Vec3} d
+ */
+const dotOfOffsets = (a, b, c, d) =>
+  (a[0] - b[0]) * (c[0] - d[0]) + (a[1] - b[1]) * (c[1] - d[1]) + (a[2] - b[2]) * (c[2] - d[2]);
+
+// How far `p` lies from the point a fraction `k` of the way from `b` to `c`: `length(sub(sub(p, b), scale(sub(c, b), k)))`
+// without the arrays.
+/**
+ * @param {Vec3} p
+ * @param {Vec3} b
+ * @param {Vec3} c
+ * @param {number} k
+ */
+const distanceToLerp = (p, b, c, k) =>
+  norm(p[0] - b[0] - (c[0] - b[0]) * k, p[1] - b[1] - (c[1] - b[1]) * k, p[2] - b[2] - (c[2] - b[2]) * k);
+
+// How far `p` lies from the point of the triangle at weights `v` along ab and `w` along ac.
+/**
+ * @param {Vec3} p
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @param {Vec3} c
+ * @param {number} v
+ * @param {number} w
+ */
+const distanceToBarycentric = (p, a, b, c, v, w) =>
+  norm(
+    p[0] - a[0] - ((b[0] - a[0]) * v + (c[0] - a[0]) * w),
+    p[1] - a[1] - ((b[1] - a[1]) * v + (c[1] - a[1]) * w),
+    p[2] - a[2] - ((b[2] - a[2]) * v + (c[2] - a[2]) * w),
+  );
 
 // ---- solids: a tree of boxes over a mesh's triangles, so a point's queries visit only the triangles near it ----
 
@@ -309,10 +357,16 @@ function boxTree(faces) {
  */
 function nearest(node, p, best) {
   if (boxDistance(node.bounds, p) >= best) return best;
-  if (node.faces) return node.faces.reduce((least, face) => Math.min(least, triangleDistance(p, face)), best);
-  const [a, b] = node.children;
-  const [first, second] = boxDistance(a.bounds, p) <= boxDistance(b.bounds, p) ? [a, b] : [b, a];
-  return nearest(second, p, nearest(first, p, best));
+  if (node.faces) {
+    let least = best;
+    for (const face of node.faces) least = Math.min(least, triangleDistance(p, face));
+    return least;
+  }
+  const a = node.children[0],
+    b = node.children[1];
+  return boxDistance(a.bounds, p) <= boxDistance(b.bounds, p)
+    ? nearest(b, p, nearest(a, p, best))
+    : nearest(a, p, nearest(b, p, best));
 }
 
 // Whether the ray from `p` in direction `dir` can meet the box nearer than `limit` (the slab test).
@@ -325,7 +379,8 @@ function nearest(node, p, best) {
 function rayMeets({ min, max }, p, dir, limit = Infinity) {
   let near = 0,
     far = limit;
-  for (const a of AXES) {
+  for (let i = 0; i < 3; i++) {
+    const a = /** @type {AxisIndex} */ (i);
     const t1 = (min[a] - p[a]) / dir[a],
       t2 = (max[a] - p[a]) / dir[a];
     near = Math.max(near, Math.min(t1, t2));
@@ -344,7 +399,11 @@ function rayMeets({ min, max }, p, dir, limit = Infinity) {
  */
 const winding = (node, p) => {
   if (!rayMeets(node.bounds, p, RAY)) return 0;
-  if (node.faces) return node.faces.reduce((count, face) => count + (rayHit(p, RAY, face)?.side ?? 0), 0);
+  if (node.faces) {
+    let count = 0;
+    for (const face of node.faces) count += rayHit(p, RAY, face)?.side ?? 0;
+    return count;
+  }
   return winding(node.children[0], p) + winding(node.children[1], p);
 };
 
@@ -359,11 +418,14 @@ const winding = (node, p) => {
  */
 function firstHit(node, p, dir, best) {
   if (!rayMeets(node.bounds, p, dir, best)) return best;
-  if (node.faces)
-    return node.faces.reduce((least, face) => {
+  if (node.faces) {
+    let least = best;
+    for (const face of node.faces) {
       const t = rayHit(p, dir, face)?.t ?? Infinity;
-      return t > COINCIDENT && t < least ? t : least;
-    }, best);
+      if (t > COINCIDENT && t < least) least = t;
+    }
+    return least;
+  }
   return firstHit(node.children[1], p, dir, firstHit(node.children[0], p, dir, best));
 }
 

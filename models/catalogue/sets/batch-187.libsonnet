@@ -26,12 +26,12 @@ local cord(prefix, slot, pts, y, w=0.006, t=0.003) = [
 local wrap(w, r, tail, t, patches=[], stitched=false, tufts=false) =
   local z0 = -tail / 2, z1 = z0 + tail;
   [
-    h.turned('roll', 'cloth', 'x', [[0, 0], [0, r], [w, r], [w, 0]], [-w / 2, r, z0]),
+    h.cylinder('roll', 'cloth', 'x', r, -w / 2, -w / 2 + w, [r, z0]),
     box('end', 'cloth', [-w / 2, 0, z0], [w / 2, t, z1]),
   ]
   // The turns of the roll showing at each end.
   + [
-    h.tube('turn-%d-%d' % [s + 1, i], 'layer', r * f - 0.003, r * f, if s < 0 then -w / 2 - 0.002 else w / 2, if s < 0 then -w / 2 else w / 2 + 0.002, r, z0)
+    h.hollowCylinder('turn-%d-%d' % [s + 1, i], 'layer', 'x', r * f - 0.003, r * f, if s < 0 then -w / 2 - 0.002 else w / 2, if s < 0 then -w / 2 else w / 2 + 0.002, [r, z0])
     for s in [-1, 1]
     for i in [0, 1, 2]
     for f in [[0.35, 0.62, 0.9][i]]
@@ -286,7 +286,7 @@ local braFlat(r, depth) =
                                     ]
                                     + [
                                       box('fly', 'hem', [-0.003, 0.003, -0.12], [0.003, 0.005, -0.03]),
-                                      h.disc('button', 'button', 0.005, 0.005, 0.007, 0, -0.08),
+                                      h.cylinder('button', 'button', 'y', 0.005, 0.005, 0.007, [0, -0.08]),
                                     ], {
     cloth: 'cloth-shirt-blue',
     band: 'cloth-shirt-blue',

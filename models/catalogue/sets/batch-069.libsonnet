@@ -1,6 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // Sheep shears lying flat along x, the bow spring at -x and the blades sprung open towards +x.
 // Slots: bow, handle, blade, and grip when `grips` is set.
 local sheepShears(grips) = h.crescent('bow', 'bow', 0.016, 0.024, 180, 360, 10, 0.002, 0.010) + [
@@ -28,12 +28,12 @@ local radio(tuner) = [
   if tuner then
     h.turned('tuning', 'knob', 'z', [[0, 0], [0, 0.013], [0.009, 0.013], [0.011, 0.011], [0.011, 0]], [0.062, 0.034, 0.025])
   else
-    h.turned('tuning-shaft', 'shaft', 'z', [[0, 0], [0, 0.003], [0.008, 0.003], [0.008, 0]], [0.062, 0.034, 0.025]),
+    cylinder('tuning-shaft', 'shaft', 'z', 0.003, 0.025, 0.033, [0.062, 0.034]),
   box('handle-post-a', 'handle', [-0.078, 0.115, -0.008], [-0.068, 0.132, 0.008]),
   box('handle-post-b', 'handle', [0.068, 0.115, -0.008], [0.078, 0.132, 0.008]),
   box('handle-bar', 'handle', [-0.078, 0.132, -0.008], [0.078, 0.140, 0.008]),
-  h.rod('antenna', 'antenna', 0.003, -0.085, 0.080, 0.119) + { origin: [-0.085, 0.119, -0.018] },
-  h.turned('antenna-pivot', 'antenna', 'y', [[0, 0], [0, 0.006], [0.008, 0.006], [0.008, 0]], [0.084, 0.115, -0.018]),
+  cylinder('antenna', 'antenna', 'x', 0.003, -0.085, 0.080, [0.119, -0.018]),
+  cylinder('antenna-pivot', 'antenna', 'y', 0.006, 0.115, 0.123, [0.084, -0.018]),
 ];
 local radioFinish = {
   body: 'plastic-charcoal', grille: 'alu-bare', slot: 'plastic-black', scale: 'paper-white', needle: 'plastic-red',
@@ -116,14 +116,14 @@ local leaf(id, slot, x, z, ht, w, lean) =
       box('side-in-%d' % i, 'stirrup', [s * 0.19 - (if s < 0 then 0.012 else 0), 0, 0.02], [s * 0.19 + (if s > 0 then 0.012 else 0), 0.12, 0.04]),
       box('bar-%d' % i, 'stirrup', [s * 0.19 - (if s < 0 then 0.09 else 0), 0.105, 0.015], [s * 0.19 + (if s > 0 then 0.09 else 0), 0.12, 0.045]),
       box('cinch-%d' % i, 'cinch', [s * 0.19 - (if s < 0 then 0.008 else 0), 0.02, -0.08], [s * 0.19 + (if s > 0 then 0.008 else 0), 0.20, -0.04]),
-      h.turned('cinch-ring-%d' % i, 'bit', 'x', [[0, 0.022], [0, 0.030], [0.006, 0.030], [0.006, 0.022], [0, 0.022]], [s * 0.19 + (if s > 0 then 0.008 else -0.014), 0.10, -0.06]),
+      h.hollowCylinder('cinch-ring-%d' % i, 'bit', 'x', 0.022, 0.030, s * 0.19 + (if s > 0 then 0.008 else -0.014), s * 0.19 + (if s > 0 then 0.008 else -0.014) + 0.006, [0.10, -0.06]),
     ]
     for i in [0, 1]
     for s in [[-1, 1][i]]
   ]) + h.strapLoop('bridle', 'bridle', 0.10, 0.045, 0.016, 0.005, 0.305, 0, -0.03) + [
-    h.rod('bit', 'bit', 0.005, -0.065, 0.065, 0.315) + { origin: [-0.065, 0.315, 0.035] },
-    h.turned('bit-ring-a', 'bit', 'x', [[0, 0.016], [0, 0.022], [0.005, 0.022], [0.005, 0.016], [0, 0.016]], [-0.070, 0.322, 0.035]),
-    h.turned('bit-ring-b', 'bit', 'x', [[0, 0.016], [0, 0.022], [0.005, 0.022], [0.005, 0.016], [0, 0.016]], [0.065, 0.322, 0.035]),
+    cylinder('bit', 'bit', 'x', 0.005, -0.065, 0.065, [0.315, 0.035]),
+    h.hollowCylinder('bit-ring-a', 'bit', 'x', 0.016, 0.022, -0.070, -0.065, [0.322, 0.035]),
+    h.hollowCylinder('bit-ring-b', 'bit', 'x', 0.016, 0.022, 0.065, 0.07, [0.322, 0.035]),
     box('rein', 'bridle', [-0.008, 0.18, 0.250], [0.008, 0.37, 0.258]),
   ], {
     pad: 'cloth-navy', skirt: 'leather-tan', seat: 'leather-chestnut', horn: 'leather-chestnut',
@@ -140,7 +140,7 @@ local leaf(id, slot, x, z, ht, w, lean) =
     box('rib-%d' % i, 'mat', [-0.90 + i * 0.12, 0.096, -0.33], [-0.88 + i * 0.12, 0.104, 0.33])
     for i in std.range(0, 15)
   ] + [
-    disc('foot-%d-%d' % [i, j], 'foot', 0.04, 0, 0.024, [-0.88, 0.88][i], [-0.29, 0.29][j])
+    cylinder('foot-%d-%d' % [i, j], 'foot', 'y', 0.04, 0, 0.024, [[-0.88, 0.88][i], [-0.29, 0.29][j]])
     for i in [0, 1]
     for j in [0, 1]
   ] + [
@@ -171,7 +171,7 @@ local leaf(id, slot, x, z, ht, w, lean) =
     box('board', 'board', [-0.065, 0.028, -0.034], [0.000, 0.088, -0.030]),
     box('chip-a', 'chip', [-0.055, 0.040, -0.038], [-0.035, 0.052, -0.034]),
     box('chip-b', 'chip', [-0.030, 0.062, -0.038], [-0.012, 0.078, -0.034]),
-    h.turned('coil', 'coil', 'z', [[0, 0.010], [0, 0.017], [0.010, 0.017], [0.010, 0.010], [0, 0.010]], [0.030, 0.058, -0.040]),
+    h.hollowCylinder('coil', 'coil', 'z', 0.010, 0.017, -0.040, -0.03, [0.030, 0.058]),
     box('tape', 'tape', [0.086, -0.002, -0.036], [0.094, 0.117, 0.027]),
     box('wire-red-back', 'wire-red', [-0.020, 0.088, -0.036], [-0.016, 0.119, -0.032]),
     box('wire-red-top', 'wire-red', [-0.020, 0.115, -0.036], [-0.016, 0.119, 0.020]),
@@ -199,11 +199,11 @@ local leaf(id, slot, x, z, ht, w, lean) =
     box('bumper-rear', 'chassis', [-0.065, 0.030, -0.155], [0.065, 0.056, -0.14]),
     box('lamp-a', 'lamp', [-0.058, 0.056, 0.14], [-0.036, 0.068, 0.143]),
     box('lamp-b', 'lamp', [0.036, 0.056, 0.14], [0.058, 0.068, 0.143]),
-    h.turned('antenna', 'antenna', 'y', [[0, 0], [0, 0.0025], [0.17, 0.0025], [0.17, 0]], [0.05, 0.074, -0.12]),
+    cylinder('antenna', 'antenna', 'y', 0.0025, 0.074, 0.244, [0.05, -0.12]),
   ] + std.flattenArrays([
     [
       h.turned('tyre-%d-%d' % [i, j], 'tyre', 'x', [[0, 0], [0, 0.036], [0.003, 0.040], [0.033, 0.040], [0.036, 0.036], [0.036, 0]], [[-0.093, 0.057][i], 0.040, z]),
-      h.turned('hub-%d-%d' % [i, j], 'hub', 'x', [[0, 0], [0, 0.022], [0.003, 0.022], [0.003, 0]], [[-0.095, 0.092][i], 0.040, z]),
+      cylinder('hub-%d-%d' % [i, j], 'hub', 'x', 0.022, [-0.095, 0.092][i], [-0.095, 0.092][i] + 0.003, [0.040, z]),
       box('arch-%d-%d' % [i, j], 'shell', [[-0.095, 0.05][i], 0.074, z - 0.05], [[-0.05, 0.095][i], 0.084, z + 0.05]),
     ]
     for i in [0, 1]

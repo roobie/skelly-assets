@@ -1,6 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
-local rod = h.rod;
+local cylinder = h.cylinder;
 // A blade dished across z, lying concave side up: its [x, z] outline is cut into `n` strips along z, each filled from
 // y0 up to a top that rises by `depth` towards the outer edges. For shovel and trowel blades.
 local dish(prefix, slot, outline, y0, thick, depth, n) =
@@ -31,13 +31,13 @@ local gripAt(id, solid, f) = h.gripOn(id, solid) + { handling+: { fraction: [f, 
 local scythe(withNibs, w0) =
   local y = 0.018;
   [
-    rod('snath', 'snath', 0.016, 0, 1.36, y),
-    h.turned('heel', 'ring', 'x', [[0, 0], [0, 0.020], [0.05, 0.020], [0.05, 0]], [1.31, y, 0]),
+    cylinder('snath', 'snath', 'x', 0.016, 0, 1.36, [y, 0]),
+    cylinder('heel', 'ring', 'x', 0.020, 1.31, 1.36, [y, 0]),
   ] + (if withNibs then [
          h.turned('nib-a', 'nib', 'z', [[0, 0], [0, 0.014], [0.11, 0.013], [0.12, 0]], [0.32, y, 0]),
          h.turned('nib-b', 'nib', 'z', [[0, 0], [0, 0.014], [0.11, 0.013], [0.12, 0]], [0.78, y, 0]),
-         h.turned('nib-ring-a', 'ring', 'x', [[0, 0], [0, 0.019], [0.03, 0.019], [0.03, 0]], [0.305, y, 0]),
-         h.turned('nib-ring-b', 'ring', 'x', [[0, 0], [0, 0.019], [0.03, 0.019], [0.03, 0]], [0.765, y, 0]),
+         cylinder('nib-ring-a', 'ring', 'x', 0.019, 0.305, 0.335, [y, 0]),
+         cylinder('nib-ring-b', 'ring', 'x', 0.019, 0.765, 0.795, [y, 0]),
        ] else [])
   + arcBlade('blade', 'blade', 0.95, 0.04, 0.45, w0, 0.012, 90, 172, 14, 0.008, 0.012)
   + arcBlade('spine', 'spine', 0.95, 0.04, 0.452, 0.012, 0.008, 90, 172, 14, 0.008, 0.016);
@@ -56,7 +56,7 @@ local scythe(withNibs, w0) =
   // A draw hoe 1.4 m long: a 1.3 m ash handle, a steel socket and gooseneck, and a blade 150 mm wide by 100 mm deep
   // hanging square to the handle with a bright ground edge.
   h.compound('hoe', 1.8, [
-    rod('handle', 'handle', 0.015, 0, 1.31, 0.11),
+    cylinder('handle', 'handle', 'x', 0.015, 0, 1.31, [0.11, 0]),
     h.turned('socket', 'metal', 'x', [[0, 0], [0, 0.017], [0.08, 0.015], [0.10, 0.008], [0.10, 0]], [1.24, 0.11, 0]),
     box('neck-a', 'metal', [1.33, 0.104, -0.006], [1.385, 0.114, 0.006]),
     box('neck-b', 'metal', [1.375, 0.08, -0.008], [1.39, 0.114, 0.008]),
@@ -70,7 +70,7 @@ local scythe(withNibs, w0) =
   // a dished blade 200 mm wide with a rounded tip.
   h.compound('primitive_shovel', 1.8, [
     h.turned('knob', 'wood', 'x', [[0, 0], [0, 0.020], [0.02, 0.024], [0.04, 0.017], [0.04, 0]], [0, 0.035, 0]),
-    rod('handle', 'wood', 0.017, 0.04, 0.86, 0.035),
+    cylinder('handle', 'wood', 'x', 0.017, 0.04, 0.86, [0.035, 0]),
     h.prism('shoulder', 'wood', 'y', [[-0.018, 0.80], [-0.095, 0.88], [0.095, 0.88], [0.018, 0.80]], 0.014, 0.034),
   ] + dish('blade', 'wood', [[0.87, -0.10], [1.12, -0.10], [1.17, -0.075], [1.20, -0.03], [1.20, 0.03], [1.17, 0.075], [1.12, 0.10], [0.87, 0.10]], 0, 0.014, 0.03, 7)
 , { wood: 'wood-oak' }) + { title: 'Primitive shovel' } + gripAt('primitive_shovel', 'handle', 0.4) + {
@@ -80,7 +80,7 @@ local scythe(withNibs, w0) =
   // standing 70 mm, the rake lying on its back.
   local hx = 1.485;
   h.compound('rake', 2.4, [
-    rod('handle', 'handle', 0.015, 0, 1.40, 0.02),
+    cylinder('handle', 'handle', 'x', 0.015, 0, 1.40, [0.02, 0]),
     h.turned('ferrule', 'metal', 'x', [[0, 0], [0, 0.017], [0.07, 0.015], [0.09, 0.008], [0.09, 0]], [1.33, 0.02, 0]),
     h.prism('bow-a', 'metal', 'y', [[0.004, 1.41], [0.17, hx], [0.165, hx + 0.004], [-0.002, 1.418]], 0.014, 0.022),
     h.prism('bow-b', 'metal', 'y', [[-0.004, 1.41], [0.002, 1.418], [-0.165, hx + 0.004], [-0.17, hx]], 0.014, 0.022),
@@ -95,7 +95,7 @@ local scythe(withNibs, w0) =
   // braced by two cross bars, their tips turned up.
   local n = 22, x0 = 1.03, x1 = 1.49;
   h.compound('plastic_leaf_rake', 0.56, [
-    rod('handle', 'handle', 0.014, 0, 1.06, 0.022),
+    cylinder('handle', 'handle', 'x', 0.014, 0, 1.06, [0.022, 0]),
     h.turned('collar', 'fan', 'x', [[0, 0], [0, 0.018], [0.07, 0.02], [0.07, 0]], [0.98, 0.022, 0]),
     h.prism('neck', 'fan', 'y', [[-0.025, 1.04], [0.025, 1.04], [0.06, 1.12], [-0.06, 1.12]], 0.008, 0.016),
   ] + [
@@ -123,18 +123,18 @@ local scythe(withNibs, w0) =
   h.compound('toy_scythe', 0.5, scythe(false, 0.16) + [
     h.turned('knot-a', 'ring', 'x', [[0, 0], [0, 0.019], [0.03, 0.021], [0.06, 0.019], [0.06, 0]], [0.25, 0.018, 0]),
     h.turned('knot-b', 'ring', 'x', [[0, 0], [0, 0.019], [0.03, 0.021], [0.06, 0.019], [0.06, 0]], [0.70, 0.018, 0]),
-    h.disc('skull', 'skull', 0.038, 0.012, 0.020, 1.285, -0.116),
+    cylinder('skull', 'skull', 'y', 0.038, 0.012, 0.020, [1.285, -0.116]),
     box('jaw', 'skull', [1.228, 0.012, -0.134], [1.252, 0.020, -0.098]),
-    h.disc('eye-a', 'eye', 0.010, 0.020, 0.022, 1.295, -0.132),
-    h.disc('eye-b', 'eye', 0.010, 0.020, 0.022, 1.295, -0.100),
-    h.disc('nose', 'eye', 0.005, 0.020, 0.022, 1.272, -0.116),
+    cylinder('eye-a', 'eye', 'y', 0.010, 0.020, 0.022, [1.295, -0.132]),
+    cylinder('eye-b', 'eye', 'y', 0.010, 0.020, 0.022, [1.295, -0.100]),
+    cylinder('nose', 'eye', 'y', 0.005, 0.020, 0.022, [1.272, -0.116]),
   ], { snath: 'plastic-black', ring: 'plastic-black', blade: 'plastic-grey', spine: 'plastic-charcoal', skull: 'bone', eye: 'plastic-black' }) + { title: 'Toy scythe' } + gripAt('toy_scythe', 'snath', 0.3) + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'recreation', tags: { material: ['plastic'], setting: ['modern'] } } },
   // A long-handled round-point shovel 1.4 m long: a 1.08 m wooden handle, a steel socket and a dished blade 230 mm
   // wide by 290 mm long with rolled treads on its shoulders.
   h.compound('shovel', 2.5, [
-    rod('handle', 'handle', 0.018, 0, 1.10, 0.04),
+    cylinder('handle', 'handle', 'x', 0.018, 0, 1.10, [0.04, 0]),
     h.turned('socket', 'metal', 'x', [[0, 0], [0, 0.020], [0.10, 0.024], [0.10, 0]], [1.02, 0.04, 0]),
     h.prism('heel', 'metal', 'y', [[-0.02, 1.10], [-0.06, 1.13], [0.06, 1.13], [0.02, 1.10]], 0.016, 0.04),
   ] + dish('blade', 'metal', [[1.11, -0.115], [1.30, -0.115], [1.36, -0.08], [1.40, 0], [1.36, 0.08], [1.30, 0.115], [1.11, 0.115]], 0, 0.003, 0.035, 9)
@@ -158,10 +158,10 @@ local scythe(withNibs, w0) =
   // A stone sickle 350 mm long: a forked stick haft with a knapped crescent of stone set along its side, bound at each
   // end with rawhide.
   h.compound('stone_sickle', 0.41, [
-    rod('haft', 'haft', 0.015, 0, 0.33, 0.016),
-    h.turned('butt', 'haft', 'x', [[0, 0], [0, 0.017], [0.02, 0.017], [0.02, 0]], [0, 0.016, 0]),
-    h.tube('bind-a', 'bind', 0.012, 0.018, 0.13, 0.155, 0.016, 0),
-    h.tube('bind-b', 'bind', 0.012, 0.018, 0.29, 0.315, 0.016, 0),
+    cylinder('haft', 'haft', 'x', 0.015, 0, 0.33, [0.016, 0]),
+    cylinder('butt', 'haft', 'x', 0.017, 0, 0.02, [0.016, 0]),
+    h.hollowCylinder('bind-a', 'bind', 'x', 0.012, 0.018, 0.13, 0.155, [0.016, 0]),
+    h.hollowCylinder('bind-b', 'bind', 'x', 0.012, 0.018, 0.29, 0.315, [0.016, 0]),
   ] + arcBlade('stone', 'stone', 0.235, 0.09, 0.14, 0.035, 0.035, 225, 135, 8, 0.008, 0.024), { haft: 'bark', bind: 'skin-rawhide', stone: 'stone-grey' }) + { title: 'Stone sickle' } + gripAt('stone_sickle', 'haft', 0.2) + {
     voxelGrain: 0.004,
   } + { taxonomy: { category: 'tools', tags: { material: ['stone', 'wood'], place: ['farm'], setting: ['prehistoric'] } } },
@@ -175,8 +175,8 @@ local scythe(withNibs, w0) =
     box('housing', 'housing', [0.13, 0, -0.08], [0.40, 0.17, 0.08]),
     box('cover', 'housing', [0.15, 0.17, -0.06], [0.36, 0.20, 0.06]),
     box('tank', 'tank', [0.13, 0, -0.085], [0.25, 0.08, 0.085]),
-    h.disc('cap', 'grip', 0.018, 0.08, 0.10, 0.20, -0.04),
-    h.turned('starter', 'grip', 'z', [[0, 0], [0, 0.055], [0.02, 0.055], [0.02, 0]], [0.27, 0.10, 0.08]),
+    cylinder('cap', 'grip', 'y', 0.018, 0.08, 0.10, [0.20, -0.04]),
+    cylinder('starter', 'grip', 'z', 0.055, 0.08, 0.1, [0.27, 0.10]),
     box('pull', 'trigger', [0.25, 0.08, 0.10], [0.29, 0.095, 0.115]),
     box('muffler', 'metal', [0.30, 0.03, -0.10], [0.38, 0.12, -0.08]),
     box('bail-top', 'grip', [0.36, 0.25, -0.12], [0.39, 0.275, 0.12]),

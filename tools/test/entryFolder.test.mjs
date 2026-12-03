@@ -126,3 +126,18 @@ test('a private store is left to the umask', () =>
     }
     assert.equal(statSync(join(root, 'tool')).mode & 0o070, 0o050);
   }));
+
+// A build's own store lies under a folder that is setgid, as everything under a setgid scratch disk is, but that the
+// group may not write in, so it is not shared and neither is what is made in it, whatever the umask.
+test('a store made inside a folder that is not shared is private, though that folder is setgid and the umask opens the group', () =>
+  withStore((root) => {
+    chmodSync(root, 0o2700);
+    const umask = process.umask(0o002);
+    try {
+      entryFolder(join(root, 'tool'), 'inner').write(KEYS.kept, NAMES, FILES);
+    } finally {
+      process.umask(umask);
+    }
+    for (const path of [join(root, 'tool'), join(root, 'tool', 'inner')])
+      assert.equal(statSync(path).mode & 0o2020, 0, `${path} is neither setgid nor group-writable`);
+  }));
