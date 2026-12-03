@@ -57,7 +57,7 @@
  */
 export const glbJson = (buffer) => JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString('utf8'));
 
-const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 /** @type {Record<5121 | 5123 | 5125 | 5126, { size: number; read: (view: DataView, at: number) => number }>} */
 const READ = {
   5121: { size: 1, read: (view, at) => view.getUint8(at) },
@@ -101,6 +101,55 @@ export function glbAccessor(buffer, gltf, index) {
     for (let c = 0; c < components; c++) out[i * components + c] = read(view, i * stride + c * size);
   return out;
 }
+
+/** @typedef {Float32Array | Uint32Array | Uint16Array | Uint8Array} GlbArray */
+/** @type {ReadonlyMap<Function, keyof typeof READ>} */
+const COMPONENT_TYPES = new Map(
+  /** @type {[Function, keyof typeof READ][]} */ ([
+    [Float32Array, 5126],
+    [Uint32Array, 5125],
+    [Uint16Array, 5123],
+    [Uint8Array, 5121],
+  ]),
+);
+
+/**
+ * A GLB assembled one accessor at a time, each over a typed array of its own, which `write` lays out with writeGlb.
+ * An accessor's component type and count follow from its array.
+ */
+export function glbBuilder() {
+  /** @type {GlbArray[]} */
+  const parts = [];
+  /** @type {object[]} */
+  const accessors = [];
+  return {
+    /**
+     * The index of a new accessor over `data`, read as items of `type`, with any further fields it states.
+     * @param {GlbArray} data
+     * @param {keyof typeof COMPONENTS} type
+     * @param {object} [fields]
+     */
+    accessor(data, type, fields = {}) {
+      const componentType = COMPONENT_TYPES.get(data.constructor);
+      if (componentType === undefined) throw new Error(`a GLB accessor cannot hold a ${data.constructor.name}`);
+      parts.push(data);
+      accessors.push({
+        bufferView: parts.length - 1,
+        componentType,
+        count: data.length / COMPONENTS[type],
+        type,
+        ...fields,
+      });
+      return accessors.length - 1;
+    },
+    /**
+     * The GLB of `json` with the accessors added so far.
+     * @param {object} json
+     */
+    write: (json) => writeGlb({ ...json, accessors }, parts),
+  };
+}
+/** @typedef {ReturnType<typeof glbBuilder>} GlbBuilder */
 
 const GLB_JSON = 0x4e4f534a;
 const GLB_BIN = 0x004e4942;

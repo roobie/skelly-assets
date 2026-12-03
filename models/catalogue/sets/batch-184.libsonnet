@@ -48,7 +48,7 @@ local vNeck(half, d, vz, y, bind, bw=0.012) = [
 // Ruffles: a row of small rolls along x at z, lying on y, for frills on aprons and hems.
 local ruffle(prefix, slot, x0, x1, z, y, r=0.006, n=10) = [
   local step = (x1 - x0) / n;
-  h.turned('%s-%d' % [prefix, i], slot, 'z', [[0, 0], [0, r], [r * 1.6, r], [r * 1.6, 0]], [x0 + step * (i + 0.5), y, z - r * 0.8])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'z', r, z - r * 0.8, z - r * 0.8 + r * 1.6, [x0 + step * (i + 0.5), y])
   for i in std.range(0, n - 1)
 ];
 
@@ -112,7 +112,7 @@ local ninjaDress(id, mass, ht, sleeved) =
   local w = 0.5, d = 0.56, t = 0.06, gap = 0.012, z0 = -d / 2, z1 = d / 2 - 0.1;
   h.compound('flotation_vest', 0.64, [
     box('back', 'shell', [-w / 2 + 0.02, 0, z0 + 0.01], [w / 2 - 0.02, 0.02, d / 2 - 0.04]),
-    h.turned('collar', 'shell', 'x', [[0, 0], [0, 0.04], [0.26, 0.04], [0.26, 0]], [-0.13, 0.04, d / 2 - 0.05]),
+    h.cylinder('collar', 'shell', 'x', 0.04, -0.13, 0.13, [0.04, d / 2 - 0.05]),
     flat('opening', 'hole', [[-gap, z0], [gap, z0], [0.06, z1 + 0.02], [-0.06, z1 + 0.02]], 0.02, 0.002),
   ] + std.flattenArrays([
     local sg = if s == 'l' then -1 else 1;
@@ -121,7 +121,7 @@ local ninjaDress(id, mass, ht, sleeved) =
       g.sbox('shoulder-' + s, 'shell', [sg * 0.08, 0.01, z1 - 0.02], [sg * 0.16, t - 0.016, d / 2 - 0.06]),
       g.sbox('armhole-' + s, 'hole', [sg * (w / 2 - 0.07), t - 0.008, z1 - 0.14], [sg * (w / 2 - 0.025), t - 0.006, z1 - 0.02]),
     ] + [
-      h.turned('rib-%s-%d' % [s, i], 'shell', 'z', [[0, 0], [0, 0.012], [z1 - z0 - 0.17, 0.012], [z1 - z0 - 0.17, 0]], [sg * (gap + 0.03 + i * 0.05), t - 0.012, z0 + 0.01])
+      h.cylinder('rib-%s-%d' % [s, i], 'shell', 'z', 0.012, z0 + 0.01, z0 + 0.01 + (z1 - z0 - 0.17), [sg * (gap + 0.03 + i * 0.05), t - 0.012])
       for i in std.range(0, 3)
     ]
     for s in ['l', 'r']
@@ -147,7 +147,7 @@ local ninjaDress(id, mass, ht, sleeved) =
     h.turned('skin-%d' % i, 'skin', 'z', [[0, 0], [0.015, 0.035], [0.05, 0.055], [0.12, 0.058], [0.17, 0.045], [0.19, 0.02], [0.195, 0]], [skins[i][0], 0.058, skins[i][1] - 0.1])
     for i in std.range(0, 3)
   ] + [
-    h.turned('neck-%d' % i, 'cord', 'z', [[0, 0], [0, 0.012], [0.016, 0.012], [0.016, 0]], [skins[i][0], 0.058, skins[i][1] + 0.09])
+    h.cylinder('neck-%d' % i, 'cord', 'z', 0.012, skins[i][1] + 0.09, skins[i][1] + 0.09 + 0.016, [skins[i][0], 0.058])
     for i in std.range(0, 3)
   ] + [
     h.turned('spout-%d' % i, 'skin', 'z', [[0, 0], [0, 0.009], [0.02, 0.011], [0.02, 0]], [skins[i][0], 0.058, skins[i][1] + 0.105])
@@ -303,7 +303,7 @@ local ninjaDress(id, mass, ht, sleeved) =
   local w = 0.32, d = 0.36, ht = 0.06, waistZ = d / 2 - 0.15;
   h.compound('santa_dress', 1.2, dress(w, d, ht, waistZ, { sleeves: { kind: 'flat', w: 0.065, t: 0.008 } })
                                  + [
-                                   h.turned('collar', 'fur', 'x', [[0, 0], [0, 0.018], [0.16, 0.018], [0.16, 0]], [-0.08, ht + 0.008, d / 2 - 0.025]),
+                                   h.cylinder('collar', 'fur', 'x', 0.018, -0.08, 0.08, [ht + 0.008, d / 2 - 0.025]),
                                    box('cuff-l', 'fur', [-w / 2 - 0.003, ht, -d / 2 + 0.015], [-w / 2 + 0.068, ht + 0.018, -d / 2 + 0.05]),
                                    box('cuff-r', 'fur', [w / 2 - 0.068, ht, -d / 2 + 0.015], [w / 2 + 0.003, ht + 0.018, -d / 2 + 0.05]),
                                    box('belt-buckle', 'buckle', [-0.03, ht + 0.01, waistZ - 0.022], [0.03, ht + 0.016, waistZ + 0.022]),

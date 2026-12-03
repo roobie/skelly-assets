@@ -31,10 +31,10 @@ local pile(w, d, ht, n, t) = [
 // A sheet rolled along x, `len` long, outer radius `r`, the last turn's edge lying along the top, tied near each end
 // with a thong. Slots: roll, edge, tie.
 local rolled(len, r, t) = [
-  h.tube('roll', 'roll', r * 0.35, r, -len / 2, len / 2),
+  h.hollowCylinder('roll', 'roll', 'x', r * 0.35, r, -len / 2, len / 2),
   box('edge', 'edge', [-len / 2, r - t, -0.004], [len / 2, r + t * 0.6, r * 0.5]),
-  h.tube('tie-a', 'tie', r - 0.0005, r + 0.0025, -len / 2 + 0.04, -len / 2 + 0.048),
-  h.tube('tie-b', 'tie', r - 0.0005, r + 0.0025, len / 2 - 0.048, len / 2 - 0.04),
+  h.hollowCylinder('tie-a', 'tie', 'x', r - 0.0005, r + 0.0025, -len / 2 + 0.04, -len / 2 + 0.048),
+  h.hollowCylinder('tie-b', 'tie', 'x', r - 0.0005, r + 0.0025, len / 2 - 0.048, len / 2 - 0.04),
   box('tail-a', 'tie', [-len / 2 + 0.042, 0, r], [-len / 2 + 0.046, 0.002, r + 0.03]),
   box('tail-b', 'tie', [len / 2 - 0.046, 0, r], [len / 2 - 0.042, 0.002, r + 0.034]),
 ];

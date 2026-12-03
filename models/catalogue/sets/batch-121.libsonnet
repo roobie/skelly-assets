@@ -20,7 +20,7 @@ local ribs(prefix, slot, x0, x1, pitch, z0, z1, y, r) =
   local n = std.floor((x1 - x0) / pitch + 1e-6);
   local off = (x1 - x0 - n * pitch) / 2;
   [
-    h.turned('%s-%d' % [prefix, i], slot, 'z', [[0, 0], [0, r], [z1 - z0, r], [z1 - z0, 0]], [x0 + off + i * pitch, y - r * 0.4, z0])
+    h.cylinder('%s-%d' % [prefix, i], slot, 'z', r, z0, z1, [x0 + off + i * pitch, y - r * 0.4])
     for i in std.range(0, n)
   ];
 
@@ -29,7 +29,7 @@ local collar(prefix, slot, r, wd, y, ht, cz, gap=40) = h.crescent(prefix, slot, 
 
 // Round buttons or toggles at x along each z in zs, on a face at y.
 local buttons(prefix, slot, x, zs, y, r=0.007, t=0.005) = [
-  h.disc('%s-%d' % [prefix, i], slot, r, y, y + t, x, zs[i])
+  h.cylinder('%s-%d' % [prefix, i], slot, 'y', r, y, y + t, [x, zs[i]])
   for i in std.range(0, std.length(zs) - 1)
 ];
 
@@ -39,10 +39,10 @@ local sleeve(p, x, r, z0, z1, y) =
   local len = z1 - z0;
   [h.turned(p + 'roll', 'sleeve', 'z', [[0, 0], [0, r * 0.85], [0.01, r], [len, r], [len, 0]], [x, y, z0])]
   + [
-    h.turned('%sring-%d' % [p, i], 'stitch', 'z', [[0, 0], [0, r + 0.002], [0.004, r + 0.002], [0.004, 0]], [x, y, z0 + 0.03 + i * 0.045])
+    h.cylinder('%sring-%d' % [p, i], 'stitch', 'z', r + 0.002, z0 + 0.03 + i * 0.045, z0 + 0.03 + i * 0.045 + 0.004, [x, y])
     for i in std.range(0, std.floor((len - 0.05) / 0.045))
   ]
-  + [h.turned(p + 'cuff', 'binding', 'z', [[0, 0], [0, r + 0.003], [0.016, r + 0.003], [0.016, 0]], [x, y, z0])];
+  + [h.cylinder(p + 'cuff', 'binding', 'z', r + 0.003, z0, z0 + 0.016, [x, y])];
 
 // A long quilted gambeson folded in four: channel quilting down the body, a stand collar, toggles down the front
 // opening and the sleeves folded along both sides, `sr` thick. Slots: cloth, quilt, sleeve, stitch, binding, toggle.
@@ -137,7 +137,7 @@ local faceOval(prefix, slot, a, b, lift) =
   h.compound('padded_coif', 0.51, [
     h.turned('hood', 'cloth', 'y', [[0, 0], [0, 0.145], [0.018, 0.142], [0.05, 0.118], [0.08, 0.092], [0.1, 0.094], [0.16, 0.1], [0.21, 0.097], [0.245, 0.084], [0.272, 0.06], [0.292, 0.03], [0.3, 0]]),
     h.turned('hem', 'binding', 'y', [[0, 0], [0, 0.149], [0.014, 0.146], [0.014, 0]]),
-    h.turned('neck-seam', 'stitch', 'y', [[0, 0], [0, 0.097], [0.006, 0.097], [0.006, 0]], [0, 0.085, 0]),
+    h.cylinder('neck-seam', 'stitch', 'y', 0.097, 0.085, 0.091),
   ] + [
     // Vertical channels round the head every 20 degrees, clear of the face opening at the front (+z).
     local a = th * std.pi / 180, c = std.cos(a), sn = std.sin(a);

@@ -15,7 +15,6 @@ import { gunDomain } from '../src/gun/domain.ts';
 import {
   AK_REAR_BEVEL,
   BOLT_CARRIER_ENVELOPES,
-  BOLT_CARRIER_RUNNING_CLEARANCE_U,
   carrierCavityBounds,
   FAMILIES,
   PUMP_REAR_SLOPE,
@@ -24,6 +23,7 @@ import {
 } from '../src/gun/parts.ts';
 import { PUMP_ACTION_TRAVEL_U } from '../src/gun/pumpShell.ts';
 import { assertConvexSection, buildReceiverSection } from '../src/gun/receiverSection.ts';
+import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/runningClearance.ts';
 import { expectWatertightMesh, loadFixture } from './helpers.ts';
 
 const CONVEX_ERROR = /convex polygon/;

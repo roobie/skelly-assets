@@ -5,6 +5,7 @@
 // drawn smooth where it has a smooth copy. What it draws, and how, is render.mjs's.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { clipPlaySeconds } from './clipFrames.mjs';
 import { makeCombobox } from './combobox.mjs';
 import {
   ALL,
@@ -86,13 +87,12 @@ const definition = (value) => {
 
 const kb = (n) => (n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
-// A walk loop states a stride distance, so the viewer walks it at the row's authored walk speed.
+// A loop's cursor is its phase, a finite clip's its seconds, held a moment at its end before it plays again. The
+// viewer has no Sim clock, so Sim seconds play one to one on Real time.
 function clipTime(clip, seconds, walkSpeed) {
-  if (clip.loop && clip.strideMetres !== undefined)
-    return (seconds * walkSpeed) / (clip.strideMetres * (clip.cycles ?? 1));
-  // The viewer has no Sim clock, so an idle loop plays its Sim seconds one to one on Real time.
-  if (clip.loop) return seconds / clip.periodSimSeconds;
-  return Math.min(clip.durationSimSeconds, seconds % (clip.durationSimSeconds + FINITE_REST));
+  const span = clipPlaySeconds(clip, walkSpeed);
+  if (clip.loop) return seconds / span;
+  return Math.min(span, seconds % (span + FINITE_REST));
 }
 
 // ---- thumbnails: one offscreen renderer, drawn into each card's 2D canvas as it scrolls into view ----

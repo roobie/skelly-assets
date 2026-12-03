@@ -21,25 +21,32 @@ import {
   transpose,
 } from '../../site/kinematics.mjs';
 import { compilePose } from '../../site/poseFile.mjs';
+import { walkLoop } from '../gait.mjs';
 import { poseJson } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
-import { locomotionClips, readLocomotion, walkLoop } from '../locomotion.mjs';
+import { locomotionClips, readLocomotion } from '../locomotion.mjs';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
-  exportWields,
+  bakeClass,
   graspOf,
-  heldWeapon,
   strikeMoves,
   strikePhases,
   strikeTiming,
-  WIELD_SETS,
   wieldClips,
-  wieldPoses,
   wieldProblems,
+} from '../wieldBake.mjs';
+import {
+  exportWields,
+  heldWeapon,
+  keyedTask,
+  WIELD_SETS,
+  wieldPoses,
   wieldResults,
+  wieldTasks,
   wieldWeapons,
 } from '../wields.mjs';
 import { dollTree, heldThings, repo, WEAR } from './doll-tree.mjs';
+import { assertHermetic } from './hermetic.mjs';
 
 // One garment dresses the doll, for the body a held gun must stand clear of.
 const { built, manifest, doll, rig, restIn, itemMesh, thingOf } = dollTree({ wears: [WEAR], held: true });
@@ -482,36 +489,78 @@ test('in every stance the stock is borne in the shoulder, no part of the gun sun
   }
 });
 
-test('a wield class baked once is read from the cache, and a changed class, gait, mesh or bake bakes it again', () => {
+test('a wield class baked once is read from the cache, and a changed class, gait, mesh or bake bakes it again', async () => {
   const cache = mkdtempSync(join(tmpdir(), 'wields-cache-'));
   try {
     const [family] = Object.keys(guns.classes);
     const one = stillsOf({ ...guns, classes: { [family]: guns.classes[family] } });
     const bake = (wields, meshOf = itemMesh, code = 'code', walking = gait) =>
-      wieldResults(rig, { guns: { wields, weapons: gunWeapons, gait: walking } }, meshOf, { cache, bake: code });
+      wieldResults(rig, { guns: { wields, weapons: gunWeapons, gait: walking } }, meshOf, {
+        cache,
+        workers: 1,
+        bake: code,
+      });
     // Compared as the export writes them: JSON keeps no -0, so a clip read back from the cache differs only there.
     const written = (value) => JSON.stringify(value);
-    const first = bake(one);
+    const first = await bake(one);
     assert.deepEqual([first.baked, first.reused], [1, 0]);
-    const again = bake(one);
+    const again = await bake(one);
     assert.deepEqual([again.baked, again.reused], [0, 1]);
     assert.equal(written(again.results), written(first.results));
     for (const [name, clip] of Object.entries(first.results.guns.clips))
       assert.equal(written(clip), written(bakedGuns().clips[name]));
     const slower = { ...one, framesPerSecond: one.framesPerSecond + 1 };
-    assert.equal(bake(slower).baked, 1);
+    assert.equal((await bake(slower)).baked, 1);
     const moved = (id) => {
       const mesh = itemMesh(id);
       return { ...mesh, positions: mesh.positions.map((x, i) => (i === 0 ? x + 1e-3 : x)) };
     };
-    assert.equal(bake(one, moved).baked, 1);
-    assert.equal(bake(one, itemMesh, 'other code').baked, 1);
+    assert.equal((await bake(one, moved)).baked, 1);
+    assert.equal((await bake(one, itemMesh, 'other code')).baked, 1);
     const [walk] = Object.keys(gait.walks);
     const longer = { ...gait, walks: { ...gait.walks, [walk]: { ...gait.walks[walk], swingDeg: 1 } } };
-    assert.equal(bake(one, itemMesh, 'code', longer).baked, 1);
+    assert.equal((await bake(one, itemMesh, 'code', longer)).baked, 1);
   } finally {
     rmSync(cache, { recursive: true });
   }
+});
+
+// The guns as stills but for the first, which also walks: it bakes far longer than the rest, so on a pool the others
+// finish before it does.
+const gunSets = () => {
+  const [[first, firstClass], ...rest] = Object.entries(guns.classes);
+  const classes = Object.fromEntries([[first, firstClass], ...rest.map(([name, c]) => [name, { ...c, walks: {} }])]);
+  return {
+    guns: { wields: { ...guns, classes }, weapons: gunWeapons, gait: { ...gait, walks: { walk: gait.walks.walk } } },
+  };
+};
+const gunTasks = () => wieldTasks(rig, gunSets(), itemMesh);
+
+// A class is keyed by its task as JSON and its worker is posted the task by structured clone, so the task must come
+// back from JSON as the task it was.
+test('the task a wield class is keyed by holds all of what the worker is posted', () => {
+  assert.ok(gunTasks().length > 1);
+  const melee = wieldTasks(rig, { melee: { wields, weapons, gait } }, itemMesh);
+  for (const { task } of [...gunTasks(), ...melee])
+    assert.deepEqual(JSON.parse(keyedTask(task)), structuredClone(task));
+});
+
+// The first class walks, so the replay takes the gait's path through the bake as well as the stances'.
+test('a wield class bakes the same from the files its key lists alone', async () => {
+  await assertHermetic('wieldBake.mjs', 'bakeClass', gunTasks()[0].task);
+});
+
+test('classes baked on a pool come back in the order of the classes, whichever bakes first', async () => {
+  const serial = gunTasks().map(({ task }) => bakeClass(task));
+  const pooled = await wieldResults(rig, gunSets(), itemMesh, { workers: serial.length });
+  assert.deepEqual(
+    Object.keys(pooled.results.guns.clips),
+    serial.flatMap(({ clips }) => Object.keys(clips)),
+  );
+  assert.equal(
+    JSON.stringify(pooled.results.guns.clips),
+    JSON.stringify(Object.assign({}, ...serial.map(({ clips }) => clips))),
+  );
 });
 
 // The held walks: by default one gun and one melee class in one walk, every stance each walks in, since every walk
@@ -633,9 +682,9 @@ test('a walking gun, or a weapon walked in both hands, stands clear of the body,
   }
 });
 
-test("the export lists the gun clips' motions entry, a clip with its held seat for every gun and stance", () => {
+test("the export lists the gun clips' motions entry, a clip with its held seat for every gun and stance", async () => {
   // The export reads the doll and the guns from the tree it writes into, so it writes into this test's own.
-  const { files, motions } = exportWields(built, manifest, { sets: { guns: WIELD_SETS.guns } });
+  const { files, motions } = await exportWields(built, manifest, { sets: { guns: WIELD_SETS.guns } });
   const { path } = WIELD_SETS.guns.motions;
   assert.deepEqual(motions, [{ ...WIELD_SETS.guns.motions, pack: PLAYER_PACK, rig: 'motions/doll.rig.json' }]);
   assert.ok(files.includes(outputPath(PLAYER_PACK, path)));
@@ -650,9 +699,9 @@ test("the export lists the gun clips' motions entry, a clip with its held seat f
 
 // Every melee strike bakes in this export, so it runs only on demand.
 const sweep = process.env.ASSETS_SWEEPS ? false : 'bakes every strike: set ASSETS_SWEEPS=1';
-test('the export lists every melee class in every walk, held on a class with a weapon', { skip: sweep }, () => {
+test('the export lists every melee class in every walk, held on a class with a weapon', { skip: sweep }, async () => {
   const { path } = WIELD_SETS.melee.motions;
-  exportWields(built, manifest, { sets: { melee: WIELD_SETS.melee } });
+  await exportWields(built, manifest, { sets: { melee: WIELD_SETS.melee } });
   const { clips } = JSON.parse(readFileSync(join(built, outputPath(PLAYER_PACK, path)), 'utf8'));
   for (const [kind, cls] of Object.entries(wields.classes))
     for (const walk of Object.keys(gait.walks))

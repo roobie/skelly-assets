@@ -2,8 +2,6 @@ local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
 
-// A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`: rims, bands and gorget lames.
-local ring(id, slot, y0, ht, r0, r1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [ht, r1], [ht, r0], [0, r0]], [x, y0, z]);
 // A hollow shell turned about y from an outside path of [y, r] points running from the rim up to the crown (ending on
 // the axis), returned down the inside `t` lower and in, so the helmet stays open underneath.
 local shell(id, slot, outside, t, origin=null) =
@@ -51,7 +49,8 @@ local rivet(id, slot, r, b, y, s=0.007, cz=0) =
   box(id, slot, [x - s / 2, y - s / 2, z - s / 2], [x + s / 2, y + s / 2, z + s / 2]);
 // A pivot boss on each side at height y, `r` across and standing out from x = ±x0.
 local bosses(slot, x0, y, r=0.012, len=0.008) = [
-  h.turned('boss-%d' % i, slot, 'x', [[0, 0], [0, r], [len, r], [len, 0]], [if i == 0 then x0 else -x0 - len, y, 0])
+  local from = if i == 0 then x0 else -x0 - len;
+  h.cylinder('boss-%d' % i, slot, 'x', r, from, from + len, [y, 0])
   for i in [0, 1]
 ];
 
@@ -79,7 +78,7 @@ local closeHelm(id, mass, steel, weight, raised) =
   h.compound(id, mass,
              [
                shell('skull', 'steel', skull, t),
-               ring('skull-brim', 'steel', cy - 0.004, 0.01, R - t, R + 0.002),
+               h.hollowCylinder('skull-brim', 'steel', 'y', R - t, R + 0.002, cy - 0.004, cy - 0.004 + 0.01),
              ]
              + arcShell('neck', 'steel', back, t, 92, 268, 14)
              + arcShell('bevor', 'steel', bevor, t, -106, 106, 16, 0.008)
@@ -90,7 +89,7 @@ local closeHelm(id, mass, steel, weight, raised) =
              + [rivet('rivet-n-%d' % b, 'rivet', R + 0.006, b, 0.08, 0.006) for b in [130, 180, 230]]
              + (if heavy then
                   arcShell('brow', 'steel', [[cy + 0.005, R + 0.004], [cy + 0.035, std.sqrt(R * R - 0.035 * 0.035) + 0.004]], 0.006, -70, 70, 10)
-                  + [ring('lame', 'steel', 0, 0.022, R - 0.002, R + 0.016)]
+                  + [h.hollowCylinder('lame', 'steel', 'y', R - 0.002, R + 0.016, 0, 0.022)]
                 else [])
              + (if light then [] else [rivet('rivet-b-%d' % b, 'rivet', R + 0.008, b, 0.03, 0.006, 0.004) for b in [-60, -30, 30, 60]]),
              { steel: steel, rivet: 'steel-bright' })
@@ -122,8 +121,8 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
   h.compound('hardened_steel_nasal_helm', 1.6,
              [
                shell('bowl', 'steel', nasalPath, 0.003),
-               ring('rim', 'steel', 0.05, 0.022, 0.098, 0.106),
-               ring('liner', 'leather', 0.052, 0.03, 0.09, 0.097),
+               h.hollowCylinder('rim', 'steel', 'y', 0.098, 0.106, 0.05, 0.072),
+               h.hollowCylinder('liner', 'leather', 'y', 0.09, 0.097, 0.052, 0.082),
                box('nasal', 'steel', [-0.013, 0, 0.1], [0.013, 0.075, 0.108]),
                box('nasal-tip', 'steel', [-0.009, 0, 0.1], [0.009, 0.01, 0.111]),
              ]
@@ -139,7 +138,7 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
   h.compound('hardened_steel_turban_helmet', 2.1,
              [
                shell('bowl', 'steel', turbanPath, 0.003),
-               ring('rim', 'steel', 0.07, 0.03, 0.104, 0.112),
+               h.hollowCylinder('rim', 'steel', 'y', 0.104, 0.112, 0.07, 0.1),
                h.turned('finial', 'steel', 'y', [[0, 0], [0, 0.016], [0.012, 0.012], [0.04, 0.003], [0.05, 0]], [0, 0.268, 0]),
                box('nasal', 'steel', [-0.008, 0.0, 0.113], [0.008, 0.16, 0.12]),
                box('bracket', 'rivet', [-0.016, 0.1, 0.11], [0.016, 0.118, 0.124]),
@@ -164,9 +163,9 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
   h.compound('hardened_sheet_steel_helmet', 2.1,
              [
                shell('bowl', 'steel', sheetPath, 0.004),
-               ring('band', 'steel', 0, 0.03, 0.104, 0.113),
-               ring('lining', 'cloth', 0.004, 0.05, 0.088, 0.103),
-               ring('lining-roll', 'cloth', 0, 0.012, 0.086, 0.106),
+               h.hollowCylinder('band', 'steel', 'y', 0.104, 0.113, 0, 0.03),
+               h.hollowCylinder('lining', 'cloth', 'y', 0.088, 0.103, 0.004, 0.054),
+               h.hollowCylinder('lining-roll', 'cloth', 'y', 0.086, 0.106, 0, 0.012),
              ]
              + std.flattenArrays([rib('strap-%s' % n[0], 'steel', sheetPath[1:], 0.005, 0.03, n[1], n[2]) for n in [['f', 'z', 1], ['b', 'z', -1], ['l', 'x', 1], ['r', 'x', -1]]])
              + [rivet('rivet-band-%d' % b, 'rivet', 0.114, b, 0.015, 0.008) for b in [20, 70, 110, 160, 200, 250, 290, 340]]
@@ -188,11 +187,11 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
              + wall('wall-top', 0.206, 0.27, 0, 360, 48)
              + [
                h.dome('lid', 'steel', gr, 0.03, 0.004, 'y', [0, 0.27, 0]),
-               ring('lid-rim', 'steel', 0.262, 0.012, gr - 0.002, gr + 0.004),
-               ring('foot', 'steel', 0, 0.016, gr - 0.002, gr + 0.004),
+               h.hollowCylinder('lid-rim', 'steel', 'y', gr - 0.002, gr + 0.004, 0.262, 0.274),
+               h.hollowCylinder('foot', 'steel', 'y', gr - 0.002, gr + 0.004, 0, 0.016),
                box('cross-v', 'steel', [-0.014, 0.016, gr - 0.002], [0.014, 0.262, gr + 0.005]),
                box('seam', 'steel', [-0.008, 0.016, -gr - 0.005], [0.008, 0.262, -gr + 0.002]),
-               ring('lining', 'cloth', 0.004, 0.04, gr - 0.016, gr - 0.003),
+               h.hollowCylinder('lining', 'cloth', 'y', gr - 0.016, gr - 0.003, 0.004, 0.044),
              ]
              + arcShell('brow', 'steel', [[0.206, gr + 0.006], [0.226, gr + 0.006]], 0.008, -62, 62, 10)
              + [rivet('rivet-v-%d' % i, 'rivet', gr + 0.006, 0, 0.04 + 0.05 * i, 0.007) for i in [0, 1, 2]]

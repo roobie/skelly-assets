@@ -41,7 +41,7 @@ local strap(p, outline, y0, t, r, cx, cz, z, half, tail=0.05, s=1, w=0.022) =
 // A pressed cop standing dome up at (cx, y, cz): radius r, height ht, with a rolled rim. Slots: plate, rim.
 local cop(p, cx, cz, r, ht, y=0) = [
   h.turned(p + 'dome', 'plate', 'y', [[0, 0], [0, r], [ht * 0.3, r * 0.94], [ht * 0.6, r * 0.76], [ht * 0.85, r * 0.48], [ht, r * 0.12], [ht, 0]], [cx, y, cz]),
-  h.turned(p + 'rim', 'rim', 'y', [[0, r - 0.004], [0, r + 0.003], [0.005, r + 0.003], [0.005, r - 0.004], [0, r - 0.004]], [cx, y, cz]),
+  h.hollowCylinder(p + 'rim', 'rim', 'y', r - 0.004, r + 0.003, y, y + 0.005, [cx, cz]),
 ];
 
 // A calf-shaped greave outline, `len` long from the knee at -z to the ankle at +z.
@@ -155,10 +155,10 @@ local plateSuit(o) =
       h.turned(p + 'upper', 'plate', 'z', [[0, 0], [0, ar * 1.15], [0.17, ar], [0.17, 0]], [cx, ar, -0.2]),
       h.turned(p + 'lower', 'plate', 'z', [[0, 0], [0, ar * 0.95], [0.19, ar * 0.75], [0.19, 0]], [cx, ar, 0.0]),
       h.dome(p + 'elbow', 'plate', 0.05, 0.035, 0.006, 'y', [cx, ar + 0.004, -0.015]),
-      h.turned(p + 'elbow-rim', 'rim', 'y', [[0, 0.046], [0, 0.053], [0.005, 0.053], [0.005, 0.046], [0, 0.046]], [cx, ar + 0.004, -0.015]),
+      h.hollowCylinder(p + 'elbow-rim', 'rim', 'y', 0.046, 0.053, ar + 0.004, ar + 0.004 + 0.005, [cx, -0.015]),
     ]
     + [
-      h.turned('%sstrap-%d' % [p, k], 'strap', 'z', [[0, 0], [0, ar * 1.2], [0.022, ar * 1.2], [0.022, 0]], [cx, ar, z])
+      h.cylinder('%sstrap-%d' % [p, k], 'strap', 'z', ar * 1.2, z, z + 0.022, [cx, ar])
       for k in [0, 1]
       for z in [[-0.13, 0.1][k]]
     ]

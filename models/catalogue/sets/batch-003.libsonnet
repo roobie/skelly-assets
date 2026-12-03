@@ -6,13 +6,9 @@ local prism(id, slot, axis, profile, start, end) =
   local n = std.length(profile);
   local area = std.sum([profile[i][0] * profile[(i + 1) % n][1] - profile[(i + 1) % n][0] * profile[i][1] for i in std.range(0, n - 1)]);
   h.prism(id, slot, axis, if area > 0 then profile else std.reverse(profile), start, end);
-// A short rod or button standing on y from `y0`, `height` tall.
-local post(id, slot, x, y0, z, radius, height) = turned(id, slot, 'y', [[0, 0], [0, radius], [height, radius], [height, 0]], [x, y0, z]);
-// A dial or knob facing +z from a front face at `z0`.
-local dial(id, slot, x, y, z0, radius, depth) = turned(id, slot, 'z', [[0, 0], [0, radius], [depth, radius], [depth, 0]], [x, y, z0]);
 // Four rubber feet under a cabinet's corners.
 local feet(hw, hd) = [
-  post('foot-%d' % i, 'foot', [-1, 1, -1, 1][i] * (hw - 0.04), 0, [-1, -1, 1, 1][i] * (hd - 0.04), 0.02, 0.02)
+  h.cylinder('foot-%d' % i, 'foot', 'y', 0.02, 0, 0.02, [[-1, 1, -1, 1][i] * (hw - 0.04), [-1, -1, 1, 1][i] * (hd - 0.04)])
   for i in std.range(0, 3)
 ];
 // An upright shop cooler, `width` by `depth` by `height`, with `doors` glass doors on its +z face, a
@@ -76,16 +72,16 @@ local cartons(y, hw, front) = [
     box('top-b', 'frame', [-0.227, 0.34, 0.168], [0.227, 0.362, 0.19]),
     box('engine', 'engine', [-0.18, 0.03, -0.13], [0.03, 0.26, 0.12]),
     box('head', 'metal', [-0.13, 0.12, -0.17], [-0.02, 0.22, -0.13]),
-    turned('recoil', 'engine', 'x', [[0, 0], [0, 0.08], [0.025, 0.08], [0.025, 0]], [-0.205, 0.15, -0.01]),
+    h.cylinder('recoil', 'engine', 'x', 0.08, -0.205, -0.18, [0.15, -0.01]),
     box('pull', 'black', [-0.225, 0.22, 0.02], [-0.205, 0.24, 0.09]),
-    turned('alternator', 'alternator', 'x', [[0, 0], [0, 0.10], [0.17, 0.10], [0.17, 0]], [0.03, 0.13, 0]),
+    h.cylinder('alternator', 'alternator', 'x', 0.10, 0.03, 0.2, [0.13, 0]),
     box('panel', 'black', [0.04, 0.05, 0.11], [0.20, 0.25, 0.13]),
-    dial('outlet-a', 'outlet', 0.08, 0.19, 0.13, 0.022, 0.01),
-    dial('outlet-b', 'outlet', 0.15, 0.19, 0.13, 0.022, 0.01),
+    h.cylinder('outlet-a', 'outlet', 'z', 0.022, 0.13, 0.14, [0.08, 0.19]),
+    h.cylinder('outlet-b', 'outlet', 'z', 0.022, 0.13, 0.14, [0.15, 0.19]),
     box('switch', 'switch', [0.07, 0.09, 0.13], [0.10, 0.12, 0.145]),
     box('muffler', 'metal', [0.05, 0.25, -0.15], [0.20, 0.31, -0.06]),
     prism('tank', 'tank', 'x', [[0.31, -0.165], [0.31, 0.165], [0.39, 0.16], [0.42, 0.12], [0.42, -0.12], [0.39, -0.16]], -0.20, 0.20),
-    post('cap', 'black', -0.08, 0.42, 0, 0.03, 0.02),
+    h.cylinder('cap', 'black', 'y', 0.03, 0.42, 0.44, [-0.08, 0]),
   ], { frame: 'paint-charcoal', engine: 'paint-red', metal: 'alu-bare', black: 'plastic-black', alternator: 'steel-grey', outlet: 'plastic-grey', switch: 'plastic-red', tank: 'paint-red' }) + { title: 'Portable generator' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'], setting: ['modern'] } } },
 
   // An upright household freezer, 0.6 m wide, 0.64 m deep and 0.93 m tall, one door on +z.
@@ -95,7 +91,7 @@ local cartons(y, hw, front) = [
     box('seal', 'seal', [-0.295, 0.105, 0.28], [0.295, 0.92, 0.29]),
     box('door', 'body', [-0.30, 0.11, 0.29], [0.30, 0.928, 0.32]),
     box('handle', 'handle', [0.23, 0.55, 0.32], [0.26, 0.88, 0.345]),
-    dial('dial', 'grille', -0.20, 0.07, 0.30, 0.018, 0.01),
+    h.cylinder('dial', 'grille', 'z', 0.018, 0.30, 0.31, [-0.20, 0.07]),
   ], { body: 'paint-white', grille: 'plastic-grey', seal: 'rubber-black', handle: 'plastic-grey', foot: 'rubber-black' }) + { title: 'Upright freezer' } + { taxonomy: { category: 'electrical', tags: { material: ['metal'], place: ['kitchen'], setting: ['modern'] }, keywords: ['appliance'] } },
 
   // A household fridge with the freezer above, 0.6 m wide, 0.67 m deep and 1.5 m tall, doors on +z.

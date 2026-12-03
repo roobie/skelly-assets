@@ -1,4 +1,5 @@
 import type { PartFamily } from '@skelly/construct/assembly/schema.ts';
+import { isTracedSmgSection } from '../src/gun/tracedSmgSections.ts';
 import { fullProduct } from './coveringArray.ts';
 import { runSweeps } from './sweeps.ts';
 
@@ -46,19 +47,26 @@ export const withoutHandleStyle = (family: PartFamily) =>
             'frontSightMuzzleInsetRatio',
             'wellBody',
           ].includes(name) ||
-          (name === 'section' && ['lower', 'stock', 'front-sight'].includes(family.name))
+          (name === 'section' && ['lower', 'stock'].includes(family.name))
         ),
     ),
   );
 
-// Straight STANAG only accepts M, and only the sporter lower (its section is not swept) is built without a well;
-// the rejected rows have dedicated contract tests.
-export const acceptedCases = (key: string, cases: Record<string, string>[]): Record<string, string>[] =>
-  key === 'magazine'
-    ? cases.filter(({ profile, length: lengthClass }) => profile !== 'stanag-straight' || lengthClass === 'M')
-    : key === 'lower'
-      ? cases.filter(({ magazineWell }) => magazineWell !== 'none')
-      : cases;
+// Straight STANAG only accepts M, only the sporter lower (its section is not swept) is built without a well, a traced
+// SMG receiver carries its own rails, the skeleton stock has no fold pose, and the AK front sight stands only on the
+// AKM's and SKS's barrels and the others on every barrel but the SKS's; the rejected rows have dedicated contract tests.
+const ACCEPTS: Readonly<Record<string, (row: Record<string, string>) => boolean>> = {
+  'front-sight': ({ style, section }) => (style === 'ak' ? ['ak', 'sks'].includes(section!) : section !== 'sks'),
+  magazine: ({ profile, length: lengthClass }) => profile !== 'stanag-straight' || lengthClass === 'M',
+  lower: ({ magazineWell }) => magazineWell !== 'none',
+  receiver: ({ section, rail }) => !isTracedSmgSection(section) || rail === 'none',
+  stock: ({ style, pose }) => style !== 'skeleton-folding' || pose !== 'collapsed',
+};
 
-export const sweepCases = (_key: string, family: PartFamily): Record<string, string>[] =>
-  runSweeps ? fullProduct(withoutHandleStyle(family)) : [];
+export const acceptedCases = (key: string, cases: Record<string, string>[]): Record<string, string>[] => {
+  const accepts = ACCEPTS[key];
+  return accepts ? cases.filter(accepts) : cases;
+};
+
+export const sweepCases = (key: string, family: PartFamily): Record<string, string>[] =>
+  runSweeps ? acceptedCases(key, fullProduct(withoutHandleStyle(family))) : [];

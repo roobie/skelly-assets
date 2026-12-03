@@ -108,11 +108,13 @@ local bores = { rifled: standard(), smoothbore: standard() };
       shared: picatinny { stock: 'ar-buffer-tube', grip: 'ar-grip' },
     },
     ak: { sizeClasses: ['ak'] },
+    sks: { sizeClasses: ['sks'] },
     // Short and magnum actions share scope rails.
     'bolt-rifle': { sizeClasses: ['short-action', 'magnum-action'], shared: picatinny },
     'battle-rifle': { sizeClasses: ['battle-rifle'] },
     smg: { sizeClasses: ['smg'] },
     'compact-smg': { sizeClasses: ['compact-smg'] },
+    'polymer-smg': { sizeClasses: ['polymer-smg'] },
     pistol: { sizeClasses: ['pistol'] },
     revolver: { sizeClasses: ['revolver'] },
     'pump-shotgun': { sizeClasses: ['pump-shotgun'] },

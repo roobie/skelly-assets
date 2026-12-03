@@ -41,7 +41,7 @@ local plates(list, y, t=0.004) = std.flattenArrays([
   local p = list[i], x0 = p[0] - p[2] / 2, x1 = p[0] + p[2] / 2, z0 = p[1] - p[3] / 2, z1 = p[1] + p[3] / 2;
   [box('plate-%d' % i, 'plate', [x0, y, z0], [x1, y + t, z1])]
   + [
-    h.disc('plate-%d-rivet-%d' % [i, j], 'rivet', 0.005, y + t, y + t + 0.003, if j % 2 == 0 then x0 + 0.01 else x1 - 0.01, if j < 2 then z0 + 0.01 else z1 - 0.01)
+    h.cylinder('plate-%d-rivet-%d' % [i, j], 'rivet', 'y', 0.005, y + t, y + t + 0.003, [if j % 2 == 0 then x0 + 0.01 else x1 - 0.01, if j < 2 then z0 + 0.01 else z1 - 0.01])
     for j in [0, 1, 2, 3]
   ]
   for i in std.range(0, std.length(list) - 1)

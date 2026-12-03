@@ -36,6 +36,7 @@ local ar15Item(id, role, params) =
       carrierPattern: 'bolt', stockStyle: 'sporting', integral: 'yes', boltCalibre: '308-winchester',
     }, 0.7, 'hunting-rifle') + { title: 'Hunting rifle receiver' },
     row('receiver-compact-smg', 'receiver', { section: 'compact-smg' }, 0.7),
+    row('receiver-polymer-smg', 'receiver', { section: 'polymer-smg' }, 0.6),
     row('receiver-bolt', 'receiver', { section: 'standard', action: 'bolt' }, 0.85),
     row('receiver-battle', 'receiver', { section: 'standard', action: 'auto', carrierPattern: 'barrett' }, 1.1),
     row('receiver-smg', 'receiver', { section: 'standard', action: 'auto', carrierPattern: 'smg' }, 0.7),
@@ -100,6 +101,7 @@ local ar15Item(id, role, params) =
       magazineProfile: 'standard', magazineOrientation: 'straight', integral: 'yes', boltCalibre: '308-winchester',
     }, 0.18, 'hunting-rifle') + { title: 'Hunting rifle lower body' },
     row('lower-compact-smg', 'lower', { layout: 'conventional', section: 'compact-smg' }, 0.2),
+    row('lower-polymer-smg', 'lower', { layout: 'conventional', section: 'polymer-smg' }, 0.2),
     row('lower-conventional', 'lower', { layout: 'conventional', section: 'standard' }, 0.25),
     row('barrel-ak-short', 'barrel', { section: 'ak', length: 'S' }, 0.6),
     item('barrel_ak_medium', 'barrel', ['section', 'length'], {
@@ -134,6 +136,7 @@ local ar15Item(id, role, params) =
       handguardLength: 'L', handguardLayout: 'standard', bore: 'M', actionFrame: 'small', tubeLengthPercent: '75',
     }, 0.85, 'hunting-rifle') + { title: 'Long hunting rifle barrel' },
     row('barrel-compact-smg', 'barrel', { section: 'compact-smg' }, 0.3),
+    row('barrel-polymer-smg', 'barrel', { section: 'polymer-smg' }, 0.25),
     item('barrel_pistol', 'barrel', ['section', 'profile'], { section: 'standard', profile: 'pistol', bore: 'S', length: 'S', muzzle: 'plain', actionFrame: 'small', handguardLayout: 'standard', handguardLength: 'M', frontSightStyle: 'ar', tubeLengthPercent: '75' }, 0.12, 'pistol') + { title: 'Pistol barrel' },
     row('barrel-heavy-short', 'barrel', { section: 'standard', profile: 'heavy', length: 'S' }, 0.6),
     row('barrel-heavy-medium', 'barrel', { section: 'standard', profile: 'heavy', length: 'M' }, 0.9),
@@ -177,11 +180,12 @@ local ar15Item(id, role, params) =
       bore: 'M', style: 'fitted',
     }, 0.35, 'hunting-rifle') + { title: 'Hunting rifle handguard' },
     row('handguard-compact-smg', 'handguard', { layout: 'standard', section: 'compact-smg' }, 0.25),
+    row('handguard-polymer-smg', 'handguard', { layout: 'standard', section: 'polymer-smg' }, 0.15),
     row('handguard-standard-short', 'handguard', { layout: 'standard', section: 'standard', length: 'S' }, 0.15),
     row('handguard-standard-medium', 'handguard', { layout: 'standard', section: 'standard', length: 'M' }, 0.3),
     row('handguard-standard-long', 'handguard', { layout: 'standard', section: 'standard', length: 'L' }, 0.4),
-    item('gas_cylinder_ak', 'gas-cylinder', [], { barrelLength: 'M' }, 0.18, 'ak') + { title: 'AK gas cylinder' },
-    item('gas_block_ak', 'gas-block', [], { barrelLength: 'M', bore: 'S' }, 0.07, 'ak') + { title: 'AK gas block' },
+    item('gas_cylinder_ak', 'gas-cylinder', ['section'], { barrelLength: 'M', section: 'ak' }, 0.18, 'ak') + { title: 'AK gas cylinder' },
+    item('gas_block_ak', 'gas-block', ['section'], { barrelLength: 'M', bore: 'S', section: 'ak' }, 0.07, 'ak') + { title: 'AK gas block' },
     // A grip is built to its lower's section and finished to its gun, so the AR and AK grips are separate items.
     item('grip_standard', 'grip', ['section', 'length'], {
       length: 'M', well: 'none', section: 'ar', actionFrame: 'small',
@@ -195,6 +199,7 @@ local ar15Item(id, role, params) =
     row('grip-pump', 'grip', { section: 'pump' }, 0.1),
     row('grip-sporter', 'grip', { section: 'sporter' }, 0.1),
     row('grip-compact-smg', 'grip', { section: 'compact-smg' }, 0.1),
+    row('grip-polymer-smg', 'grip', { section: 'polymer-smg' }, 0.1),
     row('stock-ak-short', 'stock', { style: 'ak-buttstock', length: 'S' }, 0.3),
     row('stock-ak-medium', 'stock', { style: 'ak-buttstock', length: 'M' }, 0.35),
     item('stock_ak_long', 'stock', ['style', 'length'], {
@@ -225,8 +230,10 @@ local ar15Item(id, role, params) =
     // The telescoping stock is traced to one gun, so its length param does not change its build.
     row('stock-telescoping', 'stock', { style: 'telescoping' }, 0.4),
     row('stock-fal-folding', 'stock', { style: 'fal-folding' }, 0.9),
+    // The skeleton stock is traced to one gun, so its length param does not change its build.
+    row('stock-skeleton-folding', 'stock', { style: 'skeleton-folding' }, 0.3),
     item('rear_sight_ak', 'ak-rear-sight', [], {}, 0.05, 'ak') + { title: 'AK tangent rear sight' },
-    item('front_sight_ak', 'front-sight', ['style'], { style: 'ak', section: 'ak', bore: 'S' }, 0.05, 'ak') + { title: 'AK front sight' },
+    item('front_sight_ak', 'front-sight', ['style', 'section'], { style: 'ak', section: 'ak', bore: 'S' }, 0.05, 'ak') + { title: 'AK front sight' },
     // The AR sight block is built to its barrel's section and bore, so the narrow-section build is its own shape.
     item('front_sight_ar', 'front-sight', ['style', 'section'], { style: 'ar', section: 'ar', bore: 'M' }, 0.11, 'ar'),
     row('front-sight-ar-standard', 'front-sight', { style: 'ar', section: 'standard' }, 0.11),
@@ -298,6 +305,19 @@ local ar15Item(id, role, params) =
     row('carry-bar', 'handle-bar', {}, 0.1),
     row('bipod', 'bipod', {}, 0.8),
     row('monopod', 'monopod', {}, 0.25),
+    // The SKS's parts share its cited 3.85 kg unloaded weight (https://en.wikipedia.org/wiki/SKS), less an estimated 0.3 kg for the bayonet it ships without.
+    row('sks-receiver', 'sks-receiver', {}, 0.9),
+    row('sks-bolt-carrier', 'sks-bolt-carrier', {}, 0.35),
+    row('sks-barrel', 'sks-barrel', {}, 0.56),
+    row('sks-handguard', 'sks-handguard', {}, 0.08),
+    // The AKM's gas block, cylinder and front sight, drawn to the SKS's dimensions.
+    row('gas-block-sks', 'gas-block', { section: 'sks' }, 0.07),
+    // The AKM cylinder's 0.18 kg scaled to this one: a third longer and a sixth narrower across its flats.
+    row('gas-cylinder-sks', 'gas-cylinder', { section: 'sks' }, 0.17),
+    row('front-sight-sks', 'front-sight', { style: 'ak', section: 'sks' }, 0.05),
+    row('sks-lower', 'sks-lower', {}, 0.55),
+    row('sks-rear-sight', 'sks-rear-sight', {}, 0.07),
+    row('sks-stock', 'sks-stock', {}, 0.75),
   ] + [
     // The modular AR-15: each item's mass is sourced in the frame table. The items the assault rifle ships carry their
     // titles; the rest carry none until a roster gun ships them, so the exporter leaves them out.
