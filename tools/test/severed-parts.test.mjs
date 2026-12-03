@@ -31,6 +31,8 @@ test("every cut point of each named mob type bakes a part for each set of cut po
     for (const plan of plans) {
       const { cuts: map } = exportMob(plan.source, out, undefined, plan);
       const body = JSON.parse(readFileSync(join(out, outputPath(plan.source.pack, plan.source.body))));
+      const actor = glbJson(readFileSync(join(out, outputPath(plan.source.pack, plan.source.glb))));
+      const bodyAreas = actor.nodes[0].extras.paintAreas ?? [];
       const cuts = body.bones.filter((bone) => bone.disposition === 'sever').map((bone) => bone.id);
       assert.deepEqual(Object.keys(map).sort(), [...cuts].sort(), `${plan.mob}: parts at every cut point`);
       const bodyVoxelCount = body.bones.reduce((n, bone) => n + (bone.voxels?.length ?? 0), 0);
@@ -64,6 +66,17 @@ test("every cut point of each named mob type bakes a part for each set of cut po
             `${model.id}: its share less the shares already gone`,
           );
           const gltf = glbJson(readFileSync(join(out, outputPath(plan.pack, model.file))));
+          const partAreas = [
+            ...new Set(gltf.materials.flatMap(({ extras }) => (extras?.paintable ? [extras.paintable] : []))),
+          ];
+          assert(
+            partAreas.every((area) => bodyAreas.includes(area)),
+            `${model.id}: areas belong to its body`,
+          );
+          assert.deepEqual([...(model.paintable ?? [])].sort(), partAreas.sort());
+          for (const material of gltf.materials)
+            if (material.name === plan.materials[CUT_MATERIAL] || material.name === plan.materials.gore)
+              assert.equal(material.extras?.paintable, undefined);
           assert(
             gltf.materials.some(({ name }) => name === plan.materials[CUT_MATERIAL]),
             `${model.id}: shows the face it was cut at`,
@@ -73,6 +86,84 @@ test("every cut point of each named mob type bakes a part for each set of cut po
     }
   } finally {
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('part finish groups inherit source body areas and refuse mixed-area finishes', async () => {
+  const { partGlb } = await import('../severedPartBake.mjs');
+  const { actorMesh } = await import('../actorMesh.mjs');
+  const { meshBones } = await import('../packages/mobgen/src/core/mesh.ts');
+  const voxels = {
+    size: 0.1,
+    origin: [0, 0, 0],
+    dims: [5, 1, 1],
+    owner: new Uint8Array([1, 1, 1, 1, 2]),
+    color: new Uint8Array([0, 4, 8, 12, 0]),
+    materials: ['outer', 'mottle', 'tuft', 'gore'],
+  };
+  const realized = {
+    voxels,
+    meshes: meshBones(voxels, 2),
+    body: {
+      bones: [{ id: 'root' }, { id: 'other' }],
+      materials: Object.fromEntries(voxels.materials.map((name) => [name, { color: [0.2, 0.3, 0.4], emissive: 0 }])),
+    },
+  };
+  const materials = {
+    outer: 'skin-finish',
+    mottle: 'skin-finish',
+    tuft: 'hair-finish',
+    gore: 'gore-finish',
+    cut: 'gore-finish',
+  };
+  const paint = { areas: { outer: 'skin', mottle: 'skin', tuft: 'hair' } };
+  const bake = (finish = materials, map = paint) =>
+    partGlb('synthetic', realized, new Set([0]), new Set([1]), [0, 0, 0], finish, map);
+  const { paintAreas } = actorMesh({ fused: false, paint }, realized, realized.meshes);
+  const { glb, paintable } = bake();
+  const json = glbJson(glb);
+  assert(paintable.every((area) => paintAreas.includes(area)));
+  for (const material of json.materials) {
+    const expected = material.name === materials.outer ? 'skin' : material.name === materials.tuft ? 'hair' : undefined;
+    assert.equal(material.extras?.paintable, expected);
+  }
+  assert.throws(
+    () => bake({ ...materials, tuft: materials.outer }),
+    /synthetic: finish skin-finish mixes paint areas skin and hair at material tuft/,
+  );
+  assert.throws(
+    () => bake(materials, { areas: { outer: 'skin', tuft: 'hair' } }),
+    /mixes paint areas skin and unpainted at material mottle/,
+  );
+  const plain = partGlb('synthetic', realized, new Set([0]), new Set([1]), [0, 0, 0], materials);
+  assert.deepEqual(plain.paintable, []);
+  assert(glbJson(plain.glb).materials.every((material) => !material.extras));
+});
+
+test('flesh chunk skin exports through the ordinary thing paint contract without marking gore', async () => {
+  const { compileJsonnetFile } = await import('../jsonnet/index.mjs');
+  const { exportItem } = await import('../packages/thing-authoring-tool/src/exports.ts');
+  const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
+  const chunks = JSON.parse(
+    compileJsonnetFile(new URL('../../models/catalogue/sets/flesh-chunks.libsonnet', import.meta.url).pathname),
+  );
+  assert(chunks.length > 0);
+  for (const chunk of chunks) {
+    const { glb, modelEntry } = exportItem(
+      chunk,
+      settings,
+      { id: chunk.id, file: 'assets/models/fixture.glb' },
+      { voxelGrain: chunk.voxelGrain },
+    );
+    assert.deepEqual(modelEntry.paintable, ['skin']);
+    const materials = glbJson(Buffer.from(glb)).materials;
+    for (const material of materials)
+      assert.equal(
+        material.extras?.paintable,
+        material.extras?.materialId === chunk.parts[0].finish.skin ? 'skin' : undefined,
+      );
+    assert(materials.some((material) => material.extras?.paintable === 'skin'));
+    assert(materials.some((material) => !material.extras?.paintable));
   }
 });
 

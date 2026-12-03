@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
-import { clipKeys, clipSpanSeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
+import { clipKeys, clipPlaySeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { add, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
@@ -268,13 +268,6 @@ const readablePose = (rig, frame) => {
   };
 };
 
-// The seconds a clip plays over once: a walk by its stride at the pace it was drawn for, or else the actor's walk speed,
-// a loop by its period, a finite clip by its duration. The page has no Sim clock, so Sim seconds play one to one on Real time.
-const spanOf = (clip, walkSpeed) => {
-  if (clip.loop && clip.strideMetres !== undefined)
-    return (clip.strideMetres * (clip.cycles ?? 1)) / (clip.speedMetresPerSecond ?? walkSpeed);
-  return clip.loop ? clip.periodSimSeconds : clipSpanSeconds(clip);
-};
 // A clip of the rig's frames, its span stated the way its loop needs, timed by `timing` (`keyPhases` and `easing`) if given.
 const authoredClip = (frames, loop, seconds, timing) => ({
   kind: 'pose',
@@ -772,9 +765,9 @@ async function startPage(data, query) {
   // for the doll (the rig's `motions`), scrubbed and played. Collected frames and a sequence's keep what the hands carry
   // at each frame (`carries`, one per frame), so a held item's place in the hand and its moving parts follow the clip;
   // the others leave the hands as they are. A timed clip's Seconds scales its timing; an added frame leaves the frames
-  // evenly spaced, as it has no time of its own.
+  // evenly spaced, as it has no time of its own. The page has no Sim clock, so Sim seconds play one to one on Real time.
   const clip = { frames: [], carries: [], timing: {}, phase: 0, playing: false, actor: null };
-  const span = () => (clip.actor ? spanOf(clip.actor, rig.clips.walkSpeed) : Number($('clip-seconds').value));
+  const span = () => (clip.actor ? clipPlaySeconds(clip.actor, rig.clips.walkSpeed) : Number($('clip-seconds').value));
   const current = () => clip.actor ?? authoredClip(clip.frames, $('clip-loop').checked, span(), clip.timing);
   const seek = (phase) => {
     clip.phase = phase;
@@ -899,7 +892,7 @@ async function startPage(data, query) {
         baked.has(value) ? lifted(frame) : rigFrame(rig, frame, figure.soles),
       );
       const actor = { ...chosen, frames };
-      setClip(actor.frames, { actor, loop: Boolean(actor.loop), seconds: spanOf(actor, rig.clips.walkSpeed) });
+      setClip(actor.frames, { actor, loop: Boolean(actor.loop), seconds: clipPlaySeconds(actor, rig.clips.walkSpeed) });
       seek(0);
     }),
   );
@@ -916,7 +909,7 @@ async function startPage(data, query) {
       setClip(opened.frames, {
         timing: timingOf(opened),
         loop: Boolean(opened.loop),
-        seconds: spanOf(opened, rig.clips.walkSpeed) || Number($('clip-seconds').value),
+        seconds: clipPlaySeconds(opened, rig.clips.walkSpeed) || Number($('clip-seconds').value),
       });
       seek(0);
       $('clip-report').textContent = `opened ${file.name}`;

@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { restPokeReport, restPokeResults } from '../restPoke.mjs';
+import { dollDressings } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
+import { probeGarment } from '../garmentProbe.mjs';
+import { keyedTask, restPokeReport, restPokeResults } from '../restPoke.mjs';
 import { partGlb } from './boxes.mjs';
+import { assertHermetic } from './hermetic.mjs';
 
 // A doll of one torso on a one-bone rig, wearing a vest narrower than the torso across x, so each side of the torso
 // stands out of the vest it passes beneath by the difference. A second, toy doll of the same shape wears it too,
@@ -81,6 +86,48 @@ test('the check finds the body poking out of the piece meant to cover it, by its
   assert.deepEqual(others, []);
   assert.equal(`${poke.bone} out of ${poke.piece}`, 'spine out of vest_worn');
   assert.ok(Math.abs(poke.depth - SIDE) < 1e-6, `pokes by ${poke.depth} m, not ${SIDE} m`);
+});
+
+test('a garment keeps what probeGarment returns for it', () => {
+  const [player] = dollDressings(readDressing(root));
+  const direct = probeGarment({
+    garment: 'vest',
+    dressing: player,
+    doll: { bust: { glb: files.bust.glb, anchors: {} } },
+    pieces: [{ id: 'vest_worn', tags: { fit: ['worn'] }, glb: files.vest_worn.glb }],
+  });
+  assert.deepEqual(probed.results.player.vest, direct);
+});
+
+// A probe is keyed by its task as JSON with the GLBs as digests, so the key holds all of what the worker is posted: the
+// task must come back from JSON as the task it was, but for the bytes.
+test('the task a probe is keyed by holds all of what the worker is posted', () => {
+  const [player] = dollDressings(readDressing(root));
+  const task = {
+    garment: 'vest',
+    dressing: player,
+    doll: { bust: { glb: files.bust.glb, anchors: {} } },
+    pieces: [{ id: 'vest_worn', tags: { fit: ['worn'] }, glb: files.vest_worn.glb }],
+  };
+  const digested = (value) =>
+    value instanceof Uint8Array
+      ? createHash('sha256').update(value).digest('hex')
+      : Array.isArray(value)
+        ? value.map(digested)
+        : value !== null && typeof value === 'object'
+          ? Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, digested(inner)]))
+          : value;
+  assert.deepEqual(JSON.parse(keyedTask(task)), digested(structuredClone(task)));
+});
+
+test('a probe returns the same from the files its key lists alone', async () => {
+  const [player] = dollDressings(readDressing(root));
+  await assertHermetic('garmentProbe.mjs', 'probeGarment', {
+    garment: 'vest',
+    dressing: player,
+    doll: { bust: { glb: files.bust.glb, anchors: {} } },
+    pieces: [{ id: 'vest_worn', tags: { fit: ['worn'] }, glb: files.vest_worn.glb }],
+  });
 });
 
 test('a garment is probed on every doll', () => {

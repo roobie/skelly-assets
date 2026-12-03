@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { outputPath } from '../layout.mjs';
+import { MOB_INDEX, outputPath } from '../layout.mjs';
 import { buildManifest, manifestFiles, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
 
@@ -265,7 +265,7 @@ test('a rename to an id the build does not hold is refused, so one lookup always
   assert.throws(() => withRenames({ fixture_old: 'fixture_gone' }), /fixture_gone/);
 });
 
-test('a mob row joins the manifest with its actor files and no part nodes', () => {
+test('a mob row joins the manifest with its actor files, its rigged GLB and no part nodes', () => {
   const actorFiles = {
     clips: 'fixture_mob.clips.json',
     body: 'fixture_mob.body.json',
@@ -279,6 +279,8 @@ test('a mob row joins the manifest with its actor files and no part nodes', () =
     'fixture.mobs/fixture_mob.body.json',
     'fixture.mobs/fixture_mob.clips.json',
     'fixture.mobs/fixture_mob.genome.json',
+    'fixture.mobs.rigged/fixture_mob.glb',
+    outputPath('fixture.mobs', MOB_INDEX),
   ]);
   assert.deepEqual(models, [
     {
@@ -288,6 +290,7 @@ test('a mob row joins the manifest with its actor files and no part nodes', () =
       pack: 'fixture.mobs',
       path: 'fixture_mob.glb',
       ...actorFiles,
+      rigged: { pack: 'fixture.mobs.rigged', path: 'fixture_mob.glb' },
     },
   ]);
   assert.ok(!Object.hasOwn(models[0], 'nodes'));
@@ -311,23 +314,27 @@ test('the tree check holds a fresh tree to its manifest and the declared packs',
   reports(differences(files, new Set([...declared, 'fixture.unbuilt'])), 'fixture.unbuilt');
 });
 
-test("a model's smooth copy is named beside it, must be produced, and makes its pack a modelled one", () => {
-  const smooth = { pack: 'fixture.a.smooth', path: 'assets/models/fixture_a.glb' };
-  const model = {
-    id: 'fixture_a',
-    title: 'Fixture A',
-    kind: 'item',
-    pack: 'fixture.a',
-    path: 'assets/models/fixture_a.glb',
-    smooth,
-  };
-  const files = ['fixture.a/assets/models/fixture_a.glb', 'fixture.a.smooth/assets/models/fixture_a.glb'];
-  const manifest = buildManifest({ models: [model], files, credit });
-  assert.deepEqual(manifest.models[0].smooth, smooth);
-  const tree = [...files.map((file) => `built/${file}`), 'built/manifest.json'];
-  assert.deepEqual(
-    treeDifferences({ files: tree, manifest, declared: new Set(['fixture.a', 'fixture.a.smooth']) }),
-    [],
-  );
-  assert.throws(() => buildManifest({ models: [model], files: files.slice(0, 1), credit }), /smooth copy/);
-});
+for (const role of /** @type {const} */ (['smooth', 'rigged']))
+  test(`a model's ${role} file is named beside it, must be produced, and makes its pack a modelled one`, () => {
+    const companion = { pack: `fixture.a.${role}`, path: 'assets/models/fixture_a.glb' };
+    const model = {
+      id: 'fixture_a',
+      title: 'Fixture A',
+      kind: 'item',
+      pack: 'fixture.a',
+      path: 'assets/models/fixture_a.glb',
+      [role]: companion,
+    };
+    const files = ['fixture.a/assets/models/fixture_a.glb', `fixture.a.${role}/assets/models/fixture_a.glb`];
+    const manifest = buildManifest({ models: [model], files, credit });
+    assert.deepEqual(manifest.models[0]?.[role], companion);
+    const tree = [...files.map((file) => `built/${file}`), 'built/manifest.json'];
+    assert.deepEqual(
+      treeDifferences({ files: tree, manifest, declared: new Set(['fixture.a', `fixture.a.${role}`]) }),
+      [],
+    );
+    assert.throws(
+      () => buildManifest({ models: [model], files: files.slice(0, 1), credit }),
+      new RegExp(`its ${role} file is not a produced file`),
+    );
+  });

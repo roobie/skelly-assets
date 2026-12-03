@@ -4,8 +4,6 @@ local rad(d) = d * std.pi / 180;
 
 // Helmets as found on a shelf: standing upright on their rim or lowest edge, the face at +z.
 
-// A closed ring turned about y from `y0` to `y0 + ht`, radii `r0` to `r1`, for brow bands, rims and beads.
-local ring(id, slot, y0, ht, r0, r1, x=0, z=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [ht, r1], [ht, r0], [0, r0]], [x, y0, z]);
 // A hollow shell turned about y from an outside path of [y, r] points running from the rim up to the crown (ending
 // on the axis), returned down the inside `t` lower and in, so the helmet stays open underneath.
 local shell(id, slot, outside, t, y0=0) =
@@ -104,9 +102,9 @@ local sheetHelmet(id, mass, fullFace) =
              [
                h.turned('bevor', 'steel', 'y', [[0, 0.15], [lift + 0.004, 0.12], [lift + 0.004, 0.116], [0, 0.146], [0, 0.15]]),
                shellPart('top', 'steel', bucketPath, 0.003, open[1] - lift, 0.23, lift),
-               ring('pad', 'pad', open[1] - 0.004, 0.024, 0.104, 0.115),
+               h.hollowCylinder('pad', 'pad', 'y', 0.104, 0.115, open[1] - 0.004, open[1] - 0.004 + 0.024),
              ]
-             + (if fullFace then [ring('pad-dark', 'shade', open[0] - 0.008, 0.032, 0.098, 0.112)]
+             + (if fullFace then [h.hollowCylinder('pad-dark', 'shade', 'y', 0.098, 0.112, open[0] - 0.008, open[0] - 0.008 + 0.032)]
                 // The dark lining of the back wall, seen through the face opening.
                 else h.crescent('lining', 'shade', 0.108, 0.114, span + 6, 360 - span - 6, 10, lift + 0.004, open[1]))
              + wallBand('side', 'steel', bucketPath, 0.003, span, 360 - span, 10, open[0] - lift, open[1] - lift, lift)
@@ -130,8 +128,8 @@ local motorHelmet(id, raised) =
              [
                shellPart('chin', 'shell', motorPath, 0.005, 0, win[0]),
                shellPart('crown', 'shell', motorPath, 0.005, win[1], 0.273),
-               ring('neck', 'trim', 0, 0.014, 0.098, 0.125),
-               ring('pad', 'pad', win[0] - 0.01, win[1] - win[0] + 0.02, 0.12, 0.13),
+               h.hollowCylinder('neck', 'trim', 'y', 0.098, 0.125, 0, 0.014),
+               h.hollowCylinder('pad', 'pad', 'y', 0.12, 0.13, win[0] - 0.01, win[0] - 0.01 + (win[1] - win[0] + 0.02)),
                rivet('pivot-l', 'trim', motorPath, 76, win[1] - 0.012, 0.014),
                rivet('pivot-r', 'trim', motorPath, -76, win[1] - 0.012, 0.014),
              ]
@@ -159,8 +157,8 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound(id, mass,
              [
                shell('shell', 'cover', ridePath, 0.006, lift),
-               ring('piping', 'trim', lift - 0.002, 0.008, 0.102, 0.11),
-               h.disc('button', 'cover', 0.012, lift + 0.156, lift + 0.164),
+               h.hollowCylinder('piping', 'trim', 'y', 0.102, 0.11, lift - 0.002, lift - 0.002 + 0.008),
+               h.cylinder('button', 'cover', 'y', 0.012, lift + 0.156, lift + 0.164),
                box('strap-l', 'strap', [-0.108, 0, -0.03], [-0.102, lift, -0.014]),
                box('strap-r', 'strap', [0.102, 0, -0.03], [0.108, lift, -0.014]),
                box('strap-b', 'strap', [-0.008, 0, -0.108], [0.008, lift, -0.102]),
@@ -181,9 +179,9 @@ local ridingHelmet(id, mass, peak, fin) =
              [
                shell('bowl', 'steel', kettleBowl, 0.003, 0.042),
                h.turned('brim', 'steel', 'y', [[0, 0.196], [0.044, 0.1], [0.048, 0.1], [0.006, 0.196], [0, 0.196]]),
-               ring('roll', 'steel', 0, 0.01, 0.19, 0.204),
-               ring('foot', 'steel', 0.04, 0.012, 0.1, 0.108),
-               ring('lining', 'leather', 0.03, 0.04, 0.094, 0.1),
+               h.hollowCylinder('roll', 'steel', 'y', 0.19, 0.204, 0, 0.01),
+               h.hollowCylinder('foot', 'steel', 'y', 0.1, 0.108, 0.04, 0.052),
+               h.hollowCylinder('lining', 'leather', 'y', 0.094, 0.1, 0.03, 0.07),
              ]
              + meridian('comb-f', 'steel', kettleBowl, 0, 0.004, 0.142, 0.01, 0.01, 8, 0.042)
              + meridian('comb-b', 'steel', kettleBowl, 180, 0.004, 0.142, 0.01, 0.01, 8, 0.042)
@@ -198,8 +196,8 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound('nasal_helm', 1.6,
              [
                shell('cone', 'iron', nasalPath, 0.003, lift),
-               ring('brow', 'band', lift, 0.026, 0.101, 0.108),
-               ring('lining', 'leather', lift - 0.008, 0.03, 0.094, 0.1),
+               h.hollowCylinder('brow', 'band', 'y', 0.101, 0.108, lift, lift + 0.026),
+               h.hollowCylinder('lining', 'leather', 'y', 0.094, 0.1, lift - 0.008, lift - 0.008 + 0.03),
                box('nasal', 'band', [-0.013, 0, 0.104], [0.013, lift + 0.026, 0.111]),
                box('nasal-tip', 'band', [-0.017, 0, 0.104], [0.017, 0.012, 0.111]),
              ]
@@ -218,7 +216,7 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound('skid_lid', 0.96,
              [
                shell('dome', 'steel', skidPath, 0.003, lift),
-               ring('bead', 'trim', lift - 0.002, 0.01, 0.094, 0.103),
+               h.hollowCylinder('bead', 'trim', 'y', 0.094, 0.103, lift - 0.002, lift - 0.002 + 0.01),
                box('strap-l', 'strap', [-0.1, 0, -0.012], [-0.094, lift, 0.012]),
                box('strap-r', 'strap', [0.094, 0, -0.012], [0.1, lift, 0.012]),
                box('strap-x', 'strap', [-0.1, 0, -0.012], [0.1, 0.004, 0.012]),
@@ -248,8 +246,8 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound('kabuto', 2.5,
              [
                shell('bowl', 'iron', kabutoBowl, 0.003, y0),
-               ring('band', 'gilt', y0 - 0.002, 0.018, 0.112, 0.12),
-               ring('finial', 'gilt', y0 + 0.118, 0.01, 0.006, 0.022),
+               h.hollowCylinder('band', 'gilt', 'y', 0.112, 0.12, y0 - 0.002, y0 - 0.002 + 0.018),
+               h.hollowCylinder('finial', 'gilt', 'y', 0.006, 0.022, y0 + 0.118, y0 + 0.118 + 0.01),
                box('crest-plate', 'gilt', [-0.016, y0 + 0.018, 0.112], [0.016, y0 + 0.05, 0.12]),
                box('nose', 'mask', [-0.012, 0.074, 0.118], [0.012, 0.106, 0.142]),
                box('mouth', 'slot', [-0.022, 0.05, 0.12], [0.022, 0.058, 0.128]),
@@ -292,9 +290,9 @@ local ridingHelmet(id, mass, peak, fin) =
              [
                shellPart('face', 'steel', greatPath, 0.003, 0, 0.184),
                shellPart('crown', 'steel', greatPath, 0.003, 0.206, 0.297),
-               ring('brow', 'brass', 0.206, 0.018, 0.113, 0.119),
-               ring('lining', 'leather', -0.006, 0.03, 0.106, 0.112),
-               ring('padding', 'pad', 0.178, 0.04, 0.096, 0.108),
+               h.hollowCylinder('brow', 'brass', 'y', 0.113, 0.119, 0.206, 0.224),
+               h.hollowCylinder('lining', 'leather', 'y', 0.106, 0.112, -0.006, 0.024),
+               h.hollowCylinder('padding', 'pad', 'y', 0.096, 0.108, 0.178, 0.218),
              ]
              + wallBand('slit-back', 'steel', greatPath, 0.003, 74, 286, 12, 0.184, 0.206)
              + wallBand('slit-bar', 'steel', greatPath, 0.003, -4, 4, 1, 0.184, 0.206)
@@ -330,8 +328,8 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound('leather_helmet', 0.51,
              [
                shell('cap', 'leather', larmorPath, 0.006, lift),
-               ring('brow', 'band', lift - 0.004, 0.024, 0.104, 0.114),
-               ring('crown-knot', 'band', lift + 0.142, 0.008, 0, 0.016),
+               h.hollowCylinder('brow', 'band', 'y', 0.104, 0.114, lift - 0.004, lift - 0.004 + 0.024),
+               h.cylinder('crown-knot', 'band', 'y', 0.016, lift + 0.142, lift + 0.142 + 0.008),
                box('lace-l', 'lace', [-0.112, 0, -0.004], [-0.106, lift + 0.004, 0.004]),
                box('lace-r', 'lace', [0.106, 0, -0.004], [0.112, lift + 0.004, 0.004]),
                box('lace-tail-l', 'lace', [-0.112, 0, 0.004], [-0.106, 0.004, 0.04]),
@@ -362,9 +360,9 @@ local ridingHelmet(id, mass, peak, fin) =
   h.compound('scrap_helmet', 2,
              [
                shell('dome', 'base', scrapPath, 0.003, lift),
-               ring('lining', 'cloth', 0, lift + 0.01, 0.096, 0.102),
-               h.disc('crown', 'galv', 0.05, lift + 0.135, lift + 0.143),
-               h.disc('crown-bolt', 'bolt', 0.01, lift + 0.143, lift + 0.149),
+               h.hollowCylinder('lining', 'cloth', 'y', 0.096, 0.102, 0, lift + 0.01),
+               h.cylinder('crown', 'galv', 'y', 0.05, lift + 0.135, lift + 0.143),
+               h.cylinder('crown-bolt', 'bolt', 'y', 0.01, lift + 0.143, lift + 0.149),
              ]
              + std.flattenArrays([
                local p = plates[i];

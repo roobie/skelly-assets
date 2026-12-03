@@ -13,8 +13,6 @@ local strand(id, slot, a, b, w, z0, z1) =
   local dx = b[0] - a[0], dy = b[1] - a[1], len = std.sqrt(dx * dx + dy * dy);
   local nx = -dy / len * w / 2, ny = dx / len * w / 2;
   h.prism(id, slot, 'z', [[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]], z0, z1);
-// A flat ring facing +z, radii r0 to r1, `t` thick from z0, centred on [x, y].
-local ringZ(id, slot, r0, r1, t, x, y, z0) = h.turned(id, slot, 'z', [[0, r0], [0, r1], [t, r1], [t, r0], [0, r0]], [x, y, z0]);
 // A flat strip `w` wide lying on y between [x, z] points `a` and `b`, from y0 to y1.
 local flatStrand(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], len = std.sqrt(dx * dx + dz * dz);
@@ -50,13 +48,13 @@ local beetle(prefix, slot, r, side) =
   h.compound('rune_stitched_satchel', 0.9, h.pouch(0.3, 0.24, 0.1, 0.13, 1) + [
     box('strap-left', 'strap', [-0.162, 0.0, -0.05], [-0.15, 0.2, -0.02]),
     box('strap-right', 'strap', [0.15, 0.0, -0.05], [0.162, 0.2, -0.02]),
-    h.disc('ring-left', 'metal', 0.012, 0.196, 0.204, -0.156, -0.035),
-    h.disc('ring-right', 'metal', 0.012, 0.196, 0.204, 0.156, -0.035),
+    h.cylinder('ring-left', 'metal', 'y', 0.012, 0.196, 0.204, [-0.156, -0.035]),
+    h.cylinder('ring-right', 'metal', 'y', 0.012, 0.196, 0.204, [0.156, -0.035]),
   ] + h.strapLoop('strap', 'strap', 0.34, 0.08, 0.03, 0.004, 0, 0, -0.15) + [
     box('buckle', 'metal', [-0.016, 0.08, 0.05], [0.016, 0.12, 0.056]),
     box('buckle-tab', 'strap', [-0.01, 0.12, 0.053], [0.01, 0.15, 0.056]),
     box('seam-front', 'stitch', [-0.15, 0.002, 0.05], [0.15, 0.006, 0.053]),
-    ringZ('rune-ring', 'rune', 0.034, 0.039, 0.003, 0, 0.188, 0.053),
+    h.hollowCylinder('rune-ring', 'rune', 'z', 0.034, 0.039, 0.053, 0.056, [0, 0.188]),
     box('rune-stem', 'rune', [-0.002, 0.168, 0.053], [0.002, 0.208, 0.056]),
     strand('rune-arm-a', 'rune', [-0.016, 0.176], [0.016, 0.2], 0.004, 0.053, 0.056),
     strand('rune-arm-b', 'rune', [-0.016, 0.2], [0.016, 0.176], 0.004, 0.053, 0.056),
@@ -92,8 +90,8 @@ local beetle(prefix, slot, r, side) =
   ] + [
     // Runes: a line round the front, a circle each side of the hasp and a row along the lid's front edge.
     box('rune-line', 'rune', [-0.26, 0.05, 0.21], [0.26, 0.058, 0.214]),
-    ringZ('rune-circle-left', 'rune', 0.05, 0.058, 0.004, -0.15, 0.17, 0.21),
-    ringZ('rune-circle-right', 'rune', 0.05, 0.058, 0.004, 0.15, 0.17, 0.21),
+    h.hollowCylinder('rune-circle-left', 'rune', 'z', 0.05, 0.058, 0.21, 0.214, [-0.15, 0.17]),
+    h.hollowCylinder('rune-circle-right', 'rune', 'z', 0.05, 0.058, 0.21, 0.214, [0.15, 0.17]),
     box('rune-left-v', 'rune', [-0.154, 0.13, 0.21], [-0.146, 0.21, 0.214]),
     box('rune-left-h', 'rune', [-0.18, 0.166, 0.21], [-0.12, 0.174, 0.214]),
     strand('rune-right-a', 'rune', [0.12, 0.14], [0.18, 0.2], 0.008, 0.21, 0.214),
@@ -107,8 +105,8 @@ local beetle(prefix, slot, r, side) =
   // A carved wooden ball 124 mm across, a stag beetle in relief on each side and a carved band round its middle.
   h.compound('carved_beetle_ball', 0.74, [
     ball('ball', 'wood', 0.062, 0, 0.062, 0, 1, 16),
-    h.turned('band-top', 'band', 'y', [[0, 0.054], [0, 0.0595], [0.004, 0.0595], [0.004, 0.054], [0, 0.054]], [0, 0.082, 0]),
-    h.turned('band-low', 'band', 'y', [[0, 0.054], [0, 0.0595], [0.004, 0.0595], [0.004, 0.054], [0, 0.054]], [0, 0.038, 0]),
+    h.hollowCylinder('band-top', 'band', 'y', 0.054, 0.0595, 0.082, 0.086),
+    h.hollowCylinder('band-low', 'band', 'y', 0.054, 0.0595, 0.038, 0.042),
   ] + beetle('beetle-front', 'relief', 0.062, 1) + beetle('beetle-back', 'relief', 0.062, -1),
   { wood: 'wood-oak', band: 'wood-walnut', relief: 'chitin-brown' }) + { title: 'Carved beetle ball' } + h.inHand('carved_beetle_ball', 'ball') + { voxelGrain: 0.002 } + { taxonomy: { category: 'arcana', tags: { material: ['wood'], setting: ['fantasy'] } } },
 
@@ -130,8 +128,8 @@ local beetle(prefix, slot, r, side) =
   // A gold skeleton key 64 mm long lying flat, with a ring bow round a small blue crystal, a round shank and a
   // two-toothed bit.
   h.compound('gold_skeleton_key', 0.05, [
-    h.turned('bow', 'gold', 'y', [[0, 0.007], [0, 0.012], [0.004, 0.012], [0.004, 0.007], [0, 0.007]], [-0.02, 0, 0]),
-    h.disc('crystal', 'crystal', 0.006, 0.0, 0.006, -0.02),
+    h.hollowCylinder('bow', 'gold', 'y', 0.007, 0.012, 0, 0.004, [-0.02, 0]),
+    h.cylinder('crystal', 'crystal', 'y', 0.006, 0.0, 0.006, [-0.02, 0]),
     h.turned('shank', 'gold', 'x', [[0, 0], [0, 0.0025], [0.002, 0.0035], [0.004, 0.0025], [0.044, 0.0025], [0.044, 0]], [-0.008, 0.002, 0]),
     box('bit', 'gold', [0.024, 0.0, 0.0], [0.034, 0.004, 0.014]),
     box('bit-tooth', 'gold', [0.028, 0.0, 0.014], [0.03, 0.004, 0.018]),
@@ -142,16 +140,16 @@ local beetle(prefix, slot, r, side) =
   // holding a flame that never goes out.
   h.compound('everburning_torch', 0.8, [
     h.turned('shaft', 'wood', 'x', [[0, 0], [0, 0.015], [0.01, 0.016], [0.36, 0.019], [0.4, 0.024], [0.4, 0]], [-0.2, 0, 0]),
-    h.tube('band-butt', 'brass', 0.0, 0.018, -0.196, -0.184),
-    h.tube('band-grip', 'brass', 0.0, 0.019, -0.06, -0.05),
-    h.tube('band-neck', 'brass', 0.0, 0.023, 0.17, 0.186),
+    h.cylinder('band-butt', 'brass', 'x', 0.018, -0.196, -0.184),
+    h.cylinder('band-grip', 'brass', 'x', 0.019, -0.06, -0.05),
+    h.cylinder('band-neck', 'brass', 'x', 0.023, 0.17, 0.186),
     h.turned('cup', 'brass', 'x', [[0, 0], [0, 0.024], [0.04, 0.034], [0.046, 0.036], [0.046, 0]], [0.2, 0, 0]),
     h.turned('flame', 'flame', 'x', [[0, 0], [0, 0.03], [0.02, 0.028], [0.045, 0.018], [0.065, 0.006], [0.075, 0]], [0.246, 0, 0]),
     h.turned('flame-core', 'core', 'x', [[0, 0], [0, 0.016], [0.02, 0.012], [0.035, 0]], [0.256, 0, 0]),
   ] + [
     // Engraved rings and a spiral of carved bands between the grip and the neck.
     local x = -0.04 + 0.03 * i;
-    h.tube('carving-%d' % i, 'carve', 0.0, 0.0175 + 0.003 * (x + 0.19) / 0.35, x, x + 0.006)
+    h.cylinder('carving-%d' % i, 'carve', 'x', 0.0175 + 0.003 * (x + 0.19) / 0.35, x, x + 0.006)
     for i in std.range(0, 6)
   ], { wood: 'wood-oak', brass: 'brass-dull', carve: 'wood-walnut', flame: 'glow-flame', core: 'cloth-yellow' }) + { title: 'Everburning torch' } + {
     // Laid out along x, flame at +x, as the torch family is.
@@ -162,8 +160,8 @@ local beetle(prefix, slot, r, side) =
 
   // A large silver coin 40 mm across and 2 mm thick, lying flat, with a raised rim and a sword struck on its face.
   h.compound('silver_weapon_token', 0.03, [
-    h.disc('coin', 'silver', 0.02, 0, 0.002),
-    h.turned('rim', 'silver', 'y', [[0, 0.017], [0, 0.02], [0.002, 0.02], [0.002, 0.017], [0, 0.017]], [0, 0.002, 0]),
+    h.cylinder('coin', 'silver', 'y', 0.02, 0, 0.002),
+    h.hollowCylinder('rim', 'silver', 'y', 0.017, 0.02, 0.002, 0.004),
     box('blade', 'relief', [-0.004, 0.002, -0.0015], [0.014, 0.004, 0.0015]),
     flatStrand('blade-tip', 'relief', [0.013, 0], [0.016, 0], 0.002, 0.002, 0.004),
     box('guard', 'relief', [-0.006, 0.002, -0.007], [-0.004, 0.004, 0.007]),
@@ -178,9 +176,9 @@ local beetle(prefix, slot, r, side) =
     h.turned('socket', 'brass', 'x', [[0, 0], [0, 0.011], [0.008, 0.012], [0.022, 0.009], [0.022, 0]], [-0.162, 0, 0]),
     h.turned('grip', 'wood', 'x', [[0, 0], [0, 0.009], [0.1, 0.0095], [0.11, 0.0075], [0.11, 0]], [-0.14, 0, 0]),
     h.turned('shaft', 'wood', 'x', [[0, 0], [0, 0.0075], [0.22, 0.004], [0.22, 0]], [-0.03, 0, 0]),
-    h.tube('collar', 'brass', 0.0, 0.0095, -0.035, -0.027),
+    h.cylinder('collar', 'brass', 'x', 0.0095, -0.035, -0.027),
   ] + [
-    h.tube('grip-ring-%d' % i, 'carve', 0.0, 0.0105, -0.13 + 0.02 * i, -0.124 + 0.02 * i)
+    h.cylinder('grip-ring-%d' % i, 'carve', 'x', 0.0105, -0.13 + 0.02 * i, -0.124 + 0.02 * i)
     for i in std.range(0, 4)
   ], { wood: 'wood-walnut', carve: 'wood-oak', brass: 'brass-dull', crystal: 'crystal-glow-blue' }) + { title: 'Crystal-socket wand' } + h.gripOn('crystal_socket_wand', 'grip') + {
     voxelGrain: 0.002,

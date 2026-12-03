@@ -1,7 +1,7 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local box = h.box;
 local turned = h.turned;
-local disc = h.disc;
+local cylinder = h.cylinder;
 // A flat sealed ration pouch lying on y, `length` along x, with a printed panel on top. Slots: pouch, crimp, print.
 local ration(length, width, thickness, printLength) =
   h.sachet(length, width, thickness) + [
@@ -17,7 +17,7 @@ local bail(radius, earY, topY, wire, grip) = [
   for s in [{ id: 'left', lo: -radius - 0.006 }, { id: 'right', lo: radius + 0.006 - wire }]
 ] + [
   box('bail-top', 'bail', [-radius - 0.006, topY - wire, -wire / 2], [radius + 0.006, topY, wire / 2]),
-  turned('grip', 'grip', 'x', [[0, 0], [0, 0.009], [grip, 0.009], [grip, 0]], [-grip / 2, topY - wire / 2, 0]),
+  h.cylinder('grip', 'grip', 'x', 0.009, -grip / 2, -grip / 2 + grip, [topY - wire / 2, 0]),
 ];
 [
   // A large animal's stomach cleaned and dried into a water skin, about 260 mm long and 160 mm across,
@@ -26,8 +26,8 @@ local bail(radius, earY, topY, wire, grip) = [
     turned('stomach', 'skin', 'x', [[0, 0], [0, 0.02], [0.02, 0.05], [0.06, 0.075], [0.13, 0.08], [0.19, 0.07], [0.23, 0.045], [0.25, 0.018], [0.25, 0]], [-0.125, 0.078, 0]),
     turned('neck-a', 'skin', 'x', [[0, 0], [0, 0.014], [0.03, 0.01], [0.04, 0.016], [0.04, 0]], [-0.165, 0.09, 0]),
     turned('neck-b', 'skin', 'x', [[0, 0], [0, 0.016], [0.01, 0.01], [0.035, 0.014], [0.035, 0]], [0.12, 0.085, 0]),
-    turned('tie-a', 'cord', 'x', [[0, 0], [0, 0.015], [0.008, 0.015], [0.008, 0]], [-0.15, 0.09, 0]),
-    turned('tie-b', 'cord', 'x', [[0, 0], [0, 0.015], [0.008, 0.015], [0.008, 0]], [0.135, 0.085, 0]),
+    h.cylinder('tie-a', 'cord', 'x', 0.015, -0.15, -0.142, [0.09, 0]),
+    h.cylinder('tie-b', 'cord', 'x', 0.015, 0.135, 0.143, [0.085, 0]),
     box('tie-end-a', 'cord', [-0.15, 0.03, 0.01], [-0.144, 0.09, 0.016]),
     box('tie-end-b', 'cord', [0.135, 0.04, -0.016], [0.141, 0.085, -0.01]),
   ], { skin: 'wax-cream', cord: 'cord-olive' }) + { title: 'Sealed large stomach' }
@@ -71,11 +71,11 @@ local bail(radius, earY, topY, wire, grip) = [
     turned('collar', 'paint', 'y', [[0, 0.1], [0, 0.11], [0.06, 0.11], [0.06, 0.1]], [0, 0.38, 0]),
     box('collar-hole-a', 'dark', [-0.05, 0.405, 0.098], [0.05, 0.43, 0.114]),
     box('collar-hole-b', 'dark', [-0.05, 0.405, -0.114], [0.05, 0.43, -0.098]),
-    disc('valve', 'brass', 0.022, 0.42, 0.465),
+    cylinder('valve', 'brass', 'y', 0.022, 0.42, 0.465),
     box('outlet', 'brass', [0.0, 0.435, -0.014], [0.065, 0.457, 0.014]),
     box('relief', 'brass', [-0.05, 0.44, -0.01], [0, 0.458, 0.01]),
-    disc('stem', 'brass', 0.008, 0.465, 0.475),
-    disc('wheel', 'wheel', 0.04, 0.475, 0.49),
+    cylinder('stem', 'brass', 'y', 0.008, 0.465, 0.475),
+    cylinder('wheel', 'wheel', 'y', 0.04, 0.475, 0.49),
   ], { paint: 'paint-white', steel: 'steel-grey', dark: 'paint-charcoal', brass: 'brass', wheel: 'plastic-black' }) + { title: 'Medium propane tank' }
   + { voxelGrain: 0.006 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] }, keywords: ['fuel'] } },
 
@@ -113,7 +113,7 @@ local bail(radius, earY, topY, wire, grip) = [
   // white with a raised lid rim, a blue label band and a black plastic bail with a grip.
   h.compound('plastic_paint_pail', 0.2, [
     turned('pail', 'pail', 'y', [[0, 0], [0, 0.078], [0.17, 0.085], [0.17, 0]]),
-    turned('rim', 'pail', 'y', [[0, 0], [0, 0.088], [0.016, 0.088], [0.016, 0]], [0, 0.17, 0]),
+    h.cylinder('rim', 'pail', 'y', 0.088, 0.17, 0.186),
     turned('label', 'label', 'y', [[0, 0], [0, 0.082], [0.09, 0.086], [0.09, 0]], [0, 0.04, 0]),
   ] + bail(0.086, 0.165, 0.21, 0.004, 0.06), { pail: 'plastic-white', label: 'plastic-blue', ear: 'plastic-white', bail: 'plastic-black', grip: 'plastic-black' }) + { title: 'Plastic paint pail' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['plastic'], setting: ['modern'] } } },
@@ -121,11 +121,11 @@ local bail(radius, earY, topY, wire, grip) = [
   // An empty one-gallon steel paint can, 168 mm across and 190 mm tall, 210 mm with its handle up: bare
   // steel with rolled rims, a paper label band, and a wire bail with a wooden grip.
   h.compound('metal_paint_can', 0.46, [
-    turned('can', 'steel', 'y', [[0, 0], [0, 0.082], [0.19, 0.082], [0.19, 0]]),
-    turned('chime-foot', 'steel', 'y', [[0, 0], [0, 0.085], [0.008, 0.085], [0.008, 0]]),
-    turned('chime-top', 'steel', 'y', [[0, 0], [0, 0.085], [0.01, 0.085], [0.01, 0]], [0, 0.18, 0]),
-    disc('lid', 'lid', 0.07, 0.19, 0.192),
-    turned('label', 'label', 'y', [[0, 0], [0, 0.0835], [0.12, 0.0835], [0.12, 0]], [0, 0.03, 0]),
+    cylinder('can', 'steel', 'y', 0.082, 0, 0.19),
+    cylinder('chime-foot', 'steel', 'y', 0.085, 0, 0.008),
+    h.cylinder('chime-top', 'steel', 'y', 0.085, 0.18, 0.19),
+    cylinder('lid', 'lid', 'y', 0.07, 0.19, 0.192),
+    h.cylinder('label', 'label', 'y', 0.0835, 0.03, 0.15),
   ] + bail(0.086, 0.15, 0.21, 0.004, 0.07), { steel: 'steel-grey', lid: 'alu-bare', label: 'paint-red', ear: 'steel-grey', bail: 'steel', grip: 'wood-pine' }) + { title: 'Metal paint can' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['metal'], setting: ['modern'] } } },
 
@@ -144,9 +144,9 @@ local bail(radius, earY, topY, wire, grip) = [
   // A 90 mm glass Petri dish with its lid on, 96 mm across and 16 mm tall: a shallow dish under a
   // slightly wider lid, a white frosted writing patch on the lid.
   h.compound('petri_dish', 0.1, [
-    turned('dish', 'glass', 'y', [[0, 0], [0, 0.045], [0.013, 0.045], [0.013, 0]]),
+    cylinder('dish', 'glass', 'y', 0.045, 0, 0.013),
     turned('lid', 'glass', 'y', [[0, 0.046], [0, 0.048], [0.012, 0.048], [0.012, 0.046]], [0, 0.004, 0]),
-    disc('lid-top', 'glass', 0.048, 0.014, 0.016),
+    cylinder('lid-top', 'glass', 'y', 0.048, 0.014, 0.016),
     box('patch', 'patch', [0.01, 0.016, -0.012], [0.035, 0.0175, 0.012]),
   ], { glass: 'glass-clear', patch: 'plastic-frosted' }) + { title: 'Petri dish' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'medical', tags: { material: ['glass'], place: ['laboratory'], setting: ['modern'] } } },

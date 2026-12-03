@@ -5,6 +5,7 @@
 /** @import { Pose } from './packages/mobgen/src/core/pose.ts' */
 /** @import { Extent } from './packages/mobgen/src/mob/gait.ts' */
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
+import { cursorSpan } from '../site/clipFrames.mjs';
 import { clampJointAngles, jointAngles, jointRotation } from './packages/mobgen/src/core/joints.ts';
 import { applyPoint, clamp, IDENTITY_M, mulMM, rotX, rotY, rotZ, transpose } from './packages/mobgen/src/core/math.ts';
 import { blendPose, boneTransforms } from './packages/mobgen/src/core/pose.ts';
@@ -14,7 +15,7 @@ import { GROUND_SMOOTHING, groundOffset } from './packages/mobgen/src/mob/gait.t
 /**
  * What these read of a body file (tools/actorBody.mjs) and of the clips beside it (tools/actorClips.mjs).
  * @typedef {object} FileBody
- * @property {readonly (Bone & { readonly hull?: readonly Vec3[] })[]} bones
+ * @property {readonly (Bone & { readonly hull?: readonly Vec3[] | undefined })[]} bones
  * @property {number} voxelSize
  * @property {readonly string[]} [groundContactBones]
  * @property {Readonly<Record<string, Extent>>} extents
@@ -155,7 +156,7 @@ export function applyJointDelta(body, base, clip, cursor, { speed = 0, side = 0 
   const u =
     clip.cursor === 'gaitPhase'
       ? ((((cursor / (2 * Math.PI)) % 1) + 1) % 1) * count
-      : clamp(cursor / (clip.durationSimSeconds ?? 1), 0, 1) * (count - 1);
+      : clamp(cursor / cursorSpan(clip), 0, 1) * (count - 1);
   const i = Math.floor(u);
   const w = u - i;
   const a = frameAt(clip.frames, i).angles;

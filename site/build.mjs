@@ -23,16 +23,8 @@ import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } f
 import { ASSEMBLY_SUFFIX, readAssemblies } from '../tools/assemblies.mjs';
 import { formOf, modelComponents } from '../tools/components.mjs';
 import { dollRig } from '../tools/dollRig.mjs';
-import {
-  dollDressings,
-  isWearable,
-  modelBox,
-  PLAYER,
-  readDoll,
-  readDressing,
-  wornRefusal,
-  wornSites,
-} from '../tools/dress.mjs';
+import { dollDressings, isWearable, modelBox, PLAYER, wornRefusal, wornSites } from '../tools/dress.mjs';
+import { readDoll, readDressing } from '../tools/dressingFiles.mjs';
 import { outputPath, readMobRows } from '../tools/layout.mjs';
 import { hashModels, standings, vehicleStanding } from '../tools/model-history.mjs';
 import { mat3ToQuat } from '../tools/packages/mobgen/src/core/math.ts';
@@ -41,6 +33,7 @@ import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
+import { clipEntries, cursorSpan } from './clipFrames.mjs';
 import { MIRRORED_AXIS } from './modelFrame.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
@@ -90,6 +83,19 @@ const sidecars = new Map(
       }),
   ),
 );
+// Cut-part sidecars live inside their pack's shared index, not as .model.json files.
+const cutIndexes = new Set(manifest.models.flatMap(({ pack, cut }) => (cut ? [`${pack}/${cut.index}`] : [])));
+for (const index of cutIndexes) {
+  const pack = index.split('/')[0];
+  const types = JSON.parse(readFileSync(join(built, index), 'utf8'));
+  for (const cuts of Object.values(types))
+    for (const parts of Object.values(cuts))
+      for (const { model } of parts)
+        sidecars.set(`${pack}/${model.file}`, {
+          sidecar: index,
+          ...(model.paintable ? { paintable: model.paintable } : {}),
+        });
+}
 const models = manifest.models
   .filter(({ path }) => path.endsWith('.glb'))
   .map(
@@ -326,7 +332,7 @@ const plainClip = (clip, set, body, stance) => {
   if (clip.kind === 'pose') return clip;
   const frames = clip.frames.map((_, i) => {
     const normalized = clip.loop ? i / clip.frames.length : i / (clip.frames.length - 1);
-    const time = normalized * (clip.durationSimSeconds ?? 1);
+    const time = clip.loop ? normalized : normalized * cursorSpan(clip);
     const base = idleAt(set, body, normalized);
     const pose =
       clip.kind === 'overlay'
@@ -342,27 +348,28 @@ const plainClip = (clip, set, body, stance) => {
     loop: Boolean(clip.loop),
     ...(clip.periodSimSeconds === undefined ? {} : { periodSimSeconds: clip.periodSimSeconds }),
     ...(clip.strideMetres === undefined ? {} : { strideMetres: clip.strideMetres }),
+    ...(clip.cursor === 'progress' ? { cursor: clip.cursor } : {}),
     ...(clip.durationSimSeconds === undefined ? {} : { durationSimSeconds: clip.durationSimSeconds }),
     ...(clip.durationRealSeconds === undefined ? {} : { durationRealSeconds: clip.durationRealSeconds }),
     ...(clip.cycles === undefined ? {} : { cycles: clip.cycles }),
     frames,
   };
 };
-const plainSet = (set, body, stance) =>
-  Object.fromEntries(
-    Object.entries(set).map(([name, clip]) => {
-      if (name === 'idle' && !clip.kind) {
-        const source = clip.slack ?? clip.aggravated;
-        return [name, { kind: 'pose', loop: false, frames: [source.base] }];
-      }
-      if (!clip.kind)
-        return [
-          name,
-          Object.fromEntries(Object.entries(clip).map(([key, value]) => [key, plainClip(value, set, body, stance)])),
-        ];
-      return [name, plainClip(clip, set, body, stance)];
-    }),
-  );
+// An idle of several motions shows as its slack base held still, so the set has one idle to choose.
+const plainSet = (set, body, stance) => {
+  const plain = {};
+  for (const [path, clip] of clipEntries(set)) {
+    const motionIdle = path[0] === 'idle' && path.length > 1;
+    const value = motionIdle
+      ? { kind: 'pose', loop: false, frames: [(set.idle.slack ?? set.idle.aggravated).base] }
+      : plainClip(clip, set, body, stance);
+    const at = motionIdle ? ['idle'] : path;
+    let group = plain;
+    for (const key of at.slice(0, -1)) group = group[key] ??= {};
+    group[at.at(-1)] = value;
+  }
+  return plain;
+};
 const plainClips = (clips, body) => ({
   ...(clips.standing ? { standing: plainSet(clips.standing, body, 'standing') } : {}),
   ...(clips.crawling ? { crawling: plainSet(clips.crawling, body, 'crawling') } : {}),
