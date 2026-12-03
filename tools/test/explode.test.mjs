@@ -3,25 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { explode, facingView } from '../../site/explode.mjs';
 import { EXPLODED_VIEWS, perAxis, RIGHT, UP } from '../../site/modelFrame.mjs';
+import { AXES } from '../packages/construct/src/foundation/math.ts';
+import { itemAt } from './itemAt.mjs';
 
-/** @import { AxisIndex, Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Box } from '../../site/kinematics.mjs' */
-
-/** @type {readonly AxisIndex[]} */
-const AXES = [0, 1, 2];
-
-/**
- * The item at `index`, which must be there.
- * @template T
- * @param {readonly T[]} list
- * @param {number} index
- * @returns {T}
- */
-function at(list, index) {
-  const item = list[index];
-  assert.ok(item !== undefined, `there is no item ${index}, only ${list.length}`);
-  return item;
-}
 
 /**
  * @param {Vec3} min
@@ -85,7 +71,7 @@ test('a single-piece model stays where it is', () => {
 test('every part moves away from the assembly centre, along the line through its own centre', () => {
   const middle = centre(whole(assembly));
   explode(assembly).forEach((offset, i) => {
-    const part = centre(at(assembly, i));
+    const part = centre(itemAt(assembly, i));
     const away = perAxis((axis) => part[axis] - middle[axis]);
     assert.ok(dot(offset, away) >= 0, `part ${i} moves toward the centre`);
     assert.ok(Math.hypot(...cross(offset, away)) < 1e-9, `part ${i} leaves its line from the centre`);
@@ -94,10 +80,10 @@ test('every part moves away from the assembly centre, along the line through its
 
 test('no exploded part overlaps another, accessories and their core included', () => {
   const offsets = explode(assembly);
-  const apart = assembly.map((b, i) => shifted(b, at(offsets, i)));
+  const apart = assembly.map((b, i) => shifted(b, itemAt(offsets, i)));
   for (let i = 0; i < apart.length; i++) {
     for (let j = i + 1; j < apart.length; j++)
-      assert.ok(!overlapping(at(apart, i), at(apart, j)), `parts ${i} and ${j} still overlap`);
+      assert.ok(!overlapping(itemAt(apart, i), itemAt(apart, j)), `parts ${i} and ${j} still overlap`);
   }
 });
 
@@ -105,8 +91,8 @@ test('a part with no line of its own, at the assembly centre, is lifted clear of
   const plate = box([-1, -0.05, -1], [1, 0.05, 1]);
   const post = box([-0.1, -0.5, -0.1], [0.1, 0.5, 0.1]);
   const offsets = explode([plate, post]);
-  const still = at(offsets, 0);
-  const lifted = at(offsets, 1);
+  const still = itemAt(offsets, 0);
+  const lifted = itemAt(offsets, 1);
   assert.deepEqual(still, [0, 0, 0]);
   assert.ok(Math.hypot(...cross(lifted, UP)) < 1e-9 && dot(lifted, UP) > 0, 'the second part is not lifted');
   assert.ok(!overlapping(plate, shifted(post, lifted)));
@@ -114,7 +100,7 @@ test('a part with no line of its own, at the assembly centre, is lifted clear of
 
 test('an exploded view looks from the side its parts move out toward, and from the first view when they part evenly', () => {
   const left = perAxis((axis) => -RIGHT[axis]);
-  const first = at(EXPLODED_VIEWS, 0);
+  const first = itemAt(EXPLODED_VIEWS, 0);
   const fromLeft = facingView([left, left, RIGHT], EXPLODED_VIEWS);
   assert.ok(dot(fromLeft[1], left) > 0);
   assert.equal(facingView([RIGHT, RIGHT, left], EXPLODED_VIEWS), first);
