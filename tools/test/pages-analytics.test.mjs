@@ -35,9 +35,8 @@ const TOOL = '<!doctype html><html><head></head><body></body></html>';
 // the html entry points of each viewer package, which its vite build turns into the pages it serves.
 const sourcePages = () => [
   { path: join(root, 'site/index.html'), viewer: false },
-  ...readTools(root).flatMap(({ label, page, viewer }) => {
-    if (page) return [{ path: join(root, 'site', page), viewer: false }];
-    if (viewer === undefined) throw new Error(`the tool ${label} of site/tools.json names neither a page nor a viewer`);
+  ...readTools(root).flatMap(({ page, viewer }) => {
+    if (page !== undefined) return [{ path: join(root, 'site', page), viewer: false }];
     const dir = viewerDir(root, viewer);
     return readdirSync(dir)
       .filter((name) => name.endsWith('.html'))
