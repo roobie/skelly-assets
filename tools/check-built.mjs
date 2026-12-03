@@ -5,6 +5,7 @@
 // every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
 // independent runs.
 // Usage: node tools/check-built.mjs [--fresh dir ...]. With no --fresh it builds one tree into a folder under tools/.build.
+/** @import { Manifest } from './manifest.mjs' */
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
@@ -53,6 +54,7 @@ export function treeMismatches(first, other) {
  * @param {readonly string[]} others
  */
 function freshDifferences(reference, others) {
+  /** @type {Manifest} */
   const manifest = JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8'));
   const files = treeFiles(reference).map((file) => `built/${file}`);
   return [

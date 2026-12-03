@@ -89,6 +89,11 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  */
 
 /**
+ * What the check of a piece's `covers` reads of a doll's dressing, so a test can state just that.
+ * @typedef {Pick<DollDressing, 'piece' | 'regions'> & { slots: Readonly<Record<string, PieceSlot>> }} CoversDressing
+ */
+
+/**
  * A model as dressing reads it; its tags are whatever its taxonomy holds (tools/facetTerms.mjs).
  * @typedef {object} DressModel
  * @property {string} id
@@ -334,7 +339,7 @@ const nodeTransform =
 
 /**
  * The point of a flat xyz list that starts at `at`.
- * @param {readonly number[]} list
+ * @param {ArrayLike<number>} list
  * @param {number} at
  */
 export const pointAt = (list, at) =>
@@ -595,7 +600,7 @@ const pieceOf = (model) => (tagsOf(model, 'fit').includes('worn') ? wornPiece(mo
  * segment its id names, or of the dressing's `piece` without one.
  * @param {string} id
  * @param {{ segment: string | undefined }} piece
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  * @returns {PieceSlot}
  */
 function pieceSlot(id, { segment }, dressing) {
@@ -618,7 +623,7 @@ function pieceSlot(id, { segment }, dressing) {
  * @param {PieceSlot} slot
  * @param {string} part
  * @param {readonly string[]} covers
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  */
 const coversOn = ({ as, unhidden }, part, covers, dressing) => [
   ...new Set(
@@ -630,7 +635,7 @@ const coversOn = ({ as, unhidden }, part, covers, dressing) => [
 
 /**
  * Whether the doll's region `name` holds `part` whole beside other whole parts.
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  * @param {string} name
  * @param {string} part
  */
@@ -689,7 +694,7 @@ const surfacePart = (surface) => surface.split('#')[0];
  * part, or that the doll cannot hide from the piece, is left out.
  * @param {PieceSlot} slot
  * @param {string} part
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  * @returns {Record<string, string>}
  */
 function hiddenBy(slot, part, dressing) {
@@ -782,7 +787,7 @@ const leftBare = (dressing, part, covers) => [
  * primitives of a part that a name marks, and a region that holds the whole part marks none, so a shell over it names
  * the part.
  * @param {readonly DressModel[]} models
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  */
 export function coversProblems(models, dressing) {
   return models.flatMap(({ id, covers }) => {
@@ -800,7 +805,7 @@ export function coversProblems(models, dressing) {
  * @param {string} id
  * @param {string} part
  * @param {readonly string[]} covers
- * @param {DollDressing} dressing
+ * @param {CoversDressing} dressing
  */
 function coversProblemsOn(id, part, covers, dressing) {
   const regions = Object.entries(dressing.regions).filter(([, surfaces]) =>

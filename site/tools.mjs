@@ -41,7 +41,7 @@ export const TOOLS_FILES = ['fabric.mjs'];
 
 /**
  * A tool of site/tools.json: its link's label and the page or the viewer it opens.
- * @typedef {{ label: string; page?: string; viewer?: string }} Tool
+ * @typedef {{ label: string; page: string; viewer?: undefined } | { label: string; viewer: string; page?: undefined }} Tool
  */
 
 /**

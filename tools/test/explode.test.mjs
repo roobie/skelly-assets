@@ -1,22 +1,52 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { explode, facingView } from '../../site/explode.mjs';
-import { EXPLODED_VIEWS, RIGHT, UP } from '../../site/modelFrame.mjs';
+import { EXPLODED_VIEWS, perAxis, RIGHT, UP } from '../../site/modelFrame.mjs';
+import { AXES } from '../packages/construct/src/foundation/math.ts';
+import { itemAt } from './itemAt.mjs';
 
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Box } from '../../site/kinematics.mjs' */
+
+/**
+ * @param {Vec3} min
+ * @param {Vec3} max
+ * @returns {Box}
+ */
 const box = (min, max) => ({ min, max });
-const centre = ({ min, max }) => min.map((x, axis) => (x + max[axis]) / 2);
+/** @param {Box} b */
+const centre = ({ min, max }) => perAxis((axis) => (min[axis] + max[axis]) / 2);
+/**
+ * @param {Box} b
+ * @param {Vec3} by
+ */
 const shifted = ({ min, max }, by) =>
   box(
-    min.map((x, a) => x + by[a]),
-    max.map((x, a) => x + by[a]),
+    perAxis((a) => min[a] + by[a]),
+    perAxis((a) => max[a] + by[a]),
   );
-const overlapping = (a, b) => [0, 1, 2].every((axis) => a.min[axis] < b.max[axis] && b.min[axis] < a.max[axis]);
-const dot = (a, b) => a.reduce((sum, x, axis) => sum + x * b[axis], 0);
+/**
+ * @param {Box} a
+ * @param {Box} b
+ */
+const overlapping = (a, b) => AXES.every((axis) => a.min[axis] < b.max[axis] && b.min[axis] < a.max[axis]);
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @returns {Vec3}
+ */
 const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+/** @param {readonly Box[]} boxes */
 const whole = (boxes) =>
   box(
-    [0, 1, 2].map((axis) => Math.min(...boxes.map((b) => b.min[axis]))),
-    [0, 1, 2].map((axis) => Math.max(...boxes.map((b) => b.max[axis]))),
+    perAxis((axis) => Math.min(...boxes.map((b) => b.min[axis]))),
+    perAxis((axis) => Math.max(...boxes.map((b) => b.max[axis]))),
   );
 
 // An engine-bay-like assembly: a hollow shell round everything, a core, accessories touching or cutting into the core,
@@ -41,7 +71,8 @@ test('a single-piece model stays where it is', () => {
 test('every part moves away from the assembly centre, along the line through its own centre', () => {
   const middle = centre(whole(assembly));
   explode(assembly).forEach((offset, i) => {
-    const away = centre(assembly[i]).map((x, axis) => x - middle[axis]);
+    const part = centre(itemAt(assembly, i));
+    const away = perAxis((axis) => part[axis] - middle[axis]);
     assert.ok(dot(offset, away) >= 0, `part ${i} moves toward the centre`);
     assert.ok(Math.hypot(...cross(offset, away)) < 1e-9, `part ${i} leaves its line from the centre`);
   });
@@ -49,25 +80,27 @@ test('every part moves away from the assembly centre, along the line through its
 
 test('no exploded part overlaps another, accessories and their core included', () => {
   const offsets = explode(assembly);
-  const apart = assembly.map((b, i) => shifted(b, offsets[i]));
+  const apart = assembly.map((b, i) => shifted(b, itemAt(offsets, i)));
   for (let i = 0; i < apart.length; i++) {
     for (let j = i + 1; j < apart.length; j++)
-      assert.ok(!overlapping(apart[i], apart[j]), `parts ${i} and ${j} still overlap`);
+      assert.ok(!overlapping(itemAt(apart, i), itemAt(apart, j)), `parts ${i} and ${j} still overlap`);
   }
 });
 
 test('a part with no line of its own, at the assembly centre, is lifted clear of the part it shares the centre with', () => {
   const plate = box([-1, -0.05, -1], [1, 0.05, 1]);
   const post = box([-0.1, -0.5, -0.1], [0.1, 0.5, 0.1]);
-  const [still, lifted] = explode([plate, post]);
+  const offsets = explode([plate, post]);
+  const still = itemAt(offsets, 0);
+  const lifted = itemAt(offsets, 1);
   assert.deepEqual(still, [0, 0, 0]);
   assert.ok(Math.hypot(...cross(lifted, UP)) < 1e-9 && dot(lifted, UP) > 0, 'the second part is not lifted');
   assert.ok(!overlapping(plate, shifted(post, lifted)));
 });
 
 test('an exploded view looks from the side its parts move out toward, and from the first view when they part evenly', () => {
-  const left = RIGHT.map((x) => -x);
-  const [first] = EXPLODED_VIEWS;
+  const left = perAxis((axis) => -RIGHT[axis]);
+  const first = itemAt(EXPLODED_VIEWS, 0);
   const fromLeft = facingView([left, left, RIGHT], EXPLODED_VIEWS);
   assert.ok(dot(fromLeft[1], left) > 0);
   assert.equal(facingView([RIGHT, RIGHT, left], EXPLODED_VIEWS), first);

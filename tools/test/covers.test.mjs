@@ -1,9 +1,11 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { coversProblems, dollDressings } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
 import { installJsonnetSources } from '../sources.mjs';
+import { itemAt } from './itemAt.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 
@@ -28,11 +30,11 @@ test('a covers name is the part its piece is drawn on or a region drawn as a pie
   );
   assert.equal(problems.length, 5);
   // The throat holds the whole neck, so the neck's primitives mark no piece a consumer could hide by its name.
-  assert.match(problems[0], /scarf_worn_collar covers throat, which holds its part neck whole.*name neck/);
-  assert.match(problems[1], /vest_worn covers sleeve/);
-  assert.match(problems[2], /mitt_worn_cuff covers belly/);
-  assert.match(problems[3], /hood_worn_collar covers belly/);
-  assert.match(problems[4], /coat declares .* no worn piece/);
+  assert.match(itemAt(problems, 0), /scarf_worn_collar covers throat, which holds its part neck whole.*name neck/);
+  assert.match(itemAt(problems, 1), /vest_worn covers sleeve/);
+  assert.match(itemAt(problems, 2), /mitt_worn_cuff covers belly/);
+  assert.match(itemAt(problems, 3), /hood_worn_collar covers belly/);
+  assert.match(itemAt(problems, 4), /coat declares .* no worn piece/);
   assert.throws(() => coversProblems([{ id: 'coat_worn_tail', covers: ['tail'] }], dressing), /segment tail/);
 });
 
