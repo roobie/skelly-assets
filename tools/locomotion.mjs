@@ -1,8 +1,13 @@
+// @ts-check
 // The doll's locomotion baked into clips (models/poses/locomotion.libsonnet holds its numbers): a stand, an idle over it,
 // walk loops and still poses, each frame a pose file compiled as the posing page compiles one. The walks are a gait
 // rather than key frames, because a planted foot keeps pace with the ground only for the legs it was worked out on, and
 // the doll's legs are measured off its built parts (tools/gait.mjs).
+/** @import { Clip } from '../site/clipFrames.mjs' */
 /** @import { Angles } from '../site/kinematics.mjs' */
+/** @import { PoseFile } from '../site/poseFile.mjs' */
+/** @import { MotionClip } from './actorRigClips.mjs' */
+/** @import { BuiltRig } from './dollRig.mjs' */
 /** @import { Gait } from './gait.mjs' */
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,6 +25,9 @@ const repo = resolve(import.meta.dirname, '..');
 
 /** @typedef {Gait & { stand: { elbowDeg: number; motion: readonly IdleOscillator[] }; poses: Readonly<Record<string, Readonly<Record<string, Angles>>>> }} Locomotion The gait of models/poses/locomotion.libsonnet, with its stand and held poses. */
 
+/** @typedef {Clip & { kind: string }} PosedClip A clip of pose frames, as the clips file has it. */
+/** @typedef {ReturnType<typeof compiled>} Compiled */
+
 /**
  * @param {string} [root]
  * @returns {Locomotion}
@@ -27,7 +35,11 @@ const repo = resolve(import.meta.dirname, '..');
 export const readLocomotion = (root = repo) =>
   JSON.parse(evaluateJsonnet("import 'models/poses/locomotion.libsonnet'", root));
 
-/** A pose compiled for a clip: its frame, and the joints it asked past the rig's limits (`askedClamps`). */
+/**
+ * A pose compiled for a clip: its frame, and the joints it asked past the rig's limits (`askedClamps`).
+ * @param {BuiltRig} rig
+ * @param {PoseFile} file
+ */
 function compiled(rig, file) {
   const { frame, report } = compilePose(rig, file);
   return { frame, clamped: askedClamps(file, report.clamped) };
@@ -37,10 +49,19 @@ function compiled(rig, file) {
  * The clips of `gait` (readLocomotion) on `rig`, by name: `stand`, `idle` (the stand with the gait's sway, as an
  * actor's idle carries its motion), each walk a loop in place stating its stride, and each still pose. Returns them and,
  * by clip, what each frame asked past the rig's limits, for a caller that checks them.
+ * @param {BuiltRig} rig
+ * @param {Locomotion} gait
  */
 export function locomotionClips(rig, gait) {
-  const clips = {},
-    reports = {};
+  /** @type {Record<string, PosedClip | MotionClip>} */
+  const clips = {};
+  /** @type {Record<string, Compiled['clamped'][]>} */
+  const reports = {};
+  /**
+   * @param {string} name
+   * @param {Omit<PosedClip, 'frames'>} clip
+   * @param {readonly Compiled[]} poses
+   */
   const add = (name, clip, poses) => {
     clips[name] = { ...clip, frames: poses.map(({ frame }) => frame) };
     reports[name] = poses.map(({ clamped }) => clamped);
@@ -63,7 +84,10 @@ export function locomotionClips(rig, gait) {
   return { clips, reports };
 }
 
-/** What the reports of `locomotionClips` show wrong, one line each. A game plays the frames as they are, so none may stand. */
+/**
+ * What the reports of `locomotionClips` show wrong, one line each. A game plays the frames as they are, so none may stand.
+ * @param {ReturnType<typeof locomotionClips>['reports']} reports
+ */
 export const locomotionProblems = (reports) =>
   Object.entries(reports).flatMap(([clip, frames]) =>
     frames.flatMap((clamped, k) => clamped.map(({ bone }) => `${clip} frame ${k}: ${bone} asks past a limit`)),
@@ -76,6 +100,8 @@ const CLIPS_DOC =
 /**
  * Writes the player's locomotion into the built tree `out`, whose models `manifest` lists, for the rig exportDollRigs
  * writes. Returns the file written, under its pack, and the manifest's motions entry for it.
+ * @param {string} out
+ * @param {Parameters<typeof readDoll>[1]} manifest
  */
 export function exportLocomotion(out, manifest, root = repo) {
   const dressing = dollDressing(readDressing(root), PLAYER);
