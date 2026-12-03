@@ -10,7 +10,7 @@ const { exportMob } = await import('../mobs.mjs');
 const { outputPath, readMobRows, riggedPack } = await import('../layout.mjs');
 const { glbAccessor, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
-const { slerp } = await import('../../site/clipFrames.mjs');
+const { clipEntries, clipPlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
 const { quatToMat3, mulMM, mulMV } = await import('../packages/mobgen/src/core/math.ts');
 
@@ -118,10 +118,10 @@ function clipPose(body, clips, path, time, baked) {
     return idle.kind ? decodeFrame(idle.frames[0]) : decodeFrame(idle.base);
   };
   if (clip.motion) return applyMotion(decodeFrame(clip.base), clip.motion, time, baked.seed);
-  const span = () => (clip.strideMetres * (clip.cycles ?? 1)) / (clip.speedMetresPerSecond ?? bogling.walk_speed);
+  const span = () => clipPlaySeconds(clip, bogling.walk_speed);
   switch (clip.kind) {
     case 'pose':
-      return decodeFrame(sampleClip(clip, clip.loop ? time / (clip.periodSimSeconds ?? span()) : time));
+      return decodeFrame(sampleClip(clip, clip.loop ? time / span() : time));
     case 'overlay':
       return applyOverlay(body, base(), clip, time, baked.side, stance);
     case 'jointDelta':
@@ -135,15 +135,7 @@ function clipPose(body, clips, path, time, baked) {
 }
 
 /** Every clip in the clips file by path, as the rigged GLB names its animations. */
-function clipPaths(clips) {
-  const paths = [];
-  const visit = (node, path) => {
-    if (typeof node.kind === 'string' || Array.isArray(node.motion)) paths.push(path);
-    else for (const [key, child] of Object.entries(node)) visit(child, `${path}/${key}`);
-  };
-  for (const [stance, set] of Object.entries(clips)) visit(set, stance);
-  return paths.sort();
-}
+const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('/')).sort();
 
 const { body, clips, rigged } = bake();
 const animations = players(rigged);

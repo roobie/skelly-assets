@@ -10,8 +10,8 @@
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 /** @import { MobRow } from './layout.mjs' */
 
-import { slerp } from '../site/clipFrames.mjs';
-import { applyJointDelta, applyMotion, applyOverlay, clipSpanSeconds, decodeFrame } from './actorCompose.mjs';
+import { clipEntries, clipPlaySeconds, slerp } from '../site/clipFrames.mjs';
+import { applyJointDelta, applyMotion, applyOverlay, decodeFrame } from './actorCompose.mjs';
 import { mat3ToQuat } from './packages/mobgen/src/core/math.ts';
 
 /** @type {readonly [number, number, number, number]} */
@@ -79,24 +79,14 @@ const evenTimes = (count, span, loop) =>
     : Array.from({ length: loop ? count + 1 : count }, (_, k) => (span * k) / (loop ? count : count - 1));
 
 /**
- * A stride's speed: the clip's own, or the row's walk speed.
- * @param {Readonly<Record<string, unknown>>} clip
+ * The seconds a clip plays over once, at the row's walk speed where it walks at no pace of its own.
+ * @param {Omit<Clip, 'frames'>} clip
  * @param {RigRow} row
  */
-const strideSpeed = (clip, row) =>
-  typeof clip.speedMetresPerSecond === 'number' ? clip.speedMetresPerSecond : row.walk_speed;
-
-/**
- * The seconds a loop takes: its strides' at their speed, or its stated period.
- * @param {Readonly<Record<string, unknown>>} clip
- * @param {RigRow} row
- */
-function loopSeconds(clip, row) {
-  const { strideMetres, cycles = 1, periodSimSeconds } = clip;
-  if (typeof strideMetres === 'number' && typeof cycles === 'number')
-    return (strideMetres * cycles) / strideSpeed(clip, row);
-  if (typeof periodSimSeconds === 'number') return periodSimSeconds;
-  throw new Error('a loop needs a stride or a period');
+function playSeconds(clip, row) {
+  const seconds = clipPlaySeconds(clip, row.walk_speed);
+  if (seconds === undefined) throw new Error('a loop needs a stride or a period');
+  return seconds;
 }
 
 /** @param {Pick<Clip, 'frames'>} clip */
@@ -223,7 +213,7 @@ function poseTimeline(clip, row) {
   if (clip.keyPhases !== undefined || clip.easing !== undefined)
     throw new Error('a pose clip with key phases or easing cannot be keyed evenly');
   const loop = Boolean(clip.loop);
-  const span = clip.frames.length === 1 ? 0 : loop ? loopSeconds(clip, row) : clipSpanSeconds(clip);
+  const span = clip.frames.length === 1 ? 0 : playSeconds(clip, row);
   const frames = loop && clip.frames.length > 1 ? [...clip.frames, firstFrame(clip)] : clip.frames;
   const fields = [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
     (key) => key !== 'root' && key !== 'rotations',
@@ -232,7 +222,7 @@ function poseTimeline(clip, row) {
     times: evenTimes(clip.frames.length, span, loop),
     frames: frames.map(({ root, rotations }) => ({ root, rotations })),
     baked: {
-      ...(typeof clip.strideMetres === 'number' && loop ? { walkSpeed: strideSpeed(clip, row) } : {}),
+      ...(clip.strideMetres !== undefined && loop ? { walkSpeed: clip.speedMetresPerSecond ?? row.walk_speed } : {}),
       ...(fields.length > 0
         ? {
             frameFields: Object.fromEntries(
@@ -287,7 +277,7 @@ function overlayTimeline(body, clip, stance, base) {
  */
 function jointDeltaTimeline(body, clip, base, row) {
   const loop = clip.cursor === 'gaitPhase';
-  const span = loop ? loopSeconds(clip, row) : (clip.durationSimSeconds ?? 1);
+  const span = loop ? playSeconds(clip, row) : (clip.durationSimSeconds ?? 1);
   const live = { speed: row.walk_speed, side: SIDE };
   return {
     ...refinedKeys(evenTimes(clip.frames.length, span, loop), (time) =>
@@ -305,45 +295,50 @@ function jointDeltaTimeline(body, clip, base, row) {
  * @returns {Timeline[]}
  */
 export function rigTimelines(body, clips, row) {
-  /** @type {Timeline[]} */
-  const timelines = [];
-  for (const [stance, set] of Object.entries(
-    /** @type {Readonly<Record<string, Readonly<Record<string, unknown>>>>} */ (clips),
-  )) {
-    /** @type {{ name: string; pose: Pose } | undefined} */
-    let base;
-    const baseOf = () => {
-      base ??= stanceBase(set, stance, row);
-      return base;
+  const sets = /** @type {Readonly<Record<string, Readonly<Record<string, unknown>>>>} */ (clips);
+  /** @type {Map<string, { name: string; pose: Pose }>} */
+  const bases = new Map();
+  /** @param {string} stance */
+  const baseOf = (stance) => {
+    const known = bases.get(stance);
+    if (known) return known;
+    const base = stanceBase(sets[stance] ?? {}, stance, row);
+    bases.set(stance, base);
+    return base;
+  };
+  /**
+   * @param {Readonly<Record<string, unknown>>} node
+   * @param {string} stance
+   */
+  const timelineOf = (node, stance) => {
+    if (isMotion(node)) return motionTimeline(node, body.seed);
+    switch (node.kind) {
+      case 'pose':
+        return poseTimeline(/** @type {Clip & Readonly<Record<string, unknown>>} */ (node), row);
+      case 'overlay':
+        return overlayTimeline(
+          body,
+          /** @type {OverlayClip} */ (/** @type {unknown} */ (node)),
+          stance,
+          baseOf(stance),
+        );
+      case 'jointDelta':
+        return jointDeltaTimeline(
+          body,
+          /** @type {JointDeltaClip} */ (/** @type {unknown} */ (node)),
+          baseOf(stance),
+          row,
+        );
+      default:
+        throw new Error(`${node.kind} is no clip kind a rig can key`);
+    }
+  };
+  return [...clipEntries(sets)].map(([path, node]) => {
+    const { baked, ...keys } = timelineOf(node, path[0] ?? '');
+    return {
+      name: path.join('/'),
+      ...keys,
+      extras: { clip: clipFacts(node), baked: { loop: isLooped(node), ...baked } },
     };
-    /**
-     * @param {Readonly<Record<string, unknown>>} node
-     * @param {string} name
-     */
-    const visit = (node, name) => {
-      if (!isKinded(node) && !isMotion(node)) {
-        for (const [key, child] of Object.entries(node))
-          visit(/** @type {Readonly<Record<string, unknown>>} */ (child), `${name}/${key}`);
-        return;
-      }
-      const { baked, ...keys } = timelineOf(node);
-      timelines.push({ name, ...keys, extras: { clip: clipFacts(node), baked: { loop: isLooped(node), ...baked } } });
-    };
-    /** @param {Readonly<Record<string, unknown>>} node */
-    const timelineOf = (node) => {
-      if (isMotion(node)) return motionTimeline(node, body.seed);
-      switch (node.kind) {
-        case 'pose':
-          return poseTimeline(/** @type {Clip & Readonly<Record<string, unknown>>} */ (node), row);
-        case 'overlay':
-          return overlayTimeline(body, /** @type {OverlayClip} */ (/** @type {unknown} */ (node)), stance, baseOf());
-        case 'jointDelta':
-          return jointDeltaTimeline(body, /** @type {JointDeltaClip} */ (/** @type {unknown} */ (node)), baseOf(), row);
-        default:
-          throw new Error(`${node.kind} is no clip kind a rig can key`);
-      }
-    };
-    visit(set, stance);
-  }
-  return timelines;
+  });
 }

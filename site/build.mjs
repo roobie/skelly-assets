@@ -41,6 +41,7 @@ import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
+import { clipEntries } from './clipFrames.mjs';
 import { MIRRORED_AXIS } from './modelFrame.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
@@ -348,21 +349,21 @@ const plainClip = (clip, set, body, stance) => {
     frames,
   };
 };
-const plainSet = (set, body, stance) =>
-  Object.fromEntries(
-    Object.entries(set).map(([name, clip]) => {
-      if (name === 'idle' && !clip.kind) {
-        const source = clip.slack ?? clip.aggravated;
-        return [name, { kind: 'pose', loop: false, frames: [source.base] }];
-      }
-      if (!clip.kind)
-        return [
-          name,
-          Object.fromEntries(Object.entries(clip).map(([key, value]) => [key, plainClip(value, set, body, stance)])),
-        ];
-      return [name, plainClip(clip, set, body, stance)];
-    }),
-  );
+// An idle of several motions shows as its slack base held still, so the set has one idle to choose.
+const plainSet = (set, body, stance) => {
+  const plain = {};
+  for (const [path, clip] of clipEntries(set)) {
+    const motionIdle = path[0] === 'idle' && path.length > 1;
+    const value = motionIdle
+      ? { kind: 'pose', loop: false, frames: [(set.idle.slack ?? set.idle.aggravated).base] }
+      : plainClip(clip, set, body, stance);
+    const at = motionIdle ? ['idle'] : path;
+    let group = plain;
+    for (const key of at.slice(0, -1)) group = group[key] ??= {};
+    group[at.at(-1)] = value;
+  }
+  return plain;
+};
 const plainClips = (clips, body) => ({
   ...(clips.standing ? { standing: plainSet(clips.standing, body, 'standing') } : {}),
   ...(clips.crawling ? { crawling: plainSet(clips.crawling, body, 'crawling') } : {}),

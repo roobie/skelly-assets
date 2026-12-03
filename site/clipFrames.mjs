@@ -16,6 +16,10 @@ import { quatToMat3 } from './kinematics.mjs';
  * @property {string | readonly string[]} [easing]
  * @property {number} [durationSimSeconds]
  * @property {number} [durationRealSeconds]
+ * @property {number} [periodSimSeconds]
+ * @property {number} [strideMetres]
+ * @property {number} [cycles]
+ * @property {number} [speedMetresPerSecond]
  */
 
 /**
@@ -28,6 +32,42 @@ export function clipSpanSeconds(clip) {
     throw new RangeError('finite clip must carry exactly one of durationSimSeconds or durationRealSeconds');
   }
   return span;
+}
+
+/**
+ * The seconds a clip plays over once: a walk by its strides at the pace it was drawn for, or else at `walkSpeed`, any
+ * other loop by its period, a finite clip by its duration. A loop that states neither has none.
+ * @param {Omit<Clip, 'frames'>} clip
+ * @param {number} walkSpeed
+ * @returns {number | undefined}
+ */
+export function clipPlaySeconds(clip, walkSpeed) {
+  if (!clip.loop) return clipSpanSeconds(clip);
+  if (clip.strideMetres !== undefined)
+    return (clip.strideMetres * (clip.cycles ?? 1)) / (clip.speedMetresPerSecond ?? walkSpeed);
+  return clip.periodSimSeconds;
+}
+
+/**
+ * Whether a node of a clips file is a clip: one of a kind, or an idle's motion, which states the oscillators that
+ * turn its base instead. Any other node groups clips under its keys.
+ * @param {Readonly<Record<string, unknown>>} node
+ */
+const isClipNode = (node) => typeof node.kind === 'string' || Array.isArray(node.motion);
+
+/**
+ * Every clip at or under `node`, in the file's order, with its path of keys from `node`.
+ * @param {Readonly<Record<string, unknown>>} node
+ * @param {readonly string[]} [path]
+ * @returns {Generator<[readonly string[], Readonly<Record<string, unknown>>]>}
+ */
+export function* clipEntries(node, path = []) {
+  if (isClipNode(node)) {
+    yield [path, node];
+    return;
+  }
+  for (const [key, child] of Object.entries(node))
+    yield* clipEntries(/** @type {Readonly<Record<string, unknown>>} */ (child), [...path, key]);
 }
 
 // How a clip moves between two key frames, by the weight of the later one. Minimum jerk is how a practised hand moves
