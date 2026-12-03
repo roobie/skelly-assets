@@ -248,6 +248,7 @@
   'plant-spares': import 'models/catalogue/sets/plant-spares.libsonnet',
   'riot-shield': import 'models/catalogue/sets/riot-shield.libsonnet',
   'rocket-launcher': import 'models/catalogue/sets/rocket-launcher.libsonnet',
+  'rowboat': import 'models/catalogue/sets/rowboat.libsonnet',
   'sandbag': import 'models/catalogue/sets/sandbag.libsonnet',
   'sawhorse-barricade': import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
   'sea-kayak': import 'models/catalogue/sets/sea-kayak.libsonnet',
