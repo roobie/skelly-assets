@@ -252,6 +252,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/riot-shield.libsonnet': heads.of(import 'models/catalogue/sets/riot-shield.libsonnet'),
   'models/catalogue/sets/rocket-launcher.libsonnet': heads.of(import 'models/catalogue/sets/rocket-launcher.libsonnet'),
   'models/catalogue/sets/rowboat.libsonnet': heads.of(import 'models/catalogue/sets/rowboat.libsonnet'),
+  'models/catalogue/sets/sailing-dinghy.libsonnet': heads.of(import 'models/catalogue/sets/sailing-dinghy.libsonnet'),
   'models/catalogue/sets/sandbag.libsonnet': heads.of(import 'models/catalogue/sets/sandbag.libsonnet'),
   'models/catalogue/sets/sawhorse-barricade.libsonnet': heads.of(import 'models/catalogue/sets/sawhorse-barricade.libsonnet'),
   'models/catalogue/sets/sea-kayak.libsonnet': heads.of(import 'models/catalogue/sets/sea-kayak.libsonnet'),

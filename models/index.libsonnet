@@ -251,6 +251,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/riot-shield.libsonnet',
   import 'models/catalogue/sets/rocket-launcher.libsonnet',
   import 'models/catalogue/sets/rowboat.libsonnet',
+  import 'models/catalogue/sets/sailing-dinghy.libsonnet',
   import 'models/catalogue/sets/sandbag.libsonnet',
   import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
   import 'models/catalogue/sets/sea-kayak.libsonnet',

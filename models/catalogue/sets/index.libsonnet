@@ -251,6 +251,7 @@
   'riot-shield': import 'models/catalogue/sets/riot-shield.libsonnet',
   'rocket-launcher': import 'models/catalogue/sets/rocket-launcher.libsonnet',
   'rowboat': import 'models/catalogue/sets/rowboat.libsonnet',
+  'sailing-dinghy': import 'models/catalogue/sets/sailing-dinghy.libsonnet',
   'sandbag': import 'models/catalogue/sets/sandbag.libsonnet',
   'sawhorse-barricade': import 'models/catalogue/sets/sawhorse-barricade.libsonnet',
   'sea-kayak': import 'models/catalogue/sets/sea-kayak.libsonnet',
