@@ -124,9 +124,9 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
     h.hollowCylinder('chimney', 'chimney', 'y', 0.045, 0.05, ht + 0.012, (ht + 0.012) + 0.18, [0.08, 0]),
     h.cylinder('flue', 'hole', 'y', 0.045, ht + 0.19, ht + 0.192, [0.08, 0]),
   ] + [
-    h.turned('vent-%d' % i, 'hole', v[0], [[0, 0], [0, 0.025], [0.004, 0.025], [0.004, 0]], v[1])
+    h.cylinder('vent-%d' % i, 'hole', v.axis, 0.025, v.from, v.from + 0.004, v.at)
     for i in std.range(0, 3)
-    for v in [[['z', [0, 0.08, r - 0.002]], ['x', [r - 0.002, 0.08, 0]], ['z', [0, 0.08, -r - 0.002]], ['x', [-r - 0.002, 0.08, 0]]][i]]
+    for v in [[{ axis: 'z', from: r - 0.002, at: [0, 0.08] }, { axis: 'x', from: r - 0.002, at: [0.08, 0] }, { axis: 'z', from: -r - 0.002, at: [0, 0.08] }, { axis: 'x', from: -r - 0.002, at: [0.08, 0] }][i]]
   ], { body: 'iron-dull', chime: 'iron-dull', clamp: 'steel-grey', chimney: 'steel-galvanised', hole: 'coal-black' }) + { title: 'Charcoal kiln' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'] } } },
   // A cold chisel 200 mm long from 19 mm bar: a mushroomed striking head, the shank, and a ground wedge edge at +x.
   h.compound('chisel', 0.37, [

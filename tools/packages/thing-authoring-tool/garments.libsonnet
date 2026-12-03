@@ -59,7 +59,7 @@ local quilt(o) =
   local at(i) = acrossLo + (acrossHi - acrossLo - n * c.pitch) / 2 + i * c.pitch;
   if c.style == 'channels' then [
     local v = at(i);
-    h.turned('%s-%d' % [c.prefix, i], c.slot, c.along, [[0, 0], [0, c.r], [hi - lo, c.r], [hi - lo, 0]], if c.along == 'z' then [v, c.y - c.r * 0.4, lo] else [lo, c.y - c.r * 0.4, v])
+    h.cylinder('%s-%d' % [c.prefix, i], c.slot, c.along, c.r, lo, hi, if c.along == 'z' then [v, c.y - c.r * 0.4] else [c.y - c.r * 0.4, v])
     for i in std.range(0, n)
   ] else if c.style == 'lines' then [
     local v = at(i);

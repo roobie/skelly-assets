@@ -9,8 +9,9 @@ local zone(id, slot, r, u0, u1, axis, c, steps=6) =
 // A seam band `w` wide standing `t` proud of a ball of radius `r`, at `u` along `axis` from the centre `c`.
 local seam(id, slot, r, u, axis, c, w=0.005, t=0.0015) =
   local ro = std.sqrt(r * r - u * u) + t, ri = std.sqrt(std.max(0, r * r - (std.abs(u) + w) * (std.abs(u) + w))) - 0.004;
-  local shift = if axis == 'x' then [u - w / 2, 0, 0] else if axis == 'y' then [0, u - w / 2, 0] else [0, 0, u - w / 2];
-  turned(id, slot, axis, [[0, ri], [0, ro], [w, ro], [w, ri], [0, ri]], [c[0] + shift[0], c[1] + shift[1], c[2] + shift[2]]);
+  local k = if axis == 'x' then 0 else if axis == 'y' then 1 else 2;
+  local from = c[k] + u - w / 2;
+  h.hollowCylinder(id, slot, axis, ri, ro, from, from + w, [c[i] for i in std.range(0, 2) if i != k]);
 // A flat strip `w` wide lying on y from y0 to y1 between [xa, za] and [xb, zb].
 local strip(id, slot, a, b, w, y0, y1) =
   local dx = b[0] - a[0], dz = b[1] - a[1], l = std.sqrt(dx * dx + dz * dz), nx = -dz / l * w / 2, nz = dx / l * w / 2;

@@ -150,7 +150,7 @@ local can(damage) =
   local lid = m.lid, hl = lid.handle, skirtIn = rimTop + lid.clearance, skirtOut = skirtIn + m.wall;
   local crownTop = lid.crown[std.length(lid.crown) - 1][0], barY = crownTop + hl.y, barEnd = hl.span / 2 + hl.ear.half;
   local lidPieces = [
-    sided(h.turned('skirt', 'lid', 'y', [[-lid.skirt, skirtIn], [-lid.skirt, skirtOut], [lid.overlap, skirtOut], [lid.overlap, skirtIn], [-lid.skirt, skirtIn]])),
+    sided(h.hollowCylinder('skirt', 'lid', 'y', skirtIn, skirtOut, -lid.skirt, lid.overlap)),
     sided(h.turned('crown', 'lid', 'y', [[0, 0]] + [[p[0], skirtOut - p[1]] for p in lid.crown] + [[crownTop, 0]])),
   ] + [
     local x = s * hl.span / 2;
