@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,9 +7,24 @@ import { test } from 'node:test';
 import { landingModels } from '../../site/filter.mjs';
 import { idSuggestions, keepSites, LOOK_LANDING_COUNT, lookedIds, viewSet } from '../../site/lookOptions.mjs';
 import { FORWARD, REVIEW_VIEWS, RIGHT, UNDERSIDE_VIEWS, UP } from '../../site/modelFrame.mjs';
+/** @import { SheetRow } from '../look.mjs' */
+/** @import { View } from '../../site/modelFrame.mjs' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import { lookDigest, lookIds, lookName, mergeRows, staleIds } from '../look.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
+/** @typedef {{ site: string; model: string; at: number[] }} FixtureSite */
+/**
+ * A manifest as the fixtures write it: the entries `look.mjs` reads, with the extras that steer a picture.
+ * @typedef {{
+ *   models: { id: string; pack: string; path: string; label?: { text: string } }[];
+ *   vehicles: { id: string; pack: string; path: string }[];
+ *   assemblies: { id: string; sites: FixtureSite[] }[];
+ *   worn?: Record<string, { model: string; at: number[] }[]>;
+ * }} FixtureManifest
+ */
+
+/** @type {FixtureManifest} */
 const manifest = {
   models: [
     { id: 'fixture_body', pack: 'fixture.vans', path: 'models/fixture_body.glb' },
@@ -93,7 +109,9 @@ test('an assembly picture changes digest when one of its parts is rebuilt or mov
     const before = lookDigest(built, manifest, 'fixture_door_assembly');
     assert.ok(before);
     const moved = structuredClone(manifest);
-    moved.assemblies[0].sites[1].at = [0.2, 0, 0];
+    const site = moved.assemblies[0]?.sites[1];
+    assert.ok(site);
+    site.at = [0.2, 0, 0];
     assert.notEqual(lookDigest(built, moved, 'fixture_door_assembly'), before);
     writeFileSync(join(built, 'fixture.vans/models/fixture_body.glb'), 'body, rebuilt');
     assert.notEqual(lookDigest(built, manifest, 'fixture_door_assembly'), before);
@@ -117,7 +135,9 @@ test('a wearable picture changes digest when the doll it is worn on is rebuilt o
     const before = lookDigest(built, worn, 'fixture_door');
     assert.notEqual(before, lookDigest(built, manifest, 'fixture_door'));
     const moved = structuredClone(worn);
-    moved.worn.fixture_door[1].at = [0, 1.1, 0];
+    const placed = moved.worn?.fixture_door?.[1];
+    assert.ok(placed);
+    placed.at = [0, 1.1, 0];
     assert.notEqual(lookDigest(built, moved, 'fixture_door'), before);
     writeFileSync(join(built, 'fixture.vans/models/fixture_body.glb'), 'body, rebuilt');
     assert.notEqual(lookDigest(built, worn, 'fixture_door'), before);
@@ -154,7 +174,9 @@ test('a printed label steers the picture, so relabelling a model changes its dig
   const built = builtTree();
   try {
     const labelled = structuredClone(manifest);
-    labelled.models[0].label = { text: 'Fixture' };
+    const model = labelled.models[0];
+    assert.ok(model);
+    model.label = { text: 'Fixture' };
     assert.notEqual(lookDigest(built, labelled, 'fixture_body'), lookDigest(built, manifest, 'fixture_body'));
   } finally {
     rmSync(built, { recursive: true, force: true });
@@ -175,6 +197,7 @@ test('a redrawn row replaces its earlier one, the rest of the batch stays and a 
 
 test('a sheet shows one look, so a look with other options drops the rows drawn before it', () => {
   const underside = lookName({ views: 'underside' });
+  /** @type {SheetRow[]} */
   const previous = [
     { id: 'a', digest: '1' },
     { id: 'b', digest: '1', look: underside },
@@ -212,13 +235,34 @@ test('a look keeps only the sites it names by prefix, under an id of its own, an
   assert.throws(() => viewSet('sideways'), /sideways/);
 });
 
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @returns {Vec3}
+ */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/**
+ * @param {readonly View[]} views
+ * @param {string} name
+ */
+const direction = (views, name) => {
+  const found = views.find(([viewName]) => viewName === name)?.[1];
+  assert.ok(found, name);
+  return found;
+};
+
 test('the underside views look up from below at both ends, and the rear from straight behind', () => {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const view = Object.fromEntries(UNDERSIDE_VIEWS);
-  assert.ok(dot(view['below front ¾'], UP) < 0 && dot(view['below front ¾'], FORWARD) > 0);
-  assert.ok(dot(view['below rear ¾'], UP) < 0 && dot(view['below rear ¾'], FORWARD) < 0);
-  assert.equal(dot(view.rear, FORWARD), -1);
-  assert.equal(dot(view.below, UP), -1);
+  /** @param {string} name */
+  const view = (name) => direction(UNDERSIDE_VIEWS, name);
+  assert.ok(dot(view('below front ¾'), UP) < 0 && dot(view('below front ¾'), FORWARD) > 0);
+  assert.ok(dot(view('below rear ¾'), UP) < 0 && dot(view('below rear ¾'), FORWARD) < 0);
+  assert.equal(dot(view('rear'), FORWARD), -1);
+  assert.equal(dot(view('below'), UP), -1);
 });
 
 test('a render is stale when its model changed or left the tree, never when it failed to draw', () => {
@@ -228,6 +272,7 @@ test('a render is stale when its model changed or left the tree, never when it f
     { id: 'gone', digest: '1' },
     { id: 'failed', error: 'no' },
   ];
+  /** @type {Record<string, string>} */
   const now = { same: '1', changed: '2', failed: '1' };
   assert.deepEqual(
     staleIds(rows, (id) => now[id]),
@@ -237,17 +282,20 @@ test('a render is stale when its model changed or left the tree, never when it f
 
 // The review page must draw with the very three.js the showcase draws with, or a review would judge another renderer.
 test('the review page loads the same three.js as the showcase', () => {
-  const importMap = (page) =>
-    JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(repo, 'site', page), 'utf8'))[1]);
+  /** @param {string} page */
+  const importMap = (page) => {
+    const match = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(repo, 'site', page), 'utf8'));
+    assert.ok(match?.[1]);
+    return JSON.parse(match[1]);
+  };
   assert.deepEqual(importMap('look.html'), importMap('index.html'));
 });
 
 // Every model file faces glTF's +z with +y up, so the review page must find a model's front there rather than guess it
 // from the model's proportions, and its right-hand profile on glTF's right, -x.
 test('the review page draws the front from +z, the rear from behind and the side from the right, square to forward', () => {
-  const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const view = Object.fromEntries(REVIEW_VIEWS);
+  /** @param {string} name */
+  const view = (name) => direction(REVIEW_VIEWS, name);
   assert.deepEqual(
     [FORWARD, UP],
     [
@@ -256,10 +304,10 @@ test('the review page draws the front from +z, the rear from behind and the side
     ],
   );
   assert.deepEqual(cross(FORWARD, UP), RIGHT);
-  assert.ok(dot(view['front ¾'], FORWARD) > 0);
-  assert.ok(dot(view['rear ¾'], FORWARD) < 0);
-  assert.equal(dot(view.side, FORWARD), 0);
-  assert.ok(dot(view.side, RIGHT) > 0);
-  assert.equal(dot(view.side, UP), 0);
-  assert.equal(dot(view.top, UP), 1);
+  assert.ok(dot(view('front ¾'), FORWARD) > 0);
+  assert.ok(dot(view('rear ¾'), FORWARD) < 0);
+  assert.equal(dot(view('side'), FORWARD), 0);
+  assert.ok(dot(view('side'), RIGHT) > 0);
+  assert.equal(dot(view('side'), UP), 0);
+  assert.equal(dot(view('top'), UP), 1);
 });

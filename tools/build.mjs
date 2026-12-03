@@ -19,6 +19,7 @@
 /** @import { GeneratedModel, WrittenRecipe } from './packages/thing-export/src/files.ts' */
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
 /** @import { BaseIssue } from 'valibot' */
+/** @import { ModelSource } from './check-sources.mjs' */
 /** @import { generateRow, RecipeTask, RecipeTool, RecipeToolName } from './recipeTools.mjs' */
 /** @import { WieldSets } from './wields.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
@@ -366,11 +367,6 @@ async function writePack(out, packId, tool, generated, { index }) {
 // manifest over them, the mob rows and the sound rows (tools/mobs.mjs and tools/sounds.mjs write their files).
 /** @type {readonly RecipeToolName[]} */
 const PRODUCTION_RECIPE_TOOLS = ['gun', 'thing'];
-
-/**
- * A model's source row as tools/check-sources.mjs, modelSources, reads it.
- * @typedef {{ pack: string; id: string; title?: unknown; taxonomy?: unknown }} ModelSource
- */
 
 /**
  * Each model's title and taxonomy from its source row, keyed by pack and id; the models built and the models whose

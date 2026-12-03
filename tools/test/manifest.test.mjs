@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,10 @@ import { MOB_INDEX, outputPath } from '../layout.mjs';
 import { buildManifest, manifestFiles, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
 
+/**
+ * @param {string} text
+ * @param {(root: string) => void} work
+ */
 const withReuse = (text, work) => {
   const root = mkdtempSync(join(tmpdir(), 'manifest-'));
   try {
@@ -182,7 +187,7 @@ test('the manifest carries what a worn shell covers, so a consumer reads it with
     files: ['fixture.a/assets/models/fixture_a.glb'],
     credit,
   });
-  assert.deepEqual(models[0].covers, ['trunk']);
+  assert.deepEqual(models[0]?.covers, ['trunk']);
 });
 
 test('the manifest carries the doll part a wearable sits on, and leaves it out of a model that is not worn', () => {
@@ -232,10 +237,13 @@ test("the manifest carries a model's mass and drawn volume, and leaves them out 
     files: ['fixture.a/assets/models/fixture_a.glb', 'fixture.a/assets/models/fixture_b.glb'],
     credit,
   });
-  assert.deepEqual([models[0].massKg, models[0].volumeM3], [2, 0.004]);
-  assert.ok(!Object.hasOwn(models[1], 'massKg') && !Object.hasOwn(models[1], 'volumeM3'));
+  const [weighed, unweighed] = models;
+  assert.ok(weighed && unweighed);
+  assert.deepEqual([weighed.massKg, weighed.volumeM3], [2, 0.004]);
+  assert.ok(!Object.hasOwn(unweighed, 'massKg') && !Object.hasOwn(unweighed, 'volumeM3'));
 });
 
+/** @param {Record<string, string>} renames */
 const withRenames = (renames) =>
   buildManifest({
     models: [
@@ -293,15 +301,23 @@ test('a mob row joins the manifest with its actor files, its rigged GLB and no p
       rigged: { pack: 'fixture.mobs.rigged', path: 'fixture_mob.glb' },
     },
   ]);
-  assert.ok(!Object.hasOwn(models[0], 'nodes'));
+  assert.ok(models[0] && !Object.hasOwn(models[0], 'nodes'));
 });
 
 test('the tree check holds a fresh tree to its manifest and the declared packs', () => {
   const manifest = fixtureManifest();
   const files = [...manifestFiles(manifest)].sort();
   const declared = new Set(Object.keys(manifest.packs));
+  /**
+   * @param {string[]} tree
+   * @param {ReadonlySet<string>} [packs]
+   */
   const differences = (tree, packs = declared) => treeDifferences({ files: tree, manifest, declared: packs });
   assert.deepEqual(differences(files), []);
+  /**
+   * @param {readonly string[]} lines
+   * @param {string} needle
+   */
   const reports = (lines, needle) =>
     assert.ok(
       lines.some((line) => line.includes(needle)),
@@ -327,7 +343,9 @@ for (const role of /** @type {const} */ (['smooth', 'rigged']))
     };
     const files = ['fixture.a/assets/models/fixture_a.glb', `fixture.a.${role}/assets/models/fixture_a.glb`];
     const manifest = buildManifest({ models: [model], files, credit });
-    assert.deepEqual(manifest.models[0]?.[role], companion);
+    const [entry] = manifest.models;
+    assert.ok(entry);
+    assert.deepEqual(entry[role], companion);
     const tree = [...files.map((file) => `built/${file}`), 'built/manifest.json'];
     assert.deepEqual(
       treeDifferences({ files: tree, manifest, declared: new Set(['fixture.a', `fixture.a.${role}`]) }),
