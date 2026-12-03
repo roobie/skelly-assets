@@ -132,7 +132,7 @@ local rudder = [
   h.box('rudder-cradle', 'fitting', [-0.025, deckY(stern + 0.41, 0) - 0.01, stern + 0.38], [0.025, rudderY + 0.01, stern + 0.44]),
 ];
 // Carrying toggles at the bow and stern, lying across the deck.
-local toggle(id, z) = h.turned(id, 'toggle', 'x', [[0, 0], [0, 0.012], [0.13, 0.012], [0.13, 0]], [-0.065, deckY(z, 0) + 0.008, z]);
+local toggle(id, z) = h.cylinder(id, 'toggle', 'x', 0.012, -0.065, 0.065, [deckY(z, 0) + 0.008, z]);
 local kayak = h.compound('sea_kayak', 23, std.flattenArrays([length(i) for i in std.range(0, std.length(zs) - 2)])
   + coaming + seat + rudder
   + [hatch(p) for p in m.hatches]
@@ -146,13 +146,13 @@ local kayak = h.compound('sea_kayak', 23, std.flattenArrays([length(i) for i in 
 local blade = [[0.62, -0.016], [0.72, -0.045], [0.88, -0.07], [1.04, -0.066], [1.095, -0.035], [1.1, 0], [1.09, 0.04], [1.04, 0.085], [0.92, 0.095], [0.78, 0.06], [0.62, 0.016]];
 local shaftY = 0.015;
 local paddle = h.compound('kayak_paddle', 0.95, [
-  h.rod('shaft', 'shaft', shaftY, -0.68, 0.68, shaftY),
-  h.rod('ferrule', 'ferrule', shaftY + 0.0015, -0.04, 0.04, shaftY),
+  h.cylinder('shaft', 'shaft', 'x', shaftY, -0.68, 0.68, [shaftY, 0]),
+  h.cylinder('ferrule', 'ferrule', 'x', shaftY + 0.0015, -0.04, 0.04, [shaftY, 0]),
 ] + [
   h.prism('blade-%s' % e[0], 'body', 'y', [[e[1] * p[1], e[1] * p[0]] for p in blade], shaftY - 0.006, shaftY + 0.006)
   for e in [['a', 1], ['b', -1]]
 ] + [
-  h.turned('drip-ring-%s' % e[0], 'ferrule', 'x', [[0, 0], [0, 0.04], [0.008, 0.04], [0.008, 0]], [e[1] * 0.52 - 0.004, shaftY, 0])
+  h.cylinder('drip-ring-%s' % e[0], 'ferrule', 'x', 0.04, e[1] * 0.52 - 0.004, e[1] * 0.52 + 0.004, [shaftY, 0])
   for e in [['a', 1], ['b', -1]]
 ], { body: 'plastic-white', shaft: 'plastic-black', ferrule: 'plastic-charcoal' });
 [
