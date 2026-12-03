@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import showcasePaint from '../../models/showcase-paint.json' with { type: 'json' };
-import { dollDressings, dollModels, readDressing } from '../dress.mjs';
+import { dollDressings, dollModels } from '../dress.mjs';
+import { readDressing } from '../dressingFiles.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 

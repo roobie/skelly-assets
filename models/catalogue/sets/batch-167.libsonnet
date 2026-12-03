@@ -11,12 +11,12 @@ local strap(id, slot, a, b, x0, x1, t=0.006) =
 local duffel(l, r) =
   local hx = l * 0.2, top = 2 * r, reach = top + 0.07;
   [
-    h.rod('body', 'body', r, -l / 2, l / 2, r),
+    h.cylinder('body', 'body', 'x', r, -l / 2, l / 2, [r, 0]),
     box('base', 'body', [-l / 2 + 0.01, 0, -r * 0.5], [l / 2 - 0.01, r * 0.3, r * 0.5]),
-    h.turned('end-left', 'trim', 'x', [[0, 0], [0, r + 0.004], [0.008, r + 0.004], [0.008, 0]], [-l / 2 - 0.004, r, 0]),
-    h.turned('end-right', 'trim', 'x', [[0, 0], [0, r + 0.004], [0.008, r + 0.004], [0.008, 0]], [l / 2 - 0.004, r, 0]),
+    h.cylinder('end-left', 'trim', 'x', r + 0.004, -l / 2 - 0.004, -l / 2 - 0.004 + 0.008, [r, 0]),
+    h.cylinder('end-right', 'trim', 'x', r + 0.004, l / 2 - 0.004, l / 2 - 0.004 + 0.008, [r, 0]),
     h.turned('end-pocket', 'body', 'x', [[0, 0], [0, r * 0.62], [0.025, r * 0.58], [0.03, 0]], [l / 2 + 0.004, r * 0.95, 0]),
-    h.turned('end-pocket-zip', 'trim', 'x', [[0, 0], [0, r * 0.66], [0.008, r * 0.66], [0.008, 0]], [l / 2 + 0.004, r * 0.95, 0]),
+    h.cylinder('end-pocket-zip', 'trim', 'x', r * 0.66, l / 2 + 0.004, l / 2 + 0.004 + 0.008, [r * 0.95, 0]),
     box('zip', 'trim', [-l * 0.44, top - 0.006, -0.008], [l * 0.44, top + 0.004, 0.008]),
     box('zip-pull', 'grip', [l * 0.3, top, 0.004], [l * 0.3 + 0.014, top + 0.008, 0.03]),
     box('base-band', 'trim', [-l / 2 + 0.01, 0, r * 0.5], [l / 2 - 0.01, r * 0.2, r * 0.5 + 0.004]),
@@ -41,7 +41,7 @@ local gym(id, massKg, l, r, body) = h.compound(id, massKg, duffel(l, r), { body:
   h.compound('swag_bag', 4, [
     h.turned('sack', 'body', 'y', [[0, 0], [0, 0.11], [0.03, 0.15], [0.12, 0.16], [0.22, 0.14], [0.29, 0.08], [0.32, 0.035], [0.32, 0]], [0, 0, 0]),
     h.turned('tuft', 'body', 'y', [[0, 0], [0, 0.03], [0.03, 0.045], [0.06, 0.055], [0.065, 0]], [0, 0.32, 0]),
-    h.turned('tie', 'cord', 'y', [[0, 0], [0, 0.042], [0.014, 0.042], [0.014, 0]], [0, 0.315, 0]),
+    h.cylinder('tie', 'cord', 'y', 0.042, 0.315, 0.329),
     box('tie-end-a', 'cord', [0.035, 0.24, 0.02], [0.045, 0.325, 0.03]),
     box('tie-end-b', 'cord', [0.025, 0.25, 0.034], [0.035, 0.325, 0.044]),
   ], { body: 'cloth-canvas', cord: 'cord-cotton' }) + { title: 'Swag bag' } + h.inHand('swag_bag', 'tuft') + { voxelGrain: 0.004 } + { taxonomy: { category: 'containers', tags: { material: ['fabric'] } } },
@@ -58,7 +58,7 @@ local gym(id, massKg, l, r, body) = h.compound(id, massKg, duffel(l, r), { body:
     box('shelf', 'wood', [-0.17, 0, -0.1], [0.17, 0.025, 0.12]),
     box('shelf-lip', 'wood', [-0.17, 0.025, 0.1], [0.17, 0.045, 0.12]),
     h.prism('bundle', 'canvas', 'x', [[0.025, -0.08], [0.025, 0.08], [0.05, 0.105], [0.37, 0.105], [0.4, 0.08], [0.4, -0.08], [0.37, -0.1], [0.05, -0.1]], -0.13, 0.13),
-    h.turned('roll', 'canvas', 'x', [[0, 0], [0, 0.048], [0.27, 0.048], [0.27, 0]], [-0.135, 0.4, 0.06]),
+    h.cylinder('roll', 'canvas', 'x', 0.048, -0.135, 0.135, [0.4, 0.06]),
     box('flap', 'canvas', [-0.125, 0.29, 0.1], [0.125, 0.4, 0.114]),
     box('flap-hem', 'cord', [-0.125, 0.285, 0.1], [0.125, 0.295, 0.116]),
   ] + [
@@ -77,11 +77,11 @@ local gym(id, massKg, l, r, body) = h.compound(id, massKg, duffel(l, r), { body:
   // pockets on its sides, a grab loop and padded shoulder straps on its back. Front on +z.
   h.compound('travelpack', 0.52, [
     box('body', 'body', [-0.145, 0, -0.085], [0.145, 0.295, 0.085]),
-    h.turned('crown', 'body', 'z', [[0, 0], [0, 0.145], [0.17, 0.145], [0.17, 0]], [0, 0.295, -0.085]),
+    h.cylinder('crown', 'body', 'z', 0.145, -0.085, 0.085, [0, 0.295]),
     box('base', 'trim', [-0.148, 0, -0.088], [0.148, 0.02, 0.088]),
     box('pocket', 'body', [-0.115, 0.03, 0.085], [0.115, 0.16, 0.12]),
-    h.turned('pocket-top', 'body', 'z', [[0, 0], [0, 0.115], [0.035, 0.115], [0.035, 0]], [0, 0.16, 0.085]),
-    h.turned('zip', 'trim', 'z', [[0, 0.139], [0, 0.149], [0.006, 0.149], [0.006, 0.139], [0, 0.139]], [0, 0.295, 0.082]),
+    h.cylinder('pocket-top', 'body', 'z', 0.115, 0.085, 0.12, [0, 0.16]),
+    h.hollowCylinder('zip', 'trim', 'z', 0.139, 0.149, 0.082, 0.088, [0, 0.295]),
     box('pocket-zip', 'trim', [-0.1, 0.2, 0.118], [0.1, 0.206, 0.123]),
     box('pull-a', 'grip', [0.09, 0.19, 0.12], [0.1, 0.21, 0.126]),
     box('pull-b', 'grip', [0.12, 0.38, 0.06], [0.13, 0.4, 0.066]),
@@ -99,9 +99,9 @@ local gym(id, massKg, l, r, body) = h.compound(id, massKg, duffel(l, r), { body:
   h.compound('wicker_backpack', 0.68, [
     h.turned('basket', 'body', 'y', [[0, 0], [0, 0.125], [0.015, 0.135], [0.36, 0.16], [0.36, 0]], [0, 0, 0]),
     h.turned('lid', 'rim', 'y', [[0, 0], [0, 0.168], [0.02, 0.168], [0.045, 0.12], [0.055, 0]], [0, 0.355, 0]),
-    h.turned('lid-loop', 'strap', 'y', [[0, 0.018], [0, 0.026], [0.012, 0.026], [0.012, 0.018], [0, 0.018]], [0, 0.41, 0]),
+    h.hollowCylinder('lid-loop', 'strap', 'y', 0.018, 0.026, 0.41, 0.422),
   ] + [
-    h.turned('ring-%d' % i, 'rim', 'y', [[0, 0], [0, 0.126 + 0.034 * y / 0.36 + 0.005], [0.012, 0.126 + 0.034 * y / 0.36 + 0.005], [0.012, 0]], [0, y, 0])
+    h.cylinder('ring-%d' % i, 'rim', 'y', 0.126 + 0.034 * y / 0.36 + 0.005, y, y + 0.012)
     for i in std.range(0, 5)
     for y in [0.01 + i * 0.06]
   ] + [

@@ -28,6 +28,7 @@ local chunk(id, massKg, length, width, height) =
         box('nub', 'gore', [-a * 0.98, height * 0.25, -b * 0.3], [-a * 0.7, height * 0.55, b * 0.15]),
       ] }),
       finish: { skin: 'body-skin-sickly', gore: 'body-gore' },
+      paintable: ['skin'],
       ports: [],
     }],
     connections: [],

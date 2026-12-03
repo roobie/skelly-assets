@@ -1,5 +1,6 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
-local box = h.box, turned = h.turned, prism = h.prism, disc = h.disc;
+local box = h.box, turned = h.turned, prism = h.prism;
+local cylinder = h.cylinder;
 // A blade on the z axis from radius r0 to r1 at angle a, `w0` wide at the root and `w1` at the tip, centred on (cx, cy).
 local blade(id, slot, cx, cy, a, r0, r1, w0, w1, z0, z1) =
   local c = std.cos(a), s = std.sin(a), px = -s, py = c;
@@ -33,16 +34,16 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
     box('brace-mid-right', 'frame', [0.16, 0.68, -0.18], [0.19, 0.71, 0.18]),
     // Millstone housing and hopper on a deck between the legs, with the flour spout to the front.
     box('deck', 'deck', [-0.25, 0.33, -0.25], [0.25, 0.36, 0.25]),
-    disc('housing', 'housing', 0.17, 0.36, 0.52),
-    disc('housing-rim', 'frame', 0.18, 0.50, 0.53),
+    cylinder('housing', 'housing', 'y', 0.17, 0.36, 0.52),
+    cylinder('housing-rim', 'frame', 'y', 0.18, 0.50, 0.53),
     turned('hopper', 'hopper', 'y', [[0, 0], [0, 0.05], [0.14, 0.15], [0.15, 0.15], [0.15, 0]], [0, 0.53, 0]),
     box('spout', 'housing', [-0.03, 0.40, 0.16], [0.03, 0.45, 0.26]),
     // Drive shaft up the middle to the head.
-    turned('shaft', 'shaft', 'y', [[0, 0], [0, 0.015], [top - 0.68, 0.015], [top - 0.68, 0]], [0, 0.68, 0]),
+    h.cylinder('shaft', 'shaft', 'y', 0.015, 0.68, top),
     // Gearbox head on a turntable, the rotor axle toward +z.
-    disc('turntable', 'frame', 0.1, top, top + 0.02),
+    cylinder('turntable', 'frame', 'y', 0.1, top, top + 0.02),
     box('gearbox', 'gearbox', [-0.07, top + 0.02, -0.15], [0.07, top + 0.13, 0.10]),
-    turned('axle', 'shaft', 'z', [[0, 0], [0, 0.02], [0.08, 0.02], [0.08, 0]], [0, hubY, 0.10]),
+    h.cylinder('axle', 'shaft', 'z', 0.02, 0.10, 0.18, [0, hubY]),
     turned('hub', 'hub', 'z', [[0, 0], [0, 0.06], [0.04, 0.06], [0.07, 0.03], [0.07, 0]], [0, hubY, 0.18]),
     // Tail boom and vane behind.
     box('tail-boom', 'frame', [-0.015, hubY - 0.015, -0.55], [0.015, hubY + 0.015, -0.15]),
@@ -56,13 +57,13 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
   h.compound('camera', 0.2, [
     box('body', 'body', [-0.050, 0, -0.015], [0.050, 0.060, 0.015]),
     box('grip', 'trim', [-0.050, 0.004, 0.015], [-0.034, 0.056, 0.019]),
-    turned('lens-ring', 'trim', 'z', [[0, 0], [0, 0.019], [0.006, 0.019], [0.006, 0]], [0.012, 0.030, 0.015]),
+    h.cylinder('lens-ring', 'trim', 'z', 0.019, 0.015, 0.021, [0.012, 0.030]),
     turned('lens-barrel', 'body', 'z', [[0, 0], [0, 0.016], [0.012, 0.015], [0.012, 0]], [0.012, 0.030, 0.021]),
     turned('lens', 'lens', 'z', [[0, 0], [0, 0.010], [0.002, 0.009], [0.002, 0]], [0.012, 0.030, 0.033]),
     box('flash', 'flash', [-0.032, 0.046, 0.015], [-0.014, 0.054, 0.017]),
     box('finder', 'lens', [0.032, 0.048, 0.015], [0.042, 0.054, 0.017]),
-    disc('shutter', 'button', 0.005, 0.060, 0.064, 0.034, 0),
-    disc('power', 'trim', 0.003, 0.060, 0.062, 0.018, 0),
+    cylinder('shutter', 'button', 'y', 0.005, 0.060, 0.064, [0.034, 0]),
+    cylinder('power', 'trim', 'y', 0.003, 0.060, 0.062, [0.018, 0]),
     box('screen', 'screen', [-0.040, 0.008, -0.017], [0.022, 0.052, -0.015]),
     box('dial', 'trim', [0.030, 0.020, -0.017], [0.042, 0.040, -0.015]),
   ], { body: 'alu-bare', trim: 'plastic-charcoal', lens: 'glass-grey', flash: 'plastic-frosted', button: 'steel-stainless', screen: 'screen-black' }) + { title: 'Camera' } + h.inHand('camera', 'body') + { voxelGrain: 0.002 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'metal'], setting: ['modern'] } } },
@@ -75,14 +76,14 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
     box('hump', 'body', [-0.022, 0.080, -0.032], [0.022, 0.100, 0.022]),
     prism('hump-face', 'body', 'x', [[0.080, 0.022], [0.080, 0.034], [0.100, 0.022]], -0.022, 0.022),
     box('shoe', 'metal', [-0.010, 0.100, -0.012], [0.010, 0.104, 0.010]),
-    disc('mode-dial', 'trim', 0.012, 0.080, 0.090, 0.048, -0.008),
-    disc('shutter', 'metal', 0.006, 0.078, 0.084, -0.055, 0.045),
-    turned('mount', 'metal', 'z', [[0, 0], [0, 0.030], [0.005, 0.030], [0.005, 0]], [0.004, 0.042, 0.035]),
-    turned('lens', 'lens', 'z', [[0, 0], [0, 0.034], [0.110, 0.034], [0.110, 0]], [0.004, 0.042, 0.040]),
-    turned('zoom-ring', 'grip', 'z', [[0, 0], [0, 0.036], [0.035, 0.036], [0.035, 0]], [0.004, 0.042, 0.060]),
-    turned('focus-ring', 'grip', 'z', [[0, 0], [0, 0.0355], [0.015, 0.0355], [0.015, 0]], [0.004, 0.042, 0.115]),
-    turned('front-ring', 'trim', 'z', [[0, 0], [0, 0.036], [0.006, 0.036], [0.006, 0]], [0.004, 0.042, 0.144]),
-    turned('glass', 'glass', 'z', [[0, 0], [0, 0.028], [0.002, 0.028], [0.002, 0]], [0.004, 0.042, 0.150]),
+    cylinder('mode-dial', 'trim', 'y', 0.012, 0.080, 0.090, [0.048, -0.008]),
+    cylinder('shutter', 'metal', 'y', 0.006, 0.078, 0.084, [-0.055, 0.045]),
+    h.cylinder('mount', 'metal', 'z', 0.030, 0.035, 0.04, [0.004, 0.042]),
+    h.cylinder('lens', 'lens', 'z', 0.034, 0.040, 0.15, [0.004, 0.042]),
+    h.cylinder('zoom-ring', 'grip', 'z', 0.036, 0.060, 0.095, [0.004, 0.042]),
+    h.cylinder('focus-ring', 'grip', 'z', 0.0355, 0.115, 0.13, [0.004, 0.042]),
+    h.cylinder('front-ring', 'trim', 'z', 0.036, 0.144, 0.15, [0.004, 0.042]),
+    h.cylinder('glass', 'glass', 'z', 0.028, 0.150, 0.152, [0.004, 0.042]),
     box('screen', 'screen', [-0.045, 0.010, -0.037], [0.035, 0.065, -0.035]),
     box('eyecup', 'grip', [-0.012, 0.072, -0.044], [0.012, 0.094, -0.032]),
   ], { body: 'polymer-black', grip: 'rubber-black', metal: 'steel-stainless', trim: 'plastic-charcoal', lens: 'polymer-black', glass: 'glass-grey', screen: 'screen-black' }) + { title: 'Professional camera' } + h.inHand('professional_camera', 'grip') + { voxelGrain: 0.004 } + { taxonomy: { category: 'electrical', tags: { material: ['plastic', 'rubber'], setting: ['modern'] } } },
@@ -94,7 +95,7 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
     box('face', 'face', [-0.022, 0.014, -0.053], [0.022, 0.016, 0.053]),
     box('screen', 'screen', [-0.017, 0.016, -0.040], [0.017, 0.017, -0.010]),
     box('earpiece', 'key', [-0.006, 0.016, -0.050], [0.006, 0.017, -0.047]),
-    disc('nav', 'nav', 0.007, 0.016, 0.018, 0, 0.001),
+    cylinder('nav', 'nav', 'y', 0.007, 0.016, 0.018, [0, 0.001]),
     box('soft-left', 'key', [-0.019, 0.016, -0.004], [-0.010, 0.0175, 0.002]),
     box('soft-right', 'key', [0.010, 0.016, -0.004], [0.019, 0.0175, 0.002]),
     turned('antenna', 'body', 'y', [[0, 0], [0, 0.004], [0.012, 0.0035], [0.012, 0]], [0.016, 0.004, -0.058]),
@@ -106,14 +107,14 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
 
   // A handmade Yagi antenna on a 600 mm square wooden boom, pointing toward +x: a reflector, a split driven
   // element with its coax lead and four directors, copper rods running across z.
-  local y = 0.012, el(id, slot, x, half) = turned(id, slot, 'z', [[0, 0], [0, 0.003], [2 * half, 0.003], [2 * half, 0]], [x, y, -half]);
+  local y = 0.012, el(id, slot, x, half) = h.cylinder(id, slot, 'z', 0.003, -half, -half + 2 * half, [x, y]);
   h.compound('directional_antenna', 0.26, [
     box('boom', 'boom', [-0.300, y - 0.010, -0.010], [0.300, y + 0.010, 0.010]),
     el('reflector', 'element', -0.270, 0.170),
-    turned('driven-a', 'element', 'z', [[0, 0], [0, 0.003], [0.150, 0.003], [0.150, 0]], [-0.150, y, -0.160]),
-    turned('driven-b', 'element', 'z', [[0, 0], [0, 0.003], [0.150, 0.003], [0.150, 0]], [-0.150, y, 0.010]),
+    h.cylinder('driven-a', 'element', 'z', 0.003, -0.160, -0.01, [-0.150, y]),
+    h.cylinder('driven-b', 'element', 'z', 0.003, 0.010, 0.16, [-0.150, y]),
     box('terminal', 'terminal', [-0.165, y + 0.010, -0.015], [-0.135, y + 0.016, 0.015]),
-    turned('lead', 'lead', 'x', [[0, 0], [0, 0.003], [0.130, 0.003], [0.130, 0]], [-0.295, y + 0.013, 0.006]),
+    h.cylinder('lead', 'lead', 'x', 0.003, -0.295, -0.165, [y + 0.013, 0.006]),
     el('director-a', 'element', -0.050, 0.145),
     el('director-b', 'element', 0.060, 0.140),
     el('director-c', 'element', 0.170, 0.135),
@@ -163,7 +164,7 @@ local strut(prefix, slot, x0, z0, y0, x1, z1, y1, t, n) = [
     box('boot-b', 'boot', [-0.034, 0, -0.061], [0.034, 0.036, -0.052]),
     turned('head', 'head', 'z', [[0, 0], [0, 0.020], [0.020, 0.024], [0.022, 0.024], [0.022, 0]], [0, 0.0175, -0.082]),
     box('screen', 'screen', [-0.022, 0.035, -0.040], [0.022, 0.036, -0.012]),
-    disc('knob', 'knob', 0.010, 0.035, 0.042, 0, 0.012),
+    cylinder('knob', 'knob', 'y', 0.010, 0.035, 0.042, [0, 0.012]),
     box('knob-mark', 'lamp-red', [-0.001, 0.042, 0.004], [0.001, 0.043, 0.012]),
   ] + [
     box('lamp-%d' % i, if i < 2 then 'lamp-green' else if i < 4 then 'lamp-yellow' else 'lamp-red', [-0.022 + i * 0.009, 0.035, -0.054], [-0.016 + i * 0.009, 0.037, -0.048])

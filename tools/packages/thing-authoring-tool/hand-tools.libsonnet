@@ -10,5 +10,5 @@ local box(id, slot, min, max) = { id: id, slot: slot, kind: 'box', min: min, max
 local turned(id, slot, axis, profile, origin=null) = { id: id, slot: slot, kind: 'turned', axis: axis, profile: profile } + (if origin == null then {} else { origin: origin });
 local prism(id, slot, axis, profile, start, end) = { id: id, slot: slot, kind: 'prism', axis: axis, profile: profile, start: start, end: end };
 // A tool lies along x as compound.libsonnet's `gripOn` says; a flat-bladed one lies in the xz plane, as deadvox's melee tools do.
-local gripOn = (import 'compound.libsonnet').gripOn;
-{ item: item, compound: compound, box: box, turned: turned, prism: prism, gripOn: gripOn }
+local authoring = import 'compound.libsonnet';
+{ item: item, compound: compound, box: box, turned: turned, prism: prism, gripOn: authoring.gripOn, cylinder: authoring.cylinder }

@@ -14,7 +14,7 @@ local anvil(s) = h.scaled([
   box('step', 'body', [-0.2, 0.19, -0.04], [-0.15, 0.235, 0.04]),
   h.turned('horn', 'body', 'x', [[0, 0], [0, 0.006], [0.03, 0.017], [0.1, 0.031], [0.19, 0.038], [0.19, 0]], [-0.37, 0.21, 0]),
   box('hardy', 'hole', [0.2, 0.2495, -0.012], [0.224, 0.2505, 0.012]),
-  h.disc('pritchel', 'hole', 0.007, 0.2495, 0.2505, 0.165, 0),
+  h.cylinder('pritchel', 'hole', 'y', 0.007, 0.2495, 0.2505, [0.165, 0]),
 ], s);
 local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black' };
 [
@@ -29,13 +29,13 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   h.compound('scavenged_anvil', 66, [
     box('flange', 'body', [-0.2, 0, -0.1], [0.2, 0.03, 0.1]),
     box('block', 'body', [-0.2, 0.03, -0.06], [0.14, 0.15, 0.06]),
-    h.turned('round', 'body', 'z', [[0, 0], [0, 0.06], [0.12, 0.06], [0.12, 0]], [0.14, 0.09, -0.06]),
+    h.cylinder('round', 'body', 'z', 0.06, -0.06, 0.06, [0.14, 0.09]),
     box('round-fill', 'body', [0.14, 0.03, -0.06], [0.2, 0.09, 0.06]),
     box('face', 'face', [-0.2, 0.15, -0.06], [0.14, 0.152, 0.06]),
-    h.turned('face-round', 'face', 'z', [[0, 0], [0, 0.0615], [0.12, 0.0615], [0.12, 0]], [0.14, 0.09, -0.06]) + { profile: [[0, 0.059], [0, 0.0615], [0.12, 0.0615], [0.12, 0.059], [0, 0.059]] },
-    h.disc('boss-a', 'bolt', 0.016, 0.03, 0.05, -0.16, 0.08),
-    h.disc('boss-b', 'bolt', 0.016, 0.03, 0.05, 0.16, -0.08),
-    h.disc('boss-c', 'bolt', 0.016, 0.03, 0.05, -0.16, -0.08),
+    h.hollowCylinder('face-round', 'face', 'z', 0.059, 0.0615, -0.06, 0.06, [0.14, 0.09]),
+    h.cylinder('boss-a', 'bolt', 'y', 0.016, 0.03, 0.05, [-0.16, 0.08]),
+    h.cylinder('boss-b', 'bolt', 'y', 0.016, 0.03, 0.05, [0.16, -0.08]),
+    h.cylinder('boss-c', 'bolt', 'y', 0.016, 0.03, 0.05, [-0.16, -0.08]),
     box('paint-a', 'paint', [-0.17, 0.05, 0.0595], [-0.05, 0.13, 0.061]),
     box('paint-b', 'paint', [-0.12, 0.031, -0.1], [0.05, 0.0315, -0.065]),
     box('rust-a', 'rust', [0.0, 0.04, 0.0595], [0.1, 0.1, 0.061]),
@@ -45,13 +45,13 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   local r = 0.13, ht = 0.3;
   h.compound('stump_anvil', 15, [
     h.turned('stump', 'bark', 'y', [[0, 0], [0, r + 0.008], [0.04, r], [ht, r * 0.96], [ht, 0]]),
-    h.disc('top', 'end', r * 0.96 - 0.008, ht, ht + 0.002),
-    h.tube('ring', 'grain', 0.05, 0.054, 0, 0.002, 0, 0) + { axis: 'y', origin: [0, ht + 0.0005, 0] },
+    h.cylinder('top', 'end', 'y', r * 0.96 - 0.008, ht, ht + 0.002),
+    h.hollowCylinder('ring', 'grain', 'y', 0.05, 0.054, ht + 0.0005, (ht + 0.0005) + 0.002),
     box('plate-a', 'plate', [-0.11, ht + 0.002, -0.08], [0.11, ht + 0.014, -0.03]),
     box('plate-b', 'plate', [-0.11, ht + 0.002, 0.03], [0.11, ht + 0.014, 0.08]),
     box('bar', 'bar', [-0.1, ht + 0.002, -0.025], [0.1, ht + 0.03, 0.025]),
   ] + [
-    h.disc('bolt-%d' % i, 'bolt', 0.008, ht + 0.014, ht + 0.02, [-0.09, 0.09][i % 2], [-0.055, 0.055][std.floor(i / 2)])
+    h.cylinder('bolt-%d' % i, 'bolt', 'y', 0.008, ht + 0.014, ht + 0.02, [[-0.09, 0.09][i % 2], [-0.055, 0.055][std.floor(i / 2)]])
     for i in std.range(0, 3)
   ], { bark: 'bark', end: 'wood-pine', grain: 'wood-oak', plate: 'steel-grey', bar: 'steel-bright', bolt: 'iron-dull' }) + { title: 'Stump anvil' } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal', 'wood'] } } },
   // Bolt cutters 460 mm long: tubular arms with red grips, splaying to 70 mm apart, the compound head plates and pivot
@@ -66,7 +66,7 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
     h.prism('jaws', 'jaw', 'y', [[-0.018, 0.4], [0.018, 0.4], [0.003, 0.46], [-0.003, 0.46]], -0.008, 0.008),
     box('bite', 'gap', [0.4, -0.0085, -0.0006], [0.46, 0.0085, 0.0006]),
   ] + [
-    h.disc('pivot-%d' % i, 'bolt', 0.006, -0.013, 0.013, [0.325, 0.325, 0.385][i], [-0.012, 0.012, 0][i])
+    h.cylinder('pivot-%d' % i, 'bolt', 'y', 0.006, -0.013, 0.013, [[0.325, 0.325, 0.385][i], [-0.012, 0.012, 0][i]])
     for i in [0, 1, 2]
   ], { arm: 'steel-grey', grip: 'plastic-red', head: 'steel-blued', jaw: 'steel-hardened', gap: 'coal-black', bolt: 'steel-bright' }) + { title: 'Bolt cutters' } + h.gripOn('bolt_cutters', 'grip-a') + { taxonomy: { category: 'tools', tags: { material: ['metal'] } } },
   // A two-part sand mould in a wooden flask 400 by 260 mm and 200 mm high: a lower drag and an upper cope, packed
@@ -88,11 +88,11 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   ]) + [
     box('sand', 'sand', [-L + t, 0, -W + t], [L - t, 0.195, W - t]),
     box('parting', 'gap', [-L + 0.001, 0.098, -W + 0.001], [L - 0.001, 0.102, W - 0.001]),
-    h.disc('cup', 'gap', 0.025, 0.1945, 0.1955, -0.1, 0.03),
-    h.disc('cup-rim', 'sand', 0.035, 0.195, 0.205, -0.1, 0.03) + { profile: [[0, 0.025], [0, 0.035], [0.01, 0.035], [0.01, 0.025], [0, 0.025]] },
-    h.disc('riser', 'gap', 0.018, 0.1945, 0.1955, 0.1, -0.03),
-    h.disc('pin-a', 'pin', 0.006, 0.12, 0.215, -L - 0.015, 0),
-    h.disc('pin-b', 'pin', 0.006, 0.12, 0.215, L + 0.015, 0),
+    h.cylinder('cup', 'gap', 'y', 0.025, 0.1945, 0.1955, [-0.1, 0.03]),
+    h.hollowCylinder('cup-rim', 'sand', 'y', 0.025, 0.035, 0.195, 0.205, [-0.1, 0.03]),
+    h.cylinder('riser', 'gap', 'y', 0.018, 0.1945, 0.1955, [0.1, -0.03]),
+    h.cylinder('pin-a', 'pin', 'y', 0.006, 0.12, 0.215, [-L - 0.015, 0]),
+    h.cylinder('pin-b', 'pin', 'y', 0.006, 0.12, 0.215, [L + 0.015, 0]),
   ], { flask: 'wood-oak', sand: 'brick-buff', gap: 'coal-black', pin: 'steel-grey' }) + { title: 'Casting mold' } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['wood', 'stone'] } } },
   // A tabletop charcoal forge 480 mm long: a steel pan 380 by 280 mm on four short legs, a round firepot holding
   // charcoal, and an air pipe to a hand-cranked blower at the +x end.
@@ -105,11 +105,11 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
     box('pan-right', 'pan', [0.185, yp, -0.14], [0.19, yp + 0.07, 0.14]),
     h.turned('firepot', 'pan', 'y', [[0, 0], [0, 0.05], [0.05, 0.09], [0.05, 0]], [0, yp - 0.045, 0]),
     h.turned('charcoal', 'coal', 'y', [[0, 0], [0, 0.09], [0.012, 0.075], [0.025, 0.04], [0.03, 0]], [0, yp + 0.005, 0]),
-    h.disc('ember', 'ember', 0.03, yp + 0.03, yp + 0.036, 0.01, 0.0),
-    h.rod('pipe', 'pipe', 0.016, 0.0, 0.25, yp - 0.03),
-    h.turned('blower', 'blower', 'z', [[0, 0], [0, 0.07], [0.06, 0.07], [0.06, 0]], [0.3, yp + 0.02, -0.03]),
+    h.cylinder('ember', 'ember', 'y', 0.03, yp + 0.03, yp + 0.036, [0.01, 0]),
+    h.cylinder('pipe', 'pipe', 'x', 0.016, 0.0, 0.25, [yp - 0.03, 0]),
+    h.cylinder('blower', 'blower', 'z', 0.07, -0.03, 0.03, [0.3, yp + 0.02]),
     box('crank', 'pipe', [0.295, yp + 0.015, 0.03], [0.305, yp + 0.09, 0.04]),
-    h.turned('crank-handle', 'grip', 'z', [[0, 0], [0, 0.008], [0.05, 0.008], [0.05, 0]], [0.3, yp + 0.09, 0.04]),
+    h.cylinder('crank-handle', 'grip', 'z', 0.008, 0.04, 0.09, [0.3, yp + 0.09]),
   ] + [
     box('leg-%d' % i, 'pan', [x - 0.01, 0, z - 0.01], [x + 0.01, yp, z + 0.01])
     for i in std.range(0, 3)
@@ -120,18 +120,18 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   // and four air holes round the foot.
   local r = 0.29, ht = 0.85;
   h.compound('charcoal_kiln', 40, h.drum(r, ht, 2, false) + [
-    h.disc('lid', 'body', r + 0.006, ht, ht + 0.012),
-    h.tube('chimney', 'chimney', 0.045, 0.05, 0, 0.18) + { axis: 'y', origin: [0.08, ht + 0.012, 0] },
-    h.disc('flue', 'hole', 0.045, ht + 0.19, ht + 0.192, 0.08, 0),
+    h.cylinder('lid', 'body', 'y', r + 0.006, ht, ht + 0.012),
+    h.hollowCylinder('chimney', 'chimney', 'y', 0.045, 0.05, ht + 0.012, (ht + 0.012) + 0.18, [0.08, 0]),
+    h.cylinder('flue', 'hole', 'y', 0.045, ht + 0.19, ht + 0.192, [0.08, 0]),
   ] + [
-    h.turned('vent-%d' % i, 'hole', v[0], [[0, 0], [0, 0.025], [0.004, 0.025], [0.004, 0]], v[1])
+    h.cylinder('vent-%d' % i, 'hole', v.axis, 0.025, v.from, v.from + 0.004, v.at)
     for i in std.range(0, 3)
-    for v in [[['z', [0, 0.08, r - 0.002]], ['x', [r - 0.002, 0.08, 0]], ['z', [0, 0.08, -r - 0.002]], ['x', [-r - 0.002, 0.08, 0]]][i]]
+    for v in [[{ axis: 'z', from: r - 0.002, at: [0, 0.08] }, { axis: 'x', from: r - 0.002, at: [0.08, 0] }, { axis: 'z', from: -r - 0.002, at: [0, 0.08] }, { axis: 'x', from: -r - 0.002, at: [0.08, 0] }][i]]
   ], { body: 'iron-dull', chime: 'iron-dull', clamp: 'steel-grey', chimney: 'steel-galvanised', hole: 'coal-black' }) + { title: 'Charcoal kiln' } + { taxonomy: { category: 'machinery', tags: { material: ['metal'] } } },
   // A cold chisel 200 mm long from 19 mm bar: a mushroomed striking head, the shank, and a ground wedge edge at +x.
   h.compound('chisel', 0.37, [
     h.turned('head', 'head', 'x', [[0, 0], [0, 0.009], [0.004, 0.0105], [0.012, 0.0095], [0.012, 0]], [0, 0.0105, 0]),
-    h.turned('shank', 'shank', 'x', [[0, 0], [0, 0.0095], [0.15, 0.0095], [0.15, 0]], [0.012, 0.0105, 0]),
+    h.cylinder('shank', 'shank', 'x', 0.0095, 0.012, 0.162, [0.0105, 0]),
     h.prism('wedge', 'shank', 'z', [[0.162, 0.001], [0.19, 0.0085], [0.19, 0.0125], [0.162, 0.02]], -0.0085, 0.0085),
     h.prism('edge', 'edge', 'z', [[0.19, 0.0085], [0.2, 0.01], [0.2, 0.011], [0.19, 0.0125]], -0.0085, 0.0085),
   ], { head: 'steel-heat-tint', shank: 'steel-grey', edge: 'steel-bright' }) + { title: 'Chisel' } + h.gripOn('chisel', 'shank') + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'] } } },
@@ -139,7 +139,7 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   // little dross on the floor.
   h.compound('crucible', 1, [
     h.turned('pot', 'pot', 'y', [[0, 0], [0, 0.058], [0.15, 0.067], [0.165, 0.067], [0.165, 0.055], [0.025, 0.046], [0.025, 0]]),
-    h.disc('dross', 'dross', 0.044, 0.025, 0.028),
+    h.cylinder('dross', 'dross', 'y', 0.044, 0.025, 0.028),
     h.prism('lip', 'pot', 'y', [[0.06, -0.012], [0.06, 0.012], [0.078, 0.006], [0.078, -0.006]], 0.155, 0.167),
   ], { pot: 'ceramic-grey', dross: 'coal-black' }) + { title: 'Crucible' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['ceramic'] } } },
   // A crude cast bronze nail 40 mm long: a lumpy round head and a square shank tapering to a blunt point.
@@ -151,7 +151,7 @@ local anvilFinish = { body: 'iron-dull', face: 'steel-bright', hole: 'coal-black
   h.compound('draw_plate', 0.32, [
     box('plate', 'plate', [-0.08, 0, -0.02], [0.08, 0.008, 0.02]),
   ] + [
-    h.disc('hole-%d-%d' % [row, i], 'hole', 0.0045 - 0.00018 * (i + 9 * row), 0.0075, 0.0085, -0.068 + i * 0.017, [-0.009, 0.009][row])
+    h.cylinder('hole-%d-%d' % [row, i], 'hole', 'y', 0.0045 - 0.00018 * (i + 9 * row), 0.0075, 0.0085, [-0.068 + i * 0.017, [-0.009, 0.009][row]])
     for row in [0, 1]
     for i in std.range(0, 8)
   ], { plate: 'steel-grey', hole: 'coal-black' }) + { title: 'Draw plate' } + { voxelGrain: 0.002 } + { taxonomy: { category: 'tools', keywords: ['metalworking'], tags: { material: ['metal'] } } },

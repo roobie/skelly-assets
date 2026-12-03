@@ -17,8 +17,6 @@ local ball(id, slot, r, x, z, y0=0, steps=6) =
 // A ring of wire radius r bent to radius R about `axis` through `origin`; its outline closes on its first point.
 local torus(id, slot, R, r, axis, origin, steps=8) =
   h.turned(id, slot, axis, [[r * std.sin(2 * std.pi * i / steps), R + r * std.cos(2 * std.pi * i / steps)] for i in std.range(0, steps)], origin);
-// A flat ring lying on y from y0 to y1 between radii r0 and r1, round [cx, cz].
-local ring(id, slot, r0, r1, y0, y1, cx=0, cz=0) = h.turned(id, slot, 'y', [[0, r0], [0, r1], [y1 - y0, r1], [y1 - y0, r0], [0, r0]], [cx, y0, cz]);
 
 // A watch bracelet of three-piece links laid open along z on both sides of a case of radius `cr`, `n` links a side,
 // each `w` wide: a raised centre link between two outer links. Slots link and centre.
@@ -43,8 +41,8 @@ local casing(len, r, rn, nl, z0, y) =
     h.turned('case', 'case', 'z', [[0, 0], [0, r], [0.0015, r], [0.0015, r * 0.82], [0.0035, r * 0.82], [0.0045, r]]
                                   + (if nl > 0 then [[len - nl - r * 0.5, r], [len - nl, rn]] else [])
                                   + [[len, rm], [len, 0]], [0, y, z0]),
-    h.turned('mouth', 'mouth', 'z', [[0, 0], [0, rm * 0.8], [0.0006, rm * 0.8], [0.0006, 0]], [0, y, z0 + len - 0.0002]),
-    h.turned('primer', 'primer', 'z', [[0, 0], [0, r * 0.32], [0.0006, r * 0.32], [0.0006, 0]], [0, y, z0 - 0.0005]),
+    h.cylinder('mouth', 'mouth', 'z', rm * 0.8, z0 + len - 0.0002, z0 + len - 0.0002 + 0.0006, [0, y]),
+    h.cylinder('primer', 'primer', 'z', r * 0.32, z0 - 0.0005, z0 - 0.0005 + 0.0006, [0, y]),
   ];
 
 // A spent case hung on a plain cotton cord: the cord lies in a ring 130 mm across with a knot at the back, and is
@@ -71,13 +69,13 @@ local cordNecklace(id, mass, body) =
   // bracelet whose raised centre links are silver.
   h.compound('dress_watch', 0.2,
              [
-               h.disc('case', 'case', 0.022, 0, 0.01),
-               ring('bezel', 'bezel', 0.0165, 0.0222, 0.01, 0.0135),
-               h.disc('dial', 'dial', 0.0165, 0.01, 0.011),
+               h.cylinder('case', 'case', 'y', 0.022, 0, 0.01),
+               h.hollowCylinder('bezel', 'bezel', 'y', 0.0165, 0.0222, 0.01, 0.0135),
+               h.cylinder('dial', 'dial', 'y', 0.0165, 0.01, 0.011),
                box('hand-hour', 'hand', [-0.001, 0.011, -0.001], [0.0095, 0.0122, 0.0012]),
                box('hand-minute', 'hand', [-0.0008, 0.011, -0.0145], [0.0008, 0.0124, 0.001]),
                ball('pin', 'hand', 0.0015, 0, 0, 0.0115),
-               h.rod('crown', 'case', 0.0035, 0.021, 0.027, 0.006),
+               h.cylinder('crown', 'case', 'x', 0.0035, 0.021, 0.027, [0.006, 0]),
              ]
              + [
                local p = onCircle(0.0193, 30 * i);
@@ -144,7 +142,7 @@ local cordNecklace(id, mass, body) =
   h.compound('tie_clip', 0.0084,
              [
                box('blade', 'silver', [-0.0255, 0, -0.0025], [0.026, 0.001, 0.0025]),
-               h.tube('fold', 'silver', 0, 0.00175, -0.0025, 0.0025, 0, 0) + { axis: 'z', origin: [0.0265, 0.00175, -0.0025] },
+               h.cylinder('fold', 'silver', 'z', 0.00175, -0.0025, 0.0025, [0.0265, 0.00175]),
                box('bar', 'silver', [-0.0275, 0.002, -0.003], [0.0275, 0.0035, 0.003]),
                box('band-a', 'line', [-0.018, 0.0035, -0.003], [-0.017, 0.0040, 0.003]),
                box('band-b', 'line', [-0.015, 0.0035, -0.003], [-0.014, 0.0040, 0.003]),
@@ -234,7 +232,7 @@ local cordNecklace(id, mass, body) =
                box('buckle-end', 'buckle', [-0.014, 0.001, -0.118], [0.014, 0.004, -0.115]),
                box('tongue', 'buckle', [-0.0012, 0.004, -0.115], [0.0012, 0.0055, -0.097]),
              ]
-             + [h.disc('hole-%d' % i, 'hole', 0.0012, 0.0035, 0.0042, 0, 0.06 + 0.007 * i) for i in std.range(0, 6)],
+             + [h.cylinder('hole-%d' % i, 'hole', 'y', 0.0012, 0.0035, 0.0042, [0, 0.06 + 0.007 * i]) for i in std.range(0, 6)],
              { case: 'plastic-matte-black', plate: 'steel-bright', display: 'lcd-green', digit: 'plastic-black', button: 'steel-bright', strap: 'rubber-black', buckle: 'steel-bright', hole: 'plastic-charcoal' }) + { title: 'Wristwatch' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', tags: { material: ['plastic', 'metal'], setting: ['modern'], slot: ['wrist'] } } },
 ]

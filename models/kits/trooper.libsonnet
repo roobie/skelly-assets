@@ -36,7 +36,7 @@ local helmet = [
   h.box('bolt-%d' % i, 'rivet', [[-(side + 0.005), side - 0.01][i], 0.12, 0.02], [[-(side - 0.01), side + 0.005][i], 0.14, 0.04])
   for i in [0, 1]
 ] + [
-  h.rod('filter', 'trim', 0.026, -(side + 0.045), -(side - 0.005), foot + 0.05, 0.07),
+  h.cylinder('filter', 'trim', 'x', 0.026, -(side + 0.045), -(side - 0.005), [foot + 0.05, 0.07]),
 ];
 local set = {
   armor_trooper: suit('armor_trooper', 'Trooper body armour', 16.0, fit.trooper('armor_trooper', livery, title='Trooper body armour')),

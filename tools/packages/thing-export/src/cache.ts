@@ -24,9 +24,15 @@ const filesUnder = (path: string, wanted: (name: string) => boolean): string[] =
 /**
  * Hashes the generator code (directories and files), the data files that code imports and the runtime that runs it, so
  * a change to any of them misses every entry. Only the source files of a code path count, since a row's own inputs
- * carry the data its export reads; a data path counts whole, for data the code reads whatever the row.
+ * carry the data its export reads; a data path counts whole, for data the code reads whatever the row. `pins` are the
+ * lockfile entries of the packages the code imports, for a cache that keys by those and not by the whole lockfile.
  */
-export const codeFingerprint = (root: string, code: readonly string[], data: readonly string[] = []): string => {
+export const codeFingerprint = (
+  root: string,
+  code: readonly string[],
+  data: readonly string[] = [],
+  pins: Readonly<Record<string, unknown>> = {},
+): string => {
   const hash = createHash('sha256').update(process.version).update('\0');
   const add = (role: string, files: readonly string[]) => {
     for (const file of [...files].sort()) {
@@ -41,6 +47,8 @@ export const codeFingerprint = (root: string, code: readonly string[], data: rea
     'data',
     data.flatMap((path) => filesUnder(join(root, path), () => true)),
   );
+  // A cache keyed by no package leaves the hash as it was, so adding the pins re-keys nothing else.
+  if (Object.keys(pins).length > 0) hash.update('pins').update('\0').update(canonical(pins)).update('\0');
   return hash.digest('hex');
 };
 

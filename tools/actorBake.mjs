@@ -63,11 +63,11 @@ const itemAt = (list, index, what) => {
 };
 
 /**
- * @param {{ id: string; fused: boolean }} row
+ * @param {{ id: string; fused: boolean; paint?: MobRow['paint'] }} row
  * @param {Pick<Realized, 'voxels' | 'body'>} realized
  * @param {ReadonlyMap<number, BoneMesh>} meshes
  */
-function actorGlb(row, realized, meshes) {
+function actorGeometry(row, realized, meshes) {
   const nv = [...meshes.values()].reduce((n, mesh) => n + mesh.colors.length, 0);
   const ni = [...meshes.values()].reduce((n, mesh) => n + mesh.indices.length, 0);
   const pos = new Float32Array(nv * 3);
@@ -76,6 +76,9 @@ function actorGlb(row, realized, meshes) {
   const bone = new Float32Array(nv * 2);
   const emission = new Float32Array(nv * 2);
   const cell = row.fused ? new Float32Array(nv * 2) : undefined;
+  const paint = row.paint ? new Float32Array(nv * 2) : undefined;
+  /** @type {string[]} */
+  const paintAreas = [];
   const cellIndex = turnCellIndex(realized.voxels.dims);
   const indices = new Uint32Array(ni);
   let vo = 0;
@@ -92,6 +95,12 @@ function actorGlb(row, realized, meshes) {
       if (!material) throw new Error(`actor mesh: the body has no material ${name}`);
       const shade = itemAt(SHADE_FACTORS, shadeOf(byte), 'shade');
       col.set([...material.color.map((x) => Math.min(1, x * shade)), material.emissive], (base + v) * 4);
+      if (paint) {
+        const area = row.paint?.areas[name];
+        if (area !== undefined && !paintAreas.includes(area)) paintAreas.push(area);
+        const index = area === undefined ? 0 : paintAreas.indexOf(area) + 1;
+        paint.set([index, index === 0 ? 1 : shade], (base + v) * 2);
+      }
       bone.set([owner, itemAt(mesh.neighbourBone, v, 'neighbour bone')], (base + v) * 2);
       emission.set(crowdEmission(material), (base + v) * 2);
       if (cell && cells) cell[(base + v) * 2] = cellIndex(itemAt(cells, v, 'cell'));
@@ -99,7 +108,7 @@ function actorGlb(row, realized, meshes) {
     for (const index of mesh.indices) indices[io++] = index + vo;
     vo += mesh.colors.length;
   }
-  const parts = [pos, nor, col, bone, emission, ...(cell ? [cell] : []), indices];
+  const parts = [pos, nor, col, bone, emission, ...(cell ? [cell] : []), ...(paint ? [paint] : []), indices];
   const attributes = {
     POSITION: 0,
     NORMAL: 1,
@@ -107,15 +116,31 @@ function actorGlb(row, realized, meshes) {
     TEXCOORD_1: 3,
     TEXCOORD_2: 4,
     ...(cell ? { TEXCOORD_3: 5 } : {}),
+    ...(paint ? { TEXCOORD_4: cell ? 6 : 5 } : {}),
   };
-  const types = ['VEC3', 'VEC3', 'VEC4', 'VEC2', 'VEC2', ...(cell ? ['VEC2'] : []), 'SCALAR'];
+  const types = [
+    'VEC3',
+    'VEC3',
+    'VEC4',
+    'VEC2',
+    'VEC2',
+    ...(cell ? ['VEC2'] : []),
+    ...(paint ? ['VEC2'] : []),
+    'SCALAR',
+  ];
   const { min, max } = pointBounds(pos);
-  return writeGlb(
+  const glb = writeGlb(
     {
       asset: { version: '2.0', generator: 'skelly-assets tools/mobs.mjs' },
       scene: 0,
       scenes: [{ nodes: [0] }],
-      nodes: [{ mesh: 0, name: row.id, extras: { bones: realized.body.bones.map((bone) => bone.id) } }],
+      nodes: [
+        {
+          mesh: 0,
+          name: row.id,
+          extras: { bones: realized.body.bones.map((bone) => bone.id), ...(paint ? { paintAreas } : {}) },
+        },
+      ],
       meshes: [{ primitives: [{ attributes, indices: parts.length - 1, mode: 4 }] }],
       accessors: parts.map((part, i) => ({
         bufferView: i,
@@ -127,7 +152,11 @@ function actorGlb(row, realized, meshes) {
     },
     parts,
   );
+  return { glb, paintable: paintAreas };
 }
+
+/** @param {Parameters<typeof actorGeometry>} args */
+export const actorGlb = (...args) => actorGeometry(...args).glb;
 
 /**
  * The actor's files by role, `body`, `clips`, `genome` and `glb`, which the row's fields of those names place. Every
@@ -160,10 +189,11 @@ export function bakeActor(row, template, generated) {
   const meshes = fused
     ? meshBones(generated.realized.voxels, body.bones.length, { perCell: true })
     : generated.realized.meshes;
+  const { glb, paintable } = actorGeometry({ ...row, fused }, generated.realized, meshes);
   return {
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, ...(paintable.length ? { paintable } : {}) }),
     clips: JSON.stringify(clips),
     genome: JSON.stringify(generated.genome),
-    glb: actorGlb({ ...row, fused }, generated.realized, meshes),
+    glb,
   };
 }
