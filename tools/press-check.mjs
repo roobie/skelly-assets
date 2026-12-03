@@ -14,7 +14,8 @@ import { readDoll, readDressing } from './dressingFiles.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { lookAt, poseJson, r4, shoulderPoints, standing } from './keyFrames.mjs';
 import { posePoint } from './packages/motion/src/motion.ts';
-import { anchorPoint, graspOf, handSocket, heldItems, heldWeapon } from './wields.mjs';
+import { anchorPoint, graspOf } from './wieldBake.mjs';
+import { handSocket, heldItems, heldWeapon } from './wields.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 const POSES = 'models/poses';

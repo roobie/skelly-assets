@@ -25,6 +25,7 @@ import { shardUnits } from './generation.mjs';
 import { pinnedFingerprint } from './importClosure.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { key } from './pairKey.mjs';
+import { plain } from './plainData.mjs';
 import { GROUND, millimetres } from './vehicleSweep.mjs';
 import { workerPool } from './workerPool.mjs';
 
@@ -46,26 +47,6 @@ import { workerPool } from './workerPool.mjs';
 
 const EPSILON = 1e-9;
 const LOOSE = 1; // grains a cap may exceed the depth it was measured at
-/**
- * `value` as JSON would carry it, so the task a sweep is keyed by (as JSON) is the task the worker is posted: no key
- * holds undefined, and a negative zero is zero.
- * @template T
- * @param {T} value
- * @returns {T}
- */
-const plain = (value) => {
-  if (Array.isArray(value)) return /** @type {T} */ (value.map(plain));
-  if (value !== null && typeof value === 'object') {
-    return /** @type {T} */ (
-      Object.fromEntries(
-        Object.entries(value)
-          .filter(([, inner]) => inner !== undefined)
-          .map(([name, inner]) => [name, plain(inner)]),
-      )
-    );
-  }
-  return /** @type {T} */ (value === 0 ? 0 : value);
-};
 
 /**
  * What a swept vehicle's report is about: the moving sites of each vehicle with their parts' motions. Every site of a
