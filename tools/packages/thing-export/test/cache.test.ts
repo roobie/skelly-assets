@@ -141,4 +141,12 @@ describe('the code fingerprint', () => {
     const after = fingerprints({ ...base, ...edit });
     expect({ code: before.code !== after.code, data: before.data !== after.data }).toEqual(changes);
   });
+
+  it('changes with a pinned package, and with none pinned is as it was without pins', () => {
+    const root = tree(base);
+    const pinned = (version: string) => codeFingerprint(root, ['src'], [], { 'node_modules/a': { version } });
+    expect(pinned('1.0.0')).not.toBe(pinned('1.0.1'));
+    expect(pinned('1.0.0')).toBe(pinned('1.0.0'));
+    expect(codeFingerprint(root, ['src'], [], {})).toBe(codeFingerprint(root, ['src']));
+  });
 });

@@ -22,8 +22,8 @@ import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { shardUnits } from './generation.mjs';
-import { closureCode } from './importClosure.mjs';
-import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
+import { pinnedFingerprint } from './importClosure.mjs';
+import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { key } from './pairKey.mjs';
 import { GROUND, millimetres } from './vehicleSweep.mjs';
 import { workerPool } from './workerPool.mjs';
@@ -47,6 +47,27 @@ import { workerPool } from './workerPool.mjs';
 const EPSILON = 1e-9;
 const LOOSE = 1; // grains a cap may exceed the depth it was measured at
 /**
+ * `value` as JSON would carry it, so the task a sweep is keyed by (as JSON) is the task the worker is posted: no key
+ * holds undefined, and a negative zero is zero.
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
+const plain = (value) => {
+  if (Array.isArray(value)) return /** @type {T} */ (value.map(plain));
+  if (value !== null && typeof value === 'object') {
+    return /** @type {T} */ (
+      Object.fromEntries(
+        Object.entries(value)
+          .filter(([, inner]) => inner !== undefined)
+          .map(([name, inner]) => [name, plain(inner)]),
+      )
+    );
+  }
+  return /** @type {T} */ (value === 0 ? 0 : value);
+};
+
+/**
  * What a swept vehicle's report is about: the moving sites of each vehicle with their parts' motions. Every site of a
  * vehicle goes in, because a moving part meets them all.
  * @param {Pick<SitePieces, 'grain' | 'motions' | 'vehicles'>} pieces
@@ -61,29 +82,33 @@ export function sweepTasks({ grain, motions, vehicles }) {
         const used = Object.fromEntries(Object.entries(motions).filter(([part]) => parts.has(part)));
         return [
           vehicle,
-          {
+          plain({
             grain,
             forward,
             motions: used,
             sites: sites.map(({ id, part, at, mirror, rides, pieces }) => ({ id, part, at, mirror, rides, pieces })),
-          },
+          }),
         ];
       }),
   );
 }
 
-const HERE = import.meta.dirname;
 // The module a worker thread runs a sweep in: the code a cached sweep is keyed by, and no more, so a change to this
 // driver misses nothing. A cached sweep is only as good as the code and the runtime that made it.
 const SWEEP = new URL('./vehicleSweep.mjs', import.meta.url);
-const checkerHash = () => codeFingerprint(HERE, closureCode(HERE, [SWEEP]));
+const checkerHash = () => pinnedFingerprint(SWEEP);
 
+/**
+ * What a sweep's key is made of beside the checker: the task as JSON, which holds all of it only while a task is plain data.
+ * @param {SweepTask} task
+ */
+export const keyedTask = (task) => JSON.stringify(task);
 /**
  * @param {SweepTask} task
  * @param {string} checker
  */
 const taskHash = (task, checker) =>
-  createHash('sha256').update(checker).update(JSON.stringify(task)).digest('hex').slice(0, 32);
+  createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 const CACHE_FOLDER = 'swing';
 
 // The sweeps of every vehicle with a moving part: from the cache folder when a vehicle's inputs and the checker are as

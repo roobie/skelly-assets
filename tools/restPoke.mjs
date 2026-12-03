@@ -12,10 +12,10 @@ import { join, resolve } from 'node:path';
 import { dollDressings, dollModels, fittedGarments, wornPieces } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
-import { closureCode } from './importClosure.mjs';
+import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
-import { codeFingerprint, resultFolder } from './packages/thing-export/src/cache.ts';
+import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -44,25 +44,20 @@ function garmentTask(garment, { models, dressing, doll }, files) {
   return { garment, dressing, doll, pieces };
 }
 
-const HERE = import.meta.dirname;
 // The module a worker thread runs a probe in: the code a cached probe is keyed by, and no more, so a change to this
 // driver misses nothing. A cached probe is only as good as the code and the runtime that made it.
 const PROBE = new URL('./garmentProbe.mjs', import.meta.url);
-const checkerHash = () => codeFingerprint(HERE, closureCode(HERE, [PROBE]));
+const checkerHash = () => pinnedFingerprint(PROBE);
 const CACHE_FOLDER = 'rest-poke';
 
 // A GLB stands in the key by its digest: the key is what made the result, and the bytes are only how it was carried.
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export const keyedTask = (task) =>
+  JSON.stringify(task, function bytesByDigest(name, value) {
+    return this[name] instanceof Uint8Array ? digest(this[name]) : value;
+  });
 const taskHash = (task, checker) =>
-  createHash('sha256')
-    .update(checker)
-    .update(
-      JSON.stringify(task, function bytesByDigest(name, value) {
-        return this[name] instanceof Uint8Array ? digest(this[name]) : value;
-      }),
-    )
-    .digest('hex')
-    .slice(0, 32);
+  createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 
 // The pokes and cover gaps of every fitted garment among `models` ({ id, tags }) on every doll, by doll
 // then garment (`probeGarment`): from the cache folder when a garment's inputs and the checker are as they were, else

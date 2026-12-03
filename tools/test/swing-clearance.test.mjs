@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { evenClocks, IDENTITY, poseAt } from '../../site/motionPose.mjs';
 import { key } from '../pairKey.mjs';
-import { foundContacts, swingReport, swingResults } from '../swingClearance.mjs';
+import { readSitePieces } from '../siteOverlap.mjs';
+import { foundContacts, keyedTask, sweepTasks, swingReport, swingResults } from '../swingClearance.mjs';
 import { shapeOf, sweepBody, sweepOpenPose } from '../swingSweep.mjs';
 import { sweepVehicle } from '../vehicleSweep.mjs';
+import { assertHermetic } from './hermetic.mjs';
 
 const GRAIN = 0.03125;
 const stops = [
@@ -402,6 +404,42 @@ test('each moving site is exported with the part of its way it opens clear', asy
   const { exports } = await report({});
   assert.ok(exports.van.lid.clear > 0 && exports.van.lid.clear < 1);
   assert.equal(exports.van.lid.stop, 'lip');
+});
+
+// A sweep is keyed by its task as JSON, so the key holds all of what the worker is posted: the task must come back
+// from JSON as the task it was, where undefined, NaN or a class instance would be lost. The fixture's sites carry what
+// the real ones do not always, so the real vehicles are held to it too.
+test('the task a sweep is keyed by holds all of what the worker is posted', () => {
+  const { vehicles, ...rest } = data();
+  const bare = {
+    ...rest,
+    vehicles: {
+      van: {
+        ...vehicles.van,
+        sites: vehicles.van.sites.map((site) => ({ ...site, at: [-0, 0, 0], mirror: undefined, rides: undefined })),
+      },
+    },
+  };
+  for (const input of [data(), bare, readSitePieces()]) {
+    for (const task of Object.values(sweepTasks(input))) {
+      assert.deepEqual(JSON.parse(keyedTask(task)), structuredClone(task));
+    }
+  }
+});
+
+test('a sweep returns the same from the files its key lists alone', async () => {
+  await assertHermetic('vehicleSweep.mjs', 'sweepVehicle', sweepTasks(data()).van);
+});
+
+test('a vehicle keeps what sweepVehicle returns for it, from the cache as when swept', async () => {
+  const cache = mkdtempSync(join(tmpdir(), 'swing-cache-'));
+  try {
+    const direct = sweepVehicle(sweepTasks(data()).van);
+    assert.deepEqual((await swingResults(data(), { cache, workers: 1 })).results.van, direct);
+    assert.deepEqual((await swingResults(data(), { cache, workers: 1 })).results.van, direct);
+  } finally {
+    rmSync(cache, { recursive: true });
+  }
 });
 
 test('a vehicle swept once is read from the cache, and a changed input sweeps it again', async () => {
