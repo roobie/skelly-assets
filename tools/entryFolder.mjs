@@ -58,7 +58,16 @@ const shareWithGroup = (path) => {
   chmodSync(path, (mode & 0o7777) | ((mode & 0o700) >> 3));
 };
 
-// Makes `dir` and its missing parents, each shared with the group when the folder it is made in is shared.
+// A folder made inside a setgid folder inherits setgid, and the umask may grant group write, whatever the maker meant,
+// so a folder made in a folder that is not shared is stripped of both to stay private.
+/** @param {string} path */
+const keepFromGroup = (path) => {
+  const { mode } = statSync(path);
+  chmodSync(path, mode & 0o7777 & ~(SETGID | GROUP_WRITE));
+};
+
+// Makes `dir` and its missing parents, each shared with the group when the folder it is made in is shared, and private
+// when it is not.
 /** @param {string} dir */
 const makeFolder = (dir) => {
   const target = resolve(dir);
@@ -66,7 +75,7 @@ const makeFolder = (dir) => {
   if (first === undefined) return;
   const made = [];
   for (let at = target; at.length >= first.length; at = dirname(at)) made.unshift(at);
-  for (const at of made) if (isShared(dirname(at))) shareWithGroup(at);
+  for (const at of made) (isShared(dirname(at)) ? shareWithGroup : keepFromGroup)(at);
 };
 
 /** @param {string} path */
