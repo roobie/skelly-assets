@@ -12,6 +12,7 @@ const { glbAccessor, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
 const { clipEntries, clipPlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
 const { rigTimelines } = await import('../actorRigClips.mjs');
+const { riggedGlb } = await import('../actorRig.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
 const { quatToMat3, mulMM, mulMV } = await import('../packages/mobgen/src/core/math.ts');
 
@@ -163,6 +164,32 @@ function strayOf(buffer, bones, nodes, pose) {
   const root = nodes[joints[0]].translation.map((x, i) => x - bones[0].head[i] - pose.root[i]);
   return { deg, metres: Math.hypot(...root) };
 }
+
+/** A rigged GLB of one bone and one triangle, its root swaying through a timeline keyed at `times`. */
+function swayingTriangle(times) {
+  const perVertex = (size) => new Float32Array(3 * size);
+  const mesh = {
+    positions: Float32Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+    normals: Float32Array.of(0, 0, 1, 0, 0, 1, 0, 0, 1),
+    colors: perVertex(3),
+    emissive: perVertex(1),
+    bones: perVertex(2),
+    owners: new Uint16Array(3),
+    crowdEmission: perVertex(2),
+    cells: undefined,
+    indices: Uint32Array.of(0, 1, 2),
+  };
+  const frames = times.map((time) => ({ root: [time, 0, 0], rotations: {} }));
+  return riggedGlb('triangle', [{ id: 'root', parent: null, head: [0, 0, 0] }], mesh, [
+    { name: 'sway', times, frames, extras: {} },
+  ]);
+}
+
+// A player keys by float32 times, which must rise strictly as stored.
+test('a rigged GLB refuses key times that a float32 cannot tell apart', () => {
+  assert.doesNotThrow(() => swayingTriangle([0, 0.5, 1]));
+  assert.throws(() => swayingTriangle([0, 1, 1 + 1e-9]), /fall on one float32/);
+});
 
 /** Every clip in the clips file by path, as the rigged GLB names its animations. */
 const clipPaths = (clips) => [...clipEntries(clips)].map(([path]) => path.join('/')).sort();

@@ -76,14 +76,17 @@ function quatTrack(quats) {
 const isConstant = (values) => values.every((value) => value.every((x, i) => x === values[0]?.[i]));
 
 /**
- * An accessor of key times, which states its first and last as an animation input must.
+ * An accessor of key times, which states its first and last as an animation input must. glTF needs the times to rise
+ * strictly as stored, and keys closer than a float32 can tell apart would fall on one time.
  * @param {GlbBuilder} glb
  * @param {readonly number[]} times
  */
-const timeAccessor = (glb, times) => {
+function timeAccessor(glb, times) {
   const keys = Float32Array.from(times);
+  const tied = keys.findIndex((time, k) => k > 0 && !(time > (keys[k - 1] ?? time)));
+  if (tied !== -1) throw new Error(`rig: key times ${times[tied - 1]} and ${times[tied]} s fall on one float32`);
   return glb.accessor(keys, 'SCALAR', { min: [keys[0]], max: [keys.at(-1)] });
-};
+}
 
 /**
  * The animation of one timeline: a rotation channel per joint and a translation channel for the root, each keyed
