@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,11 @@ const NAMES = ['body', 'json'];
 const FILES = { body: 'body', json: '{}' };
 const KEYS = { recent: 'a'.repeat(64), old: 'b'.repeat(64), kept: 'c'.repeat(64) };
 
+/**
+ * @template T
+ * @param {(store: string) => T} check
+ * @param {{ mode?: number | undefined }} [options] the mode of the store; omitted, a private one
+ */
 const withStore = (check, { mode } = {}) => {
   const store = mkdtempSync(join(tmpdir(), 'entry-folder-'));
   // How a store shared by a group is set up: setgid and group-writable.
@@ -23,14 +29,24 @@ const withStore = (check, { mode } = {}) => {
 };
 const SHARED = { mode: 0o2775 };
 
+/**
+ * @param {string} dir
+ * @param {string} prefix
+ * @param {number} ms
+ */
 const age = (dir, prefix, ms) => {
   const then = new Date(Date.now() - ms);
   for (const name of readdirSync(dir).filter((file) => file.startsWith(prefix)))
     utimesSync(join(dir, name), then, then);
 };
+/** @param {string} dir */
 const keysIn = (dir) => [...new Set(readdirSync(dir).map((name) => name.split('.')[0]))].sort();
 
 // Three entries in `kind`: one used a day short of its life, one a day past it, and one past it that the build names.
+/**
+ * @param {string} store
+ * @param {string} [kind]
+ */
 const agedEntries = (store, kind = 'kind') => {
   const folder = entryFolder(store, kind);
   for (const key of Object.values(KEYS)) folder.write(key, NAMES, FILES);
@@ -68,7 +84,9 @@ test('a shared store refreshes the age of an entry it serves, so a reused entry 
     const folder = entryFolder(store, 'kind');
     folder.write(KEYS.recent, NAMES, FILES);
     age(join(store, 'kind'), KEYS.recent, SHARED_ENTRY_LIFE_MS - DAY_MS);
-    assert.equal(String(folder.read(KEYS.recent, NAMES).body), FILES.body);
+    const served = folder.read(KEYS.recent, NAMES);
+    assert.ok(served !== undefined, 'the entry just written is read back');
+    assert.equal(String(served.body), FILES.body);
     folder.prune(new Set(), Date.now() + 2 * DAY_MS);
     assert.deepEqual(keysIn(join(store, 'kind')), [KEYS.recent]);
   }, SHARED));
@@ -80,10 +98,12 @@ test('a kind folder made before its store was shared fails naming the chmod it n
     assert.throws(() => entryFolder(store, 'kind'), new RegExp(`chmod 2775 ${join(store, 'kind')}$`));
   }));
 
-for (const [name, mode] of [
+/** @type {[string, number | undefined][]} */
+const STORES = [
   ['private', undefined],
   ['shared', SHARED.mode],
-]) {
+];
+for (const [name, mode] of STORES) {
   test(`a ${name} store's prune leaves a writer's temporary file in flight, and drops a dead writer's whatever its entry`, () =>
     withStore(
       (store) => {
@@ -110,7 +130,7 @@ test('a shared store gives the group what the owner may do with each folder and 
     } finally {
       process.umask(umask);
     }
-    const groupOf = (path) => statSync(path).mode & 0o070;
+    const groupOf = (/** @type {string} */ path) => statSync(path).mode & 0o070;
     assert.deepEqual([groupOf(join(root, 'tool')), groupOf(join(root, 'tool', 'inner'))], [0o070, 0o070]);
     for (const name of readdirSync(join(root, 'tool', 'inner')))
       assert.equal(groupOf(join(root, 'tool', 'inner', name)), 0o060);
