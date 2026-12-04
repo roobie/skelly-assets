@@ -23,13 +23,13 @@ import {
   sub,
   transformOf,
 } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import {
   clampJointAngles as mobClampJointAngles,
   jointAngles as mobJointAngles,
   jointRotation as mobJointRotation,
 } from '../packages/mobgen/src/core/joints.ts';
 import { boneTransforms as mobBoneTransforms } from '../packages/mobgen/src/core/pose.ts';
-import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Angles, Bone, ClampReport, JointFrame, Pose } from '../../site/kinematics.mjs' */

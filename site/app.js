@@ -35,6 +35,7 @@ import {
   VEHICLES,
 } from './filter.mjs';
 import { isList } from './isList.mjs';
+import { valueFor } from './lookup.mjs';
 import {
   clipSet,
   comesApart,
@@ -60,7 +61,6 @@ import {
   spread,
   stillInstance,
   swing,
-  valueFor,
   viewerClips,
   wornEntry,
 } from './render.mjs';

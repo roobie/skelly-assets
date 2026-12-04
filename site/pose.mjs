@@ -33,6 +33,7 @@ import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { add, boneOf, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
+import { valueFor } from './lookup.mjs';
 import { AXES, FRONT_QUARTER, perAxis } from './modelFrame.mjs';
 import {
   checkedClip,
@@ -54,7 +55,6 @@ import {
   playable,
   registerModels,
   setupRenderer,
-  valueFor,
 } from './render.mjs';
 import { addCoveredSkin, skinCheck } from './skin.mjs';
 import { drawEye, drawView, gridCell, groundGrid, makeDrawer, ruleAt, startTile } from './tile.mjs';

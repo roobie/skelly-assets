@@ -32,6 +32,7 @@ import {
   transformOf,
   transpose,
 } from '../site/kinematics.mjs';
+import { lookup } from '../site/lookup.mjs';
 import { compilePose, frameAngles } from '../site/poseFile.mjs';
 import { armSwing, askedClamps, framePhase, walkAngles, walkLoop } from './gait.mjs';
 import { boneIn, lookAt, posedAt, r4, round4, shoulderOf, shoulderPoints, standing, unitQuat } from './keyFrames.mjs';
@@ -103,20 +104,6 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
 /** @typedef {{ key?: undefined; at: number; easing?: undefined }} GuardMove The strike's start, the guard, which no move leads into. */
 /** @typedef {{ key?: KeyName | undefined; at: number; easing: string }} EasedMove */
 /** @typedef {readonly [GuardMove, ...EasedMove[]]} Moves */
-
-/**
- * The entry `id` of `record`, refused by name when it has none.
- * @template T
- * @param {Readonly<Record<string, T>>} record
- * @param {string} id
- * @param {string} kind
- * @returns {T}
- */
-export const lookup = (record, id, kind) => {
-  const found = record[id];
-  if (found === undefined) throw new Error(`no ${kind} named ${id}`);
-  return found;
-};
 
 /**
  * The key frame `key` of a strike, refused by name when it names none.

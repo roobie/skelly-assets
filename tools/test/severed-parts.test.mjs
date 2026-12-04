@@ -10,8 +10,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { installJsonnetSources } from '../sources.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 await installJsonnetSources();
 const { safeParse } = await import('valibot');

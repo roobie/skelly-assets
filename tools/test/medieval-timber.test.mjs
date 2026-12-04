@@ -5,11 +5,11 @@
 /** @import { ArchitecturePiece, Site } from './architecture-helpers.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { AXES } from '../packages/construct/src/foundation/math.ts';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
-import { lookup } from '../wieldBake.mjs';
 import { bounds, close, contains, glbBounds, placed } from './architecture-helpers.mjs';
 import { itemAt } from './itemAt.mjs';
 

@@ -1,9 +1,9 @@
 // @ts-check
 // How a kit's drawn pieces compare and meet, for the tests of kits that fit one thing in more than one way.
 /** @import { Piece, SlottedPiece } from '../pieceSolid.mjs' */
+import { lookup } from '../../site/lookup.mjs';
 import { AXES, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { solid } from '../pieceSolid.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 /** @typedef {{ readonly pieces: readonly SlottedPiece[]; readonly finish: Readonly<Record<string, string>> }} DrawnPieces A drawn part: its pieces and the finish of each piece's slot. */
 /** @typedef {DrawnPieces & { readonly site: string; readonly mass: number }} FittedPart A drawn part as its site places it, and what it weighs. */

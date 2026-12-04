@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clipPlaySeconds, requirePlaySeconds, sampleClip, slerp } from '../../site/clipFrames.mjs';
-import { lookup } from '../wieldBake.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Clip, Frame } from '../../site/clipFrames.mjs' */
