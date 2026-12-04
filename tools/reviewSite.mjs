@@ -1,6 +1,9 @@
+// @ts-check
 // The showcase served to headless Chromium for the review tools (model-sheet.mjs, pose-sheet.mjs): the site built
 // without the tree's files (site/build.mjs --no-tree) over the tree itself, and a browser that draws WebGL on
 // SwiftShader since headless Chromium has no GPU.
+/** @import { ServerResponse } from 'node:http' */
+/** @import { Browser, Page, ViewportSize } from 'playwright' */
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -8,6 +11,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import process from 'node:process';
 
 const repo = resolve(import.meta.dirname, '..');
+/** @type {Readonly<Record<string, string>>} */
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -16,21 +20,32 @@ const TYPES = {
   '.json': 'application/json',
   '.glb': 'model/gltf-binary',
 };
+/** @param {string} path */
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
-// Builds the showcase from the tree at `built` into `site`, leaving the tree's unchanged files to the server.
+/**
+ * Builds the showcase from the tree at `built` into `site`, leaving the tree's unchanged files to the server.
+ * @param {string} built
+ * @param {string} site
+ */
 export function buildSite(built, site) {
   execFileSync(process.execPath, [join(repo, 'site/build.mjs'), '--built', built, '--no-tree', site], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 }
 
-// The file a request for `pathname` reads from `site` (built by buildSite) over the tree at `built`, or undefined when
-// it names none: a path under built/ the site does not hold is read from the tree. Both roots are made absolute first,
-// since a requested path resolves to an absolute one that must lie under its root.
+/**
+ * The file a request for `pathname` reads from `site` (built by buildSite) over the tree at `built`, or undefined when
+ * it names none: a path under built/ the site does not hold is read from the tree. Both roots are made absolute first,
+ * since a requested path resolves to an absolute one that must lie under its root.
+ * @param {string} siteRoot
+ * @param {string} builtRoot
+ * @returns {(pathname: string) => string | undefined}
+ */
 export function siteFiles(siteRoot, builtRoot) {
   const site = resolve(siteRoot);
   const built = resolve(builtRoot);
+  /** @param {string} pathname */
   const sitePath = (pathname) => {
     const path = resolve(site, `.${pathname}`);
     if (!path.startsWith(site + sep)) return undefined;
@@ -44,7 +59,11 @@ export function siteFiles(siteRoot, builtRoot) {
   };
 }
 
-// Answers a request with the file at `path`, or a 404 when there is none.
+/**
+ * Answers a request with the file at `path`, or a 404 when there is none.
+ * @param {ServerResponse} response
+ * @param {string | undefined} path
+ */
 export function sendFile(response, path) {
   if (!path) {
     response.writeHead(404).end();
@@ -54,30 +73,54 @@ export function sendFile(response, path) {
   createReadStream(path).pipe(response);
 }
 
-// Serves `site` on a free local port, as siteFiles reads it.
+/**
+ * Serves `site` on a free local port, as siteFiles reads it.
+ * @param {string} siteRoot
+ * @param {string} builtRoot
+ */
 export async function serveSite(siteRoot, builtRoot) {
   const fileOf = siteFiles(siteRoot, builtRoot);
   const server = createServer((request, response) => {
+    if (request.url === undefined) {
+      response.writeHead(400).end();
+      return;
+    }
     sendFile(response, fileOf(decodeURIComponent(new URL(request.url, 'http://site').pathname)));
   });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  return { origin: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+  await new Promise((done) => server.listen(0, '127.0.0.1', () => done(undefined)));
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('the site server listens on no port');
+  return { origin: `http://127.0.0.1:${address.port}`, close: () => server.close() };
 }
 
-// Headless Chromium with WebGL on the software rasteriser.
+/**
+ * Headless Chromium with WebGL on the software rasteriser.
+ * @returns {Promise<Browser>}
+ */
 export async function launchBrowser() {
   const { chromium } = await import('playwright');
   return chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 }
 
-// A page of the served site, open once the function it exposes as `api` on `window` is up, or the page's errors.
+/**
+ * A page of the served site, open once the function it exposes as `api` on `window` is up, or the page's errors.
+ * @param {Browser} browser
+ * @param {string} origin
+ * @param {string} file
+ * @param {string} api
+ * @param {{ viewport?: ViewportSize | undefined }} [options]
+ * @returns {Promise<{ page: Page; errors: string[] }>}
+ */
 export async function openPage(browser, origin, file, api, { viewport } = {}) {
   const page = await browser.newPage(viewport ? { viewport } : {});
+  /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${origin}/${file}`);
   await page
-    .waitForFunction((name) => typeof window[name] === 'function', api, { timeout: 30_000 })
+    .waitForFunction((name) => typeof Object.getOwnPropertyDescriptor(window, name)?.value === 'function', api, {
+      timeout: 30_000,
+    })
     .catch(() => {
       throw new Error(`${file} did not start: ${errors.join('; ') || 'no error reported'}`);
     });

@@ -39,7 +39,9 @@ const surfaceTest = <Method extends keyof SurfaceTestApi>(
 
 declare global {
   interface Window {
-    surfaceTest: typeof surfaceTest;
+    // The boundary a driver calls across the browser, where a call is by method name and its arguments are not
+    // checked against it; the driver types the answer (test/browser/harness.ts).
+    surfaceTest(method: keyof SurfaceTestApi, ...args: readonly unknown[]): unknown;
   }
 }
 window.surfaceTest = surfaceTest;

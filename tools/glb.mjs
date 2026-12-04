@@ -10,7 +10,19 @@
  * @property {GltfMesh[]} meshes
  * @property {{ nodes: number[] }[]} scenes
  * @property {number} [scene]
- * @property {unknown[]} [skins]
+ * @property {GltfSkin[]} [skins]
+ * @property {GltfAnimation[]} [animations]
+ */
+
+/** @typedef {{ joints: number[] }} GltfSkin */
+
+/**
+ * A clip: each channel sets one transform of one node from a sampler's keys.
+ * @typedef {object} GltfAnimation
+ * @property {string} [name]
+ * @property {{ sampler: number; target: { node: number; path: 'translation' | 'rotation' | 'scale' } }[]} channels
+ * @property {{ input: number; output: number }[]} samplers `input` is the accessor of the key times and `output` that
+ * of the values
  */
 
 /**

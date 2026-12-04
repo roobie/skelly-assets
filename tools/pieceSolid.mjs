@@ -8,6 +8,7 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
 /** @typedef {{ readonly normal: Vec3; readonly offset: number }} CutPlane */
 /** @typedef {Extract<AnalyticPiece, { kind: 'prism' }> & { readonly clip?: readonly CutPlane[] | undefined }} CutPrism */
 /** @typedef {Exclude<AnalyticPiece, { kind: 'prism' }> | CutPrism} Piece A piece as a vehicle draws it. */
+/** @typedef {Piece & { readonly slot: string }} SlottedPiece A piece as a part draws it, finished by its slot. */
 /** @typedef {Piece extends infer P ? (P extends Piece ? Omit<P, 'id'> : never) : never} PieceShape */
 /** @typedef {(p: Vec3) => number} Distance */
 /** @typedef {{ readonly box?: true; readonly min: Vec3; readonly max: Vec3; readonly distance: Distance }} Solid */

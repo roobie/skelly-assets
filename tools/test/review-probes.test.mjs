@@ -1,11 +1,25 @@
+// @ts-check
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { SlottedPiece } from '../pieceSolid.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankedQueue, reviewedIds } from '../review-probe.mjs';
+import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { rankedQueue, reviewedIds, rowRunFindings } from '../review-probe.mjs';
 import { stairRuns, thinRuns } from '../runProbe.mjs';
 import { cellGrid, pieces, shapeFindings } from '../shapeProbe.mjs';
 
+/** @typedef {{ cell: Vec3; slot: number }} Drawn A lattice cell and the slot drawn there. */
+/** @typedef {Extract<SlottedPiece, { kind: 'box' }>} SlottedBox */
+/** @typedef {Extract<SlottedPiece, { kind: 'prism' }>} SlottedPrism */
+
 // The cells of a solid block of lattice cells from `min` up to but not including `max`, all of one slot.
+/**
+ * @param {Vec3} min
+ * @param {Vec3} max
+ * @param {number} [slot]
+ */
 const block = (min, max, slot = 0) => {
+  /** @type {Drawn[]} */
   const cells = [];
   for (let i = min[0]; i < max[0]; i++)
     for (let j = min[1]; j < max[1]; j++)
@@ -14,20 +28,23 @@ const block = (min, max, slot = 0) => {
       }
   return cells;
 };
+/** @param {...Drawn[]} blocks */
 const grid = (...blocks) => {
   const drawn = blocks.flat();
   return cellGrid(drawn, ['body', 'cap'].slice(0, Math.max(...drawn.map(({ slot }) => slot)) + 1));
 };
+/** @param {readonly { probe: string; slot?: string }[]} findings */
 const probes = (findings) => findings.map(({ probe, slot }) => `${probe} ${slot ?? ''}`.trim());
 
 // A tin of one slot: a square body and a lid on it, `shift` cells along x.
+/** @param {number} shift */
 const tin = (shift) => grid(block([0, 0, 0], [12, 6, 12]), block([shift, 6, 0], [12 + shift, 8, 12]));
 
 test('a piece apart from the rest by empty cells is floating, and touching across a corner is not', () => {
   assert.deepEqual(pieces(grid(block([0, 0, 0], [4, 4, 4]), block([4, 4, 4], [6, 6, 6]))).length, 1);
   const apart = shapeFindings(grid(block([0, 0, 0], [4, 4, 4]), block([0, 6, 0], [2, 8, 2])));
   assert.deepEqual(
-    apart.filter(({ probe }) => probe === 'floating').map(({ gap }) => gap),
+    apart.filter(({ probe }) => probe === 'floating').map((finding) => ('gap' in finding ? finding.gap : undefined)),
     [2],
   );
 });
@@ -43,6 +60,7 @@ test('a lid set a cell or two off its body misses the mirror, and a centred lid 
 });
 
 test('a cross with one arm two cells short misses its quarter turn, and an even cross does not', () => {
+  /** @param {number} short */
   const cross = (short) =>
     grid(
       block([-1, 0, -1], [2, 1, 2]),
@@ -60,15 +78,28 @@ test('a model that is its own mirror and quarter turn has no findings', () => {
 });
 
 const GRAIN = 0.004;
+/**
+ * @param {string} id
+ * @param {Vec3} min
+ * @param {Vec3} max
+ * @param {string} [slot]
+ * @returns {SlottedBox}
+ */
 const box = (id, min, max, slot = 'copper') => ({ id, kind: 'box', slot, min, max });
 // `n` boxes from `from`, each `step` on from the last.
+/**
+ * @param {number} n
+ * @param {Vec3} step
+ * @param {Vec3} [from]
+ * @param {number} [size]
+ */
 const run = (n, step, from = [0, 0, 0], size = 0.01) =>
   Array.from({ length: n }, (_, k) => {
-    const min = from.map((x, a) => x + k * step[a]);
+    const min = perAxis((a) => from[a] + k * step[a]);
     return box(
       `arm-${k}`,
       min,
-      min.map((x) => x + size),
+      perAxis((a) => min[a] + size),
     );
   });
 
@@ -79,19 +110,25 @@ test('boxes that step along a slant, each touching the next, are a staircase run
 test('a stack along one axis, boxes that step apart or boxes whose steps change are not a staircase run', () => {
   assert.deepEqual(stairRuns(run(4, [0.012, 0, 0]), GRAIN), []);
   assert.deepEqual(stairRuns(run(4, [0.02, -0.02, 0]), GRAIN), []);
-  const fingers = run(4, [0.008, -0.006, 0]).map((piece, k) =>
-    k === 2
-      ? {
-          ...piece,
-          min: [piece.min[0], piece.min[1] - 0.006, 0],
-          max: [piece.max[0], piece.max[1] - 0.006, piece.max[2]],
-        }
-      : piece,
+  const fingers = run(4, [0.008, -0.006, 0]).map(
+    /** @returns {SlottedBox} */ (piece, k) =>
+      k === 2
+        ? {
+            ...piece,
+            min: [piece.min[0], piece.min[1] - 0.006, 0],
+            max: [piece.max[0], piece.max[1] - 0.006, piece.max[2]],
+          }
+        : piece,
   );
   assert.deepEqual(stairRuns(fingers, GRAIN), []);
 });
 
 // A run of wire segments along a slant, each a prism of section `width` square extruded along z.
+/**
+ * @param {number} n
+ * @param {number} width
+ * @returns {SlottedPrism[]}
+ */
 const wire = (n, width) =>
   Array.from({ length: n }, (_, k) => ({
     id: `bail-${k}`,
@@ -119,6 +156,13 @@ test('thin slanted prisms that do not touch, such as strings side by side, are n
 });
 
 // A half shell of radius `r` round the z axis, `t` thick, in `n` flat facets, each a prism extruded 20 mm along z.
+/**
+ * @param {string} id
+ * @param {number} n
+ * @param {number} r
+ * @param {number} t
+ * @returns {SlottedPrism[]}
+ */
 const shell = (id, n, r, t) =>
   Array.from({ length: n }, (_, k) => {
     const a = (Math.PI * k) / n,
@@ -169,4 +213,10 @@ test('the queue puts rows with more kinds of defect first, then the surest findi
 test('a verdict on a row since renamed marks the row under its current id reviewed', () => {
   const verdicts = '{"id":"old_kettle","verdict":"ok"}\n{"batch":true}\n{"id":"pot","verdict":"fix"}\n';
   assert.deepEqual([...reviewedIds(verdicts, { old_kettle: 'kettle' })].sort(), ['kettle', 'pot']);
+});
+
+test('a compound part with no pieces is refused, naming its row', () => {
+  assert.throws(() => rowRunFindings({ id: 'kettle', parts: [{ family: 'compound', params: {} }] }), {
+    message: 'kettle has a compound part with no pieces',
+  });
 });
