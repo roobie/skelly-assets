@@ -31,7 +31,7 @@ local tracedY(px, key) = dim(yOf(px), traced(key));
 local aboutMount(pixels, mount) = [[xOf(p[0]) - mount[0], yOf(p[1]) - mount[1]] for p in pixels];
 local tracedOutline(pixels, mount, key) = outline(aboutMount(pixels, mount), traced(key));
 
-local picatinny = 'sourced: https://en.wikipedia.org/wiki/Picatinny_rail';
+local picatinny = import 'picatinny.jsonnet';
 // The Daniel Defense rail-mounted fixed front sight, the fixed post a free-float handguard commonly carries.
 local ddFixedFront = 'https://ar15.build/products/front-sight/306521/daniel-defense-rail-mounted-fixed-front-sight-comma-black-hardcoat-dd-rail-mounted-fixed-front-sight';
 // The parts with thin features export at the detail grain; the thinnest feature it carries evenly is this many mm. An
@@ -197,11 +197,11 @@ local stockOutline(pixels) = outline([stockPoint(p) for p in pixels], 'traced: m
 
 {
   rail: {
-    pitch: dim(10.01, picatinny),
-    slotWidth: dim(5.23, picatinny),
-    slotDepth: dim(3.0, picatinny),
+    pitch: picatinny.pitch,
+    slotWidth: picatinny.slotWidth,
+    slotDepth: picatinny.slotDepth,
     drawnSlotDepth: drawnSlotDepth,
-    topWidth: dim(21.21, 'sourced: https://www.shootingillustrated.com/content/is-your-rail-truly-mil-spec'),
+    topWidth: picatinny.topWidth,
   },
 
   lower: {

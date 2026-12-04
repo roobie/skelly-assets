@@ -1,4 +1,5 @@
 import type { PortDef } from '@skelly/construct/assembly/schema.ts';
+import picatinny from '../../../../../models/guns/tables/picatinny.json' with { type: 'json' };
 import { mmToU } from './units.ts';
 
 /** Generic attachment faces. Future accessories use these interfaces, not optic-specific ports. */
@@ -13,9 +14,11 @@ export interface MountStandard {
   readonly slotPitchU?: number;
 }
 
-/** The real Picatinny (MIL-STD-1913) slot pitch, the one every rail and optic mount shares. */
-const RAIL_SLOT_PITCH_MM = 10.01;
-export const RAIL_SLOT_PITCH_U = mmToU(RAIL_SLOT_PITCH_MM);
+/** The Picatinny (MIL-STD-1913) rail's sourced dimensions, the interface every rail and rail clamp is cut to. */
+export const PICATINNY = picatinny;
+
+/** The Picatinny slot pitch, the one every rail and optic mount shares. */
+export const RAIL_SLOT_PITCH_U = mmToU(PICATINNY.pitch.mm);
 
 /**
  * The slots of a rail whose slotted run is at least `spanU` long: a slot at each end and one every pitch between. The
