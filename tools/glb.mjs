@@ -19,7 +19,8 @@
  * A material, with the paint area the export marks it paintable as.
  * @typedef {object} GltfMaterial
  * @property {string} [name]
- * @property {{ baseColorFactor?: number[] }} [pbrMetallicRoughness]
+ * @property {string} [alphaMode]
+ * @property {{ baseColorFactor?: number[]; metallicFactor?: number }} [pbrMetallicRoughness]
  * @property {{ paintable?: string; materialId?: string }} [extras]
  */
 
