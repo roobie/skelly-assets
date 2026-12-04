@@ -12,7 +12,10 @@
  * @property {number} [scene]
  * @property {GltfSkin[]} [skins]
  * @property {GltfAnimation[]} [animations]
+ * @property {GltfMaterial[]} [materials]
  */
+
+/** @typedef {{ extras?: { paintable?: string } }} GltfMaterial A material, with the paint area the export marks it paintable as. */
 
 /** @typedef {{ joints: number[] }} GltfSkin */
 
