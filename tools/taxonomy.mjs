@@ -291,7 +291,7 @@ export function manifestTaxonomy(taxonomy = {}) {
     .map((facet) => /** @type {const} */ ([facet, facetTerms(taxonomy.tags, facet)]))
     .filter(([, terms]) => terms.length > 0)
     .sort(([a], [b]) => byText(a, b))
-    .map(([facet, terms]) => [facet, [...terms].sort(byText)]);
+    .map(/** @returns {[string, string[]]} */ ([facet, terms]) => [facet, [...terms].sort(byText)]);
   const keywords = keywordList(taxonomy);
   if (!isTermList(keywords)) throw new Error(`taxonomy keywords must list terms, read ${JSON.stringify(keywords)}`);
   return {
