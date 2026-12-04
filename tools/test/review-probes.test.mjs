@@ -73,6 +73,11 @@ test('a cross with one arm two cells short misses its quarter turn, and an even 
   assert.ok(probes(shapeFindings(cross(2))).includes('quarter body'));
 });
 
+test('a grid that names a slot nothing is drawn in is refused, naming the slot', () => {
+  const drawnInBody = cellGrid(block([0, 0, 0], [4, 4, 4]), ['body', 'cap']);
+  assert.throws(() => shapeFindings(drawnInBody), { message: 'slot cap draws no cell' });
+});
+
 test('a model that is its own mirror and quarter turn has no findings', () => {
   assert.deepEqual(shapeFindings(grid(block([-6, 0, -6], [6, 4, 6]), block([-2, 4, -2], [2, 6, 2], 1))), []);
 });
@@ -195,13 +200,13 @@ test('the queue puts rows with more kinds of defect first, then the surest findi
   const queue = rankedQueue({
     clean: [],
     lopsided: [
-      { probe: 'mirror', cells: 30, of: 100 },
-      { probe: 'quarter', cells: 30, of: 100 },
+      { probe: 'mirror', slot: 'body', axis: 0, cells: 30, of: 100 },
+      { probe: 'quarter', slot: 'body', axis: 1, cells: 30, of: 100 },
     ],
-    nudged: [{ probe: 'mirror', cells: 5, of: 100 }],
+    nudged: [{ probe: 'mirror', slot: 'body', axis: 0, cells: 5, of: 100 }],
     loose: [
-      { probe: 'floating', cells: 5, of: 100 },
-      { probe: 'mirror', cells: 5, of: 100 },
+      { probe: 'floating', pieces: 1, cells: 5, of: 100 },
+      { probe: 'mirror', slot: 'body', axis: 0, cells: 5, of: 100 },
     ],
   });
   assert.deepEqual(
