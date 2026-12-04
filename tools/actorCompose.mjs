@@ -21,6 +21,7 @@ import { GROUND_SMOOTHING, groundOffset } from './packages/mobgen/src/mob/gait.t
  * @property {Readonly<Record<string, Extent>>} extents
  * @property {{ readonly headBone?: string }} [lookAt]
  */
+/** @typedef {FileBody & { seed: number }} SeededBody An actor's body file, whose seed phases an idle's motions. */
 /** @typedef {Readonly<Record<string, Vec3>>} Angles joint angles in degrees by bone */
 /** @typedef {{ readonly angles: Angles; readonly walkBlendWeight: number; readonly dropMetres: number }} OverlayFrame */
 /**

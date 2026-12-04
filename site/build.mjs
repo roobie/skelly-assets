@@ -19,7 +19,6 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import showcasePaint from '../models/showcase-paint.json' with { type: 'json' };
-import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } from '../tools/actorCompose.mjs';
 import { ASSEMBLY_SUFFIX, readAssemblies } from '../tools/assemblies.mjs';
 import { formOf, modelComponents } from '../tools/components.mjs';
 import { dollRig } from '../tools/dollRig.mjs';
@@ -28,12 +27,12 @@ import { readDoll, readDressing } from '../tools/dressingFiles.mjs';
 import { outputPath, readMobRows } from '../tools/layout.mjs';
 import { hashModels, standings, vehicleStanding } from '../tools/model-history.mjs';
 import { mat3ToQuat } from '../tools/packages/mobgen/src/core/math.ts';
+import { plainClips } from '../tools/plainClips.mjs';
 import { pressCheckClip, readPressCheck } from '../tools/press-check.mjs';
 import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
-import { clipEntries, cursorSpan } from './clipFrames.mjs';
 import { MIRRORED_AXIS } from './modelFrame.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
@@ -314,67 +313,6 @@ const assemblies = readAssemblies(root)
       ...vehiclePhysical(placed),
     };
   });
-
-// The browser cannot import actorCompose: it reaches mobgen TypeScript and Jsonnet source installation, while this
-// dependency-free site has no bundler. Compose here in Node so the viewer only needs plain pose-frame playback
-// (site/clipFrames.mjs, which this build and the pages read).
-const poseFrame = (pose) => ({
-  root: [...pose.root],
-  rotations: Object.fromEntries(Object.entries(pose.rotations).map(([id, r]) => [id, mat3ToQuat(r)])),
-});
-const idleAt = (set, body, time) => {
-  const idle = set.idle?.slack ?? set.idle?.aggravated ?? set.idle;
-  if (idle.kind === 'pose')
-    return decodeFrame(sampleClip(idle, idle.loop ? time : time * (idle.durationSimSeconds ?? 1)));
-  return applyMotion(decodeFrame(idle.base), idle.motion, time, body.seed);
-};
-const plainClip = (clip, set, body, stance) => {
-  if (clip.kind === 'pose') return clip;
-  const frames = clip.frames.map((_, i) => {
-    const normalized = clip.loop ? i / clip.frames.length : i / (clip.frames.length - 1);
-    const time = clip.loop ? normalized : normalized * cursorSpan(clip);
-    const base = idleAt(set, body, normalized);
-    const pose =
-      clip.kind === 'overlay'
-        ? applyOverlay(body, base, clip, time, 1, stance)
-        : applyJointDelta(body, base, clip, clip.cursor === 'gaitPhase' ? normalized * 2 * Math.PI : time, {
-            speed: 1,
-            side: 0,
-          });
-    return poseFrame(pose);
-  });
-  return {
-    kind: 'pose',
-    loop: Boolean(clip.loop),
-    ...(clip.periodSimSeconds === undefined ? {} : { periodSimSeconds: clip.periodSimSeconds }),
-    ...(clip.strideMetres === undefined ? {} : { strideMetres: clip.strideMetres }),
-    ...(clip.cursor === 'progress' ? { cursor: clip.cursor } : {}),
-    ...(clip.durationSimSeconds === undefined ? {} : { durationSimSeconds: clip.durationSimSeconds }),
-    ...(clip.durationRealSeconds === undefined ? {} : { durationRealSeconds: clip.durationRealSeconds }),
-    ...(clip.cycles === undefined ? {} : { cycles: clip.cycles }),
-    frames,
-  };
-};
-// An idle of several motions shows as its slack base held still, so the set has one idle to choose.
-const plainSet = (set, body, stance) => {
-  const plain = {};
-  for (const [path, clip] of clipEntries(set)) {
-    const motionIdle = path[0] === 'idle' && path.length > 1;
-    const value = motionIdle
-      ? { kind: 'pose', loop: false, frames: [(set.idle.slack ?? set.idle.aggravated).base] }
-      : plainClip(clip, set, body, stance);
-    const at = motionIdle ? ['idle'] : path;
-    let group = plain;
-    for (const key of at.slice(0, -1)) group = group[key] ??= {};
-    group[at.at(-1)] = value;
-  }
-  return plain;
-};
-const plainClips = (clips, body) => ({
-  ...(clips.standing ? { standing: plainSet(clips.standing, body, 'standing') } : {}),
-  ...(clips.crawling ? { crawling: plainSet(clips.crawling, body, 'crawling') } : {}),
-  ...(!clips.standing && !clips.crawling ? plainSet(clips, body, 'standing') : {}),
-});
 
 // Node flags stripTypeScriptTypes as experimental on every call; that one warning is dropped, any other still shows.
 function strippedTypes(source) {
