@@ -487,7 +487,7 @@ for (const model of models)
     /** @type {SeededBody} */
     const body = JSON.parse(readFileSync(join(built, model.body), 'utf8'));
     mkdirSync(dirname(join(out, 'built', model.clips)), { recursive: true });
-    writeFileSync(join(out, 'built', model.clips), JSON.stringify(plainClips(clips, body)));
+    writeFileSync(join(out, 'built', model.clips), JSON.stringify(plainClips(clips, body, model.clips)));
   }
 const sounds = manifest.sounds.map(({ id, object, surface, pack, variants }) => ({
   id,

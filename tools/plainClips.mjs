@@ -47,13 +47,14 @@ const holdsClip = (node) => isClipOf(node) || Object.values(node).some(holdsClip
  * The idle a clip is composed over, which a set has as its own `idle` or, when it has several, as its slack or else its
  * aggravated one.
  * @param {BuiltSet} set
+ * @param {string} where the clip that needs it, as its file and path name it
  * @returns {BuiltPose | IdleMotion}
  */
-const idleOf = (set) => {
+const idleOf = (set, where) => {
   const idle = set.idle;
   const kept = idle !== undefined && !isClipOf(idle) ? (idle.slack ?? idle.aggravated) : idle;
   if (kept === undefined || !isClipOf(kept) || kept.kind === 'overlay' || kept.kind === 'jointDelta')
-    throw new Error('a clip composed over the idle needs the set to hold a pose or a motion as its idle');
+    throw new Error(`${where}: a clip composed over the idle needs the set to hold a pose or a motion as its idle`);
   return kept;
 };
 
@@ -61,9 +62,10 @@ const idleOf = (set) => {
  * @param {BuiltSet} set
  * @param {SeededBody} body
  * @param {number} time
+ * @param {string} where
  */
-const idleAt = (set, body, time) => {
-  const idle = idleOf(set);
+const idleAt = (set, body, time, where) => {
+  const idle = idleOf(set, where);
   if (idle.kind === 'pose')
     return decodeFrame(sampleClip(idle, idle.loop ? time : time * (idle.durationSimSeconds ?? 1)));
   return applyMotion(decodeFrame(idle.base), idle.motion, time, body.seed);
@@ -74,17 +76,18 @@ const idleAt = (set, body, time) => {
  * @param {BuiltSet} set
  * @param {SeededBody} body
  * @param {string} stance
+ * @param {string} where
  */
-function plainClip(clip, set, body, stance) {
+function plainClip(clip, set, body, stance, where) {
   if (clip.kind === 'pose') return clip;
   if (clip.kind === undefined)
     throw new Error(
-      'a clip that is an idle {base, motion} cannot be played; put it under idle/slack or idle/aggravated, or give the idle frames as a pose clip',
+      `${where}: a clip that is an idle {base, motion} cannot be played; put it under idle/slack or idle/aggravated, or give the idle frames as a pose clip`,
     );
   const frames = clip.frames.map((_, i) => {
     const normalized = clip.loop ? i / clip.frames.length : i / (clip.frames.length - 1);
     const time = clip.loop ? normalized : normalized * cursorSpan(clip);
-    const base = idleAt(set, body, normalized);
+    const base = idleAt(set, body, normalized, where);
     const pose =
       clip.kind === 'overlay'
         ? applyOverlay(body, base, clip, time, 1, stance)
@@ -110,10 +113,12 @@ function plainClip(clip, set, body, stance) {
 /**
  * An idle of several motions shows as its slack base held still, so the set has one idle to choose.
  * @param {BuiltSet} set
+ * @param {string} where
  */
-const heldIdle = (set) => {
-  const idle = idleOf(set);
-  if (idle.kind === 'pose') throw new Error('an idle of several clips holds a pose, which has no base to hold still');
+const heldIdle = (set, where) => {
+  const idle = idleOf(set, where);
+  if (idle.kind === 'pose')
+    throw new Error(`${where}: an idle of several clips holds a pose, which has no base to hold still`);
   return /** @type {const} */ ({ kind: 'pose', loop: false, frames: [idle.base] });
 };
 
@@ -121,19 +126,21 @@ const heldIdle = (set) => {
  * @param {BuiltSet} set
  * @param {SeededBody} body
  * @param {string} stance
+ * @param {(path: readonly string[]) => string} locate a path of keys in the set, as its file and the keys name it
  * @returns {{ readonly [key: string]: ShippedNode }}
  */
-function plainSet(set, body, stance) {
+function plainSet(set, body, stance, locate) {
   /**
    * @param {ClipTreeOf<BuiltLeaf>} node
+   * @param {readonly string[]} path
    * @returns {ShippedNode | undefined} nothing for a group that holds no clip
    */
-  const plainNode = (node) => {
-    if (isClipOf(node)) return plainClip(node, set, body, stance);
+  const plainNode = (node, path) => {
+    if (isClipOf(node)) return plainClip(node, set, body, stance, locate(path));
     /** @type {[string, ShippedNode][]} */
     const kept = [];
     for (const [key, child] of Object.entries(node)) {
-      const plain = plainNode(child);
+      const plain = plainNode(child, [...path, key]);
       if (plain !== undefined) kept.push([key, plain]);
     }
     return kept.length === 0 ? undefined : Object.fromEntries(kept);
@@ -142,7 +149,7 @@ function plainSet(set, body, stance) {
   const kept = [];
   for (const [key, child] of Object.entries(set)) {
     const motionIdle = key === 'idle' && !isClipOf(child) && holdsClip(child);
-    const plain = motionIdle ? heldIdle(set) : plainNode(child);
+    const plain = motionIdle ? heldIdle(set, locate([key])) : plainNode(child, [key]);
     if (plain !== undefined) kept.push([key, plain]);
   }
   return Object.fromEntries(kept);
@@ -152,10 +159,15 @@ function plainSet(set, body, stance) {
  * A clips file as a browser plays it: every clip a pose clip of frames.
  * @param {BuiltClips} clips
  * @param {SeededBody} body
+ * @param {string} file the clips file, which a refusal names with the clip it is about
  * @returns {{ readonly [key: string]: ShippedNode }}
  */
-export const plainClips = (clips, body) => ({
-  ...(clips.standing ? { standing: plainSet(clips.standing, body, 'standing') } : {}),
-  ...(clips.crawling ? { crawling: plainSet(clips.crawling, body, 'crawling') } : {}),
-  ...(!clips.standing && !clips.crawling ? plainSet(clips, body, 'standing') : {}),
-});
+export const plainClips = (clips, body, file) => {
+  /** @param {readonly string[]} prefix */
+  const within = (prefix) => (/** @type {readonly string[]} */ path) => `${file}: ${[...prefix, ...path].join('/')}`;
+  return {
+    ...(clips.standing ? { standing: plainSet(clips.standing, body, 'standing', within(['standing'])) } : {}),
+    ...(clips.crawling ? { crawling: plainSet(clips.crawling, body, 'crawling', within(['crawling'])) } : {}),
+    ...(!clips.standing && !clips.crawling ? plainSet(clips, body, 'standing', within([])) : {}),
+  };
+};
