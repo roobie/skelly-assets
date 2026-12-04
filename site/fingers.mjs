@@ -410,7 +410,7 @@ function closeChain(rig, pose, chain, solids) {
  * @param {{ keep?: readonly string[] }} [options]
  */
 export function closeHand(rig, pose, handId, solid, { keep = [] } = {}) {
-  /** @type {Record<string, { touched: boolean; angles: Record<string, number[]> }>} */
+  /** @type {Record<string, { touched: boolean; residual?: undefined; angles: Record<string, number[]> }>} */
   const closed = {};
   const digits = [...digitsOf(rig, handId)].sort(([a], [b]) => Number(a === 'thumb') - Number(b === 'thumb'));
   for (const [digit, chain] of digits) {
@@ -718,7 +718,7 @@ export const padOf = (tip) => {
  */
 export function pinchItem(rig, pose, handId, pinch, item) {
   const digits = digitsOf(rig, handId);
-  /** @type {Record<string, { residual: number; angles: Record<string, number[]> }>} */
+  /** @type {Record<string, { residual: number; touched?: undefined; angles: Record<string, number[]> }>} */
   const pinched = {};
   for (const [digit, point] of Object.entries(pinch)) {
     const chain = digits.get(digit);

@@ -770,7 +770,7 @@ export function wieldProblems(reports) {
       ...Object.entries(grips).flatMap(([hand, digits]) =>
         // Only a pinched digit has a point to be off.
         Object.entries(digits).flatMap(([digit, grip]) =>
-          'residual' in grip && grip.residual > 1e-3
+          grip.residual !== undefined && grip.residual > 1e-3
             ? [`${clip} frame ${k}: ${hand} ${digit} pinches ${grip.residual} m off`]
             : [],
         ),
