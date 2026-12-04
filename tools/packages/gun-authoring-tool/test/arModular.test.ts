@@ -13,9 +13,13 @@ import { arActionLayout } from '../src/gun/arModular/action.ts';
 import { AR15_FRAME, checkFrameTable, checkRailSeats, FRAME_PICKS, pick, u } from '../src/gun/arModular/frame.ts';
 import { AR_MODULAR_FAMILIES } from '../src/gun/arModular/index.ts';
 import { arUpper } from '../src/gun/arModular/upper.ts';
+import { attachmentCompatibility } from '../src/gun/attachmentCompatibility.ts';
+import { exportAttachmentGlb } from '../src/gun/attachmentExport.ts';
+import { attachmentSlots } from '../src/gun/attachments.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import gunVoxel from '../src/gun/gunVoxel.json' with { type: 'json' };
+import { getOptic } from '../src/gun/optics.ts';
 import { isTriggerBlade } from '../src/gun/roundedTriggerGuard.ts';
 import { readGlb } from './glbReader.ts';
 import {
@@ -350,6 +354,46 @@ describe('modular AR', () => {
     expect(sightY('front-sight')).toBeCloseTo(sightY('rear-sight'), 6);
   });
 
+  // No other gun certifies these optics, so the carbine's flat-top is where each must fit: in the rail rear sight's
+  // place, with a magnifier's eye point behind the receiver, where the shooter's head can be.
+  it("certifies the optics no other gun takes on the free-float carbine's upper rail, in its rear sight's place", () => {
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const resolved = resolve(assembly, gunDomain);
+    const upperRail = attachmentSlots(resolved).filter(({ id }) => id.startsWith('upper.rail.'));
+    const compatibility = attachmentCompatibility(assembly, upperRail);
+    expect(compatibility['upper.rail.1']).toContain('ar15-rear-sight');
+    const irons = new Set(['rear-sight', 'front-sight']);
+    const withoutIrons = {
+      ...assembly,
+      parts: Object.fromEntries(Object.entries(assembly.parts).filter(([id]) => !irons.has(id))),
+      connections: assembly.connections.filter(({ to }) => !irons.has(to.split('.')[0]!)),
+    };
+    const upper = resolved.defs.get('upper')!;
+    const receiverRearX = Math.min(
+      ...upper.solids.map((solid) => applyPoint(resolved.placed.get('upper')!, localSolidBounds(solid)[0])[0]),
+    );
+    for (const type of ['fixed-prism-4x', 'high-mag-5-25x', 'holographic', 'digital-thermal']) {
+      const slots = upperRail.filter(({ id }) => compatibility[id]!.includes(`optic-${type}`));
+      expect(slots, type).not.toEqual([]);
+      const optic = getOptic(type);
+      if (optic.magnification === undefined || optic.eyeReliefU === undefined) {
+        continue;
+      }
+      for (const { notchIndex } of slots) {
+        const fitted = resolve(
+          {
+            ...withoutIrons,
+            parts: { ...withoutIrons.parts, optic: { family: 'sight', params: { type } } },
+            connections: [...withoutIrons.connections, { from: 'upper.rail', slot: notchIndex!, to: 'optic.base' }],
+          },
+          gunDomain,
+        );
+        const eye = applyPoint(fitted.placed.get('optic')!, [optic.ocularX - optic.eyeReliefU, optic.opticalAxisY, 0]);
+        expect(eye[0], `${type} at notch ${notchIndex}`).toBeLessThan(receiverRearX);
+      }
+    }
+  });
+
   it('exports the carbine action through the sourced stroke, and its cover and stock moving through their own stops', () => {
     const result = exportGunGlb(
       loadDesignAssembly('ar15-carbine-free-float'),
@@ -373,6 +417,35 @@ describe('modular AR', () => {
     expect(stock.stops).toHaveLength(AR15.stock.positions.count);
     const pitch = AR15.stock.pitch.mm / 1000;
     expect(travelOf(stock)).toBeCloseTo((AR15.stock.positions.count - 1) * pitch, 6);
+  });
+
+  it("draws the free-float carbine's rail sights in its upper's metal, fitted and alone", () => {
+    const fitted = exportGunGlb(
+      loadDesignAssembly('ar15-carbine-free-float'),
+      { id: 'ar15_finish_test', file: 'assets/models/ar15_finish_test.glb' },
+      { appearanceProfile: 'ar' },
+    );
+    if (!fitted.ok) {
+      throw new Error(`export failed: ${JSON.stringify(fitted.error)}`);
+    }
+    const metalOf = (glb: Uint8Array, node: string) => {
+      const { json } = readGlb(glb);
+      const mesh = json.nodes.find(({ name }) => name?.startsWith(`${node}:`))!.mesh!;
+      return json.materials[json.meshes[mesh]!.primitives[0]!.material!]!.extras?.materialId;
+    };
+    const upperMetal = metalOf(fitted.glb, 'upper');
+    expect(upperMetal).toBe('alu-anodized-black');
+    for (const [node, id] of [
+      ['rear-sight', 'ar15-rear-sight'],
+      ['front-sight', 'ar15-rail-front-sight'],
+    ] as const) {
+      expect(metalOf(fitted.glb, node), node).toBe(upperMetal);
+      const alone = exportAttachmentGlb(id, { id: 'ar15_sight_test', file: 'assets/models/ar15_sight_test.glb' });
+      if (!alone.ok) {
+        throw new Error(`export failed: ${JSON.stringify(alone.error)}`);
+      }
+      expect(metalOf(alone.glb, id), id).toBe(upperMetal);
+    }
   });
 
   // The doll's support hand and the press check's fingers seat by these anchors, so every v2 design must export them.

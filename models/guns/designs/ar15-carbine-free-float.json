@@ -25,8 +25,8 @@
         "params": { "length": "L", "profile": "stanag-curved" },
         "prefab": { "id": "stanag-30", "version": 1 }
       },
-      "rear-sight": { "item": "ar15_rear_sight" },
-      "front-sight": { "item": "ar15_rail_front_sight" }
+      "rear-sight": { "family": "ar15-rear-sight" },
+      "front-sight": { "family": "ar15-rail-front-sight" }
     },
     "connections": [
       { "from": "lower.ar-upper", "to": "upper.ar-upper" },
@@ -42,7 +42,7 @@
       { "from": "barrel.gas-block", "to": "gas-block.barrel" },
       { "from": "barrel.muzzle", "to": "flash-hider.base" },
       { "from": "upper.rail", "slot": 1, "to": "rear-sight.base" },
-      { "from": "handguard.rail", "slot": -1, "to": "front-sight.base" }
+      { "from": "handguard.rail", "slot": -2, "to": "front-sight.base" }
     ]
   },
   "locks": {

@@ -1,6 +1,6 @@
 // The modular AR family: one set of part families per frame table (models/guns/tables/<frame>.jsonnet), each named by
-// its frame and role. parts.ts, domain.ts, templates.ts and anchorData.ts each register this folder with one line, so
-// the rest of the work stays here. Nothing here may import the first AR (arLayout.ts, arFrames.ts or the `ar`
+// its frame and role. parts.ts, domain.ts, templates.ts, anchorData.ts and attachments.ts each register this folder
+// with one line, so the rest of the work stays here. Nothing here may import the first AR (arLayout.ts, arFrames.ts or the `ar`
 // template); test/arModular.test.ts holds that line.
 
 import type { Rule } from '@skelly/construct/assembly/schema.ts';
@@ -68,6 +68,15 @@ export const AR_MODULAR_FAMILIES: Readonly<Record<string, GunPartFamily>> = Obje
     { ...family, millimetreAuthored: true },
   ]),
 );
+
+/**
+ * The rail sights of every frame, by family name. They clamp onto a rail as the generic rail sights do, so they are
+ * attachments: a rail optic can take the rear sight's place, and a scope's sight line need not clear the front post.
+ */
+export const AR_MODULAR_RAIL_SIGHTS: readonly string[] = FRAMES.flatMap(({ frame }) => [
+  arRearSight(frame).name,
+  arRailFrontSight(frame).name,
+]);
 
 export const AR_MODULAR_ANCHORS: GunAnchorDeclarations = Object.assign(
   {},

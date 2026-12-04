@@ -320,7 +320,8 @@ local ar15Item(id, role, params) =
     row('sks-stock', 'sks-stock', {}, 0.75),
   ] + [
     // The modular AR-15: each item's mass is sourced in the frame table. The items the assault rifle ships carry their
-    // titles; the rest carry none until a roster gun ships them, so the exporter leaves them out.
+    // titles; the rest carry none until a roster gun ships them, so the exporter leaves them out. The rail sights are
+    // not here: they are attachments (models/guns/roster.libsonnet), no part of the gun's body.
     ar15Item('ar15_lower', 'lower', {}) + { title: 'AR lower receiver' },
     ar15Item('ar15_upper_flattop', 'upper', { top: 'flat-top' }) + { title: 'AR flat-top upper receiver' },
     ar15Item('ar15_upper_carry_handle', 'upper', { top: 'carry-handle' }),
@@ -333,8 +334,6 @@ local ar15Item(id, role, params) =
     ar15Item('ar15_front_sight_base_sight_block_carry_handle', 'front-sight-base', {
       height: 'carry-handle', profile: 'sight-block',
     }),
-    ar15Item('ar15_rear_sight', 'rear-sight', {}) + { title: 'AR rail rear sight' },
-    ar15Item('ar15_rail_front_sight', 'rail-front-sight', {}) + { title: 'AR rail front sight' },
     ar15Item('ar15_handguard_free_float', 'handguard', { length: '15' }) + { title: 'AR free-floating railed handguard' },
     ar15Item('ar15_handguard_drop_in_mid', 'handguard-drop-in', { gas: 'mid' }),
     ar15Item('ar15_handguard_drop_in_rifle', 'handguard-drop-in', { gas: 'rifle' }),

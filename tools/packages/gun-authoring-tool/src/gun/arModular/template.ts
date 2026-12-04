@@ -1,6 +1,8 @@
 import type { ConnectionTemplate, SlotTemplate, Template } from '@skelly/construct/assembly/template.ts';
+import { railSpanNotches } from '../railSpan.ts';
 import { barrelGas } from './barrel.ts';
 import { type ArFrame, familyName } from './frame.ts';
+import { arRailFrontSight } from './railFrontSight.ts';
 
 /** What one of a frame's templates says of the gun it builds. */
 interface ArModularGun {
@@ -17,8 +19,17 @@ export interface ArModularGuns {
 /** The rail slot a rear sight stands on, at the rear of the upper's rail where the eye is. */
 const REAR_SIGHT_RAIL_SLOT = 1;
 
-/** The rail slot a front sight stands on: the last of the handguard's own rail, whatever its length. */
-const FRONT_SIGHT_RAIL_SLOT = -1;
+/**
+ * The rail slot a front sight stands on, counted from the far end of the handguard's own rail whatever its length: the
+ * foremost whose notches the sight's clamp keeps wholly on the rail.
+ */
+const frontSightRailSlot = (frame: ArFrame): number => {
+  const span = railSpanNotches(arRailFrontSight(frame).build({}), 'rail-top');
+  if (span === undefined) {
+    throw new Error(`${frame.name}: the rail front sight has no rail span`);
+  }
+  return -1 - span.maxOffset;
+};
 
 /**
  * A frame's two modular ARs on its lower, every length a named choice of the frame table. They share the receiver, the
@@ -75,7 +86,7 @@ export const arModularTemplates = (frame: ArFrame, guns: ArModularGuns): Templat
       { from: 'barrel.gas-block', to: 'gas-block.barrel' },
       { from: 'barrel.muzzle', to: 'flash-hider.base' },
       rearSightConnection,
-      { from: 'handguard.rail', slot: FRONT_SIGHT_RAIL_SLOT, to: 'front-sight.base' },
+      { from: 'handguard.rail', slot: frontSightRailSlot(frame), to: 'front-sight.base' },
     ],
   };
   // The A2 rifle's choices follow from its carry-handle upper and rifle extension; the gas system follows the barrel.

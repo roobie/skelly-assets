@@ -729,14 +729,20 @@ describe('attachment parts and export metadata', () => {
     ).toBe(true);
   });
 
-  it.each(['archetype-ar', 'archetype-anti-materiel'])(
+  it.each(['archetype-ar', 'archetype-anti-materiel', 'ar15-carbine-free-float'])(
     'offers every fitted rail iron sight of %s at its own mount',
     (name) => {
-      const { attachments, compatibility } = exported(design(name), `${name}_own_mount`).modelEntry.gun;
+      const assembly = design(name);
+      const { attachments } = exported(assembly, `${name}_own_mount`, false).modelEntry.gun;
       const irons = attachments?.filter(({ kind, mount }) => kind === 'iron-sight' && mount === 'rail-top') ?? [];
       expect(irons.length).toBeGreaterThan(0);
+      // Only the irons' own mounts are certified, as the export would certify them, so the test stays quick.
+      const mounts = attachmentSlots(resolve(assembly, gunDomain)).filter(({ id }) =>
+        irons.some(({ mountedAt }) => mountedAt === id),
+      );
+      const compatibility = attachmentCompatibility(assembly, mounts);
       for (const iron of irons) {
-        expect(compatibility?.[iron.mountedAt], iron.id).toContain(iron.id);
+        expect(compatibility[iron.mountedAt], iron.id).toContain(iron.id);
       }
     },
   );
