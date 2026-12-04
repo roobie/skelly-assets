@@ -356,6 +356,19 @@ export const pointAt = (list, at) =>
     return x;
   });
 
+/**
+ * The `at`th quaternion of a flat xyzw list.
+ * @param {ArrayLike<number>} list
+ * @param {number} at
+ * @returns {Quaternion}
+ */
+export const quatAt = (list, at) => {
+  const [x, y, z, w] = [list[4 * at], list[4 * at + 1], list[4 * at + 2], list[4 * at + 3]];
+  if (x === undefined || y === undefined || z === undefined || w === undefined)
+    throw new Error(`a quaternion list of ${list.length} numbers has no quaternion ${at}`);
+  return [x, y, z, w];
+};
+
 // ---- reading a built model ----
 
 /**

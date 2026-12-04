@@ -1,4 +1,5 @@
 // @ts-check
+/** @import { BodyFile } from '../actorBake.mjs' */
 /** @import { Gltf } from '../glb.mjs' */
 /** @import { MobPaint, MobRow } from '../layout.mjs' */
 /** @import { Voxels } from '../packages/mobgen/src/core/voxelize.ts' */
@@ -23,8 +24,6 @@ const { outputPath } = await import('../layout.mjs');
 const { CUT_MATERIAL } = await import('../severedPartBake.mjs');
 const { readSeveredParts, SEVERED_INDEX, severedPartPlan } = await import('../severedParts.mjs');
 const { mobManifest } = await import('../manifest.mjs');
-
-/** @typedef {Pick<ReturnType<typeof import('../actorBody.mjs').actorBody>, 'bones' | 'voxelSize' | 'bodyMassKg' | 'massFractions'>} BodyFile What of a baked body file these checks read. */
 
 /**
  * A GLB's materials, which the exports of these parts always write.
