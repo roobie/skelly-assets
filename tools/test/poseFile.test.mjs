@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeFrame } from '../../site/clipFrames.mjs';
@@ -6,6 +7,7 @@ import {
   applyPoint,
   boneTransforms,
   frameAbout,
+  IDENTITY_M,
   jointAngles,
   length,
   mat3ToQuat,
@@ -14,6 +16,7 @@ import {
   rotX,
   rotY,
   sub,
+  transformOf,
 } from '../../site/kinematics.mjs';
 import {
   checkedClip,
@@ -25,47 +28,90 @@ import {
   poseIssues,
   rigFrame,
 } from '../../site/poseFile.mjs';
+import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { lookup } from '../wieldBake.mjs';
+import { itemAt } from './itemAt.mjs';
+
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Frame } from '../../site/clipFrames.mjs' */
+/** @import { Quat } from '../../site/kinematics.mjs' */
+/** @import { DollBone, DollRig } from '../../site/poseFile.mjs' */
 
 // A rig in tools/dollRig.mjs, `dollRig`'s shape: a pelvis standing a metre up, a spine that absorbs a mob's chest, and
 // an arm whose hand reaches by two-bone IK. Each part box hugs its bone.
+/** @type {DollBone['limits']} */
 const wide = { flex: [-90, 90], twist: [-90, 90], abduct: [-90, 90] };
-const bone = (id, parent, head, tail, limits, extra = {}) => {
-  const lo = [0, 1, 2].map((a) => Math.min(head[a], tail[a]) - 0.05),
-    hi = [0, 1, 2].map((a) => Math.max(head[a], tail[a]) + 0.05);
-  return {
-    id,
-    parent,
-    head,
-    tail,
-    frame: frameAbout(head, tail, [-1, 0, 0]),
-    limits,
-    bind: { box: { min: lo, max: hi } },
-    ...extra,
-  };
-};
-const rig = {
-  id: 'fixture',
-  revision: 3,
-  bones: [
-    bone('pelvis', null, [0, 1, 0], [0, 1.1, 0], wide),
-    bone('spine', 'pelvis', [0, 1.1, 0], [0, 1.5, 0], wide, { absorbs: ['chest'] }),
-    bone('upper', 'spine', [0.2, 1.45, 0], [0.2, 1.15, 0], wide),
-    bone('fore', 'upper', [0.2, 1.15, 0], [0.2, 0.9, 0], { flex: [0, 150], twist: [0, 0], abduct: [0, 0] }),
-    bone('hand', 'fore', [0.2, 0.9, 0], [0.2, 0.8, 0], wide, {
-      reach: { chain: ['upper', 'fore'], pole: [0, 0, -1] },
-      grip: 0.9,
-      gripSlant: 0,
-    }),
-  ],
-};
+/**
+ * @param {string} id
+ * @param {string | null} parent
+ * @param {Vec3} head
+ * @param {Vec3} tail
+ * @param {DollBone['limits']} limits
+ * @param {Pick<DollBone, 'absorbs' | 'reach' | 'grip' | 'gripSlant'>} [extra]
+ * @returns {DollBone}
+ */
+const bone = (id, parent, head, tail, limits, extra = {}) => ({
+  id,
+  parent,
+  head,
+  tail,
+  frame: frameAbout(head, tail, [-1, 0, 0]),
+  limits,
+  sense: [1, 1, 1],
+  bind: {
+    box: {
+      min: perAxis((a) => Math.min(head[a], tail[a]) - 0.05),
+      max: perAxis((a) => Math.max(head[a], tail[a]) + 0.05),
+    },
+  },
+  ...extra,
+});
+const pelvis = bone('pelvis', null, [0, 1, 0], [0, 1.1, 0], wide);
+const spine = bone('spine', 'pelvis', [0, 1.1, 0], [0, 1.5, 0], wide, { absorbs: ['chest'] });
+const upper = bone('upper', 'spine', [0.2, 1.45, 0], [0.2, 1.15, 0], wide);
+const fore = bone('fore', 'upper', [0.2, 1.15, 0], [0.2, 0.9, 0], {
+  flex: [0, 150],
+  twist: [0, 0],
+  abduct: [0, 0],
+});
+const hand = bone('hand', 'fore', [0.2, 0.9, 0], [0.2, 0.8, 0], wide, {
+  reach: { chain: ['upper', 'fore'], pole: [0, 0, -1] },
+  grip: 0.9,
+  gripSlant: 0,
+});
+const rig = /** @satisfies {DollRig} */ ({ id: 'fixture', revision: 3, bones: [pelvis, spine, upper, fore, hand] });
 const ours = { id: rig.id, revision: rig.revision };
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ */
 const near = (a, b, tolerance = 1e-9) => assert.ok(length(sub(a, b)) < tolerance, `${a} is not ${b}`);
+/**
+ * The vector part of a quaternion.
+ * @param {Quat} q
+ * @returns {Vec3}
+ */
+const axisOf = ([x, y, z]) => [x, y, z];
+/**
+ * @param {Quat} a
+ * @param {Quat} b
+ */
 const nearQuat = (a, b) =>
   assert.ok(
-    Math.min(length(sub(a, b)) + Math.abs(a[3] - b[3]), length(add(a, b)) + Math.abs(a[3] + b[3])) < 1e-9,
+    Math.min(
+      length(sub(axisOf(a), axisOf(b))) + Math.abs(a[3] - b[3]),
+      length(add(axisOf(a), axisOf(b))) + Math.abs(a[3] + b[3]),
+    ) < 1e-9,
     `${a} is not ${b}`,
   );
+/** @param {Frame} frame */
 const transformsOf = (frame) => boneTransforms(rig.bones, decodeFrame(frame));
+/**
+ * The turn a frame gives a bone.
+ * @param {Frame} frame
+ * @param {string} id
+ */
+const turnOf = ({ rotations }, id) => lookup(rotations, id, 'turn');
 
 test('a pose file that does not fit the rig is refused with every issue named', () => {
   const file = {
@@ -113,7 +159,7 @@ test('angles past a limit are held to it and the hold is reported', () => {
   const { frame, report } = compilePose(rig, { rig: ours, angles: { fore: [170, 0, 0] } });
   assert.deepEqual(report.clamped, [{ bone: 'fore', asked: [170, 0, 0], held: [150, 0, 0] }]);
   assert.deepEqual(
-    poseFileOf(rig, frame).angles.fore.map((a) => Math.round(a) + 0),
+    lookup(poseFileOf(rig, frame).angles, 'fore', 'angles').map((a) => Math.round(a) + 0),
     [150, 0, 0],
   );
 });
@@ -123,26 +169,27 @@ test('ground stands the posed figure on y = 0 before the reach, so a target is r
   const { frame: stood } = compilePose(rig, standing);
   assert.ok(Math.abs(groundLift(rig, decodeFrame(stood))) < 1e-9, 'the unreached figure stands on y = 0');
   // A target off the shoulder as the standing figure shows it.
-  const target = add(applyPoint(transformsOf(stood).get('upper'), rig.bones[2].head), [0.1, -0.3, 0.25]);
+  const target = add(applyPoint(transformOf(transformsOf(stood), 'upper'), upper.head), [0.1, -0.3, 0.25]);
   const { frame, report } = compilePose(rig, { ...standing, reach: { hand: { target } } });
-  assert.ok(report.residuals.hand < 1e-9, `residual ${report.residuals.hand}`);
-  near(applyPoint(transformsOf(frame).get('fore'), rig.bones[3].tail), target);
+  const residual = lookup(report.residuals, 'hand', 'residual');
+  assert.ok(residual < 1e-9, `residual ${residual}`);
+  near(applyPoint(transformOf(transformsOf(frame), 'fore'), fore.tail), target);
   assert.equal(frame.root[1], stood.root[1]);
 });
 
 test('a reach twist rolls the middle bone about itself without moving the joint it reaches', () => {
-  const rolling = {
-    ...rig,
-    bones: rig.bones.map((b) =>
-      b.id === 'fore' ? { ...b, pronates: true, limits: { ...b.limits, twist: [-90, 60] } } : b,
-    ),
-  };
+  /** @type {DollBone} */
+  const pronating = { ...fore, pronates: true, limits: { ...fore.limits, twist: [-90, 60] } };
+  const rolling = { ...rig, bones: rig.bones.map((b) => (b.id === 'fore' ? pronating : b)) };
+  /** @type {Vec3} */
   const target = [0.35, 1.0, 0.25];
-  const wrist = (frame) => applyPoint(boneTransforms(rolling.bones, decodeFrame(frame)).get('fore'), rig.bones[3].tail);
+  /** @param {Frame} frame */
+  const wrist = (frame) =>
+    applyPoint(transformOf(boneTransforms(rolling.bones, decodeFrame(frame)), 'fore'), pronating.tail);
   const { frame, report } = compilePose(rolling, { rig: ours, reach: { hand: { target, twist: -70 } } });
   assert.deepEqual(report.clamped, []);
   near(wrist(frame), target);
-  assert.ok(Math.abs(jointAngles(rolling.bones[3], quatToMat3(frame.rotations.fore))[1] + 70) < 1e-9);
+  assert.ok(Math.abs(itemAt(jointAngles(pronating, quatToMat3(turnOf(frame, 'fore'))), 1) + 70) < 1e-9);
   const past = compilePose(rolling, { rig: ours, reach: { hand: { target, twist: 80 } } });
   assert.deepEqual(
     past.report.clamped.map(({ bone, held }) => [bone, held[1]]),
@@ -152,9 +199,7 @@ test('a reach twist rolls the middle bone about itself without moving the joint 
 
 test('a levelled bone is levelled again after the reach moves its parents', () => {
   const { frame } = compilePose(rig, { rig: ours, reach: { hand: { target: [0.35, 1.0, 0.25] } }, level: ['hand'] });
-  transformsOf(frame)
-    .get('hand')
-    .r.forEach((v, i) => assert.ok(Math.abs(v - [1, 0, 0, 0, 1, 0, 0, 0, 1][i]) < 1e-9));
+  transformOf(transformsOf(frame), 'hand').r.forEach((v, i) => assert.ok(Math.abs(v - itemAt(IDENTITY_M, i)) < 1e-9));
 });
 
 test('a frame read back as a pose file compiles to the same frame', () => {
@@ -166,19 +211,20 @@ test('a frame read back as a pose file compiles to the same frame', () => {
   const again = compilePose(rig, poseFileOf(rig, frame));
   assert.deepEqual(again.report.clamped, []);
   near(again.frame.root, frame.root);
-  for (const id of Object.keys(frame.rotations)) nearQuat(again.frame.rotations[id], frame.rotations[id]);
+  for (const id of Object.keys(frame.rotations)) nearQuat(turnOf(again.frame, id), turnOf(frame, id));
 });
 
 test('an actor frame folds absorbed bones into their bone, drops bones the rig lacks and stands on the rig ground', () => {
-  const spine = rotX(20),
-    chest = rotY(30);
+  const spineTurn = rotX(20),
+    chestTurn = rotY(30);
+  /** @type {Frame} */
   const actor = {
     root: [0.1, 0.05, 0],
-    rotations: { spine: mat3ToQuat(spine), chest: mat3ToQuat(chest), jaw: mat3ToQuat(rotX(10)) },
+    rotations: { spine: mat3ToQuat(spineTurn), chest: mat3ToQuat(chestTurn), jaw: mat3ToQuat(rotX(10)) },
   };
   const frame = rigFrame(rig, actor);
   assert.deepEqual(Object.keys(frame.rotations), ['spine']);
-  nearQuat(frame.rotations.spine, mat3ToQuat(mulMM(spine, chest)));
+  nearQuat(turnOf(frame, 'spine'), mat3ToQuat(mulMM(spineTurn, chestTurn)));
   near(frame.root, [0.1, 0.05 + groundLift(rig, { root: [0, 0, 0], rotations: {} }), 0]);
 });
 
@@ -225,6 +271,7 @@ test('a clip whose timing is not the kind the page reads is refused naming each 
   };
   assert.deepEqual(clipIssues(rig, timed), [], 'a clip stating its timing the way the page reads it fits');
   assert.deepEqual(clipIssues(rig, { ...timed, easing: 'minimum-jerk' }), [], 'one easing may name every move');
+  /** @type {[Record<string, unknown>, string][]} */
   const refused = [
     [{ loop: 'yes' }, 'loop is true or false'],
     [{ cursor: 'clock' }, 'cursor is one of gaitPhase, time, progress'],
