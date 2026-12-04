@@ -3,14 +3,32 @@
 /** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */
 /** @import { Quat } from '../packages/mobgen/src/core/math.ts' */
 /** @import { AnalyticPiece } from '../packages/thing-core/src/motion.ts' */
+/** @import { RecipeRow } from '../packages/thing-export/src/recipe.ts' */
+/** @import { Authored } from './pieces.mjs' */
 import assert from 'node:assert/strict';
 import { glbItem, glbJson } from '../glb.mjs';
 import { AXES, extrusionPoint, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { itemAt } from './itemAt.mjs';
 
-/** @typedef {Extract<AnalyticPiece, { kind: 'box' | 'prism' }>} ArchitecturePiece The pieces architecture is drawn from. */
+/** @typedef {Extract<Authored, { kind: 'box' | 'prism' }>} ArchitecturePiece The pieces architecture is drawn from. */
 /** @typedef {Extract<AnalyticPiece, { kind: 'prism' }>} Prism */
 /** @typedef {{ readonly at: Vec3; readonly turn: Quat }} Site A site's place and turn. */
+/** @typedef {Site & { readonly site: string; readonly model: string }} ComposedModel A model of an example, where its site puts it. */
+/** @typedef {{ category: string; keywords: string[]; tags: Record<string, string[]> }} Taxonomy A model's shelf and facet tags as its recipe row authors them. */
+/** @typedef {{ halfWidth: number; height: number }} DoorSpec */
+/** @typedef {{ halfWidth: number; bottom: number; top: number }} WindowSpec */
+/** @typedef {{ bay: number; timber: number; storey: number; floor: number; grain: number; verge: number; roofHalfSpan: number; roofRise: number; roofThickness: number; door: DoorSpec; window: WindowSpec }} TimberSpec The timber kit's spec, as models/architecture/timber.spec.libsonnet resolves. */
+/** @typedef {Omit<RecipeRow, 'taxonomy'> & { taxonomy: Taxonomy }} RecipeEntry A row of a recipe file as its Jsonnet resolves it. */
+
+/**
+ * A piece of an architecture kit, which draws boxes and prisms and no turned piece.
+ * @param {Authored} piece
+ * @returns {ArchitecturePiece}
+ */
+export const architectural = (piece) => {
+  if (piece.kind === 'turned') throw new Error(`piece ${piece.id} is turned, which the architecture kits do not draw`);
+  return piece;
+};
 
 /** @type {Readonly<Record<Prism['axis'], AxisIndex>>} */
 const AXIS_INDEX = { x: 0, y: 1, z: 2 };

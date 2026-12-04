@@ -2,7 +2,7 @@
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */
 /** @import { CatalogueSettings, ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
-/** @import { ArchitecturePiece, Site } from './architecture-helpers.mjs' */
+/** @import { ComposedModel, RecipeEntry, TimberSpec } from './architecture-helpers.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lookup } from '../../site/lookup.mjs';
@@ -10,16 +10,11 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { AXES } from '../packages/construct/src/foundation/math.ts';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
-import { bounds, close, contains, glbBounds, placed } from './architecture-helpers.mjs';
-import { itemAt } from './itemAt.mjs';
+import { compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts';
+import { architectural, bounds, close, contains, glbBounds, placed } from './architecture-helpers.mjs';
+import { itemAt, withId } from './itemAt.mjs';
 
-/** @typedef {{ halfWidth: number; height: number }} DoorSpec */
-/** @typedef {{ halfWidth: number; bottom: number; top: number }} WindowSpec */
-/** @typedef {{ bay: number; timber: number; storey: number; grain: number; verge: number; roofHalfSpan: number; roofRise: number; roofThickness: number; door: DoorSpec; window: WindowSpec }} TimberSpec */
-/** @typedef {Site & { site: string; model: string }} CottageModel A model of the cottage, where its site puts it. */
-/** @typedef {{ id: string; source: string; taxonomy: { category: string; keywords: string[]; tags: { setting: string[] } } }} Selection */
-
-/** @type {{ spec: TimberSpec; rows: ToolItem[]; cottage: { sites: CottageModel[] }; settings: CatalogueSettings; recipe: Selection[] }} */
+/** @type {{ spec: TimberSpec; rows: ToolItem[]; cottage: { sites: ComposedModel[] }; settings: CatalogueSettings; recipe: RecipeEntry[] }} */
 const { spec, rows, cottage, settings, recipe } = JSON.parse(
   evaluateJsonnet(`{
   spec: import 'models/architecture/timber.spec.libsonnet',
@@ -30,18 +25,11 @@ const { spec, rows, cottage, settings, recipe } = JSON.parse(
 }`),
 );
 const byId = new Map(rows.map((row) => [row.id, row]));
-/** @param {string} id */
-const rowOf = (id) => {
-  const row = byId.get(id);
-  assert.ok(row !== undefined, `there is no row ${id}`);
-  return row;
-};
 /**
  * The pieces the first part of row `id` draws.
  * @param {string} id
- * @returns {ArchitecturePiece[]}
  */
-const pieces = (id) => JSON.parse(lookup(itemAt(rowOf(id).parts, 0).params, 'pieces', 'param'));
+const pieces = (id) => compoundPieces(itemAt(withId(rows, id, 'timber row').parts, 0).params).map(architectural);
 
 test('the ten timber kit modules are selected once by the production structures recipe', () => {
   assert.equal(rows.length, 10);
@@ -53,7 +41,7 @@ test('the ten timber kit modules are selected once by the production structures 
     const only = itemAt(selected, 0);
     assert.equal(only.source, row.id);
     assert.equal(only.taxonomy.category, 'structures');
-    assert.ok(only.taxonomy.tags.setting.includes('medieval'));
+    assert.ok(lookup(only.taxonomy.tags, 'setting', 'tag facet').includes('medieval'));
     assert.deepEqual(only.taxonomy.keywords, ['building']);
     assert.ok(row.title);
   }
@@ -159,7 +147,7 @@ test('the gable stays under the roof surface, including its tie ends at the eave
 // Building pieces depend on preserved datums. Checking only source lengths missed a coarse grain widening posts.
 for (const { id } of rows) {
   test(`${id} retains its placement bounds in voxel and smooth production exports`, () => {
-    const item = itemAt(loadCatalogue({ ...settings, items: [rowOf(id)] }).items, 0);
+    const item = itemAt(loadCatalogue({ ...settings, items: [withId(rows, id, 'timber row')] }).items, 0);
     const exported = exportItem(item, settings, { id, file: `assets/models/${id}.glb` }, { voxelGrain: spec.grain });
     const expected = bounds(pieces(id));
     for (const bytes of [exported.glb, exported.smoothGlb]) {
