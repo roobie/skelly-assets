@@ -41,11 +41,13 @@ describe('rail interfaces', () => {
     }
   });
 
-  // The AR's sights clamp a Picatinny rail alone; the hunting scope's rings clamp a hunting rifle's own scope bases.
+  // The AR's sights clamp a Picatinny rail alone; the hunting scope's rings clamp a hunting rifle's own scope bases,
+  // which a chassis rifle's Picatinny rail is not.
   it.each([
     { design: 'ar15-carbine-free-float', takes: AR_SIGHTS },
     { design: 'archetype-ak-akm', takes: AR_SIGHTS },
     { design: 'archetype-anti-materiel', takes: AR_SIGHTS },
+    { design: 'archetype-awm', takes: AR_SIGHTS },
     { design: 'hunting-rifle', takes: [HUNTING_SCOPE] },
     { design: 'service-nine', takes: [] },
   ])('certifies on $design only the rail-bound attachments its rail is cut for: $takes', ({ design, takes }) => {

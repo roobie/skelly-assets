@@ -110,9 +110,12 @@ local bores = { rifled: standard(), smoothbore: standard() };
     // A railed AK's handguard carries Picatinny rails.
     ak: { sizeClasses: ['ak'], shared: picatinny },
     sks: { sizeClasses: ['sks'] },
-    // Short and magnum actions share their rails; the top one is a pair of scope bases, which take scope rings and
-    // nothing cut only for a Picatinny rail.
-    'bolt-rifle': { sizeClasses: ['short-action', 'magnum-action'], shared: picatinny { 'rail-top': 'scope-base' } },
+    // A sporting turn-bolt's top rail is a pair of scope bases, which take scope rings and nothing cut only for a
+    // Picatinny rail.
+    'bolt-rifle': { sizeClasses: ['short-action'], shared: picatinny { 'rail-top': 'scope-base' } },
+    // A precision rifle's action is bedded in a chassis whose optic rail is a Picatinny rail, and it shares no part
+    // with a sporting turn-bolt.
+    'chassis-rifle': { sizeClasses: ['magnum-action'], shared: picatinny },
     'battle-rifle': { sizeClasses: ['battle-rifle'] },
     smg: { sizeClasses: ['smg'] },
     'compact-smg': { sizeClasses: ['compact-smg'] },
