@@ -405,4 +405,63 @@ describe('modular AR', () => {
     });
     expect(validate(front, gunDomain).issues.map(({ rule }) => rule)).toEqual(['ar15-rear-sight']);
   });
+
+  // An optic's foot centred on a notch stands over that notch's cross slot, where its recoil lug sits: it bears on the
+  // teeth either side of a slot, and on nothing over a gap any wider.
+  it.each([
+    { gap: 'a slot wide', widenedBy: 0, messages: [] },
+    {
+      gap: 'a hair wider than a slot',
+      widenedBy: 0.01,
+      messages: [
+        'optic (mini-reflex) needs rail-top with 3.5u contact length and 1.5u width; upper.rail offers rail-top with ' +
+          `${16 * u(AR15.rail.pitch)}u span at slot 8. mount foot is not supported by a physical receiver top solid.`,
+      ],
+    },
+  ])("seats an optic's foot over a gap $gap between the upper rail's teeth: $messages", ({ widenedBy, messages }) => {
+    const notch = 8;
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const irons = new Set(['rear-sight', 'front-sight']);
+    const optic = {
+      ...assembly,
+      parts: {
+        ...Object.fromEntries(Object.entries(assembly.parts).filter(([id]) => !irons.has(id))),
+        optic: { family: 'sight', params: { type: 'mini-reflex' } },
+      },
+      connections: [
+        ...assembly.connections.filter(({ to }) => !irons.has(to.split('.')[0]!)),
+        { from: 'upper.rail', slot: notch, to: 'optic.base' },
+      ],
+    };
+    // The tooth behind a notch's slot shares its index; cutting its front face back widens that slot alone.
+    const upper = gunDomain.families['ar15-upper']!;
+    const domain = {
+      ...gunDomain,
+      families: {
+        ...gunDomain.families,
+        'ar15-upper': {
+          ...upper,
+          build: (params: Readonly<Record<string, string>>) => {
+            const def = upper.build(params);
+            return {
+              ...def,
+              solids: def.solids.map((solid) =>
+                solid.id === `rail-tooth-${notch}` && solid.kind === 'box'
+                  ? {
+                      ...solid,
+                      box: {
+                        center: [solid.box.center[0] - widenedBy / 2, solid.box.center[1], solid.box.center[2]] as Vec3,
+                        half: [solid.box.half[0] - widenedBy / 2, solid.box.half[1], solid.box.half[2]] as Vec3,
+                      },
+                    }
+                  : solid,
+              ),
+            };
+          },
+        },
+      },
+    };
+    const { issues } = validate(optic, domain);
+    expect(issues.filter(({ rule }) => rule === 'optic-mount-fit').map(({ message }) => message)).toEqual(messages);
+  });
 });
