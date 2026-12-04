@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clipPlaySeconds, sampleClip, slerp } from '../../site/clipFrames.mjs';
+import { clipPlaySeconds, requirePlaySeconds, sampleClip, slerp } from '../../site/clipFrames.mjs';
 
 test('sampling reads a bone missing from one frame as identity and hands the weight to the supplied slerp', () => {
   const clip = {
@@ -60,6 +60,17 @@ test('a finite clip plays over its span or progress, one frame over none, and se
   assert.throws(() => clipPlaySeconds(two, 1), /exactly one of durationSimSeconds or durationRealSeconds/);
   assert.throws(() => clipPlaySeconds({ ...two, cursor: 'progress', durationSimSeconds: 3 }, 1), /by its progress/);
   assert.equal(sampleClip({ ...two, cursor: 'progress' }, 0.25, (a) => a).root[0], 0.25);
+});
+
+test('a clip that must play names itself when it states no length', () => {
+  const frames = [{ root: [0, 0, 0], rotations: {} }];
+  assert.equal(requirePlaySeconds({ loop: true, frames, periodSimSeconds: 2 }, 1, 'walk'), 2);
+  assert.equal(requirePlaySeconds({ loop: true, frames, strideMetres: 2 }, 4, 'walk'), 0.5);
+  assert.throws(
+    () => requirePlaySeconds({ loop: true, frames }, 1, 'standing/walk'),
+    /^Error: standing\/walk: a looping clip states its period, or its stride and speed$/,
+    'the refusal names the clip it was asked for',
+  );
 });
 
 test('slerp matches three.js at the endpoints, across the shorter-arc flip and in the near-identical lerp case', async () => {

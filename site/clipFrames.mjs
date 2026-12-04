@@ -69,6 +69,20 @@ export function clipPlaySeconds(clip, walkSpeed) {
 }
 
 /**
+ * The seconds a clip plays over once, for a caller that cannot play one that states none. `where` names the clip, so
+ * the refusal says which one.
+ * @param {Omit<Clip, 'frames'> & { frames: readonly unknown[] }} clip
+ * @param {number} walkSpeed
+ * @param {string} where
+ * @returns {number}
+ */
+export function requirePlaySeconds(clip, walkSpeed, where) {
+  const seconds = clipPlaySeconds(clip, walkSpeed);
+  if (seconds === undefined) throw new Error(`${where}: a looping clip states its period, or its stride and speed`);
+  return seconds;
+}
+
+/**
  * Whether a clip is an idle's motion, which states the oscillators that turn its base rather than frames.
  * @param {Readonly<Record<string, unknown>>} node
  * @returns {node is { base: Frame; motion: readonly unknown[] }}

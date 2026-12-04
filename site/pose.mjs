@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { isMesh } from '../tools/fabric.mjs';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
-import { clipKeys, clipPlaySeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
+import { clipKeys, clipPlaySeconds, decodeFrame, requirePlaySeconds, sampleClip, slerp } from './clipFrames.mjs';
 import { control as controlIn } from './controls.mjs';
 import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
@@ -1078,11 +1078,8 @@ async function startPage(data, query) {
   /** @type {{ frames: readonly Frame[]; carries: readonly (readonly HeldCarry[])[] | null; timing: Timing; phase: number; playing: boolean; actor: Clip | null }} */
   const clip = { frames: [], carries: [], timing: {}, phase: 0, playing: false, actor: null };
   /** @param {Clip} playing */
-  const playSeconds = (playing) => {
-    const seconds = clipPlaySeconds(playing, rig.clips.walkSpeed);
-    if (seconds === undefined) throw new Error('a looping clip states its period, or its stride and speed');
-    return seconds;
-  };
+  const playSeconds = (playing) =>
+    requirePlaySeconds(playing, rig.clips.walkSpeed, `clip ${select('clip-source').value}`);
   const span = () => (clip.actor ? playSeconds(clip.actor) : Number(input('clip-seconds').value));
   const current = () => clip.actor ?? authoredClip(clip.frames, input('clip-loop').checked, span(), clip.timing);
   /** @param {number} phase */
