@@ -8,12 +8,7 @@
       "project": ["*.{mjs,ts}", "jsonnet/**/*.mjs", "test/**/*.mjs"],
       // tsconfig.json maps three to its types for the showcase, so knip reads the tests' runtime imports of three as
       // imports of the types.
-      "ignoreDependencies": ["three"],
-      "ignoreUnresolved": [
-        // The skin check imports the showcase's modules in the browser, from the server that serves `site/`.
-        "/clearance.mjs",
-        "/skin.mjs"
-      ]
+      "ignoreDependencies": ["three"]
     },
     "packages/mobgen": {
       // The script of `stress.html`, the Vite build's second page; knip reads only `index.html` for scripts.
