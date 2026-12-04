@@ -5,7 +5,7 @@
 // (models/vehicles/wheel-kit.libsonnet), and an exhaust as its pipes and parts along its run
 // (models/vehicles/exhaust-kit.libsonnet). Each is named after the part it fits fused, a wheel's with its kind of brake
 // too, with ASSEMBLY_SUFFIX, so it never takes a model's id.
-/** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { PlacementSite } from './placements.mjs' */
 /** @import { Forward } from './packages/thing-core/src/frame.ts' */
 import { resolve } from 'node:path';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
@@ -16,7 +16,7 @@ export const ASSEMBLY_SUFFIX = '_assembly';
 
 /**
  * A part at its place in an assembly's frame, with whatever else its kit says of the site.
- * @typedef {{ id: string; part: string; at: Vec3 } & Record<string, unknown>} AssemblySite
+ * @typedef {PlacementSite & Record<string, unknown>} AssemblySite
  * @typedef {{ id: string; sites: AssemblySite[] }} Assembly
  */
 
