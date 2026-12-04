@@ -32,7 +32,7 @@ const PARTIAL = /\.json\.(\d+)\.partial$/;
 const PARTIAL_LIFETIME_MS = 60 * 60 * 1000;
 
 /** @returns {CatalogueManifest | undefined} The manifest as the last refresh wrote it, none when there is no sound one. */
-const readManifest = (/** @type {string} */ path) => {
+export const readManifest = (/** @type {string} */ path) => {
   try {
     const manifest = JSON.parse(readFileSync(path, 'utf8'));
     const shards = manifest?.shards;
