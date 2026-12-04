@@ -5,6 +5,7 @@
 // and the rigged GLB at the GLB's path under the row's rigged pack. A type's severed-part source row also bakes its
 // parts (tools/severedParts.mjs), and a run over every row writes their pack's index of them. The cache is
 // tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
+/** @import { BodyFile } from './actorBake.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
 /** @import { CutsByBone } from './severedPartBake.mjs' */
@@ -153,7 +154,7 @@ const writeOut = (out, file, bytes) => {
 // The JSON of a file this module's own bake wrote, read as the shape its writer gives it.
 /**
  * @param {string | Uint8Array} file
- * @returns {{ paintable?: readonly string[] }} the body file (tools/actorBake.mjs), of which only `paintable` is read
+ * @returns {BodyFile} the body file, of which only `paintable` is read
  */
 const bakedBody = (file) => JSON.parse(String(file));
 /**

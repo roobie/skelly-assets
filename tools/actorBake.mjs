@@ -88,6 +88,11 @@ function assertRunBakeable(row, template) {
 }
 
 /**
+ * The body file as the bake writes it, which names the areas of a painted body only for one.
+ * @typedef {ReturnType<typeof actorBody> & { paintable?: readonly string[] }} BodyFile
+ */
+
+/**
  * The actor's files by role: `body`, `clips`, `genome` and `glb`, which the row's fields of those names place, and
  * `rigged`, which the glb's path places in the row's rigged pack (tools/layout.mjs, `riggedPack`). Every file is in
  * the model frame (tools/actorFrame.mjs); positions stay unscaled and rotations local. The genome is every value the
