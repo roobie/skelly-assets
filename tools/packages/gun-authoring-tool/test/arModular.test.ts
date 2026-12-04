@@ -13,9 +13,14 @@ import { arActionLayout } from '../src/gun/arModular/action.ts';
 import { AR15_FRAME, checkFrameTable, checkRailSeats, FRAME_PICKS, pick, u } from '../src/gun/arModular/frame.ts';
 import { AR_MODULAR_FAMILIES } from '../src/gun/arModular/index.ts';
 import { arUpper } from '../src/gun/arModular/upper.ts';
-import { attachmentCompatibility } from '../src/gun/attachmentCompatibility.ts';
+import {
+  type AttachmentCompatibilityPair,
+  attachmentCompatibility,
+  attachmentCompatibilityPairs,
+} from '../src/gun/attachmentCompatibility.ts';
 import { exportAttachmentGlb } from '../src/gun/attachmentExport.ts';
-import { attachmentSlots } from '../src/gun/attachments.ts';
+import { ATTACHMENT_IDS, attachmentMountSlot, attachmentSlots } from '../src/gun/attachments.ts';
+import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import gunVoxel from '../src/gun/gunVoxel.json' with { type: 'json' };
@@ -23,6 +28,7 @@ import { getOptic } from '../src/gun/optics.ts';
 import { isTriggerBlade } from '../src/gun/roundedTriggerGuard.ts';
 import { readGlb } from './glbReader.ts';
 import {
+  designText,
   itemsKept,
   LINE_HALF_THICKNESS,
   loadDesignAssembly,
@@ -392,6 +398,65 @@ describe('modular AR', () => {
         expect(eye[0], `${type} at notch ${notchIndex}`).toBeLessThan(receiverRearX);
       }
     }
+  });
+
+  // Where each optic may stand on the upper's rail is the fit the game offers, so it is pinned; a scope whose line
+  // runs low over the handguard is refused while the front post stands on it, and takes the rail once it is off.
+  it("certifies each optic on a run of the free-float carbine's upper rail, a scope over the front post refused", () => {
+    const loaded = loadGunDesign(designText('ar15-carbine-free-float'));
+    if (!(loaded.ok && loaded.design.platform)) {
+      throw new Error('the free-float carbine does not load with its platform');
+    }
+    const { assembly, platform } = loaded.design;
+    const resolved = resolve(assembly, gunDomain);
+    const frontPost: AttachmentCompatibilityPair[0] = [
+      attachmentMountSlot(resolved, 'front-sight', 'rail-top')!,
+      'ar15-rail-front-sight',
+    ];
+    const slots = attachmentSlots(resolved).filter(({ id }) => id.startsWith('upper.rail.') || id === frontPost[0]);
+    const optics = ATTACHMENT_IDS.filter((id) => id.startsWith('optic-'));
+    const compatibility = attachmentCompatibility(assembly, slots, {
+      platform,
+      excludedAttachments: ATTACHMENT_IDS.filter((id) => !optics.includes(id) && id !== frontPost[1]),
+    });
+    const runs = Object.fromEntries(
+      optics.map((optic) => {
+        const notches = slots
+          .filter(({ id }) => id.startsWith('upper.rail.') && compatibility[id]!.includes(optic))
+          .map(({ notchIndex }) => notchIndex!);
+        // A run has no gaps, so its ends say where the optic may stand.
+        expect(notches.length, optic).toBe(notches.length === 0 ? 0 : notches.at(-1)! - notches[0]! + 1);
+        return [optic, notches.length === 0 ? 'none' : `${notches[0]}-${notches.at(-1)}`];
+      }),
+    );
+    expect(runs).toEqual({
+      'optic-digital-thermal': '7-9',
+      'optic-fixed-prism-4x': '5-9',
+      'optic-high-mag-5-25x': '7-9',
+      'optic-holographic': '4-12',
+      // Its rings clamp a hunting rifle's scope bases, not a Picatinny rail.
+      'optic-hunting-3-9x': 'none',
+      'optic-lpvo-1-6x': '7-9',
+      'optic-mini-reflex': '3-13',
+      'optic-tube-dot': '3-13',
+    });
+    const pairs = attachmentCompatibilityPairs(assembly, slots, compatibility);
+    const samePlace = (a: AttachmentCompatibilityPair[0], b: AttachmentCompatibilityPair[0]) =>
+      a[0] === b[0] && a[1] === b[1];
+    const withPost = new Set(
+      pairs.flatMap(([a, b]) => {
+        if (samePlace(a, frontPost)) {
+          return [b[1]];
+        }
+        return samePlace(b, frontPost) ? [a[1]] : [];
+      }),
+    );
+    // The 3-9x is on no notch at all; the others' lines run through the post.
+    expect(optics.filter((optic) => !withPost.has(optic)).sort()).toEqual([
+      'optic-high-mag-5-25x',
+      'optic-hunting-3-9x',
+      'optic-lpvo-1-6x',
+    ]);
   });
 
   // A red dot is seen through with the irons standing on its line; a magnifier is seen through from its eye point, so
