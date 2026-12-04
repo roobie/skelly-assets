@@ -46,7 +46,7 @@ import { evenClocks, movingSites, poseAt, stowClips, stowPlanesOf } from './moti
  * @typedef {ShowcaseEntry & {
  *   readonly sites?: undefined;
  *   readonly file: string;
- *   readonly bytes?: number;
+ *   readonly bytes: number;
  *   readonly clips?: string | null;
  *   readonly body?: string | null;
  *   readonly label?: PrintedLabel | null;
@@ -74,7 +74,7 @@ import { evenClocks, movingSites, poseAt, stowClips, stowPlanesOf } from './moti
  * @property {undefined} [components]
  * @property {undefined} [worn]
  */
-/** @typedef {SitedEntry & { readonly sites: readonly (ShownSite & { readonly site: string })[] }} VehicleEntry A vehicle or an assembly of models.json, whose sites name themselves. */
+/** @typedef {Omit<SitedEntry, 'sites'> & { readonly sites: readonly VehicleSite[] }} VehicleEntry A vehicle or an assembly of models.json, whose sites name themselves. */
 /** @typedef {ShowcaseModel | SitedEntry} ShowableEntry */
 /** @typedef {{ readonly sunFrom: Vec3; readonly sun: number; readonly room: number; readonly sky: number }} StageLight A stage's light, see SHOWCASE_LIGHT. */
 /** @typedef {ReturnType<typeof movingSites>[number]} MovingSite A site that moves, by its index among the sites, with the motions that carry it. */
@@ -96,7 +96,16 @@ const VIEW_DIR = new THREE.Vector3(...FRONT_QUARTER);
  * @param {THREE.Material} material
  * @returns {material is THREE.MeshStandardMaterial}
  */
-const isStandard = (material) => 'isMeshStandardMaterial' in material && material.isMeshStandardMaterial === true;
+export const isStandard = (material) =>
+  'isMeshStandardMaterial' in material && material.isMeshStandardMaterial === true;
+
+// The name the sheet and the viewer print for a material: the id the build wrote into its extras, else its glTF name.
+/** @param {THREE.Material} material */
+export const materialName = (material) => {
+  /** @type {unknown} */
+  const id = material.userData?.materialId;
+  return typeof id === 'string' ? id : material.name;
+};
 
 /**
  * The item at `index` of a list that holds one there.

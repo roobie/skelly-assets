@@ -32,6 +32,7 @@
 /** @import { Angles, ClampReport, Pose, Quat } from './kinematics.mjs' */
 import { CLIP_CURSORS, CLIP_SPANS, EASINGS } from './clipFrames.mjs';
 import { closeHand, handAngles, handIssues, heldSolid, holdIssues, holdItem, pinchItem } from './fingers.mjs';
+import { isList } from './isList.mjs';
 import {
   AXES,
   applyPoint,
@@ -83,13 +84,6 @@ const isVector = (v) => isNumbers(v) && v.length === 3;
  * @returns {v is Record<string, unknown>}
  */
 const isObject = (v) => typeof v === 'object' && v !== null && !isList(v);
-/**
- * @param {unknown} v
- * @returns {v is readonly unknown[]}
- */
-function isList(v) {
-  return Array.isArray(v);
-}
 
 /**
  * Every way a pose file does not fit the rig, as messages; an empty list means it compiles.

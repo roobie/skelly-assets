@@ -27,6 +27,7 @@ import {
   isVehicle,
   isWearable,
   loadEntry,
+  materialName,
   registerModels,
   smoothEntry,
   spread,
@@ -79,14 +80,6 @@ const heightOfDoll = () =>
     dollHeight = undefined;
     throw error;
   }));
-
-// The name the sheet prints for a material: the id the build wrote into its extras, else its glTF name.
-/** @param {THREE.Material} material */
-const materialName = (material) => {
-  /** @type {unknown} */
-  const id = material.userData?.materialId;
-  return typeof id === 'string' ? id : material.name;
-};
 
 // One entry's tile, `size` pixels a view, as a PNG data URL, with what the sheet prints beside it. `views` names the
 // view set and `sites` the site prefixes a vehicle or an assembly keeps (lookOptions.mjs); `stop` draws every part that

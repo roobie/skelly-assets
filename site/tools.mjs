@@ -20,6 +20,7 @@ export const SITE_FILES = [
   'explode.mjs',
   'modelFrame.mjs',
   'clipFrames.mjs',
+  'controls.mjs',
   'style.css',
   'look.mjs',
   'lookOptions.mjs',
@@ -31,6 +32,7 @@ export const SITE_FILES = [
   'fingers.mjs',
   'heldMotion.mjs',
   'hiding.mjs',
+  'isList.mjs',
   'motionPose.mjs',
   'skin.mjs',
   'pose.mjs',
@@ -38,8 +40,10 @@ export const SITE_FILES = [
 ];
 // Modules the site ships from tools/ beside its own, which its modules import by their path under tools/ and the
 // pages' import maps point at the copy (site/build.mjs). The authoring tools draw the same fabric grain, and its
-// declaration types it from their packages, which resolve only under tools/, so the shader lives there.
-export const TOOLS_FILES = ['fabric.mjs'];
+// declaration types it from their packages, which resolve only under tools/, so the shader lives there. The showcase
+// reads the metadata it fetches with the `isObject` of facetTerms.mjs, the one the taxonomy checks tell an object by,
+// rather than restating it.
+export const TOOLS_FILES = ['fabric.mjs', 'facetTerms.mjs'];
 
 /**
  * A tool of site/tools.json: its link's label and the page or the viewer it opens.
