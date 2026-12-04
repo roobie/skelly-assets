@@ -50,6 +50,7 @@
 /**
  * A node, with the extras the export marks a part's node and a port's node by.
  * @typedef {object} GltfNode
+ * @property {number[]} [matrix]
  * @property {[number, number, number]} [translation]
  * @property {[number, number, number, number]} [rotation]
  * @property {[number, number, number]} [scale]
