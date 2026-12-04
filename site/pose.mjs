@@ -1,3 +1,4 @@
+// @ts-check
 // The posing page: the doll, bare or dressed, bent at its rig's joints (rig.json, from tools/dollRig.mjs) by a pose
 // file, by sliders, by two-bone IK or by a clip, its worn pieces riding the parts they are drawn in, so a wearable's fit
 // can be reviewed in a pose and a pose or a clip authored by hand. A clearance probe marks where the body shows through
@@ -10,65 +11,139 @@
 //
 // tools/pose-sheet.mjs drives it headless through `window.posed`; opened with `?wear=a,b&pose=name` it shows that
 // figure with its controls, and `window.showPose` loads a fixture by name or a pose file object into them.
+/** @import { BuiltBone, BuiltRig } from '../tools/dollRig.mjs' */
+/** @import { DollSite, WornSite } from '../tools/dress.mjs' */
+/** @import { pressCheckClip } from '../tools/press-check.mjs' */
+/** @import { wieldSequences } from '../tools/wields.mjs' */
+/** @import { Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
+/** @import { Findings, Mesh, Rest, RestPiece, Surface } from './clearance.mjs' */
+/** @import { Clip, Frame } from './clipFrames.mjs' */
+/** @import { Mover } from './heldMotion.mjs' */
+/** @import { Angles, ClampReport, Quat } from './kinematics.mjs' */
+/** @import { PoseFile } from './poseFile.mjs' */
+/** @import { ClipSets, ShowcaseModel } from './render.mjs' */
+/** @import { Drawer, LookedView } from './tile.mjs' */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { isMesh } from '../tools/fabric.mjs';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
 import { clipKeys, clipPlaySeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
+import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
-import { add, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
+import { add, boneOf, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
-import { FRONT_QUARTER } from './modelFrame.mjs';
-import { clipIssues, compilePose, encodeFrame, frameAngles, poseFileOf, rigFrame, soleLift } from './poseFile.mjs';
+import { AXES, FRONT_QUARTER, perAxis } from './modelFrame.mjs';
 import {
+  checkedClip,
+  checkedPose,
+  compilePose,
+  encodeFrame,
+  frameAngles,
+  poseFileOf,
+  rigFrame,
+  soleLift,
+} from './poseFile.mjs';
+import {
+  attributeOf,
   clipSet,
   frame as frameCamera,
+  itemAt,
   loadEntry,
   makeStage,
   playable,
   registerModels,
   setupRenderer,
+  valueFor,
 } from './render.mjs';
 import { addCoveredSkin, skinCheck } from './skin.mjs';
 import { drawEye, drawView, gridCell, groundGrid, makeDrawer, ruleAt, startTile } from './tile.mjs';
 
-const ISSUE_COLOUR = { pokes: 0xd0301a, flush: 0xb03ab0, sinks: 0xe0901a };
+/** @typedef {ReturnType<typeof pressCheckClip> | ReturnType<typeof wieldSequences>[string]} Sequence The pose files of a clip, each key a fixture and the seconds it stands in. */
+/** @typedef {Omit<BuiltRig, 'clips'> & { doll: readonly DollSite[] }} DollRigData A doll's rig as the build writes it into the page's data, with the sites of the bare doll. */
+/** @typedef {DollRigData & { clips: { file: string; walkSpeed: number }; motions: readonly { id: string; file: string }[]; poses: readonly string[]; sequences: Readonly<Record<string, Sequence>> }} PlayerRig The player's rig, which carries the clips, poses and sequences the page plays. */
+/** @typedef {{ worn?: readonly WornSite[] | undefined; skipped?: string | undefined }} DollWear A wearable's sites on the doll, or why the doll has none. */
+/** @typedef {{ models: ReadonlyMap<string, ShowcaseModel>; rig: DollRigData; wornOf: (id: string) => DollWear }} PageData */
+/** @typedef {PageData & { rig: PlayerRig }} PlayerData */
+/** @typedef {DollRigData & { worn: Readonly<Record<string, readonly WornSite[]>>; skipped: Readonly<Record<string, string>> }} DollFile A doll other than the player's, as the build writes it. */
+/** @typedef {{ model: string; hand: string; at: Vec3; turn: Quat; moved: Readonly<Record<string, number>> }} HeldCarry A held item in a hand: its place in the hand's axes and how far each moving part stands. */
+/** @typedef {{ scene: THREE.Group; movers: readonly Mover[] }} HeldScene */
+/** @typedef {ReturnType<typeof heldItem<THREE.Group>>} Held */
+/**
+ * What `posed` is asked.
+ * @typedef {object} PoseRequest
+ * @property {string | undefined} [doll] the doll of the dressing, the player's when none
+ * @property {readonly string[] | undefined} [wear]
+ * @property {unknown} [pose] a fixture's name, or a pose file; the doll at rest when none
+ * @property {number | undefined} [size]
+ * @property {string | undefined} [views]
+ * @property {boolean | undefined} [probe]
+ * @property {boolean | undefined} [skin]
+ * @property {string | undefined} [focus] the bone to frame, and what hangs from it
+ */
+/** @typedef {(pose: unknown) => Promise<void>} PoseShow Loads a fixture by name or a pose file into the page's controls. */
+
+/** @type {readonly (readonly [keyof Findings, number])[]} */
+const ISSUE_COLOURS = [
+  ['pokes', 0xd0301a],
+  ['flush', 0xb03ab0],
+  ['sinks', 0xe0901a],
+];
+/** @type {Quat} */
 const IDENTITY_Q = [0, 0, 0, 1];
 // The doll at rest, standing on the ground: the page's pose until a fixture is chosen.
+/**
+ * @param {Pick<DollRigData, 'id' | 'revision'>} rig
+ * @returns {PoseFile}
+ */
 const standing = (rig) => ({ rig: { id: rig.id, revision: rig.revision }, ground: true });
 
+/** @returns {Promise<PlayerData>} */
 const ready = (async () => {
+  /** @type {[{ models: ShowcaseModel[] }, PlayerRig]} */
   const [{ models }, rig] = await Promise.all([
     fetch('models.json').then((r) => r.json()),
     fetch('rig.json').then((r) => r.json()),
   ]);
   registerModels(models);
   const byId = new Map(models.map((model) => [model.id, model]));
-  return { models: byId, rig, wornOf: (id) => ({ worn: byId.get(id)?.worn }) };
+  /** @param {string} id */
+  const wornOf = (id) => ({ worn: byId.get(id)?.worn });
+  return { models: byId, rig, wornOf };
 })();
+
+/**
+ * @param {string} doll
+ * @returns {Promise<DollFile>}
+ */
+const loadDollFile = (doll) =>
+  fetch(`dolls/${doll}.json`).then((r) => {
+    if (!r.ok) throw new Error(`no doll ${doll} in the built site`);
+    return r.json();
+  });
 
 // The page's data for the doll `doll`, the player's when none is named: another doll's rig and worn sites are its own
 // (site/build.mjs, dolls/), the models the tree's. A wearable the doll was not dressed in says why.
+/** @type {Map<string, Promise<PageData>>} */
 const dolls = new Map();
+/** @param {string | undefined} doll */
 function dataOf(doll) {
   if (doll === undefined) return ready;
-  if (!dolls.has(doll))
-    dolls.set(
-      doll,
-      Promise.all([
-        ready,
-        fetch(`dolls/${doll}.json`).then((r) => {
-          if (!r.ok) throw new Error(`no doll ${doll} in the built site`);
-          return r.json();
-        }),
-      ]).then(([{ models }, { worn, skipped, ...rig }]) => ({
-        models,
-        rig,
-        wornOf: (id) => ({ worn: worn[id], skipped: skipped[id] }),
-      })),
-    );
-  return dolls.get(doll);
+  let data = dolls.get(doll);
+  if (!data) {
+    data = Promise.all([ready, loadDollFile(doll)]).then(([{ models }, { worn, skipped, ...rig }]) => ({
+      models,
+      rig,
+      wornOf: (id) => ({ worn: worn[id], skipped: skipped[id] }),
+    }));
+    dolls.set(doll, data);
+  }
+  return data;
 }
 
+/**
+ * @param {string} name
+ * @returns {Promise<unknown>} a pose file, which `checkedPose` validates
+ */
 const loadPoseFile = (name) =>
   fetch(`poses/${name}.json`).then((r) => {
     if (!r.ok) throw new Error(`no pose fixture ${name}`);
@@ -77,12 +152,19 @@ const loadPoseFile = (name) =>
 
 // ---- the figure: sites bound to joints ----
 
+/** @param {DollSite} site */
 const siteKey = ({ model, at, mirror, turn }) =>
   `${model}@${at.map((x) => x.toFixed(4)).join(',')}${mirror ? '~' : ''}${turn ? `^${turn.map((q) => q.toFixed(4)).join(',')}` : ''}`;
 
 // The doll's own sites, first and in the rig's site order, and the worn pieces of each wearable. A wearable's `worn`
 // begins with the doll's sites (tools/dress.mjs, `wornSites`), which count once however many wearables are worn.
+/**
+ * @param {PageData} data
+ * @param {readonly string[]} wear
+ * @returns {WornSite[]}
+ */
 function dressedSites({ rig, wornOf }, wear) {
+  /** @type {WornSite[]} */
   const sites = [...rig.doll];
   const seen = new Set(sites.map(siteKey));
   for (const id of wear) {
@@ -99,37 +181,60 @@ function dressedSites({ rig, wornOf }, wear) {
 }
 
 // The doll part node a bone moves: the node marked with the bind's part in the doll site the bind names.
+/**
+ * @param {BuiltBone} bone
+ * @param {readonly THREE.Object3D[]} groups
+ */
 function boundPart(bone, groups) {
+  /** @type {THREE.Object3D[]} */
   const found = [];
-  groups[bone.bind.site].traverse((node) => {
-    if (node.userData.part === bone.bind.part) found.push(node);
+  itemAt(groups, bone.bind.site).traverse((node) => {
+    /** @type {unknown} */
+    const part = node.userData.part;
+    if (part === bone.bind.part) found.push(node);
   });
-  if (found.length !== 1)
+  const [only] = found;
+  if (only === undefined || found.length !== 1)
     throw new Error(
       `${bone.id}: ${found.length} ${bone.bind.part} nodes in doll site ${bone.bind.site}; the rig needs one`,
     );
-  return found[0];
+  return only;
 }
+
+// The region a geometry's triangles are marked as, which the exporter writes into its extras.
+/** @param {THREE.BufferGeometry} geometry */
+const regionOf = ({ userData }) => {
+  /** @type {unknown} */
+  const piece = userData.piece;
+  return typeof piece === 'string' ? piece : undefined;
+};
 
 // Every drawn mesh under `object` as one triangle mesh in world axes, each triangle with the region its primitive is
 // marked as; what a worn piece hides (hiding.mjs) is not drawn, so it is neither probed nor counted as showing.
+/**
+ * @param {THREE.Object3D} object
+ * @returns {Mesh}
+ */
 function worldMesh(object) {
-  const positions = [],
-    indices = [],
-    pieces = [];
+  /** @type {number[]} */
+  const positions = [];
+  /** @type {number[]} */
+  const indices = [];
+  /** @type {(string | undefined)[]} */
+  const pieces = [];
   const p = new THREE.Vector3();
   object.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
+    if (!isMesh(o) || !o.visible) return;
     const base = positions.length / 3;
-    const {
-      attributes: { position },
-      index,
-    } = o.geometry;
+    const { geometry } = o;
+    const position = attributeOf(geometry, 'position');
+    const { index } = geometry;
     for (let i = 0; i < position.count; i++)
       positions.push(...p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).toArray());
     if (index) for (let i = 0; i < index.count; i++) indices.push(base + index.getX(i));
     else for (let i = 0; i < position.count; i++) indices.push(base + i);
-    for (let t = 0; t < (index ?? position).count / 3; t++) pieces.push(o.geometry.userData.piece);
+    const region = regionOf(geometry);
+    for (let t = 0; t < (index ?? position).count / 3; t++) pieces.push(region);
   });
   return { positions, indices, pieces };
 }
@@ -141,6 +246,11 @@ function worldMesh(object) {
 // ground. A piece rides the bone of the part copy it is drawn in (its site's part and side); what no bone carries, such
 // as a wearable placed whole, stays where the dressing put it on the figure at rest, moved with the root
 // (`applyFrame`).
+/** @typedef {Awaited<ReturnType<typeof buildFigure>>} PosedFigure */
+/**
+ * @param {PageData} data
+ * @param {readonly string[]} wear
+ */
 export async function buildFigure(data, wear) {
   const { rig } = data;
   const sites = dressedSites(data, wear);
@@ -150,24 +260,25 @@ export async function buildFigure(data, wear) {
   const root = new THREE.Group();
   const marks = new THREE.Group();
   root.add(dressed, marks);
+  const bonesById = new Map(rig.bones.map((bone) => [bone.id, bone]));
+  /** @type {Map<string, THREE.Object3D>} */
   const joints = new Map();
   for (const bone of rig.bones) {
     const joint = new THREE.Object3D();
     joint.name = bone.id;
-    joint.position.fromArray(
-      bone.parent === null ? bone.head : sub(bone.head, rig.bones.find(({ id }) => id === bone.parent).head),
-    );
-    (bone.parent === null ? root : joints.get(bone.parent)).add(joint);
+    joint.position.fromArray(bone.parent === null ? bone.head : sub(bone.head, boneOf(bonesById, bone.parent).head));
+    (bone.parent === null ? root : valueFor(joints, bone.parent, 'joint')).add(joint);
     joints.set(bone.id, joint);
   }
   root.updateMatrixWorld(true);
+  /** @type {{ body: Rest['body'][number][]; pieces: RestPiece[] }} */
   const rest = { body: [], pieces: [] };
   const bound = rig.bones.map((bone) => {
-    const joint = joints.get(bone.id);
+    const joint = valueFor(joints, bone.id, 'joint');
     const part = boundPart(bone, groups);
     joint.attach(part);
     const pieces = sites.flatMap((site, i) =>
-      site.part === bone.bind.part && site.side === bone.bind.side ? [{ site, group: groups[i] }] : [],
+      site.part === bone.bind.part && site.side === bone.bind.side ? [{ site, group: itemAt(groups, i) }] : [],
     );
     for (const { group } of pieces) joint.attach(group);
     return { bone, joint, part, pieces };
@@ -186,6 +297,7 @@ export async function buildFigure(data, wear) {
       });
   }
   const bones = new Map(bound.map((entry) => [entry.bone.id, entry]));
+  /** @type {{ surface: Surface; probe: ReturnType<typeof clearanceProbe> } | undefined} */
   let clearance;
   const covered = () => {
     if (!clearance) {
@@ -202,6 +314,7 @@ export async function buildFigure(data, wear) {
     bones,
     pieces: rest.pieces.map(({ piece, bone }) => ({ piece, bone })),
     clearance: covered,
+    /** @type {Map<string, Held>} */
     held: new Map(),
     soles: soleLift(sites),
   };
@@ -210,6 +323,10 @@ export async function buildFigure(data, wear) {
 // Poses the figure by a clip frame: a quaternion per bone about its head, the root moved by `frame.root`. What no bone
 // carries follows the root's position only, not its rotation: the root bone turns its joints, and a wearable placed
 // whole has no joint to turn it.
+/**
+ * @param {PosedFigure} figure
+ * @param {Frame} frame
+ */
 export function applyFrame(figure, frame) {
   for (const { bone, joint } of figure.bones.values()) {
     joint.quaternion.fromArray(frame.rotations[bone.id] ?? IDENTITY_Q);
@@ -221,11 +338,17 @@ export function applyFrame(figure, frame) {
 
 // Runs the clearance probe on the figure in `frame`, marking its findings: pokes in red, flush points in purple, sinks
 // in orange, drawn through whatever hides them. Seams are the garment overlapping itself, so they are not marked.
+/**
+ * @param {PosedFigure} figure
+ * @param {Frame} frame
+ */
 function probe(figure, frame) {
   const found = figure.clearance().probe(boneTransforms(figure.rig.bones, decodeFrame(frame)));
   figure.marks.clear();
-  for (const [kind, color] of Object.entries(ISSUE_COLOUR)) {
-    const points = found[kind].flatMap(({ point }) => point);
+  for (const [kind, color] of ISSUE_COLOURS) {
+    /** @type {readonly { point: Vec3 }[]} */
+    const findings = found[kind];
+    const points = findings.flatMap(({ point }) => point);
     if (points.length === 0) continue;
     const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     figure.marks.add(
@@ -240,21 +363,54 @@ function probe(figure, frame) {
 
 // ---- frames, angles and clips ----
 
-const identityAngles = (rig) => Object.fromEntries(rig.bones.map((bone) => [bone.id, [0, 0, 0]]));
+/** @type {Angles} */
+const AT_REST = [0, 0, 0];
+/** @param {Pick<DollRigData, 'bones'>} rig */
+const identityAngles = (rig) => Object.fromEntries(rig.bones.map((bone) => [bone.id, AT_REST]));
+// The angles of bone `id`, which `angles` holds one for every bone of the rig.
+/**
+ * @param {Readonly<Record<string, Angles>>} angles
+ * @param {string} id
+ */
+const angleOf = (angles, id) => {
+  const held = angles[id];
+  if (!held) throw new Error(`pose: no angles for bone ${id}`);
+  return held;
+};
+/** @param {readonly number[]} angles */
 const bent = (angles) => angles.some((a) => Math.abs(a) > 1e-9);
+/**
+ * @param {number} x
+ * @param {number} places
+ */
 const round = (x, places) => Math.round(x * 10 ** places) / 10 ** places;
 
 // A clip frame from a root and the angles of every bone, leaving out the bones at rest.
+/**
+ * @param {DollRigData} rig
+ * @param {{ root: Vec3; angles: Readonly<Record<string, Angles>> }} state
+ * @returns {Frame}
+ */
 const frameOf = (rig, { root, angles }) =>
   encodeFrame({
     root,
     rotations: Object.fromEntries(
-      rig.bones.filter((bone) => bent(angles[bone.id])).map((bone) => [bone.id, jointRotation(bone, angles[bone.id])]),
+      rig.bones
+        .filter((bone) => bent(angleOf(angles, bone.id)))
+        .map((bone) => [bone.id, jointRotation(bone, angleOf(angles, bone.id))]),
     ),
   });
+/**
+ * @param {DollRigData} rig
+ * @param {Frame} frame
+ */
 const anglesOf = (rig, frame) => ({ ...identityAngles(rig), ...frameAngles(rig, frame) });
 
 // A pose file of the frame, rounded for a person to read and edit.
+/**
+ * @param {DollRigData} rig
+ * @param {Frame} frame
+ */
 const readablePose = (rig, frame) => {
   const { angles, root, ...file } = poseFileOf(rig, frame);
   return {
@@ -268,7 +424,15 @@ const readablePose = (rig, frame) => {
   };
 };
 
+/** @typedef {Pick<Clip, 'keyPhases' | 'easing'>} Timing A clip's own key timing. */
 // A clip of the rig's frames, its span stated the way its loop needs, timed by `timing` (`keyPhases` and `easing`) if given.
+/**
+ * @param {readonly Frame[]} frames
+ * @param {boolean} loop
+ * @param {number} seconds
+ * @param {Timing} timing
+ * @returns {Clip & { kind: 'pose' }}
+ */
 const authoredClip = (frames, loop, seconds, timing) => ({
   kind: 'pose',
   loop,
@@ -277,16 +441,33 @@ const authoredClip = (frames, loop, seconds, timing) => ({
   frames,
 });
 // A clip's own key timing, kept apart from its span, so the span can be changed and the timing scales with it.
+/**
+ * @param {Timing} clip
+ * @returns {Timing}
+ */
 const timingOf = ({ keyPhases, easing }) => ({ ...(keyPhases ? { keyPhases } : {}), ...(easing ? { easing } : {}) });
 
 // ---- headless: a tile of the posed figure ----
 
+/** @type {Drawer | undefined} */
 let drawer;
+// The one drawer, made when the first tile asks for it.
+const drawerOf = () => {
+  drawer ??= makeDrawer();
+  return drawer;
+};
 
 // Four views of the figure, `size` pixels each, as a PNG data URL. A close-up frames on `framed`, a part of the figure,
 // and draws only `shown`, that part and what it holds, so the rest of the figure does not stand between it and the camera.
+/**
+ * @param {THREE.Object3D} obj
+ * @param {number} size
+ * @param {string} views
+ * @param {{ framed?: THREE.Object3D; shown?: readonly THREE.Object3D[] }} [close]
+ */
 function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
-  drawer ??= makeDrawer();
+  const drawing = drawerOf();
+  /** @type {LookedView[]} */
   const directions = viewSet(views).map(([name, direction]) => [name, new THREE.Vector3(...direction)]);
   const box = new THREE.Box3().setFromObject(obj);
   const grid =
@@ -294,20 +475,22 @@ function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
       ? groundGrid(box, gridCell(Math.max(...box.getSize(new THREE.Vector3()).toArray())))
       : new THREE.Group();
   const { tile, g } = startTile(size, 2, 2);
+  /** @type {Set<THREE.Object3D>} */
   const kept = new Set();
   for (const part of shown) part.traverse((o) => kept.add(o));
+  /** @type {THREE.Object3D[]} */
   const hidden = [];
   obj.traverse((o) => {
-    if (o.isMesh && !kept.has(o)) {
+    if (isMesh(o) && !kept.has(o)) {
       o.visible = false;
       hidden.push(o);
     }
   });
-  drawer.stage.add(obj);
+  drawing.stage.add(obj);
   directions.forEach((view, i) => {
-    drawView(drawer, g, framed, grid, view, (i % 2) * size, Math.floor(i / 2) * size, size);
+    drawView(drawing, g, framed, grid, view, (i % 2) * size, Math.floor(i / 2) * size, size);
   });
-  drawer.stage.remove(obj);
+  drawing.stage.remove(obj);
   for (const o of hidden) o.visible = true;
   ruleAt(g, { x: size }, tile.height);
   ruleAt(g, { y: size }, tile.width);
@@ -316,8 +499,9 @@ function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
 
 // The figure's eyes, the rig's `eye` from the head's joint, where the poses aim the look from, looking the way the head
 // faces; the head is not drawn from there, as the camera stands inside it.
+/** @param {PosedFigure} figure */
 function eyesOf(figure) {
-  const { joint } = figure.bones.get('head');
+  const { joint } = valueFor(figure.bones, 'head', 'bone');
   const eye = joint.localToWorld(new THREE.Vector3(...figure.rig.eye));
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(joint.getWorldQuaternion(new THREE.Quaternion()));
   return { eye, forward, head: joint };
@@ -325,42 +509,57 @@ function eyesOf(figure) {
 
 // Two views of the figure, `size` pixels each: from its own eyes, as a player sees what the hands do, beside the front
 // three-quarter that shows where it stands.
+/**
+ * @param {THREE.Object3D} obj
+ * @param {number} size
+ * @param {PosedFigure} figure
+ */
 function drawEyeTile(obj, size, figure) {
-  drawer ??= makeDrawer();
+  const drawing = drawerOf();
   const { eye, forward, head } = eyesOf(figure);
   const box = new THREE.Box3().setFromObject(obj);
   const grid = groundGrid(box, gridCell(Math.max(...box.getSize(new THREE.Vector3()).toArray())));
   const { tile, g } = startTile(size, 2, 1);
+  /** @type {THREE.Object3D[]} */
   const hidden = [];
   head.traverse((o) => {
-    if (o.isMesh) {
+    if (isMesh(o)) {
       o.visible = false;
       hidden.push(o);
     }
   });
-  drawer.stage.add(obj, grid);
-  drawEye(drawer, g, 'eyes', eye, forward, 0, 0, size);
+  drawing.stage.add(obj, grid);
+  drawEye(drawing, g, 'eyes', eye, forward, 0, 0, size);
   for (const o of hidden) o.visible = true;
-  drawView(drawer, g, obj, grid, ['front ¾', new THREE.Vector3(...FRONT_QUARTER)], size, 0, size);
-  drawer.stage.remove(obj, grid);
+  drawView(drawing, g, obj, grid, ['front ¾', new THREE.Vector3(...FRONT_QUARTER)], size, 0, size);
+  drawing.stage.remove(obj, grid);
   ruleAt(g, { x: size }, tile.height);
   return tile.toDataURL('image/png');
 }
 
 // Each held model's scene, loaded once at the origin, with the parts its sidecar moves.
+/** @type {Map<string, Promise<HeldScene>>} */
 const heldScenes = new Map();
+/** @param {string} model */
 function heldScene(model) {
-  if (!heldScenes.has(model))
-    heldScenes.set(
-      model,
-      Promise.all([ready, loadEntry({ id: `held ${model}`, sites: [{ model, at: [0, 0, 0] }] })]).then(
-        ([{ models }, { scene }]) => ({ scene, movers: gunMovers(models.get(model) ?? {}) }),
-      ),
+  let scene = heldScenes.get(model);
+  if (!scene) {
+    scene = Promise.all([ready, loadEntry({ id: `held ${model}`, sites: [{ model, at: [0, 0, 0] }] })]).then(
+      ([{ models }, loaded]) => ({
+        scene: loaded.scene,
+        movers: gunMovers(valueFor(models, model, 'model')),
+      }),
     );
-  return heldScenes.get(model);
+    heldScenes.set(model, scene);
+  }
+  return scene;
 }
 
 // The mesh a grip closes on: the model with its parts moved as the pose file says, in the model's own axes.
+/**
+ * @param {string} model
+ * @param {Readonly<Record<string, number>> | undefined} moved
+ */
 async function heldMesh(model, moved) {
   const { obj, move } = heldItem(await heldScene(model), model);
   move(moved);
@@ -372,6 +571,8 @@ async function heldMesh(model, moved) {
  * Puts the carried items in the figure's hands, taking out what is not carried. A carry is `{ model, hand, at, turn,
  * moved }`: the item under the joint of `hand`, at `at` and turned by the quaternion `turn` in that joint's axes, its
  * parts moved by `moved`. Each model is carried once, so the figure keeps one copy of it.
+ * @param {PosedFigure} figure
+ * @param {readonly HeldCarry[]} carries
  */
 async function carry(figure, carries) {
   for (const { model } of carries)
@@ -379,12 +580,16 @@ async function carry(figure, carries) {
   carryLoaded(figure, carries);
 }
 // `carry`, for items the figure has carried before, at once, so a playing clip moves them on the frame it draws.
+/**
+ * @param {PosedFigure} figure
+ * @param {readonly HeldCarry[]} carries
+ */
 function carryLoaded(figure, carries) {
   const kept = new Set(carries.map(({ model }) => model));
   for (const [model, { obj }] of figure.held) if (!kept.has(model)) obj.removeFromParent();
   for (const { model, hand, at, turn, moved } of carries) {
-    const { obj, move } = figure.held.get(model);
-    figure.bones.get(hand).joint.add(obj);
+    const { obj, move } = valueFor(figure.held, model, 'held model');
+    valueFor(figure.bones, hand, 'bone').joint.add(obj);
     obj.position.fromArray(at);
     obj.quaternion.fromArray(turn);
     move(moved);
@@ -393,17 +598,31 @@ function carryLoaded(figure, carries) {
 
 // The carries between `a` and `b` at the weight `w` of `b`: the place in the hand and the parts' shares blended when both
 // carry the same models in the same hands; otherwise the nearer one, as a change of grip has no way between.
+/**
+ * @param {readonly HeldCarry[]} a
+ * @param {readonly HeldCarry[]} b
+ * @param {number} w
+ */
 function blendCarries(a, b, w) {
-  const same = a.length === b.length && a.every((c, k) => c.model === b[k].model && c.hand === b[k].hand);
+  const same =
+    a.length === b.length &&
+    a.every((c, k) => {
+      const d = itemAt(b, k);
+      return c.model === d.model && c.hand === d.hand;
+    });
   if (!same) return w < 0.5 ? a : b;
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const lerp = (x, y) => x + (y - x) * w;
   return a.map((c, k) => {
-    const d = b[k];
+    const d = itemAt(b, k);
     const parts = new Set([...Object.keys(c.moved), ...Object.keys(d.moved)]);
     return {
       model: c.model,
       hand: c.hand,
-      at: c.at.map((x, axis) => lerp(x, d.at[axis])),
+      at: perAxis((axis) => lerp(c.at[axis], d.at[axis])),
       turn: slerp(c.turn, d.turn, w),
       moved: Object.fromEntries([...parts].map((part) => [part, lerp(c.moved[part] ?? 0, d.moved[part] ?? 0)])),
     };
@@ -414,18 +633,33 @@ function blendCarries(a, b, w) {
  * Poses the figure by a pose file and puts what it holds in its hands: the grips close on the held items' meshes, and
  * each item is carried by the first hand holding it, so a later frame (a slider, a clip, a ground lift) moves it with
  * that hand. Gives the compile result and the carries.
+ * @param {PosedFigure} figure
+ * @param {DollRigData} rig
+ * @param {unknown} written a pose file, which `checkedPose` validates
  */
-async function holdPose(figure, rig, file) {
+async function holdPose(figure, rig, written) {
+  const file = checkedPose(rig, written);
   const models = [...new Set(Object.values(file.hold ?? {}).map(({ model }) => model))];
+  /** @type {Map<string, Mesh>} */
   const meshes = new Map(
-    await Promise.all(models.map(async (model) => [model, await heldMesh(model, file.moved?.[model])])),
+    await Promise.all(
+      models.map(
+        /** @returns {Promise<[string, Mesh]>} */
+        async (model) => [model, await heldMesh(model, file.moved?.[model])],
+      ),
+    ),
   );
-  const compiled = compilePose(rig, file, { meshOf: (model) => meshes.get(model), soles: figure.soles });
+  const compiled = compilePose(rig, file, {
+    meshOf: (model) => valueFor(meshes, model, 'held mesh'),
+    soles: figure.soles,
+  });
   applyFrame(figure, compiled.frame);
   figure.root.updateMatrixWorld(true);
+  /** @type {Map<string, { hand: string; item: (typeof compiled.held)[string] }>} */
   const firstHands = new Map();
   for (const [hand, item] of Object.entries(compiled.held))
     if (!firstHands.has(item.model)) firstHands.set(item.model, { hand, item });
+  /** @type {HeldCarry[]} */
   const carries = [...firstHands.values()].map(({ hand, item: { model, r, t } }) => {
     const inRoot = new THREE.Matrix4().set(
       r[0],
@@ -445,7 +679,7 @@ async function holdPose(figure, rig, file) {
       0,
       1,
     );
-    const joint = figure.bones.get(hand).joint;
+    const { joint } = valueFor(figure.bones, hand, 'bone');
     const inHand = joint.matrixWorld.clone().invert().multiply(figure.root.matrixWorld).multiply(inRoot);
     const at = new THREE.Vector3(),
       turn = new THREE.Quaternion();
@@ -458,22 +692,28 @@ async function holdPose(figure, rig, file) {
 
 // The figure the last call drew, kept for the next while it asks for the same wear, so a sweep through poses builds
 // the figure and its probe once.
+/** @type {{ key: string; figure: PosedFigure } | undefined} */
 let kept;
+/**
+ * @param {PageData} data
+ * @param {readonly string[]} wear
+ * @param {boolean} skin
+ */
 async function keptFigure(data, wear, skin) {
   const key = JSON.stringify({ doll: data.rig.id, wear, skin });
-  if (kept?.key !== key) {
-    const figure = await buildFigure(data, wear);
-    if (skin) addCoveredSkin(figure, figure.clearance().surface);
-    kept = { key, figure };
-  }
-  return kept.figure;
+  if (kept?.key === key) return kept.figure;
+  const figure = await buildFigure(data, wear);
+  if (skin) addCoveredSkin(figure, figure.clearance().surface);
+  kept = { key, figure };
+  return figure;
 }
 
 // The doll wearing `wear`, posed by the fixture `pose` names or the pose file object it is, holding what the pose holds,
 // drawn as a tile framed on the whole figure or on the bone `focus` and what hangs from it, or from its own eyes when
 // `views` is `eye`, with the pieces that ride its bones, the compile report, the clearance probe's findings and the
 // skin check when asked, and the frame the pose compiled to.
-async function posed({
+/** @param {PoseRequest} [request] */
+export async function posed({
   doll,
   wear = [],
   pose,
@@ -493,7 +733,10 @@ async function posed({
   const closeUp =
     focus === undefined
       ? {}
-      : { framed, shown: [framed, figure.marks, ...carries.map(({ model }) => figure.held.get(model).obj)] };
+      : {
+          framed,
+          shown: [framed, figure.marks, ...carries.map(({ model }) => valueFor(figure.held, model, 'held model').obj)],
+        };
   const png = views === 'eye' ? drawEyeTile(figure.root, size, figure) : drawTile(figure.root, size, views, closeUp);
   // The marks would draw over the skin check's masks.
   figure.marks.clear();
@@ -507,13 +750,42 @@ window.posed = posed;
 
 // ---- the page ----
 
-const $ = (id) => document.getElementById(id);
-const numbers = (ids) => ids.map((id) => Number($(id).value));
-const setNumbers = (ids, values) =>
-  ids.forEach((id, i) => {
-    $(id).value = round(values[i], 4);
-  });
+// The element of the page with `id`, which the page's own markup (pose.html) holds, as the kind its tag makes it.
+/**
+ * @template {HTMLElement} Kind
+ * @param {string} id
+ * @param {abstract new () => Kind} kind
+ * @returns {Kind}
+ */
+const control = (id, kind) => {
+  const element = document.getElementById(id);
+  if (!(element instanceof kind)) throw new Error(`pose page: #${id} is no ${kind.name}`);
+  return element;
+};
+/** @param {string} id */
+const $ = (id) => control(id, HTMLElement);
+/** @param {string} id */
+const input = (id) => control(id, HTMLInputElement);
+/** @param {string} id */
+const select = (id) => control(id, HTMLSelectElement);
+/** @param {string} id */
+const button = (id) => control(id, HTMLButtonElement);
+/** @typedef {readonly [string, string, string]} Fields The ids of three number inputs, one for each axis. */
+/**
+ * @param {Fields} ids
+ * @returns {Vec3}
+ */
+const numbers = (ids) => perAxis((axis) => Number(input(ids[axis]).value));
+/**
+ * @param {Fields} ids
+ * @param {Vec3} values
+ */
+const setNumbers = (ids, values) => {
+  for (const axis of AXES) input(ids[axis]).value = String(round(values[axis], 4));
+};
+/** @param {number} x */
 const format = (x) => (Math.abs(x) < 0.05 ? '0' : x.toFixed(1));
+/** @param {{ clamped: ClampReport; residuals: Readonly<Record<string, number>> }} report */
 const describe = ({ clamped, residuals }) =>
   [
     clamped.length === 0
@@ -521,11 +793,11 @@ const describe = ({ clamped, residuals }) =>
       : `held: ${clamped.map(({ bone, asked, held }) => `${bone} ${asked.map(format).join('/')} -> ${held.map(format).join('/')}`).join('; ')}`,
     ...Object.entries(residuals).map(([id, left]) => `${id} reach residual ${(left * 1000).toFixed(1)} mm`),
   ].join('\n');
-const countBy = (list, key) =>
-  Object.entries(Object.groupBy(list, (item) => item[key]))
-    .map(([id, items]) => `${id} ${items.length}`)
-    .join(', ');
 
+/**
+ * @param {string} name
+ * @param {unknown} object
+ */
 function download(name, object) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(object, null, 1)], { type: 'application/json' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -534,6 +806,7 @@ function download(name, object) {
 }
 
 // The viewport: the figure on the stage over a ground grid, orbited by the mouse.
+/** @param {HTMLElement} main */
 function viewport(main) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   setupRenderer(renderer);
@@ -562,6 +835,7 @@ function viewport(main) {
   return {
     // Grids and frames the object where it stands now; called when a pose is loaded, not as sliders move, so an orbit
     // the reviewer has chosen survives their edits.
+    /** @param {THREE.Object3D} obj */
     show(obj) {
       shown.clear();
       const box = new THREE.Box3().setFromObject(obj);
@@ -575,7 +849,13 @@ function viewport(main) {
 }
 
 // A collapsible group of three sliders per bone, bounded by its limits; `onChange(id, angles)` fires as one moves.
+/**
+ * @param {HTMLElement} container
+ * @param {DollRigData} rig
+ * @param {(id: string, angles: Angles) => void} onChange
+ */
 function bonePanel(container, rig, onChange) {
+  /** @type {Map<string, { fields: readonly [Field, Field, Field]; shown: HTMLElement }>} */
   const rows = new Map();
   for (const bone of rig.bones) {
     const details = document.createElement('details');
@@ -585,45 +865,59 @@ function bonePanel(container, rig, onChange) {
     shown.className = 'angles';
     summary.append(bone.id, shown);
     details.append(summary);
-    const fields = ['flex', 'twist', 'abduct'].map((axis) => {
+    /** @param {'flex' | 'twist' | 'abduct'} axis */
+    const field = (axis) => {
       const [min, max] = bone.limits[axis];
       const label = document.createElement('label');
       const slider = Object.assign(document.createElement('input'), {
         type: 'range',
-        min,
-        max,
-        step: 0.5,
-        value: 0,
+        min: String(min),
+        max: String(max),
+        step: '0.5',
+        value: '0',
         disabled: min === max,
       });
       const output = document.createElement('output');
       label.append(axis, slider, output);
       details.append(label);
-      slider.addEventListener('input', () =>
-        onChange(
-          bone.id,
-          fields.map((field) => Number(field.slider.value)),
-        ),
-      );
+      slider.addEventListener('input', () => onChange(bone.id, angles()));
       return { slider, output };
-    });
+    };
+    const fields = /** @type {const} */ ([field('flex'), field('twist'), field('abduct')]);
+    /** @returns {Angles} */
+    const angles = () => [
+      Number(fields[0].slider.value),
+      Number(fields[1].slider.value),
+      Number(fields[2].slider.value),
+    ];
     container.append(details);
     rows.set(bone.id, { fields, shown });
   }
   return {
+    /** @param {Readonly<Record<string, Angles>>} angles */
     set(angles) {
       for (const [id, { fields, shown }] of rows) {
-        fields.forEach(({ slider, output }, i) => {
-          slider.value = angles[id][i];
-          output.value = format(angles[id][i]);
-        });
-        shown.textContent = angles[id].map(format).join(' / ');
+        const own = angleOf(angles, id);
+        for (const axis of AXES) {
+          const { slider, output } = fields[axis];
+          slider.value = String(own[axis]);
+          output.value = format(own[axis]);
+        }
+        shown.textContent = own.map(format).join(' / ');
       }
     },
   };
 }
+/** @typedef {{ slider: HTMLInputElement; output: HTMLOutputElement }} Field One axis of a bone's sliders. */
 
 // Reports what a control was refused, and rethrows so a headless caller sees it fail.
+/**
+ * @template {readonly unknown[]} Args
+ * @template Result
+ * @param {string} id
+ * @param {(...args: Args) => Promise<Result>} run
+ * @returns {(...args: Args) => Promise<Result>}
+ */
 function shownError(id, run) {
   return async (...args) => {
     try {
@@ -631,16 +925,21 @@ function shownError(id, run) {
       return await run(...args);
     } catch (error) {
       $(id).className = 'error';
-      $(id).textContent = error.message;
+      $(id).textContent = error instanceof Error ? error.message : String(error);
       throw error;
     }
   };
 }
 
+/**
+ * @param {PlayerData} data
+ * @param {URLSearchParams} query
+ */
 async function startPage(data, query) {
   const { rig } = data;
   const byId = new Map(rig.bones.map((bone) => [bone.id, bone]));
   const wear = query.get('wear')?.split(',').filter(Boolean) ?? [];
+  /** @type {{ root: Vec3; angles: Readonly<Record<string, Angles>>; carries: readonly HeldCarry[] }} */
   const state = { root: [0, 0, 0], angles: identityAngles(rig), carries: [] };
   const view = viewport($('view'));
   const target = new THREE.Mesh(
@@ -648,16 +947,19 @@ async function startPage(data, query) {
     new THREE.MeshBasicMaterial({ color: 0xb5532c, depthTest: false }),
   );
   target.visible = false;
-  $('wear').value = wear.join(',');
+  input('wear').value = wear.join(',');
   $('report').textContent = 'loading the figure';
   const figure = await buildFigure(data, wear);
   figure.root.add(target);
 
-  const ROOT = ['root-x', 'root-y', 'root-z'],
-    TARGET = ['ik-tx', 'ik-ty', 'ik-tz'],
-    POLE = ['ik-px', 'ik-py', 'ik-pz'];
+  /** @type {Fields} */
+  const ROOT = ['root-x', 'root-y', 'root-z'];
+  /** @type {Fields} */
+  const TARGET = ['ik-tx', 'ik-ty', 'ik-tz'];
+  /** @type {Fields} */
+  const POLE = ['ik-px', 'ik-py', 'ik-pz'];
   const bones = bonePanel($('bones'), rig, (id, angles) => {
-    state.angles[id] = angles;
+    state.angles = { ...state.angles, [id]: angles };
     refresh();
   });
   // The pose on screen follows the root and angles; the probe reruns when it is on.
@@ -666,7 +968,7 @@ async function startPage(data, query) {
     applyFrame(figure, frame);
     bones.set(state.angles);
     setNumbers(ROOT, state.root);
-    if ($('probe').checked) {
+    if (input('probe').checked) {
       const { pokes, flush, sinks, seams } = probe(figure, frame);
       $('probe-report').textContent = [
         `${pokes.length} poke, ${flush.length} flush, ${sinks.length} sink, ${seams.length} seam`,
@@ -682,6 +984,7 @@ async function startPage(data, query) {
     }
     view.render();
   };
+  /** @param {Frame} frame */
   const take = (frame) => {
     state.root = [...frame.root];
     state.angles = anglesOf(rig, frame);
@@ -689,6 +992,7 @@ async function startPage(data, query) {
   };
   // A fixture by name or a pose file object, compiled and taken on with what it holds in place of what the last one held,
   // its report shown and the view framed on it.
+  /** @type {PoseShow} */
   const show = shownError('report', async (pose) => {
     const file = typeof pose === 'string' ? await loadPoseFile(pose) : pose;
     const { frame, report, carries } = await holdPose(figure, rig, file);
@@ -700,14 +1004,14 @@ async function startPage(data, query) {
 
   // Figure
   $('load').addEventListener('click', () => {
-    const next = new URLSearchParams({ wear: $('wear').value.replace(/\s/g, '') });
-    if ($('fixture').value) next.set('pose', $('fixture').value);
+    const next = new URLSearchParams({ wear: input('wear').value.replace(/\s/g, '') });
+    if (select('fixture').value) next.set('pose', select('fixture').value);
     location.search = next.toString();
   });
-  $('fixture').append(new Option('(rest)', ''), ...rig.poses.map((name) => new Option(name, name)));
-  $('fixture').addEventListener('change', () => show($('fixture').value || standing(rig)));
+  select('fixture').append(new Option('(rest)', ''), ...rig.poses.map((name) => new Option(name, name)));
+  select('fixture').addEventListener('change', () => show(select('fixture').value || standing(rig)));
   for (const id of ROOT)
-    $(id).addEventListener('change', () => {
+    input(id).addEventListener('change', () => {
       state.root = numbers(ROOT);
       refresh();
     });
@@ -720,45 +1024,53 @@ async function startPage(data, query) {
     state.root = frame.root;
     refresh();
   });
-  $('pose-open').addEventListener(
+  input('pose-open').addEventListener(
     'change',
     shownError('report', async () => {
-      const [file] = $('pose-open').files;
-      if (file) await show(JSON.parse(await file.text()));
+      const file = input('pose-open').files?.item(0);
+      if (!file) return;
+      /** @type {unknown} */
+      const written = JSON.parse(await file.text());
+      await show(written);
     }),
   );
 
   // Reach: two-bone IK places a reach bone's joint by turning the two bones above it.
-  const ends = rig.bones.filter((bone) => bone.reach);
-  $('ik-end').append(...ends.map((bone) => new Option(bone.id, bone.id)));
+  const ends = new Map(rig.bones.flatMap((bone) => (bone.reach ? [[bone.id, { bone, reach: bone.reach }]] : [])));
+  select('ik-end').append(...[...ends.keys()].map((id) => new Option(id, id)));
   const aimAtEnd = () => {
-    const end = byId.get($('ik-end').value);
-    setNumbers(TARGET, figure.bones.get(end.id).joint.getWorldPosition(new THREE.Vector3()).toArray());
-    setNumbers(POLE, end.reach.pole);
+    const { bone, reach } = valueFor(ends, select('ik-end').value, 'reach bone');
+    setNumbers(TARGET, valueFor(figure.bones, bone.id, 'bone').joint.getWorldPosition(new THREE.Vector3()).toArray());
+    setNumbers(POLE, reach.pole);
     target.position.fromArray(numbers(TARGET));
     target.visible = true;
     view.render();
   };
-  $('ik-end').addEventListener('change', aimAtEnd);
+  select('ik-end').addEventListener('change', aimAtEnd);
   for (const id of TARGET)
-    $(id).addEventListener('input', () => {
+    input(id).addEventListener('input', () => {
       target.position.fromArray(numbers(TARGET));
       target.visible = true;
     });
   $('ik-solve').addEventListener('click', () => {
-    const end = byId.get($('ik-end').value);
+    const { bone, reach } = valueFor(ends, select('ik-end').value, 'reach bone');
+    /** @type {ClampReport} */
     const clamped = [];
     const { pose: solved, residual } = solveTwoBone(
       rig,
       decodeFrame(frameOf(rig, state)),
-      end.reach.chain,
+      reach.chain,
       numbers(TARGET),
       numbers(POLE),
       clamped,
     );
-    for (const id of end.reach.chain) state.angles[id] = jointAngles(byId.get(id), solved.rotations[id]);
+    for (const id of reach.chain) {
+      const rotation = solved.rotations[id];
+      if (!rotation) throw new Error(`the reach of ${bone.id} left no rotation for ${id}`);
+      state.angles = { ...state.angles, [id]: jointAngles(boneOf(byId, id), rotation) };
+    }
     refresh();
-    $('ik-report').textContent = describe({ clamped, residuals: { [end.id]: residual } });
+    $('ik-report').textContent = describe({ clamped, residuals: { [bone.id]: residual } });
   });
 
   // Clip: frames collected here, a sequence of fixtures, a clip file opened, one of the clip actor's clips or one baked
@@ -766,34 +1078,46 @@ async function startPage(data, query) {
   // at each frame (`carries`, one per frame), so a held item's place in the hand and its moving parts follow the clip;
   // the others leave the hands as they are. A timed clip's Seconds scales its timing; an added frame leaves the frames
   // evenly spaced, as it has no time of its own. The page has no Sim clock, so Sim seconds play one to one on Real time.
+  /** @type {{ frames: readonly Frame[]; carries: readonly (readonly HeldCarry[])[] | null; timing: Timing; phase: number; playing: boolean; actor: Clip | null }} */
   const clip = { frames: [], carries: [], timing: {}, phase: 0, playing: false, actor: null };
-  const span = () => (clip.actor ? clipPlaySeconds(clip.actor, rig.clips.walkSpeed) : Number($('clip-seconds').value));
-  const current = () => clip.actor ?? authoredClip(clip.frames, $('clip-loop').checked, span(), clip.timing);
+  /** @param {Clip} playing */
+  const playSeconds = (playing) => {
+    const seconds = clipPlaySeconds(playing, rig.clips.walkSpeed);
+    if (seconds === undefined) throw new Error('a looping clip states its period, or its stride and speed');
+    return seconds;
+  };
+  const span = () => (clip.actor ? playSeconds(clip.actor) : Number(input('clip-seconds').value));
+  const current = () => clip.actor ?? authoredClip(clip.frames, input('clip-loop').checked, span(), clip.timing);
+  /** @param {number} phase */
   const seek = (phase) => {
     clip.phase = phase;
-    $('clip-scrub').value = phase;
+    input('clip-scrub').value = String(phase);
     const playing = current();
     // A loop's cursor is its phase, a finite clip's its seconds.
     const cursor = playing.loop ? phase : phase * span();
     if (clip.carries) {
       const { i, j, w } = clipKeys(playing, cursor);
-      state.carries = blendCarries(clip.carries[i], clip.carries[j], w);
+      state.carries = blendCarries(itemAt(clip.carries, i), itemAt(clip.carries, j), w);
       carryLoaded(figure, state.carries);
     }
     take(sampleClip(playing, cursor));
   };
+  /**
+   * @param {readonly Frame[]} frames
+   * @param {{ actor?: Clip | null; carries?: readonly (readonly HeldCarry[])[] | null; timing?: Timing; loop?: boolean; seconds?: number }} [options]
+   */
   const setClip = (
     frames,
-    { actor = null, carries = null, timing = {}, loop = false, seconds = Number($('clip-seconds').value) } = {},
+    { actor = null, carries = null, timing = {}, loop = false, seconds = Number(input('clip-seconds').value) } = {},
   ) => {
     clip.frames = frames;
     clip.carries = carries;
     clip.timing = timing;
     clip.actor = actor;
-    $('clip-loop').checked = loop;
-    $('clip-seconds').value = round(seconds, 3);
+    input('clip-loop').checked = loop;
+    input('clip-seconds').value = String(round(seconds, 3));
     $('clip-count').textContent = `${frames.length} frame${frames.length === 1 ? '' : 's'}`;
-    $('clip-scrub').disabled = $('clip-play').disabled = frames.length < 2;
+    input('clip-scrub').disabled = button('clip-play').disabled = frames.length < 2;
   };
   const stop = () => {
     clip.playing = false;
@@ -801,6 +1125,7 @@ async function startPage(data, query) {
   };
   const play = () => {
     let last = performance.now();
+    /** @type {FrameRequestCallback} */
     const step = (now) => {
       if (!clip.playing) return;
       const next = clip.phase + (now - last) / 1000 / span();
@@ -818,98 +1143,118 @@ async function startPage(data, query) {
   $('clip-play').addEventListener('click', () => (clip.playing ? stop() : play()));
   // A frame added to an opened clip file carries nothing, as the file's frames do not say what the hands held.
   $('clip-add').addEventListener('click', () => {
-    const [frames, carries] = clip.actor ? [[], []] : [clip.frames, clip.carries];
+    const frames = clip.actor ? [] : clip.frames;
+    const carries = clip.actor ? [] : clip.carries;
     setClip([...frames, frameOf(rig, state)], { carries: carries && [...carries, state.carries] });
-    $('clip-source').value = '';
+    select('clip-source').value = '';
   });
   $('clip-clear').addEventListener('click', () => {
     stop();
     setClip([], { carries: [] });
-    $('clip-source').value = '';
+    select('clip-source').value = '';
   });
-  $('clip-scrub').addEventListener('input', () => seek(Number($('clip-scrub').value)));
+  input('clip-scrub').addEventListener('input', () => seek(Number(input('clip-scrub').value)));
   // An actor clip retimed is collected frames; a sequence retimed keeps its carries and its timing, scaled.
   const retimed = () => {
     if (clip.actor) [clip.carries, clip.timing] = [null, {}];
     clip.actor = null;
-    $('clip-source').value = '';
+    select('clip-source').value = '';
   };
-  $('clip-seconds').addEventListener('change', retimed);
-  $('clip-loop').addEventListener('change', retimed);
+  input('clip-seconds').addEventListener('change', retimed);
+  input('clip-loop').addEventListener('change', retimed);
   // The clip actor's clips (the rig's `clips`), each frame folded onto the doll's bones.
-  const actorClips = clipSet(await fetch(`built/${rig.clips.file}`).then((r) => r.json()));
-  const named = Object.entries(actorClips).filter(([, c]) => playable(c) && c.frames.length > 1);
+  /** @type {ClipSets} */
+  const actorFile = await fetch(`built/${rig.clips.file}`).then((r) => r.json());
+  const actorClips = clipSet(actorFile);
+  if (!actorClips) throw new Error(`pose page: built/${rig.clips.file} holds no clips`);
+  /** @type {Map<string, Clip>} */
+  const named = new Map(
+    Object.entries(actorClips).flatMap(([name, c]) => (playable(c) && c.frames.length > 1 ? [[name, c]] : [])),
+  );
   const sequences = new Map(
     Object.entries(rig.sequences).map(([name, sequence]) => [`sequence ${name}`, { name, ...sequence }]),
   );
   // The doll's baked clips stand it barefoot, so the page stands them on what it wears; an idle's live motion is left out.
+  /** @type {Map<string, { id: string; name: string; clip: Clip }>} */
   const baked = new Map(
     (
       await Promise.all(
-        rig.motions.map(async ({ id, file }) => {
-          const { clips } = await fetch(`built/${file}`).then((r) => r.json());
-          return Object.entries(clips)
-            .filter(([, c]) => playable(c))
-            .map(([name, c]) => [`motion ${id} ${name}`, { id, name, clip: c }]);
-        }),
+        rig.motions.map(
+          /** @returns {Promise<[string, { id: string; name: string; clip: Clip }][]>} */
+          async ({ id, file }) => {
+            /** @type {{ clips: Readonly<Record<string, unknown>> }} */
+            const { clips } = await fetch(`built/${file}`).then((r) => r.json());
+            return Object.entries(clips).flatMap(([name, c]) =>
+              playable(c) ? [[`motion ${id} ${name}`, { id, name, clip: c }]] : [],
+            );
+          },
+        ),
       )
     ).flat(),
   );
   $('clip-source').append(
     new Option('(authored)', ''),
     ...[...sequences].map(([value, { name }]) => new Option(name, value)),
-    ...named.map(([name]) => new Option(name, name)),
+    ...[...named.keys()].map((name) => new Option(name, name)),
     ...[...baked].map(([value, { id, name }]) => new Option(`${name} (${id})`, value)),
   );
   // A sequence's frames and carries, each key's fixture posed with what it holds, at the key's own time.
+  /** @param {Sequence} sequence */
   const playSequence = async ({ keys, easing }) => {
+    /** @type {Map<string, Awaited<ReturnType<typeof holdPose>>>} */
     const posed = new Map();
     for (const { fixture } of keys)
       if (!posed.has(fixture)) posed.set(fixture, await holdPose(figure, rig, await loadPoseFile(fixture)));
-    const seconds = keys.at(-1).at;
+    const first = itemAt(keys, 0);
+    const last = itemAt(keys, keys.length - 1);
+    const seconds = last.at;
     setClip(
-      keys.map(({ fixture }) => posed.get(fixture).frame),
+      keys.map(({ fixture }) => valueFor(posed, fixture, 'posed fixture').frame),
       {
-        carries: keys.map(({ fixture }) => posed.get(fixture).carries),
+        carries: keys.map(({ fixture }) => valueFor(posed, fixture, 'posed fixture').carries),
         timing: timingOf({ keyPhases: keys.map(({ at }) => at / seconds), easing }),
         seconds,
       },
     );
     seek(0);
-    $('clip-report').textContent = `${posed.size} key frames from ${keys[0].fixture} to ${keys.at(-1).fixture}`;
+    $('clip-report').textContent = `${posed.size} key frames from ${first.fixture} to ${last.fixture}`;
   };
-  $('clip-source').addEventListener(
+  select('clip-source').addEventListener(
     'change',
     shownError('clip-report', async () => {
       stop();
       $('clip-report').textContent = '';
-      const value = $('clip-source').value;
-      if (sequences.has(value)) return playSequence(sequences.get(value));
+      const value = select('clip-source').value;
+      const sequence = sequences.get(value);
+      if (sequence) return playSequence(sequence);
+      /**
+       * @param {Frame} frame
+       * @returns {Frame}
+       */
       const lifted = ({ root: [x, y, z], rotations }) => ({ root: [x, y + figure.soles, z], rotations });
-      const chosen = baked.has(value) ? baked.get(value).clip : actorClips[value];
+      const bakedClip = baked.get(value);
+      const chosen = bakedClip ? bakedClip.clip : named.get(value);
       if (!chosen) return setClip([], { carries: [] });
-      const frames = chosen.frames.map((frame) =>
-        baked.has(value) ? lifted(frame) : rigFrame(rig, frame, figure.soles),
-      );
+      const frames = chosen.frames.map((frame) => (bakedClip ? lifted(frame) : rigFrame(rig, frame, figure.soles)));
       const actor = { ...chosen, frames };
-      setClip(actor.frames, { actor, loop: Boolean(actor.loop), seconds: clipPlaySeconds(actor, rig.clips.walkSpeed) });
+      setClip(actor.frames, { actor, loop: Boolean(actor.loop), seconds: playSeconds(actor) });
       seek(0);
     }),
   );
-  $('clip-open').addEventListener(
+  input('clip-open').addEventListener(
     'change',
     shownError('clip-report', async () => {
-      const [file] = $('clip-open').files;
+      const file = input('clip-open').files?.item(0);
       if (!file) return;
-      const opened = JSON.parse(await file.text());
-      const issues = clipIssues(rig, opened);
-      if (issues.length > 0) throw new Error(`clip does not fit rig ${rig.id}: ${issues.join('; ')}`);
+      /** @type {unknown} */
+      const written = JSON.parse(await file.text());
+      const opened = checkedClip(rig, written);
       stop();
-      $('clip-source').value = '';
+      select('clip-source').value = '';
       setClip(opened.frames, {
         timing: timingOf(opened),
         loop: Boolean(opened.loop),
-        seconds: clipPlaySeconds(opened, rig.clips.walkSpeed) || Number($('clip-seconds').value),
+        seconds: clipPlaySeconds(opened, rig.clips.walkSpeed) || Number(input('clip-seconds').value),
       });
       seek(0);
       $('clip-report').textContent = `opened ${file.name}`;
@@ -918,11 +1263,11 @@ async function startPage(data, query) {
   $('download-clip').addEventListener('click', () => download('clip.json', current()));
   $('download-frame').addEventListener('click', () => download('frame.json', frameOf(rig, state)));
   $('download-pose').addEventListener('click', () => download('pose.json', readablePose(rig, frameOf(rig, state))));
-  $('probe').addEventListener('change', refresh);
+  input('probe').addEventListener('change', refresh);
 
   setClip([], { carries: [] });
   const fixture = query.get('pose');
-  if (fixture) $('fixture').value = fixture;
+  if (fixture) select('fixture').value = fixture;
   await show(fixture ?? standing(rig));
   aimAtEnd();
   window.showPose = show;

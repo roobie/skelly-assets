@@ -27,9 +27,10 @@
 
 /** @import { Transform, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from './clearance.mjs' */
-/** @import { Frame } from './clipFrames.mjs' */
+/** @import { Clip, Frame } from './clipFrames.mjs' */
 /** @import { HandBone, HandRig, HandShape, Hold } from './fingers.mjs' */
 /** @import { Angles, ClampReport, Pose, Quat } from './kinematics.mjs' */
+import { CLIP_CURSORS, CLIP_SPANS, EASINGS } from './clipFrames.mjs';
 import { closeHand, handAngles, handIssues, heldSolid, holdIssues, holdItem, pinchItem } from './fingers.mjs';
 import {
   AXES,
@@ -70,13 +71,25 @@ import {
 
 const KEYS = new Set(['rig', 'angles', 'reach', 'level', 'root', 'ground', 'hands', 'hold', 'moved']);
 const REACH_KEYS = new Set(['target', 'pole', 'twist']);
+/**
+ * @param {unknown} v
+ * @returns {v is readonly number[]}
+ */
+const isNumbers = (v) => isList(v) && v.every(Number.isFinite);
 /** @param {unknown} v */
-const isVector = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+const isVector = (v) => isNumbers(v) && v.length === 3;
 /**
  * @param {unknown} v
  * @returns {v is Record<string, unknown>}
  */
-const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isObject = (v) => typeof v === 'object' && v !== null && !isList(v);
+/**
+ * @param {unknown} v
+ * @returns {v is readonly unknown[]}
+ */
+function isList(v) {
+  return Array.isArray(v);
+}
 
 /**
  * Every way a pose file does not fit the rig, as messages; an empty list means it compiles.
@@ -143,8 +156,10 @@ export function poseIssues(rig, file) {
       }
   }
   if (file.level !== undefined) {
-    if (!Array.isArray(file.level)) issues.push('level lists bone ids');
-    else for (const id of file.level) if (!bones.has(id)) issues.push(`level: the rig has no bone ${id}`);
+    if (!isList(file.level)) issues.push('level lists bone ids');
+    else
+      for (const id of file.level)
+        if (!(typeof id === 'string' && bones.has(id))) issues.push(`level: the rig has no bone ${id}`);
   }
   if (file.root !== undefined && !isVector(file.root)) issues.push('root is a finite translation [x, y, z]');
   if (file.ground !== undefined && typeof file.ground !== 'boolean') issues.push('ground is true or false');
@@ -152,8 +167,7 @@ export function poseIssues(rig, file) {
 }
 
 /** @param {unknown} q */
-const isQuaternion = (q) =>
-  Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && Math.abs(Math.hypot(...q) - 1) < 1e-3;
+const isQuaternion = (q) => isNumbers(q) && q.length === 4 && Math.abs(Math.hypot(...q) - 1) < 1e-3;
 
 /**
  * Every way a pose clip does not fit the rig, as messages: its frames name rig bones with unit quaternions.
@@ -162,10 +176,10 @@ const isQuaternion = (q) =>
  * @returns {string[]}
  */
 export function clipIssues(rig, clip) {
-  if (!isObject(clip) || clip.kind !== 'pose' || !Array.isArray(clip.frames) || clip.frames.length === 0)
+  if (!isObject(clip) || clip.kind !== 'pose' || !isList(clip.frames) || clip.frames.length === 0)
     return ['a clip is { kind: "pose", frames: [...] } with one frame or more'];
   const bones = new Set(rig.bones.map((bone) => bone.id));
-  return clip.frames.flatMap((frame, i) => {
+  const frames = clip.frames.flatMap((frame, i) => {
     if (!isObject(frame) || !isVector(frame.root) || !isObject(frame.rotations))
       return [`frame ${i} is { root: [x, y, z], rotations }`];
     return Object.entries(frame.rotations).flatMap(([id, q]) => [
@@ -173,6 +187,47 @@ export function clipIssues(rig, clip) {
       ...(isQuaternion(q) ? [] : [`frame ${i}: ${id} is no unit quaternion [x, y, z, w]`]),
     ]);
   });
+  return [...frames, ...clipFieldIssues(clip)];
+}
+
+/** @param {unknown} name */
+const isEasing = (name) => typeof name === 'string' && Object.hasOwn(EASINGS, name);
+/**
+ * @param {unknown} name
+ * @returns {name is (typeof CLIP_CURSORS)[number]}
+ */
+const isCursor = (name) => typeof name === 'string' && CLIP_CURSORS.some((cursor) => cursor === name);
+
+/**
+ * Every way the timing a clip states is not the kind the page reads it as.
+ * @param {Record<string, unknown>} clip
+ * @returns {string[]}
+ */
+const clipFieldIssues = (clip) => {
+  const { loop, cursor, keyPhases, easing } = clip;
+  const issues = CLIP_SPANS.filter((key) => clip[key] !== undefined && !Number.isFinite(clip[key])).map(
+    (key) => `${key} is a finite number`,
+  );
+  if (loop !== undefined && typeof loop !== 'boolean') issues.push('loop is true or false');
+  if (cursor !== undefined && !isCursor(cursor)) issues.push(`cursor is one of ${CLIP_CURSORS.join(', ')}`);
+  if (keyPhases !== undefined && !(isList(keyPhases) && keyPhases.every(Number.isFinite)))
+    issues.push('keyPhases lists numbers');
+  if (easing !== undefined && !(isEasing(easing) || (isList(easing) && easing.every(isEasing))))
+    issues.push(`easing names one of ${Object.keys(EASINGS).join(', ')}, or lists one for each move`);
+  return issues;
+};
+
+/**
+ * The clip a file holds, refused with every way it does not fit the rig.
+ * @param {DollRig} rig
+ * @param {unknown} written
+ * @returns {Clip}
+ */
+export function checkedClip(rig, written) {
+  const issues = clipIssues(rig, written);
+  if (issues.length > 0) throw new Error(`clip does not fit rig ${rig.id}: ${issues.join('; ')}`);
+  // `clipIssues` passed every field a `Clip` reads: a pose clip's frames, which name the rig's bones, and its timing.
+  return /** @type {Clip} */ (written);
 }
 
 // The corners of each bone's bound part box, posed: what stands on the ground and what a camera frames.
@@ -225,6 +280,19 @@ const twisted = (rig, pose, id, twist, clamped) => {
 };
 
 /**
+ * The pose file a file holds, refused with every way it does not fit the rig.
+ * @param {DollRig} rig
+ * @param {unknown} written
+ * @returns {PoseFile}
+ */
+export function checkedPose(rig, written) {
+  const issues = poseIssues(rig, written);
+  if (issues.length > 0) throw new Error(`pose does not fit rig ${rig.id}: ${issues.join('; ')}`);
+  // What `poseIssues` passes is a pose file.
+  return /** @type {PoseFile} */ (written);
+}
+
+/**
  * A pose file into a clip frame. Refuses a file with issues (`poseIssues`), naming them all. Returns the frame with the
  * limits that held, the reach distances left and, per holding hand, how its grip closed and how near its pinch came,
  * so a caller or a test sees what the file asked that the rig refused; `held` carries each held item's model and world
@@ -235,21 +303,16 @@ const twisted = (rig, pose, id, twist, clamped) => {
  * @param {{ meshOf?: (model: string) => Mesh; soles?: number }} [options]
  */
 export function compilePose(rig, written, { meshOf, soles = 0 } = {}) {
-  const issues = poseIssues(rig, written);
-  if (issues.length > 0) throw new Error(`pose does not fit rig ${rig.id}: ${issues.join('; ')}`);
-  // What `poseIssues` passes is a pose file.
-  const file = /** @type {PoseFile} */ (written);
+  const file = checkedPose(rig, written);
   /** @typedef {ReturnType<typeof closeHand>['closed'][string] | ReturnType<typeof pinchItem>['pinched'][string]} Grip A digit closed, or pinched. */
   /** @type {{ clamped: ClampReport; residuals: Record<string, number>; grips: Record<string, Record<string, Grip>> }} */
   const report = { clamped: [], residuals: {}, grips: {} };
   /** @type {Record<string, Pose['rotations'][string]>} */
   const rotations = {};
   /** @type {Record<string, Angles>} */
-  const asked = Object.assign(
-    {},
-    ...Object.entries(file.hands ?? {}).map(([id, hand]) => handAngles(rig, id, hand)),
-    file.angles ?? {},
-  );
+  const asked = {};
+  for (const [id, hand] of Object.entries(file.hands ?? {})) Object.assign(asked, handAngles(rig, id, hand));
+  Object.assign(asked, file.angles ?? {});
   for (const bone of rig.bones) {
     const angles = asked[bone.id];
     if (!angles) continue;
@@ -329,7 +392,7 @@ export const frameAngles = (rig, frame) =>
 /**
  * @param {DollRig} rig
  * @param {Frame} frame
- * @returns {PoseFile}
+ * @returns {PoseFile & { root: Vec3; angles: Record<string, Angles> }}
  */
 export const poseFileOf = (rig, frame) => ({
   rig: { id: rig.id, revision: rig.revision },

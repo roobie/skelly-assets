@@ -27,6 +27,7 @@ export const SITE_FILES = [
   'kinematics.mjs',
   'poseFile.mjs',
   'clearance.mjs',
+  'countBy.mjs',
   'fingers.mjs',
   'heldMotion.mjs',
   'hiding.mjs',

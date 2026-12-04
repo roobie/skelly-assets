@@ -126,3 +126,10 @@ export async function openPage(browser, origin, file, api, { viewport } = {}) {
     });
   return { page, errors };
 }
+
+/**
+ * The first line of what a driven page threw, for the one line a sheet reports it on: playwright's messages go on into
+ * its call log.
+ * @param {unknown} error
+ */
+export const firstLineOf = (error) => (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '';

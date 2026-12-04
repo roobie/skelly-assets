@@ -100,7 +100,9 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
 /** @typedef {Clip & { kind: string; held?: HeldSeat; hitAtSimSeconds?: number; phases?: { phase: Phase; endsAtSimSeconds: number }[] }} BakedClip */
 /** @typedef {{ clips: Record<string, BakedClip>; reports: Record<string, Report[]> }} Baked */
 /** @typedef {{ frame: Frame; report: Report; angles: Record<string, Angles>; poles: Record<string, Vec3>; item: Transform | undefined }} Compiled A key frame compiled. */
-/** @typedef {{ key?: KeyName | undefined; at: number; easing?: string | undefined }} Move */
+/** @typedef {{ key?: undefined; at: number; easing?: undefined }} GuardMove The strike's start, the guard, which no move leads into. */
+/** @typedef {{ key?: KeyName | undefined; at: number; easing: string }} EasedMove */
+/** @typedef {readonly [GuardMove, ...EasedMove[]]} Moves */
 
 /**
  * The entry `id` of `record`, refused by name when it has none.
@@ -325,12 +327,13 @@ export function poseOf(rig, cls, key, weapon, sockets, { body = key.body, lean =
   };
 }
 
-// Each phase's easing, the wields' own unless the strike names one.
+// A phase's easing, the wields' own unless the strike names one.
 /**
  * @param {Pick<Wields, 'easing'>} wields
  * @param {Pick<Strike, 'easing'>} strike
+ * @param {Phase} phase
  */
-const easings = (wields, strike) => PHASES.map((phase) => strike.easing?.[phase] ?? wields.easing[phase]);
+const easingOfPhase = (wields, strike, phase) => strike.easing?.[phase] ?? wields.easing[phase];
 
 /**
  * The key frames a strike moves through from its guard, in turn, each `{ key, at, easing }`: the key's name in the
@@ -341,21 +344,20 @@ const easings = (wields, strike) => PHASES.map((phase) => strike.easing?.[phase]
  * its end out past the hit.
  * @param {Pick<Wields, 'easing'>} wields
  * @param {Pick<Strike, 'shares' | 'easing' | 'drawn'>} spec
- * @returns {Move[]}
+ * @returns {Moves}
  */
 export function strikeMoves(wields, spec) {
-  const eases = easings(wields, spec);
   return [
     { at: 0 },
     ...strikePhases(spec).flatMap(
-      /** @returns {Move[]} */
-      ({ phase, from, to }, i) =>
+      /** @returns {EasedMove[]} */
+      ({ phase, from, to }) =>
         phase === 'recovery' && spec.drawn
           ? [
               { key: 'drawn', at: (from + to) / 2, easing: 'ease-in' },
               { at: to, easing: 'ease-out' },
             ]
-          : [{ key: ENDS[phase], at: to, easing: eases[i] }],
+          : [{ key: ENDS[phase], at: to, easing: easingOfPhase(wields, spec, phase) }],
     ),
   ];
 }
@@ -770,7 +772,7 @@ export function wieldProblems(reports) {
       ...Object.entries(grips).flatMap(([hand, digits]) =>
         // Only a pinched digit has a point to be off.
         Object.entries(digits).flatMap(([digit, grip]) =>
-          'residual' in grip && grip.residual > 1e-3
+          grip.residual !== undefined && grip.residual > 1e-3
             ? [`${clip} frame ${k}: ${hand} ${digit} pinches ${grip.residual} m off`]
             : [],
         ),

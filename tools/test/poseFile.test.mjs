@@ -15,7 +15,16 @@ import {
   rotY,
   sub,
 } from '../../site/kinematics.mjs';
-import { clipIssues, compilePose, groundLift, poseFileOf, poseIssues, rigFrame } from '../../site/poseFile.mjs';
+import {
+  checkedClip,
+  checkedPose,
+  clipIssues,
+  compilePose,
+  groundLift,
+  poseFileOf,
+  poseIssues,
+  rigFrame,
+} from '../../site/poseFile.mjs';
 
 // A rig in tools/dollRig.mjs, `dollRig`'s shape: a pelvis standing a metre up, a spine that absorbs a mob's chest, and
 // an arm whose hand reaches by two-bone IK. Each part box hugs its bone.
@@ -181,4 +190,59 @@ test('a clip naming bones the rig lacks or holding no unit quaternions is refuse
   assert.match(issues, /no bone jaw/);
   assert.match(issues, /spine is no unit quaternion/);
   assert.notDeepEqual(clipIssues(rig, { kind: 'loop', frames: [] }), []);
+});
+
+test('a checked pose file is the file itself, and one that does not fit the rig is refused naming its issues', () => {
+  const fits = { rig: ours, angles: { spine: [10, 0, 0] } };
+  assert.equal(checkedPose(rig, fits), fits, 'a pose file that fits the rig is returned as it is');
+  assert.throws(
+    () => checkedPose(rig, { rig: ours, angles: { tail: [0, 0, 0] } }),
+    { message: 'pose does not fit rig fixture: angles: the rig has no bone tail' },
+    'a pose file that names a bone the rig lacks is refused with the issue',
+  );
+});
+
+test('a checked clip is the file itself, and one that does not fit the rig is refused naming its issues', () => {
+  const fits = { kind: 'pose', frames: [{ root: [0, 0, 0], rotations: { spine: [0, 0, 0, 1] } }] };
+  assert.equal(checkedClip(rig, fits), fits, 'a clip that fits the rig is returned as it is');
+  assert.throws(
+    () => checkedClip(rig, { kind: 'loop', frames: [] }),
+    { message: 'clip does not fit rig fixture: a clip is { kind: "pose", frames: [...] } with one frame or more' },
+    'a clip of another kind is refused with the issue',
+  );
+});
+
+test('a clip whose timing is not the kind the page reads is refused naming each field', () => {
+  const frames = [{ root: [0, 0, 0], rotations: { spine: [0, 0, 0, 1] } }];
+  const timed = {
+    kind: 'pose',
+    frames,
+    loop: true,
+    cursor: 'time',
+    keyPhases: [0, 1],
+    easing: ['ease-in', 'ease-out'],
+    periodSimSeconds: 2,
+  };
+  assert.deepEqual(clipIssues(rig, timed), [], 'a clip stating its timing the way the page reads it fits');
+  assert.deepEqual(clipIssues(rig, { ...timed, easing: 'minimum-jerk' }), [], 'one easing may name every move');
+  const refused = [
+    [{ loop: 'yes' }, 'loop is true or false'],
+    [{ cursor: 'clock' }, 'cursor is one of gaitPhase, time, progress'],
+    [{ cursor: ['time'] }, 'cursor is one of gaitPhase, time, progress'],
+    [{ keyPhases: [0, 'x'] }, 'keyPhases lists numbers'],
+    [{ easing: 'wobble' }, 'easing names one of minimum-jerk, ease-in, ease-out, or lists one for each move'],
+    [
+      { easing: ['ease-in', undefined] },
+      'easing names one of minimum-jerk, ease-in, ease-out, or lists one for each move',
+    ],
+    [{ periodSimSeconds: '2' }, 'periodSimSeconds is a finite number'],
+    [{ strideMetres: Number.NaN }, 'strideMetres is a finite number'],
+  ];
+  for (const [field, message] of refused)
+    assert.deepEqual(clipIssues(rig, { ...timed, ...field }), [message], `${JSON.stringify(field)} is refused`);
+  assert.throws(
+    () => checkedClip(rig, { ...timed, loop: 'yes' }),
+    { message: 'clip does not fit rig fixture: loop is true or false' },
+    'a clip refused by its timing is refused by checkedClip with the issue',
+  );
 });

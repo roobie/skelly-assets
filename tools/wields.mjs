@@ -183,16 +183,17 @@ export function wieldPoses(rig, wields, weapons) {
  * @param {Wields} wields
  */
 export function wieldSequences(wields) {
-  /** @type {Record<string, { keys: { fixture: string; at: number }[]; easing: (string | undefined)[] }>} */
+  /** @type {Record<string, { keys: { fixture: string; at: number }[]; easing: string[] }>} */
   const sequences = {};
   for (const [name, cls] of Object.entries(wields.classes)) {
     for (const [strike, spec] of Object.entries(cls.strikes ?? {})) {
       const clip = clipName(name, 'strike', strike);
       const guard = clipName(name, 'stance', 'guard');
       const moves = strikeMoves(wields, spec);
+      const [, ...eased] = moves;
       sequences[clip] = {
         keys: moves.map(({ key, at }) => ({ fixture: key ? keyName(clip, key) : guard, at: at * spec.seconds })),
-        easing: moves.slice(1).map(({ easing }) => easing),
+        easing: eased.map(({ easing }) => easing),
       };
     }
   }
