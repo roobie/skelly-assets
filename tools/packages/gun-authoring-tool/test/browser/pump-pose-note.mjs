@@ -1,19 +1,27 @@
+// @ts-check
 // Actual DOM regression: identity-only pump renames must not hide the at-rest validation/export warning.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAssemblyOrThrow } from '@skelly/construct/assembly/parseAssembly.ts';
 import { createServer } from 'vite';
+import { originOf } from '../../../../reviewSite.mjs';
 import { launchChromium } from '../chromium.mjs';
 
 const gungen = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const rename = (id) => ({ receiver: 'housing', 'bolt-carrier': 'slide', forend: 'pump-grip' })[id] ?? id;
+/** @type {Readonly<Record<string, string>>} */
+const RENAMES = { receiver: 'housing', 'bolt-carrier': 'slide', forend: 'pump-grip' };
+/** @param {string} id */
+const rename = (id) => RENAMES[id] ?? id;
+/** @param {string} value */
 const endpoint = (value) =>
   value
     .split('.')
     .map((part, index) => (index === 0 ? rename(part) : part))
     .join('.');
-const original = JSON.parse(readFileSync(resolve(gungen, 'fixtures/archetype-pump-shotgun.json'), 'utf8'));
+const fixture = resolve(gungen, 'fixtures/archetype-pump-shotgun.json');
+const original = parseAssemblyOrThrow(readFileSync(fixture, 'utf8'), fixture);
 const assembly = {
   ...original,
   name: 'Renamed pump pose regression',
@@ -36,12 +44,11 @@ try {
     '--enable-unsafe-swiftshader',
   ]);
   const page = await browser.newPage();
+  /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(
-    `http://127.0.0.1:${server.httpServer.address().port}/?fixture=archetype-pump-shotgun&pose=action-open`,
-  );
-  await page.waitForFunction(() => document.querySelector('#status').textContent.includes('PASS'));
+  await page.goto(`${originOf(server.httpServer)}/?fixture=archetype-pump-shotgun&pose=action-open`);
+  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('PASS'));
   assert.equal(await page.locator('#status [data-pose-warning]').count(), 1, 'canonical pump control');
   await page.locator('#file').setInputFiles({
     name: 'renamed-pump.json',
@@ -49,7 +56,7 @@ try {
     buffer: Buffer.from(JSON.stringify(assembly)),
   });
   // Wait for the renamed assembly's actual parameter cards, not the previous model's PASS status.
-  await page.waitForFunction(() => document.querySelector('#param-panel').textContent.includes('pump-grip'));
+  await page.waitForFunction(() => document.querySelector('#param-panel')?.textContent?.includes('pump-grip'));
   const status = await page.locator('#status').innerText();
   const poseWarning = await page.locator('#status [data-pose-warning]').count();
   console.log(JSON.stringify({ status, poseWarning, errors }));

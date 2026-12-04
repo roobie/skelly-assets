@@ -1,8 +1,11 @@
+// @ts-check
 // Actual viewer: pump has only a hand cycle, and the visible forend and carrier share both legs.
+/** @import { Vec3 } from '@skelly/construct/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { originOf } from '../../../../reviewSite.mjs';
 import { launchChromium } from '../chromium.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -17,6 +20,7 @@ try {
     '--enable-unsafe-swiftshader',
   ]);
   const page = await browser.newPage();
+  /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/src/viewer/main.ts*', async (route) => {
@@ -37,41 +41,60 @@ try {
         ),
     });
   });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?design=archetype-pump-shotgun&cycle=fire`);
+  await page.goto(`${originOf(server.httpServer)}/?design=archetype-pump-shotgun&cycle=fire`);
   await page.waitForSelector('#cycle-controls');
   await page.waitForFunction(() => globalThis.pumpWitness?.forend && globalThis.pumpCycleWitness?.samples);
   assert.equal(await page.locator('#cycle-mode').inputValue(), 'hand');
-  assert.equal(await page.locator('#cycle-mode option[value=fire]').evaluate((o) => o.disabled), true);
+  assert.equal(
+    await page.locator('#cycle-mode option[value=fire]').evaluate((o) => o instanceof HTMLOptionElement && o.disabled),
+    true,
+  );
   assert.equal(await page.locator('#cycle-empty-label').isVisible(), false);
   const { home, cycle } = await page.evaluate(() => ({
     home: globalThis.pumpWitness,
     cycle: globalThis.pumpCycleWitness,
   }));
+  assert.ok(home && cycle, 'the viewer reports the pump parts and the hand cycle it drew');
+  assert.ok(Object.keys(cycle.parts).length > 0, 'the pump couples parts to the hand cycle');
+  /** @type {{ milliseconds: number; fraction: number; positions: Record<string, Vec3> | undefined }[]} */
   const samples = [];
+  /** @param {{ milliseconds: number; fraction: number }} sample */
   const scrubAt = async ({ milliseconds, fraction }) => {
     await page.locator('#cycle-scrub').evaluate((o, value) => {
+      if (!(o instanceof HTMLInputElement)) throw new Error('#cycle-scrub is no input');
       o.value = String(value);
       o.dispatchEvent(new Event('input'));
     }, milliseconds);
-    // The frame loop updates the intercepted render witness after the input handler applies the pose.
+    // The frame loop updates the intercepted render witness after the input handler applies the pose. A part the
+    // witness lacks reads as NaN and never matches.
     await page.waitForFunction(
       ({ baseline, parts, expected }) =>
         Object.values(parts).every(
-          ({ id, travel }) => Math.abs(globalThis.pumpWitness[id][0] - (baseline[id][0] + travel[0] * expected)) < 1e-7,
+          ({ id, travel }) =>
+            Math.abs(
+              (globalThis.pumpWitness?.[id]?.[0] ?? Number.NaN) -
+                ((baseline[id]?.[0] ?? Number.NaN) + travel[0] * expected),
+            ) < 1e-7,
         ),
       { baseline: home, parts: cycle.parts, expected: fraction },
     );
     samples.push({ milliseconds, fraction, positions: await page.evaluate(() => globalThis.pumpWitness) });
   };
-  await scrubAt(cycle.samples[0]);
-  await scrubAt(cycle.samples[1]);
-  await scrubAt(cycle.samples[2]);
-  await scrubAt(cycle.samples[3]);
-  assert(samples[0].fraction > 0 && samples[0].fraction < samples[1].fraction, 'rearward leg advances');
-  assert.equal(samples[1].fraction, 1, 'rear dwell reaches the full owner stroke');
-  assert(samples[2].fraction > samples[3].fraction && samples[3].fraction === 0, 'forward leg returns home');
+  for (const sample of cycle.samples) await scrubAt(sample);
+  const [rearward, dwell, forward, returned] = samples;
+  assert(
+    rearward && dwell && forward && returned && samples.length === 4,
+    'the cycle is sampled in each leg and at its end',
+  );
+  assert(rearward.fraction > 0 && rearward.fraction < dwell.fraction, 'rearward leg advances');
+  assert.equal(dwell.fraction, 1, 'rear dwell reaches the full owner stroke');
+  assert(forward.fraction > returned.fraction && returned.fraction === 0, 'forward leg returns home');
   await page.locator('#cycle-play').click();
-  await page.waitForFunction((baseline) => Math.abs(globalThis.pumpWitness.forend[0] - baseline.forend[0]) > 0.1, home);
+  await page.waitForFunction(
+    (baseline) =>
+      Math.abs((globalThis.pumpWitness?.forend?.[0] ?? Number.NaN) - (baseline.forend?.[0] ?? Number.NaN)) > 0.1,
+    home,
+  );
   await page.locator('#cycle-play').click();
   assert.match(await page.locator('#status').innerText(), /^PASS/);
   assert.deepEqual(errors, []);
