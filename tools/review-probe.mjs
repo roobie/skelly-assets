@@ -11,6 +11,7 @@
 /** @import { Manifest } from './manifest.mjs' */
 /** @import { SlottedPiece } from './pieceSolid.mjs' */
 /** @import { StairRun, ThinRun } from './runProbe.mjs' */
+/** @import { modelFindings, ShapeFinding } from './shapeProbe.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,7 +30,6 @@ const repo = resolve(import.meta.dirname, '..');
 const CATALOGUE = join(repo, 'models/catalogue/sets', INDEX);
 
 /** @typedef {{ id: string; voxelGrain?: number; parts: { family: string; params: Record<string, string> }[] }} ReviewRow What of a catalogue row the probes read; a compound part's `pieces` param is a JSON list. */
-/** @typedef {{ probe: 'floating' | 'mirror' | 'quarter'; cells: number; of: number }} ShapeFinding What of a shape finding (shapeProbe.mjs) the queue reads. */
 /** @typedef {({ probe: 'stair' } & StairRun) | ({ probe: 'thin' } & ThinRun)} RunFinding */
 /** @typedef {ShapeFinding | RunFinding} Finding */
 
@@ -130,8 +130,7 @@ async function main() {
     .filter(({ id }) => (positionals.length > 0 ? positionals.includes(id) : !reviewed.has(id)));
   const models = new Map(manifest.models.map(({ id, pack, path }) => [id, join(built, pack, path)]));
 
-  // shapeProbe.mjs is not type-checked, so its findings are typed here, where the queue reads them.
-  /** @type {WorkerPool<(path: string) => ShapeFinding[]>} */
+  /** @type {WorkerPool<typeof modelFindings>} */
   const pool = workerPool(
     new URL('./shapeProbe.mjs', import.meta.url),
     'modelFindings',

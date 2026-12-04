@@ -1,33 +1,47 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COINCIDENT, coveredSurface, PITCH, restClearance } from '../../site/clearance.mjs';
 import { hides } from '../../site/hiding.mjs';
 import { applyPoint, boundBox, dot, length, mulMV, normalize, scale, sub, transpose } from '../../site/kinematics.mjs';
+import { perAxis } from '../../site/modelFrame.mjs';
 import { compilePose, soleLift } from '../../site/poseFile.mjs';
+/** @import { Mesh, RestPiece } from '../../site/clearance.mjs' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+import { pointAt } from '../dress.mjs';
+import { lookup, mapValues } from '../wieldBake.mjs';
 import { CLOTHES, dollTree, shellsOf, WEAR, WORN } from './doll-tree.mjs';
 import { CLEAN, counted } from './findings.mjs';
+import { itemAt } from './itemAt.mjs';
 
 const { rig, sitesIn, restIn } = dollTree({ wears: WORN });
 const rest = restIn(WEAR);
-const bones = new Map(rig.bones.map((bone) => [bone.id, bone]));
+const bones = Object.fromEntries(rig.bones.map((bone) => [bone.id, bone]));
+/**
+ * The points of a mesh, each of its three coordinates a vertex.
+ * @param {Mesh} mesh
+ * @returns {Vec3[]}
+ */
+const pointsOf = ({ positions }) => Array.from({ length: positions.length / 3 }, (_, i) => pointAt(positions, i * 3));
 
 test('a jacket of boxes standing off the torso and arms is clean at rest', () => {
   // Each box is its part's bounds grown by a centimetre: convex, so it encloses its part whatever the part's shape.
   // It is squared on the part as it hangs, so a sleeve's box stands as far off a swung arm's hand as a straight one's.
   const EASE = 0.01;
-  const boxAround = ({ positions }, bone) => {
-    const { rest: turned } = boundBox(bones.get(bone).bind);
+  /**
+   * @param {Mesh} mesh
+   * @param {string} bone
+   */
+  const boxAround = (mesh, bone) => {
+    const { rest: turned } = boundBox(lookup(bones, bone, 'rig bone').bind);
     const back = { r: transpose(turned.r), t: mulMV(transpose(turned.r), scale(turned.t, -1)) };
-    const points = Array.from({ length: positions.length / 3 }, (_, i) =>
-      applyPoint(back, positions.slice(i * 3, i * 3 + 3)),
-    );
-    const [min, max] = [Math.min, Math.max].map((pick, side) =>
-      [0, 1, 2].map((a) => pick(...points.map((p) => p[a])) + (side ? EASE : -EASE)),
-    );
+    const points = pointsOf(mesh).map((point) => applyPoint(back, point));
+    const min = perAxis((a) => Math.min(...points.map((p) => p[a])) - EASE);
+    const max = perAxis((a) => Math.max(...points.map((p) => p[a])) + EASE);
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((k) =>
       applyPoint(
         turned,
-        [0, 1, 2].map((a) => ((k >> a) & 1 ? max : min)[a]),
+        perAxis((a) => ((k >> a) & 1 ? max : min)[a]),
       ),
     );
     const indices = [
@@ -50,22 +64,31 @@ test('a jacket of boxes standing off the torso and arms is clean at rest', () =>
 test('upper sleeves narrowed inside their arms let the upper arms poke through', () => {
   // Each upper sleeve shrunk about its bone's axis until its widest reach is half the arm's, which puts it inside the
   // arm's narrowest side however much ease the jacket gives: too tight for the arm it is drawn on.
+  /** @param {{ head: Vec3; tail: Vec3 }} bone */
   const radial = ({ head, tail }) => {
     const axis = normalize(sub(tail, head));
+    /** @param {Vec3} p */
     return (p) => {
       const offset = sub(p, head);
       return sub(offset, scale(axis, dot(offset, axis)));
     };
   };
-  const points = ({ positions }) =>
-    Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3));
-  const girth = (mesh, bone) => Math.max(...points(mesh).map((p) => length(radial(bone)(p))));
+  /**
+   * @param {Mesh} mesh
+   * @param {{ head: Vec3; tail: Vec3 }} bone
+   */
+  const girth = (mesh, bone) => Math.max(...pointsOf(mesh).map((p) => length(radial(bone)(p))));
+  /** @param {RestPiece} piece */
   const narrowed = ({ mesh, bone: id }) => {
-    const bone = bones.get(id),
+    const bone = lookup(bones, id, 'rig bone'),
       across = radial(bone);
-    const arm = rest.body.find((part) => part.bone === id).mesh;
-    const factor = (0.5 * girth(arm, bone)) / girth(mesh, bone);
-    return { positions: points(mesh).flatMap((p) => sub(p, scale(across(p), 1 - factor))), indices: mesh.indices };
+    const armPart = rest.body.find((part) => part.bone === id);
+    assert.ok(armPart, `the rest doll has no part for ${id}`);
+    const factor = (0.5 * girth(armPart.mesh, bone)) / girth(mesh, bone);
+    return {
+      positions: pointsOf(mesh).flatMap((p) => sub(p, scale(across(p), 1 - factor))),
+      indices: mesh.indices,
+    };
   };
   const pieces = rest.pieces.map((piece) =>
     piece.piece === `${WEAR}_worn_upper` ? { ...piece, mesh: narrowed(piece) } : piece,
@@ -82,7 +105,8 @@ test('upper sleeves narrowed inside their arms let the upper arms poke through',
 });
 
 test('a grounded shod doll stands its boots on the ground and its bare feet a sole above it', () => {
-  const lowest = ({ positions }) => Math.min(...positions.filter((_, i) => i % 3 === 1));
+  /** @param {Mesh} mesh */
+  const lowest = ({ positions }) => Math.min(...Array.from(positions).filter((_, i) => i % 3 === 1));
   const shod = WORN.filter((wear) => shellsOf(wear).some((id) => id.endsWith('_worn_foot')));
   assert.ok(shod.length > 0, 'no fitted footwear among the worn garments, so nothing was checked');
   for (const wear of shod) {
@@ -111,25 +135,31 @@ test('a garment that leaves regions of a part bare leaves none of their skin bel
   // A piece that declares what it covers is not meant to cover the other regions it passes beneath, so the rest probe
   // above cannot see their skin poke through its wall. Below the top of the regions it does cover, that skin lies where
   // the wall wraps the part, so it would.
-  const axes = new Map(rig.bones.map(({ id, head, tail }) => [id, normalize(sub(tail, head))]));
+  const axes = mapValues(bones, ({ head, tail }) => normalize(sub(tail, head)));
   let checked = 0;
   for (const wear of CLOTHES) {
     const dressed = restIn(wear);
     const plain = dressed.pieces.map(({ covers, ...piece }) => piece);
     dressed.pieces.forEach(({ piece, bone, covers }, index) => {
       const body = dressed.body.find((entry) => entry.bone === bone);
+      if (!covers) return;
+      assert.ok(body?.part !== undefined, `${wear}: the doll has no part copy on ${bone} for ${piece} to ride`);
       // Covering the whole part leaves no bare region to probe; only the cost of the probe is saved by skipping it.
-      if (!covers || covers.includes(body.part)) return;
-      const [declared] = coveredSurface(rig, { body: [body], pieces: dressed.pieces });
-      const [undeclared] = coveredSurface(rig, { body: [body], pieces: plain });
-      const height = ({ point }) => dot(point, axes.get(bone));
+      const { part } = body;
+      if (covers.includes(part)) return;
+      const declared = itemAt(coveredSurface(rig, { body: [body], pieces: dressed.pieces }), 0);
+      const undeclared = itemAt(coveredSurface(rig, { body: [body], pieces: plain }), 0);
+      /** @param {{ point: Vec3 }} sample */
+      const height = ({ point }) => dot(point, lookup(axes, bone, 'bone axis'));
       const top = declared.samples.reduce(
-        (most, sample) => (hides(covers, body.part, sample.region) ? Math.max(most, height(sample)) : most),
+        (most, sample) => (hides(covers, part, sample.region) ? Math.max(most, height(sample)) : most),
         -Infinity,
       );
       if (top === -Infinity) return;
       checked += 1;
-      const bare = declared.samples.filter(({ cover }, i) => cover < 0 && undeclared.samples[i].cover === index);
+      const bare = declared.samples.filter(
+        ({ cover }, i) => cover < 0 && itemAt(undeclared.samples, i).cover === index,
+      );
       const below = bare.filter((sample) => height(sample) < top - COINCIDENT);
       assert.equal(below.length, 0, `${wear}: ${piece} passes beneath bare skin below the top of ${covers}`);
     });

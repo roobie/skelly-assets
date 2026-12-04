@@ -1,15 +1,32 @@
+// @ts-check
 // Builds one review page of the vehicles a model sheet (tools/model-sheet.mjs) has drawn, so a fleet can be watched as
 // it is authored. Whoever looks at the renders may write <sheet>/reviews/<vehicle>.json, { family?, faults: [] }, to
 // group the vehicle and list what is wrong with it.
 // Usage: node tools/vehicle-gallery.mjs [--built built] [--sheet look/sheet] [--out <sheet>/gallery.html] [--stale]
 // --stale also lists each vehicle whose render predates its built model and fails when there is one.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+/** @import { DrawnRow, FailedRow } from './model-sheet.mjs' */
+/** @import { GalleryReview } from './galleryReview.mjs' */
 import { compareCodeUnits } from './codeUnitOrder.mjs';
+import { readReview, tilePath } from './galleryReview.mjs';
 import { LOOK_DIR, lookDigest, staleIds } from './look.mjs';
 import { MANIFEST } from './manifest.mjs';
+import { readManifest } from './model-history.mjs';
+
+/**
+ * A sheet row with what the page shows of the vehicle beside it, and how its review stands.
+ * @typedef {(DrawnRow | FailedRow) & {
+ *   title: unknown;
+ *   tags: Readonly<Record<string, readonly string[]>>;
+ *   stale?: boolean;
+ *   review?: GalleryReview;
+ *   reviewStale?: boolean;
+ *   broken?: string;
+ * }} GalleryVehicle
+ */
 
 const repo = resolve(import.meta.dirname, '..');
 const { values } = parseArgs({
@@ -23,45 +40,43 @@ const { values } = parseArgs({
 const built = resolve(values.built);
 const sheetDir = resolve(values.sheet);
 const out = resolve(values.out ?? join(sheetDir, 'gallery.html'));
-const manifest = JSON.parse(readFileSync(join(built, MANIFEST), 'utf8'));
+const manifest = readManifest(join(built, MANIFEST));
 const sheetPath = join(sheetDir, 'sheet.json');
 if (!existsSync(sheetPath))
   throw new Error(`${sheetPath}: no sheet; draw the vehicles with tools/model-sheet.mjs --vehicles`);
-const vehicleTags = new Map(manifest.vehicles.map(({ id, tags }) => [id, tags ?? {}]));
-const vehicleTitles = new Map(manifest.vehicles.map(({ id, title }) => [id, title]));
-const rows = JSON.parse(readFileSync(sheetPath, 'utf8')).filter(({ id }) => vehicleTags.has(id));
+const listed = new Map(manifest.vehicles.map((vehicle) => [vehicle.id, vehicle]));
+// The sheet is the model sheet's own output, so it is typed by annotation.
+/** @type {(DrawnRow | FailedRow)[]} */
+const sheet = JSON.parse(readFileSync(sheetPath, 'utf8'));
+// A row of a vehicle the built tree no longer holds is left off the page.
+const pairs = sheet.flatMap((row) => {
+  const listing = listed.get(row.id);
+  return listing === undefined ? [] : [{ row, listing }];
+});
+const rows = pairs.map(({ row }) => row);
 const stale = new Set(staleIds(rows, (id) => lookDigest(built, manifest, id)));
 
+/** @param {unknown} text */
 const escapeHtml = (text) =>
   String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const tileOf = (id) => join(sheetDir, 'tiles', `${id}.png`);
+/** @param {string} id */
+const tileOf = (id) => tilePath(sheetDir, id);
 
-function readReview(id) {
-  const path = join(sheetDir, 'reviews', `${id}.json`);
-  if (!existsSync(path)) return {};
-  const review = JSON.parse(readFileSync(path, 'utf8'));
-  if (!Array.isArray(review.faults)) throw new Error(`${path} has no faults list`);
-  const pictured = existsSync(tileOf(id));
-  return { review, reviewStale: pictured && statSync(path).mtimeMs < statSync(tileOf(id)).mtimeMs };
-}
-
-const vehicles = rows.map((row) => {
+/** @type {GalleryVehicle[]} */
+const vehicles = pairs.map(({ row, listing }) => {
+  const shown = { ...row, title: listing.title, tags: listing.tags ?? {} };
   try {
-    return {
-      ...row,
-      title: vehicleTitles.get(row.id),
-      tags: vehicleTags.get(row.id),
-      stale: stale.has(row.id),
-      ...readReview(row.id),
-    };
+    return { ...shown, stale: stale.has(row.id), ...readReview(sheetDir, row.id) };
   } catch (error) {
-    return { ...row, title: vehicleTitles.get(row.id), tags: vehicleTags.get(row.id), broken: String(error) };
+    return { ...shown, broken: String(error) };
   }
 });
 
 // The sheet measures x, y, z; a plate reads length, width, height, the length being the longer horizontal side.
+/** @param {readonly [number, number, number]} size */
 const metres = ([x, y, z]) => `${Math.max(x, z).toFixed(2)} × ${Math.min(x, z).toFixed(2)} × ${y.toFixed(2)} m`;
 
+/** @param {Pick<GalleryVehicle, 'broken' | 'review' | 'reviewStale'>} vehicle */
 function verdict({ broken, review, reviewStale }) {
   if (broken) return '<span class="pill fault">Could not be read</span>';
   if (!review) return '<span class="pill pending">Not reviewed</span>';
@@ -72,6 +87,7 @@ function verdict({ broken, review, reviewStale }) {
     : `<span class="pill fault">${count} ${count === 1 ? 'fault' : 'faults'}</span>`;
 }
 
+/** @param {GalleryVehicle} vehicle */
 function card(vehicle) {
   const faults = vehicle.review?.faults ?? [];
   const tags = Object.entries(vehicle.tags).map(
@@ -81,7 +97,7 @@ function card(vehicle) {
   <header><h3>${escapeHtml(vehicle.title)}</h3>${vehicle.stale ? '<span class="pill fault">Render predates model</span>' : ''}${verdict(vehicle)}</header>
   ${vehicle.broken ? `<p class="note">${escapeHtml(vehicle.broken)}</p>` : ''}
   ${
-    vehicle.error
+    vehicle.error !== undefined
       ? `<p class="note">No render: ${escapeHtml(vehicle.error)}</p>`
       : `<dl>
     <div><dt>L × W × H</dt><dd>${metres(vehicle.sizeM)}</dd></div>
@@ -110,13 +126,15 @@ const faultCount = vehicles.reduce(
   0,
 );
 const brokenCount = vehicles.filter(({ broken }) => broken).length;
-const tallyExtra = [
+/** @type {[number, string][]} */
+const tallies = [
   [brokenCount, 'could not be read'],
-  [vehicles.filter(({ error }) => error).length, 'with no render'],
+  [vehicles.filter(({ error }) => error !== undefined).length, 'with no render'],
   [stale.size, 'with a render older than the model'],
   [vehicles.filter(({ reviewStale }) => reviewStale).length, 'with an old review'],
-  [vehicleTags.size - rows.length, 'not drawn yet'],
-]
+  [listed.size - rows.length, 'not drawn yet'],
+];
+const tallyExtra = tallies
   .filter(([count]) => count > 0)
   .map(([count, label]) => `<span>${count} ${label}</span>`)
   .join('');
