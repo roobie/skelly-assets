@@ -7,6 +7,7 @@ import { apply, MODEL_LATERAL, motionAtSite, movingSites, poseAt, stowClips } fr
 /** @import { HingeStage, Motion, SlideStage } from '../packages/motion/src/motion.ts' */
 import { isStowed, posePoint, reflection, transformMotion } from '../packages/motion/src/motion.ts';
 import { itemAt } from './itemAt.mjs';
+import { closeVector } from './vectors.mjs';
 
 // The motion package takes the axis as an index of the three, which the model frame states as a plain number.
 const lateralAxis = AXES.find((axis) => axis === MODEL_LATERAL);
@@ -28,11 +29,6 @@ const door = { stages: [{ ...hinge, axis: { from: [0.3, 0, 0.2], to: [0.3, 1, 0.
 /** @type {Motion} */
 const roller = { stages: [shutter, { ...hinge, axis: { from: [0, 0, 0], to: [1, 0, 0] } }], stops };
 /**
- * @param {readonly number[]} a
- * @param {readonly number[]} b
- */
-const close = (a, b) => a.forEach((value, i) => assert.ok(Math.abs(value - itemAt(b, i)) < 1e-9, `${a} vs ${b}`));
-/**
  * @param {Vec3} p
  * @param {Vec3} q
  * @returns {Vec3}
@@ -53,7 +49,7 @@ test('a part is posed where the game would pose it, whatever the site it sits at
     for (const clock of [0, 0.4, 1]) {
       for (const p of lattice) {
         const expected = posePoint(game, p, clock);
-        close(apply(poseAt([placed], [clock]), plus(p, at), [0, 0, 0]), plus(expected, at));
+        closeVector(apply(poseAt([placed], [clock]), plus(p, at), [0, 0, 0]), plus(expected, at));
       }
     }
   }
@@ -134,7 +130,7 @@ test('each layer takes its own clock, and a list too short for the layers fails 
   /** @type {Motion} */
   const slide = { stages: [{ kind: 'slide', direction: [1, 0, 0], travel: 2, share: 1 }], stops };
   const pose = poseAt([slide, door], [0.5, 0]);
-  close(apply(pose, [0, 0, 0], [0, 0, 0]), [1, 0, 0]);
+  closeVector(apply(pose, [0, 0, 0], [0, 0, 0]), [1, 0, 0]);
   assert.throws(() => poseAt([slide, door], [0.5]), /no clock for layer 1/);
   assert.throws(() => stowClips([roller, door], [0.5]), /no clock for layer 1/);
 });

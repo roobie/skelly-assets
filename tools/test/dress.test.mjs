@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
-/** @import { Box, DollDressing, DollParts, DollRecord, DressModel, FigureModel, ModelPart, PieceSite, WornOn } from '../dress.mjs' */
+/** @import { DollDressing, DollParts, DollRecord, DressModel, FigureModel, PieceSite, WornOn } from '../dress.mjs' */
+/** @import { WornOptions } from './toyDoll.mjs' */
 /** @import { Gltf, GltfAccessor, GltfMesh } from '../glb.mjs' */
 import { lookup, valueFor } from '../../site/lookup.mjs';
 import { withWornOn } from '../build.mjs';
@@ -34,35 +34,10 @@ import { writeGlb } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
 import { itemAt, withId } from './itemAt.mjs';
+import { box, boxPart, copiesOf, viewOf } from './toyDoll.mjs';
+import { closeVector } from './vectors.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
-/**
- * @param {Vec3} min
- * @param {Vec3} max
- * @returns {Box}
- */
-const box = (min, max) => ({ min, max });
-// A toy part drawn as a box, whose vertices are its corners.
-/**
- * @param {string} part
- * @param {Vec3} at
- * @param {Vec3} min
- * @param {Vec3} max
- * @returns {ModelPart}
- */
-const boxPart = (part, at, min, max) => ({
-  part,
-  at,
-  box: box(min, max),
-  points: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => perAxis((a) => ((i >> a) & 1 ? max[a] : min[a]))),
-});
-// Unlike the scalar `close` of architecture-helpers.mjs, this reads a point or a turn component by component.
-/**
- * @param {readonly number[]} actual
- * @param {readonly number[]} expected
- */
-const close = (actual, expected) =>
-  actual.forEach((x, i) => assert.ok(Math.abs(x - itemAt(expected, i)) < 1e-9, `${actual} is not ${expected}`));
 
 const BODY_SLOT = { slot: 'torso', part: 'chest' };
 const CUFF_SLOT = { slot: 'arms', part: 'sleeve' };
@@ -118,20 +93,6 @@ const doll = dollOf(dressing, figure);
  * @returns {DressModel}
  */
 const model = (id, tags = {}) => ({ id, tags });
-// The copies of the doll's part `part`, which it must have.
-/** @param {typeof doll} of @param {string} part */
-const copiesOf = (of, part) => valueFor(of.parts, part, 'doll part');
-/** @typedef {Parameters<typeof wornSites>[1]} WornOptions */
-// What a worn view reads, with the boxes and anchors of the loose models it is given, which a piece is drawn without.
-/**
- * @param {Pick<WornOptions, 'dressing' | 'doll' | 'models'> & Partial<Pick<WornOptions, 'boxOf' | 'anchorsOf'>>} options
- * @returns {WornOptions}
- */
-const viewOf = (options) => ({
-  boxOf: () => assert.fail('a piece is placed by its slot alone'),
-  anchorsOf: () => assert.fail('a piece is placed by its slot alone'),
-  ...options,
-});
 // The sites that show `wearable` worn, past the doll's own, each one a piece's.
 /**
  * @param {DressModel} wearable
@@ -157,16 +118,16 @@ test('each limb hangs by its own anchor from the bust anchor of its side, the le
     doll.sites.map(({ model: id }) => id),
     ['bust', 'limb', 'limb'],
   );
-  close(itemAt(doll.sites, 1).at, [-0.3, 0.4, 0]);
-  close(itemAt(doll.sites, 2).at, [0.3, 0.4, 0]);
+  closeVector(itemAt(doll.sites, 1).at, [-0.3, 0.4, 0]);
+  closeVector(itemAt(doll.sites, 2).at, [0.3, 0.4, 0]);
   assert.equal(itemAt(doll.sites, 1).mirror, undefined);
   assert.equal(itemAt(doll.sites, 2).mirror, true);
   const right = itemAt(copiesOf(doll, 'sleeve'), 0);
   const left = itemAt(copiesOf(doll, 'sleeve'), 1);
-  close(right.at, [-0.3, 0.2, 0]);
-  close(left.at, [0.3, 0.2, 0]);
-  close(right.box.min, [-0.35, 0, -0.05]);
-  close(left.box.max, [0.35, 0.4, 0.05]);
+  closeVector(right.at, [-0.3, 0.2, 0]);
+  closeVector(left.at, [0.3, 0.2, 0]);
+  closeVector(right.box.min, [-0.35, 0, -0.05]);
+  closeVector(left.box.max, [0.35, 0.4, 0.05]);
 });
 
 test("a worn piece is drawn in every copy of its segment's part, the left one mirrored, and a body-frame piece in the piece part", () => {
@@ -181,8 +142,8 @@ test("a worn piece is drawn in every copy of its segment's part, the left one mi
       ['coat_worn', false],
     ],
   );
-  close(itemAt(pieces, 1).at, itemAt(copiesOf(doll, 'sleeve'), 1).at);
-  close(itemAt(pieces, 2).at, [0, 0, 0]);
+  closeVector(itemAt(pieces, 1).at, itemAt(copiesOf(doll, 'sleeve'), 1).at);
+  closeVector(itemAt(pieces, 2).at, [0, 0, 0]);
 });
 
 test("a piece whose part the doll has as a part of the bust on each side is drawn in each side's, the mirrored side's mirrored", () => {
@@ -212,7 +173,7 @@ test("a piece whose part the doll has as a part of the bust on each side is draw
       ['yoke_l', 'centre', true],
     ],
   );
-  close(itemAt(pieces, 1).at, [0.1, 0.5, 0]);
+  closeVector(itemAt(pieces, 1).at, [0.1, 0.5, 0]);
   assert.match(wornRefusal(coat, { dressing: strapped, doll, models }) ?? '', /the doll has no part yoke_r or yoke_l/);
 });
 
@@ -228,9 +189,9 @@ test("a slot's origin, the fitted part's in its own, is where its pieces are dra
   const coat = model('coat', { slot: ['torso'] });
   const models = [coat, model('coat_worn_body', { fit: ['worn'] }), model('coat_worn_cuff', { fit: ['worn'] })];
   const sites = pieceSitesOf(coat, { dressing: shifted, doll, models });
-  close(itemAt(sites, 0).at, [0, -0.1, 0.02]);
-  close(itemAt(sites, 1).at, [-0.25, 0.3, 0]);
-  close(itemAt(sites, 2).at, [0.25, 0.3, 0]);
+  closeVector(itemAt(sites, 0).at, [0, -0.1, 0.02]);
+  closeVector(itemAt(sites, 1).at, [-0.25, 0.3, 0]);
+  closeVector(itemAt(sites, 2).at, [0.25, 0.3, 0]);
 });
 
 test('a piece that covers some of its part names, in every copy, the doll site that draws that copy', () => {
@@ -422,7 +383,7 @@ test("a wearable with no pieces rests against its place's part, sunk by its shar
     boxOf: () => box([-1, -1, -0.1], [1, 1, 0.1]),
   });
   // torso is listed before hands, so the chest takes it: its front face at the chest's, half of it sunk in.
-  close(site.at, [0, 0.3, 0.1]);
+  closeVector(site.at, [0, 0.3, 0.1]);
   assert.equal(site.turn, undefined);
 });
 
@@ -448,7 +409,7 @@ test('a wearable placed by an anchor stands with its origin at the bust anchor, 
     boxOf: () => box([-0.2, 0, -0.2], [0.2, 0.9, 0.2]),
     anchorsOf: () => ({}),
   });
-  close(site.at, [0, 0.8, 0.05]);
+  closeVector(site.at, [0, 0.8, 0.05]);
   const mask = model('mask', { slot: ['face'] });
   assert.throws(
     () =>
@@ -475,7 +436,7 @@ test("a wearable with its own anchor of the place's name stands with that anchor
     boxOf: () => box([-0.2, 0, -0.2], [0.2, 0.3, 0.2]),
     anchorsOf: () => ({ brow: [0, 0.15, 0.01] }),
   });
-  close(site.at, [0, 0.65, 0.04]);
+  closeVector(site.at, [0, 0.65, 0.04]);
 });
 
 test('a place on both sides spans both copies of its part', () => {
@@ -486,7 +447,7 @@ test('a place on both sides spans both copies of its part', () => {
     models: [cuffs],
     boxOf: () => box([-0.1, 0, -0.1], [0.1, 0.2, 0.1]),
   });
-  close(site.at, [0, -0.2, 0]);
+  closeVector(site.at, [0, -0.2, 0]);
 });
 
 test('a wearable lying folded stands up, head end up and front forward, before it is placed', () => {
@@ -499,9 +460,9 @@ test('a wearable lying folded stands up, head end up and front forward, before i
     boxOf: () => box([-0.2, 0, -0.5], [0.2, 0.04, 0.1]),
   });
   assert.ok(site.turn !== undefined, 'the shirt is turned to stand');
-  close(site.turn, [Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
+  closeVector(site.turn, [Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
   // Stood up it spans y -0.1..0.5 and z 0..0.04: centred on the chest's height and resting on its front, half sunk.
-  close(site.at, [0, 0.1, 0.08]);
+  closeVector(site.at, [0, 0.1, 0.08]);
 });
 
 test('a wearable none of whose slots has a place is refused', () => {
@@ -561,17 +522,17 @@ test("a model's parts, box and vertices are read in the model frame, through eac
   });
   const arm = itemAt(modelParts(buffer), 0);
   assert.equal(arm.part, 'arm');
-  close(arm.at, [2, 1, 0]);
+  closeVector(arm.at, [2, 1, 0]);
   // The child is turned a quarter about z, so its unit cube spans x -1..0 of the arm's frame.
-  close(arm.box.min, [1, 1, 0]);
-  close(arm.box.max, [3, 2, 1]);
-  close(modelBox(buffer).max, [3, 2, 1]);
+  closeVector(arm.box.min, [1, 1, 0]);
+  closeVector(arm.box.max, [3, 2, 1]);
+  closeVector(modelBox(buffer).max, [3, 2, 1]);
   assert.equal(arm.points.length, 16);
-  close(
+  closeVector(
     perAxis((a) => Math.min(...arm.points.map((p) => p[a]))),
     [1, 1, 0],
   );
-  close(
+  closeVector(
     perAxis((a) => Math.max(...arm.points.map((p) => p[a]))),
     [3, 2, 1],
   );
@@ -613,7 +574,7 @@ test('on every doll a watch rests on the back of the wrist, the hand end of the 
       lookup(dressing.slots, 'fore', 'slot').part,
       `${dressing.id}: the watch is placed off the forearm`,
     );
-    assert.ok(place.part !== undefined, `${dressing.id}: the watch is rested against a part`);
+    assert.ok(place.against !== undefined, `${dressing.id}: the watch is rested against a part`);
     assert.ok(place.against[1] < 0, `${dressing.id}: the watch does not rest at the forearm's hand end`);
   }
 });

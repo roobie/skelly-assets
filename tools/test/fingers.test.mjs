@@ -29,6 +29,7 @@ import { compilePose } from '../../site/poseFile.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
 import { mapValues } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
+import { box } from './toyDoll.mjs';
 
 // A hand in tools/dollRig.mjs, `dollRig`'s shape, part boxes in the doll frame: the palm faces -x as the doll's
 // reference side does, one finger of three phalanges hangs from it, flexing about the knuckle row so positive flex
@@ -62,12 +63,6 @@ const bone = (id, parent, head, tail, box, flexAxis, limits, extra = {}) => ({
   bind: { box, mirror: true },
   ...extra,
 });
-/**
- * @param {Vec3} min
- * @param {Vec3} max
- * @returns {Box}
- */
-const box = (min, max) => ({ min, max });
 /** @param {number} k */
 const phalanxId = (k) => `index_0${k + 1}`;
 /**
