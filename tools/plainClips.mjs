@@ -33,7 +33,18 @@ export const isClipOf = (node) => isClipNode(node);
 const holdsClip = (node) => isClipOf(node) || Object.values(node).some(holdsClip);
 
 // The shapes of a clips file as the bake writes it (tools/actorClips.mjs), which this reads by annotation.
-/** @typedef {Clip & { readonly kind: 'pose' }} BuiltPose */
+/**
+ * @typedef {Omit<Clip, 'frames'> & {
+ *   readonly kind: 'pose';
+ *   readonly hitAtSimSeconds?: number;
+ *   readonly peakAtSimSeconds?: number;
+ *   readonly takeoffAtSimSeconds?: number;
+ *   readonly landAtSimSeconds?: number;
+ *   readonly idleBlendSpeed?: number;
+ *   readonly heavyRounds?: readonly string[];
+ *   readonly frames: readonly (Frame & { readonly charge?: number })[];
+ * }} BuiltPose A pose clip, with the moments, the rounds and the per-frame charge a mob's own clips state.
+ */
 /** @typedef {ClipTimings & ClipSpans & OverlayClip & { readonly kind: 'overlay'; readonly hitAtSimSeconds?: number; readonly peakAtSimSeconds?: number }} BuiltOverlay An attack states its strike, a flinch its peak. */
 /** @typedef {ClipTimings & ClipSpans & JointDeltaClip & { readonly kind: 'jointDelta' }} BuiltDelta */
 /** @typedef {{ readonly kind?: undefined; readonly base: Frame; readonly motion: readonly IdleOscillator[] }} IdleMotion An idle that moves its base by oscillators rather than by frames. */
