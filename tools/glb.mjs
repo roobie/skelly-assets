@@ -12,6 +12,15 @@
  * @property {number} [scene]
  * @property {GltfSkin[]} [skins]
  * @property {GltfAnimation[]} [animations]
+ * @property {GltfMaterial[]} [materials]
+ */
+
+/**
+ * A material, with the paint area the export marks it paintable as.
+ * @typedef {object} GltfMaterial
+ * @property {string} [name]
+ * @property {{ baseColorFactor?: number[] }} [pbrMetallicRoughness]
+ * @property {{ paintable?: string }} [extras]
  */
 
 /** @typedef {{ joints: number[] }} GltfSkin */
@@ -41,6 +50,7 @@
 /**
  * A node, with the extras the export marks a part's node and a port's node by.
  * @typedef {object} GltfNode
+ * @property {number[]} [matrix]
  * @property {[number, number, number]} [translation]
  * @property {[number, number, number, number]} [rotation]
  * @property {[number, number, number]} [scale]
@@ -56,6 +66,7 @@
  * @typedef {object} GltfPrimitive
  * @property {{ POSITION: number } & Record<string, number>} attributes
  * @property {number} [indices]
+ * @property {number} [material]
  * @property {number} [mode]
  * @property {{ piece?: string; slot?: string; voxelGrain?: number }} [extras]
  */

@@ -1,10 +1,14 @@
+// @ts-check
+/** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import showcasePaint from '../../models/showcase-paint.json' with { type: 'json' };
 import { dollDressings, dollModels } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
+import { glbJson } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { installJsonnetSources } from '../sources.mjs';
+import { itemAt } from './itemAt.mjs';
 
 await installJsonnetSources();
 const { readCatalogue, readItems } = await import('../packages/thing-authoring-tool/src/cli/content.ts');
@@ -13,8 +17,20 @@ const { settings } = await import('../packages/thing-authoring-tool/src/settings
 const { exportItem } = await import('../packages/thing-authoring-tool/src/exports.ts');
 const { MATERIALS, PAINT_AREAS } = await import('../packages/thing-core/src/materials.ts');
 const repo = new URL('../..', import.meta.url).pathname;
+/** @param {ToolItem} item */
 const areas = (item) => [...new Set(item.parts.flatMap(({ paintable = [] }) => paintable))].sort();
 const items = readCatalogue().items;
+const showcaseFinishes = new Map(Object.entries(showcasePaint));
+
+/**
+ * The stderr of the failed Jsonnet run a refusal carries as its cause.
+ * @param {unknown} error
+ */
+const stderrOf = (error) => {
+  const cause = error instanceof Error ? error.cause : undefined;
+  assert.ok(cause instanceof Error && 'stderr' in cause, 'the refusal carries the failed run as its cause');
+  return String(cause.stderr);
+};
 
 test('each doll model declares skin, and every exposed skin part is repaintable', () => {
   for (const dressing of dollDressings(readDressing(repo))) {
@@ -22,7 +38,9 @@ test('each doll model declares skin, and every exposed skin part is repaintable'
       assert.ok(areas(item).includes('skin'), item.id);
       const built = buildItem(item, settings);
       for (const part of item.parts) {
-        const skin = built.report.resolved.defs.get(part.id).solids.some(({ slot }) => slot === 'skin');
+        const def = built.report.resolved.defs.get(part.id);
+        assert.ok(def !== undefined, `${item.id}/${part.id} has no definition`);
+        const skin = def.solids.some(({ slot }) => slot === 'skin');
         if (skin) assert.ok(part.paintable?.includes('skin'), `${item.id}/${part.id}`);
       }
     }
@@ -48,6 +66,11 @@ test('ground models and their complete worn twins declare the same areas', () =>
   }
 });
 
+/**
+ * @param {readonly string[]} requested
+ * @param {string} drawn
+ * @returns {{ parts: { paintable?: string[] }[] }}
+ */
 const selectAreas = (requested, drawn) =>
   JSON.parse(
     evaluateJsonnet(
@@ -63,21 +86,23 @@ const selectAreas = (requested, drawn) =>
   );
 
 test('the compound selector refuses an unlisted requested area instead of dropping it', () => {
-  const listed = Object.keys(PAINT_AREAS)[0];
+  const listed = itemAt(Object.keys(PAINT_AREAS), 0);
   const unlisted = `${listed}_unlisted`;
   assert.ok(!Object.hasOwn(PAINT_AREAS, unlisted));
   assert.throws(
     () => selectAreas([listed, unlisted], listed),
-    (error) => String(error.cause?.stderr).includes(unlisted),
+    (error) => stderrOf(error).includes(unlisted),
   );
 });
 
 test('the compound selector drops a listed area absent from a segment', () => {
-  const [drawn, absent] = Object.keys(PAINT_AREAS);
+  const areaNames = Object.keys(PAINT_AREAS);
+  const drawn = itemAt(areaNames, 0);
+  const absent = itemAt(areaNames, 1);
   const row = selectAreas([drawn, absent], drawn);
-  assert.deepEqual(row.parts[0].paintable, [drawn]);
+  assert.deepEqual(itemAt(row.parts, 0).paintable, [drawn]);
   const empty = selectAreas([absent], drawn);
-  assert.ok(!Object.hasOwn(empty.parts[0], 'paintable'));
+  assert.ok(!Object.hasOwn(itemAt(empty.parts, 0), 'paintable'));
 });
 
 test('the shared showcase map gives independently marked surfaces contrasting finishes', () => {
@@ -87,19 +112,20 @@ test('the shared showcase map gives independently marked surfaces contrasting fi
   }
   for (const item of items.filter((item) => areas(item).some((area) => Object.hasOwn(showcasePaint, area)))) {
     const declared = areas(item);
-    assert.equal(new Set(declared.map((area) => showcasePaint[area])).size, declared.length, item.id);
+    assert.equal(new Set(declared.map((area) => showcaseFinishes.get(area))).size, declared.length, item.id);
     const { glb, modelEntry } = exportItem(
       item,
       settings,
       { id: item.id, file: 'assets/models/fixture.glb' },
       { voxelGrain: 0.02 },
     );
-    const bytes = Buffer.from(glb);
-    const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
+    const { materials } = glbJson(Buffer.from(glb));
+    assert.ok(materials !== undefined, `${item.id} lists no materials`);
     const exported = [
-      ...new Set(json.materials.flatMap(({ extras }) => (extras?.paintable ? [extras.paintable] : []))),
+      ...new Set(materials.flatMap(({ extras }) => (extras?.paintable ? [extras.paintable] : []))),
     ].sort();
     assert.deepEqual(exported, declared, item.id);
+    assert.ok(modelEntry.paintable !== undefined, `${item.id} lists no paintable areas`);
     assert.deepEqual([...modelEntry.paintable].sort(), declared, item.id);
   }
 });

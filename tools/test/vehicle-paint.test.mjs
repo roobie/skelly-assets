@@ -1,3 +1,7 @@
+// @ts-check
+/** @import { Placements } from '../placements.mjs' */
+/** @import { SlottedPiece } from '../pieceSolid.mjs' */
+/** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,6 +9,9 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { PLACEMENTS_SOURCE, VEHICLE_ROWS_SOURCE } from '../placements.mjs';
+import { lookup } from '../wieldBake.mjs';
+
+/** @typedef {ToolItem['parts'][number]} BodyPart A part of a row. */
 
 const repo = resolve(import.meta.dirname, '../..');
 const vehicles = join(repo, 'models/vehicles');
@@ -12,6 +19,10 @@ const vehicles = join(repo, 'models/vehicles');
 // The vehicle sources with borrowing switched off, so every vehicle fits its own pressings as it did before rows that
 // differ only in paint were merged. The copy's files import their siblings by relative path, so swapping its kit swaps
 // it for every vehicle; the row index imports by root path, so the copy's is made relative.
+/**
+ * @template T
+ * @param {(copy: string) => T} use
+ */
 function withOwnPressings(use) {
   const copy = mkdtempSync(join(tmpdir(), 'own-pressings-'));
   try {
@@ -34,6 +45,11 @@ function withOwnPressings(use) {
 }
 
 // The body part of each named row, from a row index. Only those rows are manifested.
+/**
+ * @param {string} indexImport
+ * @param {Iterable<string>} ids
+ * @returns {Record<string, BodyPart>}
+ */
 const bodies = (indexImport, ids) =>
   JSON.parse(
     evaluateJsonnet(
@@ -43,10 +59,19 @@ const bodies = (indexImport, ids) =>
     ),
   );
 
-const drawnSlots = (part) => new Set(JSON.parse(part.params.pieces).map((piece) => piece.slot));
+/** @param {BodyPart} part */
+const drawnSlots = (part) => {
+  /** @type {SlottedPiece[]} */
+  const pieces = JSON.parse(lookup(part.params, 'pieces', 'param'));
+  return new Set(pieces.map((piece) => piece.slot));
+};
 
 // A part as a vehicle shows it: its shape, mass and ports, and the material of each slot it draws, where a paintable
 // slot takes its own area's entry in the site's finish map when present.
+/**
+ * @param {BodyPart} part
+ * @param {Readonly<Record<string, string>> | undefined} finish
+ */
 function shown(part, finish) {
   const { finish: slots, paintable = [], ...rest } = part;
   const drawn = drawnSlots(part);
@@ -61,18 +86,26 @@ function shown(part, finish) {
 // Merging rows that differ only in paint moves a vehicle's paint from its own row onto the sites that fit the lender.
 // Every former site must still be there, where it was, showing the same part in the same paint.
 test('a merged vehicle still places a part at every former site', () => {
+  /** @type {Placements} */
   const merged = JSON.parse(evaluateJsonnet(`import '${PLACEMENTS_SOURCE}'`));
   withOwnPressings((copy) => {
+    /** @type {Placements} */
     const former = JSON.parse(evaluateJsonnet(`import ${JSON.stringify(join(copy, 'placements.libsonnet'))}`));
     assert.deepEqual(Object.keys(merged).sort(), Object.keys(former).sort());
+    /**
+     * @type {{ where: string; lender: string; own: string; finish: Readonly<Record<string, string>> | undefined;
+     *   ownFinish: Readonly<Record<string, string>> | undefined }[]}
+     */
     const moved = [];
     for (const [vehicle, { sites }] of Object.entries(merged)) {
-      const before = new Map(former[vehicle].sites.map((site) => [site.id, site]));
+      const before = new Map(lookup(former, vehicle, 'former vehicle').sites.map((site) => [site.id, site]));
       assert.deepEqual(sites.map(({ id }) => id).sort(), [...before.keys()].sort(), vehicle);
       for (const site of sites) {
         const { part, finish, ...where } = site;
-        const { part: own, finish: ownFinish, ...was } = before.get(site.id);
-        assert.deepEqual(where, was, `${vehicle}/${site.id}`);
+        const was = before.get(site.id);
+        assert.ok(was !== undefined, `${vehicle}/${site.id} is no former site`);
+        const { part: own, finish: ownFinish, ...wasWhere } = was;
+        assert.deepEqual(where, wasWhere, `${vehicle}/${site.id}`);
         // A site may paint its part itself; merging leaves that paint alone on a site it does not move.
         if (part !== own) moved.push({ where: `${vehicle}/${site.id}`, lender: part, own, finish, ownFinish });
         else assert.deepEqual(finish, ownFinish, `${vehicle}/${site.id}`);
@@ -83,8 +116,8 @@ test('a merged vehicle still places a part at every former site', () => {
     const owned = bodies(join(copy, 'index.libsonnet'), new Set(moved.map(({ own }) => own)));
     for (const { where, lender, own, finish, ownFinish } of moved) {
       assert.deepEqual(
-        shown(lent[lender], finish),
-        shown(owned[own], ownFinish),
+        shown(lookup(lent, lender, 'lender body'), finish),
+        shown(lookup(owned, own, 'own body'), ownFinish),
         `${where}: ${lender} in place of ${own}`,
       );
     }

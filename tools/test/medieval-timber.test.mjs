@@ -1,10 +1,25 @@
+// @ts-check
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */
+/** @import { CatalogueSettings, ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
+/** @import { ArchitecturePiece, Site } from './architecture-helpers.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { AXES } from '../packages/construct/src/foundation/math.ts';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
+import { lookup } from '../wieldBake.mjs';
 import { bounds, close, contains, glbBounds, placed } from './architecture-helpers.mjs';
+import { itemAt } from './itemAt.mjs';
 
+/** @typedef {{ halfWidth: number; height: number }} DoorSpec */
+/** @typedef {{ halfWidth: number; bottom: number; top: number }} WindowSpec */
+/** @typedef {{ bay: number; timber: number; storey: number; grain: number; verge: number; roofHalfSpan: number; roofRise: number; roofThickness: number; door: DoorSpec; window: WindowSpec }} TimberSpec */
+/** @typedef {Site & { site: string; model: string }} CottageModel A model of the cottage, where its site puts it. */
+/** @typedef {{ id: string; source: string; taxonomy: { category: string; keywords: string[]; tags: { setting: string[] } } }} Selection */
+
+/** @type {{ spec: TimberSpec; rows: ToolItem[]; cottage: { sites: CottageModel[] }; settings: CatalogueSettings; recipe: Selection[] }} */
 const { spec, rows, cottage, settings, recipe } = JSON.parse(
   evaluateJsonnet(`{
   spec: import 'models/architecture/timber.spec.libsonnet',
@@ -15,7 +30,18 @@ const { spec, rows, cottage, settings, recipe } = JSON.parse(
 }`),
 );
 const byId = new Map(rows.map((row) => [row.id, row]));
-const pieces = (id) => JSON.parse(byId.get(id).parts[0].params.pieces);
+/** @param {string} id */
+const rowOf = (id) => {
+  const row = byId.get(id);
+  assert.ok(row !== undefined, `there is no row ${id}`);
+  return row;
+};
+/**
+ * The pieces the first part of row `id` draws.
+ * @param {string} id
+ * @returns {ArchitecturePiece[]}
+ */
+const pieces = (id) => JSON.parse(lookup(itemAt(rowOf(id).parts, 0).params, 'pieces', 'param'));
 
 test('the ten timber kit modules are selected once by the production structures recipe', () => {
   assert.equal(rows.length, 10);
@@ -24,10 +50,11 @@ test('the ten timber kit modules are selected once by the production structures 
   for (const row of rows) {
     const selected = recipe.filter(({ id }) => id === row.id);
     assert.equal(selected.length, 1, row.id);
-    assert.equal(selected[0].source, row.id);
-    assert.equal(selected[0].taxonomy.category, 'structures');
-    assert.ok(selected[0].taxonomy.tags.setting.includes('medieval'));
-    assert.deepEqual(selected[0].taxonomy.keywords, ['building']);
+    const only = itemAt(selected, 0);
+    assert.equal(only.source, row.id);
+    assert.equal(only.taxonomy.category, 'structures');
+    assert.ok(only.taxonomy.tags.setting.includes('medieval'));
+    assert.deepEqual(only.taxonomy.keywords, ['building']);
     assert.ok(row.title);
   }
 });
@@ -53,13 +80,16 @@ test('all infill variants stop at the separate posts and have the same storey da
 });
 
 test('doorway and unglazed window have genuine through-openings and a separately fitting door', () => {
-  for (const [id, x0, x1, y0, y1] of [
+  /** @type {[string, number, number, number, number][]} */
+  const openings = [
     ['medieval_timber_doorway', -spec.door.halfWidth, spec.door.halfWidth, 0, spec.door.height],
     ['medieval_timber_window', -spec.window.halfWidth, spec.window.halfWidth, spec.window.bottom, spec.window.top],
-  ]) {
+  ];
+  for (const [id, x0, x1, y0, y1] of openings) {
     for (const fx of [0.01, 0.5, 0.99])
       for (const fy of [0.01, 0.5, 0.99])
         for (const z of [-0.12, 0, 0.12]) {
+          /** @type {Vec3} */
           const point = [x0 + fx * (x1 - x0), y0 + fy * (y1 - y0), z];
           assert.ok(!pieces(id).some((p) => contains(p, point)), `${id}: blocked at ${point}`);
         }
@@ -81,7 +111,7 @@ test('the cottage example closes every wall end with a post and tiles its finish
       const point = placed(site, [(end * (spec.bay - spec.timber)) / 2, spec.storey / 2, 0]);
       assert.ok(
         posts.some((post) =>
-          point.every((v, axis) => axis === 1 || Math.abs(v - post.at[axis]) <= spec.timber / 2 + 1e-9),
+          AXES.every((axis) => axis === 1 || Math.abs(point[axis] - post.at[axis]) <= spec.timber / 2 + 1e-9),
         ),
         `${site.site}: unclosed end ${point}`,
       );
@@ -112,9 +142,12 @@ test('the cottage example closes every wall end with a post and tiles its finish
 
 test('the gable stays under the roof surface, including its tie ends at the eaves', () => {
   for (const piece of pieces('medieval_timber_gable_4m')) {
+    /** @type {readonly Vec2[]} */
     const points =
       piece.kind === 'box'
-        ? [piece.min[0], piece.max[0]].flatMap((x) => [piece.min[1], piece.max[1]].map((y) => [x, y]))
+        ? [piece.min[0], piece.max[0]].flatMap((x) =>
+            [piece.min[1], piece.max[1]].map(/** @returns {Vec2} */ (y) => [x, y]),
+          )
         : piece.profile;
     for (const [x, y] of points) {
       const roofTop = spec.roofRise * (1 - Math.abs(x) / spec.roofHalfSpan) + spec.roofThickness;
@@ -126,14 +159,13 @@ test('the gable stays under the roof surface, including its tie ends at the eave
 // Building pieces depend on preserved datums. Checking only source lengths missed a coarse grain widening posts.
 for (const { id } of rows) {
   test(`${id} retains its placement bounds in voxel and smooth production exports`, () => {
-    const item = loadCatalogue({ ...settings, items: [byId.get(id)] }).items[0];
+    const item = itemAt(loadCatalogue({ ...settings, items: [rowOf(id)] }).items, 0);
     const exported = exportItem(item, settings, { id, file: `assets/models/${id}.glb` }, { voxelGrain: spec.grain });
     const expected = bounds(pieces(id));
     for (const bytes of [exported.glb, exported.smoothGlb]) {
       const actual = glbBounds(bytes);
-      for (const side of [0, 1])
-        for (const axis of [0, 1, 2])
-          close(actual[side][axis], expected[side][axis], `${id} side ${side} axis ${axis}`);
+      for (const [side, corner] of actual.entries())
+        for (const axis of AXES) close(corner[axis], itemAt(expected, side)[axis], `${id} side ${side} axis ${axis}`);
     }
   });
 }

@@ -1,8 +1,11 @@
+// @ts-check
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+import process from 'node:process';
 import { test } from 'node:test';
 import {
   compareVersions,
@@ -14,6 +17,11 @@ import {
   vehicleStanding,
 } from '../model-history.mjs';
 
+/**
+ * @param {string} introduced
+ * @param {string} updated
+ * @param {string} sha256
+ */
 const entry = (introduced, updated, sha256) => ({ introduced, updated, sha256 });
 const before = {
   version: 'v1.0.0',
@@ -77,7 +85,7 @@ test('the first release has no previous history and introduces every model', () 
 test('a model stands as unchanged, changed since the release, or new on main, also under a rename since', () => {
   const now = standings(before, { kept: 'a', edited: 'other', fresh: 'f', new_name: 'c' }, { old_name: 'new_name' });
   assert.deepEqual(now.kept, { introduced: 'v0.1.0', updated: 'v0.1.0', changed: false });
-  assert.equal(now.edited.changed, true);
+  assert.deepEqual(now.edited, { introduced: 'v0.1.0', updated: 'v0.2.0', changed: true });
   assert.equal(now.fresh, null);
   assert.deepEqual(now.new_name, { introduced: 'v0.3.0', updated: 'v0.3.0', changed: false });
 });
@@ -86,8 +94,12 @@ test('a vehicle is introduced with its placements and last changed with its plac
   const own = { introduced: 'v0.5.0', updated: 'v0.5.0', changed: false };
   const wheel = { introduced: 'v0.1.0', updated: 'v0.6.0', changed: false };
   assert.deepEqual(vehicleStanding(own, [wheel]), { introduced: 'v0.5.0', updated: 'v0.6.0', changed: false });
-  assert.equal(vehicleStanding(own, [{ ...wheel, changed: true }]).changed, true);
-  assert.equal(vehicleStanding(own, [null]).changed, true);
+  assert.deepEqual(vehicleStanding(own, [{ ...wheel, changed: true }]), {
+    introduced: 'v0.5.0',
+    updated: 'v0.6.0',
+    changed: true,
+  });
+  assert.deepEqual(vehicleStanding(own, [null]), { introduced: 'v0.5.0', updated: 'v0.5.0', changed: true });
   assert.equal(vehicleStanding(null, [wheel]), null);
 });
 
@@ -155,4 +167,26 @@ test('a model a release held must stay, be renamed, or be named dropped in an up
   // Only a drop step tells a model's going: one re-placing it says it stays.
   assert.deepEqual(silentRetirements(before, hashes, renames, ['Re-place anything attached to `gone`.']), ['gone']);
   assert.deepEqual(silentRetirements(before, { kept: 'a' }, renames, []), ['edited', 'gone', 'old_name']);
+});
+
+test('a backfill with no release to walk is refused rather than written as an empty history', () => {
+  const root = mkdtempSync(join(tmpdir(), 'model-history-'));
+  try {
+    // A `gh` that lists no release stands in for GitHub.
+    const bin = join(root, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'gh'), "#!/bin/sh\necho '[]'\n");
+    chmodSync(join(bin, 'gh'), 0o755);
+    const out = join(root, 'model-history.json');
+    const run = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, '..', 'model-history.mjs'), 'backfill', '--out', out, '--work', join(root, 'work')],
+      { encoding: 'utf8', env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` } },
+    );
+    assert.notEqual(run.status, 0, 'a backfill of no release must fail');
+    assert.match(run.stderr, /there is no release to backfill the history from/);
+    assert.ok(!existsSync(out), 'a refused backfill must write no history');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
