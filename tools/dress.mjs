@@ -136,6 +136,13 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
 /** @typedef {{ part: string; both?: boolean; side?: string; anchor?: string }} WornOn */
 
+/**
+ * Whether a site of a worn view draws a piece on a doll part copy, rather than a whole model.
+ * @param {WornSite} site
+ * @returns {site is PieceSite}
+ */
+export const isPieceSite = (site) => site.part !== undefined;
+
 // The doll a game's player is drawn as. The showcase's worn view, the wields, the locomotion and the pose checks are
 // all authored against that doll's rig and its bones' names, so they name it here, where they would otherwise each
 // repeat it, rather than in content that has no second doll to tell apart.

@@ -28,7 +28,7 @@ import {
   sub,
   transpose,
 } from '../site/kinematics.mjs';
-import { corners, exactBound, pointAt, wornCopies } from './dress.mjs';
+import { corners, exactBound, isPieceSite, pointAt, wornCopies } from './dress.mjs';
 import { r4, unitQuat } from './keyFrames.mjs';
 
 /** @typedef {NonNullable<Bone['limits']>} Limits A bone's range in degrees [min, max] on each joint axis. */
@@ -251,7 +251,7 @@ function parentOf(name, { parent }, side, sided) {
  * that reflection, so the rotation is the node's inverse after the turn. Values are rounded as a held seat's are.
  * @param {{ at: Vec3; mirror?: boolean | undefined; turn?: Quaternion | undefined }} site
  * @param {Vec3} head
- * @param {Quaternion} nodeRotation
+ * @param {Readonly<Quaternion>} nodeRotation
  * @returns {{ translation: Vec3; rotation: Quat; scale: Vec3 }}
  */
 export function restOffset({ at, mirror, turn }, head, nodeRotation) {
@@ -551,12 +551,6 @@ export function restMeshes(rig, sites, meshesOf) {
   }));
   return { body, pieces };
 }
-
-/**
- * @param {WornSite} site
- * @returns {site is PieceSite}
- */
-const isPieceSite = (site) => site.part !== undefined;
 
 /**
  * The bone that moves the part copy a piece site draws a piece in.
