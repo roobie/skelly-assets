@@ -12,13 +12,16 @@ import {
   object,
   parse,
   picklist,
+  record,
   string,
   tuple,
+  tupleWithRest,
   variant,
 } from 'valibot';
 import appearance from '../../../../../models/guns/tables/appearance.json' with { type: 'json' };
 import fixedPrism from '../../../../../models/guns/tables/fixedPrism.json' with { type: 'json' };
 import opticPresentation from '../../../../../models/guns/tables/opticPresentation.json' with { type: 'json' };
+import opticRails from '../../../../../models/guns/tables/opticRails.json' with { type: 'json' };
 import reticleContent from '../../../../../models/guns/tables/reticles.json' with { type: 'json' };
 import { type MountRequirement, PICATINNY } from './mounts.ts';
 
@@ -238,6 +241,9 @@ const eyePath = (ocularX: number, eyeReliefU: number, axisY: number): KeepOut =>
   };
 };
 
+/** The rails each optic's mount is made for, by optic; one it does not name clamps any rail it clears. */
+const OPTIC_RAILS = parse(record(picklist(OPTIC_TYPE_IDS), tupleWithRest([string()], string())), opticRails);
+
 const makeEntry = (
   entry: Omit<OpticCatalogEntry, 'keepOuts' | 'aperture' | 'reticle' | 'reticleReference' | 'reticleSource'> & {
     readonly sightlineStartX: number;
@@ -245,8 +251,10 @@ const makeEntry = (
 ): OpticCatalogEntry => {
   const { sightlineStartX, ...rest } = entry;
   const authored = reticleContent[entry.id];
+  const rails = OPTIC_RAILS[entry.id];
   return {
     ...rest,
+    mount: rails === undefined ? entry.mount : { ...entry.mount, sizeClasses: rails },
     aperture: parse(OpticApertureSchema, authored.aperture),
     reticle: parse(ReticleSchema, authored.reticle),
     reticleReference: authored.reference,
@@ -266,20 +274,17 @@ const railMount = ({
   description,
   clearanceU,
   ringSpanU,
-  sizeClasses,
 }: {
   readonly contactLengthU: number;
   readonly contactWidthU: number;
   readonly description: string;
   readonly clearanceU: MountRequirement['clearanceU'];
   readonly ringSpanU?: number;
-  readonly sizeClasses?: MountRequirement['sizeClasses'];
 }): MountRequirement & { readonly description: string } => ({
   kind: 'rail-top',
   contactLengthU,
   contactWidthU,
   ...(ringSpanU === undefined ? {} : { ringSpanU }),
-  ...(sizeClasses === undefined ? {} : { sizeClasses }),
   clearanceU,
   description,
 });
@@ -596,8 +601,6 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
       description: 'paired hunting-scope rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
-      // Its rings clamp a hunting rifle's own scope bases, not a Picatinny rail.
-      sizeClasses: ['scope-base'],
     }),
     opticalAxisY: 2.25,
     ocularX: -13,

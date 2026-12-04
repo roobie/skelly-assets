@@ -27,10 +27,11 @@ import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { toFileAxes } from '../src/gun/exportFrame.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
-import { MOUNT_STANDARDS, mountCanAccept, RAIL_SLOT_PITCH_U, railSlots } from '../src/gun/mounts.ts';
+import { MOUNT_STANDARDS, mountCanAccept, PICATINNY, RAIL_SLOT_PITCH_U, railSlots } from '../src/gun/mounts.ts';
 import { OPTIC_CATALOG, opticRailContactSolids } from '../src/gun/optics.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import type { PartItems } from '../src/gun/physical.ts';
+import type { PlatformChoice } from '../src/gun/platforms.ts';
 import { opticEyeRelief } from '../src/gun/rules.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { readGlb } from './glbReader.ts';
@@ -123,6 +124,7 @@ const sightlinePairFixture = () => {
           normal: [0, 1, 0],
           up: [1, 0, 0],
           slots: railSlots(SIGHTLINE_RAIL_SPAN_U),
+          sizeClasses: [PICATINNY.sizeClass],
         },
       ],
       solids: [{ id: 'receiver-fixture-body', kind: 'box', box: { center: [27, -2, 0], half: [43, 2, 3] } }],
@@ -347,7 +349,13 @@ const design = (name: string): Assembly => {
   return loaded.design.assembly;
 };
 
-const exported = (assembly: Assembly, id: string, includeCompatibility = true, items: PartItems = {}) => {
+const exported = (
+  assembly: Assembly,
+  id: string,
+  includeCompatibility = true,
+  items: PartItems = {},
+  platform?: PlatformChoice,
+) => {
   const result = exportGunGlb(
     assembly,
     { id, file: `assets/models/${id}.glb` },
@@ -355,6 +363,7 @@ const exported = (assembly: Assembly, id: string, includeCompatibility = true, i
     {
       includeAttachmentCompatibility: includeCompatibility,
       items,
+      ...(platform === undefined ? {} : { platform }),
     },
   );
   if (!result.ok) {
@@ -752,7 +761,7 @@ describe('attachment parts and export metadata', () => {
       attachments,
       compatibility,
       compatibilityPairs = [],
-    } = exported(design('archetype-ar'), 'ar_irons').modelEntry.gun;
+    } = exported(design('archetype-ar'), 'ar_irons', true, {}, designPlatform('archetype-ar')).modelEntry.gun;
     const rear = attachments?.find(({ id }) => id === 'rail-rear-sight');
     expect(rear?.kind).toBe('iron-sight');
     expect(attachments?.some(({ kind }) => kind === 'optic')).toBe(false);
