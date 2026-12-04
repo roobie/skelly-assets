@@ -56,7 +56,7 @@ import { evenClocks, movingSites, poseAt, stowClips, stowPlanesOf } from './moti
  *   readonly action?: { readonly parts?: Readonly<Record<string, Mover>> };
  *   readonly moving?: readonly Mover[];
  *   readonly components?: readonly string[];
- *   readonly worn?: readonly ShownSite[];
+ *   readonly worn?: readonly WornSite[];
  * }} ShowcaseModel
  */
 /** @typedef {ShowcaseModel & { readonly worn: readonly ShownSite[] }} WearableModel A model with a worn view. */
@@ -105,7 +105,7 @@ const isStandard = (material) => 'isMeshStandardMaterial' in material && materia
  * @param {number} index
  * @returns {Item}
  */
-const itemAt = (list, index) => {
+export const itemAt = (list, index) => {
   const item = list[index];
   if (item === undefined) throw new RangeError(`render: no item ${index} of ${list.length}`);
   return item;
@@ -119,7 +119,7 @@ const itemAt = (list, index) => {
  * @param {string} what
  * @returns {Value}
  */
-const valueFor = (map, key, what) => {
+export const valueFor = (map, key, what) => {
   const value = map.get(key);
   if (value === undefined) throw new Error(`render: no ${what} ${String(key)}`);
   return value;
@@ -130,7 +130,7 @@ const valueFor = (map, key, what) => {
  * @param {THREE.BufferGeometry} geometry
  * @param {string} name
  */
-const attributeOf = ({ attributes }, name) => {
+export const attributeOf = ({ attributes }, name) => {
   const attribute = attributes[name];
   if (!attribute) throw new Error(`render: a mesh has no ${name} attribute`);
   return attribute;
@@ -582,10 +582,10 @@ function printedLabel({ text, at, normal, up, size: [width, height] }) {
 /** @param {ClipSets | null | undefined} clips */
 export const clipSet = (clips) => clips?.standing ?? clips?.crawling ?? clips;
 /**
- * @param {ClipTree | undefined} clip
+ * @param {unknown} clip
  * @returns {clip is import('./clipFrames.mjs').Clip}
  */
-export const playable = (clip) => clip?.kind === 'pose';
+export const playable = (clip) => typeof clip === 'object' && clip !== null && 'kind' in clip && clip.kind === 'pose';
 
 // The viewer's buttons: a clip or group of a stance's set by its key, in the order they show.
 const CLIP_BUTTONS = { walk: 'Walk', move: 'Move', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
