@@ -1,34 +1,78 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fitDepth, overlapReport, overlapResults, roleOf, seatingProblems, siteOverlaps } from '../siteOverlap.mjs';
+import { itemAt } from './itemAt.mjs';
+
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Piece } from '../pieceSolid.mjs' */
+/** @import { Fit, ListedEntry, PiecedSite, SiteVehicle } from '../siteOverlap.mjs' */
 
 const GRAIN = 0.03125;
-const box = (id, min, max) => ({ id, kind: 'box', slot: 'paint', min, max });
-const site = (id, part, ...pieces) => ({ id, part, pieces });
+/**
+ * @param {string} id
+ * @param {Vec3} min
+ * @param {Vec3} max
+ * @returns {Piece}
+ */
+const box = (id, min, max) => ({ id, kind: 'box', min, max });
+/**
+ * @param {string} id
+ * @param {string} part
+ * @param {Piece[]} pieces
+ * @returns {PiecedSite}
+ */
+const site = (id, part, ...pieces) => ({ id, part, at: [0, 0, 0], pieces });
+/**
+ * @param {PiecedSite[]} sites
+ * @param {{ overlaps?: ListedEntry[]; unjudged?: ListedEntry[]; ledger?: ListedEntry[]; parent?: string | null }} [listed]
+ * @returns {SiteVehicle}
+ */
 const vehicle = (sites, { overlaps = [], unjudged = [], ledger = [], parent = null } = {}) => ({
   parent,
+  forward: '+z',
   sites,
   overlaps,
   unjudged,
   ledger,
+  swingContacts: [],
+  swingUnjudged: [],
 });
+/**
+ * @param {(readonly [string, string, number])[]} pairs
+ * @returns {Fit}
+ */
 const fit = (...pairs) => ({ why: 'seated', pairs });
+// A fit as a data file may carry it, pairs the seating check refuses included.
+/** @param {unknown[]} pairs */
+const looseFit = (...pairs) => ({ why: 'seated', pairs });
+/**
+ * @param {Record<string, SiteVehicle>} vehicles
+ * @param {Fit[]} [fits]
+ * @param {string[]} [roles]
+ */
 const report = (vehicles, fits = [], roles = []) => {
   const data = { grain: GRAIN, fits, roles, vehicles };
   return overlapReport(data, overlapResults(data).results);
 };
 const unit = box('block', [0, 0, 0], [1, 1, 1]);
+/** @param {number} by */
 const shifted = (by) => box('block', [by, 0, 0], [1 + by, 1, 1]);
 const bodyAndLamp = [site('body', 'van_body', unit), site('lamp', 'van_lamp', shifted(0.5))];
+/**
+ * @param {number} [depth]
+ * @param {readonly [string, string]} [sites]
+ * @returns {ListedEntry}
+ */
 const allowance = (depth = 0.5 + GRAIN / 2, sites = ['body', 'lamp']) => ({ sites, depth, why: 'seated' });
 
 test('parts at different sites sharing over a grain of depth are reported with the vehicle, parts and sites', () => {
   const { problems, notes } = report({ van: vehicle(bodyAndLamp) });
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /^van: van_body at body overlaps van_lamp at lamp\b/);
+  assert.match(itemAt(problems, 0), /^van: van_body at body overlaps van_lamp at lamp\b/);
   assert.deepEqual(notes, []);
 });
 
@@ -41,14 +85,16 @@ test('faces that touch, or sink less than a grain into each other, are contact a
 
 test('a part drawn on a finer grain is contact only within the finer of the two grains', () => {
   const fine = GRAIN / 8;
+  /** @param {number} by */
   const panel = (by) => ({ ...site('door', 'van_door', shifted(by)), grain: fine });
   assert.deepEqual(siteOverlaps([site('body', 'van_body', unit), panel(1 - fine / 2)], GRAIN), []);
-  const [overlap] = siteOverlaps([site('body', 'van_body', unit), panel(1 - GRAIN / 2)], GRAIN);
-  assert.ok(Math.abs(overlap?.depth - GRAIN / 2) < fine / 8, `depth ${overlap?.depth}`);
+  const overlap = itemAt(siteOverlaps([site('body', 'van_body', unit), panel(1 - GRAIN / 2)], GRAIN), 0);
+  assert.ok(Math.abs(overlap.depth - GRAIN / 2) < fine / 8, `depth ${overlap.depth}`);
 });
 
 test('a piece passing right through a thin panel reads as deep as it passes, not as thin as the panel', () => {
   const floor = box('floor', [-1, -1, 0.4], [2, 2, 0.4 + 2 * GRAIN]);
+  /** @type {Piece} */
   const rod = {
     id: 'rod',
     kind: 'turned',
@@ -62,7 +108,10 @@ test('a piece passing right through a thin panel reads as deep as it passes, not
     ],
   };
   for (const engine of [unit, rod]) {
-    const [overlap] = siteOverlaps([site('floor', 'van_floor', floor), site('engine', 'van_engine', engine)], GRAIN);
+    const overlap = itemAt(
+      siteOverlaps([site('floor', 'van_floor', floor), site('engine', 'van_engine', engine)], GRAIN),
+      0,
+    );
     assert.ok(Math.abs(overlap.depth - (0.4 + 2 * GRAIN)) < GRAIN / 8, `${engine.kind} depth ${overlap.depth}`);
   }
 });
@@ -77,34 +126,37 @@ test('two sites with several piece pairs overlapping report the deepest pair, ho
   const other = box('other', [0.9, 0, 0], [1.9, 1, 1]);
   const [overlap, ...rest] = siteOverlaps([site('a', 'pa', shallow, deep), site('b', 'pb', other)], GRAIN);
   assert.deepEqual(rest, []);
+  assert.ok(overlap, 'the two sites overlap');
   assert.deepEqual(overlap.pieces, ['deep', 'other']);
 });
 
 test('each piece is named with its own part, whichever site the sweep meets first', () => {
   const early = box('early', [0, 0, 0], [1, 1, 1]);
   const late = box('late', [0.5, 0, 0], [1.5, 1, 1]);
-  const [overlap] = siteOverlaps([site('a', 'pa', late), site('b', 'pb', early)], GRAIN);
+  const overlap = itemAt(siteOverlaps([site('a', 'pa', late), site('b', 'pb', early)], GRAIN), 0);
   assert.deepEqual(overlap.parts, ['pa', 'pb']);
   assert.deepEqual(overlap.pieces, ['late', 'early']);
 });
 
 test('an allowance is silent whichever way round its sites are named, and covers only the pair it names', () => {
-  for (const sites of [
+  /** @type {[string, string][]} */
+  const orders = [
     ['body', 'lamp'],
     ['lamp', 'body'],
-  ]) {
+  ];
+  for (const sites of orders) {
     assert.deepEqual(report({ van: vehicle(bodyAndLamp, { overlaps: [allowance(undefined, sites)] }) }).problems, []);
   }
   const withMirror = [...bodyAndLamp, site('mirror', 'van_mirror', shifted(-0.5))];
   const { problems } = report({ van: vehicle(withMirror, { overlaps: [allowance()] }) });
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /van_mirror at mirror/);
+  assert.match(itemAt(problems, 0), /van_mirror at mirror/);
 });
 
 test('an allowance is a depth cap: an overlap deeper than it was written for is reported with the cap', () => {
   const { problems } = report({ van: vehicle(bodyAndLamp, { overlaps: [allowance(0.25)] }) });
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /more than the 250 mm allowed/);
+  assert.match(itemAt(problems, 0), /more than the 250 mm allowed/);
 });
 
 test("a variant allows its parent's entries as well as its own, and listing one again is reported", () => {
@@ -129,14 +181,22 @@ test('an entry whose pair no longer overlaps, that a pair already covers, or tha
 });
 
 test('an unjudged overlap does not fail but is noted with its parts, depth and note every run', () => {
+  /** @type {ListedEntry} */
   const entry = { sites: ['body', 'lamp'], depth: 0.5 + GRAIN / 2, note: 'nobody has looked at this' };
   const { problems, notes } = report({ van: vehicle(bodyAndLamp, { unjudged: [entry] }) });
   assert.deepEqual(problems, []);
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /^van: van_body at body and van_lamp at lamp overlap by \d+ mm and are not judged: nobody/);
+  assert.match(
+    itemAt(notes, 0),
+    /^van: van_body at body and van_lamp at lamp overlap by \d+ mm and are not judged: nobody/,
+  );
 });
 
 test('an unjudged entry is capped and goes stale like an allowance', () => {
+  /**
+   * @param {number} depth
+   * @returns {ListedEntry}
+   */
   const entry = (depth) => ({ sites: ['body', 'lamp'], depth, note: 'n' });
   const shallow = report({ van: vehicle(bodyAndLamp, { unjudged: [entry(0.25)] }) });
   assert.match(shallow.problems.join(), /more than the 250 mm allowed/);
@@ -145,6 +205,7 @@ test('an unjudged entry is capped and goes stale like an allowance', () => {
 });
 
 test('a family-listed overlap may stand over a shallower allowance, and goes stale once that allowance covers it', () => {
+  /** @type {ListedEntry} */
   const row = { sites: ['body', 'lamp'], depth: 0.5 + GRAIN / 2, note: 'family not judged' };
   const over = report({ van: vehicle(bodyAndLamp, { overlaps: [allowance(0.25)], ledger: [row] }) });
   assert.deepEqual(over.problems, []);
@@ -176,7 +237,10 @@ test('a pair not listed is reported even when both its roles appear in other pai
   const listed = [fit(['lamp', 'body', 0.5 + GRAIN / 2], ['trim', 'body', 0.1 + GRAIN / 2])];
   const { problems } = report({ van: vehicle(sites) }, listed, roles);
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /lamp_near overlaps van_trim at trim|van_trim at trim overlaps van_lamp at lamp_near/);
+  assert.match(
+    itemAt(problems, 0),
+    /lamp_near overlaps van_trim at trim|van_trim at trim overlaps van_lamp at lamp_near/,
+  );
 });
 
 test('a pair names whole roles: a prefix or a pattern of a role seats nothing', () => {
@@ -189,7 +253,16 @@ test('a pair names whole roles: a prefix or a pattern of a role seats nothing', 
 test('a pair whose deeper overlaps are unjudged is noted, not failed, until they are judged', () => {
   const roles = ['body', 'lamp_near'];
   const shallow = [fit(['lamp', 'body', 0.25])];
-  const entry = (kind) => ({ sites: ['body', 'lamp_near'], depth: 0.5 + GRAIN / 2, [kind]: 'n' });
+  /**
+   * @param {'note' | 'why'} kind
+   * @returns {ListedEntry}
+   */
+  const entry = (kind) => {
+    /** @type {readonly [string, string]} */
+    const sites = ['body', 'lamp_near'];
+    const depth = 0.5 + GRAIN / 2;
+    return kind === 'note' ? { sites, depth, note: 'n' } : { sites, depth, why: 'n' };
+  };
   const pending = report({ van: vehicle(lamps, { unjudged: [entry('note')] }) }, shallow, roles);
   assert.deepEqual(pending.problems, []);
   assert.match(pending.notes.join('\n'), /pair lamp and body is dead.*until its unjudged overlaps are judged/);
@@ -209,7 +282,8 @@ test('a pair or entry capped far above the overlap it covers is reported, one ca
   assert.match(loose.problems.join(), /pair lamp and body is capped at \d+ mm, far above the \d+ mm it covers/);
   const near = report({ van: vehicle(bodyAndLamp) }, [fit(['lamp', 'body', 0.5 + GRAIN / 2])], roles);
   assert.deepEqual(near.problems, []);
-  const entry = (depth) => ({ sites: ['body', 'lamp'], depth, why: 'seated' });
+  /** @param {number} depth */
+  const entry = (depth) => allowance(depth);
   const capped = report({ van: vehicle(bodyAndLamp, { overlaps: [entry(0.5 + 1.5 * GRAIN)] }) });
   assert.match(capped.problems.join(), /far above/);
   assert.deepEqual(report({ van: vehicle(bodyAndLamp, { overlaps: [entry(0.5 + GRAIN / 2)] }) }).problems, []);
@@ -218,14 +292,19 @@ test('a pair or entry capped far above the overlap it covers is reported, one ca
 test('a vehicle measured once is read from the cache, and a changed piece, site or measure measures it again', () => {
   const cache = mkdtempSync(join(tmpdir(), 'overlap-cache-'));
   try {
+    /** @param {PiecedSite[]} sites */
     const data = (sites) => ({ grain: GRAIN, vehicles: { van: vehicle(sites), twin: vehicle(sites) } });
+    /**
+     * @param {PiecedSite[]} sites
+     * @param {string} [measure]
+     */
     const measured = (sites, measure = 'code') => overlapResults(data(sites), { cache, measure });
     const first = measured(bodyAndLamp);
     assert.deepEqual([first.measured, first.reused], [1, 0]);
     const again = measured(bodyAndLamp);
     assert.deepEqual([again.measured, again.reused, again.results], [0, 1, first.results]);
-    assert.equal(measured([bodyAndLamp[0], site('lamp', 'van_lamp', shifted(0.25))]).measured, 1);
-    assert.equal(measured([bodyAndLamp[0], site('lamp', 'other_lamp', shifted(0.5))]).measured, 1);
+    assert.equal(measured([itemAt(bodyAndLamp, 0), site('lamp', 'van_lamp', shifted(0.25))]).measured, 1);
+    assert.equal(measured([itemAt(bodyAndLamp, 0), site('lamp', 'other_lamp', shifted(0.5))]).measured, 1);
     assert.equal(measured(bodyAndLamp, 'other code').measured, 1);
   } finally {
     rmSync(cache, { recursive: true });
@@ -238,7 +317,10 @@ test("the shards' measures together are every measure a full run reads", () => {
   try {
     const data = {
       grain: GRAIN,
-      vehicles: { van: vehicle(bodyAndLamp), cart: vehicle([bodyAndLamp[0], site('lamp', 'van_lamp', shifted(0.25))]) },
+      vehicles: {
+        van: vehicle(bodyAndLamp),
+        cart: vehicle([itemAt(bodyAndLamp, 0), site('lamp', 'van_lamp', shifted(0.25))]),
+      },
     };
     for (const index of [1, 2]) {
       const share = overlapResults(data, { cache, shard: { index, count: 2 } });
@@ -261,13 +343,17 @@ test('a role is a site id without its side and number segments, and a word that 
 test('the seating is reported when a fit or pair is malformed, names a role no site has, or lists a pair twice', () => {
   const roles = ['body', 'lamp_near', 'wheel'];
   assert.deepEqual(seatingProblems([fit(['lamp', 'body', 1])], roles), []);
+  /**
+   * @param {unknown} bad
+   * @param {RegExp} pattern
+   */
   const wrong = (bad, pattern) => assert.match(seatingProblems([bad], roles).join(), pattern);
   wrong({ why: 'x', pairs: [['lamp', 'body', 1]], extra: 1 }, /has keys/);
   wrong({ ...fit(['lamp', 'body', 1]), why: '' }, /needs a why/);
   wrong(fit(), /needs at least one pair/);
   wrong(fit(['lamp', 'body', 0]), /is not \[seated, into, depth\] with a depth above 0/);
-  wrong(fit(['lamp', 'body']), /is not \[seated, into, depth\]/);
-  wrong(fit(null), /is not \[seated, into, depth\]/);
+  wrong(looseFit(['lamp', 'body']), /is not \[seated, into, depth\]/);
+  wrong(looseFit(null), /is not \[seated, into, depth\]/);
   wrong(fit(['lamp', 'bodyy', 1]), /role bodyy is the role of no site/);
   const twice = seatingProblems([fit(['lamp', 'body', 1]), fit(['wheel', 'body', 1], ['body', 'lamp', 1])], roles);
   assert.match(twice.join(), /fit 2 .*: pair body and lamp is also listed in fit 1/);
