@@ -61,7 +61,8 @@ import { installJsonnetSources } from './sources.mjs';
 import { loadOutStowage } from './stowage.mjs';
 import { swingResults } from './swingClearance.mjs';
 import { readVocabulary } from './taxonomy.mjs';
-import { exportWields, wieldShard } from './wields.mjs';
+import { wieldClassProblems } from './wieldClasses.mjs';
+import { exportWields, readWields, wieldShard } from './wields.mjs';
 import { workerPool } from './workerPool.mjs';
 
 const here = import.meta.dirname;
@@ -573,6 +574,10 @@ async function main() {
       }),
     ]);
     failed = built.failed;
+    // Checked for a build by id too, so a weapon's class is refused as soon as its row is built.
+    const wielded = Object.entries(readWields(repo).classes).flatMap(([name, { weapon }]) => (weapon ? [name] : []));
+    const unclassed = wieldClassProblems({ files: [...built.files, ...recipes.files], out, classes: wielded });
+    if (unclassed.length > 0) throw new Error(unclassed.join('\n'));
     // The full build's ids are the roster's, which only the roster source may supply.
     const known = new Set([...rosterRows, ...(positionals.length > 0 ? recipes.models : [])].map(({ id }) => id));
     const missing = ids.filter((id) => !known.has(id));

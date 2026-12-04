@@ -22,7 +22,7 @@ assert sledgeLeadMargin >= sledgeGrain
 [
   melee('crowbar', 'crowbar', 1.5, {
     back: 0.4, reach: 0.231, kickBack: 0.438, kickRise: 0.113, clawAt: 0.105, clawDrop: 0.129, thickness: 0.03, depth: 0.03,
-  }, { body: 'steel-grey' }) + { title: 'Crowbar' } + held('crowbar', 'shaft-0', [0.174825174825, 0.5, 0.5]) + stow.stows(stow.seat('hung-tool', [0.244, -0.144, 0], [0, -1, 0], [1, 0, 0])) + {
+  }, { body: 'steel-grey' }) + { title: 'Crowbar' } + held('crowbar', 'shaft-0', [0.174825174825, 0.5, 0.5], 'onehand') + stow.stows(stow.seat('hung-tool', [0.244, -0.144, 0], [0, -1, 0], [1, 0, 0])) + {
     voxelGrain: 0.004,
     taxonomy: { category: 'tools', tags: { material: ['metal'], setting: ['modern'] } },
     anchors: {
@@ -32,7 +32,7 @@ assert sledgeLeadMargin >= sledgeGrain
   },
   melee('hammer', 'hammer', 0.7, {
     handleBack: 0.273, handleRadius: 0.017, headBottom: 0.024, headTop: 0.094, faceReach: 0.1, clawReach: 0.1, headDepth: 0.044,
-  }, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Hammer' } + held('hammer', 'handle', [0.258928571429, 0.5, 0.5]) + {
+  }, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Hammer' } + held('hammer', 'handle', [0.258928571429, 0.5, 0.5], 'onehand') + {
     voxelGrain: 0.004,
     taxonomy: { category: 'tools', tags: { material: ['metal', 'wood'], place: ['workshop'], setting: ['modern'] } },
     anchors: {
@@ -41,7 +41,7 @@ assert sledgeLeadMargin >= sledgeGrain
       claw: datum('hammer', 'claw', [0.558823529412, 1, 0.5]),
     },
   },
-  melee('sledgehammer', 'sledgehammer', 4.5, sledge, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Sledgehammer' } + held('sledgehammer', 'handle', [sledgeGrip / (sledge.handleBack + sledge.handleTop), 0.5, 0.5]) + stow.stows(stow.seat('hung-tool', [0.064, -0.096, 0], [0, -1, 0], [1, 0, 0])) + {
+  melee('sledgehammer', 'sledgehammer', 4.5, sledge, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Sledgehammer' } + held('sledgehammer', 'handle', [sledgeGrip / (sledge.handleBack + sledge.handleTop), 0.5, 0.5], wield.wideGrip.class) + stow.stows(stow.seat('hung-tool', [0.064, -0.096, 0], [0, -1, 0], [1, 0, 0])) + {
     voxelGrain: sledgeGrain,
     taxonomy: { category: 'tools', tags: { material: ['metal', 'wood'], setting: ['modern'] } },
     anchors: {
@@ -51,27 +51,27 @@ assert sledgeLeadMargin >= sledgeGrain
   },
   melee('baseball_bat', 'bat', 0.9, {
     back: 0.352, front: 0.427, handleRadius: 0.0165, barrelRadius: 0.035, knobRadius: 0.019,
-  }, { body: 'wood-birch' }) + { title: 'Baseball bat' } + held('baseball_bat', 'body', [0.066666666667, 0.5, 0.5], roll=0) + {
+  }, { body: 'wood-birch' }) + { title: 'Baseball bat' } + held('baseball_bat', 'body', [0.066666666667, 0.5, 0.5], 'twohand', roll=0) + {
     anchors: { strike: datum('baseball_bat', 'body', [0.999102564103, 0.5, 0.5]) },
     voxelGrain: 0.004,
     taxonomy: { category: 'weapons', tags: { weapon: ['blunt'], material: ['wood'], setting: ['modern'] } },
   },
   melee('kabar', 'knife', 0.3, {
     back: 0.132, joinAt: 0.01, reach: 0.2205, spine: 0.014, drop: 0.016, thickness: 0.008, handleRadius: 0.014, guardHalf: 0.037, guardDepth: 0.014,
-  }, { handle: 'rubber-black', guard: 'steel-blued', blade: 'steel-blued' }) + { title: 'Combat knife' } + held('kabar', 'handle', [0.407142857143, 0.5, 0.5], hold='forward', roll=0) + {
+  }, { handle: 'rubber-black', guard: 'steel-blued', blade: 'steel-blued' }) + { title: 'Combat knife' } + held('kabar', 'handle', [0.407142857143, 0.5, 0.5], 'onehand', hold='forward', roll=0) + {
     anchors: { strike: datum('kabar', 'blade', [1, 0.5, 0.5]) },
     voxelGrain: 0.004,
     taxonomy: { category: 'weapons', keywords: ['military'], tags: { weapon: ['blade'], material: ['metal'], setting: ['modern'] } },
   },
   melee('kitchen_knife', 'knife', 0.15, {
     back: 0.115, joinAt: 0.01, reach: 0.247, spine: 0.015, drop: 0.028, thickness: 0.006, handleRadius: 0.011, guardHalf: 0.016, guardDepth: 0.012,
-  }, { handle: 'plastic-black', guard: 'steel-stainless', blade: 'steel-stainless' }) + { title: 'Kitchen knife' } + held('kitchen_knife', 'handle', [0.491935483871, 0.5, 0.5], hold='forward', roll=0) + {
+  }, { handle: 'plastic-black', guard: 'steel-stainless', blade: 'steel-stainless' }) + { title: 'Kitchen knife' } + held('kitchen_knife', 'handle', [0.491935483871, 0.5, 0.5], 'onehand', hold='forward', roll=0) + {
     voxelGrain: 0.004,
     anchors: { strike: datum('kitchen_knife', 'blade', [0.99625, 0.636363636364, 0.5]) },
   } + { taxonomy: { category: 'household', tags: { place: ['kitchen'] }, keywords: ['cooking'] } },
   melee('machete', 'knife', 0.55, {
     back: 0.274, joinAt: -0.15, reach: 0.245, spine: 0.02, drop: 0.05, thickness: 0.006, handleRadius: 0.014, guardHalf: 0.022, guardDepth: 0.014,
-  }, { handle: 'wood-walnut', guard: 'steel-grey', blade: 'steel-grey' }) + { title: 'Machete' } + held('machete', 'handle', [0.612903225806, 0.5, 0.5], hold='forward', roll=0) + {
+  }, { handle: 'wood-walnut', guard: 'steel-grey', blade: 'steel-grey' }) + { title: 'Machete' } + held('machete', 'handle', [0.612903225806, 0.5, 0.5], 'onehand', hold='forward', roll=0) + {
     anchors: {
       strike: datum('machete', 'blade', [1, 0.722222222222, 0.5]),
       edge: datum('machete', 'blade', [0.888888888889, 0.25, 0.5]),
@@ -81,12 +81,12 @@ assert sledgeLeadMargin >= sledgeGrain
   },
   melee('wrench', 'wrench', 0.5, {
     back: 0.245, handleHalf: 0.0125, headAt: 0.02, jawAt: 0.055, reach: 0.105, headUp: 0.055, headDown: 0.035, gap: 0.022, depth: 0.014,
-  }, { body: 'steel-grey' }) + { title: 'Wrench' } + held('wrench', 'handle', [0.640151515152, 0.5, 0.5]) + {
+  }, { body: 'steel-grey' }) + { title: 'Wrench' } + held('wrench', 'handle', [0.640151515152, 0.5, 0.5], 'onehand') + {
     voxelGrain: 0.004,
     taxonomy: { category: 'tools', tags: { material: ['metal'], place: ['workshop'], setting: ['modern'] } },
     anchors: { strike: datum('wrench', 'fixed-jaw', [1, 0, 0.5]) },
   },
-  melee('steel_pipe', 'steelPipe', 1.8, { length: 0.927, radius: 0.0165, bendDrop: 0.1 }, { body: 'steel-grey' }) + { title: 'Steel pipe' } + held('steel_pipe', 'tube', [0, 0.5, 0.5], roll=0) + {
+  melee('steel_pipe', 'steelPipe', 1.8, { length: 0.927, radius: 0.0165, bendDrop: 0.1 }, { body: 'steel-grey' }) + { title: 'Steel pipe' } + held('steel_pipe', 'tube', [0, 0.5, 0.5], 'twohand', roll=0) + {
     anchors: { strike: datum('steel_pipe', 'bend', [0.972222222222, 0.5, 0]) },
     voxelGrain: 0.004,
     taxonomy: { category: 'weapons', tags: { weapon: ['blunt'], material: ['metal'], setting: ['modern'] } },

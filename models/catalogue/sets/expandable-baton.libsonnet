@@ -16,8 +16,8 @@ local pieces = [
   h.compound('expandable_baton', 0.5, pieces, {
     cap: 'plastic-matte-black', grip: 'rubber-black', steel: 'steel-gunmetal', tip: 'steel-blued',
   }) + { forward: '+x' } + h.gripOn('expandable_baton', 'grip') + {
-    // Swung as the baseball bat is, unrolled, the hand in the middle of the foam.
-    handling+: { roll: 0 },
+    // Unrolled as the baseball bat is, the hand in the middle of the foam.
+    handling+: { roll: 0, wield: 'onehand' },
     title: 'Expandable baton',
     anchors: { strike: { part: 'expandable_baton', solid: 'tip', fraction: [1, 0.5, 0.5] } },
     voxelGrain: 0.002,

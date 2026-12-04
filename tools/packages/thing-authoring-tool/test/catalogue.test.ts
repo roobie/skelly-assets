@@ -154,6 +154,7 @@ it('exports a grip following the held solid through resizing and assembly placem
     turn: [0, 0, -90],
     hold: 'upright',
     roll: 90,
+    wield: 'onehand',
   };
   const exportFixture = () => {
     const loaded = loadCatalogue({ ...input, items: [{ ...input.items[0], handling: datum }] });
@@ -164,6 +165,7 @@ it('exports a grip following the held solid through resizing and assembly placem
   expect(before.grip?.turn).toEqual(datum.turn);
   expect(before.hold).toBe(datum.hold);
   expect(before.roll).toBe(datum.roll);
+  expect(before.wield).toBe(datum.wield);
   input.items[0]!.parts[1]!.params.height = '0.08';
   input.items[0]!.parts[0]!.params.height = '0.06';
   input.items[0]!.parts[0]!.ports[0]!.pos[1] = 0.06;

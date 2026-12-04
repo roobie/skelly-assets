@@ -186,6 +186,11 @@ export const NeutralModelSchema = strictObject({
   rest: optional(picklist(['lying', 'upright'])),
   /** Degrees about +z, the working end, applied to the model before its grip turn. */
   roll: optional(pipe(number(), finite(), minValue(-180), maxValue(180))),
+  /**
+   * On a held melee weapon, the wield class it is held in, which picks the guard and the strikes a game plays: the
+   * grip belongs to the weapon as made, so no engine decides it. A producer that knows the classes holds the name to them.
+   */
+  wield: optional(Id),
   anchors: optional(record(Id, ModelPointSchema)),
   /** Optional assembly semantics: unknown/invalid blocks disable assembly, not rendering. Producers validate strictly. */
   building: optional(BuildingReaderSchema),

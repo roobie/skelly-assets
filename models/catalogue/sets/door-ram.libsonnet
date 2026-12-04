@@ -22,7 +22,8 @@ local ram = h.compound('door_ram', 16, pieces, {
   paintable.compound(ram, ['body']) + {
     title: 'Door ram',
     forward: '+x',
-    handling: { part: 'door_ram', solid: 'rear-handle-grip', fraction: [0.5, 0.5, 0.5], turn: [0, 0, 0], hold: 'forward', roll: 0 },
+    // Its grip and swing fit no class; widegrip is the closer stand-in.
+    handling: { part: 'door_ram', solid: 'rear-handle-grip', fraction: [0.5, 0.5, 0.5], turn: [0, 0, 0], hold: 'forward', roll: 0, wield: 'widegrip' },
     anchors: { strike: { part: 'door_ram', solid: 'face', fraction: [1, 0.5, 0.5] } },
     voxelGrain: 0.004,
     taxonomy: { category: 'tools', keywords: ['police'], tags: { material: ['metal'], setting: ['modern'] } },
