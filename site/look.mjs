@@ -18,7 +18,7 @@ import { makeCombobox } from './combobox.mjs';
 import { facingView } from './explode.mjs';
 import { dailySeed, landingSeed } from './filter.mjs';
 import { idSuggestions, keepSites, lookedIds, viewSet } from './lookOptions.mjs';
-import { EXPLODED_VIEWS, FRONT_QUARTER } from './modelFrame.mjs';
+import { EXPLODED_VIEWS, FRONT_QUARTER, perAxis } from './modelFrame.mjs';
 import {
   atStop,
   comesApart,
@@ -164,7 +164,7 @@ export async function look(id, size, { views = 'review', sites = [], stop = null
   }
   return {
     png: tile.toDataURL('image/png'),
-    sizeM: extent.toArray().map((v) => Math.round(v * 1000) / 1000),
+    sizeM: perAxis((axis) => Math.round(extent.getComponent(axis) * 1000) / 1000),
     triangles: Math.round(loaded.triangles),
     parts: isVehicle(entry) ? entry.sites.length : (entry.components?.length ?? 1),
     beside: exploded ? 'exploded' : worn ? 'worn' : null,
