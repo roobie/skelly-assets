@@ -8,24 +8,11 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { add, IDENTITY_M, mulMM, mulMV, quatToMat3, sub, transpose } from '../site/kinematics.mjs';
-import { pointAt } from './dress.mjs';
+import { pointAt, quatAt } from './dress.mjs';
 import { glbAccessor, glbItem, glbJson } from './glb.mjs';
 import { GLB } from './ual-skeleton.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
-
-/**
- * The `at`th quaternion of an accessor's flat components.
- * @param {number[]} values
- * @param {number} at
- * @returns {Quat}
- */
-const quatAt = (values, at) => {
-  const [x, y, z, w] = values.slice(at * 4, (at + 1) * 4);
-  if (x === undefined || y === undefined || z === undefined || w === undefined)
-    throw new Error(`the GLB has no quaternion ${at}`);
-  return [x, y, z, w];
-};
 
 /**
  * The mannequin's clips, read once: `keys(clip)`, how many keys a clip holds, and `nodes(clip, key)`, the node tree
