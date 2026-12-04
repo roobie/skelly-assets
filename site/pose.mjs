@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
 import { clipKeys, clipPlaySeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
+import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { add, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
@@ -521,10 +522,6 @@ const describe = ({ clamped, residuals }) =>
       : `held: ${clamped.map(({ bone, asked, held }) => `${bone} ${asked.map(format).join('/')} -> ${held.map(format).join('/')}`).join('; ')}`,
     ...Object.entries(residuals).map(([id, left]) => `${id} reach residual ${(left * 1000).toFixed(1)} mm`),
   ].join('\n');
-const countBy = (list, key) =>
-  Object.entries(Object.groupBy(list, (item) => item[key]))
-    .map(([id, items]) => `${id} ${items.length}`)
-    .join(', ');
 
 function download(name, object) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(object, null, 1)], { type: 'application/json' }));

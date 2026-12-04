@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+import { countBy } from '../site/countBy.mjs';
 import { buildSite, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -59,10 +60,6 @@ const fileName = (prefix, name) =>
 const writePng = (path, dataUrl) => writeFileSync(path, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
 
 const list = (angles) => angles.map((a) => a.toFixed(1)).join('/');
-const countBy = (items, key) =>
-  Object.entries(Object.groupBy(items, (item) => item[key]))
-    .map(([id, some]) => `${id} ${some.length}`)
-    .join(', ');
 const describe = ({ report, clearance, skin }) =>
   [
     report.clamped.length === 0
