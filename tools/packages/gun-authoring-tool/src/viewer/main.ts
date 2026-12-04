@@ -411,12 +411,10 @@ const redraw = () => {
   clearLayers();
   const action = resolveGunAction(report.resolved);
   const contextTemplate = editorState?.template ?? activeTemplate;
-  const preview = previewFittedAttachments(
-    report,
-    initialQuery.getAll('fit'),
-    gunDomain,
-    editorState?.excludedAttachments,
-  );
+  const preview = previewFittedAttachments(report, initialQuery.getAll('fit'), {
+    excludedAttachments: editorState?.excludedAttachments,
+    platform: editorState?.platform,
+  });
   fitNotice.textContent = preview.ok ? '' : preview.message;
   fitNotice.hidden = preview.ok;
   const renderReport = preview.ok ? preview.report : report;

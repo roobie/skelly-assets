@@ -237,17 +237,20 @@ const railMount = ({
   description,
   clearanceU,
   ringSpanU,
+  sizeClass,
 }: {
   readonly contactLengthU: number;
   readonly contactWidthU: number;
   readonly description: string;
   readonly clearanceU: MountRequirement['clearanceU'];
   readonly ringSpanU?: number;
+  readonly sizeClass?: string;
 }): MountRequirement & { readonly description: string } => ({
   kind: 'rail-top',
   contactLengthU,
   contactWidthU,
   ...(ringSpanU === undefined ? {} : { ringSpanU }),
+  ...(sizeClass === undefined ? {} : { sizeClass }),
   clearanceU,
   description,
 });
@@ -564,6 +567,8 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
       description: 'paired hunting-scope rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
+      // Its rings clamp a hunting rifle's own scope bases, not a Picatinny rail.
+      sizeClass: 'scope-base',
     }),
     opticalAxisY: 2.25,
     ocularX: -13,

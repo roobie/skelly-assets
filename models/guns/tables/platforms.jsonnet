@@ -9,7 +9,7 @@ local dim(mm, source) = { mm: mm, source: source };
 // A port standard its mount type lists: the standards a mount type names are the only ones its ports may declare, and
 // the dimensions are those that define the interface, not the dimensions of any one part.
 local standard(dimensions={}) = { dimensions: dimensions };
-local picatinny = { 'rail-top': 'picatinny', 'rail-side': 'picatinny', 'rail-bottom': 'picatinny' };
+local picatinny = { [mount]: (import 'picatinny.jsonnet').sizeClass for mount in ['rail-top', 'rail-side', 'rail-bottom'] };
 // The buffer a tube takes is what a stock fits against.
 local bufferFit = 'sourced: https://blog.primaryarms.com/guide/ar15-stock-does-not-fit-buffer-tube-troubleshooting/';
 // The bores a muzzle is cut for, so a rifle suppressor never certifies on a shotgun.
@@ -107,10 +107,12 @@ local bores = { rifled: standard(), smoothbore: standard() };
       sizeClasses: ['ar-15', 'ar-10', 'ar-338'],
       shared: picatinny { stock: 'ar-buffer-tube', grip: 'ar-grip' },
     },
-    ak: { sizeClasses: ['ak'] },
+    // A railed AK's handguard carries Picatinny rails.
+    ak: { sizeClasses: ['ak'], shared: picatinny },
     sks: { sizeClasses: ['sks'] },
-    // Short and magnum actions share scope rails.
-    'bolt-rifle': { sizeClasses: ['short-action', 'magnum-action'], shared: picatinny },
+    // Short and magnum actions share their rails; the top one is a pair of scope bases, which take scope rings and
+    // nothing cut only for a Picatinny rail.
+    'bolt-rifle': { sizeClasses: ['short-action', 'magnum-action'], shared: picatinny { 'rail-top': 'scope-base' } },
     'battle-rifle': { sizeClasses: ['battle-rifle'] },
     smg: { sizeClasses: ['smg'] },
     'compact-smg': { sizeClasses: ['compact-smg'] },
@@ -118,7 +120,8 @@ local bores = { rifled: standard(), smoothbore: standard() };
     pistol: { sizeClasses: ['pistol'] },
     revolver: { sizeClasses: ['revolver'] },
     'pump-shotgun': { sizeClasses: ['pump-shotgun'] },
-    'anti-materiel': { sizeClasses: ['anti-materiel'] },
+    // Its receiver's optic rail is a Picatinny rail.
+    'anti-materiel': { sizeClasses: ['anti-materiel'], shared: picatinny },
     // Improvised from scrap, so it shares no factory interface with the bolt rifles it imitates.
     'pipe-rifle': { sizeClasses: ['pipe-rifle'] },
   },

@@ -161,7 +161,7 @@ describe('viewer attachment previews', () => {
     const source = validate(ar, gunDomain);
     const fits = ['real-suppressor@barrel.muzzle'];
     expect(previewFittedAttachments(source, fits).ok).toBe(true);
-    const result = previewFittedAttachments(source, fits, gunDomain, ['real-suppressor']);
+    const result = previewFittedAttachments(source, fits, { excludedAttachments: ['real-suppressor'] });
     expect(result.ok).toBe(false);
   });
 

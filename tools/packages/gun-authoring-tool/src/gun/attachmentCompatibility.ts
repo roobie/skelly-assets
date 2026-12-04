@@ -32,6 +32,7 @@ import {
 import { gunDomain } from './domain.ts';
 import { mountCanAccept } from './mounts.ts';
 import { getOptic } from './optics.ts';
+import { type PlatformChoice, withPlatformPorts } from './platforms.ts';
 import { opticLoadingClearance, opticLoadingClearanceForPart, opticMountFit, opticMountFitForPart } from './rules.ts';
 
 interface Candidate {
@@ -230,12 +231,20 @@ const passesFitRules = ({
   return resolved !== undefined && fits(resolved, partId, bareIssues);
 };
 
+/** What a firearm's attachments are certified against, beyond the firearm itself. */
+export interface CertificationContext {
+  readonly domain?: Domain;
+  /** Attachments its design refuses outright. */
+  readonly excludedAttachments?: readonly string[] | undefined;
+  /** The platform its design names, whose size classes its ports take, so an attachment cut for one rail fits only it. */
+  readonly platform?: PlatformChoice | undefined;
+}
+
 /** Runs validation's rules for every viable attachment/slot pair. */
 export const attachmentCompatibility = (
   firearm: Assembly,
   slots: readonly Pick<AttachmentSlotMetadata, 'id' | 'mount' | 'notchIndex'>[],
-  domain: Domain = gunDomain,
-  excludedAttachments: readonly string[] = [],
+  { domain = gunDomain, excludedAttachments = [], platform }: CertificationContext = {},
 ): Readonly<Record<string, readonly string[]>> => {
   const source = resolve(firearm, domain);
   const fittedParts = new Set(
@@ -260,7 +269,8 @@ export const attachmentCompatibility = (
       ({ from, to }) => !(fittedParts.has(from.split('.')[0]!) || fittedParts.has(to.split('.')[0]!)),
     ),
   };
-  const base = resolve(bareFirearm, domain);
+  const bare = resolve(bareFirearm, domain);
+  const base = platform === undefined ? bare : withPlatformPorts(bare, platform);
   const bareIssues = bareIssueKeys(base);
   const candidateFor = hostedCandidates(base);
 

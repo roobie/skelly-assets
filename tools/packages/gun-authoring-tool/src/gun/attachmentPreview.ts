@@ -1,6 +1,6 @@
-import type { Assembly, Domain } from '@skelly/construct/assembly/schema.ts';
+import type { Assembly } from '@skelly/construct/assembly/schema.ts';
 import { type Report, validate } from '@skelly/construct/assembly/validate.ts';
-import { attachmentCompatibility } from './attachmentCompatibility.ts';
+import { attachmentCompatibility, type CertificationContext } from './attachmentCompatibility.ts';
 import { ATTACHMENT_IDS, attachmentInstanceForId, attachmentSlots } from './attachments.ts';
 import { gunDomain } from './domain.ts';
 
@@ -84,9 +84,9 @@ const chooseSlot = (
 export const previewFittedAttachments = (
   source: Report,
   values: readonly string[],
-  domain: Domain = gunDomain,
-  excludedAttachments: readonly string[] = [],
+  context: CertificationContext = {},
 ): AttachmentPreviewResult => {
+  const { domain = gunDomain } = context;
   const parsed = parseAttachmentFit(values);
   if (!parsed.ok) {
     return parsed;
@@ -98,7 +98,7 @@ export const previewFittedAttachments = (
   // Certification costs a validation per slot and attachment, so only the slots a request can take are certified.
   const slots = attachmentSlots(source.resolved);
   const requested = slots.filter((slot) => parsed.requests.some((request) => requestsSlot(request, slot)));
-  const compatibility = attachmentCompatibility(source.resolved.assembly, requested, domain, excludedAttachments);
+  const compatibility = attachmentCompatibility(source.resolved.assembly, requested, context);
   const selection = selectSlots(parsed.requests, slots, compatibility);
   if (!selection.ok) {
     return selection;

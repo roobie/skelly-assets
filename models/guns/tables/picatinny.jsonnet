@@ -7,6 +7,9 @@ local topWidth = dim(21.21, 'sourced: https://www.shootingillustrated.com/conten
 // The model grid a solid's faces snap to, in gun units.
 local grid = 0.25;
 {
+  // The size class a platform gives the rail mounts of its guns cut to this rail, and a part made to clamp this rail
+  // alone declares, so that part is refused on a rail cut to anything else.
+  sizeClass: 'picatinny',
   pitch: dim(10.01, standard),
   slotWidth: dim(5.23, standard),
   slotDepth: dim(3.0, standard),

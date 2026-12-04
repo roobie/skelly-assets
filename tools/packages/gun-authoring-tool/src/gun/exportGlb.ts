@@ -32,6 +32,7 @@ import {
   type AttachmentCompatibilityPair,
   attachmentCompatibility,
   attachmentCompatibilityPairs,
+  type CertificationContext,
 } from './attachmentCompatibility.ts';
 import {
   type AttachmentMetadata,
@@ -950,9 +951,9 @@ const bodyPhysicalData = (
 const attachmentCertificates = (
   assembly: Assembly,
   slots: readonly AttachmentSlotMetadata[],
-  excluded: readonly string[],
+  context: CertificationContext,
 ) => {
-  const compatibility = attachmentCompatibility(assembly, slots, gunDomain, excluded);
+  const compatibility = attachmentCompatibility(assembly, slots, context);
   return { compatibility, compatibilityPairs: attachmentCompatibilityPairs(assembly, slots, compatibility) };
 };
 
@@ -1051,7 +1052,7 @@ export const exportGunGlb = (
   }));
   const revolver = revolverMetadata(resolved, metadata.cartridge);
   const certificates = includeAttachmentCompatibility
-    ? attachmentCertificates(assembly, attachmentSlotsData, excludedAttachments)
+    ? attachmentCertificates(assembly, attachmentSlotsData, { excludedAttachments, platform })
     : {};
   return {
     ...result,

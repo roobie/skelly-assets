@@ -6163,7 +6163,16 @@ const sight: PartFamily = {
       family: 'sight',
       solids: optic.solids,
       ports: [
-        { id: 'base', mount: optic.mount.kind, gender: 'male', pos: [0, 0, 0], normal: NEG_Y, up: X, required: true },
+        {
+          id: 'base',
+          mount: optic.mount.kind,
+          ...(optic.mount.sizeClass === undefined ? {} : { sizeClass: optic.mount.sizeClass }),
+          gender: 'male',
+          pos: [0, 0, 0],
+          normal: NEG_Y,
+          up: X,
+          required: true,
+        },
       ],
       keepOuts: optic.keepOuts,
       axes: [sightAxis('optic', { origin: [0, optic.opticalAxisY, 0], dir: X })],

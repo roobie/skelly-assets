@@ -43,6 +43,8 @@ export interface MountRequirement {
   readonly contactLengthU: number;
   readonly contactWidthU: number;
   readonly ringSpanU?: number;
+  /** The one rail a mount is cut to, as the size class a platform gives that rail; omitted for one any rail takes. */
+  readonly sizeClass?: string;
   /** Conservative keep-clear distances around the interface, in U. */
   readonly clearanceU: { readonly forward: number; readonly rearward: number; readonly lateral: number };
 }
