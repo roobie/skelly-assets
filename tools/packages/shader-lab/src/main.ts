@@ -38,13 +38,7 @@ import { difference, jsonnet, jsonnetKey, nearestLook, slidersOf, valueAt, wearS
 // edit of it; under the dev server the surfaces package's code arrives as hot updates too, through kinds.ts.
 
 /** A models.json model, as far as the lab reads it. */
-interface Entry {
-  readonly id: string;
-  readonly title: string;
-  readonly smooth?: unknown;
-  readonly tags: Readonly<Record<string, readonly string[]>>;
-  readonly keywords: readonly string[];
-}
+type Entry = Parameters<typeof matches>[0] & { readonly smooth?: unknown };
 
 type See = Omit<Content['lab']['seeThrough'], 'ranges'>;
 
