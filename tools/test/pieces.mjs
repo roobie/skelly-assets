@@ -1,6 +1,10 @@
 // @ts-check
 // How a kit's drawn pieces compare and meet, for the tests of kits that fit one thing in more than one way.
+/** @import { compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts' */
 /** @import { Piece, SlottedPiece } from '../pieceSolid.mjs' */
+/** @typedef {ReturnType<typeof compoundPieces>[number]} Authored A piece as a compound part's params author it. */
+/** @typedef {Extract<Authored, { kind: 'prism' }>} AuthoredPrism */
+
 import { lookup } from '../../site/lookup.mjs';
 import { AXES, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { solid } from '../pieceSolid.mjs';
