@@ -7,6 +7,7 @@
 // tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
+/** @import { CutsByBone } from './severedPartBake.mjs' */
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { EntryStore } from './packages/thing-export/src/cache.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -149,6 +150,18 @@ const writeOut = (out, file, bytes) => {
   writeFileSync(path, bytes);
 };
 
+// The JSON of a file this module's own bake wrote, read as the shape its writer gives it.
+/**
+ * @param {string | Uint8Array} file
+ * @returns {{ paintable?: readonly string[] }} the body file (tools/actorBake.mjs), of which only `paintable` is read
+ */
+const bakedBody = (file) => JSON.parse(String(file));
+/**
+ * @param {string | Uint8Array} file
+ * @returns {CutsByBone}
+ */
+const bakedCuts = (file) => JSON.parse(String(file));
+
 // Bakes the row, or takes its files from the store, and writes each where its row field, or its severed-part plan,
 // places it; returns the store entry when there is one, and by bone the parts the row is cut into.
 /**
@@ -168,7 +181,7 @@ export function exportMob(row, out, store, severed) {
     return file;
   };
   for (const [role, file] of mobFiles(row, severed)) writeOut(out, file, fileOf(role));
-  const { paintable } = JSON.parse(String(fileOf('body')));
+  const { paintable } = bakedBody(fileOf('body'));
   return {
     model: {
       id: row.id,
@@ -177,7 +190,7 @@ export function exportMob(row, out, store, severed) {
       ...(paintable?.length ? { paintable } : {}),
     },
     entry: stored && { key: stored.key, reused: stored.reused },
-    cuts: severed && JSON.parse(String(fileOf(CUTS_ROLE))),
+    cuts: severed && bakedCuts(fileOf(CUTS_ROLE)),
   };
 }
 
