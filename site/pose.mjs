@@ -28,6 +28,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { isMesh } from '../tools/fabric.mjs';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
 import { clipKeys, clipPlaySeconds, decodeFrame, sampleClip, slerp } from './clipFrames.mjs';
+import { control as controlIn } from './controls.mjs';
 import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { add, boneOf, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
@@ -757,11 +758,7 @@ window.posed = posed;
  * @param {abstract new () => Kind} kind
  * @returns {Kind}
  */
-const control = (id, kind) => {
-  const element = document.getElementById(id);
-  if (!(element instanceof kind)) throw new Error(`pose page: #${id} is no ${kind.name}`);
-  return element;
-};
+const control = (id, kind) => controlIn(document, 'pose', id, kind);
 /** @param {string} id */
 const $ = (id) => control(id, HTMLElement);
 /** @param {string} id */

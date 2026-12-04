@@ -20,6 +20,7 @@ export const SITE_FILES = [
   'explode.mjs',
   'modelFrame.mjs',
   'clipFrames.mjs',
+  'controls.mjs',
   'style.css',
   'look.mjs',
   'lookOptions.mjs',
