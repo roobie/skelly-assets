@@ -1,4 +1,3 @@
-// @ts-check
 // The press check's pose files (models/poses/press-*.json) from their key frames (models/poses/press-check.libsonnet).
 // A frame places the rifle against the posed figure (the stance moves the shoulder and the ground lift moves the whole
 // figure), so its pose file states world points that would drift from the frames if written by hand.

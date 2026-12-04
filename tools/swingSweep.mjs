@@ -1,4 +1,3 @@
-// @ts-check
 // The geometry of the swing check (tools/swingClearance.mjs): how deep a moving piece sinks into another solid while it
 // turns or slides, found without testing every sample at every pose. A pose is a rigid motion, so a signed distance
 // that is 1-Lipschitz stays so under it, which lets a cell of an octree over the mover be cleared for a whole stretch

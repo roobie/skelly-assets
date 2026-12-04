@@ -1,4 +1,3 @@
-// @ts-check
 // One fitted garment at rest on one doll, for the rest check (tools/restPoke.mjs). It reads only its task, so a worker
 // thread runs it and the check's cache keeps what it returns, keyed by the code this module imports and no more: the
 // driver's file, cache and pool code are no part of a probe.

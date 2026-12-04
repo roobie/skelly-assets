@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

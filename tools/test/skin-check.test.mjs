@@ -1,4 +1,3 @@
-// @ts-check
 // The camera skin check (site/skin.mjs) drawn in headless Chromium, so it runs only on demand: ASSETS_SWEEPS=1, as the
 // manual slow-tests workflow sets it. The page is the site's own modules served as built, since the build is what puts
 // the modules from tools/ beside them and makes the TypeScript they import loadable; the tree they are built over is

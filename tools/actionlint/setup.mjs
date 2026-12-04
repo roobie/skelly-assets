@@ -1,4 +1,3 @@
-// @ts-check
 // Pinned actionlint and shellcheck, verified by SHA-256 so every clone and CI judge the workflows alike; see
 // `README.md`, "Workflow lint".
 import { execFileSync } from 'node:child_process';

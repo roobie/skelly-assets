@@ -1,4 +1,3 @@
-// @ts-check
 // Reading a map or a record for an entry that must be there. A module of its own, as the pages, the bakes and the
 // authoring tools' servers all read this way and none should reach another's code, whose closure a cache is keyed by,
 // for it.

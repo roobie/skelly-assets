@@ -1,4 +1,3 @@
-// @ts-check
 // Runs one exported function of a module over many tasks on worker threads, a task at a time per worker and the
 // next task to whichever worker frees first. Model exports are CPU-bound and independent, so a build uses every core.
 /** @import { PoolAnswer, PortableError } from './poolWorker.mjs' */

@@ -1,4 +1,3 @@
-// @ts-check
 // The files a module runs: itself and every local module and JSON file it imports, through any number of imports. A
 // cache keys its entries by the code that made them (packages/thing-export/src/cache.ts, codeFingerprint), and a list of
 // that code kept by hand misses the import nobody added to it, which then serves stale entries; the closure cannot.

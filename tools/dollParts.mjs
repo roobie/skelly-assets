@@ -1,4 +1,3 @@
-// @ts-check
 // What of a doll only its catalogue rows say. It is apart from tools/dress.mjs because it loads the thing tool's
 // catalogue: a check that dresses built models (tools/restPoke.mjs, tools/wields.mjs) is keyed by the code it imports
 // (tools/importClosure.mjs), and must not be keyed by a tool whose models it reads as bytes.

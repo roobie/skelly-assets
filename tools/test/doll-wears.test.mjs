@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { PieceSite, WornOn } from '../dress.mjs' */
 /** @import { BuiltBone, BuiltRig } from '../dollRig.mjs' */

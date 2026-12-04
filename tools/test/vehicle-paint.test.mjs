@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Placements } from '../placements.mjs' */
 /** @import { SlottedPiece } from '../pieceSolid.mjs' */
 /** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */

@@ -1,4 +1,3 @@
-// @ts-check
 // What the review tools (model-sheet.mjs, vehicle-gallery.mjs) decide without a browser: which manifest entries to
 // draw, which built files a picture is drawn from, and which pictures those files have since changed under. A
 // manifest here may also list, under `assemblies`, the kit assemblies the showcase can place from the tree

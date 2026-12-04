@@ -1,4 +1,3 @@
-// @ts-check
 // What a fitted garment bares at the knee, the elbow and the neck as the UAL doll plays the mannequin's gaits, judged
 // for a camera straight above: rog1 draws its figures from there, 25 px tall at its default zoom and 50 px at its
 // closest (docs/decisions/0023-ual-doll.md). A rigid piece rides one bone, so where two meet over a joint they part as

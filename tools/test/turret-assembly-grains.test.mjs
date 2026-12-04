@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { CatalogueSettings } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @import { RecipeRow } from '../packages/thing-export/src/recipe.ts' */
 import assert from 'node:assert/strict';

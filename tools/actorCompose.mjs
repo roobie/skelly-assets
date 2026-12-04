@@ -1,4 +1,3 @@
-// @ts-check
 // Assets-side twin of the generator-free actor clip reader.
 /** @import { Bone } from './packages/mobgen/src/core/body.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */

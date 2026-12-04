@@ -1,4 +1,3 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cueIssues, SKELLY_URL, trackedCueIssues } from '../skelly-cues.mjs';

@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { BodyFile } from '../actorBake.mjs' */
 /** @import { Gltf } from '../glb.mjs' */
 /** @import { MobPaint, MobRow } from '../layout.mjs' */

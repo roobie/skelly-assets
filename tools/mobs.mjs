@@ -1,4 +1,3 @@
-// @ts-check
 // Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...], or node tools/mobs.mjs --shard i/n
 // [--cache dir] to only fill the cache with one shard of the mob rows. With no ids it builds every models/mobs.json row.
 // Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack,

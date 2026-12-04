@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { MobRow, SoundRow } from './layout.mjs' */
 // manifest.json: every produced model by id, kind, pack, logical path, taxonomy, part node names, label, the doll part a
 // wearable sits on (tools/dress.mjs, `wornOnParts`), what a worn shell covers and how far footwear lifts the foot, the authored mass and drawn volume of a model whose tool authors them, and credits, every vehicle's

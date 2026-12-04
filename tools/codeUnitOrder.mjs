@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Orders strings by UTF-16 code unit, so an export is the same on every machine; `localeCompare` follows the runtime locale.
  * @param {string} a

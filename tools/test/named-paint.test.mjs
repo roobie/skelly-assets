@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Gltf, GltfMaterial, GltfPrimitive } from '../glb.mjs' */
 /** @import { MobPaint } from '../layout.mjs' */
 /** @import { Body } from '../packages/mobgen/src/core/body.ts' */

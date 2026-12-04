@@ -1,4 +1,3 @@
-// @ts-check
 // The assemblies the kits build, each laid out on its own as its kit fits it to a vehicle, so a review can draw and
 // explode one apart from any vehicle: an engine, a turret, a radiator or a fuel tank as its core with every fitting at
 // its own site (models/vehicles/assembly.libsonnet), a wheel with each kind of brake its class offers

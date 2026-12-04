@@ -1,4 +1,3 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { familySlice } from '../packages/vehicle-authoring-tool/server/vehicleApi.mjs';

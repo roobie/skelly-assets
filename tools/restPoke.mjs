@@ -1,4 +1,3 @@
-// @ts-check
 // Proves that every fitted garment, a wearable drawn as worn pieces, leaves none of any doll poking through it at
 // rest, and encloses what its pieces declare they cover. The cover check (tools/dollRig.mjs, `coverGaps`)
 // counts a point a piece passes beneath as covered, so only the rest probe (site/clearance.mjs, `restClearance`) can

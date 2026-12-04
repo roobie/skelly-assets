@@ -1,4 +1,3 @@
-// @ts-check
 // The sounds page: every baked sound row of the built tree, one table per object with a row per surface it lands on,
 // and a player for each take, so the takes of one landing and the surfaces of one object are heard side by side.
 /**

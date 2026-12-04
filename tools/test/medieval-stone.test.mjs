@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */
 /** @import { CatalogueSettings, ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */

@@ -1,4 +1,3 @@
-// @ts-check
 // What the generators of key-frame pose files share (tools/press-check.mjs, tools/wields.mjs): how a pose file stands
 // the figure and the figure so stood, so a frame's points are read off the figure as the pose file will stand it, the
 // head turned to look at a point, and the layout pose files are written in.

@@ -1,4 +1,3 @@
-// @ts-check
 import { titleFlaw } from './packages/thing-export/src/title.ts';
 
 // Every model is called by an authored title, never by a name derived from its id. This holds each model's title to that:

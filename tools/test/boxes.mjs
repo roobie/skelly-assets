@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { boundsOfPoints } from '../packages/construct/src/shapes/geometry.ts' */
 import { writeGlb } from '../glb.mjs';
 

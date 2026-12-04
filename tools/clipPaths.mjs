@@ -1,4 +1,3 @@
-// @ts-check
 // Clip paths are a contract consumers name, and a game lists a group's choices (`standing/move/<name>`,
 // `standing/attack/<name>`, `standing/flinch/light`). A humanoid template files its clips at one path for every row
 // (`standing/walk`), so a row that names its clips (`clip_paths` in models/mobs.json) has the bake move each clip to its

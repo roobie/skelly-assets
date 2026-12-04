@@ -1,4 +1,3 @@
-// @ts-check
 // Where a posed garment stops enclosing the body it covers, shared by the pose page, the pose sheet and the clearance
 // sweep. Nothing is forgiven by a margin: every finding is classified instead, so a fit that is merely flush or a
 // seam where two pieces meet is told apart from a body part showing through. Why is in docs/decisions/0011-clearance-classified.md.

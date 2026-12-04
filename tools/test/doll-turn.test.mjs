@@ -1,4 +1,3 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 /** @import { Mat3, Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */

@@ -1,4 +1,3 @@
-// @ts-check
 // Which assets version a built site renders, for the footer: from the build's own git state, never written by hand.
 import { execFileSync } from 'node:child_process';
 import process from 'node:process';

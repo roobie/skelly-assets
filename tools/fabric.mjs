@@ -1,4 +1,3 @@
-// @ts-check
 // Draws a fabric finish's grain (a material's extras.fabric, written by the export from the finish's `fabric`) over the
 // loaded material's flat colour: a weave, twill, knit, felt, leather or rubber pattern that tilts the normal and varies
 // the lightness per thread, and folds that darken the cloth. The export carries no texture coordinates, so the pattern

@@ -1,4 +1,3 @@
-// @ts-check
 // The tool pages the showcase serves beside its index, read from site/tools.json: a page of the showcase itself, or a
 // viewer, a tool package whose vite build the site serves under the package's name.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

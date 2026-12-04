@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { DrawnPieces, overlappingPairs } from './pieces.mjs' */
 /** @import { WorkerPool } from '../workerPool.mjs' */
 import assert from 'node:assert/strict';

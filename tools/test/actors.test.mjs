@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Body, Bone, MaterialDef } from '../packages/mobgen/src/core/body.ts' */
 /** @import { BoneMesh } from '../packages/mobgen/src/core/mesh.ts' */
 /** @import { Genome } from '../packages/mobgen/src/core/template.ts' */

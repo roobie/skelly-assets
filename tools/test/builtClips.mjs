@@ -1,4 +1,3 @@
-// @ts-check
 // Reading a baked clips file by path, where an absent entry or one of another kind fails by name. A module of its own
 // that a test imports once the Jsonnet sources are installed, since it reaches the bake's code.
 /** @import { BuiltClips, BuiltDelta, BuiltLeaf, BuiltOverlay, BuiltPose, BuiltSet, ClipTreeOf, IdleMotion } from '../plainClips.mjs' */

@@ -1,4 +1,3 @@
-// @ts-check
 // Check that each band-fitted gear model's strap hugs the built player bust's head where the game wears it
 // (models/head-band.libsonnet, `worn`). The strap is the bust's ring of hair grown by one of the strap's voxels, the
 // least gap a strap on its own lattice can leave without touching the hair; where the ring steps, its inner face can

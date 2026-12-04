@@ -1,4 +1,3 @@
-// @ts-check
 // The doll's locomotion baked into clips (models/poses/locomotion.libsonnet holds its numbers): a stand, an idle over it,
 // walk loops and still poses, each frame a pose file compiled as the posing page compiles one. The walks are a gait
 // rather than key frames, because a planted foot keeps pace with the ground only for the legs it was worked out on, and

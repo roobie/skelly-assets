@@ -1,4 +1,3 @@
-// @ts-check
 // Drawing a review tile: a square of views of one object over a ground grid, so size reads off the picture. The review
 // page (look.mjs) and the posing page (pose.mjs) both draw tiles through it, so a pose sheet reads like a model sheet.
 /** @import { StageLight } from './render.mjs' */

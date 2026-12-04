@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Quat } from '../packages/mobgen/src/core/math.ts' */
 /** @import { AxisIndex, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */

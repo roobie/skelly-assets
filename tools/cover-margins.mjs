@@ -1,4 +1,3 @@
-// @ts-check
 // Prints how near each worn piece's `covers` comes to failing the enclosure check the showcase build runs
 // (tools/dollRig.mjs, coverGaps, coverMargins), worst first, as a Markdown table, so a body or shell change that would
 // open a declaration is seen coming rather than met as a failed build.

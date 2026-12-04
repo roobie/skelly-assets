@@ -1,4 +1,3 @@
-// @ts-check
 // Report how each model's smooth copy (docs/decisions/0020-smooth-copy.md) fares under the fit checks its voxel file is
 // held to: the head-gear straps (tools/strap-fit.mjs), the rigid head shells (tools/head-fit.mjs) and the worn pieces'
 // covers (tools/dollRig.mjs, `coverGaps`), each drawn smooth on the smooth doll but placed by the voxel build's

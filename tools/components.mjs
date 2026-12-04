@@ -1,4 +1,3 @@
-// @ts-check
 // The components a built model comes apart into: the part nodes of a construct export, each mounted on another at a
 // named site (tools/packages/thing-export/src/mounts.ts, partMounts). The showcase and the review sheets show such a
 // model apart, as they show a vehicle's parts.

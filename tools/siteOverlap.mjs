@@ -1,4 +1,3 @@
-// @ts-check
 // Finds parts placed at different sites of one vehicle that occupy the same space. A part is authored as pieces in its
 // vehicle's frame; a site moves them by its position, and a far-side twin first reflects them across the centre plane
 // (models/vehicles/kit.libsonnet, `far` and `moved`), exactly as the showcase and the game place the part. Two pieces

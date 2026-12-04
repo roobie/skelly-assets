@@ -1,4 +1,3 @@
-// @ts-check
 // The rest skeleton of Quaternius's Universal Animation Library mannequin (models/references/ual1), as tracked content
 // (models/dolls/ual/skeleton.json): the UAL doll's measures derive from it, and a game on UAL's skeleton seats the
 // doll's parts under nodes that carry its rotations. Run again when the GLB changes; its test fails until it is.

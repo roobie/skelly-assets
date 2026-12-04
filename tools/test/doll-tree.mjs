@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { DressModel } from '../dress.mjs' */
 /** @import { Sidecar } from '../wields.mjs' */
 import { execFileSync } from 'node:child_process';

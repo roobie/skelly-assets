@@ -1,4 +1,3 @@
-// @ts-check
 // Builds the showcase site into _site/: the page, the models of a built tree and a models.json that lists them with
 // their category, tags, keywords, printed label, sidecar, mass and smooth copy, and the components a model comes apart into
 // (tools/components.mjs), the vehicles the tree places with their mass and the assemblies the kits build with the model

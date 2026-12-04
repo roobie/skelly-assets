@@ -1,4 +1,3 @@
-// @ts-check
 // What a worn piece stops being drawn of the doll while it is worn, shared by the showcase, the pose page and the build's
 // check that a piece encloses what it hides. A piece's site (tools/dress.mjs, `wornSites`) names in `covers` the doll
 // part copy it is drawn on, which hides the whole part, or regions of it, which hide the primitives the export keeps as

@@ -1,4 +1,3 @@
-// @ts-check
 // The folders of entries that every content-addressed store of the tools keeps: the export cache, the checks' results
 // and the Jsonnet twin store. It sits beside sources.mjs rather than in a package because the twin store runs before
 // any package code may be imported, and imports nothing of the tools so that stays true.

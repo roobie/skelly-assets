@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { ManifestModel } from '../manifest.mjs' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

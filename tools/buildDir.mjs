@@ -1,4 +1,3 @@
-// @ts-check
 // The git-ignored home of every tree a tool builds aside. The system temp directory is often a small RAM disk shared by
 // every process on the host, so a whole built tree there can fill it for everyone; the worktree's disk has the room.
 import { mkdirSync, mkdtempSync } from 'node:fs';

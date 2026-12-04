@@ -1,4 +1,3 @@
-// @ts-check
 // The showcase's renderer: loading models and assembled vehicles, posing creatures, lighting and framing. The page
 // (app.js) and the review page (look.mjs) both draw through it, so a review image shows what the showcase shows.
 /** @import { GLTF } from 'three/addons/loaders/GLTFLoader.js' */

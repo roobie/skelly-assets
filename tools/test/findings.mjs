@@ -1,4 +1,3 @@
-// @ts-check
 // The clearance probe's findings (site/clearance.mjs, `clearanceProbe`) counted by kind, for tests to compare. A
 // failing deep comparison of the findings themselves builds a diff of thousands of points, which exhausts memory.
 /** @import { Findings } from '../../site/clearance.mjs' */

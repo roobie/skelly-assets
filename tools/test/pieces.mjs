@@ -1,4 +1,3 @@
-// @ts-check
 // How a kit's drawn pieces compare and meet, for the tests of kits that fit one thing in more than one way.
 /** @import { compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts' */
 /** @import { Piece, SlottedPiece } from '../pieceSolid.mjs' */

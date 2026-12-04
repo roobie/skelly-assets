@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { DollDressing } from '../dress.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';

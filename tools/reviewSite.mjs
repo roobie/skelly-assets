@@ -1,4 +1,3 @@
-// @ts-check
 // The showcase served to headless Chromium for the review tools (model-sheet.mjs, pose-sheet.mjs): the site built
 // without the tree's files (site/build.mjs --no-tree) over the tree itself, and a browser that draws WebGL on
 // SwiftShader since headless Chromium has no GPU.

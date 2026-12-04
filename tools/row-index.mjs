@@ -1,4 +1,3 @@
-// @ts-check
 // Regenerates the index.libsonnet of each folder of row files (the catalogue sets, the kits and the vehicles),
 // models/index.libsonnet, the whole catalogue those indexes make, models/catalogue/heads.libsonnet, the heads of every
 // row file's rows, and models/vehicles/placements.libsonnet. Jsonnet

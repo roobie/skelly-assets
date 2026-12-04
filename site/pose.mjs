@@ -1,4 +1,3 @@
-// @ts-check
 // The posing page: the doll, bare or dressed, bent at its rig's joints (rig.json, from tools/dollRig.mjs) by a pose
 // file, by sliders, by two-bone IK or by a clip, its worn pieces riding the parts they are drawn in, so a wearable's fit
 // can be reviewed in a pose and a pose or a clip authored by hand. A clearance probe marks where the body shows through

@@ -1,4 +1,3 @@
-// @ts-check
 // The elements a page's own markup holds, by id and as the kind their tag makes them, so a page's script reads them
 // without a cast and a page whose markup lost one says which.
 

@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Mesh, Object3D } from 'three' */
 /** @import { Motion } from '../packages/motion/src/motion.ts' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
