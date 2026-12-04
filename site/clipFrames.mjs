@@ -8,20 +8,26 @@ import { quatToMat3 } from './kinematics.mjs';
 
 /** @typedef {{ root: Vec3; rotations: Readonly<Record<string, Quat>> }} Frame A pose as a clip stores it. */
 /** @typedef {(w: number) => number} Easing */
+/** What a clip's cursor counts along: the gait's phase, a clock, or the game's own measure of progress. */
+export const CLIP_CURSORS = /** @type {const} */ (['gaitPhase', 'time', 'progress']);
+/** The numbers a clip states its span, period or pace in. */
+export const CLIP_SPANS = /** @type {const} */ ([
+  'durationSimSeconds',
+  'durationRealSeconds',
+  'periodSimSeconds',
+  'strideMetres',
+  'cycles',
+  'speedMetresPerSecond',
+]);
 /**
- * @typedef {object} Clip
- * @property {readonly Frame[]} frames
+ * @typedef {object} ClipTimings
  * @property {boolean} [loop]
- * @property {'gaitPhase' | 'time' | 'progress'} [cursor]
+ * @property {(typeof CLIP_CURSORS)[number]} [cursor]
  * @property {readonly number[]} [keyPhases]
  * @property {string | readonly string[]} [easing]
- * @property {number} [durationSimSeconds]
- * @property {number} [durationRealSeconds]
- * @property {number} [periodSimSeconds]
- * @property {number} [strideMetres]
- * @property {number} [cycles]
- * @property {number} [speedMetresPerSecond]
  */
+/** @typedef {{ [Key in (typeof CLIP_SPANS)[number]]?: number }} ClipSpans */
+/** @typedef {ClipTimings & ClipSpans & { frames: readonly Frame[] }} Clip */
 
 /**
  * A finite clip carries exactly one span key, named for the clock its caller samples it on; never guess.
