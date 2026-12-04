@@ -193,6 +193,8 @@ export function repaint(part, finishes) {
     const area = material.userData?.paintable;
     const paint = typeof area === 'string' && Object.hasOwn(finishes, area) ? finishes[area] : undefined;
     if (!paint) return material;
+    if (!material.isMeshStandardMaterial)
+      throw new Error(`the ${area} material is not a standard one, whose finish a paint sets`);
     if (!copies.has(material)) {
       const copy = material.clone();
       copy.color.setRGB(...paint.linear, THREE.LinearSRGBColorSpace);

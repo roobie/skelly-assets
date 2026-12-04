@@ -189,3 +189,11 @@ test('showcase paints each named area independently and leaves other copies alon
   }
   assert.notDeepEqual(drawnAt(original, 0).material.color.toArray(), red.linear);
 });
+
+test('showcase refuses to paint an area whose material is not a standard one', () => {
+  const unlit = new THREE.MeshBasicMaterial();
+  unlit.userData.paintable = 'paint';
+  const part = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), unlit));
+  const red = { linear: [1, 0, 0], metallic: 0.2, roughness: 0.7, opacity: 1 };
+  assert.throws(() => repaint(part, { paint: red }), /the paint material is not a standard one/);
+});
