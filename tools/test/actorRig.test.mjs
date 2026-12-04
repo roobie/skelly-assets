@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { BodyFile } from '../actorBake.mjs' */
 /** @import { TimelineExtras } from '../actorRigClips.mjs' */
 /** @import { Gltf, GltfAnimation, GltfSkin } from '../glb.mjs' */

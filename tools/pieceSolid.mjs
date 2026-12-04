@@ -1,4 +1,3 @@
-// @ts-check
 // The solid a piece draws, as a signed distance (negative inside) and its bounding box, so pieces of different kinds
 // can be tested against each other by sampling the space their boxes share.
 /** @import { AxisIndex, Vec3 } from './packages/construct/src/foundation/math.ts' */

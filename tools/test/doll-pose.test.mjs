@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Solid } from '../../site/clearance.mjs' */
 /** @import { Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';

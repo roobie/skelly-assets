@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Mat3, Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Rest, RestPiece } from '../../site/clearance.mjs' */
 /** @import { Rig } from '../../site/kinematics.mjs' */

@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { AxisIndex, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */
 /** @import { Quat } from '../packages/mobgen/src/core/math.ts' */

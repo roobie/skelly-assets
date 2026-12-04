@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { ExportPortMetadata } from './packages/thing-export/src/exportTypes.ts' */
 
 /**

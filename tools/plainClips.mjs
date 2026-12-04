@@ -1,4 +1,3 @@
-// @ts-check
 // The clips a model's page plays, composed in Node: the browser cannot import actorCompose (it reaches mobgen TypeScript
 // and Jsonnet source installation, while the dependency-free site has no bundler), so a clip that is composed over the
 // idle or a live clock is baked here into pose frames, and the page only plays frames (site/clipFrames.mjs, which this

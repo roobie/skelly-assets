@@ -1,4 +1,3 @@
-// @ts-check
 // The doll's wields, its melee weapons (models/poses/wields/wields.libsonnet) and its guns (models/poses/guns/
 // guns.libsonnet): each class's stances and strikes as pose files (models/poses/<class>_<action>_<kind>[-<key>].json),
 // as sequences the pose page plays, and as baked clips a game plays (`wieldClips`, tools/wieldBake.mjs). A key frame

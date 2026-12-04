@@ -1,4 +1,3 @@
-// @ts-check
 // Replays the compute of a cached check from a folder holding only the files its key lists, so that every module the
 // compute loads is shown to be in the keyed closure, and that it reads nothing relative to the working folder or from
 // the environment. What it reads by an absolute path is for the import scanner and the guard of the compute's source

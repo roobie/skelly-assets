@@ -1,4 +1,3 @@
-// @ts-check
 // The catalogue item a part of a compound model declares it is (`item` on the part in the model source), checked
 // against the models the tree builds, since a part id is a local name that no other model need share.
 import { readFileSync } from 'node:fs';

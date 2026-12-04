@@ -1,4 +1,3 @@
-// @ts-check
 // The wield class a held melee weapon's sidecar names (`wield`), checked against the classes the wields bake, since the
 // class picks the guard a game plays and nothing but the weapon's own row says which one it is held in.
 // A melee weapon is a model with a `strike` anchor; a gun has none, and is posed by its own family's clips instead.

@@ -1,4 +1,3 @@
-// @ts-check
 // The joint-cover report's reading (tools/jointCover.mjs): which skin shows, which of it a camera above sees, and how
 // a garment's keys become its row. The doll is the UAL doll as built, in jeans, whose knees open as it runs.
 /** @import { Mesh, Rest } from '../../site/clearance.mjs' */

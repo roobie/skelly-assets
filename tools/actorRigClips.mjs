@@ -1,4 +1,3 @@
-// @ts-check
 // Each of an actor's clips as one timed run of whole poses, for a player that knows nothing of clip kinds: the
 // rigged GLB (tools/actorRig.mjs) keys its animations on them. A clip that is played over another pose (an overlay,
 // joint deltas) or that runs on a live clock (an idle's motion) is composed here as tools/actorCompose.mjs composes

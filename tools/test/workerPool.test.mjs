@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { WorkerPool } from '../workerPool.mjs' */
 /** @import { poolTask } from './fixtures/poolTasks.mjs' */
 import assert from 'node:assert/strict';

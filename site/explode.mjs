@@ -1,4 +1,3 @@
-// @ts-check
 // How an assembly comes apart in an exploded view, shared by the showcase's viewer and the review tiles so both show
 // the same picture. Plain arrays, so the rule holds without three.js.
 //

@@ -1,4 +1,3 @@
-// @ts-check
 // Check that each rigid shell the game seats round the head clears the built player bust's head there
 // (models/head-seats.libsonnet). The game draws both from these models, so a shell that dips into the hair here lets
 // the hair show through it in the game; the consumer holds the worn shells to the same rule:

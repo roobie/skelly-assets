@@ -1,4 +1,3 @@
-// @ts-check
 // Holds every cue into skelly's source to the one form README.md, "Cues into skelly", sets. It checks the form
 // only: resolving a cue needs a skelly checkout, which this repository's checks do not have.
 import { execFileSync } from 'node:child_process';

@@ -1,4 +1,3 @@
-// @ts-check
 // Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree must satisfy its manifest and the
 // declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs) and
 // seat the rigid head shells clear of it and the solid helmets round it (tools/head-fit.mjs);

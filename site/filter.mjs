@@ -1,4 +1,3 @@
-// @ts-check
 // What the showcase page shows: which models a search, a category and the picked keywords and tags select, how that
 // state reads from and writes to the page's URL so a view can be linked, and the few models the landing page shows
 // before anything is chosen. No DOM and no three.js, so a test can run it.

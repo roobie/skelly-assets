@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { BuiltBone } from '../dollRig.mjs' */
 /** @import { Baked, BakedClip, HeldSeat, KeyPose, WieldClass, Wields } from '../wieldBake.mjs' */

@@ -1,4 +1,3 @@
-// @ts-check
 // Plain-JavaScript kinematics for a rig of bones, loaded as is by the browser and by Node. It is the twin of mobgen's
 // core/pose.ts and core/joints.ts over the same data: a bone has a head, a tail, a joint frame and limits, a pose is a
 // root translation plus one rotation per bone about its head in rest-world axes, composed parent to child. Keeping the

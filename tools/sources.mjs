@@ -1,4 +1,3 @@
-// @ts-check
 // Compile the packages' and the models' Jsonnet into ignored JSON twins so Node, TypeScript and Vite read the same files.
 // Await installJsonnetSources before importing package code, or run this module directly to refresh the twins (with
 // --digest, to print the digest of their inputs instead). Each row file, the finished rows of the sets, the kits and the

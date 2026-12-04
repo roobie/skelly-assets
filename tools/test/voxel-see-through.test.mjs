@@ -1,4 +1,3 @@
-// @ts-check
 // Scans every voxel model of the firearms pack, as the build writes it, for lines a player sees straight through.
 // A hole is an empty lattice line along an axis whose four neighbouring lines are all filled. Holes are checked per
 // part: a gap between two parts is out of scope here.

@@ -1,4 +1,3 @@
-// @ts-check
 // Dressing a wearable on a doll by the rule in models/dressing.libsonnet: the sites the showcase (site/build.mjs)
 // composes into its worn view, which the review sheets draw too. A doll is a target of that rule, a record under the
 // dressing's `dolls` by id; `dollDressing` gives the rule as one doll wears it, which every function here that takes a

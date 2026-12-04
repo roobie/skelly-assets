@@ -1,4 +1,3 @@
-// @ts-check
 // How the moving parts of a vehicle stand at a point of their clock, shared by the showcase's "Open" view and the swing
 // check (tools/swingClearance.mjs), so what the viewer draws open is what the check proved clear. Plain arrays, no
 // three.js. A motion is `@skelly/motion`'s `Motion`; a pose is one rigid motion as twelve numbers: a row-major 3x3 turn, then

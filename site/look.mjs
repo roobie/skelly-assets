@@ -1,4 +1,3 @@
-// @ts-check
 // The review page: draws one model, assembled vehicle or kit assembly as a still tile of four views through the
 // showcase's renderer, with a ground grid so size reads off the picture, since every view is fitted to its square. A
 // vehicle's, an assembly's or a component model's tile adds its exploded view beside them, twice a view's size because

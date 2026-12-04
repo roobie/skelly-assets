@@ -1,4 +1,3 @@
-// @ts-check
 // A held gun's parts moved by the motions its sidecar gives them (`gun.action.parts` and `gun.moving`), for the pose
 // page, the review page and for the tests that check what it does.
 // It builds its matrices from the nodes' own, so it imports no three.js and node tests load it as the page does.

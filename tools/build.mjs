@@ -1,4 +1,3 @@
-// @ts-check
 // Builds the repo's models from their sources in models/ into GLB files.
 // Usage: node tools/build.mjs [--out dir] [--cache dir | --no-cache] [rowId ...], or node tools/build.mjs --shard i/n
 // [--cache dir] to only fill the cache with one shard of the complete build's cacheable rows (fillCacheShard). The cache

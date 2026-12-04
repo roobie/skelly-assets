@@ -1,4 +1,3 @@
-// @ts-check
 // Mobgen authors figures facing -Z and model files face +z (docs/decisions/0002-model-frame.md), so every actor
 // file passes through this one turn on export; see tools/packages/mobgen/src/core/conventions.ts, TO_MODEL_FRAME.
 // Turning the baked values, rather than the generator's authoring frame, leaves every authored sign in mobgen as

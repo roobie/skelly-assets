@@ -1,4 +1,3 @@
-// @ts-check
 // The showcase page: a grid of thumbnails drawn by one shared offscreen renderer, and a viewer dialog with orbit
 // controls and, for creatures, their body-backed pose clips. A vehicle is shown assembled from its parts' models, and
 // can be exploded to show each part apart from the others, as can a model that comes in components, or opened, with

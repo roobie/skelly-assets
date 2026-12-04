@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { BuiltBone } from '../dollRig.mjs' */
 /** @import { Mat3, Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Pose } from '../../site/kinematics.mjs' */

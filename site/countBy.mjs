@@ -1,4 +1,3 @@
-// @ts-check
 // How many findings share each value of a key. A module of its own, as the pose page and the pose sheet both report
 // findings this way and neither should reach the clearance probe, whose closure the bakes are cached by, for it.
 

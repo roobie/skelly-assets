@@ -1,4 +1,3 @@
-// @ts-check
 // A doll's rig from its record's rig content (models/dolls/<id>/rig.libsonnet) and the built doll (tools/dress.mjs,
 // `dollOf`): a bone per doll part copy in mobgen's bone shape (id, parent, head, tail, frame, limits, parents first),
 // with a `bind` naming the part copy it moves, the model that draws it and where it rests in the bone's node, so

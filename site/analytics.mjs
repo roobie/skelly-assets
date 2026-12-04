@@ -1,4 +1,3 @@
-// @ts-check
 // The visit counter of the Pages deploy: Simple Analytics, which needs no configuration, and the site footer that
 // carries its badge and the rendered version. They are added to the assembled site rather than to each page's source or each viewer's build, so no page that is published can
 // miss the script.

@@ -1,4 +1,3 @@
-// @ts-check
 // The rigged GLB: the actor's mesh skinned to a joint per bone, with each clip as a glTF animation, for a consumer
 // that plays glTF animations rather than posing the body from its clips itself.
 //

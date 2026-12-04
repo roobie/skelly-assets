@@ -1,4 +1,3 @@
-// @ts-check
 // Where produced files live: built/<packId>/<logical path>, the pack id naming the content pack that declares the
 // file (a recipe file, a roster pack in models/export.json, a mob row's `pack` in models/mobs.json or a sound file).
 import { readdirSync, readFileSync } from 'node:fs';

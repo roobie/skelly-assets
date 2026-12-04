@@ -1,4 +1,3 @@
-// @ts-check
 // What a review tile can be asked to show besides its entry whole from the review views, shared by the review page
 // (look.mjs) and the tool that drives it (tools/model-sheet.mjs) so both read a request alike, and which entries the
 // page draws and offers in its picker. Plain data, so the rules hold without three.js.

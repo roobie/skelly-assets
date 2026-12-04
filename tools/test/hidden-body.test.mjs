@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { LooseSite, PartMesh, PieceSite, WornSite } from '../dress.mjs' */
 /** @import { MeshesOf, PartBoundRig } from '../dollRig.mjs' */

@@ -1,4 +1,3 @@
-// @ts-check
 // Source probes over a compound row's pieces, for ranking the catalogue rows a reviewer has not yet looked at: runs of
 // pieces that draw one pipe, wire or rail in a way the voxel grain breaks up. Like the shape probes (shapeProbe.mjs)
 // they rank a review queue rather than fail a build; see ../docs/decisions/0018-review-probes.md.

@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Figure } from './actorFigure.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */

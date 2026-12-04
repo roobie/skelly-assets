@@ -1,4 +1,3 @@
-// @ts-check
 // Clip frames, as a clip stores them: sampling a clip and decoding a frame into matrices. Loaded as is by the browser
 // and by Node, because the browser cannot reach tools/actorCompose.mjs (mobgen TypeScript, Jsonnet source). That
 // module re-exports it. Nothing here imports three.js, so the decode path stays free of the renderer.

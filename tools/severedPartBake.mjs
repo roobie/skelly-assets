@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { SeveredPlan } from './severedParts.mjs' */
 /** @import { MobPaint } from './layout.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */

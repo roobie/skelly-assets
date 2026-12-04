@@ -1,4 +1,3 @@
-// @ts-check
 // Vehicle placements: the part at each site of a vehicle, where it sits in the model frame and whether it is a
 // mirrored far-side twin, its title, and the tags the vehicle adds to its body's. Sources are
 // models/vehicles/<vehicle>.placements.libsonnet, built from models/vehicles/site.libsonnet; a variant names its parent

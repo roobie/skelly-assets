@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Mat3, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from '../../site/clearance.mjs' */
 /** @import { HandShape, Hold } from '../../site/fingers.mjs' */

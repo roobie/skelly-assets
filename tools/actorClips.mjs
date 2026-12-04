@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
 /** @import { MobRow, MobRun } from './layout.mjs' */

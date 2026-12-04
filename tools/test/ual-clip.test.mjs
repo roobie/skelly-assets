@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { BuiltBone } from '../dollRig.mjs' */
 /** @import { SkeletonFile } from '../ual-skeleton.mjs' */

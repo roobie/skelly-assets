@@ -1,4 +1,3 @@
-// @ts-check
 // The compute of the doll's wields (tools/wields.mjs): a class's key frames compiled and blended into clips, and what
 // the frames' reports show wrong. It reads only what it is given, so a worker thread can run it and the wield cache
 // keep what it returns, keyed by the code this module imports and no more: the driver's files, cache and pool code are

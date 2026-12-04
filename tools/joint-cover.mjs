@@ -1,4 +1,3 @@
-// @ts-check
 // Reports what every fitted garment bares at the knee, the elbow and the neck as the UAL doll walks, jogs and sprints,
 // as a camera straight above sees it (tools/jointCover.mjs). It is a report and no gate: it ranks the garments by the
 // skin that shows from above so a reviewer knows which to look at.

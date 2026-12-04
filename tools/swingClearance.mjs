@@ -1,4 +1,3 @@
-// @ts-check
 // Proves that the parts of a vehicle that open swing clear of the rest of it. Each site whose part has a motion sweeps
 // from rest to its stop against every other site's pieces and the ground, and every such site opens at once for a final
 // pose that catches doors meeting each other. Contact is judged relative to rest: a pair counts only when it sinks a

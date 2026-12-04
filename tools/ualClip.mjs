@@ -1,4 +1,3 @@
-// @ts-check
 // The UAL mannequin's clips (models/references/ual1) as a game on its skeleton plays them: each node's world transform
 // at one key, and from those the move of each bone of the UAL doll's rig from its rest. The joint-cover report
 // (tools/joint-cover.mjs) and the clip tests pose the doll with it.

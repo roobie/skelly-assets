@@ -1,4 +1,3 @@
-// @ts-check
 // The tools a recipe row can belong to, each with the kinds it owns, its layout under a pack, and the two halves of its
 // loader: `tasks` checks a tool's rows together and gives each the portable data its export needs, and `exportOf`
 // turns one task into its export on a worker thread.

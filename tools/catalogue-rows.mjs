@@ -1,4 +1,3 @@
-// @ts-check
 // The catalogue as one JSON file per row, `<folder>/<id>.json`, and a manifest that lists the ids in catalogue order.
 // A reader wants one row or a few by id, and an edit reaches one or two rows, so a row's file is written only when its
 // bytes change and nothing a dev server watches moves but that. The folder is not the source of truth, because a
