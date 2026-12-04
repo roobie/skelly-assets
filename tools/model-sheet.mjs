@@ -88,6 +88,8 @@ try {
   mkdirSync(join(out, 'tiles'), { recursive: true });
   for (const id of ids) {
     const digest = lookDigest(built, manifest, id);
+    /** @type {[string, number, LookOptions]} */
+    const args = [id, size, options];
     try {
       const { png, ...facts } = await page.evaluate(
         /**
@@ -98,7 +100,7 @@ try {
           /** @type {Window & typeof globalThis & { look: (id: string, size: number, options: LookOptions) => Promise<LookTile> }} */ (
             window
           ).look(entry, pixels, asked),
-        [id, size, options],
+        args,
       );
       writeAtomic(join(out, 'tiles', `${id}.png`), Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));
       drawn.push({ id, look, ...facts, digest });

@@ -27,10 +27,7 @@ export const openSurfaceTest = async (): Promise<Call> => {
     'surfaceTest',
   );
   return async (method, ...args) => {
-    const answer = await page.evaluate(
-      ([name, given]: readonly [typeof method, typeof args]) => window.surfaceTest(name, ...given),
-      [method, args] as const,
-    );
+    const answer = await page.evaluate(([name, given]) => window.surfaceTest(name, ...given), [method, args] as const);
     if (errors.length > 0) throw new Error(`the page failed: ${errors.join('; ')}`);
     return answer as ReturnType<SurfaceTestApi[typeof method]>;
   };
