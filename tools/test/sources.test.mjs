@@ -1,6 +1,6 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
@@ -20,8 +20,15 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
+import { isList } from '../../site/isList.mjs';
+import { lookup } from '../../site/lookup.mjs';
+import { readManifest } from '../catalogue-rows.mjs';
 import { SHARED_ENTRY_LIFE_MS } from '../entryFolder.mjs';
+import { isObject } from '../facetTerms.mjs';
 import { compilerCode, jsonnetFiles, refreshJsonnetTwins } from '../sources.mjs';
+import { sha256 } from '../ual-skeleton.mjs';
+
+/** @import { Stamp, StoreFolders } from '../sources.mjs' */
 
 const execFileAsync = promisify(execFile);
 
@@ -52,6 +59,7 @@ test('no tracked JSON has a Jsonnet twin', () => {
   );
 });
 
+/** @param {string} path */
 const moduleUrl = (path) => JSON.stringify(pathToFileURL(resolve(import.meta.dirname, path)).href);
 
 // Another process's refresh, as a checkout sharing the store runs it.
@@ -84,93 +92,145 @@ await refreshJsonnetTwins(sources, options);
 
 // A miniature repository: two twins over libraries, one over a row index, and the empty compile root the compiler runs
 // in. The store sits under the root, as the default store does, and never enters a closure, unless the test names one.
-const withTwinFixture = async (check, { store: sharedStore } = {}) => {
-  const root = mkdtempSync(join(tmpdir(), 'sources-'));
+/**
+ * @param {string} root
+ * @param {string} store
+ */
+const twinFixture = (root, store) => {
+  /**
+   * @param {string} path
+   * @param {string} text
+   */
   const write = (path, text) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   };
+  mkdirSync(join(root, 'tools'));
+  write('lib/value.libsonnet', '{ value: 1 }');
+  write('lib/other.libsonnet', '{ other: 1 }');
+  write('rows/a.libsonnet', "[{ id: 'a', value: 1 }]");
+  write('rows/b.libsonnet', "[{ id: 'b' }]");
+  write('rows/index.libsonnet', "{ a: import 'rows/a.libsonnet', b: import 'rows/b.libsonnet' }");
+  write('source.jsonnet', "import 'lib/value.libsonnet'");
+  write('other.jsonnet', "import 'lib/other.libsonnet'");
+  write('pkg/nested.jsonnet', "import 'lib/value.libsonnet'");
+  write('catalogue.jsonnet', "std.flattenArrays(std.objectValues(import 'rows/index.libsonnet'))");
+  // The heads list each row file's rows by their id, as models/catalogue/heads.libsonnet lists the six fields; a
+  // reader of them needs no row.
+  write(
+    'rows/heads.libsonnet',
+    "local heads(rows) = [{ id: row.id } for row in rows]; { 'rows/a.libsonnet': heads(import 'rows/a.libsonnet'), 'rows/b.libsonnet': heads(import 'rows/b.libsonnet') }",
+  );
+  write('pkg/reader.jsonnet', "std.flattenArrays(std.objectValues(import 'rows/heads.libsonnet'))");
+  const sources = ['source', 'other', 'pkg/nested', 'catalogue', 'pkg/reader'].map((name) =>
+    join(root, `${name}.jsonnet`),
+  );
+  const stamp = join(root, '.build', 'stamp');
+  /** @param {readonly string[]} code */
+  const options = (code) => ({
+    root,
+    stamp,
+    store,
+    code,
+    rowIndexes: [join(root, 'rows/index.libsonnet')],
+    heads: join(root, 'rows/heads.libsonnet'),
+  });
+  /** @param {readonly string[]} [code] */
+  const refresh = (code = []) => refreshJsonnetTwins(sources, options(code));
+  const catalogue = { folder: join(root, 'catalogue'), manifest: join(root, 'catalogue.ids.json') };
+  const refreshRows = () => refreshJsonnetTwins(sources, { ...options([]), catalogue });
+  /** @param {string} id */
+  const rowFile = (id) => join(catalogue.folder, `${id}.json`);
+  const refreshElsewhere = () =>
+    execFileAsync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      REFRESH_ELSEWHERE,
+      JSON.stringify({ sources, ...options([]) }),
+    ]);
+  /**
+   * @param {string} prefix
+   * @param {string} path
+   * @param {string} text
+   */
+  const refreshEditedMidway = (prefix, path, text) =>
+    execFileAsync(process.execPath, [
+      '--experimental-test-module-mocks',
+      '--input-type=module',
+      '-e',
+      REFRESH_EDITED_MIDWAY,
+      JSON.stringify({ prefix, file: join(root, path), text, sources, ...options([]) }),
+    ]);
+  /** @param {string} name */
+  const twin = (name) => readFileSync(join(root, `${name}.json`), 'utf8');
+  /**
+   * @param {string} name
+   * @returns {unknown}
+   */
+  const value = (name) => JSON.parse(twin(name));
+  /** @param {string} name */
+  const keep = (name) => writeFileSync(join(root, `${name}.json`), 'kept');
+  // The stored entry, of `kind` rows or twins, whose JSON value `matches`, if there is one.
+  /**
+   * @param {keyof StoreFolders} kind
+   * @param {(json: unknown) => boolean} matches
+   * @returns {string | undefined}
+   */
+  const entry = (kind, matches) =>
+    readdirSync(join(store, kind))
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => join(store, kind, name))
+      .find((path) => matches(JSON.parse(readFileSync(path, 'utf8'))));
+  /**
+   * The stored entry that `entry` finds, which must be there.
+   * @param {keyof StoreFolders} kind
+   * @param {(json: unknown) => boolean} matches
+   * @returns {string}
+   */
+  const storedEntry = (kind, matches) => {
+    const found = entry(kind, matches);
+    assert.ok(found !== undefined, `no ${kind} entry in the store matches`);
+    return found;
+  };
+  return {
+    root,
+    write,
+    sources,
+    store,
+    stamp,
+    refresh,
+    catalogue,
+    refreshRows,
+    rowFile,
+    refreshElsewhere,
+    refreshEditedMidway,
+    twin,
+    value,
+    keep,
+    entry,
+    storedEntry,
+  };
+};
+
+/** @typedef {ReturnType<typeof twinFixture>} Fixture */
+
+/**
+ * @param {(fixture: Fixture) => Promise<void>} check
+ * @param {{ store?: string }} [options] A store shared with other fixtures, where the fixture's own is not wanted.
+ */
+const withTwinFixture = async (check, { store } = {}) => {
+  const root = mkdtempSync(join(tmpdir(), 'sources-'));
   try {
-    mkdirSync(join(root, 'tools'));
-    write('lib/value.libsonnet', '{ value: 1 }');
-    write('lib/other.libsonnet', '{ other: 1 }');
-    write('rows/a.libsonnet', "[{ id: 'a', value: 1 }]");
-    write('rows/b.libsonnet', "[{ id: 'b' }]");
-    write('rows/index.libsonnet', "{ a: import 'rows/a.libsonnet', b: import 'rows/b.libsonnet' }");
-    write('source.jsonnet', "import 'lib/value.libsonnet'");
-    write('other.jsonnet', "import 'lib/other.libsonnet'");
-    write('pkg/nested.jsonnet', "import 'lib/value.libsonnet'");
-    write('catalogue.jsonnet', "std.flattenArrays(std.objectValues(import 'rows/index.libsonnet'))");
-    // The heads list each row file's rows by their id, as models/catalogue/heads.libsonnet lists the six fields; a
-    // reader of them needs no row.
-    write(
-      'rows/heads.libsonnet',
-      "local heads(rows) = [{ id: row.id } for row in rows]; { 'rows/a.libsonnet': heads(import 'rows/a.libsonnet'), 'rows/b.libsonnet': heads(import 'rows/b.libsonnet') }",
-    );
-    write('pkg/reader.jsonnet', "std.flattenArrays(std.objectValues(import 'rows/heads.libsonnet'))");
-    const sources = ['source', 'other', 'pkg/nested', 'catalogue', 'pkg/reader'].map((name) =>
-      join(root, `${name}.jsonnet`),
-    );
-    const store = sharedStore ?? join(root, '.build', 'store');
-    const stamp = join(root, '.build', 'stamp');
-    const options = (code) => ({
-      root,
-      stamp,
-      store,
-      code,
-      rowIndexes: [join(root, 'rows/index.libsonnet')],
-      heads: join(root, 'rows/heads.libsonnet'),
-    });
-    const refresh = (code = []) => refreshJsonnetTwins(sources, options(code));
-    const catalogue = { folder: join(root, 'catalogue'), manifest: join(root, 'catalogue.ids.json') };
-    const refreshRows = () => refreshJsonnetTwins(sources, { ...options([]), catalogue });
-    const rowFile = (id) => join(catalogue.folder, `${id}.json`);
-    const refreshElsewhere = () =>
-      execFileAsync(process.execPath, [
-        '--input-type=module',
-        '-e',
-        REFRESH_ELSEWHERE,
-        JSON.stringify({ sources, ...options([]) }),
-      ]);
-    const refreshEditedMidway = (prefix, path, text) =>
-      execFileAsync(process.execPath, [
-        '--experimental-test-module-mocks',
-        '--input-type=module',
-        '-e',
-        REFRESH_EDITED_MIDWAY,
-        JSON.stringify({ prefix, file: join(root, path), text, sources, ...options([]) }),
-      ]);
-    const twin = (name) => readFileSync(join(root, `${name}.json`), 'utf8');
-    const value = (name) => JSON.parse(twin(name));
-    const keep = (name) => writeFileSync(join(root, `${name}.json`), 'kept');
-    // The stored entry, of `kind` rows or twins, whose JSON value `matches`.
-    const entry = (kind, matches) =>
-      readdirSync(join(store, kind))
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => join(store, kind, name))
-        .find((path) => matches(JSON.parse(readFileSync(path, 'utf8'))));
-    await check({
-      root,
-      write,
-      sources,
-      store,
-      stamp,
-      refresh,
-      catalogue,
-      refreshRows,
-      rowFile,
-      refreshElsewhere,
-      refreshEditedMidway,
-      twin,
-      value,
-      keep,
-      entry,
-    });
+    await check(twinFixture(root, store ?? join(root, '.build', 'store')));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 };
 
+/**
+ * @param {string} name
+ * @param {(fixture: Fixture) => Promise<void>} check
+ */
 const fixtureTest = (name, check) =>
   test(name, () =>
     withTwinFixture(async (fixture) => {
@@ -178,6 +238,26 @@ const fixtureTest = (name, check) =>
       await check(fixture);
     }),
   );
+
+// What a stored entry holds: a row file's fragment, which lists its rows, and a twin's value.
+/**
+ * @param {string} id
+ * @returns {(json: unknown) => boolean}
+ */
+const fragmentOf = (id) => (json) => isList(json) && isObject(json[0]) && json[0].id === id;
+/**
+ * @param {number} value
+ * @returns {(json: unknown) => boolean}
+ */
+const twinOf = (value) => (json) => isObject(json) && json.value === value;
+/**
+ * The last of a catalogue's rows, which must list some.
+ * @param {unknown} rows
+ */
+const lastOf = (rows) => {
+  assert.ok(isList(rows) && rows.length > 0, 'the catalogue lists no rows');
+  return rows.at(-1);
+};
 
 fixtureTest('unchanged inputs reuse the existing twins without recompiling', async ({ refresh, twin, keep }) => {
   keep('source');
@@ -199,11 +279,8 @@ fixtureTest(
 
 fixtureTest(
   'an edited row file recompiles its own fragment, which the twin reads',
-  async ({ write, refresh, value, entry }) => {
-    writeFileSync(
-      entry('rows', ([row]) => row.id === 'b'),
-      JSON.stringify([{ id: 'b', kept: true }]),
-    );
+  async ({ write, refresh, value, storedEntry }) => {
+    writeFileSync(storedEntry('rows', fragmentOf('b')), JSON.stringify([{ id: 'b', kept: true }]));
     write('rows/a.libsonnet', "[{ id: 'a', value: 2 }]");
     await refresh();
     assert.deepEqual(value('catalogue'), [
@@ -215,24 +292,21 @@ fixtureTest(
 
 fixtureTest(
   "a row file over another row file compiles over that file's fragment, which an edit of either recompiles",
-  async ({ write, refresh, value, entry }) => {
+  async ({ write, refresh, value, storedEntry }) => {
     write('rows/c.libsonnet', "[{ id: 'c', from: (import 'rows/a.libsonnet')[0].value }]");
     write(
       'rows/index.libsonnet',
       "{ a: import 'rows/a.libsonnet', b: import 'rows/b.libsonnet', c: import 'rows/c.libsonnet' }",
     );
     await refresh();
-    assert.deepEqual(value('catalogue').at(-1), { id: 'c', from: 1 });
-    writeFileSync(
-      entry('rows', ([row]) => row.id === 'a'),
-      JSON.stringify([{ id: 'a', value: 5 }]),
-    );
+    assert.deepEqual(lastOf(value('catalogue')), { id: 'c', from: 1 });
+    writeFileSync(storedEntry('rows', fragmentOf('a')), JSON.stringify([{ id: 'a', value: 5 }]));
     write('rows/c.libsonnet', "[{ id: 'c', from: (import 'rows/a.libsonnet')[0].value, edited: true }]");
     await refresh();
-    assert.deepEqual(value('catalogue').at(-1), { id: 'c', from: 5, edited: true });
+    assert.deepEqual(lastOf(value('catalogue')), { id: 'c', from: 5, edited: true });
     write('rows/a.libsonnet', "[{ id: 'a', value: 7 }]");
     await refresh();
-    assert.deepEqual(value('catalogue').at(-1), { id: 'c', from: 7, edited: true });
+    assert.deepEqual(lastOf(value('catalogue')), { id: 'c', from: 7, edited: true });
   },
 );
 
@@ -248,17 +322,19 @@ fixtureTest('row files that import each other fail naming their order', async ({
 
 // A fragment is its row file's manifested JSON, so a row file that is not plain data would build differently from its
 // source; the compile refuses it, naming the file and the field.
-for (const [problem, row, message] of [
+/** @type {[problem: string, row: string, message: RegExp][]} */
+const IMPURE_ROWS = [
   ['a function', "{ id: 'b', shape: function(x) x }", /\[0\]\.shape: is a function/],
   ['a hidden field', "{ id: 'b', parts:: [] }", /\[0\]\.parts: is hidden/],
   ['a late-bound self', "{ id: 'b', size: 1, box: { edge: $.size } }", /\[0\]\.box: reads late-bound self\.size/],
   ['a super', "{ id: 'b', tags+: ['round'] }", /\[0\]\.tags: reads super\.tags/],
-]) {
+];
+for (const [problem, row, message] of IMPURE_ROWS) {
   fixtureTest(`a row file with ${problem} fails naming its file and field`, async ({ write, refresh }) => {
     write('rows/b.libsonnet', `[${row}]`);
     await assert.rejects(
       refresh(),
-      (error) => error.message.includes('rows/b.libsonnet') && message.test(error.message),
+      (error) => error instanceof Error && error.message.includes('rows/b.libsonnet') && message.test(error.message),
     );
   });
 }
@@ -272,12 +348,15 @@ fixtureTest('a new file that shadows an import recompiles its importer', async (
 // The refresh keyed the file before the edit, so the edited output must not land under that key, nor the twin be
 // stamped with it, or undoing the edit would leave the edited twin in place. A twin over an edited fragment is keyed by
 // that fragment's digest, which it was built from, so it may be stored; the fragment may not.
+/** @param {unknown} json */
 const edited = (json) => JSON.stringify(json).includes('"value":2');
 // A twin compiles by importing its source, and a row file by the expression that reads its rows.
-for (const [compiled, prefix, path, text, name, kinds] of [
+/** @type {[compiled: string, prefix: string, path: string, text: string, name: string, kinds: (keyof StoreFolders)[]][]} */
+const EDITS_MIDWAY = [
   ['a twin', 'import ', 'lib/value.libsonnet', '{ value: 2 }', 'source', ['rows', 'twins']],
   ['a row file', 'local ', 'rows/a.libsonnet', "[{ id: 'a', value: 2 }]", 'catalogue', ['rows']],
-]) {
+];
+for (const [compiled, prefix, path, text, name, kinds] of EDITS_MIDWAY) {
   test(`a file edited before ${compiled} reads it serves the checkout but lands nowhere under its old key`, () =>
     withTwinFixture(async ({ root, write, refresh, refreshEditedMidway, value, entry }) => {
       const original = readFileSync(join(root, path), 'utf8');
@@ -292,11 +371,8 @@ for (const [compiled, prefix, path, text, name, kinds] of [
 
 fixtureTest(
   'a fresh checkout takes the stored twins of the same inputs',
-  async ({ root, stamp, refresh, twin, entry }) => {
-    writeFileSync(
-      entry('twins', (twin) => twin.value === 1),
-      '"stored"',
-    );
+  async ({ root, stamp, refresh, twin, storedEntry }) => {
+    writeFileSync(storedEntry('twins', twinOf(1)), '"stored"');
     rmSync(join(root, 'source.json'));
     rmSync(stamp);
     await refresh();
@@ -306,8 +382,8 @@ fixtureTest(
 
 fixtureTest(
   'a private store left by other inputs yields their twins never and keeps none of them',
-  async ({ root, write, stamp, refresh, value, entry }) => {
-    const old = entry('twins', (twin) => twin.value === 1);
+  async ({ root, write, stamp, refresh, value, storedEntry }) => {
+    const old = storedEntry('twins', twinOf(1));
     write('lib/value.libsonnet', '{ value: 2 }');
     rmSync(join(root, 'source.json'));
     rmSync(stamp);
@@ -318,6 +394,7 @@ fixtureTest(
 );
 
 // A store shared by worktrees and users is setgid and group-writable, as the host's would be.
+/** @param {(store: string) => Promise<void>} check */
 const withSharedStore = async (check) => {
   const store = mkdtempSync(join(tmpdir(), 'twin-store-'));
   chmodSync(store, 0o2775);
@@ -331,16 +408,17 @@ const withSharedStore = async (check) => {
 test('a shared store keeps what other checkouts used lately and drops what none used for an entry life', () =>
   withSharedStore((store) =>
     withTwinFixture(
-      async ({ write, refresh, value, entry }) => {
+      async ({ write, refresh, value, storedEntry }) => {
+        /** @param {string} text */
         const recompile = async (text) => {
           write('lib/value.libsonnet', text);
           await refresh();
         };
         await refresh();
-        const first = entry('twins', (twin) => twin.value === 1);
+        const first = storedEntry('twins', twinOf(1));
         await recompile('{ value: 2 }');
         assert.ok(existsSync(first), 'an entry another checkout may still use is kept');
-        const second = entry('twins', (twin) => twin.value === 2);
+        const second = storedEntry('twins', twinOf(2));
         const aged = (Date.now() - SHARED_ENTRY_LIFE_MS - 60_000) / 1000;
         utimesSync(first, aged, aged);
         await recompile('{ value: 3 }');
@@ -441,10 +519,14 @@ test('the twin digest covers this module, the compiler driver, the plain-data ch
     assert.ok(code.includes(driver), driver);
 });
 
+/** @param {string} path */
+const mtimeOf = (path) => statSync(path).mtimeMs;
+
 fixtureTest(
   'a twin whose bytes come out as they were keeps its mtime',
   async ({ root, write, refresh, value, twin, keep }) => {
-    const mtime = (name) => statSync(join(root, `${name}.json`)).mtimeMs;
+    /** @param {string} name */
+    const mtime = (name) => mtimeOf(join(root, `${name}.json`));
     const past = new Date(mtime('source') - 60_000);
     for (const name of ['source', 'other']) utimesSync(join(root, `${name}.json`), past, past);
     // Both twins go stale: one comes out different, the other the same, as a comment edit does.
@@ -481,7 +563,7 @@ fixtureTest(
     write('rows/a.libsonnet', "[{ id: 'a2', value: 1 }]");
     await refresh();
     assert.deepEqual(value('pkg/reader'), [{ id: 'a2' }, { id: 'b' }]);
-    assert.equal(value('catalogue')[0].id, 'a2');
+    assert.deepEqual(value('catalogue'), [{ id: 'a2', value: 1 }, { id: 'b' }]);
     keep('pkg/reader');
     await refresh();
     assert.equal(twin('pkg/reader'), 'kept');
@@ -509,14 +591,14 @@ fixtureTest('an unchanged tree reads no store entry', async ({ store, refresh, k
 
 fixtureTest(
   'the stamp names each row file by its key and the digests of its fragment and its heads',
-  async ({ stamp, entry }) => {
+  async ({ stamp, storedEntry }) => {
+    /** @type {Stamp} */
     const { rows } = JSON.parse(readFileSync(stamp, 'utf8'));
-    const [key, fragmentDigest, headsDigest] = rows['rows/a.libsonnet'];
-    const fragment = entry('rows', ([row]) => row.id === 'a');
-    const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+    const [key, fragmentDigest, headsDigest] = lookup(rows, 'rows/a.libsonnet', 'stamped row file');
+    const fragment = storedEntry('rows', fragmentOf('a'));
     assert.equal(basename(fragment), `${key}.json`);
-    assert.equal(digest(fragment), fragmentDigest);
-    assert.equal(digest(fragment.replace(/\.json$/, '.heads')), headsDigest);
+    assert.equal(sha256(readFileSync(fragment)), fragmentDigest);
+    assert.equal(sha256(readFileSync(fragment.replace(/\.json$/, '.heads'))), headsDigest);
   },
 );
 
@@ -541,7 +623,9 @@ fixtureTest('a row file added reaches the twins over the heads', async ({ write,
 
 // A compile stands in for a row file through the overlay, which mirrors only the plain paths below the root and is only
 // a library path: any other way to the file would read it under a key that holds the stand-in's digest.
-for (const [name, files] of [
+// The files a fixture is given, as text or as text of its root.
+/** @type {[name: string, files: Record<string, string | ((root: string) => string)>][]} */
+const STAND_IN_IMPORTS = [
   ['from the root beside it', { 'source.jsonnet': "import 'rows/a.libsonnet'" }],
   [
     'from the folder beside it',
@@ -560,7 +644,8 @@ for (const [name, files] of [
       'pkg/deep/x.libsonnet': "import '../rows/a.libsonnet'",
     },
   ],
-]) {
+];
+for (const [name, files] of STAND_IN_IMPORTS) {
   fixtureTest(`a file that imports a stand-in ${name} is refused`, async ({ root, write, refresh }) => {
     for (const [path, text] of Object.entries(files)) write(path, typeof text === 'function' ? text(root) : text);
     await assert.rejects(refresh(), /a file a compile stands in for/);
@@ -574,15 +659,20 @@ fixtureTest('a file that imports a stand-in by its root-relative path is served'
 });
 
 // The catalogue's rows come out one to a file, listed by a manifest, and only a row that changed is written again.
-const mtimeOf = (path) => statSync(path).mtimeMs;
-const readManifest = ({ catalogue }) => JSON.parse(readFileSync(catalogue.manifest, 'utf8'));
-const manifestOf = (fixture) => Object.values(readManifest(fixture).shards).flatMap(({ ids }) => ids);
+/** @param {Fixture} fixture */
+const manifestIn = ({ catalogue }) => {
+  const manifest = readManifest(catalogue.manifest);
+  assert.ok(manifest !== undefined, `${catalogue.manifest} holds no sound manifest`);
+  return manifest;
+};
+/** @param {Fixture} fixture */
+const manifestOf = (fixture) => Object.values(manifestIn(fixture).shards).flatMap(({ ids }) => ids);
 
 fixtureTest('the catalogue is a file for each row and a manifest of their ids in order', async (fixture) => {
   await fixture.refreshRows();
   assert.deepEqual(manifestOf(fixture), ['a', 'b']);
   assert.deepEqual(
-    Object.entries(readManifest(fixture).shards).map(([path, { ids }]) => [path, ids]),
+    Object.entries(manifestIn(fixture).shards).map(([path, { ids }]) => [path, ids]),
     [
       ['rows/a.libsonnet', ['a']],
       ['rows/b.libsonnet', ['b']],
@@ -642,13 +732,13 @@ fixtureTest('a row file deleted from the catalogue is written again', async (fix
 fixtureTest('rows written from another fragment than the current one are written again', async (fixture) => {
   await fixture.refreshRows();
   // What a checkout of another branch leaves: the twins' stamp is current, the rows are another fragment's.
-  const manifest = readManifest(fixture);
-  manifest.shards['rows/a.libsonnet'].digest = 'another fragment';
+  const manifest = manifestIn(fixture);
+  lookup(manifest.shards, 'rows/a.libsonnet', 'shard').digest = 'another fragment';
   writeFileSync(fixture.catalogue.manifest, JSON.stringify(manifest));
   writeFileSync(fixture.rowFile('a'), '{"id":"a","value":9}');
   await fixture.refreshRows();
   assert.deepEqual(JSON.parse(readFileSync(fixture.rowFile('a'), 'utf8')), { id: 'a', value: 1 });
-  assert.notEqual(readManifest(fixture).shards['rows/a.libsonnet'].digest, 'another fragment');
+  assert.notEqual(lookup(manifestIn(fixture).shards, 'rows/a.libsonnet', 'shard').digest, 'another fragment');
 });
 
 fixtureTest('a partial file of a refresh that died is swept, and that of one that lives is not', async (fixture) => {
