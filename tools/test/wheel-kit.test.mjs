@@ -1,10 +1,9 @@
-// @ts-check
 /** @import { DrawnPieces, overlappingPairs } from './pieces.mjs' */
 /** @import { WorkerPool } from '../workerPool.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
-import { lookup } from '../wieldBake.mjs';
 import { workerPool } from '../workerPool.mjs';
 import { itemAt } from './itemAt.mjs';
 import { shapes, touches } from './pieces.mjs';

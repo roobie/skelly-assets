@@ -1,4 +1,3 @@
-// @ts-check
 // The camera skin check: how much of the body a garment is meant to cover a camera sees from each review view, counted
 // in pixels. The probe (clearance.mjs) says where the body leaves its garment and by how far; this says whether that
 // shows, from the views a sheet is reviewed from, for a coincident face as much as for a poke.

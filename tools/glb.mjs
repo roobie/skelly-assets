@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { ExportPortMetadata } from './packages/thing-export/src/exportTypes.ts' */
 
 /**
@@ -19,19 +18,27 @@
  * A material, with the paint area the export marks it paintable as.
  * @typedef {object} GltfMaterial
  * @property {string} [name]
- * @property {{ baseColorFactor?: number[] }} [pbrMetallicRoughness]
- * @property {{ paintable?: string }} [extras]
+ * @property {string} [alphaMode]
+ * @property {{ baseColorFactor?: number[]; metallicFactor?: number }} [pbrMetallicRoughness]
+ * @property {{ paintable?: string; materialId?: string }} [extras]
  */
 
-/** @typedef {{ joints: number[] }} GltfSkin */
+/**
+ * A skin: the joint nodes, the accessor of their inverse bind matrices and the node their chain hangs from.
+ * @typedef {object} GltfSkin
+ * @property {number[]} joints
+ * @property {number} [inverseBindMatrices]
+ * @property {number} [skeleton]
+ */
 
 /**
  * A clip: each channel sets one transform of one node from a sampler's keys.
  * @typedef {object} GltfAnimation
  * @property {string} [name]
  * @property {{ sampler: number; target: { node: number; path: 'translation' | 'rotation' | 'scale' } }[]} channels
- * @property {{ input: number; output: number }[]} samplers `input` is the accessor of the key times and `output` that
- * of the values
+ * @property {{ input: number; output: number; interpolation?: string }[]} samplers `input` is the accessor of the key
+ * times and `output` that of the values
+ * @property {Record<string, unknown>} [extras]
  */
 
 /**
@@ -40,6 +47,7 @@
  * @property {number} [byteOffset]
  * @property {keyof typeof READ} componentType
  * @property {number} count
+ * @property {boolean} [normalized]
  * @property {keyof typeof COMPONENTS} type
  * @property {[number, number, number]} [min]
  * @property {[number, number, number]} [max]
@@ -57,8 +65,9 @@
  * @property {number} [mesh]
  * @property {string} [name]
  * @property {number[]} [children]
- * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown }} [extras] `mount` is the joint a part
- * hangs on another by (packages/thing-export/src/mounts.ts, partMounts), which these tools only ask the presence of
+ * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown; paintAreas?: readonly string[] }} [extras]
+ * `mount` is the joint a part hangs on another by (packages/thing-export/src/mounts.ts, partMounts), which these tools
+ * only ask the presence of; `paintAreas` the areas a painted actor's mesh draws (tools/actorMesh.mjs, meshNode)
  */
 
 /**

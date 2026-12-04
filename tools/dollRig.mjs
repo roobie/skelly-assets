@@ -1,4 +1,3 @@
-// @ts-check
 // A doll's rig from its record's rig content (models/dolls/<id>/rig.libsonnet) and the built doll (tools/dress.mjs,
 // `dollOf`): a bone per doll part copy in mobgen's bone shape (id, parent, head, tail, frame, limits, parents first),
 // with a `bind` naming the part copy it moves, the model that draws it and where it rests in the bone's node, so
@@ -90,6 +89,7 @@ import { r4, unitQuat } from './keyFrames.mjs';
 /** @typedef {{ side: string; along: Vec3; flexAxis: Vec3; sense: Vec3 }} SideCopy A sided bone's copy on one side, as it is turned in the doll. */
 /** @typedef {ReturnType<typeof dollRig>} BuiltRig */
 /** @typedef {BuiltRig['bones'][number]} BuiltBone */
+/** @typedef {{ bones: readonly (Bone & { bind: Pick<BuiltBone['bind'], 'part' | 'side'> })[] }} PartBoundRig What the cover checks read of a rig: each bone's skeleton fields and the part copy it moves. */
 /** @typedef {(id: string, keep?: (part: string, piece: string | undefined) => boolean) => readonly PartMesh[]} MeshesOf */
 
 const AXES = /** @type {const} */ (['flex', 'twist', 'abduct']);
@@ -554,7 +554,7 @@ export function restMeshes(rig, sites, meshesOf) {
 
 /**
  * The bone that moves the part copy a piece site draws a piece in.
- * @param {BuiltRig} rig
+ * @param {PartBoundRig} rig
  * @param {Pick<PieceSite, 'model' | 'part' | 'side'>} site
  */
 const boneOf = (rig, { model, part, side }) => {
@@ -575,7 +575,7 @@ const boneOf = (rig, { model, part, side }) => {
  * part copy, or { piece, side, name, open: 'nothing' } when the name hides nothing of the copy. Only the pieces riding
  * that copy count, since only they move with it in every pose. `meshesOf(id, keep?)` gives a model's part meshes
  * (tools/dress.mjs, `modelMeshes`) of the primitives `keep(part, piece)` picks.
- * @param {BuiltRig} rig
+ * @param {PartBoundRig} rig
  * @param {readonly WornSite[]} sites
  * @param {MeshesOf} meshesOf
  * @returns {CoverGap[]}
@@ -602,7 +602,7 @@ export function coverGaps(rig, sites, meshesOf) {
  * the same along the bone, where a piece cut as its part ends meets the part's end face flush, so a longer part opens
  * it. `beneath` counts the samples that pass beneath alone, `open` those that fail. A declaration that names nothing of
  * its copy has samples 0.
- * @param {BuiltRig} rig
+ * @param {PartBoundRig} rig
  * @param {readonly WornSite[]} sites
  * @param {MeshesOf} meshesOf
  */
@@ -660,7 +660,7 @@ export function coverMargins(rig, sites, meshesOf) {
 // none when the name hides nothing of the copy, and the pieces riding that copy, which alone count since only they move
 // with it in every pose, and the bone that moves the copy.
 /**
- * @param {BuiltRig} rig
+ * @param {PartBoundRig} rig
  * @param {readonly WornSite[]} sites
  * @param {MeshesOf} meshesOf
  */

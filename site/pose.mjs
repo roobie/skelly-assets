@@ -1,4 +1,3 @@
-// @ts-check
 // The posing page: the doll, bare or dressed, bent at its rig's joints (rig.json, from tools/dollRig.mjs) by a pose
 // file, by sliders, by two-bone IK or by a clip, its worn pieces riding the parts they are drawn in, so a wearable's fit
 // can be reviewed in a pose and a pose or a clip authored by hand. A clearance probe marks where the body shows through
@@ -33,6 +32,7 @@ import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { add, boneOf, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
+import { valueFor } from './lookup.mjs';
 import { AXES, FRONT_QUARTER, perAxis } from './modelFrame.mjs';
 import {
   checkedClip,
@@ -54,7 +54,6 @@ import {
   playable,
   registerModels,
   setupRenderer,
-  valueFor,
 } from './render.mjs';
 import { addCoveredSkin, skinCheck } from './skin.mjs';
 import { drawEye, drawView, gridCell, groundGrid, makeDrawer, ruleAt, startTile } from './tile.mjs';

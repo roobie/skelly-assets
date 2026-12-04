@@ -1,11 +1,10 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { shiftPiece } from '../packages/thing-core/src/motion.ts';
 import { sweepTasks, swingReport } from '../swingClearance.mjs';
 import { proposeFix } from '../swingPropose.mjs';
 import { sweepVehicle } from '../vehicleSweep.mjs';
-import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */

@@ -1,12 +1,13 @@
-// @ts-check
 // Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...], or node tools/mobs.mjs --shard i/n
 // [--cache dir] to only fill the cache with one shard of the mob rows. With no ids it builds every models/mobs.json row.
 // Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack,
 // and the rigged GLB at the GLB's path under the row's rigged pack. A type's severed-part source row also bakes its
 // parts (tools/severedParts.mjs), and a run over every row writes their pack's index of them. The cache is
 // tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
+/** @import { BodyFile } from './actorBake.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
+/** @import { CutsByBone } from './severedPartBake.mjs' */
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { EntryStore } from './packages/thing-export/src/cache.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -149,6 +150,18 @@ const writeOut = (out, file, bytes) => {
   writeFileSync(path, bytes);
 };
 
+// The JSON of a file this module's own bake wrote, read as the shape its writer gives it.
+/**
+ * @param {string | Uint8Array} file
+ * @returns {BodyFile} the body file, of which only `paintable` is read
+ */
+const bakedBody = (file) => JSON.parse(String(file));
+/**
+ * @param {string | Uint8Array} file
+ * @returns {CutsByBone}
+ */
+const bakedCuts = (file) => JSON.parse(String(file));
+
 // Bakes the row, or takes its files from the store, and writes each where its row field, or its severed-part plan,
 // places it; returns the store entry when there is one, and by bone the parts the row is cut into.
 /**
@@ -168,7 +181,7 @@ export function exportMob(row, out, store, severed) {
     return file;
   };
   for (const [role, file] of mobFiles(row, severed)) writeOut(out, file, fileOf(role));
-  const { paintable } = JSON.parse(String(fileOf('body')));
+  const { paintable } = bakedBody(fileOf('body'));
   return {
     model: {
       id: row.id,
@@ -177,7 +190,7 @@ export function exportMob(row, out, store, severed) {
       ...(paintable?.length ? { paintable } : {}),
     },
     entry: stored && { key: stored.key, reused: stored.reused },
-    cuts: severed && JSON.parse(String(fileOf(CUTS_ROLE))),
+    cuts: severed && bakedCuts(fileOf(CUTS_ROLE)),
   };
 }
 

@@ -1,4 +1,3 @@
-// @ts-check
 // Builds the showcase site into _site/: the page, the models of a built tree and a models.json that lists them with
 // their category, tags, keywords, printed label, sidecar, mass and smooth copy, and the components a model comes apart into
 // (tools/components.mjs), the vehicles the tree places with their mass and the assemblies the kits build with the model
@@ -42,9 +41,9 @@ import { plainClips } from '../tools/plainClips.mjs';
 import { pressCheckClip, readPressCheck } from '../tools/press-check.mjs';
 import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
-import { lookup } from '../tools/wieldBake.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
+import { lookup } from './lookup.mjs';
 import { MIRRORED_AXIS } from './modelFrame.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';

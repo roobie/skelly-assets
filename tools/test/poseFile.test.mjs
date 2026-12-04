@@ -1,4 +1,3 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeFrame } from '../../site/clipFrames.mjs';
@@ -18,6 +17,7 @@ import {
   sub,
   transformOf,
 } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import {
   checkedClip,
   checkedPose,
@@ -29,7 +29,6 @@ import {
   rigFrame,
 } from '../../site/poseFile.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
-import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */

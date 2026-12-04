@@ -1,4 +1,3 @@
-// @ts-check
 // Pose files, as an author writes them, and clip frames, as a clip stores them, over a rig from tools/dollRig.mjs.
 // Loaded as is by the browser and by Node, like site/kinematics.mjs, so the page, the pose sheet and the tests compile
 // a pose one way.

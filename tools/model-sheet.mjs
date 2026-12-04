@@ -1,4 +1,3 @@
-// @ts-check
 // Draws models, assembled vehicles and kit assemblies of a built tree into tiles of four views, with the exploded view
 // of a vehicle, an assembly or a model that comes in components (tools/components.mjs), or a wearable worn on the doll
 // beside them and seen from above at a top-down game's sizes below them, and a contact sheet, so a reviewer, human or

@@ -1,15 +1,14 @@
-// @ts-check
 /** @import { CatalogueSettings } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @import { RecipeRow } from '../packages/thing-export/src/recipe.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { readAssemblies } from '../assemblies.mjs';
 import { glbJson } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 import { recipeAsset, recipeVoxel } from '../packages/thing-export/src/recipe.ts';
-import { lookup } from '../wieldBake.mjs';
 
 /** @type {{ settings: CatalogueSettings; rows: { id: string }[]; recipes: Record<string, Pick<RecipeRow, 'id' | 'voxel'>> }} */
 const data = JSON.parse(

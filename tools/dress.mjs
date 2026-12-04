@@ -1,4 +1,3 @@
-// @ts-check
 // Dressing a wearable on a doll by the rule in models/dressing.libsonnet: the sites the showcase (site/build.mjs)
 // composes into its worn view, which the review sheets draw too. A doll is a target of that rule, a record under the
 // dressing's `dolls` by id; `dollDressing` gives the rule as one doll wears it, which every function here that takes a
@@ -355,6 +354,19 @@ export const pointAt = (list, at) =>
     if (x === undefined) throw new Error(`a point list of ${list.length} numbers has no point at ${at}`);
     return x;
   });
+
+/**
+ * The `at`th quaternion of a flat xyzw list.
+ * @param {ArrayLike<number>} list
+ * @param {number} at
+ * @returns {Quaternion}
+ */
+export const quatAt = (list, at) => {
+  const [x, y, z, w] = [list[4 * at], list[4 * at + 1], list[4 * at + 2], list[4 * at + 3]];
+  if (x === undefined || y === undefined || z === undefined || w === undefined)
+    throw new Error(`a quaternion list of ${list.length} numbers has no quaternion ${at}`);
+  return [x, y, z, w];
+};
 
 // ---- reading a built model ----
 

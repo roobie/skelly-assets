@@ -1,4 +1,3 @@
-// @ts-check
 // Usage: node tools/sounds.mjs [--out dir] [rowId ...]. With no ids it bakes every sound row of models/sounds/; each row
 // is written under its pack as the row itself, as data, and one Ogg Vorbis file per seed (tools/layout.mjs,
 // readSoundRows). tools/build.mjs names them in the manifest (tools/manifest.mjs, soundManifest).

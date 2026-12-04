@@ -1,4 +1,3 @@
-// @ts-check
 // Shape probes over a built model, for ranking the catalogue rows a reviewer has not yet looked at: pieces that float
 // apart from the rest, and shapes that miss their own mirror or quarter turn by a little. Neither is a rule a model
 // must keep, since a set of dice lies apart and a teapot has its spout on one side, so they rank a review queue rather

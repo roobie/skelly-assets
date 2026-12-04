@@ -1,4 +1,3 @@
-// @ts-check
 // Proposes how to fix a moving site that swings into something: the shortest move of its hinge line toward the part's
 // middle and down that lets it open all the way, else the longest stop it can have where it is. The change is made to
 // the part, so every site of that part in the vehicle takes it, a far-side twin reflected, and the vehicle's report must

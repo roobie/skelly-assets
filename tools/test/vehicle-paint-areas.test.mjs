@@ -1,10 +1,9 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { readPlacements } from '../placements.mjs';
 import { installJsonnetSources } from '../sources.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 await installJsonnetSources();
 const { readItems } = await import('../packages/thing-authoring-tool/src/cli/content.ts');

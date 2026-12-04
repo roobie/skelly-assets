@@ -1,9 +1,9 @@
-// @ts-check
 /** @import { SeveredPlan } from './severedParts.mjs' */
 /** @import { MobPaint } from './layout.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Template } from './packages/mobgen/src/core/template.ts' */
+/** @import { NeutralModel } from './packages/thing-core/src/schema.ts' */
 import { turnPoint, turnPointArray } from './actorFrame.mjs';
 import { pointBounds, SHADE_FACTORS } from './actorMesh.mjs';
 import { writeGlb } from './glb.mjs';
@@ -185,6 +185,9 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
   return { glb, paintable };
 }
 
+/** @typedef {{ without: readonly string[]; model: NeutralModel }} CutPart A part a cut leaves, with its model sidecar. */
+/** @typedef {Readonly<Record<string, readonly CutPart[]>>} CutsByBone */
+
 /**
  * A plan's files (tools/severedParts.mjs, severedPartPlan) from its source row's realized body and template: `cuts`,
  * each cut bone's parts by bone, each with the cut points below already gone and its model sidecar, and one GLB per
@@ -203,7 +206,7 @@ export function bakeSeveredParts(plan, template, realized) {
   const indicesOf = (cut) => bones.flatMap((bone, index) => (cut.has(bone.id) ? [index] : []));
   /** @type {Record<string, Uint8Array>} */
   const files = {};
-  /** @type {Record<string, object[]>} */
+  /** @type {Record<string, CutPart[]>} */
   const cuts = {};
   for (const part of plan.parts) {
     const whole = indicesOf(severedBoneSet(bones, [part.bone]));

@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
 /** @import { MobRow, MobRun } from './layout.mjs' */
@@ -95,7 +94,7 @@ import { WALKER_DAMAGE, walkerClip, walkerFrame } from './packages/mobgen/src/mo
  */
 
 /** @param {Figure['genome']} genome a humanoid's, whose params are its template's, which the gait names */
-const humanoidParams = (genome) => /** @type {HumanoidParams} */ (genome.params);
+export const humanoidParams = (genome) => /** @type {HumanoidParams} */ (genome.params);
 
 /**
  * Absolute local rotations in the generator frame, without precision reduction; the export turns them (tools/actorFrame.mjs).

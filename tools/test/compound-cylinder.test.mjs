@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { AnalyticPiece } from '../packages/thing-core/src/motion.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

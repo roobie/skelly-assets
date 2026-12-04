@@ -1,4 +1,3 @@
-// @ts-check
 // Sweeps every wearable whose pieces ride the doll's bones through every pose fixture, running the clearance probe
 // (site/clearance.mjs) and the camera skin check (site/skin.mjs) on each, so a fit is checked on the whole wardrobe at
 // once and ranked by how much body shows. The drawing and the checks are the posing page's own (site/pose.mjs), driven

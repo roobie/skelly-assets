@@ -1,4 +1,3 @@
-// @ts-check
 // One vehicle's sweep for the swing check (tools/swingClearance.mjs): each moving site opens from rest to its stop
 // against every other site's pieces and the ground, and every such site opens at once for a final pose. It reads only
 // its task, so a worker thread runs it and the check's cache keeps what it returns, keyed by the code this module

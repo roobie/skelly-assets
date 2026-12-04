@@ -1,12 +1,11 @@
-// @ts-check
 /** @import { SkeletonFile } from '../ual-skeleton.mjs' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { writeGlb } from '../glb.mjs';
 import { GLB, restSkeleton, SKELETON, sha256, skeletonText } from '../ual-skeleton.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 const repo = join(import.meta.dirname, '../..');
 const glb = readFileSync(join(repo, GLB));

@@ -1,4 +1,3 @@
-// @ts-check
 // models/packs.json: what each pack declares about itself, beside the files and models it builds. The why of
 // dependsOn is in docs/decisions/0001-vehicle-placements.md.
 import { readFileSync } from 'node:fs';

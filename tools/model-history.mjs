@@ -1,4 +1,3 @@
-// @ts-check
 // model-history.json: for each GLB model id and each vehicle id (its placements file), the release that introduced it,
 // the release that last changed its file and the file's hash, so the showcase can say when a model appeared and
 // moved. Builds are reproducible (the assets workflow holds two builds equal), so a hash differs between releases

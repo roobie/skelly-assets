@@ -1,15 +1,15 @@
-// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COINCIDENT, coveredSurface, PITCH, restClearance } from '../../site/clearance.mjs';
 import { hides } from '../../site/hiding.mjs';
 import { applyPoint, boundBox, dot, length, mulMV, normalize, scale, sub, transpose } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { perAxis } from '../../site/modelFrame.mjs';
 import { compilePose, soleLift } from '../../site/poseFile.mjs';
 /** @import { Mesh, RestPiece } from '../../site/clearance.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import { pointAt } from '../dress.mjs';
-import { lookup, mapValues } from '../wieldBake.mjs';
+import { mapValues } from '../wieldBake.mjs';
 import { CLOTHES, dollTree, shellsOf, WEAR, WORN } from './doll-tree.mjs';
 import { CLEAN, counted } from './findings.mjs';
 import { itemAt } from './itemAt.mjs';

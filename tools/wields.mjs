@@ -1,4 +1,3 @@
-// @ts-check
 // The doll's wields, its melee weapons (models/poses/wields/wields.libsonnet) and its guns (models/poses/guns/
 // guns.libsonnet): each class's stances and strikes as pose files (models/poses/<class>_<action>_<kind>[-<key>].json),
 // as sequences the pose page plays, and as baked clips a game plays (`wieldClips`, tools/wieldBake.mjs). A key frame
@@ -21,6 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { COINCIDENT, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
 import { add, mulMM, mulMV, normalize, rotX, rotY, rotZ, scale, transpose } from '../site/kinematics.mjs';
+import { lookup } from '../site/lookup.mjs';
 import { dollRig } from './dollRig.mjs';
 import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
@@ -32,7 +32,7 @@ import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
 import { readLocomotion } from './locomotion.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { plain } from './plainData.mjs';
-import { anchorPoint, clipName, keyName, keyOf, lookup, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
+import { anchorPoint, clipName, keyName, keyOf, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

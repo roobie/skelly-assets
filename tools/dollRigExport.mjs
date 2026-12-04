@@ -1,4 +1,3 @@
-// @ts-check
 // The export of each doll's rig for a game, and the reader of a built tree's part meshes. They read and write files, so
 // they live apart from the rig itself (tools/dollRig.mjs), which a cached check keys its work by (tools/importClosure.mjs).
 /** @import { MeshesOf } from './dollRig.mjs' */

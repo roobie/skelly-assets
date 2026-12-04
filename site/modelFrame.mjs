@@ -1,4 +1,3 @@
-// @ts-check
 // The model frame every asset file is written in, glTF's, and the directions the pages look from in it. Plain arrays,
 // so the rule holds without three.js; see docs/decisions/0002-model-frame.md.
 /** @import { AxisIndex, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */

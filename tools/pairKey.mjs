@@ -1,4 +1,3 @@
-// @ts-check
 // The key two names share whichever order they come in, for a pair of sites or of roles.
 
 /**

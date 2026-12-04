@@ -1,4 +1,3 @@
-// @ts-check
 // An actor's mesh at rest in the model frame (tools/actorFrame.mjs), as its GLBs carry it: the plain GLB a consumer
 // poses itself from the body and clips (tools/actorBake.mjs), and the rigged one (tools/actorRig.mjs), each laying
 // the same vertex data out under its own attribute names.

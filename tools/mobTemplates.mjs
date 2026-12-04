@@ -1,4 +1,3 @@
-// @ts-check
 // A mob row's mobgen template, shared by the bake (tools/mobs.mjs) and by every reader of the bones a row builds
 // (tools/severedParts.mjs), so the bones a manifest lists are the bones the bake cuts.
 /** @import { MobRow } from './layout.mjs' */

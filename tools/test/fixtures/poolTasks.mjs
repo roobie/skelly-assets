@@ -1,4 +1,3 @@
-// @ts-check
 // Tasks for tools/test/workerPool.test.mjs, one per way a pool task can end.
 import process from 'node:process';
 

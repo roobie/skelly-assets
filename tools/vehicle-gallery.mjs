@@ -1,4 +1,3 @@
-// @ts-check
 // Builds one review page of the vehicles a model sheet (tools/model-sheet.mjs) has drawn, so a fleet can be watched as
 // it is authored. Whoever looks at the renders may write <sheet>/reviews/<vehicle>.json, { family?, faults: [] }, to
 // group the vehicle and list what is wrong with it.

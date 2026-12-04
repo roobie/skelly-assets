@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
 /** @import { ActorMesh, MeshAttribute } from './actorMesh.mjs' */
@@ -86,6 +85,11 @@ function assertRunBakeable(row, template) {
       );
   }
 }
+
+/**
+ * The body file as the bake writes it, which names the areas of a painted body only for one.
+ * @typedef {ReturnType<typeof actorBody> & { paintable?: readonly string[] }} BodyFile
+ */
 
 /**
  * The actor's files by role: `body`, `clips`, `genome` and `glb`, which the row's fields of those names place, and

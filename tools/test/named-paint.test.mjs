@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Gltf, GltfMaterial, GltfPrimitive } from '../glb.mjs' */
 /** @import { MobPaint } from '../layout.mjs' */
 /** @import { Body } from '../packages/mobgen/src/core/body.ts' */
@@ -8,8 +7,8 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { glbItem } from '../glb.mjs';
-import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 registerHooks({

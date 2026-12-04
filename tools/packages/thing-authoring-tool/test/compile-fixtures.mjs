@@ -1,3 +1,4 @@
+// @ts-check
 import { writeFileSync } from 'node:fs';
 import { compileJsonnetFile } from '../../../jsonnet/index.mjs';
 

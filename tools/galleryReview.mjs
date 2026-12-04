@@ -1,4 +1,3 @@
-// @ts-check
 // The reviews a person writes beside a model sheet for the vehicle gallery (tools/vehicle-gallery.mjs), and the tiles
 // they review, which both live in the sheet's directory.
 import { existsSync, readFileSync, statSync } from 'node:fs';

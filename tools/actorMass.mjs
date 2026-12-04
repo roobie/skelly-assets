@@ -1,4 +1,3 @@
-// @ts-check
 // Point-list twin of mobgen/core/massProperties.ts and core/templateMass.ts.
 // Kept grid-free so the same arithmetic can consume serialized actor bodies.
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */

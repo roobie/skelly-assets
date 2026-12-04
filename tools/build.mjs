@@ -1,4 +1,3 @@
-// @ts-check
 // Builds the repo's models from their sources in models/ into GLB files.
 // Usage: node tools/build.mjs [--out dir] [--cache dir | --no-cache] [rowId ...], or node tools/build.mjs --shard i/n
 // [--cache dir] to only fill the cache with one shard of the complete build's cacheable rows (fillCacheShard). The cache
@@ -20,6 +19,7 @@
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
 /** @import { BaseIssue } from 'valibot' */
 /** @import { ModelSource } from './check-sources.mjs' */
+/** @import { WornOn } from './dress.mjs' */
 /** @import { generateRow, RecipeTask, RecipeTool, RecipeToolName } from './recipeTools.mjs' */
 /** @import { WieldSets } from './wields.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
@@ -397,6 +397,7 @@ export function withSources(models, sources) {
  * @param {readonly Model[]} models
  * @param {Parameters<typeof wornOnParts>[1]} dressing
  * @param {Parameters<typeof wornOnParts>[2]} dollParts
+ * @returns {(Model & { wornOn?: WornOn })[]}
  */
 export function withWornOn(models, dressing, dollParts) {
   const wornOn = wornOnParts(
@@ -404,7 +405,10 @@ export function withWornOn(models, dressing, dollParts) {
     dressing,
     dollParts,
   );
-  return models.map((model) => (wornOn.has(model.id) ? { ...model, wornOn: wornOn.get(model.id) } : model));
+  return models.map((model) => {
+    const worn = wornOn.get(model.id);
+    return worn === undefined ? model : { ...model, wornOn: worn };
+  });
 }
 
 // The catalogue's finish library, which vehicle sites name their paint from (tools/placements.mjs, siteProblems). Loaded

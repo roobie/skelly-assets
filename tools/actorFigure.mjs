@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */

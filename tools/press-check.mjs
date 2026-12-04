@@ -1,4 +1,3 @@
-// @ts-check
 // The press check's pose files (models/poses/press-*.json) from their key frames (models/poses/press-check.libsonnet).
 // A frame places the rifle against the posed figure (the stance moves the shoulder and the ground lift moves the whole
 // figure), so its pose file states world points that would drift from the frames if written by hand.
@@ -16,6 +15,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gunMovers, partOfNode } from '../site/heldMotion.mjs';
 import { add, mat3ToQuat, mulMM, mulMV, rotX, rotY, rotZ, sub } from '../site/kinematics.mjs';
+import { lookup } from '../site/lookup.mjs';
 import { compareNumbered } from './codeUnitOrder.mjs';
 import { dollRig } from './dollRig.mjs';
 import { dollDressing, PLAYER } from './dress.mjs';
@@ -23,7 +23,7 @@ import { readDoll, readDressing } from './dressingFiles.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { lookAt, poseJson, r4, shoulderPoints, standing } from './keyFrames.mjs';
 import { posePoint } from './packages/motion/src/motion.ts';
-import { anchorPoint, graspOf, lookup, mapValues } from './wieldBake.mjs';
+import { anchorPoint, graspOf, mapValues } from './wieldBake.mjs';
 import { handSocket, heldItems, heldWeapon } from './wields.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

@@ -1,4 +1,3 @@
-// @ts-check
 // The catalogue as one JSON file per row, `<folder>/<id>.json`, and a manifest that lists the ids in catalogue order.
 // A reader wants one row or a few by id, and an edit reaches one or two rows, so a row's file is written only when its
 // bytes change and nothing a dev server watches moves but that. The folder is not the source of truth, because a
@@ -32,7 +31,7 @@ const PARTIAL = /\.json\.(\d+)\.partial$/;
 const PARTIAL_LIFETIME_MS = 60 * 60 * 1000;
 
 /** @returns {CatalogueManifest | undefined} The manifest as the last refresh wrote it, none when there is no sound one. */
-const readManifest = (/** @type {string} */ path) => {
+export const readManifest = (/** @type {string} */ path) => {
   try {
     const manifest = JSON.parse(readFileSync(path, 'utf8'));
     const shards = manifest?.shards;

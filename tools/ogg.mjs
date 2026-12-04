@@ -1,4 +1,3 @@
-// @ts-check
 // Encodes mono samples to an Ogg Vorbis file whose bytes depend only on the samples and the settings, so two builds of
 // a sound agree byte for byte (tools/check-built.mjs). The encoder is the reference libvorbis compiled to WebAssembly,
 // whose arithmetic is the same on every machine; it draws a random stream serial number, which encodeOgg fixes.

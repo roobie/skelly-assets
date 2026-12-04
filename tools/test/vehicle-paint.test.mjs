@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Placements } from '../placements.mjs' */
 /** @import { SlottedPiece } from '../pieceSolid.mjs' */
 /** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
@@ -7,9 +6,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { PLACEMENTS_SOURCE, VEHICLE_ROWS_SOURCE } from '../placements.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 /** @typedef {ToolItem['parts'][number]} BodyPart A part of a row. */
 

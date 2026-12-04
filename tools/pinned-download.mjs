@@ -1,4 +1,3 @@
-// @ts-check
 // Downloads pinned by SHA-256: setup fetches third-party and release bytes that every clone and CI must agree on.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

@@ -1,4 +1,3 @@
-// @ts-check
 // Targeted planar face checks, not an exposure/occlusion-aware model validator.
 /** @import { AxisIndex, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Vec2 } from '../packages/construct/src/shapes/solid.ts' */

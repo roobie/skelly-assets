@@ -1,4 +1,3 @@
-// @ts-check
 // Each of an actor's clips as one timed run of whole poses, for a player that knows nothing of clip kinds: the
 // rigged GLB (tools/actorRig.mjs) keys its animations on them. A clip that is played over another pose (an overlay,
 // joint deltas) or that runs on a live clock (an idle's motion) is composed here as tools/actorCompose.mjs composes
@@ -9,7 +8,9 @@
 /** @import { Pose } from './packages/mobgen/src/core/pose.ts' */
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 /** @import { MobRow } from './layout.mjs' */
+/** @import { InferOutput } from 'valibot' */
 
+import { array, boolean, number, optional, record, strictObject, string, unknown } from 'valibot';
 import { clipEntries, cursorSpan, isClipNode, isMotionClip, requirePlaySeconds, slerp } from '../site/clipFrames.mjs';
 import { applyJointDelta, applyMotion, applyOverlay, decodeFrame } from './actorCompose.mjs';
 import { mat3ToQuat } from './packages/mobgen/src/core/math.ts';
@@ -24,8 +25,30 @@ const IDENTITY_Q = [0, 0, 0, 1];
  * @property {string} name the clip's path through the clips file, its keys joined by `/`
  * @property {readonly number[]} times
  * @property {readonly Frame[]} frames
- * @property {Record<string, unknown>} extras
+ * @property {TimelineExtras} extras
  */
+
+/**
+ * What a timeline states beside its keys, which the rigged GLB carries as its animation's extras: the clip's own
+ * facts, and what the bake chose to compose it (`base`, the path of the clip a composed clip runs over; `frameFields`,
+ * each per-frame field a pose clip carries beside its root and rotations, one value for each key). A reader of a GLB
+ * parses them with this schema.
+ */
+export const TimelineExtrasSchema = strictObject({
+  clip: record(string(), unknown()),
+  baked: strictObject({
+    loop: boolean(),
+    durationSeconds: number(),
+    seed: optional(number()),
+    base: optional(string()),
+    side: optional(number()),
+    walkSpeed: optional(number()),
+    toleranceDeg: optional(number()),
+    rootToleranceMetres: optional(number()),
+    frameFields: optional(record(string(), array(unknown()))),
+  }),
+});
+/** @typedef {InferOutput<typeof TimelineExtrasSchema>} TimelineExtras */
 
 /** @typedef {Pick<MobRow, 'idle' | 'walk_speed'>} RigRow */
 
@@ -364,6 +387,8 @@ export function rigTimelines(body, clips, row) {
     }
     const { baked, loop, ...keys } = timeline;
     const durationSeconds = keys.times.at(-1);
+    // Every timeline keys at least two times, so this only narrows the type.
+    if (durationSeconds === undefined) throw new Error(`${name} has no keys`);
     return {
       name,
       ...keys,

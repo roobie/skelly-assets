@@ -1,4 +1,3 @@
-// @ts-check
 // The files dressing reads: the dressing rule from its Jsonnet, and the doll from a built tree. They live apart from
 // the dressing itself (tools/dress.mjs), which a cached check keys its work by (tools/importClosure.mjs) and which
 // therefore imports no file reader or Jsonnet runner.

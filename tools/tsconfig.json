@@ -1,11 +1,11 @@
 // The tools' own modules, their tests and the showcase in `site/`, all JavaScript typed by JSDoc.
-// A file is checked once it opens with `// @ts-check`, so each file meets the packages' strict options whole rather
-// than the program relaxing them: a looser program would also re-check the strict package sources these files import,
-// and those type-check only under the options they are written for. Once every file opts in, `checkJs` replaces the
-// comments.
+// Every file in the program is checked under the packages' strict options, so a new file needs no opt-in and the program
+// never relaxes them: a looser one would also re-check the strict package sources these files import, and those
+// type-check only under the options they are written for.
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "checkJs": true,
     // The showcase loads three from its CDN by import map; the lockfile's three types it.
     "paths": {
       "three": ["./node_modules/@types/three"],

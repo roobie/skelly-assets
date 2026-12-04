@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { SeededBody } from '../actorCompose.mjs' */
 /** @import { BuiltClips, BuiltDelta, BuiltPose, IdleMotion } from '../plainClips.mjs' */
 import assert from 'node:assert/strict';

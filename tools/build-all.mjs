@@ -1,4 +1,3 @@
-// @ts-check
 // Builds the complete produced tree, the roster and recipe exports with their manifest (build.mjs), every mob
 // (mobs.mjs) and every sound (sounds.mjs), into one output folder. The determinism check and CI build through this one entry so both hold the
 // same tree to the manifest.

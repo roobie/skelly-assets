@@ -1,4 +1,3 @@
-// @ts-check
 // Holds every model's taxonomy to the vocabulary (tools/taxonomy.mjs, taxonomyReport) and its title to the title rule
 // (tools/titles.mjs, titleReport), every vehicle's parts at different sites clear of each other
 // (tools/siteOverlap.mjs, overlapReport), swing clear of them as they open (tools/swingClearance.mjs, swingReport) and

@@ -1,4 +1,3 @@
-// @ts-check
 // How generated JSON takes its text and reaches the disk. Test files run in parallel processes that each refresh the
 // generated files, and a dev server watches them, so a reader must never see a half-written file and an unchanged one
 // must keep its mtime.

@@ -1,4 +1,3 @@
-// @ts-check
 // A cached check is keyed by its task as JSON and its worker is posted the task by structured clone. They hold the same
 // only while the task is plain data, which `plain` makes it.
 

@@ -1,4 +1,3 @@
-// @ts-check
 // A multi-select combobox: a text input that suggests values while it is typed in, and the values picked so far as
 // chips that each remove themselves. It follows the ARIA 1.2 editable combobox with a listbox popup, and keeps focus on
 // the input while the suggestions are walked with the arrow keys.

@@ -1,4 +1,3 @@
-// @ts-check
 // Ranks the catalogue rows a reviewer has not looked at by what the review probes find in them, so a review starts
 // with the rows most likely to need a fix. The shape probes read each row's built model (shapeProbe.mjs) and the run
 // probes its pieces (runProbe.mjs); why this is a queue and not a check is in ../docs/decisions/0018-review-probes.md.

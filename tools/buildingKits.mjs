@@ -1,4 +1,3 @@
-// @ts-check
 // Kit documents are regenerated from Jsonnet independently of cached model exports. Validate the actual sidecars,
 // not source rows or an incidental scratch manifest, so metadata cannot silently disappear at an export boundary.
 /** @import { ManifestBuildingKit, ManifestModel } from './manifest.mjs' */

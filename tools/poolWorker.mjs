@@ -1,4 +1,3 @@
-// @ts-check
 // One thread of tools/workerPool.mjs: it imports the pool's module once and runs its function on every task posted.
 /** @import { BaseIssue } from 'valibot' */
 import { parentPort, workerData } from 'node:worker_threads';

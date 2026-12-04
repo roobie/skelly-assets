@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Clips, KindedClip } from '../actorFrame.mjs' */
 /** @import { Clip } from '../../site/clipFrames.mjs' */
 import assert from 'node:assert/strict';

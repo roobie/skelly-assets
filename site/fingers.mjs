@@ -1,4 +1,3 @@
-// @ts-check
 // Hands over a rig from tools/dollRig.mjs, loaded as is by the browser and by Node like kinematics.mjs: a hand's digits
 // read off the rig, a pose file's hand shorthand turned into joint angles, a grip closed on a held item by contact, and
 // a hand placed on an item's grip socket, with named digits pinching points on the item. Why grips close by

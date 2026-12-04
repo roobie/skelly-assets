@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { SlottedPiece } from '../pieceSolid.mjs' */
 import assert from 'node:assert/strict';

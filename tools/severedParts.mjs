@@ -1,4 +1,3 @@
-// @ts-check
 // The severed parts the mob export bakes: per cut point of each mob type that models/mobs.json's `severed` names, one
 // model for each set of cut points below it a cut there may find already gone, cut from the first row of that type in
 // its pack. Parts follow the type rather than the row, so a type's variants share one set of items;

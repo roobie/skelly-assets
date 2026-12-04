@@ -1,4 +1,3 @@
-// @ts-check
 // Draws the doll, bare or dressed, in poses as tiles of four views, so a pose file, a fixture or a wearable's fit in a
 // pose can be reviewed without opening the page. The drawing is the posing page's own (site/pose.mjs): this builds the
 // showcase from the tree and drives the page in headless Chromium.

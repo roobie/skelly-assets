@@ -1,4 +1,3 @@
-// @ts-check
 /** @import { Piece } from '../pieceSolid.mjs' */
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

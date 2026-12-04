@@ -1,4 +1,3 @@
-// @ts-check
 // Change notes in changes/ and the CHANGELOG.md sections assembled from them; why, and the note format, are in
 // changes/README.md.
 // Usage: node tools/changelog.mjs check                 validate every pending note

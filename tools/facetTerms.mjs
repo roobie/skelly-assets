@@ -1,4 +1,3 @@
-// @ts-check
 // The terms a model's tags give a facet, and the two shape tests the taxonomy checks share. A cached check keys its
 // work by its module's import closure (tools/importClosure.mjs), so what it needs of a taxonomy lives apart from the
 // vocabulary file's reader in tools/taxonomy.mjs, whose edits it would otherwise re-key by.
