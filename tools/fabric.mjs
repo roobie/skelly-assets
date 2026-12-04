@@ -208,7 +208,7 @@ export function wearFabric(material, fabric) {
  * @param {Object3D} object
  * @returns {object is Mesh}
  */
-const isMesh = (object) => 'isMesh' in object && object.isMesh === true;
+export const isMesh = (object) => 'isMesh' in object && object.isMesh === true;
 
 // Every material under `object` whose glTF extras declare a fabric gets its grain.
 /** @param {Object3D} object */

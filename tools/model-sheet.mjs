@@ -24,8 +24,7 @@ import { LOOK_DIR, lookDigest, lookIds, lookName, mergeRows } from './look.mjs';
 import { MANIFEST } from './manifest.mjs';
 import { buildSite, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
 
-/** @typedef {{ sizeM: number[]; triangles: number; parts: number; beside: string | null; materials: string[]; grid: string }} LookFacts What the review page (site/look.mjs, `look`) reports of a tile it drew. */
-/** @typedef {{ png: string } & LookFacts} LookTile */
+/** @typedef {Omit<Awaited<ReturnType<Window['look']>>, 'png'>} LookFacts What the review page (site/look.mjs, `look`) reports of a tile it drew. */
 /** @typedef {{ id: string; look: string; digest: string | undefined; error?: undefined } & LookFacts} DrawnRow */
 /** @typedef {{ id: string; look: string; error: string }} FailedRow */
 
@@ -92,14 +91,8 @@ try {
     const args = [id, size, options];
     try {
       const { png, ...facts } = await page.evaluate(
-        /**
-         * @param {[string, number, LookOptions]} args
-         * @returns {Promise<LookTile>}
-         */
-        ([entry, pixels, asked]) =>
-          /** @type {Window & typeof globalThis & { look: (id: string, size: number, options: LookOptions) => Promise<LookTile> }} */ (
-            window
-          ).look(entry, pixels, asked),
+        /** @param {[string, number, LookOptions]} args */
+        ([entry, pixels, asked]) => window.look(entry, pixels, asked),
         args,
       );
       writeAtomic(join(out, 'tiles', `${id}.png`), Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));

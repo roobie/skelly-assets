@@ -11,18 +11,6 @@ const labModule = (): Promise<typeof import('./server/labServer.ts')> =>
 /** The tree the lab draws, as `serve.ts --built` names it; the repo's own build by default. */
 const built = process.env.SHADER_LAB_BUILT ?? resolve(repo, 'built');
 
-// site/render.mjs imports `./fabric.mjs`, which the showcase's build copies beside it from tools/; the lab draws
-// through the source, so the import is pointed at that file.
-const siteFabric = (): Plugin => ({
-  name: 'site-fabric',
-  enforce: 'pre',
-  resolveId(source, importer) {
-    if (source === './fabric.mjs' && importer?.split('?')[0] === resolve(repo, 'site/render.mjs'))
-      return resolve(repo, 'tools/fabric.mjs');
-    return undefined;
-  },
-});
-
 // The built tree, its models.json and the content, served by the dev server only. Content edits compile in Node and
 // reach the page as a custom event; see server/labServer.ts.
 const labEndpoints = (): Plugin => ({
@@ -56,7 +44,7 @@ const staticContent = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [siteFabric(), labEndpoints(), staticContent()],
+  plugins: [labEndpoints(), staticContent()],
   // Relative, so the build holds in its folder of the site under a Pages project path.
   base: './',
   build: { chunkSizeWarningLimit: 1000 }, // three.js; fine for a debug viewer

@@ -2,17 +2,11 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-import { TOOLS_FILES } from '../../site/tools.mjs';
-
 // site/ has no packages of its own, since the page takes three from its import map, so the test lends it the tools' copy.
-// The modules the build ships from tools/ are found there too, as the served site has them beside its own.
 const lent = (specifier) => specifier === 'three' || specifier.startsWith('three/');
-const fromTools = (specifier) => specifier.startsWith('./') && TOOLS_FILES.includes(specifier.slice(2));
 registerHooks({
-  resolve: (specifier, context, next) => {
-    if (fromTools(specifier)) return next(new URL(`../${specifier.slice(2)}`, import.meta.url).href, context);
-    return next(specifier, lent(specifier) ? { ...context, parentURL: import.meta.url } : context);
-  },
+  resolve: (specifier, context, next) =>
+    next(specifier, lent(specifier) ? { ...context, parentURL: import.meta.url } : context),
 });
 const THREE = await import('three');
 const {
@@ -24,6 +18,7 @@ const {
   siteNode,
   smoothEntry,
   spread,
+  stillInstance,
   swing,
   viewerClips,
   wornEntry,
@@ -157,4 +152,22 @@ test('the viewer offers a button for a clip and for each playable clip of a grou
       ['move/shamble', 'Shamble'],
     ],
   );
+});
+
+test('a still creature stands in its first clip, on a copy of its geometry that keeps the original at rest', () => {
+  const rest = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(rest, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  geometry.setAttribute('uv1', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
+  const body = { bones: [{ id: 'root', parent: null, head: [0, 0, 0], tail: [0, 1, 0] }] };
+  const clips = { idle: { kind: 'pose', loop: true, frames: [{ root: [0, 2, 0], rotations: {} }] } };
+  const loaded = { scene: new THREE.Group().add(new THREE.Mesh(geometry)), clips, body };
+  const still = stillInstance(loaded, { body: 'creature.body.json' });
+  const [mesh] = still.children;
+  assert.deepEqual([...mesh.geometry.userData.rest], rest, 'the copy keeps its rest');
+  assert.deepEqual([...mesh.geometry.attributes.position.array], [0, 2, 0, 1, 2, 0, 0, 3, 0], 'the idle clip lifts it');
+  assert.deepEqual([...geometry.attributes.position.array], rest, 'the loaded geometry stays at rest');
+  const model = stillInstance(loaded, { body: null });
+  assert.equal(model.children[0].geometry, geometry, 'a model with no body is not copied');
 });

@@ -395,7 +395,12 @@ for (const f of SITE_FILES) cpSync(join(here, f), join(out, f));
 for (const f of TOOLS_FILES) cpSync(join(root, 'tools', f), join(out, f));
 // The motion package is TypeScript, which a browser cannot load, so it ships as a copy with its types stripped, and
 // each page's import map points the source path the modules import it by (which node and tsc resolve) at that copy.
+// The modules of TOOLS_FILES ship the same way, by the path under tools/ the site's modules import them by.
 const MOTION_SOURCE = '../tools/packages/motion/src/motion.ts';
+const SOURCE_COPIES = {
+  [MOTION_SOURCE]: './motion.mjs',
+  ...Object.fromEntries(TOOLS_FILES.map((file) => [`../tools/${file}`, `./${file}`])),
+};
 writeFileSync(join(out, 'motion.mjs'), strippedTypes(readFileSync(join(root, MOTION_SOURCE.slice(3)), 'utf8')));
 // The doll's rig and the shared poses, for the pose page (site/pose.mjs) and the pose sheets (tools/pose-sheet.mjs).
 if (doll) {
@@ -499,7 +504,12 @@ for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');
   writeFileSync(
     join(out, page),
-    html.replace('"imports": {', `"imports": {\n        "${MOTION_SOURCE}": "./motion.mjs",`),
+    html.replace(
+      '"imports": {',
+      `"imports": {\n${Object.entries(SOURCE_COPIES)
+        .map(([source, copy]) => `        "${source}": "${copy}",`)
+        .join('\n')}`,
+    ),
   );
 }
 const unlinked = unlinkedTools(out, tools);

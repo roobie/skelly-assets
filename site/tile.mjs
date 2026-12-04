@@ -1,6 +1,7 @@
 // @ts-check
 // Drawing a review tile: a square of views of one object over a ground grid, so size reads off the picture. The review
 // page (look.mjs) and the posing page (pose.mjs) both draw tiles through it, so a pose sheet reads like a model sheet.
+/** @import { StageLight } from './render.mjs' */
 import * as THREE from 'three';
 import { OVERHEAD_SUN } from './modelFrame.mjs';
 import { frame, makeStage, setupRenderer } from './render.mjs';
@@ -11,6 +12,7 @@ const LABEL_INSET = 6;
 
 // The overhead view's light: its sun strong over a dim room and sky, since at a few pixels a top surface reads as a
 // shape only by the sun's shading across it, which the showcase's brighter fill would wash flat.
+/** @type {StageLight} */
 const OVERHEAD_LIGHT = { sunFrom: [...OVERHEAD_SUN], sun: 2.6, room: 0.25, sky: 0.2 };
 
 /**

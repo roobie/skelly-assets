@@ -13,6 +13,8 @@ import {
 } from 'three';
 import { is } from 'valibot';
 import { ALL, emptyFilter, matches } from '../../../../site/filter.mjs';
+// biome-ignore lint/correctness/noUnresolvedImports: ShowcaseModel is a JSDoc typedef, which TypeScript exports and Biome does not read.
+import type { ShowcaseModel } from '../../../../site/render.mjs';
 import {
   frame,
   hasSmooth,
@@ -36,9 +38,6 @@ import { difference, jsonnet, jsonnetKey, nearestLook, slidersOf, valueAt, wearS
 // The page: a built model's voxel and smooth copies beside the test pieces, lit by a stage, seen through a camera, its
 // surfaces tunable live. Content arrives as the static build compiled it, or from the dev server and again on every
 // edit of it; under the dev server the surfaces package's code arrives as hot updates too, through kinds.ts.
-
-/** A models.json model, as far as the lab reads it. */
-type Entry = Parameters<typeof matches>[0] & { readonly smooth?: unknown };
 
 type See = Omit<Content['lab']['seeThrough'], 'ranges'>;
 
@@ -100,8 +99,8 @@ let pieces = new Group();
 let ground: Object3D = new Group();
 let cameras: Cameras;
 let see: See;
-let entries: readonly Entry[] = [];
-let shown: Entry | undefined;
+let entries: readonly ShowcaseModel[] = [];
+let shown: ShowcaseModel | undefined;
 
 // A model's material wears the surface its finish gives in the current table, else the one its export carried.
 const modelSurface = (material: Material) => {
@@ -143,7 +142,7 @@ const useStage = (id: string) => {
 };
 
 // The voxel copy on the left and the smooth copy on the right, `gap` apart, each standing on the ground.
-const showModel = async (entry: Entry) => {
+const showModel = async (entry: ShowcaseModel) => {
   shown = entry;
   params.set('model', entry.id);
   remember();
@@ -151,12 +150,12 @@ const showModel = async (entry: Entry) => {
   status(`Loading ${entry.title}…`);
   const copies = [['voxel', entry] as const, ...(hasSmooth(entry) ? [['smooth', smoothEntry(entry)] as const] : [])];
   try {
-    const loaded = await Promise.all(copies.map(([, each]) => loadEntry(each)));
+    const loaded = await Promise.all(copies.map(async ([name, each]) => ({ name, drawn: await loadEntry(each) })));
     if (shown !== entry) return;
     materials.drop(model);
     model.clear();
-    copies.forEach(([name], i) => {
-      const copy: Object3D = stillInstance(loaded[i], entry);
+    loaded.forEach(({ name, drawn }) => {
+      const copy: Object3D = stillInstance(drawn, entry);
       copy.name = name;
       copy.traverse((object) => {
         object.castShadow = object.receiveShadow = true;
@@ -416,7 +415,7 @@ const start = async () => {
   const [catalogue, message] = await Promise.all([
     fetch(`${SITE}models.json`).then(async (response) => {
       if (!response.ok) throw new Error(await response.text());
-      return response.json() as Promise<{ models: Entry[] }>;
+      return response.json() as Promise<{ models: ShowcaseModel[] }>;
     }),
     fetch(CONTENT_FILE).then((response) => response.json() as Promise<ContentMessage>),
   ]);
