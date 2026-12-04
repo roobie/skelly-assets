@@ -15,7 +15,13 @@
  * @property {GltfMaterial[]} [materials]
  */
 
-/** @typedef {{ extras?: { paintable?: string } }} GltfMaterial A material, with the paint area the export marks it paintable as. */
+/**
+ * A material, with the paint area the export marks it paintable as.
+ * @typedef {object} GltfMaterial
+ * @property {string} [name]
+ * @property {{ baseColorFactor?: number[] }} [pbrMetallicRoughness]
+ * @property {{ paintable?: string }} [extras]
+ */
 
 /** @typedef {{ joints: number[] }} GltfSkin */
 
@@ -59,6 +65,7 @@
  * @typedef {object} GltfPrimitive
  * @property {{ POSITION: number } & Record<string, number>} attributes
  * @property {number} [indices]
+ * @property {number} [material]
  * @property {number} [mode]
  * @property {{ piece?: string; slot?: string; voxelGrain?: number }} [extras]
  */
