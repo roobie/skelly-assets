@@ -1,7 +1,7 @@
 // Serves the test page with vite and opens it in headless Chromium on SwiftShader, the one browser a driver uses.
 import { after } from 'node:test';
 import { createServer } from 'vite';
-import { launchBrowser, openPage } from '../../../../reviewSite.mjs';
+import { launchBrowser, openPage, originOf } from '../../../../reviewSite.mjs';
 import type { SurfaceTestApi } from './page/main.ts';
 
 const root = new URL('../..', import.meta.url).pathname;
@@ -18,11 +18,9 @@ export const openSurfaceTest = async (): Promise<Call> => {
   after(() => server.close());
   const browser = await launchBrowser();
   after(() => browser.close());
-  const address = server.httpServer?.address();
-  if (address === null || typeof address !== 'object') throw new Error('vite is not listening on a port');
   const { page, errors } = await openPage(
     browser,
-    `http://127.0.0.1:${address.port}`,
+    originOf(server.httpServer),
     'test/browser/page/index.html',
     'surfaceTest',
   );
