@@ -264,6 +264,7 @@ test("the showcase lists every model of the manifest at its pack path, ships the
       stdio: 'pipe',
     });
     const { cuts } = exportMob(paintedPlan.source, built, undefined, paintedPlan);
+    assert.ok(cuts, 'a severed plan bakes the parts its cut points leave');
     for (const [file, json] of severedIndexFiles([paintedPlan], new Map([[paintedPlan.mob, cuts]]))) {
       mkdirSync(dirname(join(built, file)), { recursive: true });
       writeFileSync(join(built, file), json);

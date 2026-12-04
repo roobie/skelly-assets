@@ -1,7 +1,10 @@
+// @ts-check
 // The camera skin check (site/skin.mjs) drawn in headless Chromium, so it runs only on demand: ASSETS_SWEEPS=1, as the
 // manual slow-tests workflow sets it. The page is the site's own modules served as built, since the build is what puts
 // the modules from tools/ beside them and makes the TypeScript they import loadable; the tree they are built over is
 // empty, as the page draws only boxes of its own. three.js comes from the CDN the site's import maps name.
+/** @import { Browser, Page } from 'playwright' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -13,10 +16,20 @@ import { buildSite, launchBrowser, serveSite } from '../reviewSite.mjs';
 
 const skip = process.env.ASSETS_SWEEPS ? false : 'draws in a browser: set ASSETS_SWEEPS=1';
 
+/** @type {string | undefined} */
 let dir;
+/** @type {Awaited<ReturnType<typeof serveSite>> | undefined} */
 let server;
+/** @type {Browser | undefined} */
 let browser;
+/** @type {Page | undefined} */
 let page;
+
+/** The page the `before` hook opened; the tests run only when it did. */
+function openedPage() {
+  if (page === undefined) throw new Error('the skin check page was not opened');
+  return page;
+}
 before(async () => {
   if (skip) return;
   dir = makeBuildDir('skin-check');
@@ -30,9 +43,11 @@ before(async () => {
   );
   buildSite(built, site);
   // The built page's import map is the one that points the motion package's TypeScript at its stripped copy.
-  const importMap = readFileSync(join(site, 'pose.html'), 'utf8').match(
+  const importMapTag = readFileSync(join(site, 'pose.html'), 'utf8').match(
     /<script type="importmap">[\s\S]*?<\/script>/,
-  )[0];
+  );
+  assert.ok(importMapTag, 'the built pose.html carries an import map for the page to reuse');
+  const [importMap] = importMapTag;
   server = await serveSite(site, built);
   browser = await launchBrowser();
   page = await browser.newPage();
@@ -52,13 +67,22 @@ after(async () => {
 
 // The covered skin showing in each review view of an arm in a sleeve `width` wide; the arm is 0.1 m thick, as in
 // tools/test/clearance.test.mjs.
+/** @param {number} width */
 const showing = (width) =>
-  page.evaluate(async (sleeveWidth) => {
+  openedPage().evaluate(async (sleeveWidth) => {
     const THREE = await import('three');
-    // biome-ignore-start lint/correctness/noUnresolvedImports: these run in the page, where they are the served site's URLs.
-    const { coveredSurface } = await import('/clearance.mjs');
-    const { addCoveredSkin, skinCheck } = await import('/skin.mjs');
-    // biome-ignore-end lint/correctness/noUnresolvedImports: the page's own imports end here.
+    // These run in the page, where the modules are the served site's URLs; a variable keeps them from resolving as
+    // repo paths, and the annotation is a read typed by the module the page serves, as an annotated JSON.parse is.
+    const clearanceUrl = '/clearance.mjs';
+    const skinUrl = '/skin.mjs';
+    /** @type {typeof import('../../site/clearance.mjs')} */
+    const { coveredSurface } = await import(clearanceUrl);
+    /** @type {typeof import('../../site/skin.mjs')} */
+    const { addCoveredSkin, skinCheck } = await import(skinUrl);
+    /**
+     * @param {Vec3} size
+     * @param {Vec3} centre
+     */
     const boxMesh = ([w, h, d], centre) => {
       const positions = [];
       for (const z of [-d / 2, d / 2])
@@ -69,7 +93,8 @@ const showing = (width) =>
       ];
       return { positions, indices };
     };
-    const rig = { bones: [{ id: 'arm', head: [0, 0, 0], tail: [0, -0.3, 0] }] };
+    /** @type {Parameters<typeof coveredSurface>[0]} */
+    const rig = { bones: [{ id: 'arm', parent: null, head: [0, 0, 0], tail: [0, -0.3, 0] }] };
     const rest = {
       body: [{ bone: 'arm', mesh: boxMesh([0.1, 0.3, 0.1], [0, -0.15, 0]) }],
       pieces: [{ piece: 'sleeve', bone: 'arm', mesh: boxMesh([sleeveWidth, 0.2, sleeveWidth], [0, -0.15, 0]) }],
@@ -98,20 +123,35 @@ test("an arm whose faces lie on its sleeve's shows covered skin, as the tie draw
 });
 
 test('a covered surface on a bone the figure lacks is refused', { skip }, async () => {
-  const message = await page.evaluate(async () => {
-    // biome-ignore lint/correctness/noUnresolvedImports: this runs in the page, where it is the served site's URL.
-    const { addCoveredSkin } = await import('/skin.mjs');
-    const corners = [
-      [0, 0, 0],
-      [1, 0, 0],
-      [0, 1, 0],
+  const message = await openedPage().evaluate(async () => {
+    const skinUrl = '/skin.mjs';
+    /** @type {typeof import('../../site/skin.mjs')} */
+    const { addCoveredSkin } = await import(skinUrl);
+    /** @type {Parameters<typeof addCoveredSkin>[1]} */
+    const surface = [
+      {
+        bone: 'arm',
+        samples: [
+          {
+            corners: [
+              [0, 0, 0],
+              [1, 0, 0],
+              [0, 1, 0],
+            ],
+            point: [1 / 3, 1 / 3, 0],
+            normal: [0, 0, 1],
+            region: undefined,
+            cover: 1,
+            whole: true,
+          },
+        ],
+      },
     ];
-    const surface = [{ bone: 'arm', samples: [{ corners, whole: true }] }];
     try {
       addCoveredSkin({ bones: new Map() }, surface);
       return 'no refusal';
     } catch (error) {
-      return error.message;
+      return error instanceof Error ? error.message : String(error);
     }
   });
   assert.equal(message, 'the figure has no bone arm for its covered skin to ride');
