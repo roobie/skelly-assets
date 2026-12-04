@@ -79,13 +79,15 @@ const contextual = <T>(row: RecipeRow, work: () => T): T => {
     );
   }
 };
+/** The rows of a recipe file, each as the schema holds it, or the refusal of the file. */
+export const readRecipeRows = (value: unknown): readonly RecipeRow[] => parse(RecipeSchema, value);
 export const loadRecipe = <Model extends NeutralModel>(
   value: unknown,
   exporters: Readonly<Record<string, (row: RecipeRow) => () => ModelExport<Model>>>,
   /** Per kind, what a row's export reads besides code; rows of a kind not named here are never cached. */
   inputsOf: Readonly<Record<string, (row: RecipeRow) => unknown>> = {},
 ): readonly RecipeExport<Model>[] =>
-  parse(RecipeSchema, value).map((row) =>
+  readRecipeRows(value).map((row) =>
     contextual(row, () => {
       if (!Object.hasOwn(exporters, row.kind)) {
         throw new Error('unknown export kind');

@@ -2,7 +2,7 @@
 /** @import { BodyFile } from '../actorBake.mjs' */
 /** @import { TimelineExtras } from '../actorRigClips.mjs' */
 /** @import { Gltf, GltfAnimation, GltfSkin } from '../glb.mjs' */
-/** @import { BuiltClips, BuiltDelta, BuiltLeaf, BuiltOverlay } from '../plainClips.mjs' */
+/** @import { BuiltClips, BuiltDelta, BuiltLeaf } from '../plainClips.mjs' */
 /** @import { Frame } from '../../site/clipFrames.mjs' */
 /** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 /** @import { Quat, Transform, Vec3 } from '../packages/mobgen/src/core/math.ts' */
@@ -15,7 +15,7 @@ import { parse } from 'valibot';
 import { valueFor } from '../../site/lookup.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 import { mapValues } from '../wieldBake.mjs';
-import { itemAt, withId } from './itemAt.mjs';
+import { itemAt, present, withId } from './itemAt.mjs';
 
 await installJsonnetSources();
 const { exportMob } = await import('../mobs.mjs');
@@ -24,7 +24,7 @@ const { pointAt, quatAt } = await import('../dress.mjs');
 const { glbAccessor, glbItem, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
 const { clipEntries, requirePlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
-const { leafAt, replacedIn } = await import('./builtClips.mjs');
+const { isOverlay, leafAt, replacedIn } = await import('./builtClips.mjs');
 const { rigTimelines, TimelineExtrasSchema } = await import('../actorRigClips.mjs');
 const { riggedGlb } = await import('../actorRig.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
@@ -61,18 +61,6 @@ const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5', 'shambler.4'];
 /** @typedef {{ translation: Vec3; rotation: Quat }} JointPose */
 
 /**
- * A value an optional field of a GLB or a bake's extras may lack, which the test needs there.
- * @template T
- * @param {T | undefined} value
- * @param {string} what
- * @returns {T}
- */
-function present(value, what) {
-  assert.ok(value !== undefined, `${what} is missing`);
-  return value;
-}
-
-/**
  * The first clip of the clips file that `isWanted` accepts, with its path of keys joined by `/`. The typed clip is read
  * again by its path, since clipEntries yields untyped records.
  * @template {BuiltLeaf} Wanted
@@ -88,12 +76,6 @@ function firstClip(clips, isWanted) {
   }
   return undefined;
 }
-
-/**
- * @param {BuiltLeaf} clip
- * @returns {clip is BuiltOverlay}
- */
-const isOverlay = (clip) => clip.kind === 'overlay';
 
 /**
  * @param {BuiltLeaf} clip
