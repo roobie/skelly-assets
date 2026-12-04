@@ -1,13 +1,14 @@
 import type { PartAppearance, PartDef, PartInstance, PortDef, Resolved } from '@skelly/construct/assembly/schema.ts';
 import { applyDir, applyPoint, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import { localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
 import { MATERIALS } from '@skelly/thing-core/materials';
 import type { OpticAperture } from '@skelly/thing-core/optic-aperture';
 import type { Reticle } from '@skelly/thing-core/reticle';
 import appearanceContent from '../../../../../models/guns/tables/appearance.json' with { type: 'json' };
+import { AR_MODULAR_RAIL_SIGHTS } from './arModular/index.ts';
 import { toFileAxes } from './exportFrame.ts';
-import { MOUNT_STANDARDS, type MountKind } from './mounts.ts';
+import type { MountKind } from './mounts.ts';
 import { getOptic, LENS_SLOT, OPTIC_TYPE_IDS, opticRailContactSolids } from './optics.ts';
+import { attachmentMountPort, type RailSpan, railSpanNotches } from './railSpan.ts';
 import { sightAxisOf } from './sightAxis.ts';
 import { ironEyeDistanceRangeMetres } from './sightView.ts';
 
@@ -25,7 +26,7 @@ interface AttachmentProperties {
   readonly noiseFactor?: number;
   readonly wearClass?: 'real' | 'improvised';
   readonly handlingClass?: string;
-  readonly railSpanNotches?: { readonly minOffset: number; readonly maxOffset: number };
+  readonly railSpanNotches?: RailSpan;
 }
 
 interface AttachmentSightMetadata {
@@ -88,11 +89,22 @@ const akMuzzleDevices = {
   'ak74-muzzle-brake': 'ak74',
 } as const;
 
-export const ATTACHMENT_IDS = [
-  ...OPTIC_TYPE_IDS.map((id) => `optic-${id}`),
+/** The family of an iron sight that clamps onto a rail, which is also its attachment's id. */
+type RailIronSight = string & { readonly railIronSight: unique symbol };
+
+/** The iron sights that clamp onto a rail; the modular AR frames name theirs, so the list is known only when built. */
+const RAIL_IRON_SIGHTS: readonly string[] = [
   'rail-front-sight',
   'rail-rear-sight',
   'rail-peep-rear-sight',
+  ...AR_MODULAR_RAIL_SIGHTS,
+];
+
+const isRailIronSight = (family: string): family is RailIronSight => RAIL_IRON_SIGHTS.includes(family);
+
+export const ATTACHMENT_IDS = [
+  ...OPTIC_TYPE_IDS.map((id) => `optic-${id}`),
+  ...RAIL_IRON_SIGHTS,
   'real-suppressor',
   'improvised-suppressor',
   'ak-slant-compensator',
@@ -176,44 +188,6 @@ export const attachmentMountSlot = (resolved: Resolved, partId: string, mount: M
   return undefined;
 };
 
-/** The connector by which an attachment mounts on its host. */
-export const attachmentMountPort = (part: PartDef | undefined, mount: MountKind): PortDef | undefined =>
-  part?.ports.find(({ gender, mount: portMount }) => gender === 'male' && portMount === mount);
-
-const railSpanNotches = (part: PartDef | undefined, mount: MountKind, solids = part?.solids) => {
-  const pitch = MOUNT_STANDARDS[mount].slotPitchU;
-  if (pitch === undefined || !part || !solids) {
-    return;
-  }
-  const port = attachmentMountPort(part, mount);
-  if (!port) {
-    return;
-  }
-  const bounds = solids.map(localSolidBounds);
-  if (bounds.length === 0) {
-    throw new Error(`Rail attachment ${part.family} has no solids to define its span`);
-  }
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-  for (const [low, high] of bounds) {
-    for (const x of [low[0], high[0]]) {
-      for (const y of [low[1], high[1]]) {
-        for (const z of [low[2], high[2]]) {
-          const offset =
-            (x - port.pos[0]) * port.up[0] + (y - port.pos[1]) * port.up[1] + (z - port.pos[2]) * port.up[2];
-          min = Math.min(min, offset);
-          max = Math.max(max, offset);
-        }
-      }
-    }
-  }
-  // Include every half-pitch notch cell the solid overlaps, not only notch centres inside it.
-  return {
-    minOffset: Math.floor(min / pitch + 0.5),
-    maxOffset: Math.ceil(max / pitch + 0.5) - 1,
-  };
-};
-
 const railNotchCount = (port: Pick<PortDef, 'slots'>): number => port.slots?.count ?? 1;
 
 /** Whether an attachment seated on a notch keeps its whole rail span on the rail's notches. */
@@ -291,11 +265,7 @@ const opticMetadata = (
   };
 };
 
-const railIronSightMetadata = (
-  id: 'rail-front-sight' | 'rail-rear-sight' | 'rail-peep-rear-sight',
-  metresPerUnit: number,
-  part?: PartDef,
-): AttachmentCoreMetadata => {
+const railIronSightMetadata = (id: RailIronSight, metresPerUnit: number, part?: PartDef): AttachmentCoreMetadata => {
   const axis = part && sightAxisOf(part);
   const span = railSpanNotches(part, 'rail-top');
   if (!part) {
@@ -391,10 +361,6 @@ export const attachmentMetadata = (
     switch (family) {
       case 'sight':
         return opticMetadata(params, metresPerUnit, part);
-      case 'rail-front-sight':
-      case 'rail-rear-sight':
-      case 'rail-peep-rear-sight':
-        return railIronSightMetadata(family, metresPerUnit, part);
       case 'suppressor':
         return suppressorMetadata(params, part);
       case 'ak-muzzle-device':
@@ -404,7 +370,7 @@ export const attachmentMetadata = (
       case 'foregrip':
         return foregripMetadata(part);
       default:
-        return;
+        return isRailIronSight(family) ? railIronSightMetadata(family, metresPerUnit, part) : undefined;
     }
   })();
   if (!metadata) {

@@ -1,5 +1,6 @@
 import type { PartDef, PartFamily } from '@skelly/construct/assembly/schema.ts';
 import { NEG_Y, X } from '../antiMateriel/common.ts';
+import { PICATINNY } from '../mounts.ts';
 import { RAIL_REAR_SIGHT_EYE_RELIEF_U, railRearSightSolids } from '../railRearSight.ts';
 import { sightAxis } from '../sightAxis.ts';
 import { TOO_SMALL_TO_VOXELIZE } from '../tooSmallToVoxelize.ts';
@@ -18,7 +19,18 @@ export const arRearSight = (frame: ArFrame): PartFamily => ({
     return {
       family: 'rear-sight',
       solids: railRearSightSolids(apertureU),
-      ports: [{ id: 'base', mount: 'rail-top', gender: 'male', pos: [0, 0, 0], normal: NEG_Y, up: X, required: true }],
+      ports: [
+        {
+          id: 'base',
+          mount: 'rail-top',
+          sizeClasses: [PICATINNY.sizeClass],
+          gender: 'male',
+          pos: [0, 0, 0],
+          normal: NEG_Y,
+          up: X,
+          required: true,
+        },
+      ],
       keepOuts: [],
       axes: [
         sightAxis('rear', { origin: [0, apertureU, 0], dir: X, referenceDistanceU: RAIL_REAR_SIGHT_EYE_RELIEF_U }),

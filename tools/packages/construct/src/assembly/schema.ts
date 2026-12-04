@@ -7,6 +7,8 @@ import type { Issue } from '../foundation/issue.ts';
 import type { ExtrusionAxis, Transform, Vec3 } from '../foundation/math.ts';
 import type { Box, DomainUnits, Solid, Vec2 } from '../shapes/solid.ts';
 
+export type NonEmptyReadonlyArray<T> = readonly [T, ...T[]];
+
 export type Gender = 'male' | 'female';
 
 /** How the part met at a port comes off and goes on: in a slot by hand, or as a job of a kind the domain names. */
@@ -24,10 +26,11 @@ export interface PortDef {
   /** The interface's own size, which its builder derives from its params. When both sides have one, they must match. */
   readonly size?: string;
   /**
-   * The interchange class domain content gives the port, so a part of one design can be matched to a site of another.
-   * When both sides have one, they must match.
+   * The interchange classes domain content gives the port, so a part of one design can be matched to a site of another.
+   * A site is one class; a part made to fit several interfaces, such as a scope whose rings are made for either a rail
+   * or a pair of scope bases, names each. When both sides name classes, they must share one.
    */
-  readonly sizeClass?: string;
+  readonly sizeClasses?: NonEmptyReadonlyArray<string>;
   readonly swap?: SwapPath;
   /**
    * What the interface is built for within its mount type, such as a thread cut. Both sides of a connection declare

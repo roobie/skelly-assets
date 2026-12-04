@@ -15,7 +15,6 @@ import type {
   DesignOrigin,
   DesignOverrides,
   DesignStatus,
-  NonEmptyReadonlyArray,
 } from './design.ts';
 import {
   describeValue,
@@ -28,7 +27,7 @@ import {
   parseRecord,
   parseStringArray,
 } from './parseAssembly.ts';
-import type { Assembly, Domain, PartInstance, Resolved } from './schema.ts';
+import type { Assembly, Domain, NonEmptyReadonlyArray, PartInstance, Resolved } from './schema.ts';
 import type { SlotTemplate, Template } from './template.ts';
 import { chosenParam, conditionMatches, isConditionalChoice, isParamReference } from './templateChoice.ts';
 import { validate } from './validate.ts';

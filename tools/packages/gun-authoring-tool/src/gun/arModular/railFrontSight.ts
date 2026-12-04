@@ -1,5 +1,6 @@
 import type { PartDef, PartFamily } from '@skelly/construct/assembly/schema.ts';
 import { NEG_Y, X } from '../antiMateriel/common.ts';
+import { PICATINNY } from '../mounts.ts';
 import { RAIL_FRONT_SIGHT_REFERENCE_U, railFrontSightSolids } from '../railFrontSight.ts';
 import { sightAxis } from '../sightAxis.ts';
 import { TOO_SMALL_TO_VOXELIZE } from '../tooSmallToVoxelize.ts';
@@ -30,7 +31,18 @@ export const arRailFrontSight = (frame: ArFrame): PartFamily => ({
     return {
       family: 'rail-front-sight',
       solids: railFrontSightSolids(shape, postU),
-      ports: [{ id: 'base', mount: 'rail-top', gender: 'male', pos: [0, 0, 0], normal: NEG_Y, up: X, required: true }],
+      ports: [
+        {
+          id: 'base',
+          mount: 'rail-top',
+          sizeClasses: [PICATINNY.sizeClass],
+          gender: 'male',
+          pos: [0, 0, 0],
+          normal: NEG_Y,
+          up: X,
+          required: true,
+        },
+      ],
       keepOuts: [],
       axes: [sightAxis('front', { origin: [0, postU, 0], dir: X, referenceDistanceU: RAIL_FRONT_SIGHT_REFERENCE_U })],
       tags: TOO_SMALL_TO_VOXELIZE,

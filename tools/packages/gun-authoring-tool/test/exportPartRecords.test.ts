@@ -12,9 +12,14 @@ interface GunEntry {
 // A part node is `<part id>:<family>`; the sidecar keys a body part by its id.
 const partId = (node: string) => node.slice(0, node.indexOf(':'));
 
+// Each case exports a whole gun with its certificates, and a railed rifle certifies every pair of placements its long
+// rails offer, so its export alone takes seconds and beside the rest of the suite can run past the default 5 s.
+const EXPORTING = { timeout: 30_000 };
+
 describe('a gun export records every component node it draws', () => {
   it.for(loadExportRecipe().filter(({ kind }) => kind === 'design'))(
     '$id lists each component as a body part or as a fitted item, never both and never neither',
+    EXPORTING,
     (row) => {
       const { modelEntry, partNodes } = row.generate();
       const { parts = {}, gun } = modelEntry as unknown as GunEntry;

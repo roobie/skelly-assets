@@ -89,7 +89,7 @@ describe.each(exportsOfCorpus())('$label comes apart into components', ({ root, 
     expect(platform).toEqual(designPlatform);
     expect(metadata.length).toBeGreaterThan(0);
     for (const port of metadata) {
-      expect(port.sizeClass, `${port.id} size class`).toBeTypeOf('string');
+      expect(port.sizeClasses, `${port.id} size class`).toEqual(expect.arrayContaining([expect.any(String)]));
       expect(port.swap?.path, `${port.id} swap path`).toMatch(/^(slot|job)$/);
     }
   });

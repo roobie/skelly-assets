@@ -27,14 +27,15 @@ import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { toFileAxes } from '../src/gun/exportFrame.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
-import { MOUNT_STANDARDS, mountCanAccept, RAIL_SLOT_PITCH_U, railSlots } from '../src/gun/mounts.ts';
+import { MOUNT_STANDARDS, mountCanAccept, PICATINNY, RAIL_SLOT_PITCH_U, railSlots } from '../src/gun/mounts.ts';
 import { OPTIC_CATALOG, opticRailContactSolids } from '../src/gun/optics.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import type { PartItems } from '../src/gun/physical.ts';
+import type { PlatformChoice } from '../src/gun/platforms.ts';
 import { opticEyeRelief } from '../src/gun/rules.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { readGlb } from './glbReader.ts';
-import { loadCorpus, scopedArDesign } from './helpers.ts';
+import { designPlatform, loadCorpus, scopedArDesign } from './helpers.ts';
 import { modelIssues, parseModel } from './modelSchema.ts';
 
 /** The middle notch, with enough notches either side that an attachment spanning its neighbours stays on the rail. */
@@ -97,7 +98,7 @@ const pairFixture = (withInstalledDefault = false) => {
     connections: withInstalledDefault ? [{ from: 'mounts.clear', to: 'installed.base', slot: PAIR_NOTCH }] : [],
   };
   const slots = attachmentSlots(resolve(assembly, domain));
-  const compatibility = attachmentCompatibility(assembly, slots, domain);
+  const compatibility = attachmentCompatibility(assembly, slots, { domain });
   const pairs = attachmentCompatibilityPairs(assembly, slots, compatibility, domain);
   return { assembly, domain, slots, compatibility, pairs };
 };
@@ -123,6 +124,7 @@ const sightlinePairFixture = () => {
           normal: [0, 1, 0],
           up: [1, 0, 0],
           slots: railSlots(SIGHTLINE_RAIL_SPAN_U),
+          sizeClasses: [PICATINNY.sizeClass],
         },
       ],
       solids: [{ id: 'receiver-fixture-body', kind: 'box', box: { center: [27, -2, 0], half: [43, 2, 3] } }],
@@ -143,7 +145,7 @@ const sightlinePairFixture = () => {
     connections: [],
   };
   const slots = attachmentSlots(resolve(assembly, domain));
-  const compatibility = attachmentCompatibility(assembly, slots, domain);
+  const compatibility = attachmentCompatibility(assembly, slots, { domain });
   const topRailSlots = slots.filter(({ mount }) => mount === 'rail-top');
   const slotAtNotch = (notch: number) => topRailSlots.find((slot) => slot.notchIndex === notch);
   const closeFirst = slotAtNotch(SIGHTLINE_NEAR_NOTCH);
@@ -260,7 +262,7 @@ const singleObstructionFixture = (obstructionKind: 'solid' | 'keep-out') => {
     connections: [],
   };
   const slots = attachmentSlots(resolve(assembly, fixtureDomain));
-  const compatibility = attachmentCompatibility(assembly, slots, fixtureDomain);
+  const compatibility = attachmentCompatibility(assembly, slots, { domain: fixtureDomain });
   return { rail, blockedIndex, clearIndex, slots, compatibility };
 };
 
@@ -324,7 +326,7 @@ const inheritedHostParamFixture = () => {
     connections: [],
   };
   const slots = attachmentSlots(resolve(assembly, domain));
-  return { inheritedTop, defaultTop, slots, compatibility: attachmentCompatibility(assembly, slots, domain) };
+  return { inheritedTop, defaultTop, slots, compatibility: attachmentCompatibility(assembly, slots, { domain }) };
 };
 
 const compareText = (a: string, b: string): number => {
@@ -347,7 +349,13 @@ const design = (name: string): Assembly => {
   return loaded.design.assembly;
 };
 
-const exported = (assembly: Assembly, id: string, includeCompatibility = true, items: PartItems = {}) => {
+const exported = (
+  assembly: Assembly,
+  id: string,
+  includeCompatibility = true,
+  items: PartItems = {},
+  platform?: PlatformChoice,
+) => {
   const result = exportGunGlb(
     assembly,
     { id, file: `assets/models/${id}.glb` },
@@ -355,6 +363,7 @@ const exported = (assembly: Assembly, id: string, includeCompatibility = true, i
     {
       includeAttachmentCompatibility: includeCompatibility,
       items,
+      ...(platform === undefined ? {} : { platform }),
     },
   );
   if (!result.ok) {
@@ -729,14 +738,20 @@ describe('attachment parts and export metadata', () => {
     ).toBe(true);
   });
 
-  it.each(['archetype-ar', 'archetype-anti-materiel'])(
+  it.each(['archetype-ar', 'archetype-anti-materiel', 'ar15-carbine-free-float'])(
     'offers every fitted rail iron sight of %s at its own mount',
     (name) => {
-      const { attachments, compatibility } = exported(design(name), `${name}_own_mount`).modelEntry.gun;
+      const assembly = design(name);
+      const { attachments } = exported(assembly, `${name}_own_mount`, false).modelEntry.gun;
       const irons = attachments?.filter(({ kind, mount }) => kind === 'iron-sight' && mount === 'rail-top') ?? [];
       expect(irons.length).toBeGreaterThan(0);
+      // Only the irons' own mounts are certified, as the export would certify them, so the test stays quick.
+      const mounts = attachmentSlots(resolve(assembly, gunDomain)).filter(({ id }) =>
+        irons.some(({ mountedAt }) => mountedAt === id),
+      );
+      const compatibility = attachmentCompatibility(assembly, mounts, { platform: designPlatform(name) });
       for (const iron of irons) {
-        expect(compatibility?.[iron.mountedAt], iron.id).toContain(iron.id);
+        expect(compatibility[iron.mountedAt], iron.id).toContain(iron.id);
       }
     },
   );
@@ -746,7 +761,7 @@ describe('attachment parts and export metadata', () => {
       attachments,
       compatibility,
       compatibilityPairs = [],
-    } = exported(design('archetype-ar'), 'ar_irons').modelEntry.gun;
+    } = exported(design('archetype-ar'), 'ar_irons', true, {}, designPlatform('archetype-ar')).modelEntry.gun;
     const rear = attachments?.find(({ id }) => id === 'rail-rear-sight');
     expect(rear?.kind).toBe('iron-sight');
     expect(attachments?.some(({ kind }) => kind === 'optic')).toBe(false);
@@ -968,7 +983,7 @@ describe('attachment parts and export metadata', () => {
       connections: [],
     };
     const slots = attachmentSlots(resolve(firearm, gunDomain));
-    const byGunDomain = attachmentCompatibility(firearm, slots, gunDomain);
+    const byGunDomain = attachmentCompatibility(firearm, slots);
     const slot = slots.find(({ id }) => (byGunDomain[id] ?? []).length > 0);
     const [rejectedId] = slot ? (byGunDomain[slot.id] ?? []) : [];
     if (!(slot && rejectedId)) {
@@ -1010,7 +1025,7 @@ describe('attachment parts and export metadata', () => {
         },
         domain,
       ).issues.every((issue) => bareIssues.has(key(issue)));
-    const certified = attachmentCompatibility(firearm, [slot], domain)[slot.id] ?? [];
+    const certified = attachmentCompatibility(firearm, [slot], { domain })[slot.id] ?? [];
     expect(passesValidation(rejectedId)).toBe(false);
     expect(certified).not.toContain(rejectedId);
     for (const id of certified) {
@@ -1028,7 +1043,7 @@ describe('attachment parts and export metadata', () => {
   it('fits a foregrip to the AK handguard bottom rail that validation accepts', () => {
     const firearm = design('archetype-ak');
     const slots = attachmentSlots(resolve(firearm, gunDomain)).filter(({ mount }) => mount === 'rail-bottom');
-    const certified = attachmentCompatibility(firearm, slots, gunDomain);
+    const certified = attachmentCompatibility(firearm, slots);
     const fits = slots.flatMap((slot) =>
       (certified[slot.id] ?? []).filter((id) => id === 'foregrip').map((id) => ({ slot, id })),
     );
@@ -1057,7 +1072,7 @@ describe('attachment parts and export metadata', () => {
     const slots = attachmentSlots(resolve(firearm, gunDomain))
       .filter(({ mount }) => mount === 'rail-bottom')
       .sort((a, b) => (a.notchIndex ?? 0) - (b.notchIndex ?? 0));
-    const certified = attachmentCompatibility(firearm, slots, gunDomain);
+    const certified = attachmentCompatibility(firearm, slots);
     const span = attachmentMetadata('foregrip', {}, gunDomain.units.metresPerUnit, attachmentBuild('foregrip').part)
       ?.properties.railSpanNotches;
     expect(span && span.maxOffset > span.minOffset).toBe(true);
@@ -1132,7 +1147,7 @@ describe('attachment parts and export metadata', () => {
     if (!muzzle) {
       throw new Error('The rifled barrel exports no muzzle slot');
     }
-    expect(attachmentCompatibility(assembly, slots, gunDomain)[muzzle.id]).toContain(suppressorId);
-    expect(attachmentCompatibility(assembly, slots, domain)[muzzle.id]).not.toContain(suppressorId);
+    expect(attachmentCompatibility(assembly, slots)[muzzle.id]).toContain(suppressorId);
+    expect(attachmentCompatibility(assembly, slots, { domain })[muzzle.id]).not.toContain(suppressorId);
   });
 });

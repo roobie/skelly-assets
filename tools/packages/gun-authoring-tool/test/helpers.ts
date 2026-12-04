@@ -130,6 +130,15 @@ export const loadDesignAssembly = (name: string): MutableAssembly => {
   return structuredClone(result.design.assembly) as MutableAssembly;
 };
 
+/** The platform a design file names, which certification needs to hold a rail-bound attachment to its rails. */
+export const designPlatform = (name: string): PlatformChoice => {
+  const result = loadGunDesign(designText(name));
+  if (!result.ok || result.design.platform === undefined) {
+    throw new Error(`${name}.json does not load with a platform`);
+  }
+  return result.design.platform;
+};
+
 /** Takes the rear iron off, as a player does to free the rail it sits on for an optic. */
 export const removeRearSight = (assembly: MutableAssembly): void => {
   delete assembly.parts['rear-sight'];

@@ -96,6 +96,12 @@ const stockSleeve = (
   };
 };
 
+/**
+ * The line the shooter's cheek rests along, the top of the stock's comb: a magnifying optic is only certified with its
+ * eye point near this line, at a height the stock holds the eye at.
+ */
+const cheekAlongComb = (combY: number): PartDef['axes'][number] => ({ kind: 'cheek', origin: [0, combY, 0], dir: X });
+
 /** The collapsible stock's stop at its shortest. */
 const COLLAPSED_STOP = 'collapsed';
 
@@ -140,7 +146,7 @@ const collapsibleStock = (frame: ArFrame): PartDef => {
     ],
     ports: [stockPort(s.buffer)],
     keepOuts: [],
-    axes: [],
+    axes: [cheekAlongComb(topY)],
     tags: sleeve.tags,
     features: sleeve.features,
     motion: collapseMotion(s.positions.count, u(s.pitch)),
@@ -218,7 +224,7 @@ const a2Stock = (frame: ArFrame): PartDef => {
     solids: [...outlineSolids, ...sleeve.solids, ...bodyFlanks(frontX, combY, half)],
     ports: [stockPort(s.buffer)],
     keepOuts: [],
-    axes: [],
+    axes: [cheekAlongComb(combY)],
     tags: sleeve.tags,
     features: sleeve.features,
   };

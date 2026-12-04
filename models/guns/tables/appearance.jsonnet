@@ -1,5 +1,6 @@
 local rgb(hex) = local n = std.parseHex(hex); [std.floor(n / 65536) / 255, (std.floor(n / 256) % 256) / 255, (n % 256) / 255];
 local finish(furniture, metal, accent='rubber-black') = { furniture: furniture, metal: metal, accent: accent };
+local arFinish = finish('polymer-black', 'alu-anodized-black');
 local roles = {
   receiver: ['metal', 1], 'ak-receiver': ['metal', 0.93],
   'bolt-carrier': ['metal', 0.78], 'ar-charging-handle': ['metal', 0.78],
@@ -84,6 +85,10 @@ local familyHex = {
     [sight]: { voxelClass: 'gun' }
     for sight in ['rail-front-sight', 'rail-rear-sight', 'rail-peep-rear-sight']
   } + {
+    // The modular AR's own rail sights seat as the generic ones do, and are anodized aluminium as its upper is.
+    [sight]: { voxelClass: 'gun', appearance: { finish: { metal: arFinish.metal } } }
+    for sight in ['ar15-rail-front-sight', 'ar15-rear-sight']
+  } + {
     // Each optic's default lens coating fills its lens slot; the tint is the glass material's sheen.
     ['optic-' + optic]: { appearance: { finish: { lens: opticLenses[optic] } } }
     for optic in std.objectFields(opticLenses)
@@ -102,7 +107,7 @@ local familyHex = {
     profileFinishes: {
       ak: finish('wood-walnut', 'steel-blued'), 'pump-shotgun': finish('wood-walnut', 'steel-blued'),
       'hunting-rifle': finish('wood-walnut', 'steel-blued'),
-      ar: finish('polymer-black', 'alu-anodized-black'), 'ar-free-float': finish('polymer-black', 'alu-anodized-black'),
+      ar: arFinish, 'ar-free-float': arFinish,
       awm: finish('polymer-od-green', 'steel-parkerized'), smg: finish('polymer-black', 'steel-blued'),
       pistol: finish('polymer-black', 'steel-blued'), revolver: finish('wood-walnut', 'steel-stainless'),
       'battle-rifle': finish('wood-walnut', 'steel-parkerized'), 'bolt-rifle': finish('wood-walnut', 'steel-parkerized'),

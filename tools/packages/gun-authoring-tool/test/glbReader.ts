@@ -13,7 +13,11 @@ export interface GltfJson {
     extras?: Record<string, unknown>;
   }[];
   meshes: { name?: string; primitives: GltfPrimitive[]; extras?: Record<string, unknown> }[];
-  materials: { name?: string; pbrMetallicRoughness: { baseColorFactor: number[] } }[];
+  materials: {
+    name?: string;
+    pbrMetallicRoughness: { baseColorFactor: number[] };
+    extras?: { readonly materialId?: string };
+  }[];
   accessors: {
     bufferView: number;
     componentType: number;

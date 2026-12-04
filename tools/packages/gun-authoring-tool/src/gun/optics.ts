@@ -12,15 +12,18 @@ import {
   object,
   parse,
   picklist,
+  record,
   string,
   tuple,
+  tupleWithRest,
   variant,
 } from 'valibot';
 import appearance from '../../../../../models/guns/tables/appearance.json' with { type: 'json' };
 import fixedPrism from '../../../../../models/guns/tables/fixedPrism.json' with { type: 'json' };
 import opticPresentation from '../../../../../models/guns/tables/opticPresentation.json' with { type: 'json' };
+import opticRails from '../../../../../models/guns/tables/opticRails.json' with { type: 'json' };
 import reticleContent from '../../../../../models/guns/tables/reticles.json' with { type: 'json' };
-import type { MountRequirement } from './mounts.ts';
+import { type MountRequirement, PICATINNY } from './mounts.ts';
 
 export const opticRailContactSolids = (solids: readonly Solid[]): readonly Solid[] =>
   solids.filter((solid) => solid.kind === 'box' && solid.id.endsWith('foot'));
@@ -65,7 +68,8 @@ export interface OpticCatalogEntry {
   readonly ironCoWitness: boolean;
 }
 
-const grid = (value: number): number => Math.round(value / 0.25) * 0.25;
+const GRID_U = 0.25;
+const grid = (value: number): number => Math.round(value / GRID_U) * GRID_U;
 
 const box = (id: string, min: Vec3, max: Vec3, finish: SolidFinish = { slot: 'metal' }): Solid => {
   const low = min.map(grid);
@@ -191,25 +195,54 @@ const lensedScope = (id: string, centerY: number, outside: readonly Vec2[]): Sol
   scopeBody(id, centerY, outside),
 ];
 
+/** A ring foot as wide as a clamp may be and keep both sides on a Picatinny rail's top. */
+const RING_FOOT_WIDTH_U = 2 * PICATINNY.clampFootHalfWidthU;
+
 /** Two receiver-seated bases straddle a top-loading port; the optic can bridge above it. */
 const pairedFeet = (height: number): readonly Solid[] => [
-  box('rear-ring-foot', [-6, 0, -0.875], [-5, height, 0.875]),
-  box('front-ring-foot', [5, 0, -0.875], [6, height, 0.875]),
+  box('rear-ring-foot', [-6, 0, -RING_FOOT_WIDTH_U / 2], [-5, height, RING_FOOT_WIDTH_U / 2]),
+  box('front-ring-foot', [5, 0, -RING_FOOT_WIDTH_U / 2], [6, height, RING_FOOT_WIDTH_U / 2]),
 ];
 
 const silhouette = (id: string, profile: readonly Vec2[], widthU: number): Solid => prism(id, profile, widthU);
+
+/** Half the thickness of a line of sight's keep-out, across and up. */
+const SIGHTLINE_HALF_U = 0.25;
 
 const sightline = (startX: number, axisY: number, ironCoWitness: boolean, lengthU = 34): KeepOut => ({
   id: 'sightline',
   kind: 'sightline',
   box: {
     center: [grid(startX) + grid(lengthU) / 2, grid(axisY), 0],
-    half: [grid(lengthU) / 2, 0.25, 0.25],
+    half: [grid(lengthU) / 2, SIGHTLINE_HALF_U, SIGHTLINE_HALF_U],
   },
   // The eye sees through another optic's glass, so only its body can block the line.
   allowSlots: [LENS_SLOT],
   ...(ironCoWitness ? { allowFamilies: ['front-sight', 'rail-front-sight'] } : {}),
 });
+
+/**
+ * The line from a magnifier's eyepiece back to the eye at its relief. The eye must be there to see through it, so not
+ * even an iron sight a red dot co-witnesses may stand on it. An eye relief is sourced in millimetres, so the box is
+ * grown out to the grid: it keeps clear at least the whole path.
+ */
+const eyePath = (ocularX: number, eyeReliefU: number, axisY: number): KeepOut => {
+  const down = (value: number) => Math.floor(value / GRID_U) * GRID_U;
+  const up = (value: number) => Math.ceil(value / GRID_U) * GRID_U;
+  const [eye, eyepiece] = [down(ocularX - eyeReliefU), up(ocularX)];
+  const [bottom, top] = [down(axisY - SIGHTLINE_HALF_U), up(axisY + SIGHTLINE_HALF_U)];
+  return {
+    id: 'eye-path',
+    kind: 'eye path',
+    box: {
+      center: [(eye + eyepiece) / 2, (bottom + top) / 2, 0],
+      half: [(eyepiece - eye) / 2, (top - bottom) / 2, SIGHTLINE_HALF_U],
+    },
+  };
+};
+
+/** The rails each optic's mount is made for, by optic; one it does not name clamps any rail it clears. */
+const OPTIC_RAILS = parse(record(picklist(OPTIC_TYPE_IDS), tupleWithRest([string()], string())), opticRails);
 
 const makeEntry = (
   entry: Omit<OpticCatalogEntry, 'keepOuts' | 'aperture' | 'reticle' | 'reticleReference' | 'reticleSource'> & {
@@ -218,13 +251,20 @@ const makeEntry = (
 ): OpticCatalogEntry => {
   const { sightlineStartX, ...rest } = entry;
   const authored = reticleContent[entry.id];
+  const rails = OPTIC_RAILS[entry.id];
   return {
     ...rest,
+    mount: rails === undefined ? entry.mount : { ...entry.mount, sizeClasses: rails },
     aperture: parse(OpticApertureSchema, authored.aperture),
     reticle: parse(ReticleSchema, authored.reticle),
     reticleReference: authored.reference,
     reticleSource: authored.source,
-    keepOuts: [sightline(sightlineStartX, entry.opticalAxisY, entry.ironCoWitness)],
+    keepOuts: [
+      sightline(sightlineStartX, entry.opticalAxisY, entry.ironCoWitness),
+      ...(entry.magnification === undefined || entry.eyeReliefU === undefined
+        ? []
+        : [eyePath(entry.ocularX, entry.eyeReliefU, entry.opticalAxisY)]),
+    ],
   };
 };
 
@@ -519,7 +559,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [opticPresentation.scopes['lpvo-1-6x'].envelopeLengthU, 4.75, 4.5],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired receiver rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
@@ -557,7 +597,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [opticPresentation.scopes['hunting-3-9x'].envelopeLengthU, 4.75, 4.75],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired hunting-scope rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
@@ -603,7 +643,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [31.5, 6.25, 6],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'separated 34 mm rings',
       clearanceU: { forward: 1.25, rearward: 1.25, lateral: 1 },
       ringSpanU: 12,
@@ -641,7 +681,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [29.75, 7.5, 6.75],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired receiver rings',
       clearanceU: { forward: 1.25, rearward: 1.25, lateral: 1 },
       ringSpanU: 12,

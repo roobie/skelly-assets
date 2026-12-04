@@ -31,6 +31,8 @@
   // An attachment by its source id; its look, if any, is in models/guns/tables/appearance.jsonnet.
   attachments: [
     { source: 'ak-slant-compensator', title: 'AK slant compensator', weapon: 'rifle' },
+    { source: 'ar15-rail-front-sight', title: 'AR rail front sight', weapon: 'rifle' },
+    { source: 'ar15-rear-sight', title: 'AR rail rear sight', weapon: 'rifle' },
     { source: 'foregrip', title: 'Foregrip' },
     { source: 'improvised-suppressor', title: 'Improvised suppressor', keywords: ['silencer'] },
     { source: 'optic-digital-thermal', title: 'Digital thermal optic', keywords: ['scope'] },

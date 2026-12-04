@@ -25,7 +25,7 @@
         "params": { "length": "L", "profile": "stanag-curved" },
         "prefab": { "id": "stanag-30", "version": 1 }
       },
-      "rear-sight": { "item": "ar15_rear_sight" }
+      "rear-sight": { "family": "ar15-rear-sight" }
     },
     "connections": [
       { "from": "lower.ar-upper", "to": "upper.ar-upper" },

@@ -37,10 +37,11 @@ import { recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import { ACTION_ROLE_TAGS } from './actionRoles.ts';
 import { FIRING_GRIP } from './firingGrip.ts';
 import gunVoxel from './gunVoxel.json' with { type: 'json' };
-import { mountCanAccept } from './mounts.ts';
+import { mountCanAccept, PICATINNY } from './mounts.ts';
 import { getOptic, opticRailContactSolids } from './optics.ts';
 import { G3_MAGAZINE_WELL_TILT, HANDGUARD_CLEARANCE, LOWER_LAYOUTS } from './parts.ts';
 import { cornerGuardRear, isTriggerBlade, TRIGGER_GUARD_REAR_TAGS } from './roundedTriggerGuard.ts';
+import { mmToU } from './units.ts';
 
 /**
  * Rules judge only what they can place. A part with no path to the root (or a
@@ -727,6 +728,29 @@ const opticContactPoints = (solids: readonly Solid[]): readonly Vec3[] =>
     );
   });
 
+/** The widest gap between two of a rail's teeth that is one of its cross slots. */
+const RAIL_SLOT_WIDTH_U = mmToU(PICATINNY.slotWidth.mm);
+
+/**
+ * Whether a point on a rail's top lies over one of its cross slots: a clamp's recoil lug sits in a slot, so its foot
+ * bears on the teeth either side. The teeth are whatever of the host stands up to the rail's top across the point,
+ * so only a gap between two of them no wider than a slot is one; any wider opening, such as a loading port, carries
+ * nothing.
+ */
+const overRailCrossSlot = (point: Vec3, host: PartDef, port: PortRef['port']): boolean => {
+  if (port.slots === undefined) {
+    return false;
+  }
+  const teeth = host.solids
+    .map(localSolidBounds)
+    .filter(
+      ([min, max]) => Math.abs(max[1] - port.pos[1]) <= 1e-6 && min[2] <= point[2] + 1e-6 && max[2] >= point[2] - 1e-6,
+    );
+  const behind = Math.max(...teeth.map(([, max]) => max[0]).filter((x) => x <= point[0] + 1e-6));
+  const ahead = Math.min(...teeth.map(([min]) => min[0]).filter((x) => x >= point[0] - 1e-6));
+  return ahead - behind <= RAIL_SLOT_WIDTH_U + 1e-6;
+};
+
 /** A named rail is not enough: its contact feet must remain on the action body (or pistol slide). */
 const opticSupportError = (
   r: Resolved,
@@ -763,9 +787,10 @@ const opticSupportError = (
     }
     const point = worldSolid(IDENTITY, { id: 'contact-probe', kind: 'box', box: { center: local, half: [0, 0, 0] } });
     // The bounds' gap never exceeds the exact distance, so it skips the surfaces a foot is far from.
-    const supported = surfaces.some(
-      (surface) => lowerBoundDistanceWorld(point, surface) <= 1e-6 && distanceWorld(point, surface) <= 1e-6,
-    );
+    const supported =
+      surfaces.some(
+        (surface) => lowerBoundDistanceWorld(point, surface) <= 1e-6 && distanceWorld(point, surface) <= 1e-6,
+      ) || overRailCrossSlot(local, def, host.port);
     if (!supported) {
       return 'mount foot is not supported by a physical receiver top solid';
     }

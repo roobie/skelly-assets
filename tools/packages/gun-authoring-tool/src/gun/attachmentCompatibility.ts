@@ -5,6 +5,8 @@ import {
   keepOut,
   keepOutBetweenParts,
   keepOutForPart,
+  partReach,
+  reachesMeet,
   solidOverlap,
   solidOverlapBetweenParts,
   solidOverlapForPart,
@@ -32,6 +34,7 @@ import {
 import { gunDomain } from './domain.ts';
 import { mountCanAccept } from './mounts.ts';
 import { getOptic } from './optics.ts';
+import { type PlatformChoice, withPlatformPorts } from './platforms.ts';
 import { opticLoadingClearance, opticLoadingClearanceForPart, opticMountFit, opticMountFitForPart } from './rules.ts';
 
 interface Candidate {
@@ -199,12 +202,17 @@ const passesFitRules = ({
   readonly host: string;
   readonly port: string;
 }): boolean => {
-  const mount = candidate.definition.ports.find(({ id }) => id === 'base')?.mount;
+  const attachmentPort = candidate.definition.ports.find(({ id }) => id === 'base');
   // A mount mismatch cannot pass port-compat; equality never certifies the fit.
-  if (mount !== slot.mount) {
+  if (attachmentPort?.mount !== slot.mount) {
     return false;
   }
   const hostPort = base.defs.get(host)?.ports.find(({ id }) => id === port);
+  // Port-compat weighs a size class only against another, so a host port no platform gave one would take an
+  // attachment cut for any one rail; with nothing to hold that cut to, the fit is unknown and so refused.
+  if (attachmentPort.sizeClasses !== undefined && hostPort?.sizeClasses === undefined) {
+    return false;
+  }
   const optic =
     candidate.family === 'sight' ? getOptic(candidate.params.type, candidate.params.mountSection) : undefined;
   if (optic && !(hostPort && mountCanAccept(hostPort, optic.mount, slot.notchIndex ?? 0))) {
@@ -230,12 +238,20 @@ const passesFitRules = ({
   return resolved !== undefined && fits(resolved, partId, bareIssues);
 };
 
+/** What a firearm's attachments are certified against, beyond the firearm itself. */
+export interface CertificationContext {
+  readonly domain?: Domain;
+  /** Attachments its design refuses outright. */
+  readonly excludedAttachments?: readonly string[] | undefined;
+  /** The platform its design names, whose size classes its ports take, so an attachment cut for one rail fits only it. */
+  readonly platform?: PlatformChoice | undefined;
+}
+
 /** Runs validation's rules for every viable attachment/slot pair. */
 export const attachmentCompatibility = (
   firearm: Assembly,
   slots: readonly Pick<AttachmentSlotMetadata, 'id' | 'mount' | 'notchIndex'>[],
-  domain: Domain = gunDomain,
-  excludedAttachments: readonly string[] = [],
+  { domain = gunDomain, excludedAttachments = [], platform }: CertificationContext = {},
 ): Readonly<Record<string, readonly string[]>> => {
   const source = resolve(firearm, domain);
   const fittedParts = new Set(
@@ -260,7 +276,8 @@ export const attachmentCompatibility = (
       ({ from, to }) => !(fittedParts.has(from.split('.')[0]!) || fittedParts.has(to.split('.')[0]!)),
     ),
   };
-  const base = resolve(bareFirearm, domain);
+  const bare = resolve(bareFirearm, domain);
+  const base = platform === undefined ? bare : withPlatformPorts(bare, platform);
   const bareIssues = bareIssueKeys(base);
   const candidateFor = hostedCandidates(base);
 
@@ -376,6 +393,9 @@ const bareFirearmAndDefaults = (
 };
 
 type ChoiceCandidate = (choice: AttachmentCompatibilityChoice) => Candidate;
+
+/** Where a choice stands alone on the bare firearm: whether it can be placed, and the box its rules can reach. */
+type Reach = { readonly placed: false } | { readonly placed: true; readonly bounds: ReturnType<typeof partReach> };
 
 const certifyDynamicPairs = (
   singles: readonly AttachmentCompatibilityChoice[],
@@ -525,6 +545,18 @@ export const attachmentCompatibilityPairs = (
     const withPart = withCandidate({ base: resolved, candidate, ...connection, partId, placement });
     return withPart ? { resolved: withPart, partId } : undefined;
   };
+  // A choice's reach is where it stands, whatever else is fitted, so it is found once and not once per pair.
+  const reachCache = new Map<string, Reach>();
+  const reachOf = (choice: AttachmentCompatibilityChoice, candidate: Candidate): Reach => {
+    const key = JSON.stringify([choice, candidate.id]);
+    let reach = reachCache.get(key);
+    if (!reach) {
+      const placed = placeChoice(base, choice, candidate, 0);
+      reach = placed ? { placed: true, bounds: partReach(placed.resolved, placed.partId) } : { placed: false };
+      reachCache.set(key, reach);
+    }
+    return reach;
+  };
   const fitsPair = (
     firstChoice: AttachmentCompatibilityChoice,
     firstCandidate: Candidate,
@@ -533,6 +565,14 @@ export const attachmentCompatibilityPairs = (
   ): boolean => {
     if (firstChoice[0] === secondChoice[0]) {
       return false;
+    }
+    const firstReach = reachOf(firstChoice, firstCandidate);
+    const secondReach = reachOf(secondChoice, secondCandidate);
+    if (!(firstReach.placed && secondReach.placed)) {
+      return false;
+    }
+    if (!(firstReach.bounds && secondReach.bounds && reachesMeet(firstReach.bounds, secondReach.bounds))) {
+      return true;
     }
     const firstIsOrdered = compareChoices(firstChoice, secondChoice) <= 0;
     const orderedFirst = firstIsOrdered ? firstChoice : secondChoice;

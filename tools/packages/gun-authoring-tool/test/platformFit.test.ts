@@ -36,26 +36,42 @@ const joints = loadDesigns().flatMap(({ label, assembly, platform }) => {
 
 describe('a component from one gun design fits a site on another', () => {
   it('fits where the mount type, size class and standard agree on one platform', () => {
-    const site = side('ar', { gender: 'female', sizeClass: 'ar-15', standard: 'rifled' }, 'receiver.barrel');
-    expect(fitMismatches(side('ar', { sizeClass: 'ar-15', standard: 'rifled' }), site)).toEqual([]);
+    const site = side('ar', { gender: 'female', sizeClasses: ['ar-15'], standard: 'rifled' }, 'receiver.barrel');
+    expect(fitMismatches(side('ar', { sizeClasses: ['ar-15'], standard: 'rifled' }), site)).toEqual([]);
   });
 
   it('refuses a component of another platform, even at a matching interface', () => {
-    const site = side('ar', { gender: 'female', sizeClass: 'shared' });
-    expect(fitMismatches(side('ak', { sizeClass: 'shared' }), site)).not.toEqual([]);
+    const site = side('ar', { gender: 'female', sizeClasses: ['shared'] });
+    expect(fitMismatches(side('ak', { sizeClasses: ['shared'] }), site)).not.toEqual([]);
   });
 
   it('refuses a component of the same platform at another size class', () => {
-    const site = side('ar', { gender: 'female', sizeClass: 'ar-15' });
-    expect(fitMismatches(side('ar', { sizeClass: 'ar-10' }), site)).not.toEqual([]);
+    const site = side('ar', { gender: 'female', sizeClasses: ['ar-15'] });
+    expect(fitMismatches(side('ar', { sizeClasses: ['ar-10'] }), site)).not.toEqual([]);
+  });
+
+  it('fits a component made for several size classes on a site of any one of them, and on no other', () => {
+    const either = side('ar', { mount: 'rail-top', sizeClasses: ['picatinny', 'scope-base'] }, 'scope.base');
+    for (const sizeClass of ['picatinny', 'scope-base']) {
+      const site = side('ar', { mount: 'rail-top', gender: 'female', sizeClasses: [sizeClass] }, 'receiver.rail');
+      expect(fitMismatches(either, site), sizeClass).toEqual([]);
+    }
+    const dovetail = side('ar', { mount: 'rail-top', gender: 'female', sizeClasses: ['dovetail'] }, 'receiver.rail');
+    // Neither side's classes outrank the other's, so the refusal reads the same from either side.
+    expect(fitMismatches(either, dovetail)).toEqual([
+      'Size class mismatch: scope.base is picatinny or scope-base but receiver.rail is dovetail.',
+    ]);
+    expect(fitMismatches(dovetail, either)).toEqual([
+      'Size class mismatch: receiver.rail is dovetail but scope.base is picatinny or scope-base.',
+    ]);
   });
 
   it('refuses a component whose interface does not meet the site', () => {
-    const site = side('ar', { gender: 'female', sizeClass: 'ar-15' });
+    const site = side('ar', { gender: 'female', sizeClasses: ['ar-15'] });
     for (const component of [
-      side('ar', { gender: 'female', sizeClass: 'ar-15' }),
-      side('ar', { mount: 'stock', sizeClass: 'ar-15' }),
-      side('ar', { sizeClass: 'ar-15', standard: 'rifled' }),
+      side('ar', { gender: 'female', sizeClasses: ['ar-15'] }),
+      side('ar', { mount: 'stock', sizeClasses: ['ar-15'] }),
+      side('ar', { sizeClasses: ['ar-15'], standard: 'rifled' }),
     ]) {
       expect(fitMismatches(component, site), component.port.mount).not.toEqual([]);
     }

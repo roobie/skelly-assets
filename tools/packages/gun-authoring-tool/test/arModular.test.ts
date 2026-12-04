@@ -13,12 +13,21 @@ import { arActionLayout } from '../src/gun/arModular/action.ts';
 import { AR15_FRAME, checkFrameTable, checkRailSeats, FRAME_PICKS, pick, u } from '../src/gun/arModular/frame.ts';
 import { AR_MODULAR_FAMILIES } from '../src/gun/arModular/index.ts';
 import { arUpper } from '../src/gun/arModular/upper.ts';
+import {
+  type AttachmentCompatibilityPair,
+  attachmentCompatibility,
+  attachmentCompatibilityPairs,
+} from '../src/gun/attachmentCompatibility.ts';
+import { exportAttachmentGlb } from '../src/gun/attachmentExport.ts';
+import { ATTACHMENT_IDS, attachmentMountSlot, attachmentSlots } from '../src/gun/attachments.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import gunVoxel from '../src/gun/gunVoxel.json' with { type: 'json' };
+import { getOptic } from '../src/gun/optics.ts';
 import { isTriggerBlade } from '../src/gun/roundedTriggerGuard.ts';
 import { readGlb } from './glbReader.ts';
 import {
+  designPlatform,
   itemsKept,
   LINE_HALF_THICKNESS,
   loadDesignAssembly,
@@ -350,6 +359,119 @@ describe('modular AR', () => {
     expect(sightY('front-sight')).toBeCloseTo(sightY('rear-sight'), 6);
   });
 
+  // No other gun certifies these optics, so the carbine's flat-top is where each must fit: in the rail rear sight's
+  // place, with a magnifier's eye point behind the receiver, where the shooter's head can be.
+  it("certifies the optics no other gun takes on the free-float carbine's upper rail, in its rear sight's place", () => {
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const resolved = resolve(assembly, gunDomain);
+    const upperRail = attachmentSlots(resolved).filter(({ id }) => id.startsWith('upper.rail.'));
+    const compatibility = attachmentCompatibility(assembly, upperRail, {
+      platform: designPlatform('ar15-carbine-free-float'),
+    });
+    expect(compatibility['upper.rail.1']).toContain('ar15-rear-sight');
+    const irons = new Set(['rear-sight', 'front-sight']);
+    const withoutIrons = {
+      ...assembly,
+      parts: Object.fromEntries(Object.entries(assembly.parts).filter(([id]) => !irons.has(id))),
+      connections: assembly.connections.filter(({ to }) => !irons.has(to.split('.')[0]!)),
+    };
+    const upper = resolved.defs.get('upper')!;
+    const receiverRearX = Math.min(
+      ...upper.solids.map((solid) => applyPoint(resolved.placed.get('upper')!, localSolidBounds(solid)[0])[0]),
+    );
+    for (const type of ['fixed-prism-4x', 'high-mag-5-25x', 'holographic', 'digital-thermal']) {
+      const slots = upperRail.filter(({ id }) => compatibility[id]!.includes(`optic-${type}`));
+      expect(slots, type).not.toEqual([]);
+      const optic = getOptic(type);
+      if (optic.magnification === undefined || optic.eyeReliefU === undefined) {
+        continue;
+      }
+      for (const { notchIndex } of slots) {
+        const fitted = resolve(
+          {
+            ...withoutIrons,
+            parts: { ...withoutIrons.parts, optic: { family: 'sight', params: { type } } },
+            connections: [...withoutIrons.connections, { from: 'upper.rail', slot: notchIndex!, to: 'optic.base' }],
+          },
+          gunDomain,
+        );
+        const eye = applyPoint(fitted.placed.get('optic')!, [optic.ocularX - optic.eyeReliefU, optic.opticalAxisY, 0]);
+        expect(eye[0], `${type} at notch ${notchIndex}`).toBeLessThan(receiverRearX);
+      }
+    }
+  });
+
+  // Where each optic may stand on the upper's rail is the fit the game offers, so it is pinned; a scope whose line
+  // runs low over the handguard is refused while the front post stands on it, and takes the rail once it is off.
+  it("certifies each optic on a run of the free-float carbine's upper rail, a scope over the front post refused", () => {
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const platform = designPlatform('ar15-carbine-free-float');
+    const resolved = resolve(assembly, gunDomain);
+    const frontPost: AttachmentCompatibilityPair[0] = [
+      attachmentMountSlot(resolved, 'front-sight', 'rail-top')!,
+      'ar15-rail-front-sight',
+    ];
+    const slots = attachmentSlots(resolved).filter(({ id }) => id.startsWith('upper.rail.') || id === frontPost[0]);
+    const optics = ATTACHMENT_IDS.filter((id) => id.startsWith('optic-'));
+    const compatibility = attachmentCompatibility(assembly, slots, {
+      platform,
+      excludedAttachments: ATTACHMENT_IDS.filter((id) => !optics.includes(id) && id !== frontPost[1]),
+    });
+    const runs = Object.fromEntries(
+      optics.map((optic) => {
+        const notches = slots
+          .filter(({ id }) => id.startsWith('upper.rail.') && compatibility[id]!.includes(optic))
+          .map(({ notchIndex }) => notchIndex!);
+        // A run has no gaps, so its ends say where the optic may stand.
+        expect(notches.length, optic).toBe(notches.length === 0 ? 0 : notches.at(-1)! - notches[0]! + 1);
+        return [optic, notches.length === 0 ? 'none' : `${notches[0]}-${notches.at(-1)}`];
+      }),
+    );
+    expect(runs).toEqual({
+      'optic-digital-thermal': '7-9',
+      'optic-fixed-prism-4x': '5-9',
+      'optic-high-mag-5-25x': '7-9',
+      'optic-holographic': '4-12',
+      // Its rings clamp a hunting rifle's scope bases, not a Picatinny rail.
+      'optic-hunting-3-9x': 'none',
+      'optic-lpvo-1-6x': '7-9',
+      'optic-mini-reflex': '3-13',
+      'optic-tube-dot': '3-13',
+    });
+    const pairs = attachmentCompatibilityPairs(assembly, slots, compatibility);
+    const samePlace = (a: AttachmentCompatibilityPair[0], b: AttachmentCompatibilityPair[0]) =>
+      a[0] === b[0] && a[1] === b[1];
+    const withPost = new Set(
+      pairs.flatMap(([a, b]) => {
+        if (samePlace(a, frontPost)) {
+          return [b[1]];
+        }
+        return samePlace(b, frontPost) ? [a[1]] : [];
+      }),
+    );
+    // The 3-9x is on no notch at all; the others' lines run through the post.
+    expect(optics.filter((optic) => !withPost.has(optic)).sort()).toEqual([
+      'optic-high-mag-5-25x',
+      'optic-hunting-3-9x',
+      'optic-lpvo-1-6x',
+    ]);
+  });
+
+  // A red dot is seen through with the irons standing on its line; a magnifier is seen through from its eye point, so
+  // a rear sight between its eyepiece and that point blinds it.
+  it.each([
+    { type: 'holographic', messages: [] },
+    {
+      type: 'fixed-prism-4x',
+      messages: ['rear-sight intrudes 0.33u into the eye path volume of optic (sight).'],
+    },
+  ])("fits a $type ahead of the free-float carbine's rail rear sight: $messages", ({ type, messages }) => {
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    assembly.parts.optic = { family: 'sight', params: { type } };
+    assembly.connections.push({ from: 'upper.rail', slot: 9, to: 'optic.base' });
+    expect(validate(assembly, gunDomain).issues.map(({ message }) => message)).toEqual(messages);
+  });
+
   it('exports the carbine action through the sourced stroke, and its cover and stock moving through their own stops', () => {
     const result = exportGunGlb(
       loadDesignAssembly('ar15-carbine-free-float'),
@@ -373,6 +495,35 @@ describe('modular AR', () => {
     expect(stock.stops).toHaveLength(AR15.stock.positions.count);
     const pitch = AR15.stock.pitch.mm / 1000;
     expect(travelOf(stock)).toBeCloseTo((AR15.stock.positions.count - 1) * pitch, 6);
+  });
+
+  it("draws the free-float carbine's rail sights in its upper's metal, fitted and alone", () => {
+    const fitted = exportGunGlb(
+      loadDesignAssembly('ar15-carbine-free-float'),
+      { id: 'ar15_finish_test', file: 'assets/models/ar15_finish_test.glb' },
+      { appearanceProfile: 'ar' },
+    );
+    if (!fitted.ok) {
+      throw new Error(`export failed: ${JSON.stringify(fitted.error)}`);
+    }
+    const metalOf = (glb: Uint8Array, node: string) => {
+      const { json } = readGlb(glb);
+      const mesh = json.nodes.find(({ name }) => name?.startsWith(`${node}:`))!.mesh!;
+      return json.materials[json.meshes[mesh]!.primitives[0]!.material!]!.extras?.materialId;
+    };
+    const upperMetal = metalOf(fitted.glb, 'upper');
+    expect(upperMetal).toBe('alu-anodized-black');
+    for (const [node, id] of [
+      ['rear-sight', 'ar15-rear-sight'],
+      ['front-sight', 'ar15-rail-front-sight'],
+    ] as const) {
+      expect(metalOf(fitted.glb, node), node).toBe(upperMetal);
+      const alone = exportAttachmentGlb(id, { id: 'ar15_sight_test', file: 'assets/models/ar15_sight_test.glb' });
+      if (!alone.ok) {
+        throw new Error(`export failed: ${JSON.stringify(alone.error)}`);
+      }
+      expect(metalOf(alone.glb, id), id).toBe(upperMetal);
+    }
   });
 
   // The doll's support hand and the press check's fingers seat by these anchors, so every v2 design must export them.
@@ -404,5 +555,64 @@ describe('modular AR', () => {
       assembly.connections.push({ from: 'upper.rail', slot: 1, to: 'rail-front-sight.base' });
     });
     expect(validate(front, gunDomain).issues.map(({ rule }) => rule)).toEqual(['ar15-rear-sight']);
+  });
+
+  // An optic's foot centred on a notch stands over that notch's cross slot, where its recoil lug sits: it bears on the
+  // teeth either side of a slot, and on nothing over a gap any wider.
+  it.each([
+    { gap: 'a slot wide', widenedBy: 0, messages: [] },
+    {
+      gap: 'a hair wider than a slot',
+      widenedBy: 0.01,
+      messages: [
+        'optic (mini-reflex) needs rail-top with 3.5u contact length and 1.5u width; upper.rail offers rail-top with ' +
+          `${16 * u(AR15.rail.pitch)}u span at slot 8. mount foot is not supported by a physical receiver top solid.`,
+      ],
+    },
+  ])("seats an optic's foot over a gap $gap between the upper rail's teeth: $messages", ({ widenedBy, messages }) => {
+    const notch = 8;
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const irons = new Set(['rear-sight', 'front-sight']);
+    const optic = {
+      ...assembly,
+      parts: {
+        ...Object.fromEntries(Object.entries(assembly.parts).filter(([id]) => !irons.has(id))),
+        optic: { family: 'sight', params: { type: 'mini-reflex' } },
+      },
+      connections: [
+        ...assembly.connections.filter(({ to }) => !irons.has(to.split('.')[0]!)),
+        { from: 'upper.rail', slot: notch, to: 'optic.base' },
+      ],
+    };
+    // The tooth behind a notch's slot shares its index; cutting its front face back widens that slot alone.
+    const upper = gunDomain.families['ar15-upper']!;
+    const domain = {
+      ...gunDomain,
+      families: {
+        ...gunDomain.families,
+        'ar15-upper': {
+          ...upper,
+          build: (params: Readonly<Record<string, string>>) => {
+            const def = upper.build(params);
+            return {
+              ...def,
+              solids: def.solids.map((solid) =>
+                solid.id === `rail-tooth-${notch}` && solid.kind === 'box'
+                  ? {
+                      ...solid,
+                      box: {
+                        center: [solid.box.center[0] - widenedBy / 2, solid.box.center[1], solid.box.center[2]] as Vec3,
+                        half: [solid.box.half[0] - widenedBy / 2, solid.box.half[1], solid.box.half[2]] as Vec3,
+                      },
+                    }
+                  : solid,
+              ),
+            };
+          },
+        },
+      },
+    };
+    const { issues } = validate(optic, domain);
+    expect(issues.filter(({ rule }) => rule === 'optic-mount-fit').map(({ message }) => message)).toEqual(messages);
   });
 });

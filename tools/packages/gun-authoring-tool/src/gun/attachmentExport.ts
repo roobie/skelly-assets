@@ -4,13 +4,14 @@ import { drawnGeometry } from '@skelly/thing-export/drawn.ts';
 import type { GlbAssetIdentity, GlbExportError, VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { modelCollision } from '@skelly/thing-export/physical.ts';
 import { ATTACHMENT_FAMILIES } from './attachmentParts.ts';
-import { attachmentInstanceForId, attachmentMetadata, attachmentMountPort } from './attachments.ts';
+import { attachmentInstanceForId, attachmentMetadata } from './attachments.ts';
 import { gunDomain } from './domain.ts';
 import { inFileFrame } from './exportFrame.ts';
 import type { DeadvoxModelEntry, DeadvoxModelFile } from './exportGlb.ts';
 import { exportGunModels } from './glbWriter.ts';
 import { GUN_PALETTE } from './palette.ts';
 import { FAMILIES } from './parts.ts';
+import { attachmentMountPort } from './railSpan.ts';
 
 export type AttachmentExportResult =
   | {

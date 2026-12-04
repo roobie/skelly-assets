@@ -766,7 +766,7 @@ describe('curated optic mounts', () => {
       assembly.parts = bareParts;
       assembly.connections = assembly.connections.filter(({ to }) => to !== 'sight.base');
       const slots = attachmentSlots(resolve(assembly, gunDomain));
-      const choices = Object.values(attachmentCompatibility(assembly, slots, gunDomain)).flat();
+      const choices = Object.values(attachmentCompatibility(assembly, slots)).flat();
       expect(choices.length).toBeGreaterThan(0);
       expect(choices).not.toContain(`optic-${type}`);
     }
