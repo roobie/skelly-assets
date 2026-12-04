@@ -355,7 +355,7 @@ export const canPose = (model, clips, body) =>
 export function instance(loaded, model) {
   const scene = loaded.scene.clone(true);
   // Posing writes into the geometry, so a creature needs its own copy.
-  if (canPose(model, loaded.clips)) {
+  if (canPose(model, loaded.clips, loaded.body)) {
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.geometry = o.geometry.clone();
