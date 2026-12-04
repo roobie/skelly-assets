@@ -1,3 +1,4 @@
+// @ts-check
 // The review page: draws one model, assembled vehicle or kit assembly as a still tile of four views through the
 // showcase's renderer, with a ground grid so size reads off the picture, since every view is fitted to its square. A
 // vehicle's, an assembly's or a component model's tile adds its exploded view beside them, twice a view's size because
@@ -9,6 +10,9 @@
 // tools/model-sheet.mjs drives it headless through `window.look`; opened with `?id=a,b` it shows those tiles in the
 // page, and `&views=`, `&sites=a,b`, `&stop=open` and `&smooth` ask as the tool does. Its picker writes
 // the ids it picks into `?id=`, and asked nothing the page shows a few of the day's models (lookOptions.mjs, lookedIds).
+/** @import { LookOptions } from '../tools/look.mjs' */
+/** @import { ShowableEntry, ShowcaseModel, ShownSite, VehicleEntry } from './render.mjs' */
+/** @import { Drawer, LookedView } from './tile.mjs' */
 import * as THREE from 'three';
 import { makeCombobox } from './combobox.mjs';
 import { facingView } from './explode.mjs';
@@ -46,10 +50,12 @@ import {
 const OVERHEAD_FIGURE_PIXELS = [25, 50];
 const OVERHEAD_COLUMNS = OVERHEAD_FIGURE_PIXELS.length * 2;
 
+/** @type {Drawer} */
 let drawer;
 
 const ready = (async () => {
   drawer = makeDrawer();
+  /** @type {{ models: ShowcaseModel[]; vehicles: VehicleEntry[]; assemblies: VehicleEntry[] }} */
   const { models, vehicles, assemblies } = await fetch('models.json').then((r) => r.json());
   registerModels(models);
   // `landing` is what the showcase's landing page picks from, so a bare page opens on the index's own first models.
@@ -60,9 +66,11 @@ const ready = (async () => {
 })();
 
 // The bare doll's height, which the overhead views scale a dressed figure by, so a tall hat does not shrink the body.
+/** @type {Promise<number> | undefined} */
 let dollHeight;
 const heightOfDoll = () =>
   (dollHeight ??= (async () => {
+    /** @type {{ doll: ShownSite[] }} */
     const { doll } = await fetch('rig.json').then((r) => r.json());
     const { scene } = await loadEntry({ id: 'doll', sites: doll });
     return new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3()).y;
@@ -72,14 +80,31 @@ const heightOfDoll = () =>
     throw error;
   }));
 
+// The name the sheet prints for a material: the id the build wrote into its extras, else its glTF name.
+/** @param {THREE.Material} material */
+const materialName = (material) => {
+  /** @type {unknown} */
+  const id = material.userData?.materialId;
+  return typeof id === 'string' ? id : material.name;
+};
+
 // One entry's tile, `size` pixels a view, as a PNG data URL, with what the sheet prints beside it. `views` names the
 // view set and `sites` the site prefixes a vehicle or an assembly keeps (lookOptions.mjs); `stop` draws every part that
 // has a stop of that name at it, a door open or a folding stock folded, and the rest at rest; `smooth` draws the smooth
 // copy, the worn view's too, so a tile is never half smooth. The overhead row draws both forms whatever the look asks,
 // since a game may draw either and a garment must read in both.
-async function look(id, size, { views = 'review', sites = [], stop = null, smooth = false } = {}) {
+/**
+ * @param {string} id
+ * @param {number} size
+ * @param {LookOptions} [options]
+ */
+export async function look(id, size, { views = 'review', sites = [], stop = null, smooth = false } = {}) {
   const whole = (await ready).byId.get(id);
   if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
+  /**
+   * @param {ShowableEntry} drawn
+   * @param {boolean} smoothly
+   */
   const formOf = (drawn, smoothly = smooth) => {
     if (!smoothly) return drawn;
     if (!hasSmooth(drawn)) throw new Error(`${drawn.id} has no smooth copy in the built tree`);
@@ -87,12 +112,13 @@ async function look(id, size, { views = 'review', sites = [], stop = null, smoot
   };
   const kept = keepSites(whole, sites);
   const entry = formOf(kept);
+  /** @type {LookedView[]} */
   const directions = viewSet(views).map(([name, direction]) => [name, new THREE.Vector3(...direction)]);
   const loaded = await loadEntry(entry);
   const rested = stillInstance(loaded, entry);
   const obj = stop === null ? rested : atStop(rested, loaded, entry, stop);
   const exploded = comesApart(entry);
-  const worn = isWearable(entry);
+  const worn = isWearable(kept);
   const wide = exploded || worn;
   const box = new THREE.Box3().setFromObject(obj);
   const extent = box.getSize(new THREE.Vector3());
@@ -117,6 +143,7 @@ async function look(id, size, { views = 'review', sites = [], stop = null, smoot
   }
   stage.remove(obj);
   if (worn) {
+    /** @param {boolean} smoothly */
     const dressedIn = async (smoothly) => stillInstance(await loadEntry(formOf(wornEntry(kept), smoothly)), entry);
     const dressed = await dressedIn(smooth);
     const floor = new THREE.Box3().setFromObject(dressed);
@@ -148,7 +175,7 @@ async function look(id, size, { views = 'review', sites = [], stop = null, smoot
     triangles: Math.round(loaded.triangles),
     parts: isVehicle(entry) ? entry.sites.length : (entry.components?.length ?? 1),
     beside: exploded ? 'exploded' : worn ? 'worn' : null,
-    materials: loaded.materials.map((m) => m.userData?.materialId ?? m.name),
+    materials: loaded.materials.map(materialName),
     grid: metres(cell),
   };
 }
@@ -158,6 +185,7 @@ window.look = look;
 const SUGGESTION_LIMIT = 40; // ids the picker lists at once; typing narrows them
 
 const query = new URLSearchParams(location.search);
+/** @type {LookOptions} */
 const options = {
   views: query.get('views') ?? 'review',
   sites: query.get('sites')?.split(',') ?? [],
@@ -170,7 +198,12 @@ const hint = Object.assign(document.createElement('p'), {
 const tiles = document.createElement('div');
 // The page's static container: the deploy's footer follows it in the body, so content appended to the body would land below the footer.
 const content = document.getElementById('content');
+if (!content) throw new Error('look.html has no #content to draw the tiles in');
 
+/**
+ * @param {readonly string[]} asked
+ * @param {readonly { id: string }[]} landing
+ */
 function drawTiles(asked, landing) {
   hint.hidden = asked.length > 0;
   tiles.replaceChildren(
@@ -190,6 +223,7 @@ function drawTiles(asked, landing) {
           );
           caption.textContent = `${id} · ${sizeM.join(' × ')} m · ${triangles} triangles · grid ${grid}`;
         },
+        /** @param {Error} error */
         (error) => {
           caption.textContent = `${id}: ${error.message}`;
         },
@@ -200,6 +234,7 @@ function drawTiles(asked, landing) {
 }
 
 // The picked ids replace `?id=` in place, so the address is always a link to the tiles the page shows.
+/** @param {readonly string[]} ids */
 function writeQuery(ids) {
   if (ids.length > 0) query.set('id', ids.join(','));
   else query.delete('id');
