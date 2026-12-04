@@ -32,6 +32,7 @@ export const SITE_FILES = [
   'fingers.mjs',
   'heldMotion.mjs',
   'hiding.mjs',
+  'isList.mjs',
   'motionPose.mjs',
   'skin.mjs',
   'pose.mjs',
