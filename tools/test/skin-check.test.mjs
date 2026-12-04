@@ -96,3 +96,23 @@ test('an arm poking out of a sleeve too narrow for it shows covered skin', { ski
 test("an arm whose faces lie on its sleeve's shows covered skin, as the tie draws", { skip }, async () => {
   assert.ok((await showing(0.1)).some((pixels) => pixels > 0));
 });
+
+test('a covered surface on a bone the figure lacks is refused', { skip }, async () => {
+  const message = await page.evaluate(async () => {
+    // biome-ignore lint/correctness/noUnresolvedImports: this runs in the page, where it is the served site's URL.
+    const { addCoveredSkin } = await import('/skin.mjs');
+    const corners = [
+      [0, 0, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+    ];
+    const surface = [{ bone: 'arm', samples: [{ corners, whole: true }] }];
+    try {
+      addCoveredSkin({ bones: new Map() }, surface);
+      return 'no refusal';
+    } catch (error) {
+      return error.message;
+    }
+  });
+  assert.equal(message, 'the figure has no bone arm for its covered skin to ride');
+});

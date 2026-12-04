@@ -18,8 +18,9 @@ import {
   stateHash,
   suggestions,
 } from '../../site/filter.mjs';
+import { itemAt } from './itemAt.mjs';
 
-/** @typedef {ReturnType<typeof emptyFilter>} Filter */
+/** @import { Filter } from '../../site/filter.mjs' */
 /** @typedef {Filter['picks']} Picks */
 
 /**
@@ -34,14 +35,15 @@ const model = (id, category, tags = {}, keywords = []) => ({
   category,
   tags,
   keywords,
+  form: 'atom',
 });
 const entries = [
   model('oak_door', 'building', { material: ['wood'], place: ['urban'] }, ['entrance']),
   model('steel_door', 'building', { material: ['steel'], place: ['urban'] }, ['entrance']),
   model('oak_log', 'nature', { material: ['wood'] }),
-  { id: 'jeep', title: 'Fixture jeep', tags: {}, keywords: [], sites: [] },
+  { id: 'jeep', title: 'Fixture jeep', tags: {}, keywords: [], form: 'assembly', sites: [{ part: 'seat' }] },
   model('loose', null),
-  { id: 'x1', title: 'Fixture teapot', category: 'tools', tags: {}, keywords: [] },
+  { id: 'x1', title: 'Fixture teapot', category: 'tools', tags: {}, keywords: [], form: 'atom' },
 ];
 /** @param {Filter} filter */
 const ids = (filter) => entries.filter((e) => matches(e, filter)).map((e) => e.id);
@@ -73,7 +75,7 @@ test('terms picked in one tag facet widen the match, where two keywords narrow i
 });
 
 test('the shelf names vehicles and models without a category', () => {
-  assert.equal(shelfOf(entries[3]), 'Vehicles');
+  assert.equal(shelfOf(itemAt(entries, 3)), 'Vehicles');
   assert.deepEqual(ids(filterOf({ shelf: 'Uncategorised' })), ['loose']);
 });
 
@@ -109,6 +111,12 @@ test('a pick the catalogue lacks is dropped from a linked filter', () => {
   ).filter;
   assert.deepEqual(knownOnly(linked, entries), filterOf({ picks: { [KEYWORD]: ['entrance'], material: ['wood'] } }));
   assert.equal(parseState('#r=junk').reshuffle, 0);
+});
+
+test('a linked facet named like an Object method with no term picks nothing and writes no hash', () => {
+  const { filter } = parseState('#tag=constructor:&tag=toString:');
+  assert.deepEqual(filter, emptyFilter());
+  assert.equal(stateHash({ ...emptyState(), filter }), '');
 });
 
 test('suggestions list only the terms that leave models, without those already picked', () => {
