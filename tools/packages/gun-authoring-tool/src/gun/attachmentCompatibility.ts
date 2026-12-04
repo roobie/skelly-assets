@@ -5,6 +5,8 @@ import {
   keepOut,
   keepOutBetweenParts,
   keepOutForPart,
+  partReach,
+  reachesMeet,
   solidOverlap,
   solidOverlapBetweenParts,
   solidOverlapForPart,
@@ -387,6 +389,9 @@ const bareFirearmAndDefaults = (
 
 type ChoiceCandidate = (choice: AttachmentCompatibilityChoice) => Candidate;
 
+/** Where a choice stands alone on the bare firearm: whether it can be placed, and the box its rules can reach. */
+type Reach = { readonly placed: false } | { readonly placed: true; readonly bounds: ReturnType<typeof partReach> };
+
 const certifyDynamicPairs = (
   singles: readonly AttachmentCompatibilityChoice[],
   candidateFor: ChoiceCandidate,
@@ -535,6 +540,18 @@ export const attachmentCompatibilityPairs = (
     const withPart = withCandidate({ base: resolved, candidate, ...connection, partId, placement });
     return withPart ? { resolved: withPart, partId } : undefined;
   };
+  // A choice's reach is where it stands, whatever else is fitted, so it is found once and not once per pair.
+  const reachCache = new Map<string, Reach>();
+  const reachOf = (choice: AttachmentCompatibilityChoice, candidate: Candidate): Reach => {
+    const key = JSON.stringify([choice, candidate.id]);
+    let reach = reachCache.get(key);
+    if (!reach) {
+      const placed = placeChoice(base, choice, candidate, 0);
+      reach = placed ? { placed: true, bounds: partReach(placed.resolved, placed.partId) } : { placed: false };
+      reachCache.set(key, reach);
+    }
+    return reach;
+  };
   const fitsPair = (
     firstChoice: AttachmentCompatibilityChoice,
     firstCandidate: Candidate,
@@ -543,6 +560,14 @@ export const attachmentCompatibilityPairs = (
   ): boolean => {
     if (firstChoice[0] === secondChoice[0]) {
       return false;
+    }
+    const firstReach = reachOf(firstChoice, firstCandidate);
+    const secondReach = reachOf(secondChoice, secondCandidate);
+    if (!(firstReach.placed && secondReach.placed)) {
+      return false;
+    }
+    if (!(firstReach.bounds && secondReach.bounds && reachesMeet(firstReach.bounds, secondReach.bounds))) {
+      return true;
     }
     const firstIsOrdered = compareChoices(firstChoice, secondChoice) <= 0;
     const orderedFirst = firstIsOrdered ? firstChoice : secondChoice;

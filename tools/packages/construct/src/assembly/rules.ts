@@ -2,11 +2,22 @@
 
 import { MAIN_AXIS, TOLERANCE } from '../foundation/conventions.ts';
 import type { Issue } from '../foundation/issue.ts';
-import { angleBetween, applyDir, applyPoint, cross, length, sub, type Transform } from '../foundation/math.ts';
 import {
+  angleBetween,
+  applyDir,
+  applyPoint,
+  cross,
+  length,
+  sub,
+  type Transform,
+  type Vec3,
+} from '../foundation/math.ts';
+import {
+  boundsForWorldSolid,
   distanceWorld,
   lowerBoundDistanceWorld,
   penetrationWorld,
+  type WorldBounds,
   type WorldSolid,
   worldBox,
   worldSolid,
@@ -321,6 +332,44 @@ const keepOutIssue = ({
   };
 };
 
+const keepOutShape = (ownerT: Transform, ko: KeepOut): WorldSolid =>
+  ko.profile && ko.z
+    ? worldSolid(ownerT, {
+        id: ko.id,
+        kind: 'extruded-polygon',
+        profile: ko.profile,
+        z: ko.z,
+        ...(ko.axis ? { axis: ko.axis } : {}),
+      })
+    : worldBox(ownerT, ko.box);
+
+/**
+ * The box a placed part's solids and keep-outs fill, grown by the contact tolerance. The solid-overlap and keep-out
+ * rules judge two parts not connected to each other only where their solids come within twice that tolerance, so
+ * two parts whose reaches do not meet pass both rules between them, and a caller weighing many pairs can skip them.
+ */
+export const partReach = (r: Resolved, part: string): WorldBounds | undefined => {
+  const transform = r.placed.get(part);
+  if (!transform) {
+    return undefined;
+  }
+  const shapes = [
+    ...placedSolids(r, [part]).get(part)!,
+    ...r.defs.get(part)!.keepOuts.map((ko) => keepOutShape(transform, ko)),
+  ];
+  if (shapes.length === 0) {
+    return undefined;
+  }
+  const bounds = shapes.map(boundsForWorldSolid);
+  const extent = (side: 0 | 1, pick: (...values: number[]) => number, grow: number): Vec3 =>
+    ([0, 1, 2] as const).map((axis) => pick(...bounds.map((b) => b[side][axis])) + grow) as unknown as Vec3;
+  return [extent(0, Math.min, -TOLERANCE.contact), extent(1, Math.max, TOLERANCE.contact)];
+};
+
+/** Whether two reaches share any point. */
+export const reachesMeet = (a: WorldBounds, b: WorldBounds): boolean =>
+  ([0, 1, 2] as const).every((axis) => a[0][axis] <= b[1][axis] && b[0][axis] <= a[1][axis]);
+
 const keepOutIssuesForOwner = ({
   r,
   solids,
@@ -336,16 +385,7 @@ const keepOutIssuesForOwner = ({
 }): Issue[] => {
   const issues: Issue[] = [];
   for (const ko of r.defs.get(owner)!.keepOuts) {
-    const koShape =
-      ko.profile && ko.z
-        ? worldSolid(ownerT, {
-            id: ko.id,
-            kind: 'extruded-polygon',
-            profile: ko.profile,
-            z: ko.z,
-            ...(ko.axis ? { axis: ko.axis } : {}),
-          })
-        : worldBox(ownerT, ko.box);
+    const koShape = keepOutShape(ownerT, ko);
     const allowed = keepOutAllowedParts(r, owner, ko.allowPort);
     for (const other of keepOutOtherParts(r, owner, focusPart)) {
       const issue = keepOutIssue({ r, solids, owner, ko, koShape, other, allowed });

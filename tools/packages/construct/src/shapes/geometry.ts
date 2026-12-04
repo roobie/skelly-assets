@@ -707,9 +707,9 @@ const axisAlignedBounds = (box: Obb): readonly [Vec3, Vec3] | undefined => {
 const distanceAabb = (a: readonly [Vec3, Vec3], b: readonly [Vec3, Vec3]): number =>
   Math.hypot(...([0, 1, 2] as const).map((axis) => Math.max(0, a[0][axis] - b[1][axis], b[0][axis] - a[1][axis])));
 
-type WorldBounds = readonly [Vec3, Vec3];
+export type WorldBounds = readonly [Vec3, Vec3];
 const aabbCache = new WeakMap<WorldSolid, WorldBounds>();
-const boundsForWorldSolid = (shape: WorldSolid): WorldBounds => {
+export const boundsForWorldSolid = (shape: WorldSolid): WorldBounds => {
   const cached = aabbCache.get(shape);
   if (cached) {
     return cached;
