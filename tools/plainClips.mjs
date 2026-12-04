@@ -34,7 +34,7 @@ const holdsClip = (node) => isClipOf(node) || Object.values(node).some(holdsClip
 
 // The shapes of a clips file as the bake writes it (tools/actorClips.mjs), which this reads by annotation.
 /** @typedef {Clip & { readonly kind: 'pose' }} BuiltPose */
-/** @typedef {ClipTimings & ClipSpans & OverlayClip & { readonly kind: 'overlay' }} BuiltOverlay */
+/** @typedef {ClipTimings & ClipSpans & OverlayClip & { readonly kind: 'overlay'; readonly hitAtSimSeconds?: number; readonly peakAtSimSeconds?: number }} BuiltOverlay An attack states its strike, a flinch its peak. */
 /** @typedef {ClipTimings & ClipSpans & JointDeltaClip & { readonly kind: 'jointDelta' }} BuiltDelta */
 /** @typedef {{ readonly kind?: undefined; readonly base: Frame; readonly motion: readonly IdleOscillator[] }} IdleMotion An idle that moves its base by oscillators rather than by frames. */
 /** @typedef {BuiltPose | BuiltOverlay | BuiltDelta | IdleMotion} BuiltLeaf */
