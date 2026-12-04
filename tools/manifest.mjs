@@ -62,7 +62,19 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  * @property {readonly { pack: string }[]} sounds
  */
 
-/** @typedef {Omit<ManifestFiles, 'models'> & { models: ManifestModel[]; renames: Readonly<Record<string, string>> }} Manifest A manifest as the build writes it. */
+/** @typedef {ReturnType<typeof manifestTaxonomy>} WrittenTaxonomy The category, tags and keywords an entry of the manifest carries in place of its taxonomy. */
+/** @typedef {{ pbrMetallicRoughness: { baseColorFactor: readonly [number, number, number, number]; metallicFactor: number; roughnessFactor: number } }} ManifestFinish The glTF material a finish gives a paintable surface. */
+/**
+ * A manifest as the build writes it.
+ * @typedef {Omit<ManifestFiles, 'models' | 'sounds'> & {
+ *   models: (ManifestModel & WrittenTaxonomy)[];
+ *   vehicles: (ManifestVehicle & WrittenTaxonomy)[];
+ *   motions: ManifestMotion[];
+ *   sounds: ManifestSound[];
+ *   finishes: Readonly<Record<string, ManifestFinish>>;
+ *   renames: Readonly<Record<string, string>>;
+ * }} Manifest
+ */
 
 const repo = resolve(import.meta.dirname, '..');
 export const MANIFEST = 'manifest.json';

@@ -244,12 +244,12 @@ const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 
  * @param {string} file
  * @returns {ModelHistory}
  */
-const readHistory = (file) => JSON.parse(readFileSync(file, 'utf8'));
+export const readHistory = (file) => JSON.parse(readFileSync(file, 'utf8'));
 /**
  * @param {string} file
  * @returns {Manifest}
  */
-const readManifest = (file) => JSON.parse(readFileSync(file, 'utf8'));
+export const readManifest = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
 const releaseTags = () => {
   /** @type {{ tagName: string }[]} */

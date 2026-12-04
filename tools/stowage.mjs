@@ -4,6 +4,7 @@
 // `stowage` with `accepts` and an `envelope` in its frame; an item stows by its one male `stowage` port, its seat, whose
 // `standard` is its word. The why is in docs/decisions/0017-stowage-slots.md.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { Mat3 } from './packages/mobgen/src/core/math.ts' */
 /** @import { Box } from './dress.mjs' */
 /** @import { Piece } from './pieceSolid.mjs' */
 /** @import { Placements, PlacementSite } from './placements.mjs' */
@@ -133,7 +134,9 @@ export function stowedPose(slot, seat) {
   /** @type {readonly [Vec3, Vec3, Vec3]} */
   const matrix = [rowOf(0), rowOf(1), rowOf(2)];
   const turned = perAxis((row) => sumAxes((col) => matrix[row][col] * seat.position[col]));
-  return { rotation: matrix.flat(), at: minus(s.position, turned) };
+  /** @type {Mat3} */
+  const rotation = [...matrix[0], ...matrix[1], ...matrix[2]];
+  return { rotation, at: minus(s.position, turned) };
 }
 
 /**

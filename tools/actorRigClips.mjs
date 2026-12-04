@@ -4,7 +4,7 @@
 // joint deltas) or that runs on a live clock (an idle's motion) is composed here as tools/actorCompose.mjs composes
 // it, over one stated base and with one stated side and speed, since a file of fixed keys can hold only one choice.
 /** @import { Clip, Frame } from '../site/clipFrames.mjs' */
-/** @import { FileBody, JointDeltaClip, OverlayClip } from './actorCompose.mjs' */
+/** @import { FileBody, JointDeltaClip, OverlayClip, SeededBody } from './actorCompose.mjs' */
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Pose } from './packages/mobgen/src/core/pose.ts' */
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
@@ -318,7 +318,7 @@ function jointDeltaTimeline(body, clip, base, row) {
 
 /**
  * Every clip of the actor as a timeline, named by its path through the clips file.
- * @param {FileBody & { seed: number }} body
+ * @param {SeededBody} body
  * @param {Clips} clips
  * @param {RigRow} row
  * @returns {Timeline[]}

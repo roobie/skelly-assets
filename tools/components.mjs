@@ -6,7 +6,10 @@ import { glbItem, glbJson } from './glb.mjs';
 
 // Whether an entry is built from other models or is one piece. It is derived, never tagged, so no curated term can
 // disagree with the model: an assembly places other models at sites, or has more than one component.
-/** @param {{ sites?: readonly unknown[] | undefined; components?: readonly unknown[] | undefined }} entry */
+/**
+ * An entry may state neither, as a model of one piece does, so it is taken with whatever else it holds.
+ * @param {{ sites?: readonly unknown[] | undefined; components?: readonly unknown[] | undefined } & Readonly<Record<string, unknown>>} entry
+ */
 export const formOf = ({ sites, components }) =>
   (sites?.length ?? 0) > 0 || (components?.length ?? 0) > 1 ? 'assembly' : 'atom';
 

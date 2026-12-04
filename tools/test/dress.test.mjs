@@ -261,6 +261,20 @@ test("a worn piece sits on the part its frame is, one over other clothing on its
   );
 });
 
+test('a dressing with no doll of the id asked for is refused by the dolls it has, and so is one whose doll restates a shared field', () => {
+  const dressing = readDressing(repo);
+  assert.throws(
+    () => dollDressing(dressing, 'nobody'),
+    new RegExp(`the dressing has no doll nobody; it has ${Object.keys(dressing.dolls).join(', ')}`),
+  );
+  const [shared] = Object.keys(dressing).filter((key) => key !== 'dolls');
+  assert.ok(shared, 'the dressing holds a shared field');
+  assert.throws(
+    () => dollDressing({ ...dressing, dolls: { twin: { [shared]: 1 } } }, 'twin'),
+    new RegExp(`doll twin: ${shared} is also a shared field of the dressing`),
+  );
+});
+
 test("every worn piece, over other clothing too, and every wearable with no pieces sits on the part worn-slots or its place names, which the rig binds, on the side of the rig's copy", async () => {
   const dressing = dollDressing(readDressing(repo), PLAYER);
   const wornSlots = JSON.parse(evaluateJsonnet("import 'models/worn-slots.libsonnet'", repo));
