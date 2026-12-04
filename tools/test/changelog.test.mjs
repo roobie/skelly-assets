@@ -1,3 +1,4 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,9 +16,18 @@ import {
   versionSection,
 } from '../changelog.mjs';
 
+/**
+ * @param {string} type
+ * @param {string} body
+ */
 const note = (type, body) => `---\ntype: ${type}\n---\n${body}\n`;
+/**
+ * @param {string} change
+ * @param {string} upgrade
+ */
 const breaking = (change, upgrade) => note('breaking', `${change}\n\nUpgrade:\n${upgrade}`);
 
+/** @param {(root: string) => void} run */
 function withRoot(run) {
   const root = mkdtempSync(join(tmpdir(), 'changelog-'));
   try {
@@ -28,6 +38,10 @@ function withRoot(run) {
   }
 }
 
+/**
+ * @param {string} root
+ * @param {Readonly<Record<string, string>>} notes the text of each note by file name
+ */
 const writeNotes = (root, notes) => {
   for (const [file, text] of Object.entries(notes)) writeFileSync(join(root, NOTES_DIR, file), text);
 };
@@ -63,7 +77,7 @@ test('reading the notes names every invalid note, not only the first, and skips 
     });
     assert.throws(
       () => readNotes(join(root, NOTES_DIR)),
-      (error) => /one\.md/.test(error.message) && /two\.md/.test(error.message),
+      (error) => error instanceof Error && /one\.md/.test(error.message) && /two\.md/.test(error.message),
     );
   });
 });
@@ -107,7 +121,7 @@ test('a PR counts for the notes a range adds or edits, not for the guide or a de
   withRoot((root) => {
     // Inherited GIT_* bindings would point the fixture's git at the repository running the test.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-    const git = (...args) =>
+    const git = (/** @type {string[]} */ ...args) =>
       execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, env });
     git('init', '-q');
     writeNotes(root, { 'README.md': '# guide\n', 'old.md': note('added', 'x') });
@@ -137,7 +151,8 @@ test('the upgrade steps since a release are the pending notes and the sections g
   assert.deepEqual(upgradesSince(changelog, pending, 'v0.2.0'), ['Step three.', 'Step four.']);
   assert.deepEqual(upgradesSince(changelog, [], 'v0.1.0'), ['Step three.', 'Step two.']);
   // Each list item is a step of its own, its continuation lines with it; a prose block is one step.
-  const steps = (upgrade) => upgradesSince(changelog, [parseNote(breaking('C.', upgrade), 'c.md')], '0.3.0');
+  const steps = (/** @type {string} */ upgrade) =>
+    upgradesSince(changelog, [parseNote(breaking('C.', upgrade), 'c.md')], '0.3.0');
   assert.deepEqual(steps('- One,\n  continued.\n- Two.'), ['One,\n  continued.', 'Two.']);
   assert.deepEqual(steps('Just do it.'), ['Just do it.']);
   assert.deepEqual(upgradesSince(changelog, [], '0.3.0'), []);
