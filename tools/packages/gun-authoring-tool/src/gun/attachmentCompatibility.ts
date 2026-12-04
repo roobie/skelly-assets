@@ -202,12 +202,17 @@ const passesFitRules = ({
   readonly host: string;
   readonly port: string;
 }): boolean => {
-  const mount = candidate.definition.ports.find(({ id }) => id === 'base')?.mount;
+  const attachmentPort = candidate.definition.ports.find(({ id }) => id === 'base');
   // A mount mismatch cannot pass port-compat; equality never certifies the fit.
-  if (mount !== slot.mount) {
+  if (attachmentPort?.mount !== slot.mount) {
     return false;
   }
   const hostPort = base.defs.get(host)?.ports.find(({ id }) => id === port);
+  // Port-compat weighs a size class only against another, so a host port no platform gave one would take an
+  // attachment cut for any one rail; with nothing to hold that cut to, the fit is unknown and so refused.
+  if (attachmentPort.sizeClass !== undefined && hostPort?.sizeClass === undefined) {
+    return false;
+  }
   const optic =
     candidate.family === 'sight' ? getOptic(candidate.params.type, candidate.params.mountSection) : undefined;
   if (optic && !(hostPort && mountCanAccept(hostPort, optic.mount, slot.notchIndex ?? 0))) {

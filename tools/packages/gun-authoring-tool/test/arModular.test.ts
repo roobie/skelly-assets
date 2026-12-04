@@ -20,7 +20,6 @@ import {
 } from '../src/gun/attachmentCompatibility.ts';
 import { exportAttachmentGlb } from '../src/gun/attachmentExport.ts';
 import { ATTACHMENT_IDS, attachmentMountSlot, attachmentSlots } from '../src/gun/attachments.ts';
-import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import gunVoxel from '../src/gun/gunVoxel.json' with { type: 'json' };
@@ -28,7 +27,7 @@ import { getOptic } from '../src/gun/optics.ts';
 import { isTriggerBlade } from '../src/gun/roundedTriggerGuard.ts';
 import { readGlb } from './glbReader.ts';
 import {
-  designText,
+  designPlatform,
   itemsKept,
   LINE_HALF_THICKNESS,
   loadDesignAssembly,
@@ -366,7 +365,9 @@ describe('modular AR', () => {
     const assembly = loadDesignAssembly('ar15-carbine-free-float');
     const resolved = resolve(assembly, gunDomain);
     const upperRail = attachmentSlots(resolved).filter(({ id }) => id.startsWith('upper.rail.'));
-    const compatibility = attachmentCompatibility(assembly, upperRail);
+    const compatibility = attachmentCompatibility(assembly, upperRail, {
+      platform: designPlatform('ar15-carbine-free-float'),
+    });
     expect(compatibility['upper.rail.1']).toContain('ar15-rear-sight');
     const irons = new Set(['rear-sight', 'front-sight']);
     const withoutIrons = {
@@ -403,11 +404,8 @@ describe('modular AR', () => {
   // Where each optic may stand on the upper's rail is the fit the game offers, so it is pinned; a scope whose line
   // runs low over the handguard is refused while the front post stands on it, and takes the rail once it is off.
   it("certifies each optic on a run of the free-float carbine's upper rail, a scope over the front post refused", () => {
-    const loaded = loadGunDesign(designText('ar15-carbine-free-float'));
-    if (!(loaded.ok && loaded.design.platform)) {
-      throw new Error('the free-float carbine does not load with its platform');
-    }
-    const { assembly, platform } = loaded.design;
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    const platform = designPlatform('ar15-carbine-free-float');
     const resolved = resolve(assembly, gunDomain);
     const frontPost: AttachmentCompatibilityPair[0] = [
       attachmentMountSlot(resolved, 'front-sight', 'rail-top')!,

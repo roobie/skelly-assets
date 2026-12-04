@@ -34,7 +34,7 @@ import type { PartItems } from '../src/gun/physical.ts';
 import { opticEyeRelief } from '../src/gun/rules.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { readGlb } from './glbReader.ts';
-import { loadCorpus, scopedArDesign } from './helpers.ts';
+import { designPlatform, loadCorpus, scopedArDesign } from './helpers.ts';
 import { modelIssues, parseModel } from './modelSchema.ts';
 
 /** The middle notch, with enough notches either side that an attachment spanning its neighbours stays on the rail. */
@@ -740,7 +740,7 @@ describe('attachment parts and export metadata', () => {
       const mounts = attachmentSlots(resolve(assembly, gunDomain)).filter(({ id }) =>
         irons.some(({ mountedAt }) => mountedAt === id),
       );
-      const compatibility = attachmentCompatibility(assembly, mounts);
+      const compatibility = attachmentCompatibility(assembly, mounts, { platform: designPlatform(name) });
       for (const iron of irons) {
         expect(compatibility[iron.mountedAt], iron.id).toContain(iron.id);
       }

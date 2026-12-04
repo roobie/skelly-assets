@@ -3,25 +3,17 @@ import { portCompat } from '@skelly/construct/assembly/rules.ts';
 import { describe, expect, it } from 'vitest';
 import { attachmentCompatibility } from '../src/gun/attachmentCompatibility.ts';
 import { ATTACHMENT_IDS, attachmentInstanceForId, attachmentSlots } from '../src/gun/attachments.ts';
-import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
-import { GUN_PLATFORMS, withPlatformPorts } from '../src/gun/platforms.ts';
-import { designText, loadDesignAssembly, removeRearSight } from './helpers.ts';
+import { GUN_PLATFORMS, type PlatformChoice, withPlatformPorts } from '../src/gun/platforms.ts';
+import { designPlatform, loadDesignAssembly, removeRearSight } from './helpers.ts';
 
 const AR_SIGHTS = ['ar15-rear-sight', 'ar15-rail-front-sight'];
 const HUNTING_SCOPE = 'optic-hunting-3-9x';
+const RAIL_BOUND = [...AR_SIGHTS, HUNTING_SCOPE];
 
-const loadDesign = (name: string) => {
-  const result = loadGunDesign(designText(name));
-  if (!result.ok || result.design.platform === undefined) {
-    throw new Error(`${name} does not load with a platform`);
-  }
-  return { assembly: result.design.assembly, platform: result.design.platform };
-};
-
-/** The attachments among `ids` the design certifies on any of its top rails. */
-const certifiedOnTopRails = (name: string, ids: readonly string[]): string[] => {
-  const { assembly, platform } = loadDesign(name);
+/** The attachments among `ids` a design certifies on any of its top rails, under the platform given. */
+const certifiedOnTopRails = (name: string, ids: readonly string[], platform: PlatformChoice | undefined): string[] => {
+  const assembly = loadDesignAssembly(name);
   const slots = attachmentSlots(resolve(assembly, gunDomain)).filter(({ mount }) => mount === 'rail-top');
   const compatibility = attachmentCompatibility(assembly, slots, {
     platform,
@@ -43,7 +35,7 @@ describe('rail interfaces', () => {
       const base = gunDomain.families[family]!.build(params).ports.find((port) => port.id === 'base')!;
       return base.sizeClass === undefined ? [] : [{ id, interface: `${base.mount} ${base.sizeClass}` }];
     });
-    expect(declared.map(({ id }) => id).sort()).toEqual([...AR_SIGHTS, HUNTING_SCOPE].sort());
+    expect(declared.map(({ id }) => id).sort()).toEqual([...RAIL_BOUND].sort());
     for (const { id, interface: cut } of declared) {
       expect(given.has(cut), `${id}: ${cut}`).toBe(true);
     }
@@ -57,16 +49,25 @@ describe('rail interfaces', () => {
     { design: 'hunting-rifle', takes: [HUNTING_SCOPE] },
     { design: 'service-nine', takes: [] },
   ])('certifies on $design only the rail-bound attachments its rail is cut for: $takes', ({ design, takes }) => {
-    expect(certifiedOnTopRails(design, [...AR_SIGHTS, HUNTING_SCOPE])).toEqual([...takes].sort());
+    expect(certifiedOnTopRails(design, RAIL_BOUND, designPlatform(design))).toEqual([...takes].sort());
   });
 
+  // With no platform a rail has no class to hold a cut to, so what fits it is unknown and nothing rail-bound is offered.
+  it.each(['ar15-carbine-free-float', 'hunting-rifle'])(
+    'certifies nothing rail-bound on %s certified without its platform',
+    (design) => {
+      expect(certifiedOnTopRails(design, RAIL_BOUND, undefined)).toEqual([]);
+    },
+  );
+
   it("refuses the hunting scope on the carbine's Picatinny rail for the rail it is cut for", () => {
-    const { platform } = loadDesign('ar15-carbine-free-float');
     const fitted = loadDesignAssembly('ar15-carbine-free-float');
     removeRearSight(fitted);
     fitted.parts.scope = { family: 'sight', params: { type: 'hunting-3-9x' } };
     fitted.connections.push({ from: 'upper.rail', slot: 8, to: 'scope.base' });
-    const messages = portCompat.check(withPlatformPorts(resolve(fitted, gunDomain), platform)).map((i) => i.message);
-    expect(messages).toEqual(['Size class mismatch: upper.rail is picatinny but scope.base is scope-base.']);
+    const platformed = withPlatformPorts(resolve(fitted, gunDomain), designPlatform('ar15-carbine-free-float'));
+    expect(portCompat.check(platformed).map((i) => i.message)).toEqual([
+      'Size class mismatch: upper.rail is picatinny but scope.base is scope-base.',
+    ]);
   });
 });
