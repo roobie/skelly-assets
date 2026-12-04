@@ -394,6 +394,21 @@ describe('modular AR', () => {
     }
   });
 
+  // A red dot is seen through with the irons standing on its line; a magnifier is seen through from its eye point, so
+  // a rear sight between its eyepiece and that point blinds it.
+  it.each([
+    { type: 'holographic', messages: [] },
+    {
+      type: 'fixed-prism-4x',
+      messages: ['rear-sight intrudes 0.33u into the eye path volume of optic (sight).'],
+    },
+  ])("fits a $type ahead of the free-float carbine's rail rear sight: $messages", ({ type, messages }) => {
+    const assembly = loadDesignAssembly('ar15-carbine-free-float');
+    assembly.parts.optic = { family: 'sight', params: { type } };
+    assembly.connections.push({ from: 'upper.rail', slot: 9, to: 'optic.base' });
+    expect(validate(assembly, gunDomain).issues.map(({ message }) => message)).toEqual(messages);
+  });
+
   it('exports the carbine action through the sourced stroke, and its cover and stock moving through their own stops', () => {
     const result = exportGunGlb(
       loadDesignAssembly('ar15-carbine-free-float'),

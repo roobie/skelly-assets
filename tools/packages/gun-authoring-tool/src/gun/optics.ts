@@ -65,7 +65,8 @@ export interface OpticCatalogEntry {
   readonly ironCoWitness: boolean;
 }
 
-const grid = (value: number): number => Math.round(value / 0.25) * 0.25;
+const GRID_U = 0.25;
+const grid = (value: number): number => Math.round(value / GRID_U) * GRID_U;
 
 const box = (id: string, min: Vec3, max: Vec3, finish: SolidFinish = { slot: 'metal' }): Solid => {
   const low = min.map(grid);
@@ -202,17 +203,40 @@ const pairedFeet = (height: number): readonly Solid[] => [
 
 const silhouette = (id: string, profile: readonly Vec2[], widthU: number): Solid => prism(id, profile, widthU);
 
+/** Half the thickness of a line of sight's keep-out, across and up. */
+const SIGHTLINE_HALF_U = 0.25;
+
 const sightline = (startX: number, axisY: number, ironCoWitness: boolean, lengthU = 34): KeepOut => ({
   id: 'sightline',
   kind: 'sightline',
   box: {
     center: [grid(startX) + grid(lengthU) / 2, grid(axisY), 0],
-    half: [grid(lengthU) / 2, 0.25, 0.25],
+    half: [grid(lengthU) / 2, SIGHTLINE_HALF_U, SIGHTLINE_HALF_U],
   },
   // The eye sees through another optic's glass, so only its body can block the line.
   allowSlots: [LENS_SLOT],
   ...(ironCoWitness ? { allowFamilies: ['front-sight', 'rail-front-sight'] } : {}),
 });
+
+/**
+ * The line from a magnifier's eyepiece back to the eye at its relief. The eye must be there to see through it, so not
+ * even an iron sight a red dot co-witnesses may stand on it. An eye relief is sourced in millimetres, so the box is
+ * grown out to the grid: it keeps clear at least the whole path.
+ */
+const eyePath = (ocularX: number, eyeReliefU: number, axisY: number): KeepOut => {
+  const down = (value: number) => Math.floor(value / GRID_U) * GRID_U;
+  const up = (value: number) => Math.ceil(value / GRID_U) * GRID_U;
+  const [eye, eyepiece] = [down(ocularX - eyeReliefU), up(ocularX)];
+  const [bottom, top] = [down(axisY - SIGHTLINE_HALF_U), up(axisY + SIGHTLINE_HALF_U)];
+  return {
+    id: 'eye-path',
+    kind: 'eye path',
+    box: {
+      center: [(eye + eyepiece) / 2, (bottom + top) / 2, 0],
+      half: [(eyepiece - eye) / 2, (top - bottom) / 2, SIGHTLINE_HALF_U],
+    },
+  };
+};
 
 const makeEntry = (
   entry: Omit<OpticCatalogEntry, 'keepOuts' | 'aperture' | 'reticle' | 'reticleReference' | 'reticleSource'> & {
@@ -227,7 +251,12 @@ const makeEntry = (
     reticle: parse(ReticleSchema, authored.reticle),
     reticleReference: authored.reference,
     reticleSource: authored.source,
-    keepOuts: [sightline(sightlineStartX, entry.opticalAxisY, entry.ironCoWitness)],
+    keepOuts: [
+      sightline(sightlineStartX, entry.opticalAxisY, entry.ironCoWitness),
+      ...(entry.magnification === undefined || entry.eyeReliefU === undefined
+        ? []
+        : [eyePath(entry.ocularX, entry.eyeReliefU, entry.opticalAxisY)]),
+    ],
   };
 };
 
