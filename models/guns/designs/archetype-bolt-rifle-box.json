@@ -58,7 +58,7 @@
       },
       "sight": {
         "family": "sight",
-        "params": { "type": "digital-thermal" }
+        "params": { "type": "high-mag-5-25x" }
       }
     },
     "connections": [

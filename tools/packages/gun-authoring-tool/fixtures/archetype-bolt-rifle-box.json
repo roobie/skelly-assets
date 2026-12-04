@@ -14,7 +14,7 @@
     "grip": { "family": "grip", "params": { "length": "M" } },
     "magazine": { "family": "magazine", "params": { "length": "5-round" } },
     "stock": { "family": "stock", "params": { "length": "L", "style": "sporting" } },
-    "sight": { "family": "sight", "params": { "type": "digital-thermal" } }
+    "sight": { "family": "sight", "params": { "type": "high-mag-5-25x" } }
   },
   "connections": [
     { "from": "receiver.lower", "to": "lower.top" },

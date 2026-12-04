@@ -364,7 +364,8 @@ export const boltRifle: Template = {
       id: 'sight',
       family: 'sight',
       params: {
-        type: sightMix(['lpvo-1-6x', 10], ['high-mag-5-25x', 22], ['digital-thermal', 4]),
+        // A sporting rifle's scope bases take ring-mounted scopes, not a Picatinny clamp such as the thermal's.
+        type: sightMix(['lpvo-1-6x', 10], ['high-mag-5-25x', 22]),
       },
       chance: 0.8,
     },
@@ -508,7 +509,8 @@ export const boltRifleBox: Template = {
     {
       id: 'sight',
       family: 'sight',
-      params: { type: sightMix(['lpvo-1-6x', 2], ['high-mag-5-25x', 7], ['digital-thermal', 1]) },
+      // Its scope bases take ring-mounted scopes, not a Picatinny clamp such as the thermal's.
+      params: { type: sightMix(['lpvo-1-6x', 2], ['high-mag-5-25x', 7]) },
       chance: 0.9,
     },
   ],
