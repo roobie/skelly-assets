@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util';
 import { viewSet } from '../site/lookOptions.mjs';
 import { LOOK_DIR, lookDigest, lookIds, lookName, mergeRows } from './look.mjs';
 import { MANIFEST } from './manifest.mjs';
-import { buildSite, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
+import { buildSite, firstLineOf, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
 
 /** @typedef {Omit<Awaited<ReturnType<Window['look']>>, 'png'>} LookFacts What the review page (site/look.mjs, `look`) reports of a tile it drew. */
 /** @typedef {{ id: string; look: string; digest: string | undefined; error?: undefined } & LookFacts} DrawnRow */
@@ -98,7 +98,7 @@ try {
       writeAtomic(join(out, 'tiles', `${id}.png`), Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'));
       drawn.push({ id, look, ...facts, digest });
     } catch (error) {
-      drawn.push({ id, look, error: (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '' });
+      drawn.push({ id, look, error: firstLineOf(error) });
     }
   }
 } finally {
