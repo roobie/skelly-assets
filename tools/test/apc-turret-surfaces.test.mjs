@@ -9,9 +9,10 @@ import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 import { compound, compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts';
 import { solid } from '../pieceSolid.mjs';
 import { itemAt, withId } from './itemAt.mjs';
+import { isPrism } from './pieces.mjs';
 import { coplanarArea, trianglesOf } from './surface-helpers.mjs';
 
-/** @import { Authored, AuthoredPrism } from './pieces.mjs' */
+/** @import { Authored } from './pieces.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { CatalogueSettings, ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @typedef {{ id: string; parts: readonly [{ massKg: number; params: Readonly<Record<string, string>> }] }} TurretRow */
@@ -57,11 +58,6 @@ const pieces = (r) => compoundPieces(r.parts[0].params);
  * @param {Vec3} point
  */
 const contains = (p, point) => solid(p).distance(point) <= 1e-9;
-/**
- * @param {Authored} p
- * @returns {p is AuthoredPrism}
- */
-const isPrism = (p) => p.kind === 'prism';
 const corePieces = pieces(core);
 const walls = corePieces.filter((p) => p.id.startsWith('face_'));
 const roof = corePieces.filter((p) => p.id.startsWith('roof_'));

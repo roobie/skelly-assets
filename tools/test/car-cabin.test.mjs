@@ -7,9 +7,10 @@ import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 import { compound, compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts';
 import { itemAt, withId } from './itemAt.mjs';
+import { clipOf, prismOf } from './pieces.mjs';
 import { coplanarArea, trianglesOf } from './surface-helpers.mjs';
 
-/** @import { Authored, AuthoredPrism } from './pieces.mjs' */
+/** @import { Authored } from './pieces.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { CatalogueSettings } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @import { SurfaceTriangle } from './surface-helpers.mjs' */
@@ -64,24 +65,6 @@ const rowOf = (id) => withId(rows, id, 'city car row');
 const pieceOf = (list, id) => withId(list, id, 'piece');
 /** @param {string} id */
 const pieces = (id) => piecesOf(rowOf(id));
-/**
- * A piece the test expects to be a prism.
- * @param {Authored} piece
- * @returns {AuthoredPrism}
- */
-const prismOf = (piece) => {
-  if (piece.kind !== 'prism') throw new Error(`piece ${piece.id} is a ${piece.kind}, not a prism`);
-  return piece;
-};
-/**
- * The clipping planes of a piece, which the test expects to be a clipped prism.
- * @param {Authored} piece
- */
-const clipOf = (piece) => {
-  const { id, clip } = prismOf(piece);
-  if (clip === undefined) throw new Error(`piece ${id} is not clipped`);
-  return clip;
-};
 /**
  * The outline of a piece, which the test expects to be a prism or a turned piece.
  * @param {Authored} piece

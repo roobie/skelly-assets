@@ -3,6 +3,7 @@
 /** @import { compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts' */
 /** @import { Piece, SlottedPiece } from '../pieceSolid.mjs' */
 /** @typedef {ReturnType<typeof compoundPieces>[number]} Authored A piece as a compound part's params author it. */
+/** @typedef {Extract<Authored, { kind: 'box' }>} AuthoredBox */
 /** @typedef {Extract<Authored, { kind: 'prism' }>} AuthoredPrism */
 
 import { lookup } from '../../site/lookup.mjs';
@@ -11,6 +12,43 @@ import { solid } from '../pieceSolid.mjs';
 
 /** @typedef {{ readonly pieces: readonly SlottedPiece[]; readonly finish: Readonly<Record<string, string>> }} DrawnPieces A drawn part: its pieces and the finish of each piece's slot. */
 /** @typedef {DrawnPieces & { readonly site: string; readonly mass: number }} FittedPart A drawn part as its site places it, and what it weighs. */
+
+/**
+ * Whether a piece as authored is a prism.
+ * @param {Authored} piece
+ * @returns {piece is AuthoredPrism}
+ */
+export const isPrism = (piece) => piece.kind === 'prism';
+
+/**
+ * A piece the test expects to be a box.
+ * @param {Authored} piece
+ * @returns {AuthoredBox}
+ */
+export const boxOf = (piece) => {
+  if (piece.kind !== 'box') throw new Error(`piece ${piece.id} is a ${piece.kind}, not a box`);
+  return piece;
+};
+
+/**
+ * A piece the test expects to be a prism.
+ * @param {Authored} piece
+ * @returns {AuthoredPrism}
+ */
+export const prismOf = (piece) => {
+  if (piece.kind !== 'prism') throw new Error(`piece ${piece.id} is a ${piece.kind}, not a prism`);
+  return piece;
+};
+
+/**
+ * The clipping planes of a piece, which the test expects to be a clipped prism.
+ * @param {Authored} piece
+ */
+export const clipOf = (piece) => {
+  const { id, clip } = prismOf(piece);
+  if (clip === undefined) throw new Error(`piece ${id} is not clipped`);
+  return clip;
+};
 
 /**
  * A piece's shape and material, ignoring the id and slot names, which a fused row may prefix with a part's site.
