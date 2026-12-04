@@ -20,7 +20,7 @@
  * @typedef {object} GltfMaterial
  * @property {string} [name]
  * @property {{ baseColorFactor?: number[] }} [pbrMetallicRoughness]
- * @property {{ paintable?: string }} [extras]
+ * @property {{ paintable?: string; materialId?: string }} [extras]
  */
 
 /** @typedef {{ joints: number[] }} GltfSkin */
@@ -57,8 +57,9 @@
  * @property {number} [mesh]
  * @property {string} [name]
  * @property {number[]} [children]
- * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown }} [extras] `mount` is the joint a part
- * hangs on another by (packages/thing-export/src/mounts.ts, partMounts), which these tools only ask the presence of
+ * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown; paintAreas?: readonly string[] }} [extras]
+ * `mount` is the joint a part hangs on another by (packages/thing-export/src/mounts.ts, partMounts), which these tools
+ * only ask the presence of; `paintAreas` the areas a painted actor's mesh draws (tools/actorMesh.mjs, meshNode)
  */
 
 /**
