@@ -21,6 +21,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { COINCIDENT, posedSolid, runAlong, signedDepth } from '../site/clearance.mjs';
 import { add, mulMM, mulMV, normalize, rotX, rotY, rotZ, scale, transpose } from '../site/kinematics.mjs';
+import { lookup } from '../site/lookup.mjs';
 import { dollRig } from './dollRig.mjs';
 import { dollDressing, dollFrom, dollModels, modelMeshes, PLAYER } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
@@ -32,7 +33,7 @@ import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
 import { readLocomotion } from './locomotion.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { plain } from './plainData.mjs';
-import { anchorPoint, clipName, keyName, keyOf, lookup, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
+import { anchorPoint, clipName, keyName, keyOf, mapValues, poseOf, strikeMoves } from './wieldBake.mjs';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

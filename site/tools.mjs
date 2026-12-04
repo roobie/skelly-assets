@@ -33,6 +33,7 @@ export const SITE_FILES = [
   'heldMotion.mjs',
   'hiding.mjs',
   'isList.mjs',
+  'lookup.mjs',
   'motionPose.mjs',
   'skin.mjs',
   'pose.mjs',

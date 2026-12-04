@@ -3,10 +3,10 @@
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { boneIn } from '../keyFrames.mjs';
 import { length, sub } from '../packages/construct/src/foundation/math.ts';
-import { lookup } from '../wieldBake.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 
 /** @typedef {'upperWidth' | 'upperDepth' | 'foreWidth' | 'wristWidth' | 'palmLength' | 'palmWidth' | 'palmThickness'} Girth */

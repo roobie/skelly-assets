@@ -6,14 +6,13 @@ import { AXES, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 import { compound, compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts';
-import { itemAt } from './itemAt.mjs';
+import { itemAt, withId } from './itemAt.mjs';
 import { coplanarArea, trianglesOf } from './surface-helpers.mjs';
 
+/** @import { Authored, AuthoredPrism } from './pieces.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { CatalogueSettings } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @import { SurfaceTriangle } from './surface-helpers.mjs' */
-/** @typedef {ReturnType<typeof compoundPieces>[number]} Authored A piece as a compound part's params author it. */
-/** @typedef {Extract<Authored, { kind: 'prism' }>} AuthoredPrism */
 /** @typedef {{ id: string; motion?: unknown; parts: readonly [{ params: { pieces: string } }] }} CarRow */
 /** @typedef {{ waist: number; roof: number; cowl: number; aLean: number; glassIn: number; tumble: number; skin: number; cWaist: number; cLean: number; bRear: number }} CarSpec */
 
@@ -56,21 +55,13 @@ const piecesOf = (row) => compoundPieces(row.parts[0].params);
  * The row `id` of the city car's rows.
  * @param {string} id
  */
-const rowOf = (id) => {
-  const row = rows.find((r) => r.id === id);
-  if (row === undefined) throw new Error(`the city car has no row ${id}`);
-  return row;
-};
+const rowOf = (id) => withId(rows, id, 'city car row');
 /**
  * The piece `id` of a list, which the test expects to be there.
  * @param {readonly Authored[]} list
  * @param {string} id
  */
-const pieceOf = (list, id) => {
-  const piece = list.find((p) => p.id === id);
-  if (piece === undefined) throw new Error(`no piece ${id} among ${list.map((p) => p.id).join(', ')}`);
-  return piece;
-};
+const pieceOf = (list, id) => withId(list, id, 'piece');
 /** @param {string} id */
 const pieces = (id) => piecesOf(rowOf(id));
 /**

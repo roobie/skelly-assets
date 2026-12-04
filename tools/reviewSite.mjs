@@ -3,6 +3,7 @@
 // without the tree's files (site/build.mjs --no-tree) over the tree itself, and a browser that draws WebGL on
 // SwiftShader since headless Chromium has no GPU.
 /** @import { ServerResponse } from 'node:http' */
+/** @import { AddressInfo } from 'node:net' */
 /** @import { Browser, Page, ViewportSize } from 'playwright' */
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -88,9 +89,20 @@ export async function serveSite(siteRoot, builtRoot) {
     sendFile(response, fileOf(decodeURIComponent(new URL(request.url, 'http://site').pathname)));
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', () => done(undefined)));
-  const address = server.address();
-  if (address === null || typeof address === 'string') throw new Error('the site server listens on no port');
-  return { origin: `http://127.0.0.1:${address.port}`, close: () => server.close() };
+  return { origin: originOf(server), close: () => server.close() };
+}
+
+/**
+ * Where a listening server answers on this machine. A vite dev server's `httpServer` is one, though this package does
+ * not depend on vite to say so.
+ * @param {{ address(): AddressInfo | string | null } | null} server
+ */
+export function originOf(server) {
+  const address = server?.address();
+  if (address === null || address === undefined || typeof address === 'string') {
+    throw new Error('the server listens on no port');
+  }
+  return `http://127.0.0.1:${address.port}`;
 }
 
 /**

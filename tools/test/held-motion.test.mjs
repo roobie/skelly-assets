@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import { Box3, Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gunMovers, heldItem, partOfNode } from '../../site/heldMotion.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
-import { lookup } from '../wieldBake.mjs';
 import { dollTree, heldThings, repo } from './doll-tree.mjs';
 
 // The pose page moves a held gun's parts by the motions its sidecar gives them, found through the nodes the glTF

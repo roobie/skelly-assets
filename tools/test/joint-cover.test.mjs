@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coveredSurface, shownSkin } from '../../site/clearance.mjs';
 import { AXES, IDENTITY_M } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { DOLL, GAITS, jointProbe, jointsOf, worstKeys } from '../jointCover.mjs';
 import { ualClips } from '../ualClip.mjs';
-import { lookup } from '../wieldBake.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 import { itemAt } from './itemAt.mjs';
 

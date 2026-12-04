@@ -17,6 +17,7 @@ import { explode } from './explode.mjs';
 import { gunMovers, heldItem, partOfNode } from './heldMotion.mjs';
 import { hideCovered } from './hiding.mjs';
 import { boneTransforms, transformOf } from './kinematics.mjs';
+import { valueFor } from './lookup.mjs';
 import { FRONT_QUARTER, MIRRORED_AXIS, perAxis } from './modelFrame.mjs';
 import { evenClocks, movingSites, poseAt, stowClips, stowPlanesOf } from './motionPose.mjs';
 
@@ -118,20 +119,6 @@ export const itemAt = (list, index) => {
   const item = list[index];
   if (item === undefined) throw new RangeError(`render: no item ${index} of ${list.length}`);
   return item;
-};
-
-/**
- * The value a map holds for `key`, which it must hold.
- * @template Key, Value
- * @param {ReadonlyMap<Key, Value>} map
- * @param {Key} key
- * @param {string} what
- * @returns {Value}
- */
-export const valueFor = (map, key, what) => {
-  const value = map.get(key);
-  if (value === undefined) throw new Error(`render: no ${what} ${String(key)}`);
-  return value;
 };
 
 /**

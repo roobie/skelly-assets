@@ -8,8 +8,8 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { glbItem } from '../glb.mjs';
-import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 registerHooks({

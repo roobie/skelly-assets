@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { buildManifest, manifestJson } from '../manifest.mjs';
 import { readPlacements } from '../placements.mjs';
 import { installJsonnetSources } from '../sources.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 /** @typedef {{ extras?: Record<string, unknown> }} ExportedMaterial A glTF material as the finish library and an export write it. */
 

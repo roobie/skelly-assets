@@ -26,6 +26,7 @@ import {
   transformOf,
   transpose,
 } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { compilePose } from '../../site/poseFile.mjs';
 import { pointAt } from '../dress.mjs';
 import { walkLoop } from '../gait.mjs';
@@ -36,7 +37,6 @@ import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   bakeClass,
   graspOf,
-  lookup,
   mapValues,
   strikeMoves,
   strikePhases,

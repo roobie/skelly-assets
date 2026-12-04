@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { hideCovered } from '../../site/hiding.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { coverGaps, coverMargins } from '../dollRig.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 /** @typedef {{ positions: number[]; indices: number[] }} BoxMesh */
 /** @typedef {BoxMesh & { part: string; piece?: string }} BoxPart A box a model draws as one primitive of `part`. */

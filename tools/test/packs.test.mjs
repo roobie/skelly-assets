@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { buildManifest } from '../manifest.mjs';
 import { dependencyProblems, readDependencies } from '../packs.mjs';
-import { lookup } from '../wieldBake.mjs';
 
 const declared = new Set(['fixture.a', 'fixture.b', 'fixture.c']);
 const credit = () => ({ author: 'Fixture Author', licence: 'CC0-1.0' });
