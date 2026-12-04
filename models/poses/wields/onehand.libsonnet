@@ -1,14 +1,14 @@
-// One hand on a club or blade, the right, the left closed by the chest out of the way. The guard holds the weapon
-// cocked, the hand up by the face and the end tipped back over the shoulder with the right foot leading, loaded to
-// swing, the hand and the handle in a first-person view where the idle's neutral carry stays out of it. The forehand
-// cuts across from the right, the backhand from the left; the overhead comes down from behind the head; the thrust
-// drives the tip straight out from a hand drawn back by the hip.
+// One hand on a club or blade, the right, the right foot leading. The guard holds the weapon cocked, the hand by the
+// right shoulder and the end tipped back over it, loaded to swing; the free left fist is held out ahead of the left
+// side, clear of the weapon, guarding as a brawler's off hand does. The forehand cuts across from the right, the
+// backhand from the left; the overhead comes down from behind the head; the thrust drives the tip straight out from a
+// hand drawn back by the hip.
 local body = import 'body.libsonnet';
 local hand = import 'models/measures/hand.libsonnet';
 local legs = body { pelvis: [0, 12, 0], 'thigh.R': [18, 0, -4], 'thigh.L': [-8, 0, 6], 'shin.R': [12, 0, 0], 'shin.L': [14, 0, 0] };
-local left = { at: [-0.04, -0.12, 0.2], pole: [0.4, -1, 0], twist: 0 };
+local left = { at: [0.08, -0.2, 0.22], pole: [0.4, -1, 0], twist: 0 };
 local held(at, pitch, yaw, roll=0, pole=[-0.5, -1, 0]) = { at: at, aim: { pitch: pitch, yaw: yaw, roll: roll }, poles: { 'hand.R': pole } };
-local guard = { body: legs { spine: [6, 12, 0] }, weapon: held([-0.04, 0.14, 0.34], -115, 15), free: { 'hand.L': left } };
+local guard = { body: legs { spine: [6, 12, 0] }, weapon: held([-0.14, 0, 0.3], -135, 30), free: { 'hand.L': left } };
 local swing = { shares: { windup: 18, strike: 12, follow: 25, recovery: 45 }, seconds: 0.8 };
 {
   look: [0, 1.4, 4],

@@ -8,4 +8,9 @@ local arm = import 'models/measures/arm.libsonnet';
     // width, so the two sit together without overlapping.
     leadSeat: arm.palmWidth,
   },
+  wideGrip: {
+    // The leading hand's seat toward the head from the grip point, where the trailing hand closes at the end of the
+    // haft: far enough up to steer a heavy head, while the arms still reach both seats across the chest.
+    leadSeat: 0.45,
+  },
 }

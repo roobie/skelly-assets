@@ -112,11 +112,15 @@ export const hammer = (params: Readonly<Record<string, string>>) => {
   ];
 };
 
-// A long-handled maul: a turned shaft through a squat block head with a striking face at each end of its y span.
+// A long-handled maul: a turned shaft through a squat block head with a striking face at each end of its y span. The
+// shaft flares over `knobLength` at its butt and ends at `handleTop` inside the head, so a row that seats a hand on
+// the shaft reads where the bare haft runs from its own params.
 export const sledgehammer = (params: Readonly<Record<string, string>>) => {
   const d = parse(
     strictObject({
       handleBack: positive,
+      knobLength: positive,
+      handleTop: positive,
       handleRadius: positive,
       headBottom: positive,
       headTop: positive,
@@ -125,7 +129,15 @@ export const sledgehammer = (params: Readonly<Record<string, string>>) => {
     }),
     params,
   );
-  if (!(d.headBottom < d.headTop && d.handleRadius * 2 < d.headDepth)) {
+  if (
+    !(
+      d.headBottom < d.headTop &&
+      d.handleRadius * 2 < d.headDepth &&
+      d.knobLength < d.handleBack &&
+      d.headBottom < d.handleTop &&
+      d.handleTop <= d.headTop
+    )
+  ) {
     throw new Error('Invalid sledgehammer dimensions');
   }
   return [
@@ -133,8 +145,8 @@ export const sledgehammer = (params: Readonly<Record<string, string>>) => {
       'handle',
       [
         [-d.handleBack, d.handleRadius * 1.3],
-        [-d.handleBack * 0.93, d.handleRadius],
-        [d.headTop * 0.7, d.handleRadius * 0.9],
+        [d.knobLength - d.handleBack, d.handleRadius],
+        [d.handleTop, d.handleRadius * 0.9],
       ],
       'handle',
     ),

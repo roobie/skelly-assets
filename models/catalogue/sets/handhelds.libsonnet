@@ -1,9 +1,24 @@
 local b = import 'packages/thing-authoring-tool/handhelds.libsonnet';
+local arm = import 'models/measures/arm.libsonnet';
+local wield = import 'models/measures/wield.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local params = b.params, atom = b.atom, key = b.key, melee = b.melee, datum = b.datum, held = b.held;
 local metalKey = { taxonomy: { category: 'keys', tags: { material: ['metal'] } } };
 // Too small for the item grain, which draws it a few voxels across; the finest grain lets its shape read.
 local fine = { voxelGrain: 0.002 };
+// The sledgehammer is held in the wide grip, so its grip point is where the trailing hand closes, the palm against the
+// knob's flare at the butt, and the leading hand closes the wide grip's spacing up the haft.
+local sledge = {
+  handleBack: 0.84, knobLength: 0.0588, handleTop: 0.0434, handleRadius: 0.016,
+  headBottom: 0.005, headTop: 0.062, faceReach: 0.095, headDepth: 0.057,
+};
+local sledgeGrain = 0.004;
+local sledgeGrip = sledge.knobLength + arm.palmWidth / 2;
+local sledgeLeadMargin =
+  sledge.handleBack + sledge.headBottom - (sledgeGrip + wield.wideGrip.leadSeat + arm.palmWidth / 2);
+// A margin under a voxel could be drawn as the head, and the leading hand would then close on steel.
+assert sledgeLeadMargin >= sledgeGrain
+       : "the sledgehammer's leading palm keeps %g m of haft below the head, under a voxel" % sledgeLeadMargin;
 [
   melee('crowbar', 'crowbar', 1.5, {
     back: 0.4, reach: 0.231, kickBack: 0.438, kickRise: 0.113, clawAt: 0.105, clawDrop: 0.129, thickness: 0.03, depth: 0.03,
@@ -26,10 +41,8 @@ local fine = { voxelGrain: 0.002 };
       claw: datum('hammer', 'claw', [0.558823529412, 1, 0.5]),
     },
   },
-  melee('sledgehammer', 'sledgehammer', 4.5, {
-    handleBack: 0.84, handleRadius: 0.016, headBottom: 0.005, headTop: 0.062, faceReach: 0.095, headDepth: 0.057,
-  }, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Sledgehammer' } + held('sledgehammer', 'handle', [0.441176470588, 0.5, 0.5]) + stow.stows(stow.seat('hung-tool', [0.064, -0.096, 0], [0, -1, 0], [1, 0, 0])) + {
-    voxelGrain: 0.004,
+  melee('sledgehammer', 'sledgehammer', 4.5, sledge, { handle: 'wood-walnut', head: 'steel-grey' }) + { title: 'Sledgehammer' } + held('sledgehammer', 'handle', [sledgeGrip / (sledge.handleBack + sledge.handleTop), 0.5, 0.5]) + stow.stows(stow.seat('hung-tool', [0.064, -0.096, 0], [0, -1, 0], [1, 0, 0])) + {
+    voxelGrain: sledgeGrain,
     taxonomy: { category: 'tools', tags: { material: ['metal', 'wood'], setting: ['modern'] } },
     anchors: {
       strike: datum('sledgehammer', 'head', [1, 0.5, 0.5]),

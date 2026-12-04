@@ -6,9 +6,9 @@ local ual = (import 'models/dolls/ual/joints.libsonnet').trunk;
 local spine = ual.spine, neck = ual.neck, head = ual.head, shoulder = ual.shoulder;
 local the(measures, names) = { [name]: measures[name] for name in names };
 {
-  // The pivots the rig turns the trunk, the neck, the head and the left clavicle about; the right clavicle mirrors the
-  // left across x. Hidden, as the bust family draws no joint.
-  joints:: { spine: spine, neck: neck, head: head, clavicle: ual.clavicle },
+  // The pivots the rig turns the trunk, the neck, the head, the left clavicle and the left upper arm about; the right
+  // side's mirror the left's across x. Hidden, as the bust family draws no joint.
+  joints:: { spine: spine, neck: neck, head: head, clavicle: ual.clavicle, shoulder: shoulder },
   // The height the clavicles lift the shoulder girdles from. Hidden, as only the torso and the clavicle are cut there;
   // other busts drawn from these measures keep their girdle whole.
   clavicleCut:: ual.clavicleCut,

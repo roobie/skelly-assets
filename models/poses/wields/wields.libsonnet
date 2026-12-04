@@ -33,5 +33,6 @@
     unarmed: import 'unarmed.libsonnet',
     onehand: import 'onehand.libsonnet',
     twohand: import 'twohand.libsonnet',
+    widegrip: import 'widegrip.libsonnet',
   },
 }
