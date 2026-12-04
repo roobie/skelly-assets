@@ -24,15 +24,22 @@
  * @property {{ paintable?: string; materialId?: string }} [extras]
  */
 
-/** @typedef {{ joints: number[] }} GltfSkin */
+/**
+ * A skin: the joint nodes, the accessor of their inverse bind matrices and the node their chain hangs from.
+ * @typedef {object} GltfSkin
+ * @property {number[]} joints
+ * @property {number} [inverseBindMatrices]
+ * @property {number} [skeleton]
+ */
 
 /**
  * A clip: each channel sets one transform of one node from a sampler's keys.
  * @typedef {object} GltfAnimation
  * @property {string} [name]
  * @property {{ sampler: number; target: { node: number; path: 'translation' | 'rotation' | 'scale' } }[]} channels
- * @property {{ input: number; output: number }[]} samplers `input` is the accessor of the key times and `output` that
- * of the values
+ * @property {{ input: number; output: number; interpolation?: string }[]} samplers `input` is the accessor of the key
+ * times and `output` that of the values
+ * @property {Record<string, unknown>} [extras]
  */
 
 /**
@@ -41,6 +48,7 @@
  * @property {number} [byteOffset]
  * @property {keyof typeof READ} componentType
  * @property {number} count
+ * @property {boolean} [normalized]
  * @property {keyof typeof COMPONENTS} type
  * @property {[number, number, number]} [min]
  * @property {[number, number, number]} [max]
