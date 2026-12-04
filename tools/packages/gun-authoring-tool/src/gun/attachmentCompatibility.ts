@@ -210,7 +210,7 @@ const passesFitRules = ({
   const hostPort = base.defs.get(host)?.ports.find(({ id }) => id === port);
   // Port-compat weighs a size class only against another, so a host port no platform gave one would take an
   // attachment cut for any one rail; with nothing to hold that cut to, the fit is unknown and so refused.
-  if (attachmentPort.sizeClass !== undefined && hostPort?.sizeClass === undefined) {
+  if (attachmentPort.sizeClasses !== undefined && hostPort?.sizeClasses === undefined) {
     return false;
   }
   const optic =

@@ -6166,7 +6166,7 @@ const sight: PartFamily = {
         {
           id: 'base',
           mount: optic.mount.kind,
-          ...(optic.mount.sizeClass === undefined ? {} : { sizeClass: optic.mount.sizeClass }),
+          ...(optic.mount.sizeClasses === undefined ? {} : { sizeClasses: optic.mount.sizeClasses }),
           gender: 'male',
           pos: [0, 0, 0],
           normal: NEG_Y,

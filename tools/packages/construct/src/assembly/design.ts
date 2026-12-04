@@ -1,4 +1,4 @@
-import type { Assembly, Domain } from './schema.ts';
+import type { Assembly, Domain, NonEmptyReadonlyArray } from './schema.ts';
 import type { Template } from './template.ts';
 
 /** Version of the persisted design-file contract, independent of the assembly schema. */
@@ -57,8 +57,6 @@ export interface DesignLoadError {
   readonly message: string;
   readonly path?: string;
 }
-
-export type NonEmptyReadonlyArray<T> = readonly [T, ...T[]];
 
 export type DesignLoadResult =
   | {

@@ -47,8 +47,14 @@ export const portMismatches = (a: PortDef, b: PortDef, [nameA, nameB]: readonly 
   if (a.size !== undefined && b.size !== undefined && a.size !== b.size) {
     mismatches.push(`Size mismatch: ${nameA} is size ${a.size} but ${nameB} is size ${b.size}.`);
   }
-  if (a.sizeClass !== undefined && b.sizeClass !== undefined && a.sizeClass !== b.sizeClass) {
-    mismatches.push(`Size class mismatch: ${nameA} is ${a.sizeClass} but ${nameB} is ${b.sizeClass}.`);
+  if (
+    a.sizeClasses !== undefined &&
+    b.sizeClasses !== undefined &&
+    !a.sizeClasses.some((sizeClass) => b.sizeClasses!.includes(sizeClass))
+  ) {
+    mismatches.push(
+      `Size class mismatch: ${nameA} is ${a.sizeClasses.join(' or ')} but ${nameB} is ${b.sizeClasses.join(' or ')}.`,
+    );
   }
   if (a.standard !== b.standard) {
     mismatches.push(

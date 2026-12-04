@@ -6,11 +6,10 @@ import type {
   DesignLoadResult,
   DesignLocks,
   EffectiveSuggestionLocks,
-  NonEmptyReadonlyArray,
   Suggest,
   SuggestionResult,
 } from '../src/assembly/design.ts';
-import type { Domain, PartInstance } from '../src/assembly/schema.ts';
+import type { Domain, NonEmptyReadonlyArray, PartInstance, PortDef } from '../src/assembly/schema.ts';
 import type { Template } from '../src/assembly/template.ts';
 
 // Type-level only: the typecheck enforces these contracts. The domain-neutral source scan lives in
@@ -51,6 +50,19 @@ it("pins the construct package's 3.0a contracts and chosen-value storage", () =>
     design: validDesign,
     issues: [{ code: 'infeasible', message: 'not publishable' }],
   };
+  const site: PortDef = {
+    id: 'rail',
+    mount: 'rail',
+    gender: 'female',
+    pos: [0, 0, 0],
+    normal: [0, 1, 0],
+    up: [1, 0, 0],
+  };
+  const eitherRail: PortDef = { ...site, sizeClasses: ['picatinny', 'scope-base'] };
+  // @ts-expect-error a port that names its size classes names at least one
+  const noClass: PortDef = { ...site, sizeClasses: [] };
+  expectTypeOf(eitherRail).toMatchTypeOf<PortDef>();
+  expectTypeOf(noClass).toMatchTypeOf<PortDef>();
   expectTypeOf(missingTemplate).toMatchTypeOf<Design>();
   expectTypeOf(invalidStatus).toMatchTypeOf<Design>();
   expectTypeOf(incompleteFrame).toMatchTypeOf<AnchorFrame>();

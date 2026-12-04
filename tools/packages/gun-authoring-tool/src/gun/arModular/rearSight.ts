@@ -23,7 +23,7 @@ export const arRearSight = (frame: ArFrame): PartFamily => ({
         {
           id: 'base',
           mount: 'rail-top',
-          sizeClass: PICATINNY.sizeClass,
+          sizeClasses: [PICATINNY.sizeClass],
           gender: 'male',
           pos: [0, 0, 0],
           normal: NEG_Y,

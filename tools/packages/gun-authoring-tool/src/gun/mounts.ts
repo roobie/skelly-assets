@@ -1,4 +1,4 @@
-import type { PortDef } from '@skelly/construct/assembly/schema.ts';
+import type { NonEmptyReadonlyArray, PortDef } from '@skelly/construct/assembly/schema.ts';
 import picatinny from '../../../../../models/guns/tables/picatinny.json' with { type: 'json' };
 import { mmToU } from './units.ts';
 
@@ -43,8 +43,8 @@ export interface MountRequirement {
   readonly contactLengthU: number;
   readonly contactWidthU: number;
   readonly ringSpanU?: number;
-  /** The one rail a mount is cut to, as the size class a platform gives that rail; omitted for one any rail takes. */
-  readonly sizeClass?: string;
+  /** The rails a mount is made for, as the size classes platforms give them; omitted for one any rail takes. */
+  readonly sizeClasses?: NonEmptyReadonlyArray<string>;
   /** Conservative keep-clear distances around the interface, in U. */
   readonly clearanceU: { readonly forward: number; readonly rearward: number; readonly lateral: number };
 }

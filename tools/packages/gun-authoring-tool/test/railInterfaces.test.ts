@@ -33,11 +33,13 @@ describe('rail interfaces', () => {
     const declared = ATTACHMENT_IDS.flatMap((id) => {
       const { family, params } = attachmentInstanceForId(id);
       const base = gunDomain.families[family]!.build(params).ports.find((port) => port.id === 'base')!;
-      return base.sizeClass === undefined ? [] : [{ id, interface: `${base.mount} ${base.sizeClass}` }];
+      return base.sizeClasses === undefined ? [] : [{ id, mount: base.mount, sizeClasses: base.sizeClasses }];
     });
     expect(declared.map(({ id }) => id).sort()).toEqual([...RAIL_BOUND].sort());
-    for (const { id, interface: cut } of declared) {
-      expect(given.has(cut), `${id}: ${cut}`).toBe(true);
+    for (const { id, mount, sizeClasses } of declared) {
+      for (const sizeClass of sizeClasses) {
+        expect(given.has(`${mount} ${sizeClass}`), `${id}: ${mount} ${sizeClass}`).toBe(true);
+      }
     }
   });
 

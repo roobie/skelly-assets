@@ -1,7 +1,7 @@
 // Inputs and results of the GLB exporter, and the palette it colours with. They sit above the assembly
 // layer because the exporter needs a resolved assembly; the assembly types never import them.
 
-import type { Gender, Resolved, SwapPath } from '@skelly/construct/assembly/schema.ts';
+import type { Gender, NonEmptyReadonlyArray, Resolved, SwapPath } from '@skelly/construct/assembly/schema.ts';
 import type { Issue } from '@skelly/construct/foundation/issue.ts';
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import type { MaterialDef } from '@skelly/thing-core/materials';
@@ -68,8 +68,11 @@ export interface ExportPortMetadata {
   readonly mount: string;
   readonly gender: Gender;
   readonly size?: string;
-  /** The interchange class a part must share with a site to fit it; see `docs/decisions/0009-component-mounts.md`. */
-  readonly sizeClass?: string;
+  /**
+   * The interchange classes of the port: a site's one, or each a part made for several fits. A part fits a site when
+   * they share one; see `docs/decisions/0009-component-mounts.md`.
+   */
+  readonly sizeClasses?: NonEmptyReadonlyArray<string>;
   /** How the part met here comes off and goes on. */
   readonly swap?: SwapPath;
   /** What the interface is built for within its mount type; both sides of a joint declare the same one or neither. */

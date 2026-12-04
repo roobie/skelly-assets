@@ -131,7 +131,7 @@ export const unlistedStandards = (resolved: Resolved, table: GunPlatforms = GUN_
 
 /**
  * Gives every port of a resolved gun the swap path its design's platform assigns its mount type, and the size class it
- * assigns unless the port's part is cut for one interface of its own and names it.
+ * assigns unless the port's part is cut for interfaces of its own and names them.
  */
 export const withPlatformPorts = (
   resolved: Resolved,
@@ -149,7 +149,7 @@ export const withPlatformPorts = (
       const swap = table.swaps.get(port.mount);
       result = {
         ...port,
-        sizeClass: port.sizeClass ?? platform.shared[port.mount] ?? choice.sizeClass,
+        sizeClasses: port.sizeClasses ?? [platform.shared[port.mount] ?? choice.sizeClass],
         ...(swap === undefined ? {} : { swap }),
       };
       stamped.set(port, result);
