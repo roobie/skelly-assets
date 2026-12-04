@@ -573,7 +573,7 @@ interface MaterialContext {
 }
 
 /** i, j, k from a flattened cell index — the inverse of cellIndex. */
-const cellCoords = (dims: Voxels['dims'], idx: number): readonly [number, number, number] => {
+export const cellCoords = (dims: Voxels['dims'], idx: number): readonly [number, number, number] => {
   const k = Math.floor(idx / (dims[0] * dims[1]));
   const j = Math.floor((idx - k * dims[0] * dims[1]) / dims[0]);
   const i = idx - k * dims[0] * dims[1] - j * dims[0];
