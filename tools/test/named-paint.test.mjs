@@ -7,15 +7,12 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import { TOOLS_FILES } from '../../site/tools.mjs';
 import { glbItem } from '../glb.mjs';
 import { lookup } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 
 registerHooks({
   resolve: (specifier, context, next) => {
-    if (specifier.startsWith('./') && TOOLS_FILES.includes(specifier.slice(2)))
-      return next(new URL(`../${specifier.slice(2)}`, import.meta.url).href, context);
     const lent = specifier === 'three' || specifier.startsWith('three/');
     return next(specifier, lent ? { ...context, parentURL: import.meta.url } : context);
   },

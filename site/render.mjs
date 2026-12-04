@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { wearFabrics } from '../tools/fabric.mjs';
 import { clipEntries, decodeFrame, nodeAt, sampleClip } from './clipFrames.mjs';
 import { explode } from './explode.mjs';
-import { wearFabrics } from './fabric.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
 import { hideCovered } from './hiding.mjs';
 import { boneTransforms } from './kinematics.mjs';

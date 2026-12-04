@@ -35,7 +35,8 @@ export const SITE_FILES = [
   'pose.mjs',
   'sounds.mjs',
 ];
-// Modules the site ships from tools/ beside its own. The authoring tools draw the same fabric grain, and its
+// Modules the site ships from tools/ beside its own, which its modules import by their path under tools/ and the
+// pages' import maps point at the copy (site/build.mjs). The authoring tools draw the same fabric grain, and its
 // declaration types it from their packages, which resolve only under tools/, so the shader lives there.
 export const TOOLS_FILES = ['fabric.mjs'];
 

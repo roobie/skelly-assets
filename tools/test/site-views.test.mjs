@@ -2,17 +2,11 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-import { TOOLS_FILES } from '../../site/tools.mjs';
-
 // site/ has no packages of its own, since the page takes three from its import map, so the test lends it the tools' copy.
-// The modules the build ships from tools/ are found there too, as the served site has them beside its own.
 const lent = (specifier) => specifier === 'three' || specifier.startsWith('three/');
-const fromTools = (specifier) => specifier.startsWith('./') && TOOLS_FILES.includes(specifier.slice(2));
 registerHooks({
-  resolve: (specifier, context, next) => {
-    if (fromTools(specifier)) return next(new URL(`../${specifier.slice(2)}`, import.meta.url).href, context);
-    return next(specifier, lent(specifier) ? { ...context, parentURL: import.meta.url } : context);
-  },
+  resolve: (specifier, context, next) =>
+    next(specifier, lent(specifier) ? { ...context, parentURL: import.meta.url } : context),
 });
 const THREE = await import('three');
 const {

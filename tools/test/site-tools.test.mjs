@@ -25,19 +25,37 @@ test('a served tool page or viewer that no link names is reported, and a linked 
   }
 });
 
-test('every module a shipped site page imports from its own folder is shipped too', () => {
-  const site = join(import.meta.dirname, '../../site');
-  const scripts = SITE_FILES.filter((f) => /\.m?js$/.test(f));
-  const imported = new Set(
+const site = join(import.meta.dirname, '../../site');
+const scripts = SITE_FILES.filter((f) => /\.m?js$/.test(f));
+
+/**
+ * The modules the shipped scripts import at runtime through `specifier`, a pattern capturing the module's file name;
+ * a JSDoc `@import` line is a type and ships nothing.
+ * @param {RegExp} specifier
+ */
+const importedBy = (specifier) =>
+  new Set(
     scripts.flatMap((f) =>
-      [...readFileSync(join(site, f), 'utf8').matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map(([, module]) => {
-        assert.ok(module, 'the pattern captures a module');
-        return module;
-      }),
+      readFileSync(join(site, f), 'utf8')
+        .split('\n')
+        .filter((line) => !line.includes('@import'))
+        .flatMap((line) => [...line.matchAll(specifier)].map(([, module]) => module)),
     ),
   );
+
+test('every module a shipped site page imports from its own folder is shipped too', () => {
+  const imported = importedBy(/from '\.\/([\w-]+\.mjs)'/g);
   assert.ok(imported.size > 0);
-  const shipped = [...SITE_FILES, ...TOOLS_FILES];
   for (const module of imported)
-    assert.ok(shipped.includes(module), `${module} is imported by a shipped site page but not shipped`);
+    assert.ok(SITE_FILES.includes(String(module)), `${module} is imported by a shipped site page but not shipped`);
+});
+
+test('every module a shipped site page imports from tools/ is shipped beside the site, for the import map to point at', () => {
+  const imported = importedBy(/from '\.\.\/tools\/([\w-]+\.mjs)'/g);
+  assert.ok(imported.size > 0);
+  for (const module of imported)
+    assert.ok(
+      TOOLS_FILES.includes(String(module)),
+      `${module} is imported from tools/ by a shipped site page but not in TOOLS_FILES`,
+    );
 });
