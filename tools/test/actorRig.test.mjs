@@ -15,7 +15,7 @@ import { parse } from 'valibot';
 import { valueFor } from '../../site/lookup.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 import { mapValues } from '../wieldBake.mjs';
-import { itemAt, withId } from './itemAt.mjs';
+import { itemAt, present, withId } from './itemAt.mjs';
 
 await installJsonnetSources();
 const { exportMob } = await import('../mobs.mjs');
@@ -59,18 +59,6 @@ const MOBS = ['bogling', 'acid_zombie.1', 'brute_shambler.5', 'shambler.4'];
 /** @typedef {GltfAnimation & { name: string; extras: TimelineExtras }} RiggedAnimation */
 /** A joint node's local transform as a player has it at one time. */
 /** @typedef {{ translation: Vec3; rotation: Quat }} JointPose */
-
-/**
- * A value an optional field of a GLB or a bake's extras may lack, which the test needs there.
- * @template T
- * @param {T | undefined} value
- * @param {string} what
- * @returns {T}
- */
-function present(value, what) {
-  assert.ok(value !== undefined, `${what} is missing`);
-  return value;
-}
 
 /**
  * The first clip of the clips file that `isWanted` accepts, with its path of keys joined by `/`. The typed clip is read
