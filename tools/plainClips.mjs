@@ -22,7 +22,7 @@ import { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } f
  * @param {ClipTreeOf<Leaf>} node
  * @returns {node is Leaf}
  */
-const isClipOf = (node) => isClipNode(node);
+export const isClipOf = (node) => isClipNode(node);
 
 /**
  * Whether a node holds a clip, itself or under its keys.
