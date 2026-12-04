@@ -20,7 +20,7 @@ import appearance from '../../../../../models/guns/tables/appearance.json' with 
 import fixedPrism from '../../../../../models/guns/tables/fixedPrism.json' with { type: 'json' };
 import opticPresentation from '../../../../../models/guns/tables/opticPresentation.json' with { type: 'json' };
 import reticleContent from '../../../../../models/guns/tables/reticles.json' with { type: 'json' };
-import type { MountRequirement } from './mounts.ts';
+import { type MountRequirement, PICATINNY } from './mounts.ts';
 
 export const opticRailContactSolids = (solids: readonly Solid[]): readonly Solid[] =>
   solids.filter((solid) => solid.kind === 'box' && solid.id.endsWith('foot'));
@@ -191,10 +191,13 @@ const lensedScope = (id: string, centerY: number, outside: readonly Vec2[]): Sol
   scopeBody(id, centerY, outside),
 ];
 
+/** A ring foot as wide as a clamp may be and keep both sides on a Picatinny rail's top. */
+const RING_FOOT_WIDTH_U = 2 * PICATINNY.clampFootHalfWidthU;
+
 /** Two receiver-seated bases straddle a top-loading port; the optic can bridge above it. */
 const pairedFeet = (height: number): readonly Solid[] => [
-  box('rear-ring-foot', [-6, 0, -0.875], [-5, height, 0.875]),
-  box('front-ring-foot', [5, 0, -0.875], [6, height, 0.875]),
+  box('rear-ring-foot', [-6, 0, -RING_FOOT_WIDTH_U / 2], [-5, height, RING_FOOT_WIDTH_U / 2]),
+  box('front-ring-foot', [5, 0, -RING_FOOT_WIDTH_U / 2], [6, height, RING_FOOT_WIDTH_U / 2]),
 ];
 
 const silhouette = (id: string, profile: readonly Vec2[], widthU: number): Solid => prism(id, profile, widthU);
@@ -519,7 +522,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [opticPresentation.scopes['lpvo-1-6x'].envelopeLengthU, 4.75, 4.5],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired receiver rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
@@ -557,7 +560,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [opticPresentation.scopes['hunting-3-9x'].envelopeLengthU, 4.75, 4.75],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired hunting-scope rings',
       clearanceU: { forward: 1, rearward: 1, lateral: 0.75 },
       ringSpanU: 12,
@@ -603,7 +606,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [31.5, 6.25, 6],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'separated 34 mm rings',
       clearanceU: { forward: 1.25, rearward: 1.25, lateral: 1 },
       ringSpanU: 12,
@@ -641,7 +644,7 @@ export const OPTIC_CATALOG: Readonly<Record<OpticTypeId, OpticCatalogEntry>> = {
     envelopeU: [29.75, 7.5, 6.75],
     mount: railMount({
       contactLengthU: 12,
-      contactWidthU: 1.75,
+      contactWidthU: RING_FOOT_WIDTH_U,
       description: 'paired receiver rings',
       clearanceU: { forward: 1.25, rearward: 1.25, lateral: 1 },
       ringSpanU: 12,

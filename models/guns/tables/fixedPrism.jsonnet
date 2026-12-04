@@ -45,6 +45,10 @@ local hood = [
   for i in std.range(0, appearance.roundSides - 1)
 ];
 local fin = [[-6.125, 3.5], [-4.875, 3.5], [-5.375, 5.25], [-5.875, 5.25]];
+// The clamp's feet bear on a Picatinny rail's top without hanging over a side; its jaws close on the rail's flanks
+// just outside them.
+local footHalf = (import 'picatinny.jsonnet').clampFootHalfWidthU;
+local jaw = 0.25;
 {
   source: 'https://www.trijicon.com/products/details/ta31f',
   reference: 'TA31F published envelope, objective aperture and eye relief; side-photo trace of raked hood, rear-rising casting, ocular collar, control cluster and rear fin',
@@ -60,15 +64,15 @@ local fin = [[-6.125, 3.5], [-4.875, 3.5], [-5.375, 5.25], [-5.875, 5.25]];
   // Preserves the mounting/eye-datum tolerance, not a manufacturer specification.
   eyeDatumToleranceU: 8,
   mount: {
-    contactLengthU: 8, contactWidthU: 1.75,
+    contactLengthU: 8, contactWidthU: 2 * footHalf,
     description: 'TA51 flattop mount, photo-estimated two thumbscrews',
     clearanceU: { forward: 0.75, rearward: 0.75, lateral: 0.5 },
   },
   // Photo-estimated contours preserve the optical axis and approved taller envelope, not the photo's raw aspect ratio.
   solids: [
-    box('rear-ring-foot', [-2, 0, -0.875], [-1, 0.75, 0.875]),
-    box('front-ring-foot', [5, 0, -0.875], [6, 0.75, 0.875]),
-    box('mount-bridge', [-2, 0.75, -0.875], [6, 1.25, 0.875]),
+    box('rear-ring-foot', [-2, 0, -footHalf], [-1, 0.75, footHalf]),
+    box('front-ring-foot', [5, 0, -footHalf], [6, 0.75, footHalf]),
+    box('mount-bridge', [-2, 0.75, -footHalf], [6, 1.25, footHalf]),
     body('prism-housing', [[-2.5, 1.25], [-1, 1.25], [2.25, 1.375], [3.25, objectiveRadius]]),
     body('ocular-bell', [[-6.625, 1.125], [-6.375, 1.125], [-6.25, 1.25], [-6, 1.25],
                          [-5.875, 1.125], [-4, 1.125], [-3.875, 1.5], [-2.75, 1.5], [-2.5, 1.25]]),
@@ -95,8 +99,8 @@ local fin = [[-6.125, 3.5], [-4.875, 3.5], [-5.375, 5.25], [-5.875, 5.25]];
     cylinder('elevation-cap-rim-upper', 'y', [-1.125, 0, 0], [4.375, 4.5], 0.9375),
     cylinder('windage-stem', 'z', [-1.125, 2.25, 0], [-2.5, -1.125], 0.625),
     cylinder('windage-cap', 'z', [-1.125, 2.25, 0], [-2.75, -2.5], 0.625),
-    box('mount-near-clamp', [-2, 0.25, -1.125], [6, 1, -0.875]),
-    box('mount-far-clamp', [-2, 0.25, 0.875], [6, 1, 1.125]),
+    box('mount-near-clamp', [-2, 0.25, -footHalf - jaw], [6, 1, -footHalf]),
+    box('mount-far-clamp', [-2, 0.25, footHalf], [6, 1, footHalf + jaw]),
   ] + hood + std.flattenArrays([
     [
       cylinder('mount-cross-bolt-' + name, 'z', [x, 0.625, 0], [-1.5, 1.125], 0.1875),
