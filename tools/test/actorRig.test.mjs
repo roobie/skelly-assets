@@ -2,7 +2,7 @@
 /** @import { BodyFile } from '../actorBake.mjs' */
 /** @import { TimelineExtras } from '../actorRigClips.mjs' */
 /** @import { Gltf, GltfAnimation, GltfSkin } from '../glb.mjs' */
-/** @import { BuiltClips, BuiltDelta, BuiltLeaf, BuiltOverlay } from '../plainClips.mjs' */
+/** @import { BuiltClips, BuiltDelta, BuiltLeaf } from '../plainClips.mjs' */
 /** @import { Frame } from '../../site/clipFrames.mjs' */
 /** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 /** @import { Quat, Transform, Vec3 } from '../packages/mobgen/src/core/math.ts' */
@@ -24,7 +24,7 @@ const { pointAt, quatAt } = await import('../dress.mjs');
 const { glbAccessor, glbItem, glbJson } = await import('../glb.mjs');
 const { applyJointDelta, applyMotion, applyOverlay, decodeFrame, sampleClip } = await import('../actorCompose.mjs');
 const { clipEntries, requirePlaySeconds, slerp } = await import('../../site/clipFrames.mjs');
-const { leafAt, replacedIn } = await import('./builtClips.mjs');
+const { isOverlay, leafAt, replacedIn } = await import('./builtClips.mjs');
 const { rigTimelines, TimelineExtrasSchema } = await import('../actorRigClips.mjs');
 const { riggedGlb } = await import('../actorRig.mjs');
 const { boneTransforms } = await import('../packages/mobgen/src/core/pose.ts');
@@ -76,12 +76,6 @@ function firstClip(clips, isWanted) {
   }
   return undefined;
 }
-
-/**
- * @param {BuiltLeaf} clip
- * @returns {clip is BuiltOverlay}
- */
-const isOverlay = (clip) => clip.kind === 'overlay';
 
 /**
  * @param {BuiltLeaf} clip
