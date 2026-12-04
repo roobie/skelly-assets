@@ -1,15 +1,16 @@
 // @ts-check
-/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { SkeletonFile } from '../ual-skeleton.mjs' */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { writeGlb } from '../glb.mjs';
 import { GLB, restSkeleton, SKELETON, sha256, skeletonText } from '../ual-skeleton.mjs';
 import { lookup } from '../wieldBake.mjs';
 
 const repo = join(import.meta.dirname, '../..');
 const glb = readFileSync(join(repo, GLB));
-/** @type {{ source: { path: string; sha256: string }; bones: Record<string, { head: Vec3 }> }} */
+/** @type {SkeletonFile} */
 const tracked = JSON.parse(readFileSync(join(repo, SKELETON), 'utf8'));
 
 test('the skeleton is of the GLB in the repository', () => {
@@ -48,4 +49,21 @@ test('every bone has a parent before it, and only the root has none', () => {
     else assert.equal(parent, null);
     seen.add(name);
   }
+});
+
+test('a GLB that holds no skin, no root joint or an unnamed joint is refused', () => {
+  /** @param {object} json */
+  const skeletonOf = (json) => () => restSkeleton(writeGlb(json, []));
+  assert.throws(skeletonOf({ nodes: [{ name: 'a' }] }), { message: 'the GLB has no skin 0' });
+  assert.throws(
+    skeletonOf({
+      nodes: [
+        { name: 'a', children: [1] },
+        { name: 'b', children: [0] },
+      ],
+      skins: [{ joints: [0, 1] }],
+    }),
+    { message: 'the skin has no root joint' },
+  );
+  assert.throws(skeletonOf({ nodes: [{}], skins: [{ joints: [0] }] }), { message: 'joint 0 has no name' });
 });
