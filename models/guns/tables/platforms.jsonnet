@@ -116,10 +116,11 @@ local bores = { rifled: standard(), smoothbore: standard() };
     // A precision rifle's action is bedded in a chassis whose optic rail is a Picatinny rail, and it shares no part
     // with a sporting turn-bolt.
     'chassis-rifle': { sizeClasses: ['magnum-action'], shared: picatinny },
-    'battle-rifle': { sizeClasses: ['battle-rifle'] },
-    smg: { sizeClasses: ['smg'] },
-    'compact-smg': { sizeClasses: ['compact-smg'] },
-    'polymer-smg': { sizeClasses: ['polymer-smg'] },
+    // The battle rifle's and the SMGs' rails are Picatinny rails.
+    'battle-rifle': { sizeClasses: ['battle-rifle'], shared: picatinny },
+    smg: { sizeClasses: ['smg'], shared: picatinny },
+    'compact-smg': { sizeClasses: ['compact-smg'], shared: picatinny },
+    'polymer-smg': { sizeClasses: ['polymer-smg'], shared: picatinny },
     pistol: { sizeClasses: ['pistol'] },
     revolver: { sizeClasses: ['revolver'] },
     'pump-shotgun': { sizeClasses: ['pump-shotgun'] },
