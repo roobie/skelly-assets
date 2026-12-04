@@ -1,12 +1,24 @@
+// @ts-check
+/** @import { DrawnPieces, overlappingPairs } from './pieces.mjs' */
+/** @import { WorkerPool } from '../workerPool.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { lookup } from '../wieldBake.mjs';
 import { workerPool } from '../workerPool.mjs';
+import { itemAt } from './itemAt.mjs';
 import { shapes, touches } from './pieces.mjs';
+
+/** @typedef {DrawnPieces & { readonly part: string; readonly mass: number }} WheelPart A part as its site draws it, and what it weighs. */
+/** @typedef {Record<string, WheelPart> & { wheel: WheelPart }} BrakeSites Each site of a fitting and the part drawn at it. */
+/** @typedef {Record<'plate' | 'shoes' | 'cylinder', WheelPart>} DrumSalvage The rows a game yields from a drum's fused shoes. */
+/** @typedef {{ sites: BrakeSites; salvage?: DrumSalvage }} WheelBrake A wheel fitted with one kind of brake; a drum has `salvage`. */
+/** @typedef {{ tyre: WheelPart; rim: WheelPart; unbraked: string[]; brakes: Record<string, WheelBrake> }} WheelCorner */
 
 // Each wheel fitted at one near-side spot with each kind of brake its class offers, each part moved to where its site
 // puts it; the wheel's tyre and rim rows in the wheel's frame at that spot; and a drum brake's backing plate, shoes and
 // wheel cylinder rows where its shoe assembly sits.
+/** @type {Record<string, WheelCorner>} */
 const fittings = JSON.parse(
   evaluateJsonnet(
     `
@@ -45,6 +57,7 @@ const fittings = JSON.parse(
 
 const wheels = Object.entries(fittings);
 // Each kind of brake's parts at their sites, and the parts a game yields from them.
+/** @type {Readonly<Record<string, { sites: string[]; salvage?: Record<string, string[]> }>>} */
 const kinds = {
   disc: { sites: ['wheel_brake_disc', 'wheel_caliper'] },
   drum: {
@@ -57,14 +70,18 @@ const kinds = {
 test("a wheel's site carries the whole wheel and its brake sits at sites of its own", () => {
   for (const kind of Object.keys(kinds))
     assert.ok(
-      wheels.some(([, { brakes }]) => kind in brakes),
+      wheels.some(([, { brakes }]) => Object.hasOwn(brakes, kind)),
       kind,
     );
   for (const [name, { unbraked, brakes }] of wheels) {
     assert.ok(Object.keys(brakes).length > 0, `${name} offers no brake`);
     assert.deepEqual(unbraked, ['wheel'], name);
     for (const [kind, { sites }] of Object.entries(brakes)) {
-      assert.deepEqual(Object.keys(sites).sort(), ['wheel', ...kinds[kind].sites].sort(), `${name} ${kind}`);
+      assert.deepEqual(
+        Object.keys(sites).sort(),
+        ['wheel', ...lookup(kinds, kind, 'brake kind').sites].sort(),
+        `${name} ${kind}`,
+      );
       assert.equal(sites.wheel.part, name);
     }
   }
@@ -72,10 +89,13 @@ test("a wheel's site carries the whole wheel and its brake sits at sites of its 
 
 test('a fused part weighs and looks the same as the rows a game yields from it', () => {
   for (const [name, { tyre, rim, brakes }] of wheels) {
-    const yields = [[brakes[Object.keys(brakes)[0]].sites.wheel, [tyre, rim]]];
+    /** @type {[WheelPart, readonly WheelPart[]][]} */
+    const yields = [[itemAt(Object.values(brakes), 0).sites.wheel, [tyre, rim]]];
     for (const [kind, { sites, salvage }] of Object.entries(brakes)) {
-      for (const [site, parts] of Object.entries(kinds[kind].salvage ?? {}))
-        yields.push([sites[site], parts.map((p) => salvage[p])]);
+      for (const [site, parts] of Object.entries(lookup(kinds, kind, 'brake kind').salvage ?? {})) {
+        assert.ok(salvage !== undefined, `${name} ${kind} yields no salvage`);
+        yields.push([lookup(sites, site, 'site'), parts.map((p) => lookup(salvage, p, 'salvaged row'))]);
+      }
     }
     for (const [whole, parts] of yields) {
       const mass = parts.reduce((sum, p) => sum + p.mass, 0);
@@ -89,26 +109,36 @@ test('a fused part weighs and looks the same as the rows a game yields from it',
 // caliper over the ring; a drum's face against the rim's, its backing plate across the drum's open end and the shoes and
 // wheel cylinder on the plate inside it.
 const STEP = 0.004;
+/** @type {Readonly<Record<string, (sites: BrakeSites, salvage: DrumSalvage | undefined) => [WheelPart, WheelPart | 'rim'][]>>} */
 const rests = {
   disc: (s) => [
-    [s.wheel_brake_disc, 'rim'],
-    [s.wheel_caliper, s.wheel_brake_disc],
+    [lookup(s, 'wheel_brake_disc', 'site'), 'rim'],
+    [lookup(s, 'wheel_caliper', 'site'), lookup(s, 'wheel_brake_disc', 'site')],
   ],
-  drum: (s, salvage) => [
-    [s.wheel_brake_drum, 'rim'],
-    [salvage.plate, s.wheel_brake_drum],
-    [salvage.shoes, salvage.plate],
-    [salvage.cylinder, salvage.plate],
-  ],
+  drum: (s, salvage) => {
+    assert.ok(salvage !== undefined, 'a drum is fitted with its salvage rows');
+    return [
+      [lookup(s, 'wheel_brake_drum', 'site'), 'rim'],
+      [salvage.plate, lookup(s, 'wheel_brake_drum', 'site')],
+      [salvage.shoes, salvage.plate],
+      [salvage.cylinder, salvage.plate],
+    ];
+  },
 };
 
 // No part cuts into another, so the scans find none and run whole; each fitting's is a task of a worker pool.
 test('every part of a wheel and its brake rests on another and cuts into none', async () => {
+  /** @type {{ name: string; kind: string; parts: WheelPart[] }[]} */
   const scans = [];
   for (const [name, { tyre, rim, brakes }] of wheels) {
     for (const [kind, { sites, salvage }] of Object.entries(brakes)) {
-      const named = (p) => (p === 'rim' ? rim : p);
-      const pairs = [[tyre, rim], ...rests[kind](sites, salvage).map(([a, b]) => [a, named(b)])];
+      const named = (/** @type {WheelPart | 'rim'} */ p) => (p === 'rim' ? rim : p);
+      const restOf = lookup(rests, kind, 'brake kind');
+      /** @type {[WheelPart, WheelPart][]} */
+      const pairs = [
+        [tyre, rim],
+        ...restOf(sites, salvage).map(/** @returns {[WheelPart, WheelPart]} */ ([a, b]) => [a, named(b)]),
+      ];
       for (const [part, base] of pairs) {
         assert.ok(
           touches(part.pieces, base.pieces, STEP),
@@ -122,11 +152,13 @@ test('every part of a wheel and its brake rests on another and cuts into none', 
       });
     }
   }
+  /** @type {WorkerPool<typeof overlappingPairs>} */
   const pool = workerPool(new URL('./pieces.mjs', import.meta.url), 'overlappingPairs');
   try {
     const found = await Promise.all(scans.map(({ parts }) => pool.run({ parts, step: STEP })));
     for (const [at, { name, kind, parts }] of scans.entries()) {
-      for (const [i, j] of found[at]) assert.fail(`${name} ${kind}: ${parts[i].part} cuts into ${parts[j].part}`);
+      for (const [i, j] of itemAt(found, at))
+        assert.fail(`${name} ${kind}: ${itemAt(parts, i).part} cuts into ${itemAt(parts, j).part}`);
     }
   } finally {
     await pool.close();
