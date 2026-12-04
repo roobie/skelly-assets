@@ -28,7 +28,6 @@ import {
   VEHICLES,
 } from './filter.mjs';
 import {
-  canPose,
   clipSet,
   comesApart,
   explodable,
@@ -42,6 +41,7 @@ import {
   movers,
   opens,
   pose,
+  posingBody,
   registerModels,
   setupRenderer,
   smoothEntry,
@@ -394,9 +394,10 @@ function initViewer() {
     if (!$('viewer').open) return;
     const v = viewer;
     const clips = clipSet(v.loaded?.clips);
-    if (v.obj && canPose(v.model, v.loaded?.clips, v.loaded?.body) && v.clip) {
+    const body = posingBody(v.model, v.loaded?.clips, v.loaded?.body);
+    if (v.obj && body && v.clip) {
       const clip = nodeAt(clips, v.clip.split('/'));
-      pose(v.obj, v.loaded.body, clip, clipTime(clip, (ms - v.t0) / 1000, v.model.walkSpeed));
+      pose(v.obj, body, clip, clipTime(clip, (ms - v.t0) / 1000, v.model.walkSpeed));
     }
     spreadParts(v);
     swingParts(v);
@@ -573,7 +574,7 @@ async function openViewer(model, restored = null) {
   showDrawn(model, entry, loaded);
   markSmooth();
 
-  if (canPose(model, loaded.clips, loaded.body)) {
+  if (posingBody(model, loaded.clips, loaded.body)) {
     const buttons = viewerClips(clipSet(loaded.clips));
     const names = buttons.map(({ path }) => path);
     const pick = (name) => {
@@ -658,7 +659,8 @@ function showDrawn(model, entry, loaded) {
       ? []
       : [['Versions', versionsOf(model.history), 'The releases that introduced the model and last changed it.']]),
   ];
-  if (canPose(model, loaded.clips, loaded.body)) facts.push(['Bones', loaded.body.bones.length]);
+  const posing = posingBody(model, loaded.clips, loaded.body);
+  if (posing) facts.push(['Bones', posing.bones.length]);
   $('v-facts').replaceChildren(
     ...facts.flatMap(([k, v, title = '']) => [
       Object.assign(document.createElement('dt'), { textContent: k, title }),

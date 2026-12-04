@@ -181,7 +181,7 @@ export function motionAtSite(motion, { at, mirror }, lateral) {
  * carrier's layers though it does not move on its own.
  * @template {{ rides?: string | undefined }} Site
  * @param {Site} site
- * @param {ReadonlyMap<string, Site>} byId
+ * @param {ReadonlyMap<string | undefined, Site>} byId
  * @param {(site: Site) => Motion | null | undefined} motionOf
  * @returns {Motion[]}
  */
@@ -199,8 +199,9 @@ export function motionLayers(site, byId, motionOf) {
 
 /**
  * The moving sites of a vehicle as the showcase draws it, [{ index, layers }] in site order: a site is { site, model,
- * at, mirror?, rides? } and `motions` maps a model's id to its motion.
- * @param {readonly { site: string; model: string; at: Vec3; mirror?: boolean; rides?: string }[]} sites
+ * at, mirror?, rides? }, a worn view's or the doll's with no `site` of its own, and `motions` maps a model's id to its
+ * motion.
+ * @param {readonly { site?: string | undefined; model: string; at: Vec3; mirror?: boolean; rides?: string | undefined }[]} sites
  * @param {ReadonlyMap<string, Motion>} motions
  */
 export function movingSites(sites, motions) {

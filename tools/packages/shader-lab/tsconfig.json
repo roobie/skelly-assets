@@ -1,5 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node", "vite/client"] },
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    // The showcase's renderer (site/render.mjs) lies outside the packages, so its three resolves from `site/`, where
+    // there is none; the lockfile's three types it.
+    "paths": {
+      "three": ["../../node_modules/@types/three"],
+      "three/addons/*": ["../../node_modules/@types/three/examples/jsm/*"]
+    }
+  },
   "include": ["src", "test", "server", "serve.ts", "vite.config.ts"]
 }

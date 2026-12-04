@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { gunMovers } from '../site/heldMotion.mjs';
+import { gunMovers, partOfNode } from '../site/heldMotion.mjs';
 import { add, mat3ToQuat, mulMM, mulMV, rotX, rotY, rotZ, sub } from '../site/kinematics.mjs';
 import { compareNumbered } from './codeUnitOrder.mjs';
 import { dollRig } from './dollRig.mjs';
@@ -74,7 +74,7 @@ export const readPressCheck = (root = repo) =>
  * @returns {Map<string, Mover['motion']>}
  */
 export const partMotions = ({ gun = {} }) =>
-  new Map(gunMovers(gun).map(({ node, motion }) => [node.replace(/:.*/s, ''), motion]));
+  new Map(gunMovers(gun).map(({ node, motion }) => [partOfNode(node), motion]));
 
 /**
  * The press check as a clip of its pose files: each key a fixture and the seconds from the start at which the figure
