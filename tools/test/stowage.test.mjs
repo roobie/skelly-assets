@@ -1,20 +1,43 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { dot, sub } from '../../site/kinematics.mjs';
+import { perAxis } from '../../site/modelFrame.mjs';
+/** @import { Box } from '../dress.mjs' */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Motion } from '../packages/motion/src/motion.ts' */
+/** @import { Piece } from '../pieceSolid.mjs' */
+/** @import { PlacementSite, Placements } from '../placements.mjs' */
+/** @import { LoadOutStowage, PortFrame, Slot, Stowable } from '../stowage.mjs' */
+/** @import { Vocabulary } from '../taxonomy.mjs' */
+import { AXES } from '../packages/construct/src/foundation/math.ts';
 import { placementProblems } from '../placements.mjs';
 import { farSlot, loadOutStowage, seatedBounds, slotProblems, slotRowProblems, stowedPose } from '../stowage.mjs';
+import { itemAt } from './itemAt.mjs';
 
 const GRAIN = 0.02;
 // A shelf slot: its normal up out of the shelf, its up along the vehicle, so its envelope's y runs along the vehicle.
+/**
+ * @param {string} id
+ * @param {number} x
+ * @param {Box} [envelope]
+ * @returns {Slot}
+ */
 const shelfSlot = (id, x, envelope = { min: [0, -0.2, -0.15], max: [0.4, 0.2, 0.15] }) => ({
   id,
   accepts: ['can'],
   envelope,
   frame: { position: [x, 1, 0.5], normal: [0, 1, 0], up: [1, 0, 0] },
 });
+/** @type {Piece} */
 const shelf = { id: 'shelf', kind: 'box', min: [-0.5, 0.97, 0.3], max: [1, 1, 0.7] };
+/**
+ * @param {readonly Slot[]} slots
+ * @param {readonly Piece[]} [pieces]
+ */
 const locker = (slots, pieces = [shelf]) => slotProblems({ id: 'fixture_locker', slots, pieces }, GRAIN).join('\n');
 
 test('slots that hold their kit apart and clear of the fit-out are sound, touching included', () => {
@@ -47,14 +70,24 @@ test('a slot whose envelope is not centred on it along the vehicle is a problem'
 // The item model is rigid; posing it must put each corner where the fit check measured it.
 test('an item posed by its seat fills the box the fit check measures', () => {
   const slot = farSlot(shelfSlot('left', 0.2).frame, 2);
+  /** @type {PortFrame} */
   const seat = { position: [0.05, 0, 0.02], normal: [0, -1, 0], up: [0, 0, 1] };
+  /** @type {Box} */
   const bounds = { min: [-0.1, 0, -0.08], max: [0.3, 0.3, 0.2] };
   const { rotation, at } = stowedPose(slot, seat);
   const posed = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const p = [0, 1, 2].map((a) => ((i >> a) & 1 ? bounds.max[a] : bounds.min[a]));
-    return [0, 1, 2].map((row) => at[row] + [0, 1, 2].reduce((sum, col) => sum + rotation[row * 3 + col] * p[col], 0));
+    const p = perAxis((a) => ((i >> a) & 1 ? bounds.max : bounds.min)[a]);
+    return perAxis(
+      (row) =>
+        at[row] +
+        dot(
+          perAxis((col) => itemAt(rotation, row * 3 + col)),
+          p,
+        ),
+    );
   });
   const filled = seatedBounds(seat, bounds);
+  /** @type {readonly [Vec3, Vec3, Vec3]} */
   const axes = [
     slot.normal,
     slot.up,
@@ -64,10 +97,8 @@ test('an item posed by its seat fills the box the fit check measures', () => {
       slot.normal[0] * slot.up[1] - slot.normal[1] * slot.up[0],
     ],
   ];
-  const inSlot = posed.map((p) =>
-    axes.map((axis) => axis.reduce((sum, v, a) => sum + v * (p[a] - slot.position[a]), 0)),
-  );
-  for (const a of [0, 1, 2]) {
+  const inSlot = posed.map((p) => perAxis((i) => dot(axes[i], sub(p, slot.position))));
+  for (const a of AXES) {
     assert.ok(Math.abs(Math.min(...inSlot.map((p) => p[a])) - filled.min[a]) < 1e-9);
     assert.ok(Math.abs(Math.max(...inSlot.map((p) => p[a])) - filled.max[a]) < 1e-9);
   }
@@ -75,37 +106,59 @@ test('an item posed by its seat fills the box the fit check measures', () => {
 
 // ---- load-outs ----
 
-const vocabulary = { categories: new Map(), facets: new Map() };
+/** @type {Vocabulary} */
+const vocabulary = {
+  untaggedPacks: new Set(),
+  categories: new Map(),
+  facets: new Map(),
+  dimensions: { keyword: { meaning: 'fixture' }, form: { meaning: 'fixture', terms: new Map() } },
+  keywords: new Map(),
+};
+/** @param {string} id @param {string} pack */
+const model = (id, pack) => ({ id, pack, path: `assets/models/${id}.glb` });
 const models = [
-  { id: 'fixture_body', pack: 'fixture.vans' },
-  { id: 'fixture_locker', pack: 'fixture.vans' },
-  { id: 'fixture_shutter', pack: 'fixture.vans' },
-  { id: 'fixture_can', pack: 'fixture.kit' },
-  { id: 'fixture_flush_can', pack: 'fixture.kit' },
-  { id: 'fixture_tall_can', pack: 'fixture.kit' },
-  { id: 'fixture_crate', pack: 'fixture.kit' },
-  { id: 'fixture_loose', pack: 'fixture.loose' },
+  model('fixture_body', 'fixture.vans'),
+  model('fixture_locker', 'fixture.vans'),
+  model('fixture_shutter', 'fixture.vans'),
+  model('fixture_can', 'fixture.kit'),
+  model('fixture_flush_can', 'fixture.kit'),
+  model('fixture_tall_can', 'fixture.kit'),
+  model('fixture_crate', 'fixture.kit'),
+  model('fixture_loose', 'fixture.loose'),
 ];
 const vehicleRows = { van: ['fixture_body', 'fixture_locker', 'fixture_shutter'] };
 const dependsOn = { 'fixture.vans': ['fixture.kit'] };
 // Items stand on their base, the seat's normal down out of it.
+/**
+ * @param {string} standard
+ * @returns {Stowable['seats'][number]}
+ */
 const seat = (standard) => ({ standard, frame: { position: [0, 0, 0], normal: [0, -1, 0], up: [1, 0, 0] } });
+/**
+ * @param {string} standard
+ * @param {number} height
+ * @returns {Stowable}
+ */
 const item = (standard, height) => ({
   slots: [],
   seats: [seat(standard)],
   bounds: { min: [-0.1, 0, -0.1], max: [0.1, height, 0.1] },
 });
-const stowage = {
-  items: new Map([
-    ['fixture_locker', { slots: [shelfSlot('left', 0)], seats: [], bounds: { min: [-1, 0, 0], max: [1, 2, 1] } }],
-    ['fixture_can', item('can', 0.3)],
-    ['fixture_flush_can', item('can', 0.4)],
-    ['fixture_tall_can', item('can', 0.402)],
-    ['fixture_crate', item('crate', 0.3)],
-    ['fixture_loose', item('can', 0.3)],
-  ]),
-  moving: new Set(['fixture_shutter']),
-};
+/** @type {[string, Stowable][]} */
+const stowables = [
+  ['fixture_locker', { slots: [shelfSlot('left', 0)], seats: [], bounds: { min: [-1, 0, 0], max: [1, 2, 1] } }],
+  ['fixture_can', item('can', 0.3)],
+  ['fixture_flush_can', item('can', 0.4)],
+  ['fixture_tall_can', item('can', 0.402)],
+  ['fixture_crate', item('crate', 0.3)],
+  ['fixture_loose', item('can', 0.3)],
+];
+/** @type {LoadOutStowage} */
+const stowage = { items: new Map(stowables), moving: new Set(['fixture_shutter']) };
+/**
+ * @param {Partial<PlacementSite>} site
+ * @returns {Placements}
+ */
 const van = (site) => ({
   van: {
     title: 'Fixture Van',
@@ -117,8 +170,11 @@ const van = (site) => ({
     ],
   },
 });
+/** @param {Partial<PlacementSite>} site */
 const loaded = (site) =>
-  placementProblems({ placements: van(site), models, vehicleRows, dependsOn, vocabulary, stowage }).join('\n');
+  placementProblems({ placements: van(site), models, vehicleRows, dependsOn, vocabulary, finishes: {}, stowage }).join(
+    '\n',
+  );
 
 test('a load-out of built items that a slot accepts and holds stows without problems, flush included', () => {
   assert.equal(loaded({ stowed: { left: 'fixture_can' }, behind: 'door' }), '');
@@ -132,31 +188,33 @@ test('a load-out that cannot be stowed is a problem', () => {
   assert.match(loaded({ stowed: { left: 'fixture_tall_can' } }), /does not fit the slot's envelope along its x/);
   assert.match(loaded({ stowed: { left: 'fixture_loose' } }), /locker stowed: fixture_loose is in fixture.loose/);
   assert.match(loaded({ stowed: { left: 'fixture_gone' } }), /fixture_gone is not a built model/);
-  assert.match(loaded({ stowed: ['fixture_can'] }), /stowed is not slot -> item/);
+  // A hand-written load-out that is a list, which the types forbid: the refusal is what is under test.
+  const list = /** @type {NonNullable<PlacementSite['stowed']>} */ (/** @type {unknown} */ (['fixture_can']));
+  assert.match(loaded({ stowed: list }), /stowed is not slot -> item/);
 });
 
 // A slot read from a model without its fields would leave nothing to check the item against.
 test('a load-out into a slot without accepts or envelope is a problem', () => {
-  const bare = {
-    ...stowage,
-    items: new Map([
-      ...stowage.items,
-      [
-        'fixture_locker',
-        {
-          slots: [{ id: 'left', frame: shelfSlot('left', 0).frame }],
-          seats: [],
-          bounds: { min: [-1, 0, 0], max: [1, 2, 1] },
-        },
-      ],
-    ]),
-  };
+  /** @type {[string, Stowable][]} */
+  const bareItems = [
+    ...stowage.items,
+    [
+      'fixture_locker',
+      {
+        slots: [{ id: 'left', frame: shelfSlot('left', 0).frame }],
+        seats: [],
+        bounds: { min: [-1, 0, 0], max: [1, 2, 1] },
+      },
+    ],
+  ];
+  const bare = { ...stowage, items: new Map(bareItems) };
   const problems = placementProblems({
     placements: van({ stowed: { left: 'fixture_can' } }),
     models,
     vehicleRows,
     dependsOn,
     vocabulary,
+    finishes: {},
     stowage: bare,
   }).join('\n');
   assert.match(problems, /the slot has no accepts or envelope/);
@@ -174,6 +232,10 @@ test('behind names another site of the vehicle that opens', () => {
 test('the closures that open are those whose built model has a motion', () => {
   const out = mkdtempSync(join(tmpdir(), 'stowage-'));
   try {
+    /**
+     * @param {string} id
+     * @param {Motion | undefined} motion
+     */
     const sidecar = (id, motion) => {
       mkdirSync(join(out, 'fixture.vans', 'things'), { recursive: true });
       writeFileSync(join(out, 'fixture.vans', 'things', `${id}.model.json`), JSON.stringify({ motion }));
@@ -186,13 +248,15 @@ test('the closures that open are those whose built model has a motion', () => {
       ],
     });
     sidecar('fixture_body', undefined);
+    /** @type {Placements} */
     const placements = {
       van: {
+        forward: '+z',
         sites: [
-          { id: 'body', part: 'fixture_body' },
-          { id: 'door', part: 'fixture_shutter' },
-          { id: 'locker', part: 'fixture_locker', behind: 'door' },
-          { id: 'boot', part: 'fixture_locker', behind: 'body' },
+          { id: 'body', part: 'fixture_body', at: [0, 0, 0] },
+          { id: 'door', part: 'fixture_shutter', at: [0, 0, 0] },
+          { id: 'locker', part: 'fixture_locker', at: [0, 0, 0], behind: 'door' },
+          { id: 'boot', part: 'fixture_locker', at: [0, 0, 0], behind: 'body' },
         ],
       },
     };
