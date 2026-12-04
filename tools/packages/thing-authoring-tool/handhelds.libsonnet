@@ -18,7 +18,8 @@ local melee(id, family, massKg, dimensions, finish) = {
   connections: [],
 };
 local datum(id, solid, fraction) = { part: id, solid: solid, fraction: fraction };
-local held(id, solid, fraction, hold=poses.grip.hold, roll=poses.grip.roll) = {
-  handling: datum(id, solid, fraction) + { turn: poses.grip.turn, hold: hold, roll: roll },
+// A held melee weapon names the wield class it is held in; the build refuses a class the wields do not bake.
+local held(id, solid, fraction, wield, hold=poses.grip.hold, roll=poses.grip.roll) = {
+  handling: datum(id, solid, fraction) + { turn: poses.grip.turn, hold: hold, roll: roll, wield: wield },
 };
 { params: params, atom: atom, key: key, melee: melee, datum: datum, held: held }

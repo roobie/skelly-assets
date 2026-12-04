@@ -212,7 +212,7 @@ local monouchi = 'hamon-%d' % stationAt(nagasa - monouchiFromTip);
   }) + { title: 'Katana' } + { forward: '+x' } + h.gripOn('katana', 'same') + {
     // Held point ahead with the edge down, as the other blades are: gripOn's raised hold and quarter roll suit a tool
     // and would turn the edge to one side.
-    handling+: { fraction: [rearHand / tsuka, 0.5, 0.5], hold: 'forward', roll: 0 },
+    handling+: { fraction: [rearHand / tsuka, 0.5, 0.5], hold: 'forward', roll: 0, wield: wield.twoHand.class },
     anchors: {
       strike: { part: 'katana', solid: hamonTip, fraction: [1, 1, 0.5] },
       edge: { part: 'katana', solid: monouchi, fraction: [0.5, 0, 0.5] },

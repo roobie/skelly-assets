@@ -43,7 +43,7 @@ local pommel = [
     blade: 'steel-parkerized', edge: 'steel-bright', metal: 'steel-parkerized', grip: 'polymer-black', latch: 'steel-grey',
   }) + { title: 'Bayonet' } + { forward: '+x' } + h.gripOn('bayonet', 'handle') + {
     // Held point ahead with the edge down, as the other blades are; gripOn's raised hold and quarter roll suit a tool.
-    handling+: { hold: 'forward', roll: 0 },
+    handling+: { hold: 'forward', roll: 0, wield: 'onehand' },
     anchors: {
       strike: { part: 'bayonet', solid: 'blade', fraction: [1, (tip[1] - edgeLine) / (spine - edgeLine), 0.5] },
       edge: { part: 'bayonet', solid: 'edge', fraction: [0.5, 0, 0.5] },

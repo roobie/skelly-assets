@@ -182,6 +182,7 @@ const ItemSchema = pipe(
         hold: NeutralModelSchema.entries.hold,
         rest: NeutralModelSchema.entries.rest,
         roll: NeutralModelSchema.entries.roll,
+        wield: NeutralModelSchema.entries.wield,
       }),
     ),
     covers: optional(NeutralModelSchema.entries.covers),
@@ -603,7 +604,7 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
     const turned = applyDir(report.resolved.placed.get(part)!, direction);
     return scale(turned, 1 / Math.hypot(...turned));
   };
-  let handling: Pick<NeutralModel, 'grip' | 'hold' | 'rest' | 'roll' | 'anchors' | 'display'> = {};
+  let handling: Pick<NeutralModel, 'grip' | 'hold' | 'rest' | 'roll' | 'wield' | 'anchors' | 'display'> = {};
   if (item.handling) {
     const datum = item.handling;
     handling = {
@@ -611,6 +612,7 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
       hold: datum.hold,
       ...(datum.rest ? { rest: datum.rest } : {}),
       roll: datum.roll,
+      ...(datum.wield ? { wield: datum.wield } : {}),
     };
   }
   if (item.anchors) {
