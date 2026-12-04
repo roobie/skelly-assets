@@ -1,0 +1,36 @@
+{
+  "rig": { "id": "doll", "revision": 15 },
+  "ground": true,
+  "level": ["foot.R", "foot.L"],
+  "angles": {
+    "clavicle.L": [0, 0, 0],
+    "clavicle.R": [0, 0, 0],
+    "pelvis": [0, -10, 0],
+    "shin.L": [12, 0, 0],
+    "shin.R": [14, 0, 0],
+    "spine": [6, -10, 0],
+    "thigh.L": [18, 0, 4],
+    "thigh.R": [-8, 0, -6],
+    "neck": [-1.0432, 11.3868, -2.5289],
+    "head": [-1.0432, 8.5401, -1.6859]
+  },
+  "hands": { "hand.L": "grip", "hand.R": "grip" },
+  "hold": {
+    "hand.L": {
+      "model": "sledgehammer",
+      "at": [-0.0954, 1.7008, 0.5118],
+      "turn": [-0.1547, 0.4471, 0.8775, 0.0788],
+      "pole": [0.6, -1, 0],
+      "socket": { "at": [0, 0, -0.7311], "into": [0, -1, 0], "axis": [0, 0, 1] },
+      "grip": 0.5
+    },
+    "hand.R": {
+      "model": "sledgehammer",
+      "at": [-0.0954, 1.7008, 0.5118],
+      "turn": [-0.1547, 0.4471, 0.8775, 0.0788],
+      "pole": [-0.6, -1, 0],
+      "socket": { "at": [0, 0, -0.2811], "into": [0, -1, 0], "axis": [0, 0, 1] },
+      "grip": 0.5
+    }
+  }
+}

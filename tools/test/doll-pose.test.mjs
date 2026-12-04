@@ -249,7 +249,7 @@ test('the grip preset seats a haft across the palm, slanted so every finger wrap
 });
 
 test("the idles' gripping hands close the thumb over the fist", () => {
-  for (const name of ['onehand_stance_idle.json', 'twohand_stance_idle.json']) {
+  for (const name of ['onehand_stance_idle.json', 'twohand_stance_idle.json', 'widegrip_stance_idle.json']) {
     const { file } = fixtures.find((fixture) => fixture.name === name);
     const { frame, held } = compilePose(rig, file, { meshOf: itemMesh });
     const transforms = boneTransforms(rig.bones, decodeFrame(frame));
