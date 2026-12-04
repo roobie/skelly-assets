@@ -1,11 +1,36 @@
+// @ts-check
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { lookup } from '../../site/lookup.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { AXES, dot, perAxis } from '../packages/construct/src/foundation/math.ts';
+import { shiftPiece } from '../packages/thing-core/src/motion.ts';
 import { solid } from '../pieceSolid.mjs';
+import { itemAt, withId } from './itemAt.mjs';
 import { meeting } from './pieces.mjs';
 
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
+/** @import { Piece, Solid } from '../pieceSolid.mjs' */
+/** @import { PiecedSite } from '../siteOverlap.mjs' */
+/** @typedef {readonly (readonly [number, number])[]} Aisle Floor waypoints as (x, z). */
+/** @typedef {{ door: 'side' | 'rear'; seat: string; path: Aisle }} CrewRoute */
+/**
+ * @typedef {object} CarrierSpec What this test reads of the carrier's spec.
+ * @property {number} archGap
+ * @property {number} grain
+ * @property {{ half: number; belly: number; top: number; wall: number; rear: number }} body
+ * @property {{ side: { x: readonly [number, number] }; rear: { half: number } }} doors
+ * @property {Readonly<Record<string, CrewRoute>>} routes
+ * @property {{ x: number; gunY: number; trunnion: number; deckDepression: number }} turret
+ * @property {{ periscope: { depth: number } }} optics
+ * @property {{ standoff: number }} rails
+ */
+/** @typedef {Readonly<Record<'pelvisHeight' | 'waistHeight' | 'ribHeight' | 'chestHeight' | 'neckHeight' | 'headHeight' | 'hairThickness' | 'headDepth', number>>} CrouchBust */
+/** @typedef {{ length: number; thighLength: number; shinDepth: number; hip: Vec3 }} CrouchLeg */
+
 // Every site of the carrier with its part's pieces drawn where the site puts them, mirrored on the far side, and the
-// player doll's measures.
+// player doll's measures. It is the models' own output, so it is typed by what this test reads of it.
+/** @type {{ spec: CarrierSpec; own: string[]; sites: PiecedSite[]; bust: CrouchBust; leg: CrouchLeg; deltoid: { x: number; radius: number } }} */
 const data = JSON.parse(
   evaluateJsonnet(
     `
@@ -29,30 +54,32 @@ const data = JSON.parse(
   ),
 );
 const { spec, own, sites, bust, leg, deltoid } = data;
-const site = Object.fromEntries(sites.map((s) => [s.id, s]));
-const drawn = (...ids) => ids.flatMap((id) => site[id].pieces);
+/**
+ * The pieces of the sites `ids`, where the sites put them.
+ * @param {...string} ids
+ * @returns {readonly Piece[]}
+ */
+const piecesOfSites = (...ids) => ids.flatMap((id) => withId(sites, id, 'site').pieces);
 const sides = ['near', 'far'];
-// Pieces moved by an [x, y, z] offset, each kind along the axes its shape stores, its cut planes with it.
+/**
+ * Pieces moved by an [x, y, z] offset, their cut planes with them.
+ * @param {readonly Piece[]} pieces
+ * @param {Vec3} by
+ * @returns {Piece[]}
+ */
 const shifted = (pieces, by) =>
   pieces.map((p) => {
-    const clip = p.clip?.map(({ normal, offset }) => ({
-      normal,
-      offset: offset + normal[0] * by[0] + normal[1] * by[1] + normal[2] * by[2],
-    }));
-    const moved = { ...p, ...(clip ? { clip } : {}) };
-    if (p.kind === 'box') return { ...moved, min: p.min.map((v, i) => v + by[i]), max: p.max.map((v, i) => v + by[i]) };
-    if (p.kind === 'turned') return { ...moved, origin: p.origin.map((v, i) => v + by[i]) };
-    const [along, u, v] = { x: [0, 1, 2], y: [1, 2, 0], z: [2, 0, 1] }[p.axis];
-    return {
-      ...moved,
-      profile: p.profile.map(([a, b]) => [a + by[u], b + by[v]]),
-      start: p.start + by[along],
-      end: p.end + by[along],
-    };
+    const moved = shiftPiece(p, by);
+    if (p.kind !== 'prism' || p.clip === undefined) return moved;
+    return { ...moved, clip: p.clip.map(({ normal, offset }) => ({ normal, offset: offset + dot(normal, by) })) };
   });
+/**
+ * @param {readonly Piece[]} pieces
+ * @param {number} dy
+ */
 const lift = (pieces, dy) => shifted(pieces, [0, dy, 0]);
 // The body every wheel turns inside: the hull, its glacis and what is fitted on its outside near the wheels.
-const body = drawn(
+const body = piecesOfSites(
   'hull',
   'glacis',
   'pannier_far',
@@ -79,7 +106,7 @@ test('every wheel and brake turns clear of the hull and pannier', () => {
 });
 
 test('a wheel raised by its well air rubs the well, so the clearance check can fail', () => {
-  const wheel = site.front_wheel_near;
+  const wheel = withId(sites, 'front_wheel_near', 'site');
   assert.ok(meeting(lift(wheel.pieces, spec.archGap + AIR), body, AIR).touches);
 });
 
@@ -87,8 +114,9 @@ test('a wheel raised by its well air rubs the well, so the clearance check can f
 // nothing, so a gap between the glacis and the fender that lets one see through the nose is caught. The wheels are
 // left out, so a tyre behind a gap does not hide it.
 const RAY_STEP = 0.05;
+/** @param {readonly Piece[]} pieces */
 function sightlinesOverFrontWheels(pieces) {
-  const lid = drawn('hull')
+  const lid = piecesOfSites('hull')
     .filter((p) => p.id.startsWith('front_well_top'))
     .map(solid);
   const [x0, x1] = [Math.min(...lid.map((p) => p.min[0])), Math.max(...lid.map((p) => p.max[0]))];
@@ -111,22 +139,22 @@ function sightlinesOverFrontWheels(pieces) {
 }
 
 test('no sightline crosses the nose between the front wells', () => {
-  const { rays, clear } = sightlinesOverFrontWheels(drawn('hull', 'glacis'));
+  const { rays, clear } = sightlinesOverFrontWheels(piecesOfSites('hull', 'glacis'));
   assert.ok(rays > 0, 'vacuous: no rays through the front wells');
   assert.equal(clear, 0, `${clear} of ${rays} rays see through the nose`);
 });
 
 test("without the wells' wedges a sightline crosses the nose, so the see-through check can fail", () => {
-  const open = drawn('hull', 'glacis').filter((p) => !p.id.startsWith('well_wedge'));
+  const open = piecesOfSites('hull', 'glacis').filter((p) => !p.id.startsWith('well_wedge'));
   assert.ok(sightlinesOverFrontWheels(open).clear > 0);
 });
 
 test('each axle stub reaches its brake disc hat and clears the caliper', () => {
   for (const axle of ['front', 'rear']) {
     for (const side of sides) {
-      const stubs = site[`${axle}_axle`].pieces.filter((p) => p.id.startsWith(`stub_${side}`));
-      const hat = site[`${axle}_wheel_brake_disc_${side}`].pieces.filter((p) => p.id.startsWith('hat'));
-      const caliper = drawn(`${axle}_wheel_caliper_${side}`);
+      const stubs = piecesOfSites(`${axle}_axle`).filter((p) => p.id.startsWith(`stub_${side}`));
+      const hat = piecesOfSites(`${axle}_wheel_brake_disc_${side}`).filter((p) => p.id.startsWith('hat'));
+      const caliper = piecesOfSites(`${axle}_wheel_caliper_${side}`);
       assert.ok(meeting(stubs, hat, 0.005).touches, `${axle} ${side} stub misses its hat`);
       assert.ok(!meeting(stubs, caliper, 0.005).touches, `${axle} ${side} stub meets its caliper`);
     }
@@ -134,6 +162,7 @@ test('each axle stub reaches its brake disc hat and clears the caliper', () => {
 });
 
 test('every fitting rests on the part that carries it', () => {
+  /** @type {[fitting: string, carrier: string][]} */
   const carried = [
     ['roof', 'hull'],
     ['vision_block', 'glacis'],
@@ -163,16 +192,25 @@ test('every fitting rests on the part that carries it', () => {
   }
   // A gap finer than half the voxel grain closes in the build, so the check samples no finer.
   for (const [fitting, carrier] of carried)
-    assert.ok(meeting(drawn(fitting), drawn(carrier), spec.grain / 2).touches, `${fitting} floats off ${carrier}`);
+    assert.ok(
+      meeting(piecesOfSites(fitting), piecesOfSites(carrier), spec.grain / 2).touches,
+      `${fitting} floats off ${carrier}`,
+    );
   // The glacis spans the whole nose, so it is sampled only against the side walls it rests on, to stay quick.
-  const walls = drawn('hull').filter((p) => p.id.startsWith('side_wall_fore'));
-  assert.ok(walls.length > 0 && meeting(drawn('glacis'), walls, spec.grain / 2).touches, 'glacis floats off the hull');
+  const walls = piecesOfSites('hull').filter((p) => p.id.startsWith('side_wall_fore'));
+  assert.ok(
+    walls.length > 0 && meeting(piecesOfSites('glacis'), walls, spec.grain / 2).touches,
+    'glacis floats off the hull',
+  );
 });
 
 test('a vision block moved off the glacis floats, so the cut plates are sampled', () => {
   assert.ok(
-    !meeting(shifted(drawn('vision_block'), [0, 2 * spec.grain + spec.body.wall, 0]), drawn('glacis'), spec.grain / 2)
-      .touches,
+    !meeting(
+      shifted(piecesOfSites('vision_block'), [0, 2 * spec.grain + spec.body.wall, 0]),
+      piecesOfSites('glacis'),
+      spec.grain / 2,
+    ).touches,
   );
 });
 
@@ -182,6 +220,11 @@ test('a vision block moved off the glacis floats, so the cut plates are sampled'
 const turret = spec.turret;
 const SWEEP_STEP = 0.02;
 const turning = ['weapon_station', 'cannon', 'sights', 'launcher_near', 'launcher_far'];
+/**
+ * @param {Vec3} point
+ * @param {number} degrees
+ * @returns {Vec3}
+ */
 const dipped = (point, degrees) => {
   const a = (degrees * Math.PI) / 180;
   const [dx, dy] = [point[0] - turret.trunnion, point[1] - turret.gunY];
@@ -191,11 +234,17 @@ const dipped = (point, degrees) => {
     point[2],
   ];
 };
-// The points of each piece's solid, or within half a step of it so a thin plate is not missed, inside `[lo, hi]`.
+/**
+ * The points of each piece's solid, or within half a step of it so a thin plate is not missed, inside `[lo, hi]`.
+ * @param {readonly Piece[]} pieces
+ * @param {Vec3} lo
+ * @param {Vec3} hi
+ * @returns {Generator<Vec3>}
+ */
 function* filling(pieces, lo = [-Infinity, -Infinity, -Infinity], hi = [Infinity, Infinity, Infinity]) {
   for (const p of pieces.map(solid)) {
-    const from = [0, 1, 2].map((i) => Math.max(p.min[i], lo[i]));
-    const to = [0, 1, 2].map((i) => Math.min(p.max[i], hi[i]));
+    const from = perAxis((i) => Math.max(p.min[i], lo[i]));
+    const to = perAxis((i) => Math.min(p.max[i], hi[i]));
     for (let x = from[0]; x <= to[0]; x += SWEEP_STEP) {
       for (let y = from[1]; y <= to[1]; y += SWEEP_STEP) {
         for (let z = from[2]; z <= to[2]; z += SWEEP_STEP) if (p.distance([x, y, z]) <= SWEEP_STEP / 2) yield [x, y, z];
@@ -203,15 +252,24 @@ function* filling(pieces, lo = [-Infinity, -Infinity, -Infinity], hi = [Infinity
     }
   }
 }
+/**
+ * The (radius, height) cell of a point about the ring's axis.
+ * @param {Vec3} point
+ * @returns {readonly [number, number]}
+ */
 const cell = ([x, y, z]) => [Math.round(Math.hypot(x - turret.x, z) / SWEEP_STEP), Math.round(y / SWEEP_STEP)];
-// The sites whose pieces come within a cell of the turret's sweep.
+/**
+ * The sites whose pieces come within a cell of the turret's sweep.
+ * @param {readonly PiecedSite[]} fixedSites
+ */
 function sweptInto(fixedSites) {
   // The ring is the bearing the station turns on, so it is part of the deck it sits in.
   const turnsWith = turning.flatMap((id) =>
-    site[id].pieces
-      .filter((p) => !(id === 'weapon_station' && p.id === 'ring'))
+    withId(sites, id, 'site')
+      .pieces.filter((p) => !(id === 'weapon_station' && p.id === 'ring'))
       .map((piece) => ({ piece, dips: id === 'cannon' })),
   );
+  /** @type {Set<string>} */
   const swept = new Set();
   let [reach, low, high] = [0, Infinity, -Infinity];
   for (const degrees of [0, turret.deckDepression]) {
@@ -224,7 +282,9 @@ function sweptInto(fixedSites) {
     }
   }
   const radius = (reach + 1) * SWEEP_STEP;
+  /** @type {Vec3} */
   const lo = [turret.x - radius, (low - 1) * SWEEP_STEP, -radius];
+  /** @type {Vec3} */
   const hi = [turret.x + radius, (high + 1) * SWEEP_STEP, radius];
   return fixedSites
     .filter((s) => {
@@ -240,18 +300,19 @@ function sweptInto(fixedSites) {
 const deck = sites.filter((s) => !turning.includes(s.id));
 
 test('the weapon station traverses all round with its cannon dipped over the deck, clear of every fitting', () => {
-  assert.ok(site.periscopes.pieces.length > 0 && site.sights.pieces.length > 0, 'vacuous: no optics');
+  assert.ok(piecesOfSites('periscopes').length > 0 && piecesOfSites('sights').length > 0, 'vacuous: no optics');
   assert.deepEqual(sweptInto(deck), []);
 });
 
 test("periscopes raised to the gun's height are swept, so the traverse check can fail", () => {
-  const raised = { ...site.periscopes, pieces: lift(site.periscopes.pieces, turret.gunY - spec.body.top) };
+  const periscopes = withId(sites, 'periscopes', 'site');
+  const raised = { ...periscopes, pieces: lift(periscopes.pieces, turret.gunY - spec.body.top) };
   assert.deepEqual(sweptInto([raised]), ['periscopes']);
 });
 
 test('no roof fitting stands on a hatch lid', () => {
-  const hatches = drawn('hatch_near', 'hatch_far');
-  const roofFittings = drawn('periscopes', 'weapon_station');
+  const hatches = piecesOfSites('hatch_near', 'hatch_far');
+  const roofFittings = piecesOfSites('periscopes', 'weapon_station');
   assert.ok(hatches.length > 0 && roofFittings.length > 0, 'vacuous: no hatches or roof fittings');
   assert.ok(!meeting(roofFittings, hatches, spec.grain / 2).touches);
 });
@@ -259,13 +320,15 @@ test('no roof fitting stands on a hatch lid', () => {
 // The hatch reaches furthest at its hinge, so the periscope behind it is the one it would meet first.
 test("a hatch slid a periscope's depth toward its aft periscope meets it, so the hatch check can fail", () => {
   const by = spec.optics.periscope.depth;
-  assert.ok(meeting(drawn('periscopes'), shifted(drawn('hatch_near'), [-by, 0, 0]), spec.grain / 2).touches);
+  assert.ok(
+    meeting(piecesOfSites('periscopes'), shifted(piecesOfSites('hatch_near'), [-by, 0, 0]), spec.grain / 2).touches,
+  );
 });
 
 test('each grab rail stands off the hull on its posts alone, its bar clear of the side', () => {
-  const hull = drawn('hull');
+  const hull = piecesOfSites('hull');
   for (const side of sides) {
-    const rail = drawn(`grab_rail_${side}`);
+    const rail = piecesOfSites(`grab_rail_${side}`);
     const bar = rail.filter((p) => p.id.startsWith('bar'));
     const posts = rail.filter((p) => p.id.startsWith('post'));
     assert.ok(bar.length > 0 && posts.length > 0, `vacuous: no ${side} rail`);
@@ -278,8 +341,8 @@ test('each grab rail stands off the hull on its posts alone, its bar clear of th
 });
 
 test('a rail bar pushed against the side meets it, so the rail clearance check can fail', () => {
-  const bar = drawn('grab_rail_near').filter((p) => p.id.startsWith('bar'));
-  assert.ok(meeting(shifted(bar, [0, 0, -spec.rails.standoff]), drawn('hull'), 0.01).touches);
+  const bar = piecesOfSites('grab_rail_near').filter((p) => p.id.startsWith('bar'));
+  assert.ok(meeting(shifted(bar, [0, 0, -spec.rails.standoff]), piecesOfSites('hull'), 0.01).touches);
 });
 
 // The player's doll crouching, from its own measures: the thighs level, so the hip joints sit at the shin and foot's
@@ -319,19 +382,28 @@ const floorTop = spec.body.belly + spec.body.wall;
 const STRIDE = 0.1;
 const GRAIN = 0.03;
 
-// How deep any solid reaches into the crouching doll's box, stood on the floor at (x, z) and facing along the x or z
-// axis.
+/**
+ * How deep any solid reaches into the crouching doll's box, stood on the floor at (x, z) and facing along the x or z
+ * axis.
+ * @param {readonly Solid[]} pieces
+ * @param {number} x
+ * @param {number} z
+ * @param {'x' | 'z'} along
+ */
 function reachInto(pieces, x, z, along) {
   const [hx, hz] = along === 'x' ? [crouch.depth / 2, crouch.width / 2] : [crouch.width / 2, crouch.depth / 2];
+  /** @type {Vec3} */
   const min = [x - hx, floorTop, z - hz];
+  /** @type {Vec3} */
   const max = [x + hx, floorTop + crouch.height, z + hz];
-  const near = pieces.filter((p) => [0, 1, 2].every((i) => p.min[i] < max[i] && p.max[i] > min[i]));
+  const near = pieces.filter((p) => AXES.every((i) => p.min[i] < max[i] && p.max[i] > min[i]));
   let deepest = 0;
   for (let px = min[0]; px <= max[0]; px += GRAIN) {
     for (let py = min[1]; py <= max[1]; py += GRAIN) {
       for (let pz = min[2]; pz <= max[2]; pz += GRAIN) {
+        /** @type {Vec3} */
         const p = [px, py, pz];
-        const depth = Math.min(...[0, 1, 2].map((i) => Math.min(p[i] - min[i], max[i] - p[i])));
+        const depth = Math.min(...AXES.map((i) => Math.min(p[i] - min[i], max[i] - p[i])));
         if (depth > deepest && near.some((s) => s.distance(p) < 0)) deepest = depth;
       }
     }
@@ -339,11 +411,15 @@ function reachInto(pieces, x, z, along) {
   return deepest;
 }
 
-// The deepest reach into the doll walked along a route's waypoints, every stride.
+/**
+ * The deepest reach into the doll walked along a route's waypoints, every stride.
+ * @param {Aisle} route
+ * @param {readonly Solid[]} pieces
+ */
 function walk(route, pieces = fixed) {
   let deepest = 0;
   for (let i = 0; i + 1 < route.length; i++) {
-    const [[x0, z0], [x1, z1]] = [route[i], route[i + 1]];
+    const [[x0, z0], [x1, z1]] = [itemAt(route, i), itemAt(route, i + 1)];
     const along = Math.abs(x1 - x0) > Math.abs(z1 - z0) ? 'x' : 'z';
     const steps = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / STRIDE);
     for (let k = 0; k <= steps; k++)
@@ -355,6 +431,7 @@ function walk(route, pieces = fixed) {
 const routes = Object.entries(spec.routes);
 
 // Each door's opening as the plan span it lets through, the axis across it and the side of the hull it is on.
+/** @type {Readonly<Record<CrewRoute['door'], { across: 0 | 1; span: readonly [number, number]; along: 0 | 1; outside: (v: number) => boolean }>>} */
 const openings = {
   side: { across: 0, span: spec.doors.side.x, along: 1, outside: (v) => v > spec.body.half },
   rear: {
@@ -365,19 +442,31 @@ const openings = {
   },
 };
 const seats = sites.filter((s) => ['apc_scifi_wheeled_bench', 'apc_scifi_wheeled_driver_seat'].includes(s.part));
-// How a route fails to lead from outside, straight through its door's opening, to beside its own seat: the seat it
-// names must be the nearest to the doll at its end, facing along its last leg, and within one crouched depth in plan.
+/**
+ * How a route fails to lead from outside, straight through its door's opening, to beside its own seat: the seat it
+ * names must be the nearest to the doll at its end, facing along its last leg, and within one crouched depth in plan.
+ * @param {CrewRoute} route
+ */
 function routeFaults({ door, seat, path }) {
+  /** @type {string[]} */
   const faults = [];
   const { across, span, along, outside } = openings[door];
-  const [start, next] = path;
+  const [start, next] = [itemAt(path, 0), itemAt(path, 1)];
   if (!outside(start[along])) faults.push('starts inside the hull');
   if (!(span[0] < start[across] && start[across] < span[1])) faults.push('starts beside its door');
   if (next[across] !== start[across]) faults.push('turns before it is through its door');
-  const end = path.at(-1);
-  const facingX = Math.abs(end[0] - path.at(-2)[0]) > Math.abs(end[1] - path.at(-2)[1]);
+  const [before, end] = [itemAt(path, path.length - 2), itemAt(path, path.length - 1)];
+  const facingX = Math.abs(end[0] - before[0]) > Math.abs(end[1] - before[1]);
+  /** @type {readonly [number, number]} */
   const half = facingX ? [crouch.depth / 2, crouch.width / 2] : [crouch.width / 2, crouch.depth / 2];
+  /**
+   * @param {number} lo
+   * @param {number} hi
+   * @param {number} at
+   * @param {number} reach
+   */
   const apart = (lo, hi, at, reach) => Math.max(0, lo - (at + reach), at - reach - hi);
+  /** @param {PiecedSite} s */
   const gap = (s) =>
     Math.min(
       ...s.pieces
@@ -386,7 +475,8 @@ function routeFaults({ door, seat, path }) {
     );
   const nearest = seats.reduce((a, b) => (gap(b) < gap(a) ? b : a));
   if (nearest.id !== seat) faults.push(`ends nearer ${nearest.id} than ${seat}`);
-  if (gap(site[seat]) > crouch.depth) faults.push(`ends ${gap(site[seat]).toFixed(2)} m from ${seat}`);
+  const own = withId(sites, seat, 'seat site');
+  if (gap(own) > crouch.depth) faults.push(`ends ${gap(own).toFixed(2)} m from ${seat}`);
   return faults;
 }
 
@@ -396,7 +486,7 @@ test("every route starts outside straight through its door's opening and ends be
 });
 
 test('a route that names another seat than the one it ends beside is caught, so the seat check can fail', () => {
-  assert.ok(routeFaults({ ...spec.routes.sideToBayBench, seat: 'driver_seat' }).length > 0);
+  assert.ok(routeFaults({ ...lookup(spec.routes, 'sideToBayBench', 'route'), seat: 'driver_seat' }).length > 0);
 });
 
 test('a crouching player fits through every door and along every aisle to the seats', () => {
@@ -412,6 +502,11 @@ test('a crouching player fits through every door and along every aisle to the se
 
 test("a route moved its door's width off the side door into the wall is blocked, so the crouch check can fail", () => {
   const side = spec.doors.side;
-  const offDoor = spec.routes.sideToBayBench.path.map(([x, z]) => [x + side.x[1] - side.x[0], z]);
+  /**
+   * @param {readonly [number, number]} waypoint
+   * @returns {readonly [number, number]}
+   */
+  const slid = ([x, z]) => [x + side.x[1] - side.x[0], z];
+  const offDoor = lookup(spec.routes, 'sideToBayBench', 'route').path.map(slid);
   assert.ok(walk(offDoor) > CROUCH_OVERLAP_ALLOWED);
 });
