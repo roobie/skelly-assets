@@ -7,6 +7,47 @@ read_if:
 
 What each release changes for those who consume the assets. Each version's section is assembled from the change notes in `changes/`; see `changes/README.md`.
 
+## 0.17.0 - 2026-12-04
+
+### Breaking
+
+- `rifle_assault` takes every rail optic but the hunting 3-9x on its upper rail, in place of its rail rear sight; the 5-25x and LPVO only once its front post is off. Its rail sights `ar15_rear_sight` and `ar15_rail_front_sight` are now attachments, fitted by default, that clamp only a Picatinny rail, so they also fit `rifle_ak` and `rifle_anti_materiel`; the generic rail sights gain the AR's rearmost handguard and foremost upper notches. The hunting 3-9x clamps scope bases, so it stays on `rifle_hunting` alone. A port node's `extras.port` names its size classes as a list, `sizeClasses` (was the single `sizeClass`): a part fits a site when they share one. The base ports of the holographic, 4x prism and thermal name `picatinny`, and the LPVO's and 5-25x's name `picatinny` and `scope-base`, since their rings are made for either. The ring feet of the thermal, 4x prism, 5-25x, 3-9x and LPVO are centred on the rail, so their collision boxes are 4 mm narrower. `rifle_assault`'s sidecar grows from 1.6 to 6.1 MB, from 8,694 to 33,731 compatibility pairs, nearly all of them two rail sights placed together.
+- For mod authors: `gripOn` no longer turns a tool laid out along x onto +z, since sources are authored along +z; `gripAlongZ` is gone.
+- `sledgehammer`'s grip point is at the end of its haft, where the trailing hand closes in the new two-handed wide
+  grip, so a hand seated on it holds the hammer at the butt; its shape is as before.
+
+### Upgrading from 0.16.0
+
+- Register an attachment item for each of `ar15_rear_sight` (48 g) and `ar15_rail_front_sight` (31.2 g), as for `rail_rear_sight`, importing their `ar15_rear_sight.model.json` and `ar15_rail_front_sight.model.json` sidecars among the attachment models; their sidecars no longer carry a part mass.
+- Read a port's size classes from `extras.port.sizeClasses`, a list, in place of `extras.port.sizeClass`.
+- Address their standalone models' nodes by their new names, `ar15-rear-sight:ar15-rear-sight` (was `ar15_rear_sight:rear-sight`) and `ar15-rail-front-sight:ar15-rail-front-sight` (was `ar15_rail_front_sight:rail-front-sight`).
+- Add `forward: '+x'` to a row laid out along x that calls `gripOn`.
+- Call `gripOn` where a row called `gripAlongZ`.
+- To keep the old one-hand hold, seat the hand 0.28 m up the haft from the grip point; or hold it in both hands as
+  `widegrip` does, its leading hand 0.45 m up the haft.
+
+### Added
+
+- The bogling runs: `standing/move/run` is its heavy, sodden chase beside its trudge: it pitches and sinks into each landing, sways its weight and lolls its head, so it reads as a lurch rather than a jog. It is a looping gait that states its stride and the pace it is played at (`speedMetresPerSecond`), so a game paces it by distance like the trudge. Its rigged GLB holds it as the `standing/move/run` animation.
+- A held melee weapon's sidecar carries `wield`, the wield class it is held in (`onehand`, `twohand` or `widegrip`, the
+  classes of `doll.melee.json`), so a game picks the guard and strikes from the model rather than from its own table.
+- A `widegrip` wield class holds a head-heavy weapon, the `sledgehammer`, with the hands far apart: an idle carried at
+  port, a guard, slow `overhead` and `side` strikes and its walks, as `widegrip_*` poses and clips.
+
+### Changed
+
+- The doll's `unarmed`, `onehand` and `twohand` guards stand as each grip readies to strike, and their strikes start
+  from them.
+- `kayak_paddle` is drawn along +z like the rest of the boats pack, so its voxels sit a little differently; its shape, size, facing and grip are as before.
+
+### Fixed
+
+- The bogling's trudge keeps its planted foot with the ground it is played over: each frame is the pose at its share of the loop's distance, so a long step takes longer than a short one. Its frames are new; its stride and loop length are unchanged, and no other mob's walk changes.
+- The sneakers' vamp rises past the ankle inside a looser shaft, so a flexed ankle no longer bares the ankle's cap
+  through the front of the shoe.
+- The jacket's, leather jacket's, hoodie's and wizard robe's upper sleeves reach past the elbow's ball, so a bent elbow
+  no longer shows it through the open top of the forearm's sleeve.
+
 ## 0.16.0 - 2026-12-03
 
 ### Breaking
