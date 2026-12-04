@@ -62,7 +62,7 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  * @property {readonly { pack: string }[]} sounds
  */
 
-/** @typedef {Omit<ManifestFiles, 'models'> & { models: ManifestModel[] }} Manifest A manifest as the build writes it. */
+/** @typedef {Omit<ManifestFiles, 'models'> & { models: ManifestModel[]; renames: Readonly<Record<string, string>> }} Manifest A manifest as the build writes it. */
 
 const repo = resolve(import.meta.dirname, '..');
 export const MANIFEST = 'manifest.json';

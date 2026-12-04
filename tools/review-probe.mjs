@@ -1,3 +1,4 @@
+// @ts-check
 // Ranks the catalogue rows a reviewer has not looked at by what the review probes find in them, so a review starts
 // with the rows most likely to need a fix. The shape probes read each row's built model (shapeProbe.mjs) and the run
 // probes its pieces (runProbe.mjs); why this is a queue and not a check is in ../docs/decisions/0018-review-probes.md.
@@ -7,6 +8,10 @@
 // since its review is found through the built manifest's renames and the `--renames` list of { id, newId }. With ids,
 // only those rows are probed, reviewed or not. Writes <out>/queue.json: the rows with findings, most likely first, and
 // the rows that could not be probed.
+/** @import { Manifest } from './manifest.mjs' */
+/** @import { SlottedPiece } from './pieceSolid.mjs' */
+/** @import { StairRun, ThinRun } from './runProbe.mjs' */
+/** @import { WorkerPool } from './workerPool.mjs' */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -23,28 +28,49 @@ import { workerPool } from './workerPool.mjs';
 const repo = resolve(import.meta.dirname, '..');
 const CATALOGUE = join(repo, 'models/catalogue/sets', INDEX);
 
+/** @typedef {{ id: string; voxelGrain?: number; parts: { family: string; params: Record<string, string> }[] }} ReviewRow What of a catalogue row the probes read; a compound part's `pieces` param is a JSON list. */
+/** @typedef {{ probe: 'floating' | 'mirror' | 'quarter'; cells: number; of: number }} ShapeFinding What of a shape finding (shapeProbe.mjs) the queue reads. */
+/** @typedef {({ probe: 'stair' } & StairRun) | ({ probe: 'thin' } & ThinRun)} RunFinding */
+/** @typedef {ShapeFinding | RunFinding} Finding */
+
 // The run findings of one catalogue row's compound pieces. A row drawn smooth has no lattice to break a thin wire, so
 // only its staircases are looked for, at the finest grain any row is drawn at.
+/**
+ * @param {ReviewRow} row
+ * @returns {RunFinding[]}
+ */
 export function rowRunFindings(row) {
   const pieces = row.parts
     .filter(({ family }) => family === 'compound')
-    .flatMap(({ params }) => JSON.parse(params.pieces));
+    .flatMap(({ params }) => {
+      if (params.pieces === undefined) throw new Error(`${row.id} has a compound part with no pieces`);
+      /** @type {SlottedPiece[]} */
+      const own = JSON.parse(params.pieces);
+      return own;
+    });
   return [
-    ...stairRuns(pieces, row.voxelGrain ?? SMOOTH_GRAIN).map((run) => ({ probe: 'stair', ...run })),
-    ...(row.voxelGrain === undefined ? [] : thinRuns(pieces, row.voxelGrain).map((run) => ({ probe: 'thin', ...run }))),
+    ...stairRuns(pieces, row.voxelGrain ?? SMOOTH_GRAIN).map(
+      /** @returns {RunFinding} */ (run) => ({ probe: 'stair', ...run }),
+    ),
+    ...(row.voxelGrain === undefined
+      ? []
+      : thinRuns(pieces, row.voxelGrain).map(/** @returns {RunFinding} */ (run) => ({ probe: 'thin', ...run }))),
   ];
 }
 
 // How sure a finding is that something is wrong, from 0 to 1: a shape finding by the share of cells it covers, and a
 // run, which is a way of drawing that always breaks up, as sure as can be.
-const weight = ({ cells, of }) => (of === undefined ? 1 : cells / of);
+/** @param {Finding} finding */
+const weight = (finding) => (finding.probe === 'stair' || finding.probe === 'thin' ? 1 : finding.cells / finding.of);
 
 // The kind of defect each probe looks for: a slot that misses its mirror usually misses its quarter turn too, so the
 // two count once.
+/** @type {Readonly<Record<string, string>>} */
 const DEFECT = { mirror: 'symmetry', quarter: 'symmetry' };
 
 // The rows with findings, most likely to need a fix first: by how many kinds of defect the probes find, then by the
 // surest finding.
+/** @param {Readonly<Record<string, readonly Finding[]>>} found */
 export function rankedQueue(found) {
   const ranked = Object.entries(found)
     .filter(([, findings]) => findings.length > 0)
@@ -58,12 +84,19 @@ export function rankedQueue(found) {
 }
 
 // The row ids a verdicts file marks reviewed, under their current ids: a review of a row since renamed counts for it.
+/**
+ * @param {string} text
+ * @param {Readonly<Record<string, string>>} renames each retired id and the one that replaces it
+ */
 export function reviewedIds(text, renames) {
   const ids = text
     .split('\n')
     .filter((line) => line.trim())
-    .map((line) => JSON.parse(line).id)
-    .filter(Boolean);
+    .flatMap((line) => {
+      /** @type {{ id?: string }} */
+      const verdict = JSON.parse(line);
+      return verdict.id ? [verdict.id] : [];
+    });
   return new Set(ids.map((id) => renames[id] ?? id));
 }
 
@@ -81,30 +114,43 @@ async function main() {
   if (!values.reviewed || !values.out)
     throw new Error('usage: review-probe.mjs --reviewed <verdicts.jsonl> --out <dir> [id ...]');
   const built = resolve(values.built);
+  /** @type {Manifest} */
   const manifest = JSON.parse(readFileSync(join(built, MANIFEST), 'utf8'));
+  /** @type {{ id: string; newId: string }[]} */
   const listed = values.renames ? JSON.parse(readFileSync(values.renames, 'utf8')) : [];
-  const renames = { ...manifest.renames, ...Object.fromEntries(listed.map(({ id, newId }) => [id, newId])) };
+  const renames = {
+    ...manifest.renames,
+    ...Object.fromEntries(listed.map(/** @returns {[string, string]} */ ({ id, newId }) => [id, newId])),
+  };
   const reviewed = reviewedIds(readFileSync(values.reviewed, 'utf8'), renames);
-  const rows = Object.values(JSON.parse(compileJsonnetFile(CATALOGUE)))
+  /** @type {Record<string, ReviewRow[]>} */
+  const catalogue = JSON.parse(compileJsonnetFile(CATALOGUE));
+  const rows = Object.values(catalogue)
     .flat()
     .filter(({ id }) => (positionals.length > 0 ? positionals.includes(id) : !reviewed.has(id)));
   const models = new Map(manifest.models.map(({ id, pack, path }) => [id, join(built, pack, path)]));
 
+  // shapeProbe.mjs is not type-checked, so its findings are typed here, where the queue reads them.
+  /** @type {WorkerPool<(path: string) => ShapeFinding[]>} */
   const pool = workerPool(
     new URL('./shapeProbe.mjs', import.meta.url),
     'modelFindings',
     ...(values.workers ? [Number(values.workers)] : []),
   );
+  /** @type {Record<string, Finding[]>} */
   const found = {};
+  /** @type {Record<string, string>} */
   const failed = {};
   try {
     await Promise.all(
       rows.map(async (row) => {
         try {
-          const shapes = models.has(row.id) ? await pool.run(models.get(row.id)) : [];
+          const model = models.get(row.id);
+          /** @type {ShapeFinding[]} */
+          const shapes = model === undefined ? [] : await pool.run(model);
           found[row.id] = [...shapes, ...rowRunFindings(row)];
         } catch (error) {
-          failed[row.id] = error.message;
+          failed[row.id] = error instanceof Error ? error.message : String(error);
         }
       }),
     );
