@@ -2,11 +2,29 @@
 // that fails. Jsonnet is evaluated here in Node, so the browser never does. The checker and the proposer are the build's
 // own (tools/swingClearance.mjs, tools/swingPropose.mjs); this module only reads their results into the shape the view
 // shows. It proposes and writes nothing: the author hand-merges a proposal, as with Save (see the README).
+/** @import { SitePieces } from '../../../siteOverlap.mjs' */
+import { lookup } from '../../../../site/lookup.mjs';
 import { DEFAULT_CACHE } from '../../../generation.mjs';
 import { readSitePieces } from '../../../siteOverlap.mjs';
 import { refreshJsonnetSources } from '../../../sources.mjs';
 import { swingReport, swingResults } from '../../../swingClearance.mjs';
 import { workerPool } from '../../../workerPool.mjs';
+
+/**
+ * Only what the search reads: the pieces of this vehicle and of the parent whose allowances it inherits. A vehicle or a
+ * parent the pieces do not hold is refused by name.
+ * @param {SitePieces} pieces
+ * @param {string} vehicle
+ * @returns {SitePieces}
+ */
+export function familySlice(pieces, vehicle) {
+  const { parent } = lookup(pieces.vehicles, vehicle, 'vehicle');
+  const family = parent === null ? [vehicle] : [vehicle, parent];
+  return {
+    ...pieces,
+    vehicles: Object.fromEntries(family.map((name) => [name, lookup(pieces.vehicles, name, 'vehicle')])),
+  };
+}
 
 export function vehicleApi({ root, cache = DEFAULT_CACHE }) {
   // The first request pays for evaluating every vehicle and sweeping the ones the cache lacks; later ones reuse it until
@@ -41,13 +59,7 @@ export function vehicleApi({ root, cache = DEFAULT_CACHE }) {
       const { pieces, report } = await load();
       const verdict = report.verdicts[vehicle]?.[site];
       if (!verdict) throw new Error(`${vehicle} has no moving site ${site}`);
-      // Only what the search reads goes to the worker: this vehicle and the parent whose allowances it inherits.
-      const family = [vehicle, pieces.vehicles[vehicle].parent].filter(Boolean);
-      const task = {
-        pieces: { ...pieces, vehicles: Object.fromEntries(family.map((name) => [name, pieces.vehicles[name]])) },
-        vehicle,
-        site,
-      };
+      const task = { pieces: familySlice(pieces, vehicle), vehicle, site };
       const pool = workerPool(new URL('../../../swingPropose.mjs', import.meta.url), 'proposeTask', 1);
       try {
         return { vehicle, site, part: verdict.part, ...(await pool.run(task)) };
