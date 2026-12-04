@@ -1,3 +1,4 @@
+// @ts-check
 // Draws the doll, bare or dressed, in poses as tiles of four views, so a pose file, a fixture or a wearable's fit in a
 // pose can be reviewed without opening the page. The drawing is the posing page's own (site/pose.mjs): this builds the
 // showcase from the tree and drives the page in headless Chromium.
@@ -13,12 +14,13 @@
 // <out>/skin-[<doll>-]<pose>[-<wear>].png and with --screenshot <out>/ui-<pose>[-<wear>].png; prints one line per pose
 // with the limits that held, the reach residuals, the grips, the clearance findings and the covered skin each view
 // shows.
+/** @import { posed } from '../site/pose.mjs' */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { countBy } from '../site/countBy.mjs';
-import { buildSite, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
+import { buildSite, firstLineOf, launchBrowser, openPage, serveSite } from './reviewSite.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 const { values, positionals } = parseArgs({
@@ -46,20 +48,36 @@ const wear = values.wear.split(',').filter(Boolean);
 const size = Number(values.size);
 const UI_VIEWPORT = { width: 1400, height: 900 };
 
+/**
+ * @param {string} path
+ * @returns {unknown}
+ */
+const readPoseFile = (path) => JSON.parse(readFileSync(resolve(path), 'utf8'));
 // A fixture by name, or a pose file read here so the page need not reach outside the site; the doll at rest when none.
+/** @type {{ name: string; pose: unknown }[]} */
 const poses =
   positionals.length === 0
     ? [{ name: 'rest', pose: undefined }]
     : positionals.map((given) =>
         given.endsWith('.json')
-          ? { name: basename(given, '.json'), pose: JSON.parse(readFileSync(resolve(given), 'utf8')) }
+          ? { name: basename(given, '.json'), pose: readPoseFile(given) }
           : { name: given, pose: given },
       );
+/**
+ * @param {string} prefix
+ * @param {string} name
+ */
 const fileName = (prefix, name) =>
   `${prefix}${values.doll ? `${values.doll}-` : ''}${name}${wear.length > 0 ? `-${wear.join('+')}` : ''}.png`;
+/**
+ * @param {string} path
+ * @param {string} dataUrl
+ */
 const writePng = (path, dataUrl) => writeFileSync(path, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
 
+/** @param {readonly number[]} angles */
 const list = (angles) => angles.map((a) => a.toFixed(1)).join('/');
+/** @param {Pick<Awaited<ReturnType<typeof posed>>, 'report' | 'clearance' | 'skin'>} facts */
 const describe = ({ report, clearance, skin }) =>
   [
     report.clamped.length === 0
@@ -108,7 +126,7 @@ try {
       console.log(`${name}: ${describe(facts)}`);
     } catch (error) {
       failed++;
-      console.log(`FAILED ${name}: ${error.message.split('\n')[0]}`);
+      console.log(`FAILED ${name}: ${firstLineOf(error)}`);
     }
   }
   if (values.screenshot) {
@@ -124,7 +142,7 @@ try {
         await ui.close();
       } catch (error) {
         failed++;
-        console.log(`FAILED ui ${name}: ${error.message.split('\n')[0]}`);
+        console.log(`FAILED ui ${name}: ${firstLineOf(error)}`);
       }
     }
   }
