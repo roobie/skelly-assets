@@ -4,19 +4,18 @@
 // group the vehicle and list what is wrong with it.
 // Usage: node tools/vehicle-gallery.mjs [--built built] [--sheet look/sheet] [--out <sheet>/gallery.html] [--stale]
 // --stale also lists each vehicle whose render predates its built model and fails when there is one.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 /** @import { DrawnRow, FailedRow } from './model-sheet.mjs' */
-import { isList } from '../site/isList.mjs';
+/** @import { GalleryReview } from './galleryReview.mjs' */
 import { compareCodeUnits } from './codeUnitOrder.mjs';
-import { isObject } from './facetTerms.mjs';
+import { readReview, tilePath } from './galleryReview.mjs';
 import { LOOK_DIR, lookDigest, staleIds } from './look.mjs';
 import { MANIFEST } from './manifest.mjs';
 import { readManifest } from './model-history.mjs';
 
-/** @typedef {{ family?: string | undefined; faults: readonly unknown[] }} GalleryReview What a reviewer wrote of a vehicle. */
 /**
  * A sheet row with what the page shows of the vehicle beside it, and how its review stands.
  * @typedef {(DrawnRow | FailedRow) & {
@@ -61,31 +60,13 @@ const stale = new Set(staleIds(rows, (id) => lookDigest(built, manifest, id)));
 const escapeHtml = (text) =>
   String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** @param {string} id */
-const tileOf = (id) => join(sheetDir, 'tiles', `${id}.png`);
-
-/**
- * The review written for a vehicle, if any, and whether the render is newer than it.
- * @param {string} id
- * @returns {{ review?: GalleryReview; reviewStale?: boolean }}
- */
-function readReview(id) {
-  const path = join(sheetDir, 'reviews', `${id}.json`);
-  if (!existsSync(path)) return {};
-  // Written by hand, so it is read as unknown and narrowed to what the page shows.
-  /** @type {unknown} */
-  const written = JSON.parse(readFileSync(path, 'utf8'));
-  if (!isObject(written) || !isList(written.faults)) throw new Error(`${path} has no faults list`);
-  const { family, faults } = written;
-  if (family !== undefined && typeof family !== 'string') throw new Error(`${path} names a family that is no text`);
-  const pictured = existsSync(tileOf(id));
-  return { review: { family, faults }, reviewStale: pictured && statSync(path).mtimeMs < statSync(tileOf(id)).mtimeMs };
-}
+const tileOf = (id) => tilePath(sheetDir, id);
 
 /** @type {GalleryVehicle[]} */
 const vehicles = pairs.map(({ row, listing }) => {
   const shown = { ...row, title: listing.title, tags: listing.tags ?? {} };
   try {
-    return { ...shown, stale: stale.has(row.id), ...readReview(row.id) };
+    return { ...shown, stale: stale.has(row.id), ...readReview(sheetDir, row.id) };
   } catch (error) {
     return { ...shown, broken: String(error) };
   }
