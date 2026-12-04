@@ -1,7 +1,8 @@
 ---
 type: breaking
 ---
-`rifle_assault` takes the fixed 4x prism, 5-25x, holographic and digital thermal optics on its upper rail, in place of its rail rear sight. Its rail sights `ar15_rear_sight` and `ar15_rail_front_sight` are now attachments, fitted by default, rather than loose parts.
+`rifle_assault` takes every rail optic but the hunting 3-9x on its upper rail, in place of its rail rear sight; the 5-25x and LPVO only once its front post is off. Its rail sights `ar15_rear_sight` and `ar15_rail_front_sight` are now attachments, fitted by default, that clamp only a Picatinny rail, so they also fit `rifle_ak` and `rifle_anti_materiel`; the generic rail sights gain the AR's rearmost handguard and foremost upper notches. The hunting 3-9x clamps scope bases, so it stays on `rifle_hunting` alone. The ring feet of the thermal, 4x prism, 5-25x, 3-9x and LPVO are centred on the rail, so their collision boxes are 4 mm narrower. `rifle_assault`'s sidecar grows from 1.6 to 6.1 MB, from 8,694 to 33,731 compatibility pairs, nearly all of them two rail sights placed together.
 
 Upgrade:
-- Register an attachment item for each of `ar15_rear_sight` and `ar15_rail_front_sight`, as for `rail_rear_sight`, since `rifle_assault` fits them by default.
+- Register an attachment item for each of `ar15_rear_sight` (48 g) and `ar15_rail_front_sight` (31.2 g), as for `rail_rear_sight`, importing their `ar15_rear_sight.model.json` and `ar15_rail_front_sight.model.json` sidecars among the attachment models; their sidecars no longer carry a part mass.
+- Address their standalone models' nodes by their new names, `ar15-rear-sight:ar15-rear-sight` (was `ar15_rear_sight:rear-sight`) and `ar15-rail-front-sight:ar15-rail-front-sight` (was `ar15_rail_front_sight:rail-front-sight`).
