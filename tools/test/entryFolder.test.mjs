@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { entryFolder, SHARED_ENTRY_LIFE_MS, TEMPORARY_LIFE_MS } from '../entryFolder.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -96,6 +98,45 @@ test('a kind folder made before its store was shared fails naming the chmod it n
     chmodSync(store, SHARED.mode);
     assert.throws(() => entryFolder(store, 'kind'), new RegExp(`chmod 2775 ${join(store, 'kind')}$`));
   }));
+
+// Each maker waits for one instant and then makes the same run of folders, so every folder has makers arriving
+// together; a folder that showed at its name before its mode was set would fail the makers that found it so.
+test('makers of one kind folder of a shared store at once all get it shared', async () => {
+  const store = mkdtempSync(join(tmpdir(), 'entry-folder-'));
+  chmodSync(store, SHARED.mode);
+  try {
+    const script = `
+      import process from 'node:process';
+      const { entryFolder } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../entryFolder.mjs')).href)});
+      const [store, start] = process.argv.slice(1);
+      process.umask(0o022);
+      while (Date.now() < Number(start));
+      for (let i = 0; i < 200; i++) entryFolder(store, 'kind' + i);`;
+    const start = String(Date.now() + 500);
+    const failures = await Promise.all(
+      Array.from(
+        { length: 4 },
+        () =>
+          /** @type {Promise<string>} */ (
+            new Promise((done) => {
+              const maker = spawn(process.execPath, ['--input-type=module', '-e', script, store, start]);
+              let stderr = '';
+              maker.stderr.on('data', (chunk) => {
+                stderr += chunk;
+              });
+              maker.on('exit', (code) => done(code === 0 ? '' : stderr));
+            })
+          ),
+      ),
+    );
+    assert.deepEqual(failures, ['', '', '', '']);
+    const names = readdirSync(store);
+    assert.equal(names.length, 200, 'no folder is left beside the ones made');
+    for (const name of names) assert.equal(statSync(join(store, name)).mode & 0o2070, 0o2070, name);
+  } finally {
+    rmSync(store, { recursive: true, force: true });
+  }
+});
 
 /** @type {[string, number | undefined][]} */
 const STORES = [
