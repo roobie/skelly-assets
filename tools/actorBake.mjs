@@ -11,7 +11,7 @@ import { fileBody, fileClips } from './actorFrame.mjs';
 import { actorMesh, GLB_ASSET, meshNode, meshPrimitive } from './actorMesh.mjs';
 import { riggedGlb } from './actorRig.mjs';
 import { rigTimelines } from './actorRigClips.mjs';
-import { moveClips } from './clipPaths.mjs';
+import { moveClips, nestedClips } from './clipPaths.mjs';
 import { glbBuilder } from './glb.mjs';
 import { meshBones } from './packages/mobgen/src/core/mesh.ts';
 import { HUMANOID_GAIT_STYLE_RANGES } from './packages/mobgen/src/mob/humanoid.ts';
@@ -121,6 +121,8 @@ export function bakeActor(row, template, generated) {
     }),
   );
   const clips = moveClips(fileClips(emitClips(figure, template, row)), row.clip_paths);
+  const nested = nestedClips(clips);
+  if (nested.length > 0) throw new Error(`${row.id}: a clip holds no clip, but ${nested.join('; ')}`);
   const fused = template.bodyPlan === 'fused-mass';
   const meshes = fused
     ? meshBones(generated.realized.voxels, body.bones.length, { perCell: true })

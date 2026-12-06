@@ -197,7 +197,7 @@ test('the viewer offers a button for a clip and for each playable clip of a grou
   const set = {
     idle: { slack: { base: {}, motion: [] } },
     move: { trudge: posed, shamble: posed },
-    attack: { 'lunge-grab': { kind: 'overlay' } },
+    attack: { 'lunge-grab': { kind: 'overlay' }, 'two-hand-swing': posed },
     walk: posed,
   };
   assert.deepEqual(
@@ -206,6 +206,7 @@ test('the viewer offers a button for a clip and for each playable clip of a grou
       ['walk', 'Walk'],
       ['move/trudge', 'Trudge'],
       ['move/shamble', 'Shamble'],
+      ['attack/two-hand-swing', 'Two hand swing'],
     ],
   );
 });
