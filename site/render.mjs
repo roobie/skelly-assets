@@ -588,7 +588,7 @@ const CLIP_BUTTONS = { walk: 'Walk', move: 'Move', attack: 'Attack', pounce: 'Po
 /**
  * One button for each playable clip the set holds under a key of CLIP_BUTTONS: that clip, or each of a group's, since
  * a group's clips are the choices a game plays apart, a trudge or a run. A grouped clip's button is labelled by its own
- * name, so a new clip in a group needs no change here.
+ * name, its hyphens read as spaces, so a new clip in a group needs no change here.
  * @param {ClipTree} set
  * @returns {{ path: string, label: string, clip: ClipTree }[]} `path` is the clip's keys joined by `/`
  */
@@ -601,7 +601,7 @@ export function viewerClips(set) {
         if (leaf === undefined) throw new Error(`the ${key} clips hold a clip at no path`);
         return {
           path: path.join('/'),
-          label: path.length === 1 ? name : leaf.charAt(0).toUpperCase() + leaf.slice(1),
+          label: path.length === 1 ? name : (leaf.charAt(0).toUpperCase() + leaf.slice(1)).replaceAll('-', ' '),
           clip,
         };
       }),
