@@ -231,6 +231,7 @@ local heads = import 'tools/jsonnet/heads.libsonnet';
   'models/catalogue/sets/flesh-chunks.libsonnet': heads.of(import 'models/catalogue/sets/flesh-chunks.libsonnet'),
   'models/catalogue/sets/food-medical.libsonnet': heads.of(import 'models/catalogue/sets/food-medical.libsonnet'),
   'models/catalogue/sets/galvanised-trashcan.libsonnet': heads.of(import 'models/catalogue/sets/galvanised-trashcan.libsonnet'),
+  'models/catalogue/sets/gem-vendor-stall.libsonnet': heads.of(import 'models/catalogue/sets/gem-vendor-stall.libsonnet'),
   'models/catalogue/sets/gym.libsonnet': heads.of(import 'models/catalogue/sets/gym.libsonnet'),
   'models/catalogue/sets/hand-tools.libsonnet': heads.of(import 'models/catalogue/sets/hand-tools.libsonnet'),
   'models/catalogue/sets/handhelds.libsonnet': heads.of(import 'models/catalogue/sets/handhelds.libsonnet'),
