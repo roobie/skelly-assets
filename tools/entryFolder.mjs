@@ -66,15 +66,25 @@ const keepFromGroup = (path) => {
 };
 
 // Makes `dir` and its missing parents, each shared with the group when the folder it is made in is shared, and private
-// when it is not.
+// when it is not. A folder is made beside its name and renamed to it once its mode is set, so a second maker never
+// finds it with the mode the umask gave it and takes it for a folder made before its store was shared.
 /** @param {string} dir */
 const makeFolder = (dir) => {
   const target = resolve(dir);
-  const first = mkdirSync(target, { recursive: true });
-  if (first === undefined) return;
-  const made = [];
-  for (let at = target; at.length >= first.length; at = dirname(at)) made.unshift(at);
-  for (const at of made) (isShared(dirname(at)) ? shareWithGroup : keepFromGroup)(at);
+  if (statSync(target, { throwIfNoEntry: false })) return;
+  const parent = dirname(target);
+  if (parent !== target) makeFolder(parent);
+  const temporary = temporaryOf(target);
+  mkdirSync(temporary);
+  (isShared(parent) ? shareWithGroup : keepFromGroup)(temporary);
+  try {
+    renameSync(temporary, target);
+  } catch (error) {
+    rmSync(temporary, { recursive: true, force: true });
+    // Another maker's folder is there, and already has a file in it.
+    if (!(error instanceof Error && 'code' in error && (error.code === 'ENOTEMPTY' || error.code === 'EEXIST')))
+      throw error;
+  }
 };
 
 /** @param {string} path */
