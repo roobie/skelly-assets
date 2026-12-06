@@ -359,6 +359,40 @@ describe('voxelize', () => {
     expect(Math.max(...across) - Math.min(...across)).toBeCloseTo(0.004, 9);
   });
 
+  // The voxel levels a fill's faces lie on along `axis`: two for a plate drawn flat, its bottom and its top.
+  const levelsAlong = (min: readonly number[], max: readonly number[], axis: number, cell: number): number[] => {
+    const turned = (corner: readonly number[]) => [0, 1, 2].map((k) => corner[(k - axis + 3) % 3]!);
+    const { groups } = draw([box(turned(min), turned(max))], cell);
+    const along = Array.from([...groups.values()][0]!.positions).filter((_, i) => i % 3 === axis);
+    return [...new Set(along.map((value) => Math.round(value / cell)))].sort((a, b) => a - b);
+  };
+
+  it.each([0, 1, 2])(
+    'draws a plate whose faces lie on rows of voxel centres flat and no thicker, along axis %i',
+    (axis) => {
+      // At a 10 mm grain centres sit at odd multiples of 5 mm, so both faces of a 20 mm plate from -55 to -35 mm lie on
+      // rows of centres. Each sample line computes those depths apart, and by their rounding alone the far row was kept
+      // on some lines and left on others. The plate takes the row at its face further from the origin only.
+      const levels = levelsAlong(
+        [-0.055, -0.057994965337214516, -0.054822044691453714],
+        [-0.035, 0.01820016265297316, 0.016058323386152425],
+        axis,
+        0.01,
+      );
+      expect(levels).toEqual([-6, -4]);
+    },
+  );
+
+  it.each([0, 1, 2])(
+    'keeps both rows of centres where a plate lying on them straddles the origin, along axis %i',
+    (axis) => {
+      // Both faces are the further one from the origin, so the plate keeps its symmetry about it and gains a voxel: the
+      // 4 mm plate centred on 0 at a 4 mm grain is two voxels thick, and one from -2 to 6 mm is three.
+      expect(levelsAlong([-0.002, -0.0325, -0.0445], [0.002, 0.0098, 0.0259], axis, 0.004)).toEqual([-1, 1]);
+      expect(levelsAlong([-0.002, -0.0325, -0.0445], [0.006, 0.0098, 0.0259], axis, 0.004)).toEqual([-1, 2]);
+    },
+  );
+
   it('refuses a grain that is not a positive number', () => {
     expect(() => draw([box([0, 0, 0], [1, 1, 1])], 0)).toThrow(POSITIVE);
     expect(() => draw([box([0, 0, 0], [1, 1, 1])], Number.NaN)).toThrow(POSITIVE);

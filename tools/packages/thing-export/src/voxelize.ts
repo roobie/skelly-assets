@@ -279,11 +279,24 @@ const joinSpans = (all: readonly Spans[], grain: number): Spans => {
   return joined;
 };
 
-/** The first and last voxel whose centre lies in the span, ends included; first > last when it holds none. */
-const centresIn = ([from, to]: Span, grain: number): [number, number] => [
-  Math.ceil(from / grain - 0.5),
-  Math.floor(to / grain - 0.5),
-];
+/**
+ * The first and last voxel whose centre lies in the span; first > last when it holds none. A centre within a seam of
+ * an end is on it, and each sample line computes the end apart, so left to the arithmetic a face lying on a row of
+ * centres would take that row on one line and leave it on the next. Such a centre counts as nudged toward the origin,
+ * as the sample lines across the ray are (`sampleAt`), so the three ray axes agree on the row: the solid takes it at
+ * its end further from the origin and leaves it at the nearer one, which keeps a solid's thickness and draws one that
+ * is symmetric about the origin symmetrically.
+ */
+const centresIn = ([from, to]: Span, grain: number): [number, number] => {
+  const low = from / grain - 0.5;
+  const high = to / grain - 0.5;
+  const lowTie = Math.round(low);
+  const highTie = Math.round(high);
+  return [
+    Math.abs(low - lowTie) > SEAM_VOXELS ? Math.ceil(low) : lowTie >= 0 ? lowTie + 1 : lowTie,
+    Math.abs(high - highTie) > SEAM_VOXELS ? Math.floor(high) : highTie >= 0 ? highTie : highTie - 1,
+  ];
+};
 
 /**
  * The voxel holding a point on a ray. A point on a lattice plane, to within a seam, takes the voxel above it: each sample
