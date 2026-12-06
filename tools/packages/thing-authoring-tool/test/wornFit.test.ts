@@ -51,17 +51,25 @@ const shell = async (id: string) => {
   };
 };
 
-// Both torso garments take the over-jacket gear, so it must clear each of them.
+// Both torso garments take the over-jacket gear, so every piece of it must clear each of them: a piece ending at the
+// height of a garment's step out is drawn one row into the wider part unless its end lies on a voxel face there
+// (models/kits/worn-carry.libsonnet, `stepAt`), and each piece ends where its own measures put it.
 const GARMENTS = ['jacket_worn_body', 'hoodie_worn_body'];
+const CARRIED = recipes.map(({ id }) => id).filter((id) => id.endsWith('_worn_jacket'));
 // Each shell exports once, as the file loads: a garment's export fills its whole volume with voxels, which costs far
 // more than the check, and the time limit of a case belongs to its check, not to the models it reads.
-const shells = new Map(
-  await Promise.all([...GARMENTS, 'utility_vest_worn_jacket'].map(async (id) => [id, await shell(id)] as const)),
-);
-const vest = shells.get('utility_vest_worn_jacket')!;
+const shells = new Map(await Promise.all([...GARMENTS, ...CARRIED].map(async (id) => [id, await shell(id)] as const)));
 
-it.each(GARMENTS)('exports the over-jacket utility vest clear of %s', (id) => {
-  const garment = shells.get(id)!;
-  expect(garment.points.filter(vest.contains)).toHaveLength(0);
-  expect(vest.points.filter(garment.contains)).toHaveLength(0);
+it('has over-jacket gear to check', () => {
+  expect(CARRIED).toEqual(expect.arrayContaining(['utility_vest_worn_jacket', 'stab_vest_worn_jacket']));
 });
+
+it.each(CARRIED.flatMap((carried) => GARMENTS.map((garment) => [carried, garment] as const)))(
+  'exports %s clear of %s',
+  (carriedId, garmentId) => {
+    const carried = shells.get(carriedId)!;
+    const garment = shells.get(garmentId)!;
+    expect(garment.points.filter(carried.contains)).toHaveLength(0);
+    expect(carried.points.filter(garment.contains)).toHaveLength(0);
+  },
+);
