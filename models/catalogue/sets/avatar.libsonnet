@@ -94,11 +94,14 @@ local neckPin = jointPin('head') { normal: [0, -1, 0] };
     // The pivots code poses from: the spine, the neck where the torso meets the head and the head's own pivot above
     // it, each at the bust's joint, a clavicle at each clavicle's joint, a shoulder at each deltoid cap's centre and a
     // hip at the leg's hip joint. Left is the figure's left, +x. The brow, where the hair meets the face, is where a
-    // hat's brim sits (models/dressing.libsonnet).
+    // hat's brim sits (models/dressing.libsonnet). The head frame is where the game hangs band-fitted head gear, on the
+    // centre line `headFrameRise` above the head's joint; the build holds it to the frame the gear is fitted in
+    // (models/head-band.libsonnet, `frame`; tools/strap-fit.mjs, `frameFindings`).
     anchors: {
       spine: { part: 'torso', at: bust.joints.spine },
       neck: { part: 'neck', at: bust.joints.neck },
       head: { part: 'neck', at: bust.joints.head },
+      head_frame: { part: 'head', at: [0, bust.headFrameRise, 0] },
       brow: { part: 'head', solid: 'hair-0', fraction: [0.5, 0, 0.5] },
       eye_left: { part: 'head', solid: 'left-eye', fraction: [0.5, 0.5, 1] },
       eye_right: { part: 'head', solid: 'right-eye', fraction: [0.5, 0.5, 1] },

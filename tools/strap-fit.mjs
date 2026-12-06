@@ -167,6 +167,28 @@ export function anchorFindings({ head, anchors, frame, worn, model }) {
   });
 }
 
+// The built bust's anchor at the head frame, which the game reads rather than copying `frame.height`.
+const HEAD_FRAME = 'head_frame';
+
+/**
+ * The ways the built bust's head frame anchor fails to stand where the band-fitted models are fitted: on the bust's
+ * centre line, `frame.height` up it. The game hangs worn head gear on the anchor, so gear fitted in another frame
+ * would float or sink on the head.
+ * @param {object} fit
+ * @param {Vec3 | undefined} fit.headFrame The bust's `head_frame` anchor, in the bust model frame.
+ * @param {HeadFrame} fit.frame
+ */
+export function frameFindings({ headFrame, frame }) {
+  if (!headFrame) return [`${BUST}: no ${HEAD_FRAME} anchor`];
+  /** @type {Vec3} */
+  const fitted = [0, frame.height, 0];
+  if (perAxis((k) => Math.abs(headFrame[k] - fitted[k])).every((off) => off <= COINCIDENT)) return [];
+  return [
+    `${BUST}: its ${HEAD_FRAME} anchor ${at(headFrame)} is not where the head gear is fitted, ${at(fitted)} ` +
+      '(models/head-band.libsonnet, frame)',
+  ];
+}
+
 // A gear model's strap as one mesh in its model frame, as its file draws it.
 /**
  * @param {Buffer} buffer
@@ -210,7 +232,7 @@ export function formFile(entry, form) {
 /**
  * A built tree's models, whose manifest is `manifest`, in `form` (`formFile`): `glbOf(id)` and `anchorsOf(id)` read a
  * model's file and its anchors, which are the voxel build's in either form, `head` is the player bust's head as one
- * mesh in the bust model frame and `headBrow` the bust's brow anchor, if it has one.
+ * mesh in the bust model frame, and `headBrow` and `headFrame` the bust's brow and head frame anchors, if it has them.
  * @param {string} built
  * @param {{ models: readonly BuiltModel[] }} manifest
  * @param {'voxel' | 'smooth'} [form]
@@ -235,12 +257,13 @@ export function builtModels(built, manifest, form = 'voxel') {
   };
   const head = modelMeshes(glbOf(BUST)).find(({ part }) => part === 'head');
   if (!head) throw new Error(`${BUST} has no head part`);
-  return { glbOf, anchorsOf, head, headBrow: anchorsOf(BUST).brow };
+  const bust = anchorsOf(BUST);
+  return { glbOf, anchorsOf, head, headBrow: bust.brow, headFrame: bust[HEAD_FRAME] };
 }
 
 /**
- * The strap findings of every band-fitted gear model in a built tree, whose manifest is `manifest`; `worn` is where the
- * game wears each. An empty table is a finding, so the check never passes having checked nothing.
+ * The strap findings of every band-fitted gear model in a built tree, whose manifest is `manifest`, after those of the
+ * bust's head frame anchor they all hang on; `worn` is where the game wears each. An empty table is a finding, so the check never passes having checked nothing.
  * @param {string} built
  * @param {{ models: readonly BuiltModel[] }} manifest
  * @param {string} [root]
@@ -249,8 +272,8 @@ export function builtModels(built, manifest, form = 'voxel') {
 export function treeStrapFindings(built, manifest, root = repo, worn = readBandFit(root).worn) {
   if (Object.keys(worn).length === 0) return ['models/head-band.libsonnet wears no band-fitted model'];
   const { frame } = readBandFit(root);
-  const { glbOf, anchorsOf, head } = builtModels(built, manifest);
-  return Object.entries(worn).flatMap(([model, place]) => [
+  const { glbOf, anchorsOf, head, headFrame } = builtModels(built, manifest);
+  const fitted = Object.entries(worn).flatMap(([model, place]) => [
     ...strapFindings({
       head,
       strap: strapMesh(glbOf(model), model),
@@ -261,4 +284,5 @@ export function treeStrapFindings(built, manifest, root = repo, worn = readBandF
     }),
     ...anchorFindings({ head, anchors: anchorsOf(model), frame, worn: place, model }),
   ]);
+  return [...frameFindings({ headFrame, frame }), ...fitted];
 }
