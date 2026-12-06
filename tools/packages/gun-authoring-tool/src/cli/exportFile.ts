@@ -1,7 +1,7 @@
 import { parseAssemblyJson } from '@skelly/construct/assembly/parseAssembly.ts';
 import type { Assembly } from '@skelly/construct/assembly/schema.ts';
 import type { AppearanceContext, GlbAssetIdentity, VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
-import { loadGunDesign } from '../gun/designLoader.ts';
+import { designAppearance, loadGunDesign } from '../gun/designLoader.ts';
 import { exportGunGlb, type GunDeadvoxModelEntry, type GunExportMetadata } from '../gun/exportGlb.ts';
 import { GUN_APPEARANCE } from '../gun/palette.ts';
 import type { PartItems } from '../gun/physical.ts';
@@ -97,10 +97,7 @@ const readDesignAssembly = (text: string): ReadAssemblyResult => {
       : { excludedAttachments: loaded.design.excludedAttachments }),
     warnings: loaded.issues.map((issue) => `design issue (${issue.code}): ${issue.message}`),
     ...(loaded.design.calibre === undefined ? {} : { calibre: loaded.design.calibre }),
-    appearance: {
-      appearanceProfile: loaded.design.template,
-      ...(loaded.design.finish ? { finish: loaded.design.finish } : {}),
-    },
+    appearance: designAppearance(loaded.design),
   };
 };
 

@@ -2,6 +2,7 @@
   "format": 1,
   "template": "pump-shotgun",
   "platform": { "id": "pump-shotgun", "sizeClass": "pump-shotgun" },
+  "paintable": ["furniture"],
   "calibre": "12-gauge-00-buck",
   "assembly": {
     "name": "archetype-pump-shotgun",
