@@ -158,8 +158,12 @@ judged on the shape the solids make together: a stretch cut short only where one
 the next, such as a curve facet's corner, keeps its voxel inside that shape, because a voxel
 at its own middle would stick out as a sliver. A stretch centred on a lattice plane always
 keeps the voxel on the same side of it, because each sample line computes that middle
-apart, and leaving the tie to rounding zigzags a thin bar between two layers. See
-`src/voxelize.ts`, `fillSource`, `fillAlong` and `cellOf`.
+apart, and leaving the tie to rounding zigzags a thin bar between two layers. A face lying
+on a row of voxel centres is a tie of the same kind: the solid takes that row at its face
+further from the origin and leaves it at the nearer one, as a sample line across the ray
+is nudged toward the origin, so the solid keeps its thickness, and one that is symmetric
+about the origin is drawn symmetrically. See `src/voxelize.ts`, `fillSource`, `fillAlong`,
+`cellOf` and `centresIn`.
 
 A voxelized model keeps every part that connects to another part connected, because a
 model whose joining parts drop out reads as floating pieces, not as one object. Voxels
