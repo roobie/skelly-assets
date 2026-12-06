@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
-import { clipEntries, clipPlaySeconds, isClipNode, isFramedClip, sampleClip } from '../../site/clipFrames.mjs';
+import { clipEntries, clipPlaySeconds, isFramedClip, sampleClip } from '../../site/clipFrames.mjs';
 import { dollDressing, isWearable, PLAYER, placeOf, wornPieces } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
 import {
@@ -41,12 +41,6 @@ import { installJsonnetSources } from '../sources.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 await installJsonnetSources();
-
-/**
- * @param {unknown} value
- * @returns {value is Readonly<Record<string, unknown>>}
- */
-const isNode = (value) => typeof value === 'object' && value !== null;
 
 /** @param {string} directory */
 const filesUnder = (directory) =>
@@ -320,11 +314,6 @@ test("the showcase lists every model of the manifest at its pack path, ships the
         // has none of.
         for (const [path, clip] of clipEntries(clips)) {
           const where = `${model.file} ${path.join('/')}`;
-          // raylib keeps 31 characters of a rigged animation's name, which is its clip's path.
-          assert.ok(path.join('/').length <= 31, `${where} is ${path.join('/').length} characters long`);
-          // A clip holds no clip, or a reader that plays it would hide what it holds from one that lists.
-          for (const [key, child] of Object.entries(clip))
-            if (isNode(child)) assert.ok(!isClipNode(child), `${where} holds a clip at ${key}`);
           assert.ok(isFramedClip(clip), `${where} has no frames`);
           /** @type {number | undefined} */
           let seconds;

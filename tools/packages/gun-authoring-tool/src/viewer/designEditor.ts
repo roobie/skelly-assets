@@ -19,6 +19,7 @@ export interface DesignEditorState {
   readonly platform?: PlatformChoice;
   readonly items?: PartItems;
   readonly excludedAttachments?: readonly string[];
+  readonly paintable?: readonly string[];
   readonly finish?: Readonly<Record<string, string>>;
   readonly origin?: DesignOrigin;
   /** Explicit values already present in a design file are all deliberate choices. */
@@ -90,6 +91,7 @@ export const editorStateFromDesign = (design: GunDesign, template: Template | un
   ...(design.platform === undefined ? {} : { platform: design.platform }),
   ...(design.items ? { items: design.items } : {}),
   ...(design.excludedAttachments === undefined ? {} : { excludedAttachments: design.excludedAttachments }),
+  ...(design.paintable === undefined ? {} : { paintable: design.paintable }),
   ...(design.finish ? { finish: design.finish } : {}),
   ...(design.origin ? { origin: design.origin } : {}),
   chosenParams: Object.fromEntries(
@@ -438,6 +440,7 @@ export const saveDesign = (state: DesignEditorState, domain: Domain): SaveDesign
     ...(state.calibre === undefined ? {} : { calibre: state.calibre }),
     ...(state.platform === undefined ? {} : { platform: state.platform }),
     ...(state.excludedAttachments === undefined ? {} : { excludedAttachments: state.excludedAttachments }),
+    ...(state.paintable === undefined ? {} : { paintable: state.paintable }),
     assembly: chosenAssembly(state, domain),
     ...(Object.keys(selectedItems).length > 0 ? { items: selectedItems } : {}),
     locks: state.locks,

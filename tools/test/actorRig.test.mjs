@@ -301,8 +301,9 @@ function strayOf(buffer, bones, nodes, pose) {
 /**
  * A rigged GLB of one bone and one triangle, its root swaying through a timeline keyed at `times`.
  * @param {readonly number[]} times
+ * @param {string} [name] the timeline's, which names its animation
  */
-function swayingTriangle(times) {
+function swayingTriangle(times, name = 'sway') {
   /** @param {number} size */
   const perVertex = (size) => new Float32Array(3 * size);
   const mesh = {
@@ -321,7 +322,7 @@ function swayingTriangle(times) {
   const frames = times.map(/** @returns {Frame} */ (time) => ({ root: [time, 0, 0], rotations: {} }));
   return riggedGlb('triangle', [{ id: 'root', parent: null, head: [0, 0, 0] }], mesh, [
     {
-      name: 'sway',
+      name,
       times,
       frames,
       extras: { clip: {}, baked: { loop: false, durationSeconds: present(times.at(-1), 'the last key time') } },
@@ -333,6 +334,33 @@ function swayingTriangle(times) {
 test('a rigged GLB refuses key times that a float32 cannot tell apart', () => {
   assert.doesNotThrow(() => swayingTriangle([0, 0.5, 1]));
   assert.throws(() => swayingTriangle([0, 1, 1 + 1e-9]), /fall on one float32/);
+});
+
+// raylib reads a name into `name[32]`, so the limit is 31 bytes of UTF-8, not 31 characters.
+test('a rigged GLB refuses an animation name longer than 31 bytes', () => {
+  const still = [0, 1];
+  assert.doesNotThrow(() => swayingTriangle(still, 'standing/attack/'.padEnd(31, 'a')));
+  assert.throws(() => swayingTriangle(still, 'standing/attack/'.padEnd(32, 'a')), /is 32 bytes long, over the 31/);
+  // 30 characters, 31 bytes; then 31 characters, 32 bytes.
+  assert.doesNotThrow(() => swayingTriangle(still, 'standing/attack/é'.padEnd(30, 'a')));
+  assert.throws(() => swayingTriangle(still, 'standing/attack/é'.padEnd(31, 'a')), /is 32 bytes long, over the 31/);
+});
+
+// The bake names a row's animations by its moved paths, so a row's own path is held to the limit, not only a
+// template's: the bogling is the row that moves its clips.
+test("a row's clip path too long for an animation name fails its bake", () => {
+  const row = withId(readMobRows(), 'bogling', 'models/mobs.json row');
+  assert.ok(row.clip_paths, 'the bogling moves its clips');
+  const long = 'standing/attack/'.padEnd(40, 'a');
+  const out = mkdtempSync(join(tmpdir(), 'actor-rig-'));
+  try {
+    assert.throws(
+      () => exportMob({ ...row, clip_paths: { ...row.clip_paths, 'standing/attack': long } }, out),
+      /is 40 bytes long, over the 31/,
+    );
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });
 
 /**

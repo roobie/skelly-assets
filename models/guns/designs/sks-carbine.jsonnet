@@ -10,6 +10,8 @@ local own = {
   platform: { id: 'sks', sizeClass: 'sks' },
   calibre: '7.62x39',
   finish: { furniture: 'wood-walnut', metal: 'steel-blued' },
+  // The stock and handguard are made in wood and in polymer to one shape, so a copy chooses.
+  paintable: ['furniture'],
   assembly: {
     name: 'sks-carbine',
     description: 'Simonov SKS-45 carbine: one-piece walnut stock, fixed ten-round magazine, wooden handguard over the gas cylinder, tangent rear sight, AKM-pattern front sight.',
