@@ -20,9 +20,11 @@
 import { GLB_ASSET, meshNode, meshPrimitive } from './actorMesh.mjs';
 import { glbBuilder } from './glb.mjs';
 
-// A consumer that reads names into fixed buffers (raylib keeps 31 characters of an animation's) would mistake two
-// long names that share their start, so a longer name is refused.
+// A consumer that reads names into fixed buffers (raylib keeps 31 bytes of an animation's, in its `name[32]`) would
+// mistake two long names that share their start, so a longer name is refused. The limit is in bytes of UTF-8, as the
+// file stores a name: a name of 31 characters is longer where one of them is not ASCII.
 const NAME_LIMIT = 31;
+const utf8 = new TextEncoder();
 const MESH_NODE = 0;
 const ARMATURE_NODE = 1;
 const FIRST_JOINT = 2;
@@ -123,7 +125,11 @@ function heldTime(end) {
  * @param {readonly Pick<Bone, 'id' | 'head'>[]} bones
  */
 function animation(glb, timeline, bones) {
-  if (timeline.name.length > NAME_LIMIT) throw new Error(`rig: clip name ${timeline.name} is over ${NAME_LIMIT} long`);
+  const nameBytes = utf8.encode(timeline.name).length;
+  if (nameBytes > NAME_LIMIT)
+    throw new Error(
+      `rig: clip name ${timeline.name} is ${nameBytes} bytes long, over the ${NAME_LIMIT} a player keeps`,
+    );
   const end = timeline.times.at(-1) ?? 0;
   if (timeline.times[0] !== 0 || !(end > 0)) throw new Error(`rig: ${timeline.name} does not run on from time 0`);
   const pastEnd = heldTime(end);

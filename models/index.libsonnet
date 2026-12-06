@@ -230,6 +230,7 @@ std.flattenArrays([
   import 'models/catalogue/sets/flesh-chunks.libsonnet',
   import 'models/catalogue/sets/food-medical.libsonnet',
   import 'models/catalogue/sets/galvanised-trashcan.libsonnet',
+  import 'models/catalogue/sets/gem-vendor-stall.libsonnet',
   import 'models/catalogue/sets/gym.libsonnet',
   import 'models/catalogue/sets/hand-tools.libsonnet',
   import 'models/catalogue/sets/handhelds.libsonnet',

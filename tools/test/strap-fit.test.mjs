@@ -2,7 +2,7 @@
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { anchorFindings, formFile, strapFindings, treeStrapFindings } from '../strap-fit.mjs';
+import { anchorFindings, formFile, frameFindings, strapFindings, treeStrapFindings } from '../strap-fit.mjs';
 import { boxes } from './boxes.mjs';
 
 // A box head 40 mm wide and 50 mm deep, and a strap drawn on a 2 mm grain with a two-voxel wall round a plan of the
@@ -96,6 +96,17 @@ test('strap anchors naming the outer face as the inner one are reported', () => 
   const [first] = anchorsFit(swapped);
   assert.ok(first, 'the anchors are reported');
   assert.match(first, /^gear: looking in from its left strap's inner anchor .*, the head is missed/);
+});
+
+test("the bust's head frame anchor is held to the frame the head gear is fitted in", () => {
+  const frame = { height: 0.75, turn: 180 };
+  assert.deepEqual(frameFindings({ headFrame: [1e-16, 0.75, 0], frame }), []);
+  assert.deepEqual(frameFindings({ headFrame: [0, 0.76, 0], frame }), [
+    'player_bust: its head_frame anchor (0.000, 0.760, 0.000) is not where the head gear is fitted, ' +
+      '(0.000, 0.750, 0.000) (models/head-band.libsonnet, frame)',
+  ]);
+  assert.equal(frameFindings({ headFrame: [0, 0.75, 0.004], frame }).length, 1);
+  assert.deepEqual(frameFindings({ headFrame: undefined, frame }), ['player_bust: no head_frame anchor']);
 });
 
 test('an empty table of band-fitted models is a finding, not a pass', () => {

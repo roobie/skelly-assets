@@ -6,7 +6,7 @@ import { modelEntryJson } from '@skelly/thing-export/files.ts';
 import { recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import type { DeadvoxModelFile } from '../gun/exportGlb.ts';
 import gunVoxel from '../gun/gunVoxel.json' with { type: 'json' };
-import { exportFileText } from './exportFile.ts';
+import { type ExportFileResult, exportFileText } from './exportFile.ts';
 import { readCartridge } from './readCartridge.ts';
 
 const USAGE =
@@ -31,15 +31,23 @@ export const runExport = (args: string[], log: Pick<Console, 'log' | 'warn' | 'e
     log.error(`FAIL --calibre: ${cartridgeResult.message}`);
     return 2;
   }
-  const result = exportFileText(
-    readFileSync(input, 'utf8'),
-    {
-      id,
-      file: `assets/models/${id}.glb` as DeadvoxModelFile,
-    },
-    cartridgeResult.cartridge === undefined ? {} : { cartridge: cartridgeResult.cartridge },
-    recipeVoxel({ voxel: gunVoxel }),
-  );
+  // The exporter throws where the voxels cannot draw what a design asks for, such as a sight notch narrower than the
+  // gun grain. That is a failing design, reported like any other, not a crash of the tool.
+  let result: ExportFileResult;
+  try {
+    result = exportFileText(
+      readFileSync(input, 'utf8'),
+      {
+        id,
+        file: `assets/models/${id}.glb` as DeadvoxModelFile,
+      },
+      cartridgeResult.cartridge === undefined ? {} : { cartridge: cartridgeResult.cartridge },
+      recipeVoxel({ voxel: gunVoxel }),
+    );
+  } catch (error) {
+    log.error(`FAIL ${input}: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
   if (!result.ok) {
     log.error(`FAIL ${input}: ${result.message}`);
     return 1;

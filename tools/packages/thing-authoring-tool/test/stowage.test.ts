@@ -135,22 +135,24 @@ it("leaves the model entry's other fields as they are without stowage", () => {
 });
 
 // A shipped slot part and a shipped stowable item, so the shapes content authors hold to their sidecars too.
+// Read once at file load, for both cases below: loading every catalogue row takes over a second on an idle host, far
+// longer than the one export each case checks, and inside a case it can outlast the case's timer on a busy one.
+const catalogue = readCatalogue();
+const shippedRows = readRecipes().flatMap(({ value }) =>
+  loadThingRecipe(
+    (value as { kind: string }[]).filter(({ kind }) => THING_KINDS.includes(kind)),
+    catalogue,
+  ),
+);
+
 it.each([
   ['a slot part', 'female'],
   ['a stowable item', 'male'],
 ] as const)("carries the stowage of %s's GLB into its shipped model entry", (_case, gender) => {
-  const catalogue = readCatalogue();
   const stows = (item: (typeof catalogue.items)[number]) =>
     item.parts.some(({ ports }) => ports.some((port) => port.mount === STOWAGE_MOUNT && port.gender === gender));
   const sources = new Set(catalogue.items.filter(stows).map(({ id }) => id));
-  const row = readRecipes()
-    .flatMap(({ value }) =>
-      loadThingRecipe(
-        (value as { kind: string }[]).filter(({ kind }) => THING_KINDS.includes(kind)),
-        catalogue,
-      ),
-    )
-    .find(({ source }) => sources.has(source));
+  const row = shippedRows.find(({ source }) => sources.has(source));
   expect(row, gender).toBeDefined();
   expectSameStowage(row!.generate(), row!.id);
 });

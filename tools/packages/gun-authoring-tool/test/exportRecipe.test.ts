@@ -55,6 +55,22 @@ const designExport = (grains: { grain: number; detailGrain?: number }) => {
 // Exported once at file load: a voxelized rifle export costs seconds under load, and both lattice tests read it.
 const arExport = designExport(voxel);
 
+const recipeRows = loadExportRecipe();
+type RecipeRow = (typeof recipeRows)[number];
+
+// Every recipe row is exported once, here at file load, for every check on it. A whole gun takes seconds to write, the
+// longest over five on an idle host, so an export inside a case can outlast the case's timer on a busy one.
+const generated = new Map<string, ModelExport<DeadvoxModelEntry>>(
+  recipeRows.map((row) => {
+    try {
+      return [row.id, row.generate()];
+    } catch (cause) {
+      throw new Error(`Recipe row ${row.id} failed to export`, { cause });
+    }
+  }),
+);
+const generatedOf = (row: RecipeRow) => generated.get(row.id)!;
+
 /** A node's transform when its rotation is a whole number of quarter turns, which keep the world lattice. */
 const quarterTurned = (node: { translation?: number[]; rotation?: number[] }): Matrix4 | undefined => {
   const turn = new Matrix4().makeRotationFromQuaternion(
@@ -172,12 +188,12 @@ describe('recipe iron sight lattice', () => {
       throw new Error('The recipe must exercise an iron sight');
     }
   });
-  it.for(loadExportRecipe().filter(({ kind }) => kind === 'design'))(
+  it.for(recipeRows.filter(({ kind }) => kind === 'design'))(
     // A notch's eye is on a drawn top, a lattice plane; a closed aperture's is midway between its drawn rows, which
     // can be mid-row, so the half lattice holds both.
     'puts $id iron sight eye on a drawn top or aperture centre, on its fine half lattice',
     (row, context) => {
-      const exported = row.generate();
+      const exported = generatedOf(row);
       const { sight } = (
         exported.modelEntry as unknown as { gun: { sight?: { kind: string; eye: readonly number[] } } }
       ).gun;
@@ -195,14 +211,7 @@ describe('recipe iron sight lattice', () => {
 });
 
 describe('recipe output grain', () => {
-  const rows = loadExportRecipe();
-  // Each row is generated once for every check on it, since a gun takes seconds to write.
-  const generated = new Map<string, ModelExport<DeadvoxModelEntry>>();
-  const generatedOf = (row: (typeof rows)[number]) => {
-    const model = generated.get(row.id) ?? row.generate();
-    generated.set(row.id, model);
-    return model;
-  };
+  const rows = recipeRows;
   it('has recipe rows to check', () => {
     expect(rows.length).toBeGreaterThan(0);
   });
@@ -244,14 +253,14 @@ describe('recipe output grain', () => {
 });
 
 describe('loose smooth attachment seat', () => {
-  const rows = loadExportRecipe().filter(({ kind, source }) => kind === 'attachment' && attachmentBuildsSmooth(source));
+  const rows = recipeRows.filter(({ kind, source }) => kind === 'attachment' && attachmentBuildsSmooth(source));
   it('has smooth attachment rows to check', () => {
     expect(rows.length).toBeGreaterThan(0);
   });
   // The game fits a loose attachment by its mount frame at the gun's slot, where the gun's voxel rail top lies within
   // half a voxel of the port; reaching one grain through the port keeps it on the rail.
   it.for(rows)('reaches one row grain through the mount port of $id', (row) => {
-    const { glb, modelEntry } = row.generate() as unknown as {
+    const { glb, modelEntry } = generatedOf(row) as unknown as {
       glb: Uint8Array;
       modelEntry: { gun: { attachment: { mountFrame: { normal: readonly number[] } } } };
     };

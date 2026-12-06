@@ -70,6 +70,13 @@ paint contract, not the body's vertex attribute. Each painted part primitive kee
 and the voxel shade alone in all three `COLOR_0` channels, without clamping the multiplier. Unpainted and cut groups
 keep their baked vertex colours under a white material. Thing models with no colour attribute have shade one.
 
+A gun design opts in through its own list of paintable finish slots, since a gun's slots (metal, furniture, accent)
+belong to the whole gun rather than to one part. A slot is paintable only if it is a shared area, so wood or polymer
+furniture is a copy's choice while a gun's metal stays as authored until an area is named for it. The design's finish
+for the slot, or its template's, stays the look of an unpainted copy; a slot with neither is refused. The marks reach
+the body's own parts, including those that bring a catalogue item's finish, but not its attachments or magazine, each
+of which is its own model. A differently shaped stock is new geometry, so it remains a design variant, not paint.
+
 ## Consequences
 
 A consumer matches each marked surface to its own entry in the copy's finish map and keeps the surface's area when

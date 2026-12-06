@@ -48,7 +48,8 @@ local grain = 0.004;
 // A sample just below the garment's outward step can fill a cell above it, and the body draws its own step on its own
 // coarser voxels, so a step out, from the narrow waist to the ribs and from the ribs to the chest, lies on a voxel face
 // at or below both, and below where the level above steps out.
-local onGrain(y, g) = std.floor(y / g) * g;
+// The tolerance keeps a measure already on a face there, where its division comes out just under a whole number.
+local onGrain(y, g) = std.floor(y / g + 1e-9) * g;
 local stepAt(y) = onGrain(onGrain(y, bust.voxelGrain), grain);
 local waistTop = stepAt(torso.ribs.step);
 local ribsTop = stepAt(torso.chest.step);

@@ -1,5 +1,5 @@
 import type { Cartridge } from '../ammo/cartridge.ts';
-import { loadGunDesign } from '../gun/designLoader.ts';
+import { designAppearance, loadGunDesign } from '../gun/designLoader.ts';
 import { gunDomain } from '../gun/domain.ts';
 import { exportGunGlb, type GunAssetIdentity } from '../gun/exportGlb.ts';
 import { type DesignEditorState, saveDesign } from './designEditor.ts';
@@ -18,19 +18,11 @@ export const exportEditorDesign = (state: DesignEditorState, asset: GunAssetIden
   if (design.calibre && cartridge?.id !== design.calibre) {
     return { ok: false as const, message: 'Select the design cartridge before exporting.' };
   }
-  const result = exportGunGlb(
-    design.assembly,
-    asset,
-    {
-      appearanceProfile: design.template,
-      ...(design.finish ? { finish: design.finish } : {}),
-    },
-    {
-      items: design.items ?? {},
-      ...(cartridge ? { cartridge } : {}),
-      ...(design.excludedAttachments ? { excludedAttachments: design.excludedAttachments } : {}),
-    },
-  );
+  const result = exportGunGlb(design.assembly, asset, designAppearance(design), {
+    items: design.items ?? {},
+    ...(cartridge ? { cartridge } : {}),
+    ...(design.excludedAttachments ? { excludedAttachments: design.excludedAttachments } : {}),
+  });
   if (!result.ok) {
     return { ok: false as const, message: JSON.stringify(result.error) };
   }
