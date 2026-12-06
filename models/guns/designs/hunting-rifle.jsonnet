@@ -4,6 +4,7 @@ base + {
   calibre: '308-winchester',
   excludedAttachments: ['optic-digital-thermal'],
   finish: { furniture: 'wood-walnut', metal: 'steel-blued' },
+  paintable: ['furniture'],
   assembly: base.assembly + {
     name: 'hunting-rifle',
     description: 'Civilian turn-bolt rifle with iron sights and an integral, top-loaded magazine.',

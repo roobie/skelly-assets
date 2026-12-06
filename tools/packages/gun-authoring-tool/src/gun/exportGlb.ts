@@ -933,6 +933,43 @@ const hostPartIds = (resolved: Resolved, replaceableNodes: ReadonlySet<string>):
     }),
   );
 
+/**
+ * The assembly with the gun's paintable slots on each host part that brings a finish of its own, a catalogue item's.
+ * Such a part is coloured by its own finish map, not the design's, so the design's paint marks would miss it. The
+ * attachments and the magazine are left out: each is its own model, painted as that model declares.
+ */
+const withPaintableHostParts = (
+  resolved: Resolved,
+  paintable: readonly string[] | undefined,
+  hostParts: ReadonlySet<string>,
+): Resolved => {
+  if (paintable === undefined || paintable.length === 0) {
+    return resolved;
+  }
+  const parts = Object.fromEntries(
+    Object.entries(resolved.assembly.parts).map(([id, instance]) => [
+      id,
+      instance.appearance && hostParts.has(id)
+        ? { ...instance, appearance: { ...instance.appearance, paintable } }
+        : instance,
+    ]),
+  );
+  return { ...resolved, assembly: { ...resolved.assembly, parts } };
+};
+
+/** The paint areas the file's materials are marked with, in the order the design lists them. */
+const paintedAreas = (glb: Uint8Array, paintable: readonly string[] | undefined): readonly string[] => {
+  if (paintable === undefined || paintable.length === 0) {
+    return [];
+  }
+  const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+  const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + view.getUint32(12, true)))) as {
+    materials?: readonly { extras?: { paintable?: string } }[];
+  };
+  const marked = new Set((json.materials ?? []).map(({ extras }) => extras?.paintable));
+  return paintable.filter((slot) => marked.has(slot));
+};
+
 const bodyPhysicalData = (
   resolved: Resolved,
   replaceableNodes: ReadonlySet<string>,
@@ -985,7 +1022,19 @@ export const exportGunGlb = (
   const built = withAttachmentInstanceAppearances(
     resolve(withBoltCalibre(assembly, metadata.cartridge?.id), gunDomain),
   );
-  const resolved = platform === undefined ? built : withPlatformPorts(built, platform);
+  const unpainted = platform === undefined ? built : withPlatformPorts(built, platform);
+  const unpaintedMagazine = magazineSlotData(unpainted);
+  const resolved = withPaintableHostParts(
+    unpainted,
+    appearance.paintable,
+    hostPartIds(
+      unpainted,
+      new Set([
+        ...attachmentData(unpainted).map(({ node }) => node),
+        ...(unpaintedMagazine ? [unpaintedMagazine.node] : []),
+      ]),
+    ),
+  );
   // Broken assemblies get the core writer's structure report before anchor selection.
   if (resolved.issues.length > 0 || resolved.placed.size < Object.keys(assembly.parts).length) {
     const probe = exportGlb({ resolved, palette: GUN_PALETTE, appearance, asset });
@@ -1012,6 +1061,12 @@ export const exportGunGlb = (
   });
   if (!result.ok) {
     return result;
+  }
+  const painted = paintedAreas(result.glb, appearance.paintable);
+  const unpaintedSlot = appearance.paintable?.find((slot) => !painted.includes(slot));
+  if (unpaintedSlot !== undefined) {
+    const message = `paintable slot ${unpaintedSlot} colours no surface of the gun`;
+    return { ok: false, error: { code: 'structure-issues', issues: [{ rule: 'structure', message, parts: [] }] } };
   }
   const voxelFile = voxelFileOf(result.glb, grains);
   const action = resolveGunAction(resolved);
@@ -1058,6 +1113,7 @@ export const exportGunGlb = (
     ...result,
     modelEntry: {
       ...modelEntry,
+      ...(painted.length > 0 ? { paintable: painted } : {}),
       ...drawnAnchors(modelEntry.anchors, voxelFile, {
         sourceParts: anchors.sourceParts,
         hostParts: hostPartIds(resolved, replaceableNodes),

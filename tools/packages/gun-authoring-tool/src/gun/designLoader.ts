@@ -4,6 +4,8 @@ import { loadDesignValue, readDeclaredStatus } from '@skelly/construct/assembly/
 import { describeValue, parseAssemblyJson } from '@skelly/construct/assembly/parseAssembly.ts';
 import type { Resolved } from '@skelly/construct/assembly/schema.ts';
 import type { Template } from '@skelly/construct/assembly/template.ts';
+import { PAINT_AREAS } from '@skelly/thing-core/materials';
+import type { AppearanceContext } from '@skelly/thing-export/exportTypes.ts';
 import { ATTACHMENT_IDS } from './attachments.ts';
 import { boltCalibreIssue, isBoltAssembly, withBoltCalibre } from './boltCartridge.ts';
 import { PART_CATALOGUE, type PartCatalogue } from './catalogue.ts';
@@ -18,6 +20,8 @@ interface GunDesignMetadata {
   readonly calibre?: string;
   readonly platform?: PlatformChoice;
   readonly excludedAttachments?: readonly string[];
+  /** The finish slots a host may repaint on its copy of the gun; each is a shared paint area. */
+  readonly paintable?: readonly string[];
   /** The catalogue item each instance names; the loaded assembly holds the instance each item fixes. */
   readonly items?: PartItems;
 }
@@ -134,6 +138,58 @@ const finishError = (loaded: Extract<DesignLoadResult, { readonly ok: true }>): 
         ? `unknown gun material ${JSON.stringify(invalid[1])}`
         : `unknown gun finish slot ${JSON.stringify(invalid[0])}`,
     },
+  };
+};
+
+/** The finish a design gives a slot: its own, or else its template's. */
+const slotFinish = (design: Pick<Design, 'template' | 'finish'>, slot: string): string | undefined =>
+  design.finish?.[slot] ?? GUN_PALETTE.profileFinishes?.[design.template]?.[slot];
+
+/** What is wrong with a design's `paintable`, read from the raw file, or undefined. */
+const paintableProblem = (value: unknown, design: Pick<Design, 'template' | 'finish'>): string | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!(Array.isArray(value) && value.length > 0 && value.every((slot) => typeof slot === 'string'))) {
+    return `expected a list of finish slots, got ${describeValue(value)}`;
+  }
+  const slots = value as readonly string[];
+  if (new Set(slots).size !== slots.length) {
+    return 'a finish slot is listed twice';
+  }
+  const finishSlots = new Set<string>(GUN_FINISH_SLOTS);
+  for (const slot of slots) {
+    if (!finishSlots.has(slot)) {
+      return `unknown gun finish slot ${JSON.stringify(slot)}`;
+    }
+    if (!Object.hasOwn(PAINT_AREAS, slot)) {
+      return `finish slot ${JSON.stringify(slot)} is not a shared paint area`;
+    }
+    // The authored finish is the look of a copy no one has painted, so a paintable slot needs one.
+    if (slotFinish(design, slot) === undefined) {
+      return `finish slot ${JSON.stringify(slot)} has no finish to be its default look: name one in the design's finish`;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * The appearance a design exports in. A paintable slot's finish is named outright, taken from the template when the
+ * design names none, because only a surface the finish map colours takes paint (`resolveAppearance`).
+ */
+export const designAppearance = (design: Pick<GunDesign, 'template' | 'finish' | 'paintable'>): AppearanceContext => {
+  const { paintable = [] } = design;
+  const defaults = Object.fromEntries(
+    paintable.flatMap((slot) => {
+      const finish = slotFinish(design, slot);
+      return finish === undefined ? [] : [[slot, finish]];
+    }),
+  );
+  const finish = { ...defaults, ...design.finish };
+  return {
+    appearanceProfile: design.template,
+    ...(Object.keys(finish).length > 0 ? { finish } : {}),
+    ...(paintable.length > 0 ? { paintable } : {}),
   };
 };
 
@@ -269,11 +325,21 @@ export const loadGunDesignValue = (
       },
     };
   }
+  const paintable = isRecord(raw) ? raw.paintable : undefined;
+  const paintableIssue = paintableProblem(paintable, loaded.design);
+  if (paintableIssue !== undefined) {
+    return {
+      ok: false,
+      declaredStatus: loaded.declaredStatus,
+      error: { code: 'invalid-shape', path: 'paintable', message: paintableIssue },
+    };
+  }
   const design: GunDesign = {
     ...loaded.design,
     ...(calibre === undefined ? {} : { calibre }),
     ...(platform.platform === undefined ? {} : { platform: platform.platform }),
     ...(excludedAttachments === undefined ? {} : { excludedAttachments: [...excludedAttachments] }),
+    ...(paintable === undefined ? {} : { paintable: [...(paintable as readonly string[])] }),
     ...(items === undefined ? {} : { items }),
   };
   const adapted = { ...loaded, design } as GunDesignLoadResult;

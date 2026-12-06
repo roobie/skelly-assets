@@ -15,4 +15,5 @@
   underwear: 'The base undergarment drawn on a doll beneath removable clothing.',
   upper: 'The main upper and shaft of footwear, above its sole and excluding a separately finished toe cap or collar.',
   sole: 'The ground-contacting sole and heel of footwear.',
+  furniture: 'The stock, grip, handguard and fore-end of a firearm, made in wood or polymer, excluding its metal.',
 }
