@@ -8,18 +8,24 @@ local paintable(dimensions, finish) =
   then { paintable: ['paint'] } else {};
 // A vehicle part rests and opens; a motion with more places to stop on its clock would name them here.
 local motionStops = [{ name: 'rest', clock: 0 }, { name: 'open', clock: 1 }];
+// A part that turns rests between two locks, and its clock reaches the first a third of the way along and the opposite
+// one at its end. The build holds these to `TURN_STOPS` in tools/packages/motion/src/motion.ts, since they are where the
+// turn's own clock goes rather than a choice; docs/decisions/0026-turn-motion.md.
+local turnStops = [{ name: 'rest', clock: 0 }, { name: 'first_lock', clock: 1 / 3 }, { name: 'second_lock', clock: 1 }];
 // A part that moves turns on the pins its motion names, so a hinge anchor would be a second, unchecked claim about
 // where it turns; docs/decisions/0015-motion-as-content.md.
 local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', motion=null) =
   assert !std.objectHas(anchors, 'hinge_a') && !std.objectHas(anchors, 'hinge_b')
          : id + ' carries a hinge_a or hinge_b anchor; a moving part turns on its motion\'s pins instead';
+  local turns = motion != null && std.any([stage.kind == 'turn' for stage in motion]);
+  assert !turns || std.length(motion) == 1 : id + ' turns, so its turn is its motion\'s only stage';
   {
     id: id,
     exportMass: exportMass,
     parts: [{ id: 'body', family: family, massKg: massKg, params: params(dimensions), finish: finish, ports: [] } + paintable(dimensions, finish)],
     connections: [],
     anchors: { [name]: { part: 'body', solid: anchors[name][0], fraction: anchors[name][1] } for name in std.objectFields(anchors) },
-  } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: motionStops } });
+  } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else motionStops } });
 local towards = ['up', 'down', 'fore', 'rear', 'near', 'far'];
 local vehicleGrain = (import '../voxel-grains.libsonnet').classes.vehicle.grain;
 // A z prism's profile is (x, y), an x prism's (y, z), a y prism's (z, x); a turned profile is (axial, radial) and closes on itself.
@@ -210,7 +216,11 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   // `towards`; or a slide `travel` m toward one, which with `stow` hides whatever it carries past the part's rest
   // bounds on the side it moves toward, so a curtain rises into its head. A direction is read in the part's model frame
   // at rest, near being the side fore × up points to, wherever the part is drawn: a later stage's direction turns with
-  // the stages before it, and a mirrored placement turns near into far.
+  // the stages before it, and a mirrored placement turns near into far. A turn spins on its drawn pins both ways from
+  // rest, `turns` whole turns each way to a lock, as a steering wheel does; it takes no direction, since it carries the
+  // part's centre nowhere, and goes first the right-hand way about the line from its first pin to its last. It is the
+  // motion's only stage, and its stops are rest, first_lock and second_lock; docs/decisions/0026-turn-motion.md. Pins
+  // need not lie along an axis, so two small pins on a raked column draw a raked axis.
   motion: {
     hinge(pins, toward, open):
       assert std.isArray(pins) && std.length(pins) > 0 : 'a hinge needs its pins';
@@ -222,6 +232,10 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
       assert std.isNumber(travel) && travel > 0 : 'a slide travels a positive distance';
       assert std.isBoolean(stow) : 'a slide stows or it does not';
       [{ kind: 'slide', toward: toward, travel: travel } + (if stow then { stow: true } else {})],
+    turn(pins, turns):
+      assert std.isArray(pins) && std.length(pins) > 0 : 'a turn needs its pins';
+      assert std.isNumber(turns) && turns > 0 : 'a turn locks a positive number of turns each way from rest';
+      [{ kind: 'turn', pins: [if std.isString(pin) then pin else pin.id for pin in pins], turns: turns }],
   },
   grain: vehicleGrain,
   // A pair of round pins along `axis`, centred on `a` and `b`, which must lie on a line along that axis: round so a pin
