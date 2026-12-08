@@ -203,7 +203,7 @@ const ItemSchema = pipe(
      * How a compound part of the item moves on whatever carries it, from rest to its authored stop, in stages run one
      * after another: a hinge turning on pins drawn on the part, toward a direction, or a slide along one. A turn spins
      * on its pins both ways from rest to a lock of `turns` each way, as a steering wheel does; it needs no direction,
-     * because it carries the part's centre nowhere, and it is its motion's only stage. Exported in the model frame, with
+     * because it goes both ways, and it is its motion's only stage. Exported in the model frame, with
      * the named stops its clock runs through; see `docs/decisions/0015-motion-as-content.md` and
      * `docs/decisions/0026-turn-motion.md`.
      */

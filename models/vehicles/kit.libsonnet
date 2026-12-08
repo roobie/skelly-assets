@@ -217,8 +217,8 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   // bounds on the side it moves toward, so a curtain rises into its head. A direction is read in the part's model frame
   // at rest, near being the side fore × up points to, wherever the part is drawn: a later stage's direction turns with
   // the stages before it, and a mirrored placement turns near into far. A turn spins on its drawn pins both ways from
-  // rest, `turns` whole turns each way to a lock, as a steering wheel does; it takes no direction, since it carries the
-  // part's centre nowhere, and goes first the right-hand way about the line from its first pin to its last. It is the
+  // rest to a lock `turns` turns each way, a fraction allowed, as a steering wheel does; it takes no direction, since it
+  // goes both ways, and goes first the right-hand way about the line from its first pin to its last. It is the
   // motion's only stage, and its stops are rest, first_lock and second_lock; docs/decisions/0026-turn-motion.md. Pins
   // need not lie along an axis, so two small pins on a raked column draw a raked axis.
   motion: {

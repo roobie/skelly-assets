@@ -93,7 +93,7 @@ export const proposeTask = ({ pieces, vehicle, site }) => proposeFix(pieces, veh
  * A proposal for one site of a vehicle, from `readSitePieces`' output. `status` is `ok` when no site of the site's
  * part fails in the vehicle's report, `moved` when the hinge line offset makes none fail, `shortened` when only a
  * shorter `stop` does, and `none` when nothing tried does. `reachable` is the most of its stop any tried hinge line
- * opens. `entries` are the vehicle's entries on the part that the fix leaves stale or capped far above their contact,
+ * opens, left out for a turn, whose clock is no share of its lock. `entries` are the vehicle's entries on the part that the fix leaves stale or capped far above their contact,
  * which the author drops or judges again.
  * @param {SitePieces} pieces
  * @param {string} vehicle
@@ -206,7 +206,10 @@ export function proposeFix(pieces, vehicle, siteId) {
   const unallowed = ofPart
     .flatMap(({ id }) => verdictOf(before, id)?.contacts ?? [])
     .flatMap(({ allowed, at }) => (!allowed && at !== undefined ? [at] : []));
-  const first = unallowed.length > 0 ? reached(Math.min(...unallowed)) : 1;
+  // Each contact bounds the stop by what the stage had reached there, which for a turn is not the earliest clock's.
+  const first = unallowed.length > 0 ? Math.min(...unallowed.map(reached)) : 1;
+  // A turn's clear clock is no share of its lock either way, so a turn's proposal leaves out how far it opens.
+  const opens = stage.kind === 'turn' ? {} : { reachable };
   for (let stop = Math.min(Math.floor(first * total), total - 1); stop > 0; stop -= 1) {
     const adjust = { scale: stop / total };
     const held = quickClear(adjust).status === 'fails' ? null : holds(adjust);
@@ -215,10 +218,10 @@ export function proposeFix(pieces, vehicle, siteId) {
         status: 'shortened',
         clear: start.clear,
         stop: { value: stop, total, unit: slide ? 'mm' : '°' },
-        reachable,
+        ...opens,
         ...held,
       };
     }
   }
-  return { status: 'none', clear: start.clear, reachable };
+  return { status: 'none', clear: start.clear, ...opens };
 }
