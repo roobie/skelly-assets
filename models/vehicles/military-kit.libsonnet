@@ -6,6 +6,7 @@
 // The item and fitting builders take a game's vehicle kit as an argument, so this folder imports no game content.
 local k = import 'kit.libsonnet';
 local mk = import 'machine-kit.libsonnet';
+local voxels = import 'models/voxel-grains.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
@@ -63,6 +64,37 @@ local gearboxX(s) = s.engineX - s.engineLength / 2 - s.gearboxLength / 2;
 local crossXs(s) = k.crossmemberXs(s.rear + 0.1, gearboxX(s) - s.gearboxLength / 2, s.nose, 8, 0.05);
 local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 
+// The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
+// between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
+// Where the seats stand: their backs clear the cab's back wall, the driver at `seatZ` on the far side and the bench
+// against the near door.
+local seatX(s) = s.cabBack + 0.45;
+local benchHalf = 0.45;
+local benchZ(s) = s.skin - 0.02 - benchHalf;
+// The gearbox hump: it covers the gearbox, which stands under the cab's front, so it stops short of the seats.
+local hump(s) = { x: [s.cabFront - 0.64, s.cabFront], half: 0.22, top: s.floor + 0.28 };
+// The dash's face: the instrument board is drawn on its own grain and seats on this plane, which lies on both its
+// lattice and the vehicle's, so the two parts meet flush.
+local dashFace = 1.5;
+// The steering column leans `columnRake` below level, forward from the hub, and the wheel lies square to it.
+local columnRake = 55 * std.pi / 180;
+local hub(s) = [dashFace - 0.25, s.waist + 0.1, -s.seatZ];
+// The wheel's own fore-and-up line, in its plane, square to the column.
+local wheelUp = [std.sin(columnRake), std.cos(columnRake)];
+local wheelRadius = 0.25;
+local rimBoxes = 32;
+// The instrument board's grain: on the detail lattice every row's own grain must nest in, at twice its pitch, as the
+// bus's folding doors are, so needles and toggles a few millimetres across still span two voxels.
+local instrumentGrain = 2 * voxels.detailGrain;
+local onLattice(x, grain) = std.abs(x / grain - std.round(x / grain)) < 1e-9;
+assert onLattice(dashFace, grain) && onLattice(dashFace, instrumentGrain) : 'the dash face must lie on both lattices';
+// The levers' feet on the hump and their heads, leaning back toward the driver, with their spans across the cab.
+local levers(s) = local h = hump(s); [
+  { n: 'gear_lever', foot: h.x[0] + 0.22, head: h.x[0] + 0.04, top: s.floor + 0.78, z: [-0.125, -0.0625] },
+  { n: 'transfer_lever', foot: h.x[0] + 0.28, head: h.x[0] + 0.2, top: s.floor + 0.62, z: [0, 0.0625] },
+  { n: 'hand_brake', foot: h.x[0] + 0.05, head: h.x[0] - 0.06, top: s.floor + 0.58, z: [-0.21875, -0.15625] },
+];
+
 local id = 'military_truck';
 local title = 'Military truck';
 local truckRows(s0) = {
@@ -118,7 +150,8 @@ local truckRows(s0) = {
       box('cant_rail', 'paint', [s.cabBack, s.roof - 0.08, s.skin], [s.cabFront, s.roof, s.side]),
     ]) + [
       box('floor', 'trim', [s.cabBack, s.floor - 0.05, -s.skin], [s.cabFront, s.floor, s.skin]),
-      box('tunnel', 'trim', [s.cabBack + 0.1, s.floor, -0.22], [s.cabFront, s.floor + 0.28, 0.22]),
+      local h = hump(s);
+      box('hump', 'paint', [h.x[0], s.floor, -h.half], [h.x[1], h.top, h.half]),
       box('back_lower', 'paint', [s.cabBack, s.floor - 0.05, -s.side], [s.cabBack + 0.05, s.waist, s.side]),
       box('back_upper', 'paint', [s.cabBack, s.roof - 0.1, -s.side], [s.cabBack + 0.05, s.roof, s.side]),
       box('back_post', 'paint', [s.cabBack, s.waist, -0.12], [s.cabBack + 0.05, s.roof - 0.1, 0.12]),
@@ -127,13 +160,22 @@ local truckRows(s0) = {
       box('roof', 'paint', [s.cabBack - 0.02, s.roof, -s.side - 0.02], [s.cabFront + 0.08, s.roof + 0.05, s.side + 0.02]),
       box('roof_crown', 'paint', [s.cabBack + 0.08, s.roof + 0.05, -s.side + 0.12], [s.cabFront - 0.1, s.roof + 0.09, s.side - 0.12]),
       box('headliner', 'liner', [s.cabBack + 0.05, s.roof - 0.02, -s.skin], [s.cabFront - 0.06, s.roof, s.skin]),
-    ], finish) + { title: title + ' cab' },
+      k.turned('dome_lamp', 'lamp', 'y', k.disc(0.0625, -0.03125, 0), [s.cabBack + 0.6, s.roof - 0.02, 0]),
+    ] + bothSides([
+      // A sun visor folded up under the cant rail above each half of the windscreen.
+      box('visor', 'liner', [s.cabFront - 0.3, s.roof - 0.07, 0.08], [s.cabFront - 0.08, s.roof - 0.02, s.skin - 0.12]),
+    ]), finish + { lamp: 'plastic-frosted' }) + { title: title + ' cab' },
     k.compound(id + '_door', 55, [
       box('skin', 'paint', [doorBack, s.floor, s.skin], [s.doorFront, s.waist, s.side]),
       box('rail_rear', 'paint', [doorBack, s.waist, s.skin], [s.doorRear + 0.06, s.roof - 0.08, s.side]),
       box('rail_front', 'paint', [s.doorFront - 0.06, s.waist, s.skin], [s.doorFront, s.roof - 0.08, s.side]),
       box('glass', 'glass', [s.doorRear + 0.06, s.waist, s.skin + 0.01], [s.doorFront - 0.06, s.roof - 0.08, s.skin + 0.03]),
       box('handle', 'trim', [s.doorRear + 0.08, s.waist - 0.12, s.side], [s.doorRear + 0.22, s.waist - 0.08, s.side + 0.02]),
+      // Inside: a pull to close it by and the window's winder.
+      box('pull', 'dark', [s.doorRear + 0.25, s.waist - 0.2, s.skin - 0.04], [s.doorRear + 0.5, s.waist - 0.15, s.skin]),
+      k.turned('winder_boss', 'dark', 'z', k.disc(0.03125, s.skin - 0.03125, s.skin), [s.doorFront - 0.3, s.waist - 0.3, 0]),
+      box('winder_arm', 'dark', [s.doorFront - 0.32, s.waist - 0.42, s.skin - 0.0625], [s.doorFront - 0.28, s.waist - 0.3, s.skin - 0.03125]),
+      box('winder_knob', 'dark', [s.doorFront - 0.32, s.waist - 0.45, s.skin - 0.11], [s.doorFront - 0.28, s.waist - 0.41, s.skin - 0.0625]),
     ] + doorLeaves + doorPins, finish, motion=k.motion.hinge(doorPins, 'near', s.doorOpens)) + { title: title + ' door' },
     k.compound(id + '_windscreen', 26, [
       box('glass_' + side.n, 'glass', [s.cabFront - 0.04, s.waist, side.a], [s.cabFront - 0.01, s.roof - 0.02, side.b])
@@ -145,10 +187,136 @@ local truckRows(s0) = {
       box('tank', 'paint', [-0.45, 0, -0.26], [0.45, 0.52, 0.26]),
       box('filler', 'dark', [0.28, 0.52, -0.05], [0.38, 0.55, 0.05]),
     ], finish) + { title: title + ' fuel tank' },
-    k.compound(id + '_dashboard', 25, [
-      box('panel', 'trim', [s.cabFront - 0.22, s.floor + 0.42, -s.skin], [s.cabFront - 0.06, s.waist, s.skin]),
-      box('column', 'trim', [s.cabFront - 0.3, s.floor + 0.8, -s.seatZ - 0.03], [s.cabFront - 0.22, s.floor + 0.86, -s.seatZ + 0.03]),
-    ], finish) + { title: title + ' dashboard' },
+    // Painted steel like the cab, with a lip under the windscreen. The column runs from under the hub down through the
+    // dash to the firewall; the pedals hang from under the dash, the accelerator from the floor.
+    k.compound(id + '_dashboard', 32, [
+      box('panel', 'paint', [dashFace, s.floor + 0.405, -s.skin], [s.cabFront - 0.06, s.waist - 0.045, s.skin]),
+      box('lip', 'paint', [dashFace - 0.03125, s.waist - 0.045, -s.skin], [s.cabFront - 0.04, s.waist, s.skin]),
+      box('glovebox', 'paint', [dashFace - 0.03125, s.floor + 0.47, 0.3125], [dashFace, s.floor + 0.625, 0.75]),
+      box('glovebox_latch', 'dark', [dashFace - 0.0625, s.floor + 0.56, 0.5], [dashFace - 0.03125, s.floor + 0.59, 0.5625]),
+      k.turned('grab_bar', 'dark', 'z', k.disc(0.03125, 0.25, 0.85), [dashFace - 0.16, s.waist - 0.06, 0]),
+    ] + [
+      local z = [0.28, 0.82][i];
+      box('grab_post_' + i, 'dark', [dashFace - 0.16, s.waist - 0.09, z - 0.03125], [dashFace, s.waist - 0.03, z + 0.03125])
+      for i in [0, 1]
+    ] + [
+      local h = hub(s);
+      local reach = (s.cabFront - 0.06 - h[0]) / std.cos(columnRake);
+      local r = 0.03125;
+      local from = [h[0] + 0.05 * std.cos(columnRake), h[1] - 0.05 * std.sin(columnRake)];
+      local to = [h[0] + reach * std.cos(columnRake), h[1] - reach * std.sin(columnRake)];
+      prism('column', 'dark', [
+        [from[0] - r * wheelUp[0], from[1] - r * wheelUp[1]],
+        [to[0] - r * wheelUp[0], to[1] - r * wheelUp[1]],
+        [to[0] + r * wheelUp[0], to[1] + r * wheelUp[1]],
+        [from[0] + r * wheelUp[0], from[1] + r * wheelUp[1]],
+      ], [h[2] - r, h[2] + r]),
+    ] + [
+      // Clutch and brake: a pad on an arm that leans up and forward into the dash's underside.
+      prism(pedal.n + '_arm', 'dark', [[dashFace - 0.15, s.floor + 0.28], [dashFace - 0.12, s.floor + 0.28], [dashFace + 0.03, s.floor + 0.405], [dashFace, s.floor + 0.405]], [pedal.z - 0.02, pedal.z + 0.02])
+      for pedal in [{ n: 'clutch', z: -s.seatZ - 0.2 }, { n: 'brake', z: -s.seatZ + 0.01 }]
+    ] + [
+      box(pedal.n + '_pad', 'rubber', [dashFace - 0.18, s.floor + 0.155, pedal.z - 0.05], [dashFace - 0.14, s.floor + 0.28, pedal.z + 0.05])
+      for pedal in [{ n: 'clutch', z: -s.seatZ - 0.2 }, { n: 'brake', z: -s.seatZ + 0.01 }]
+    ] + [
+      prism('accelerator', 'rubber', [[dashFace - 0.22, s.floor], [dashFace - 0.06, s.floor + 0.09], [dashFace - 0.08, s.floor + 0.125], [dashFace - 0.24, s.floor + 0.035]], [-s.seatZ + 0.15, -s.seatZ + 0.21]),
+    ], finish + { rubber: 'rubber-black' }) + { title: title + ' dashboard' },
+    // The dials, needles, warning lamps and switches, drawn on a grain of their own because a needle or a toggle is
+    // millimetres across and would vanish at the vehicle's. Its board's back stands on the dash's face.
+    k.compound(id + '_instruments', 3, [
+      box('cluster', 'board', [dashFace - 0.016, 1.74, -0.8], [dashFace, s.waist - 0.045, -0.26]),
+      box('switch_board', 'board', [dashFace - 0.016, 1.7, -0.24], [dashFace, 1.86, 0.04]),
+    ] + std.flattenArrays([
+      local y = 1.8075;
+      local inset = 0.008;
+      local face = dashFace - 0.016;
+      local needle = [std.cos(dial.at), std.sin(dial.at)];
+      local reach = 0.8 * (dial.r - inset);
+      local w = 0.004;
+      [
+        k.turned('bezel_' + dial.n, 'bezel', 'x', k.annulus(dial.r - inset, dial.r, face - 0.008, face), [0, y, dial.z]),
+        k.turned('face_' + dial.n, 'dial', 'x', k.disc(dial.r - inset, face - 0.004, face), [0, y, dial.z]),
+        k.xPrism('needle_' + dial.n, 'needle', [
+          [y + w * needle[1], dial.z - w * needle[0]],
+          [y + reach * needle[0] + w * needle[1], dial.z + reach * needle[1] - w * needle[0]],
+          [y + reach * needle[0] - w * needle[1], dial.z + reach * needle[1] + w * needle[0]],
+          [y - w * needle[1], dial.z + w * needle[0]],
+        ], [face - 0.008, face - 0.004]),
+      ]
+      // `at` is the needle's angle in the board's (up, near) plane.
+      for dial in [
+        { n: 'oil', z: -0.765, r: 0.025, at: 2.2 },
+        { n: 'speed', z: -0.675, r: 0.05, at: 0.9 },
+        { n: 'air', z: -0.555, r: 0.05, at: 2.0 },
+        { n: 'water', z: -0.465, r: 0.025, at: 0.6 },
+        { n: 'fuel', z: -0.405, r: 0.025, at: 1.2 },
+        { n: 'amps', z: -0.345, r: 0.025, at: 1.6 },
+      ]
+    ]) + [
+      k.turned('lamp_' + lamp.n, lamp.n, 'x', k.disc(0.01, dashFace - 0.022, dashFace - 0.016), [0, lamp.y, -0.29])
+      for lamp in [{ n: 'red', y: 1.76 }, { n: 'amber', y: 1.79 }, { n: 'green', y: 1.82 }, { n: 'blue', y: 1.85 }]
+    ] + [
+      local y = [1.74, 1.82][row];
+      local z = -0.2 + 0.05 * col;
+      box('toggle_%d_%d' % [row, col], 'bezel', [dashFace - 0.04, y - 0.004, z - 0.004], [dashFace - 0.016, y + 0.004, z + 0.004])
+      for row in [0, 1]
+      for col in std.range(0, 4)
+    ] + [
+      k.turned('knob_' + i, 'knob', 'x', k.disc(0.012, dashFace - 0.032, dashFace - 0.016), [0, 1.78, [-0.175, -0.025][i]])
+      for i in [0, 1]
+    ], {
+      board: 'steel-spall-black', bezel: 'steel-grey', dial: 'plastic-black', needle: 'plastic-white', knob: 'plastic-black',
+      red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
+    }) + { title: title + ' instruments', voxelGrain: instrumentGrain },
+    // The Ural's big near-flat wheel. Fittings don't turn, so the rake is built in, as in `steering_wheel_raked`: a ring
+    // of short boxes square to the column, and three spokes, two across and one down toward the driver. The boxes stand
+    // closer than their width, so the ring reads unbroken.
+    k.compound(id + '_steering_wheel', 3, [
+      local c = hub(s);
+      local t = 2 * std.pi * i / rimBoxes;
+      local at = [c[0] + wheelRadius * std.cos(t) * wheelUp[0], c[1] + wheelRadius * std.cos(t) * wheelUp[1], c[2] + wheelRadius * std.sin(t)];
+      box('rim_' + i, 'grip', [at[0] - 0.025, at[1] - 0.025, at[2] - 0.025], [at[0] + 0.025, at[1] + 0.025, at[2] + 0.025])
+      for i in std.range(0, rimBoxes - 1)
+    ] + [
+      local c = hub(s);
+      box('hub', 'hub', [c[0] - 0.045, c[1] - 0.045, c[2] - 0.045], [c[0] + 0.045, c[1] + 0.045, c[2] + 0.045]),
+      local c = hub(s);
+      box('spoke_across', 'hub', [c[0] - 0.02, c[1] - 0.02, c[2] - wheelRadius + 0.02], [c[0] + 0.02, c[1] + 0.02, c[2] + wheelRadius - 0.02]),
+    ] + [
+      local c = hub(s);
+      local f = [0.35, 0.55, 0.75][i];
+      local at = [c[0] - f * wheelRadius * wheelUp[0], c[1] - f * wheelRadius * wheelUp[1]];
+      box('spoke_down_' + i, 'hub', [at[0] - 0.02, at[1] - 0.02, c[2] - 0.02], [at[0] + 0.02, at[1] + 0.02, c[2] + 0.02])
+      for i in [0, 1, 2]
+    ], { grip: 'polymer-black', hub: 'plastic-black' }, { column: ['hub', [0.5, 0.5, 0.5]] }) + { title: title + ' steering wheel' },
+    // The levers rise from the hump between the seats, leaning back toward the driver: the long gear lever, the
+    // transfer case's beside it toward the bench, and the hand brake by the driver's seat.
+    k.compound(id + '_levers', 6, [
+      local h = hump(s);
+      local half = 0.016;
+      prism(lever.n, 'stick', [[lever.foot - half, h.top], [lever.foot + half, h.top], [lever.head + half, lever.top], [lever.head - half, lever.top]], lever.z)
+      for lever in levers(s)
+    ] + [
+      k.turned(lever.n + '_knob', 'knob', 'y', [[0, 0], [0, 0.025], [0.035, 0.035], [0.065, 0.02], [0.07, 0], [0, 0]], [lever.head, lever.top - 0.01, (lever.z[0] + lever.z[1]) / 2])
+      for lever in levers(s)
+    ] + [
+      local h = hump(s);
+      box('gaiter', 'gaiter', [levers(s)[0].foot - 0.06, h.top, -0.1875], [levers(s)[0].foot + 0.06, h.top + 0.0625, 0]),
+    ], { stick: 'steel-spall-black', knob: 'plastic-black', gaiter: 'rubber-black' }) + { title: title + ' levers' },
+    // A sprung driver's seat on a painted pedestal, its back raked, and a two-seat bench whose base stands clear of the
+    // hump while its cushion reaches over the hump's edge. Both have their backs at -x and stand on the floor at y 0.
+    k.compound(id + '_driver_seat', 24, [
+      box('pedestal', 'paint', [-0.2, 0, -0.22], [0.2, 0.28, 0.22]),
+      box('cushion', 'vinyl', [-0.24, 0.28, -0.25], [0.24, 0.42, 0.25]),
+      prism('back', 'vinyl', [[-0.26, 0.38], [-0.16, 0.38], [-0.26, 0.98], [-0.36, 0.98]], [-0.25, 0.25]),
+      box('back_frame', 'paint', [-0.3, 0.38, -0.25], [-0.22, 0.44, 0.25]),
+    ], { paint: s.paint, vinyl: 'vinyl-black' }, { hips: ['cushion', [0.4, 1, 0.5]] }) + { title: title + ' driver seat' },
+    k.compound(id + '_bench', 30, [
+      local base = hump(s).half + 0.04 - benchZ(s);
+      box('base', 'paint', [-0.2, 0, base], [0.2, 0.28, benchHalf - 0.02]),
+      box('cushion', 'vinyl', [-0.24, 0.28, -benchHalf], [0.24, 0.42, benchHalf]),
+      prism('back', 'vinyl', [[-0.26, 0.38], [-0.16, 0.38], [-0.26, 0.98], [-0.36, 0.98]], [-benchHalf, benchHalf]),
+    ], { paint: s.paint, vinyl: 'vinyl-black' }) + { title: title + ' bench' },
     k.compound(id + '_bonnet', 85, [
       prism('top', 'paint', [[s.cabFront, s.bonnetBack - 0.05], [s.nose, s.bonnetFront - 0.05], [s.nose, s.bonnetFront], [s.cabFront, s.bonnetBack]], [-s.bonnetZ, s.bonnetZ]),
     ] + bothSides([
@@ -210,6 +378,11 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_door', name + ' door', pile, ['entry', 'glazing', 'protection']),
   kit.part(id + '_windscreen', name + ' windscreen', pile, ['glazing']),
   kit.part(id + '_dashboard', name + ' dashboard', pile, ['structure']),
+  kit.part(id + '_instruments', name + ' instruments', [4, 2], []),
+  kit.part(id + '_steering_wheel', name + ' steering wheel', [4, 4], []),
+  kit.part(id + '_levers', name + ' levers', [4, 2], []),
+  kit.part(id + '_driver_seat', name + ' driver seat', [4, 4], []),
+  kit.part(id + '_bench', name + ' bench', [6, 4], []),
   kit.part(id + '_bonnet', name + ' bonnet', pile, ['protection']),
   kit.part(id + '_grille', name + ' grille', pile, ['protection']),
   kit.part(id + '_wing', name + ' wing', pile, ['protection']),
@@ -256,15 +429,17 @@ local truckFittings(kit, s0) =
     fitting('radiator', 'radiator_truck', [s.nose - 0.14, 0.98, 0], ['chassis']),
     fitting('fuel_tank', id + '_fuel_tank', [s.tankX, 0.55, s.tankZ], ['chassis']),
     fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, 1.05, s.side], ['engine', 'chassis']),
-    fitting('steering_wheel', 'steering_wheel', [s.cabFront - 0.32, s.floor + 0.83, -s.seatZ], ['dashboard']),
-    fitting('gear_lever', 'gear_lever', [s.cabFront - 0.42, s.floor + 0.28, 0], ['cab']),
+    fitting('instruments', id + '_instruments', origin, ['dashboard']),
+    fitting('steering_wheel', id + '_steering_wheel', origin, ['dashboard']),
+    fitting('levers', id + '_levers', origin, ['cab']),
+    fitting('driver_seat', id + '_driver_seat', [seatX(s), s.floor, -s.seatZ], ['cab']),
+    fitting('bench', id + '_bench', [seatX(s), s.floor, benchZ(s)], ['cab']),
     fitting('battery_tray', 'truck_battery_tray', [batteryX(s), 0.96, 0], ['chassis']),
     fitting('battery', 'car_battery', [batteryX(s), 0.99, 0], ['battery_tray']),
   ]
   + pair('front_wheel', id + '_wheel', [s.frontAxle, s.r, s.wheelZ], on(['front_axle']))
   + pair('middle_wheel', id + '_wheel', [s.rearAxles[0], s.r, s.wheelZ], on(['rear_axle_0']))
   + pair('rear_wheel', id + '_wheel', [s.rearAxles[1], s.r, s.wheelZ], on(['rear_axle_1']))
-  + pair('seat', 'front_seat', [s.cabBack + 0.52, s.floor, s.seatZ], on(['cab']))
   + pair('door', id + '_door', origin, on(['cab']))
   + pair('wing', id + '_wing', origin, on(['chassis']))
   + pair('rear_mudguard', id + '_rear_mudguard', origin, on(['chassis']))
