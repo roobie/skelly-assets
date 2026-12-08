@@ -2,7 +2,7 @@
 // middle and down that lets it open all the way, else the longest stop it can have where it is. The change is made to
 // the part, so every site of that part in the vehicle takes it, a far-side twin reflected, and the vehicle's report must
 // have no problem naming the part. Other vehicles that place the part are not swept, so a proposal never claims to clear
-// them. It only proposes. What the author does with it is a hand-merge into the part's pins or `open`, as
+// them. It only proposes. What the author does with it is a hand-merge into the part's pins, `open` or `turns`, as
 // `tools/packages/vehicle-authoring-tool/README.md`, "Save is a download to hand-merge", says of Save, because the pins
 // are drawn by a template that other vehicles share. The reason for the search is in
 // `docs/decisions/0016-swing-check.md`, "A failing site gets a proposal, never an edit".
@@ -14,13 +14,14 @@
 
 import { AUTHORED_LATERAL, motionAtSite } from '../site/motionPose.mjs';
 import { dot, normalize, perAxis, scale, sub } from './packages/construct/src/foundation/math.ts';
+import { turnAt } from './packages/motion/src/motion.ts';
 import { centreOf, piecesBounds } from './packages/thing-core/src/motion.ts';
 import { sweepTasks, swingReport } from './swingClearance.mjs';
 import { adjustedMotion, sweepVehicle } from './vehicleSweep.mjs';
 
 /**
  * A proposal for one site. `offset` is in the vehicle frame, metres, for this site; `partOffset` in the part's own
- * frame, as a far-side twin is drawn reflected; `stop` is of the authored one.
+ * frame, as a far-side twin is drawn reflected; `stop` is of the authored one, a turn's being its lock each way.
  * @typedef {object} Proposal
  * @property {'ok' | 'moved' | 'shortened' | 'none'} status
  * @property {number} clear
@@ -162,6 +163,8 @@ export function proposeFix(pieces, vehicle, siteId) {
   if (stage === undefined) throw new Error(`${part} has a motion with no stage`);
   let reachable = start.clear;
   if (rest.length > 0) return { status: 'none', clear: start.clear, reachable };
+  // A turn's axis runs through the middle of what it turns, so it has no line to move toward the middle: like a slide,
+  // it can only be given a shorter stop.
   if (stage.kind === 'hinge') {
     /** @type {(offset: Vec3) => Vec3} */
     const flip = ([x, y, z]) => (site.mirror ? [x, y, 0 - z] : [x, y, z]);
@@ -188,12 +191,22 @@ export function proposeFix(pieces, vehicle, siteId) {
     }
   }
   const slide = stage.kind === 'slide';
-  const total = slide ? Math.round(stage.travel * 1e3) : Math.round(Math.abs(stage.angle));
+  /** @param {number} clock How much of its stop the stage has reached by `clock` of its way. */
+  let reached = (clock) => clock;
+  let total;
+  if (slide) total = Math.round(stage.travel * 1e3);
+  else if (stage.kind === 'hinge') total = Math.round(Math.abs(stage.angle));
+  else {
+    // A turn's stop is its lock each way, and its clock runs out to one lock and back to the other, so the contact's
+    // clock stands for the share of its lock the turn had reached there either way.
+    total = Math.round(Math.abs(stage.lock));
+    reached = (clock) => Math.abs(turnAt(clock));
+  }
   // Only a stop short of the first contact nobody allows can help; one short of an allowed contact is already allowed.
   const unallowed = ofPart
     .flatMap(({ id }) => verdictOf(before, id)?.contacts ?? [])
     .flatMap(({ allowed, at }) => (!allowed && at !== undefined ? [at] : []));
-  const first = unallowed.length > 0 ? Math.min(...unallowed) : 1;
+  const first = unallowed.length > 0 ? reached(Math.min(...unallowed)) : 1;
   for (let stop = Math.min(Math.floor(first * total), total - 1); stop > 0; stop -= 1) {
     const adjust = { scale: stop / total };
     const held = quickClear(adjust).status === 'fails' ? null : holds(adjust);

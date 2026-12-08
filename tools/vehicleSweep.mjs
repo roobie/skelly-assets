@@ -98,10 +98,15 @@ export function resolveMotion({ stages, stops, pieces }, forward, grain) {
     }
     const pins = stage.pins.map((id) => {
       const pin = pieces.find((piece) => piece.id === id);
-      if (pin === undefined) throw new Error(`hinge pin ${id} is no piece of its part`);
+      if (pin === undefined) throw new Error(`${stage.kind} pin ${id} is no piece of its part`);
       return pin;
     });
     const axis = pinAxis(pins, grain);
+    if (stage.kind === 'turn') {
+      /** @type {StageMove} */
+      const turn = { kind: 'turn', axis, lock: 360 * stage.turns };
+      return turn;
+    }
     const sense = hingeSense(
       { from: toModelFrame(forward, axis.from), to: toModelFrame(forward, axis.to) },
       centre,
@@ -116,13 +121,14 @@ export function resolveMotion({ stages, stops, pieces }, forward, grain) {
 }
 
 /**
- * How far a body's motion opens, for a message: its degrees or millimetres when it is one stage, else null.
+ * How far a body's motion opens, for a message: its degrees or millimetres when it is one hinge or slide, else null. A
+ * turn's clock passes its locks out and back, so no one measure grows with it and its message reads a share of its way.
  * @param {readonly Motion[]} layers
  * @returns {Extent}
  */
 const extentOf = (layers) => {
   const stage = layers.length === 1 && layers[0]?.stages.length === 1 ? layers[0].stages[0] : undefined;
-  if (stage === undefined) return null;
+  if (stage === undefined || stage.kind === 'turn') return null;
   return stage.kind === 'slide'
     ? { unit: 'mm', total: millimetres(stage.travel) }
     : { unit: '°', total: Math.round(Math.abs(stage.angle)) };
@@ -140,16 +146,18 @@ const extentOf = (layers) => {
  * @returns {Motion}
  */
 export function adjustedMotion(part, { offset, scale = 1 }, forward, grain) {
-  const pins = new Set(part.stages.flatMap((stage) => (stage.kind === 'hinge' ? stage.pins : [])));
+  const pins = new Set(part.stages.flatMap((stage) => (stage.kind === 'slide' ? [] : stage.pins)));
   const moved = offset
     ? { ...part, pieces: part.pieces.map((piece) => (pins.has(piece.id) ? shiftPiece(piece, offset) : piece)) }
     : part;
   const resolved = resolveMotion(moved, forward, grain);
   return {
     ...resolved,
-    stages: resolved.stages.map((stage) =>
-      stage.kind === 'slide' ? { ...stage, travel: stage.travel * scale } : { ...stage, angle: stage.angle * scale },
-    ),
+    stages: resolved.stages.map((stage) => {
+      if (stage.kind === 'slide') return { ...stage, travel: stage.travel * scale };
+      if (stage.kind === 'turn') return { ...stage, lock: stage.lock * scale };
+      return { ...stage, angle: stage.angle * scale };
+    }),
   };
 }
 

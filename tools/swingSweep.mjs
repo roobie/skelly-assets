@@ -12,6 +12,7 @@
 
 import { apply, compose, evenClocks, IDENTITY, invert, poseAt, stowPlanesOf } from '../site/motionPose.mjs';
 import { AXES, perAxis } from './packages/construct/src/foundation/math.ts';
+import { sweptDegrees } from './packages/motion/src/motion.ts';
 import { cornersOf } from './packages/thing-core/src/motion.ts';
 import { solid } from './pieceSolid.mjs';
 
@@ -60,7 +61,8 @@ function pacesOf(motion, corners, carried, first = 0) {
   for (const stage of motion.stages.slice(first).reverse()) {
     const radius =
       stage.kind === 'slide' ? 0 : Math.max(...corners.map((c) => distanceFromLine(c, stage.axis))) + carried;
-    const reach = stage.kind === 'slide' ? stage.travel : ((Math.abs(stage.angle) * Math.PI) / 180) * radius;
+    // A turn sweeps its lock out and back at one pace, so its arc over the whole stage bounds its pace as a hinge's does.
+    const reach = stage.kind === 'slide' ? stage.travel : ((sweptDegrees(stage) * Math.PI) / 180) * radius;
     pace = Math.max(pace, reach / stage.share);
     carried += stage.kind === 'slide' ? stage.travel : Math.min(reach, 2 * radius);
   }

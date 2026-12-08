@@ -133,6 +133,34 @@ test('a lid under a low ceiling that no hinge line within reach clears gets a sh
   assert.notEqual(verdictAfter(pieces, { scale: stop.value / stop.total }).status, 'fails');
 });
 
+test('a wheel that turns into a block past rest gets a shorter lock each way, read off where its clock met the block', () => {
+  // A spoke along +x from a column along +z, turning a quarter turn each way, and a block below and ahead of the column
+  // that the spoke reaches about a third of its lock past rest, on the way to its second lock.
+  /** @type {PartMotion} */
+  const wheel = {
+    pieces: [
+      box('spoke', [0, 0.5, -0.05], [0.4, 0.5 + GRAIN, 0.05]),
+      pin('pin_a', -0.05, 0.5),
+      pin('pin_b', 0.05, 0.5),
+    ],
+    stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns: 0.25 }],
+    stops: [
+      { name: 'rest', clock: 0 },
+      { name: 'first_lock', clock: 1 / 3 },
+      { name: 'second_lock', clock: 1 },
+    ],
+  };
+  const block = placed('block', [box('block', [0.2, 0.15, -0.2], [0.3, 0.3, 0.2])]);
+  const pieces = vehicle([placed('wheel', wheel.pieces), block], {}, { wheel });
+  const proposal = proposeFix(pieces, 'v', 'wheel');
+  assert.equal(proposal.status, 'shortened');
+  const { stop } = proposal;
+  assert.ok(stop !== undefined, 'a shortened wheel carries its lock');
+  assert.equal(stop.unit, '°');
+  assert.equal(stop.total, 90);
+  assert.ok(stop.value > 15 && stop.value < 35, `a lock of ${stop.value}°`);
+});
+
 test('a contact an entry covers is a judged verdict, not a failing one', () => {
   const pieces = vehicle([lidSite, lip], { swingContacts: [{ sites: ['lid', 'lip'], depth: 0.5, why: 'a lid stop' }] });
   assert.equal(verdictAfter(pieces, {}).status, 'judged');

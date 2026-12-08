@@ -138,6 +138,43 @@ test('a lid that swings through empty air clears all the way', () => {
 });
 
 /**
+ * A wheel's spoke along +x from a column along +z at y = 0.5, turning `turns` each way: the first lock carries it up
+ * toward +y, the second down toward -y.
+ * @param {number} turns
+ * @returns {PartMotion}
+ */
+const spoke = (turns) => ({
+  pieces: [box('spoke', [0, 0.5, -0.05], [0.4, 0.5 + GRAIN, 0.05]), pin('pin_a', -0.05, 0.5), pin('pin_b', 0.05, 0.5)],
+  stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns }],
+  stops: [
+    { name: 'rest', clock: 0 },
+    { name: 'first_lock', clock: 1 / 3 },
+    { name: 'second_lock', clock: 1 },
+  ],
+});
+/**
+ * A block across the column between heights `low` and `high`, which a spoke turned straight up or down passes through.
+ * @param {string} id
+ * @param {readonly [number, number]} heights
+ */
+const crossing = (id, [low, high]) => site(id, id, [box('block', [-0.1, low, -0.2], [0.1, high, 0.2])]);
+
+test('a turn is swept over both its locks, out to the first and back past rest to the second', () => {
+  const swept = (/** @type {number} */ turns, /** @type {PiecedSite} */ obstacle) => {
+    const wheel = spoke(turns);
+    const result = sweep({ wheel }, [site('wheel', 'wheel', wheel.pieces), obstacle]);
+    return contactsOf(result, 'wheel').find(({ other }) => other === obstacle.id);
+  };
+  // Above the column, met on the way to the first lock; below it, only past rest on the way to the second.
+  const above = swept(0.25, crossing('above', [0.75, 0.85]));
+  assert.ok(above !== undefined && above.at < 1 / 3, `met above at ${above?.at}`);
+  const below = swept(0.25, crossing('below', [0.15, 0.25]));
+  assert.ok(below !== undefined && below.at > 2 / 3, `met below at ${below?.at}`);
+  // A lock of a tenth of a turn never brings the spoke near either.
+  assert.equal(swept(0.1, crossing('below', [0.15, 0.25])), undefined);
+});
+
+/**
  * A plate one grain thick along x from `from`.
  * @param {string} id
  * @param {number} from
