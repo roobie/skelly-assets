@@ -2,6 +2,8 @@ local frame = import 'frame.libsonnet';
 local t = import 'truck-cab.libsonnet';
 local k = import 'kit.libsonnet';
 local mk = import 'machine-kit.libsonnet';
+local spareCarrier = import 'spare-carrier.libsonnet';
+local stow = import 'models/stowage.libsonnet';
 local s = t.spec(import 'light_4x4_truck.spec.libsonnet');
 local box = k.box;
 local id = 'light_4x4_truck';
@@ -19,19 +21,16 @@ local straps(name, n, along, face, alongX) = [
   for i in std.range(0, n - 1)
 ];
 local tyreWidth = s.wheelW;
-local tyreBody = s.r - 0.035;
 local rim = 0.2286;
 local spareFace = 0.04;
+// The road wheel reaches half its width along its axle, its lugs out to its radius.
+local spareWheel = { half: tyreWidth / 2, outer: s.r };
 local grain = k.grain;
 frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, t.rows(id, vehicle.title, s) + [
-  mk.wheel(id + '_wheel', s.wheelMass, tyreWidth, rim, s.r, 22, 0.035, s.paint) + { title: vehicle.title + ' wheel' },
-  // Carried upright behind the cab and seen end on, so it turns about x: the mount face is x = 0 on the wheel's axis
-  // and the tyre stands rearward of it.
-  part('_spare_wheel', 'spare wheel', s.wheelMass + 12, [
-    box('bracket', 'frame', [-spareFace, -0.14, -0.14], [0, 0.14, 0.14]),
-    k.turned('tyre', 'tyre', 'x', k.tyreProfile(tyreWidth, rim, tyreBody, 0.08), [-spareFace - tyreWidth / 2, 0, 0]) + { sides: 24 },
-    k.turned('rim', 'rim', 'x', k.disc(rim, -tyreWidth * 0.36, tyreWidth * 0.36), [-spareFace - tyreWidth / 2, 0, 0]) + { sides: 24 },
-  ], { tyre: 'rubber-black', rim: s.paint, frame: s.framePaint }),
+  mk.wheel(id + '_wheel', s.wheelMass, tyreWidth, rim, s.r, 22, 0.035, s.paint) + { title: vehicle.title + ' wheel' } + stow.stows(stow.hub),
+  // Carried upright behind the cab, the spare is the truck's own road wheel stowed on it (`spare-carrier.libsonnet`).
+  part('_spare_wheel_carrier', 'spare wheel carrier', 12, [spareCarrier.plate(spareFace, 0.14, 'frame')], { frame: s.framePaint })
+  + spareCarrier.slot(spareFace, spareWheel),
   mk.driveAxle(id + '_front_axle', s.frontAxleMass, s.frontZ - 0.03, true, s.frontSeat.z) + { title: vehicle.title + ' front axle' },
   mk.driveAxle(id + '_axle', s.axleMass, s.rearZ - 0.03, false, s.rearSeat.z) + { title: vehicle.title + ' rear axle' },
   part('_transfer_case', 'transfer case', s.transferCaseMass, [

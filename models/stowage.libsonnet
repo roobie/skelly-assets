@@ -15,6 +15,11 @@ local words = {
   machine: 'a machine on its own frame or foot, resting',
   pad: 'a flat pad or bag lying on its face, resting',
   block: 'a timber block or chock lying on its side, resting',
+  'jerry-can': 'a jerry can standing on its base, a broad face to its front, resting',
+  // A wheel seats at its centre, its normal along its axle out of the face that goes against the carrier and its up
+  // vertical. Its seat is at its centre, not its face, because a slot's envelope is centred on the slot along the
+  // vehicle; the slot stands off its carrier by the wheel's half width.
+  wheel: 'a road wheel hung by its hub against a carrier',
   // Hung kit seats on the face it hangs against, its normal into the board and its up toward its head; a slot it
   // hangs from faces out of the board, its up vertical.
   'hung-tool': 'a long-handled tool hung head up flat against a board',
@@ -29,6 +34,8 @@ local word(name) =
   seat(name, pos, normal, up): { id: 'stow', mount: mount, gender: 'male', standard: word(name), pos: pos, normal: normal, up: up, required: false },
   // The seat of resting kit at `pos`, the middle of its base, its front on `front`.
   resting(name, pos, front=[0, 0, 1]): self.seat(name, pos, [0, -1, 0], front),
+  // The seat of a road wheel turned about z on its centre at the origin, its -z face against the carrier.
+  hub: self.seat('wheel', [0, 0, 0], [0, 0, -1], [0, 1, 0]),
   // A row given ports on its first part: an item its seat, a locker part its slots.
   ports(ports): { parts: [super.parts[0] + { ports+: ports }] + super.parts[1:] },
   stows(seat): self.ports([seat]),
@@ -57,4 +64,41 @@ local word(name) =
   // head hangs, holding a tool `along` the vehicle, hanging down `drop` and standing `depth` out of the board.
   boardSlot(id, accepts, pos, along, drop, depth):
     self.slot(id, accepts, pos, [0, 0, 1], [0, 1, 0], { min: [0, -drop, -along / 2], max: [depth, 0.01, along / 2] }),
+  // A slot on a carrier's rear face that a road wheel hangs from, in the vehicle frame: `face` the x of the face, the
+  // wheel `radius` round and `half` its half width, so the wheel's centre stands `half` behind the face.
+  wheelSlot(id, face, radius, half):
+    self.slot(id, ['wheel'], [face - half, 0, 0], [-1, 0, 0], [0, 1, 0], { min: [-half, -radius, -radius], max: [half, radius, radius] }),
+  // A part's slots: its female stowage ports. A male one is the seat the part itself stows by, as a road wheel does.
+  slotsOf(part): [port for port in part.ports if port.mount == mount && port.gender == 'female'],
+  // The room each of a part's slots keeps for its kit, as a box piece in the part's frame: the slot's envelope, whose
+  // axes are the part's (tools/stowage.mjs, slotProblems). The site checks count it as the part's, since the kit
+  // that fills it stands there.
+  envelopePieces(part): [
+    local z = [slot.normal[1] * slot.up[2] - slot.normal[2] * slot.up[1], slot.normal[2] * slot.up[0] - slot.normal[0] * slot.up[2], slot.normal[0] * slot.up[1] - slot.normal[1] * slot.up[0]];
+    local e = slot.envelope;
+    local corners = [
+      [slot.pos[i] + a * slot.normal[i] + b * slot.up[i] + c * z[i] for i in [0, 1, 2]]
+      for a in [e.min[0], e.max[0]]
+      for b in [e.min[1], e.max[1]]
+      for c in [e.min[2], e.max[2]]
+    ];
+    {
+      id: 'stowage_' + slot.id,
+      kind: 'box',
+      min: [std.minArray([p[i] for p in corners]) for i in [0, 1, 2]],
+      max: [std.maxArray([p[i] for p in corners]) for i in [0, 1, 2]],
+    }
+    for slot in $.slotsOf(part)
+  ],
+  // What tools/stowage.mjs, readSlotParts, reads of the rows with slots: each row's first part's slots and pieces.
+  slotParts(rows): [
+    {
+      id: row.id,
+      partCount: std.length(row.parts),
+      ports: $.slotsOf(row.parts[0]),
+      pieces: std.parseJson(std.get(row.parts[0].params, 'pieces', '[]')),
+    }
+    for row in rows
+    if std.length(std.flattenArrays([$.slotsOf(part) for part in row.parts])) > 0
+  ],
 }

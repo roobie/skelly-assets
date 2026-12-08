@@ -1,5 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
+local spareCarrier = import 'spare-carrier.libsonnet';
+local stow = import 'models/stowage.libsonnet';
 local s = import 'cab_over_field_car.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -184,7 +186,7 @@ local lugs = [
 local tyrePieces = [
   k.turned('tyre', 'tyre', 'z', [[-halfWheel, s.rimRadius], [-halfWheel, 0.38], [-0.115, 0.415], [0.115, 0.415], [halfWheel, 0.38], [halfWheel, s.rimRadius], [-halfWheel, s.rimRadius]]) + { sides: 48 },
   k.turned('rim', 'rim', 'z', k.disc(s.rimRadius, -0.12, 0.12)) + { sides: 24 },
-  k.turned('boss', 'boss', 'z', k.disc(0.09, -0.15, 0.15)) + { sides: 12 },
+  k.turned('boss', 'boss', 'z', k.disc(0.09, -s.bossHalf, s.bossHalf)) + { sides: 12 },
 ] + lugs;
 local wheelFinish = { tyre: 'rubber-black', rim: 'paint-olive', boss: 'steel-spall-black' };
 local shaft(suffix, label, mass, span) = local half = (span[1] - span[0]) / 2; part(suffix, label, mass, [k.turned('tube', 'steel', 'x', k.disc(s.shaftRadius, -half, half))], { steel: 'paint-charcoal' });
@@ -202,17 +204,21 @@ local screenSection(name, slot, low, high, z) = section(name, slot, plus(frontLi
 local spring(i, reach, y) = box('leaf_' + i, 'steel', [-reach, y, s.springZ - 0.035], [reach, y + 0.02, s.springZ + 0.035]);
 
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
-  part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }),
-  part('_spare_wheel', 'spare wheel', s.mass.spare, [
-    box('bracket', 'boss', [-s.voxel, -0.12, -0.12], [0, 0.12, 0.12]),
-    k.turned('boss', 'boss', 'x', k.disc(0.09, -halfWheel, halfWheel), [-s.voxel - halfWheel, 0, 0]) + { sides: 12 },
-  ] + [p { axis: 'x', origin: [-s.voxel - halfWheel, 0, 0] } for p in tyrePieces if p.kind == 'turned' && p.id != 'boss'], wheelFinish),
-  part('_jerry_can', 'jerry can', s.mass.jerryCan, [
-    box('can', 'can', [-0.195, 0, -0.17], [-0.03125, 0.43, 0.17]),
-    box('handle', 'can', [-0.13, 0.43, -0.1], [-0.09, 0.47, 0.1]),
-    box('bracket', 'frame', [-0.21, -0.03125, -0.19], [0, 0, 0.19]),
-    box('strap', 'strap', [-0.21, 0, -0.03], [-0.195, 0.44, 0.03]),
-  ], { can: 'polymer-od-green', frame: 'steel-parkerized', strap: 'plastic-orange' }),
+  part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }) + stow.stows(stow.hub),
+  // The spare is the car's own road wheel stowed on the carrier (`spare-carrier.libsonnet`).
+  part('_spare_wheel_carrier', 'spare wheel carrier', s.mass.spareCarrier, [spareCarrier.plate(s.voxel, 0.12, 'boss')], wheelFinish)
+  + spareCarrier.slot(s.voxel, { half: s.bossHalf, outer: s.tyreOuter }),
+  // The can is the catalogue's jerry can stowed in the bracket, standing on its tray with a broad face rearward. A strap
+  // runs up its back face from the tray and hooks over its top to the back plate, all clear of the room it takes.
+  local can = s.jerryCan;
+  local outer = -can.back - can.depth;
+  part('_jerry_can_bracket', 'jerry can bracket', s.mass.jerryCanBracket, [
+    box('tray', 'frame', [outer - s.voxel, -s.voxel, -can.half], [0, 0, can.half]),
+    box('back', 'frame', [-can.back, 0, -can.half], [0, can.height + s.voxel, can.half]),
+    box('strap', 'strap', [outer - s.voxel, 0, -can.strap], [outer, can.height + s.voxel, can.strap]),
+    box('hook', 'strap', [outer, can.height, -can.strap], [-can.back, can.height + s.voxel, can.strap]),
+  ], { frame: 'steel-parkerized', strap: 'plastic-orange' })
+  + stow.ports([stow.baySlot('can', ['jerry-can'], [-can.back - can.depth / 2, 0, 0], 2 * can.half, can.height, can.depth)]),
   part('_axle', 'axle', s.mass.axle, [
     box('diff', 'steel', [-s.diffHalf, s.diffLow, -0.16], [s.diffHalf, s.diffHigh, 0.16]),
     box('half_shaft', 'steel', [-0.04, s.shaftHigh - 0.04, -s.portalZ[0]], [0.04, s.shaftHigh + 0.04, s.portalZ[0]]),

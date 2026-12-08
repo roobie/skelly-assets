@@ -3,7 +3,7 @@
 local six = (import 'engines.libsonnet').i6_petrol;
 {
   frontAxle: 1.165, rearAxle: -1.135, hub: 0.431, wheelZ: 0.775,
-  tyreWidth: 0.285, tyreOuter: 0.431, rimRadius: 0.2032,
+  tyreWidth: 0.285, tyreOuter: 0.431, rimRadius: 0.2032, bossHalf: 0.15,
 
   // The body's outline: the side leans in from the belt to the eaves, and the front and rear lean in above the belt.
   nose: 2.095, front: 2.175, rear: -1.86, rearDrip: -1.765, rearBumper: -2.005,
@@ -26,6 +26,10 @@ local six = (import 'engines.libsonnet').i6_petrol;
   // The single rear door between its corner panels.
   rearDoor: { half: 0.525, low: 0.93, top: 2.0, windowLow: 1.65, windowHigh: 1.94, stile: 0.06 },
   spareY: 1.33,
+  // The jerry can bracket on the near rear corner panel, between the door's edge and the side: its back plate `back`
+  // deep, the room a 20 litre can stands in, `half` each way across, `depth` rearward of the plate and `height` tall,
+  // and its strap's half width.
+  jerryCan: { back: $.voxel, depth: 0.18, half: 0.18, height: 0.49, strap: 0.03 },
 
   // The face, as heights and half widths.
   grille: { low: 0.98, high: 1.33, half: 0.28, slots: 4, frame: 0.03125 },
@@ -66,9 +70,9 @@ local six = (import 'engines.libsonnet').i6_petrol;
   opens: { door: 65, rearDoor: 90 },
 
   mass: {
-    hull: 640, frame: 230, axle: 170, wheel: 58, spare: 68, transfer: 45, frontShaft: 12, rearShaft: 5, downpipe: 3,
+    hull: 640, frame: 230, axle: 170, wheel: 58, spareCarrier: 10, transfer: 45, frontShaft: 12, rearShaft: 5, downpipe: 3,
     cabDoor: 42, sideDoor: 45, rearDoor: 40, frontBumper: 34, rearBumper: 34, grille: 6, windscreen: 22,
-    dashboard: 15, engineCover: 14, crewSeat: 12, jerryCan: 22, headlamp: 1.5, blackoutLamp: 0.8, tailLamp: 1.2,
+    dashboard: 15, engineCover: 14, crewSeat: 12, jerryCanBracket: 3, headlamp: 1.5, blackoutLamp: 0.8, tailLamp: 1.2,
     wiper: 0.3, mirror: 1.5,
   },
 }

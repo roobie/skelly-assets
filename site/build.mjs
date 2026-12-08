@@ -35,16 +35,14 @@ import { isObject } from '../tools/facetTerms.mjs';
 import { outputPath, readMobRows } from '../tools/layout.mjs';
 import { MANIFEST } from '../tools/manifest.mjs';
 import { hashModels, readHistory, readManifest, standings, vehicleStanding } from '../tools/model-history.mjs';
-import { perAxis } from '../tools/packages/construct/src/foundation/math.ts';
-import { mat3ToQuat } from '../tools/packages/mobgen/src/core/math.ts';
 import { plainClips } from '../tools/plainClips.mjs';
 import { pressCheckClip, readPressCheck } from '../tools/press-check.mjs';
-import { farSlot, readStowage, stowedPose } from '../tools/stowage.mjs';
+import { readStowage } from '../tools/stowage.mjs';
 import { VOCABULARY } from '../tools/taxonomy.mjs';
 import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
 import { lookup } from './lookup.mjs';
-import { MIRRORED_AXIS } from './modelFrame.mjs';
+import { stowedSites } from './stowed.mjs';
 import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
 
@@ -276,42 +274,17 @@ const placedSites = (sites) =>
     ...(finish ? { paint: Object.fromEntries(Object.entries(finish).map(([area, id]) => [area, paintOf(id)])) } : {}),
   }));
 
-// The kit a vehicle's load-outs stow, as sites of their own `in` the locker's: each item seated in its slot
-// (tools/stowage.mjs), a far twin's slot turned rather than reflected, since an item is never mirrored.
+// The kit a vehicle's load-outs stow, read from the built tree (site/stowed.mjs).
 /** @param {readonly PlacementSite[]} sites */
-const stowedSites = (sites) => {
-  const stowing = sites.filter(
-    /** @returns {site is PlacementSite & { stowed: NonNullable<PlacementSite['stowed']> }} */
-    (site) => site.stowed !== undefined,
+const loadOutSites = (sites) =>
+  stowedSites(
+    sites,
+    readStowage(
+      built,
+      manifest.models,
+      sites.flatMap(({ part, stowed }) => (stowed === undefined ? [] : [part, ...Object.values(stowed)])),
+    ),
   );
-  const stowage = readStowage(
-    built,
-    manifest.models,
-    stowing.flatMap(({ part, stowed }) => [part, ...Object.values(stowed)]),
-  );
-  /** @param {string} id */
-  const stowableOf = (id) => {
-    const stowable = stowage.get(id);
-    if (!stowable) throw new Error(`the built tree holds no stowage of ${id}`);
-    return stowable;
-  };
-  return stowing.flatMap(({ id, part, at, mirror, stowed }) =>
-    Object.entries(stowed).map(([slotId, item]) => {
-      const slot = stowableOf(part).slots.find((own) => own.id === slotId);
-      if (!slot) throw new Error(`${id}: ${part} has no stowage slot ${slotId}`);
-      const [seat] = stowableOf(item).seats;
-      if (!seat) throw new Error(`${id}: ${item} has no stowage seat for ${slotId}`);
-      const { rotation, at: offset } = stowedPose(mirror ? farSlot(slot.frame, MIRRORED_AXIS) : slot.frame, seat.frame);
-      return {
-        site: `${id}/${slotId}`,
-        in: id,
-        model: item,
-        at: perAxis((axis) => at[axis] + offset[axis]),
-        turn: mat3ToQuat(rotation),
-      };
-    }),
-  );
-};
 
 // A vehicle weighs its sites' models together and fills the volume of their voxels. A figure comes only when every
 // site's model has it, rather than a total short of what the vehicle holds.
@@ -344,7 +317,7 @@ const vehicles = manifest.vehicles.map(({ id, title, pack, path, tags }) => {
   const { sites } = JSON.parse(readFileSync(join(built, pack, path), 'utf8'));
   const missing = missingParts(sites);
   if (missing.length > 0) throw new Error(`vehicle ${id} places models the tree does not hold: ${missing.join(' ')}`);
-  const placed = [...placedSites(sites), ...stowedSites(sites)];
+  const placed = [...placedSites(sites), ...loadOutSites(sites)];
   return {
     id,
     title,

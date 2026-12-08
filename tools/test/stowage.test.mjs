@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { dot, sub } from '../../site/kinematics.mjs';
 import { perAxis } from '../../site/modelFrame.mjs';
+import { movingSites } from '../../site/motionPose.mjs';
+import { stowedSites } from '../../site/stowed.mjs';
 /** @import { Box } from '../dress.mjs' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Motion } from '../packages/motion/src/motion.ts' */
@@ -12,6 +14,7 @@ import { perAxis } from '../../site/modelFrame.mjs';
 /** @import { PlacementSite, Placements } from '../placements.mjs' */
 /** @import { LoadOutStowage, PortFrame, Slot, Stowable } from '../stowage.mjs' */
 /** @import { Vocabulary } from '../taxonomy.mjs' */
+import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { AXES } from '../packages/construct/src/foundation/math.ts';
 import { placementProblems } from '../placements.mjs';
 import { farSlot, loadOutStowage, seatedBounds, slotProblems, slotRowProblems, stowedPose } from '../stowage.mjs';
@@ -55,6 +58,29 @@ test('a row of several parts with stowage slots is a problem', () => {
   assert.match(
     slotRowProblems({ id: 'fixture_locker', partCount: 2, ports: [], pieces: [] }, GRAIN).join('\n'),
     /built of 2 parts, not one/,
+  );
+});
+
+// A part that stows by a seat, as a road wheel does, offers no slot: the check would fault its seat for accepting no
+// word and having no envelope.
+test('a slot part holds only its female stowage ports, and a row with only a seat is none', () => {
+  const parts = JSON.parse(
+    evaluateJsonnet(`
+      local stow = import 'models/stowage.libsonnet';
+      local part(ports) = { ports: ports, params: { pieces: '[]' } };
+      local slot = stow.wheelSlot('wheel', 0, 0.4, 0.15);
+      stow.slotParts([
+        { id: 'fixture_wheel', parts: [part([stow.hub])] },
+        { id: 'fixture_carrier', parts: [part([slot, stow.hub])] },
+      ])
+    `),
+  );
+  assert.deepEqual(
+    parts.map((/** @type {{ id: string; ports: { id: string }[] }} */ { id, ports }) => [
+      id,
+      ports.map((port) => port.id),
+    ]),
+    [['fixture_carrier', ['wheel']]],
   );
 });
 
@@ -263,4 +289,28 @@ test('the closures that open are those whose built model has a motion', () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
+});
+
+// A carrier that rides a door swings with it, and its kit must swing too rather than hang where the door was shut.
+test('a stowed item rides the site it is stowed in, and through it whatever that site rides', () => {
+  /** @type {Motion} */
+  const swing = {
+    stages: [{ kind: 'hinge', axis: { from: [0, 0, 0], to: [0, 1, 0] }, angle: 90, share: 1 }],
+    stops: [
+      { name: 'rest', clock: 0 },
+      { name: 'open', clock: 1 },
+    ],
+  };
+  /** @type {PlacementSite[]} */
+  const sites = [
+    { id: 'door', part: 'fixture_shutter', at: [0, 0, 0] },
+    { id: 'carrier', part: 'fixture_locker', at: [0.5, 0, 0], rides: 'door', stowed: { left: 'fixture_can' } },
+  ];
+  const drawn = [
+    ...sites.map(({ id, part, at, rides }) => ({ site: id, model: part, at, ...(rides ? { rides } : {}) })),
+    ...stowedSites(sites, stowage.items),
+  ];
+  const moving = movingSites(drawn, new Map([['fixture_shutter', swing]]));
+  const can = drawn.findIndex((site) => site.model === 'fixture_can');
+  assert.equal(moving.find(({ index }) => index === can)?.layers.length, 1);
 });

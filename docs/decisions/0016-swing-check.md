@@ -36,7 +36,9 @@ open at once, so twins that clear alone but meet open are caught too. See `tools
   thinner than half a grain, and 1 cm stripes are authored. Two pieces that pass through each other read half the
   thicker one's thickness, so a pair both thinner than half a grain can still cross unseen.
 - A part that rides another (`rides` on its site) moves with it. A rider that does not move belongs to its carrier's
-  body and is not tested against it, so a handle or a hinge dressing does not collide with the part it is on. A rider
+  body and is not tested against it, so a handle or a hinge dressing does not collide with the part it is on. A
+  stowage part's envelopes swing with it as its pieces, so its stowed kit does too
+  (`docs/decisions/0017-stowage-slots.md`). A rider
   with a motion of its own moves nested inside its carrier's on the same clock, as
   `docs/decisions/0015-motion-as-content.md` fixes, and is a body of its own: it is tested against its carrier,
   because a panel that folds onto its carrier meets it only while it moves, and against the other riders of that

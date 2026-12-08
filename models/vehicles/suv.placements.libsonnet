@@ -21,7 +21,7 @@ local s = import 'suv.spec.libsonnet';
     site.one('gear_lever', 'gear_lever', [s.cowl - 0.4, (import 'car-shape.libsonnet')(s).tunnel.consoleTop, 0]),
     site.one('rear_bench', 'bench_seat_3', [-0.72, s.floor, 0]),
     site.one('roof_rails', 'suv_roof_rails'),
-    site.one('spare_wheel', 'spare_wheel_carrier', [s.rear + 0.05, 1.15, 0], 'tailgate'),
+    site.one('spare_wheel', 'spare_wheel_carrier_265_75r16', [s.rear + 0.05, 1.15, 0], 'tailgate', stowed={ wheel: 'wheel_265_75r16' }),
     site.one('front_axle', 'beam_axle_light', [s.frontAxle, 0.032, 0]),
     // The front shaft runs under the gearbox and the engine's sump to the front diff.
     site.one('front_prop_shaft', 'prop_shaft_short', [0.85, s.gearboxAt[1] - 0.04, 0]),
