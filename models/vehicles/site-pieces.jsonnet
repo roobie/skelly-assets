@@ -5,7 +5,9 @@ local voxel = import 'tools/jsonnet/lib/voxel-grains.libsonnet';
 local placements = import 'models/vehicles/placements.libsonnet';
 local ledger = import 'models/vehicles/unjudged-overlaps.libsonnet';
 local rows = std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet'));
-local drawn = { [row.id]: std.parseJson(row.parts[0].params.pieces) for row in rows };
+local stow = import 'models/stowage.libsonnet';
+// A part's pieces with the room its stowage slots keep, which its kit fills.
+local drawn = { [row.id]: std.parseJson(row.parts[0].params.pieces) + stow.envelopePieces(row.parts[0]) for row in rows };
 local grains = { [row.id]: voxel.of(voxel.vehicle, row).grain for row in rows };
 local placed(site) = [
   k.moved(if std.objectHas(site, 'mirror') then k.far(piece) else piece, site.at)
