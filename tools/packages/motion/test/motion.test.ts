@@ -11,9 +11,12 @@ import {
   type Rigid,
   reflection,
   shareStages,
+  stageDistance,
   stagePose,
   stopClock,
+  TURN_STOPS,
   transformMotion,
+  turnError,
   type Vec3,
 } from '../src/motion.ts';
 
@@ -139,6 +142,75 @@ describe('transformMotion', () => {
     const [mirrored, turned] = [reflection(0), turnedAboutY].map((rigid) => transformMotion(door(), rigid).stages[0]!);
     expect(mirrored).toMatchObject({ angle: -70 });
     expect(turned).toMatchObject({ angle: 70 });
+  });
+});
+
+describe('a turn', () => {
+  // A wheel on a column raked 55 degrees from upright, turning a turn and a half each way.
+  const rake = (55 * Math.PI) / 180;
+  const along: Vec3 = [Math.sin(rake), Math.cos(rake), 0];
+  const axis = { from: [0, 1, 0] as Vec3, to: [along[0], 1 + along[1], 0] as Vec3 };
+  const wheel = (): Motion => ({ stops: TURN_STOPS, stages: [{ kind: 'turn', axis, lock: 540, share: 1 }] });
+  // A point of the rim, half a metre up the column and off its line, and how a hinge on the column would carry it.
+  const rim: Vec3 = [0.5 * along[0], 1 + 0.5 * along[1], 0.2];
+  const hinged = (angle: number): Motion => ({ stops: STOPS, stages: [{ kind: 'hinge', axis, angle, share: 1 }] });
+  const turnedBy = (angle: number) => posePoint(hinged(angle), rim);
+
+  it('rests at its rest, and stands at each lock at the stop of that name', () => {
+    expectClose(posePoint(wheel(), rim, stopClock(wheel(), 'rest')), rim);
+    expectClose(posePoint(wheel(), rim, stopClock(wheel(), 'first_lock')), turnedBy(180));
+    expectClose(posePoint(wheel(), rim, stopClock(wheel(), 'second_lock')), turnedBy(-180));
+    // A turn and a half lands where a half turn does, so the share of the lock is checked on the way too.
+    expectClose(posePoint(wheel(), rim, 1 / 9), turnedBy(180));
+    expectClose(posePoint(wheel(), rim, 1 / 6), turnedBy(270));
+    expectClose(posePoint(wheel(), rim, 2 / 3), rim);
+    expectClose(posePoint(wheel(), rim, 5 / 6), turnedBy(-270));
+  });
+
+  it('turns about the raked column, keeping each point its distance along and from it', () => {
+    for (const clock of [0.1, 0.4, 0.9]) {
+      const posed = posePoint(wheel(), rim, clock);
+      const offset = (point: Vec3) => point.map((value, i) => value - axis.from[i]!) as unknown as Vec3;
+      const dotted = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      expect(dotted(offset(posed), along)).toBeCloseTo(dotted(offset(rim), along), 12);
+      expect(Math.hypot(...offset(posed))).toBeCloseTo(Math.hypot(...offset(rim)), 12);
+    }
+  });
+
+  it('is shared the arc its furthest corner sweeps out to one lock and back to the other', () => {
+    const [turn] = shareStages([{ kind: 'turn', axis: { from: [0, 0, 0], to: [0, 1, 0] }, lock: 90 }], [[2, 0, 0]]);
+    expect(turn!.share).toBe(1);
+    expect(
+      stageDistance({ kind: 'turn', axis: { from: [0, 0, 0], to: [0, 1, 0] }, lock: 90 }, [[2, 0, 0]]),
+    ).toBeCloseTo(3 * Math.PI, 12);
+  });
+
+  it('refuses another stage before or after it, and stops other than its own', () => {
+    const turn = { kind: 'turn', axis, lock: 540 } as const;
+    const slide = { kind: 'slide', direction: [0, 1, 0], travel: 0.1 } as const;
+    expect(() => shareStages([slide, turn], [rim])).toThrow(/only stage/);
+    expect(() => shareStages([turn, slide], [rim])).toThrow(/only stage/);
+    expect(turnError(wheel().stages, TURN_STOPS)).toBeUndefined();
+    expect(turnError(wheel().stages, STOPS)).toMatch(/first_lock/);
+    expect(turnError(door().stages, STOPS)).toBeUndefined();
+  });
+
+  it.each([
+    ['a reflection', reflection(2)],
+    ['a reflection, a rotation and a shift', composeRigid(turnedAboutY, reflection(0))],
+    ['a rotation and a shift', turnedAboutY],
+  ] as const)('poses the moved wheel where the moved motion puts it, at both locks: %s', (_name, rigid) => {
+    const moved = transformMotion(wheel(), rigid, 0.5);
+    expect(moved.stops).toEqual(TURN_STOPS);
+    for (const clock of [0, 1 / 6, 1 / 3, 0.5, 1]) {
+      expectClose(posePoint(moved, place(rigid, rim, 0.5), clock), place(rigid, posePoint(wheel(), rim, clock), 0.5));
+    }
+  });
+
+  it("turns a reflected twin's first lock the other way and a rotated one's the same way", () => {
+    const [mirrored, turned] = [reflection(2), turnedAboutY].map((rigid) => transformMotion(wheel(), rigid).stages[0]!);
+    expect(mirrored).toMatchObject({ lock: -540 });
+    expect(turned).toMatchObject({ lock: 540 });
   });
 });
 

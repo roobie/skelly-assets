@@ -51,6 +51,10 @@ export const resolveMotion = (
     if (stage.kind === 'hinge') {
       return stage;
     }
+    const { kind } = stage as { readonly kind: string };
+    if (kind !== 'slide') {
+      throw new MotionError(`an assembly part's stage is a hinge or a slide, not a ${kind}`);
+    }
     if (Math.abs(length(stage.direction) - 1) > 1e-9) {
       throw new MotionError('a slide goes along a unit direction');
     }
@@ -82,6 +86,10 @@ const resolveStop = ({ name, stage: index, at }: PartStop, stages: readonly Moti
   const stage = stages[index];
   if (stage === undefined) {
     throw new MotionError(`stop "${name}" lies on stage ${index}, which the part does not have`);
+  }
+  // An assembly part authors hinges and slides only (`PartStage`), since a stop placed along a turn names no one place.
+  if (stage.kind === 'turn') {
+    throw new MotionError(`stop "${name}" lies on a turn, which an assembly part does not author`);
   }
   const full = stage.kind === 'slide' ? stage.travel : stage.angle;
   const fraction = at === undefined ? 1 : at / full;

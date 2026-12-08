@@ -23,13 +23,44 @@ export interface SlideStage {
   readonly share: number;
 }
 
-export type MotionStage = HingeStage | SlideStage;
+/**
+ * Turns both ways from rest about the line `from` → `to`, `lock` degrees each way, as a steering wheel does: first to
+ * the lock the sign of `lock` gives by the right-hand rule, then back through rest to the opposite lock, so one clock
+ * from rest at 0 reaches both locks. It keeps one pace all the way; see `turnAt`. A turn is its motion's only stage, and
+ * its motion's stops are `TURN_STOPS`.
+ */
+export interface TurnStage {
+  readonly kind: 'turn';
+  readonly axis: { readonly from: Vec3; readonly to: Vec3 };
+  readonly lock: number;
+  readonly share: number;
+}
+
+export type MotionStage = HingeStage | SlideStage | TurnStage;
 
 /** A named place on the motion's clock, which a game or tool asks for by name. */
 export interface Stop {
   readonly name: string;
   readonly clock: number;
 }
+
+/**
+ * The stops of a motion that turns: rest, the lock it reaches first, a third of the way along its clock, and the
+ * opposite lock at the end. They are named by the order the clock reaches them, not by which way the part turns, because
+ * a mirrored twin plays the reflected motion under the same names and its first lock turns the other way; the sign of
+ * the stage's `lock` says which way that is wherever the motion is placed.
+ */
+export const TURN_STOPS: readonly Stop[] = [
+  { name: 'rest', clock: 0 },
+  { name: 'first_lock', clock: 1 / 3 },
+  { name: 'second_lock', clock: 1 },
+];
+
+/**
+ * Where a turn stands once it has moved `fraction` of its way, as a signed share of its lock: out to its first lock over
+ * the first third, then back through rest to the opposite lock over the other two, at one pace throughout.
+ */
+export const turnAt = (fraction: number): number => 1 - Math.abs(3 * fraction - 1);
 
 /**
  * A part's motion from rest to the end of its travel, in one frame and unit: rigid stages run one after another, each
@@ -87,14 +118,24 @@ export const composeRigid = (a: Rigid, b: Rigid): Rigid => {
   return { rotation: [row(a.rotation[0]), row(a.rotation[1]), row(a.rotation[2])], shift: applyRigid(a, b.shift) };
 };
 
-/** How far a stage carries the part's furthest point: a slide its travel, a hinge the arc that `hull`'s point furthest from its axis sweeps. */
+/**
+ * How many degrees a hinge or a turn sweeps over its whole way: a hinge its angle, and a turn its lock three times, out
+ * to the first lock and back through rest to the second.
+ */
+export const sweptDegrees = (stage: Extract<StageMove, { kind: 'hinge' | 'turn' }>): number =>
+  stage.kind === 'hinge' ? Math.abs(stage.angle) : 3 * Math.abs(stage.lock);
+
+/**
+ * How far a stage carries the part's furthest point: a slide its travel, a hinge or a turn the arc that `hull`'s point
+ * furthest from its axis sweeps over its whole way, so a turn keeps the one pace of the clock through both its locks.
+ */
 export const stageDistance = (stage: StageMove, hull: readonly Vec3[]): number => {
   if (stage.kind === 'slide') {
     return stage.travel;
   }
   const u = unit(sub(stage.axis.to, stage.axis.from));
   const radius = Math.max(...hull.map((point) => length(cross(u, sub(point, stage.axis.from)))));
-  return (Math.abs(stage.angle) * Math.PI * radius) / 180;
+  return (sweptDegrees(stage) * Math.PI * radius) / 180;
 };
 
 /**
@@ -113,6 +154,24 @@ export const stopsError = (stops: readonly Stop[]): string | undefined => {
     : 'stops run from the rest at 0 to the end of travel at 1';
 };
 
+/**
+ * Why a motion with a turn cannot be played, if it cannot: a turn is its motion's only stage, because a stage before it
+ * would leave its locks off rest and one after it would start from a lock, and its stops are exactly `TURN_STOPS`, the
+ * places its own clock reaches.
+ */
+export const turnError = (stages: readonly { readonly kind: string }[], stops: readonly Stop[]): string | undefined => {
+  if (!stages.some(({ kind }) => kind === 'turn')) {
+    return undefined;
+  }
+  if (stages.length !== 1) {
+    return "a turn is its motion's only stage";
+  }
+  const exact =
+    stops.length === TURN_STOPS.length &&
+    TURN_STOPS.every(({ name, clock }, i) => stops[i]?.name === name && stops[i]?.clock === clock);
+  return exact ? undefined : "a turn's stops are rest at 0, first_lock at 1/3 and second_lock at 1";
+};
+
 /** The clock of the stop `name` of `motion`, which has to have it. */
 export const stopClock = ({ stops }: Motion, name: string): number => {
   const stop = stops.find((candidate) => candidate.name === name);
@@ -127,6 +186,11 @@ export const stopClock = ({ stops }: Motion, name: string): number => {
  * part keeps one pace from rest to the end of travel. `hull` is the corners of the part's rest bounds.
  */
 export const shareStages = (moves: readonly StageMove[], hull: readonly Vec3[]): MotionStage[] => {
+  if (moves.length > 1 && moves.some(({ kind }) => kind === 'turn')) {
+    throw new Error(
+      "a turn is its motion's only stage: one before it would leave its locks off rest, one after it would start from a lock",
+    );
+  }
   const distances = moves.map((move) => stageDistance(move, hull));
   const total = distances.reduce((sum, distance) => sum + distance, 0);
   if (!(total > 0)) {
@@ -145,7 +209,24 @@ const stageFractions = ({ stages }: Motion, clock: number): number[] => {
   });
 };
 
-/** What one stage does to the part once it has moved `fraction` of the way from rest to its end. */
+/** The turn of `degrees` about the line `from` → `to`, signed by the right-hand rule. */
+const turnAbout = (axis: HingeStage['axis'], degrees: number): Rigid => {
+  const [ux, uy, uz] = unit(sub(axis.to, axis.from));
+  const turn = (degrees * Math.PI) / 180;
+  const [c, s, t] = [Math.cos(turn), Math.sin(turn), 1 - Math.cos(turn)];
+  const rotation: Rigid['rotation'] = [
+    [c + ux * ux * t, ux * uy * t - uz * s, ux * uz * t + uy * s],
+    [uy * ux * t + uz * s, c + uy * uy * t, uy * uz * t - ux * s],
+    [uz * ux * t - uy * s, uz * uy * t + ux * s, c + uz * uz * t],
+  ];
+  // The turn is about the axis, so the origin it carries is the axis point's own displacement.
+  return { rotation, shift: sub(axis.from, turned({ rotation, shift: IDENTITY_RIGID.shift }, axis.from)) };
+};
+
+/**
+ * What one stage does to the part once it has moved `fraction` of the way from rest to its end: a slide or a hinge
+ * linearly, a turn out to its first lock and back through rest to the second.
+ */
 export const stagePose = (stage: MotionStage, fraction: number): Rigid => {
   if (stage.kind === 'slide') {
     const step = stage.travel * fraction;
@@ -154,22 +235,13 @@ export const stagePose = (stage: MotionStage, fraction: number): Rigid => {
       shift: [stage.direction[0] * step, stage.direction[1] * step, stage.direction[2] * step],
     };
   }
-  const [ux, uy, uz] = unit(sub(stage.axis.to, stage.axis.from));
-  const turn = (stage.angle * fraction * Math.PI) / 180;
-  const [c, s, t] = [Math.cos(turn), Math.sin(turn), 1 - Math.cos(turn)];
-  const rotation: Rigid['rotation'] = [
-    [c + ux * ux * t, ux * uy * t - uz * s, ux * uz * t + uy * s],
-    [uy * ux * t + uz * s, c + uy * uy * t, uy * uz * t - ux * s],
-    [uz * ux * t - uy * s, uz * uy * t + ux * s, c + uz * uz * t],
-  ];
-  // The turn is about the axis, so the origin it carries is the axis point's own displacement.
-  return { rotation, shift: sub(stage.axis.from, turned({ rotation, shift: IDENTITY_RIGID.shift }, stage.axis.from)) };
+  return turnAbout(stage.axis, stage.kind === 'hinge' ? stage.angle * fraction : stage.lock * turnAt(fraction));
 };
 
 /**
  * What a motion does to the part at `clock`, from 0 at rest to 1 at the end of travel, as one change of frame. In time,
- * the first stage runs first: each runs linearly through its share of the clock once the stages before it have
- * finished. In space, the first stage is the outermost: every stage is given in the part's rest frame and carries the
+ * the first stage runs first: each runs through its share of the clock at one pace, as `stagePose` poses it, once the
+ * stages before it have finished. In space, the first stage is the outermost: every stage is given in the part's rest frame and carries the
  * stages after it. From stage `first` on, the stages outside it are left out.
  */
 export const poseAt = (motion: Motion, clock: number, first = 0): Rigid => {
@@ -227,6 +299,14 @@ export const transformMotion = (motion: Motion, rigid: Rigid, scale = 1): Motion
           ...stage,
           axis: { from: place(stage.axis.from), to: place(stage.axis.to) },
           angle: stage.angle * sense,
+        };
+      }
+      // A reflected turn reaches the mirror image of its first lock first, so its stops keep their names.
+      if (stage.kind === 'turn') {
+        return {
+          ...stage,
+          axis: { from: place(stage.axis.from), to: place(stage.axis.to) },
+          lock: stage.lock * sense,
         };
       }
       const direction = turned(rigid, stage.direction);
