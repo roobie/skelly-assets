@@ -7,6 +7,6 @@ The mounts weigh only themselves, so a vehicle's fitted mass no longer holds its
 
 Upgrade:
 - Fit each carrier and the bracket at its `spare_wheel` or `jerry_can` site as a stowage part, and stow the items its site's `stowed` names in their slots.
-- Name the stowage words `wheel-265-75r16`, `wheel-military-16`, `wheel-light-4x4-truck`, `wheel-cab-over-field-car` and `jerry-can` wherever you name the words a slot accepts, such as skelly's `stowagePockets.names`.
+- Name the stowage words `wheel-265-75r16`, `wheel-military-16`, `wheel-light-4x4-truck`, `wheel-cab-over-field-car` and `jerry-can` wherever you name the words a slot accepts, such as https://github.com/roobie/skelly, `packages/mods/skelly.ground-vehicles/vehicles.libsonnet`, `stowagePockets`.
 - Fit `spare_wheel_carrier_military_16` on the army 4x4: `renames.json` maps the retired `spare_wheel_carrier` to `spare_wheel_carrier_265_75r16`, which holds the other vehicles' wheel.
 - A saved fused spare or can resolves to its empty mount; stow the wheel or the can in it where a save should keep it.
