@@ -4,6 +4,8 @@ local six = (import 'engines.libsonnet').i6_petrol;
 {
   frontAxle: 1.165, rearAxle: -1.135, hub: 0.431, wheelZ: 0.775,
   tyreWidth: 0.285, tyreOuter: 0.431, rimRadius: 0.2032, bossHalf: 0.15,
+  // The road wheel as its spare carrier holds it (`spare-carrier.libsonnet`): its boss reaches furthest along its axle.
+  spareWheel:: { word: 'wheel-cab-over-field-car', half: $.bossHalf, outer: $.tyreOuter },
 
   // The body's outline: the side leans in from the belt to the eaves, and the front and rear lean in above the belt.
   nose: 2.095, front: 2.175, rear: -1.86, rearDrip: -1.765, rearBumper: -2.005,

@@ -204,10 +204,10 @@ local screenSection(name, slot, low, high, z) = section(name, slot, plus(frontLi
 local spring(i, reach, y) = box('leaf_' + i, 'steel', [-reach, y, s.springZ - 0.035], [reach, y + 0.02, s.springZ + 0.035]);
 
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
-  part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }) + stow.stows(stow.hub),
+  part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }) + spareCarrier.hub(s.spareWheel),
   // The spare is the car's own road wheel stowed on the carrier (`spare-carrier.libsonnet`).
-  part('_spare_wheel_carrier', 'spare wheel carrier', s.mass.spareCarrier, [spareCarrier.plate(s.voxel, 0.12, 'boss')], wheelFinish)
-  + spareCarrier.slot(s.voxel, { half: s.bossHalf, outer: s.tyreOuter }),
+  part('_spare_wheel_carrier', 'spare wheel carrier', s.mass.spareCarrier, [spareCarrier.plate(0.12, 'boss')], { boss: wheelFinish.boss })
+  + spareCarrier.slot(s.spareWheel),
   // The can is the catalogue's jerry can stowed in the bracket, standing on its tray with a broad face rearward. A strap
   // runs up its back face from the tray and hooks over its top to the back plate, all clear of the room it takes.
   local can = s.jerryCan;

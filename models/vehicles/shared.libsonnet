@@ -9,7 +9,6 @@ local tractionMotors = import 'traction-motors.libsonnet';
 local driveline = import 'driveline.libsonnet';
 local plainEngines = import 'plain-engines.libsonnet';
 local spareCarrier = import 'spare-carrier.libsonnet';
-local stow = import 'models/stowage.libsonnet';
 local box = k.box;
 local tyreProfile(width, rim, outer) = k.tyreProfile(width, rim, outer, 0.1);
 // A turned row's eight default flats read as an octagon at the vehicle grain, so wheels take more.
@@ -35,8 +34,8 @@ local twinWheel(id, massKg, width, rim, outer) = k.compound(id, massKg, [
 local wheel265 = spareCarrier.wheels.wheel_265_75r16;
 local militaryWheel16 = spareCarrier.wheels.wheel_military_16;
 // A spare carrier for `wheel`, on a rear face (`spare-carrier.libsonnet`).
-local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.04, 0.12, 'steel')], { steel: 'steel-grey' })
-                           + spareCarrier.slot(0.04, wheel);
+local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.12, 'steel')], { steel: 'steel-grey' })
+                           + spareCarrier.slot(wheel);
 // An engine with its crank along x; `length` is along the crank. The intake manifold bolts to the head's ports, so it
 // stands on the block's deck against the head's side rather than down the block, where a truck's frame rails run.
 local inline(id, massKg, length, width, height) =
@@ -476,10 +475,10 @@ frame.vehicleRows({}, [
   wheel('wheel_8r19_5', 48, 0.21, 0.248, 0.43) + { title: 'Wheel 8R19.5' },
   farmWheel('wheel_16_9r30', 160, 0.43, 0.381, 0.78, 24) + { title: 'Wheel 16.9R30' },
   farmWheel('wheel_11_2r24', 55, 0.284, 0.305, 0.57, 18) + { title: 'Wheel 11.2R24' },
-  wheel('wheel_265_75r16', 32, wheel265.width, wheel265.rim, wheel265.outer) + { title: 'Wheel 265/75R16' } + stow.stows(stow.hub),
+  wheel('wheel_265_75r16', 32, wheel265.width, wheel265.rim, wheel265.outer) + { title: 'Wheel 265/75R16' } + spareCarrier.hub(wheel265),
   twinWheel('wheel_twin_225_75r16c', 60, 0.225, 0.203, 0.372) + { title: 'Twin wheel 225/75R16C' },
   m.wheel('wheel_military_22_5', 165, 0.32, 0.286, 0.522, 26, 0.04, 'steel-parkerized') + { title: 'Military wheel 22.5' },
-  m.wheel('wheel_military_16', 30, militaryWheel16.width, militaryWheel16.rim, militaryWheel16.outer, 18, 0.04, 'steel-parkerized') + { title: 'Military wheel 16' } + stow.stows(stow.hub),
+  m.wheel('wheel_military_16', 30, militaryWheel16.width, militaryWheel16.rim, militaryWheel16.outer, 18, 0.04, 'steel-parkerized') + { title: 'Military wheel 16' } + spareCarrier.hub(militaryWheel16),
   carrier('spare_wheel_carrier_265_75r16', wheel265) + { title: 'Spare wheel carrier 265/75R16' },
   carrier('spare_wheel_carrier_military_16', militaryWheel16) + { title: 'Military spare wheel carrier 16' },
   farmWheel('wheel_6_50r16_ag', 24, 0.165, 0.203, 0.37, 14) + { title: 'Agricultural wheel 6.50R16' },

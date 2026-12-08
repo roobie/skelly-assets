@@ -32,7 +32,8 @@ exported on the part's GLB as port nodes as `docs/decisions/0009-component-mount
 A stowable catalogue item declares one male `stowage` port whose `standard` is its word, at the point it rests or
 hangs by. A vehicle's own part may be stowable kit too: a road wheel stows by a seat at its centre on a carrier's
 slot, so a vehicle's spare is its own road wheel, which a game can take off and fit. A part's slots are its female
-stowage ports only, so a part that stows by a seat offers no slot. An item fits a slot when its word is one the slot accepts and its bounds, mated, stay inside the envelope.
+stowage ports only, so a part that stows by a seat offers no slot. An item fits a slot when its word is one the slot
+accepts and its bounds, mated, stay inside the envelope.
 The item meets the slot as any port meets its mate: its normal against the slot's, its up along the slot's. Items
 that share a word share the seat convention (`models/stowage.libsonnet`, `words`), so any of them can take another's
 place.
@@ -56,10 +57,13 @@ The site overlap and swing checks count each envelope as a piece of its part, si
 there: kit on an outside carrier or bracket is held clear of the rest of the vehicle, and swings clear with the door
 it rides, as a fitting is; see `models/stowage.libsonnet`, `envelopePieces`.
 
-A carrier is sized to one wheel. A wheel seats at its centre, and its slot's envelope is centred on the slot along the
-vehicle, so the envelope's depth sets how far the wheel stands off the plate; an envelope deep enough for the widest
-wheel would hang a narrower one off its plate. The envelope is the wheel's room on the vehicle lattice, so the wheel
-stands against the plate; see `models/vehicles/spare-carrier.libsonnet`, `room`.
+A carrier is sized to one wheel and holds only that wheel. A wheel seats at its centre, and its slot's envelope is
+centred on the slot along the vehicle, so the envelope's depth sets how far the wheel stands off the plate; an
+envelope deep enough for the widest wheel would hang a narrower one off its plate. The envelope is the wheel's room on
+the vehicle lattice, and the plate is on it too, so the built wheel stands against the built plate; see
+`models/vehicles/spare-carrier.libsonnet`, `room`. Each wheel size is a word of its own, which its road wheel seats by
+and its carrier alone accepts: a game reads a slot's words, not its envelope, so a carrier that accepted any wheel
+would take a wheel it cannot hold.
 
 ## Rejected options
 
@@ -77,6 +81,8 @@ stands against the plate; see `models/vehicles/spare-carrier.libsonnet`, `room`.
   that fitting, so it can be neither fitted as a wheel nor filled, and it draws the wheel or the can a second time.
 - **One carrier for every wheel size:** its centred envelope, sized to the widest wheel, would hang a narrower one off
   its plate, and the room it claims would be wrong on a vehicle whose own wheel is smaller.
+- **One word for every road wheel:** only the asset fit check would hold a wheel to its carrier's size, so a game
+  that reads words alone would hang any wheel on any carrier.
 - **Always drawing stowed kit:** kit behind a shut shutter costs draws and shows nothing; `behind` lets a consumer
   skip it, and whether it does is the consumer's call.
 

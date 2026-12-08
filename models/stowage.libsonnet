@@ -16,10 +16,14 @@ local words = {
   pad: 'a flat pad or bag lying on its face, resting',
   block: 'a timber block or chock lying on its side, resting',
   'jerry-can': 'a jerry can standing on its base, a broad face to its front, resting',
-  // A wheel seats at its centre, its normal along its axle out of the face that goes against the carrier and its up
-  // vertical. Its seat is at its centre, not its face, because a slot's envelope is centred on the slot along the
-  // vehicle; the slot stands off its carrier by the wheel's half width.
-  wheel: 'a road wheel hung by its hub against a carrier',
+  // A road wheel seats at its centre, its normal along its axle out of the face that goes against the carrier and its
+  // up vertical. Its seat is at its centre, not its face, because a slot's envelope is centred on the slot along the
+  // vehicle; the slot stands off its carrier by the wheel's half width. A word is one wheel size, so a carrier takes
+  // only the wheel it is sized to (`models/vehicles/spare-carrier.libsonnet`).
+  'wheel-265-75r16': 'a 265/75R16 road wheel hung by its hub against a carrier',
+  'wheel-military-16': 'a military 16 inch road wheel hung by its hub against a carrier',
+  'wheel-light-4x4-truck': "the light 4x4 truck's road wheel hung by its hub against a carrier",
+  'wheel-cab-over-field-car': "the cab-over 4x4's road wheel hung by its hub against a carrier",
   // Hung kit seats on the face it hangs against, its normal into the board and its up toward its head; a slot it
   // hangs from faces out of the board, its up vertical.
   'hung-tool': 'a long-handled tool hung head up flat against a board',
@@ -34,8 +38,8 @@ local word(name) =
   seat(name, pos, normal, up): { id: 'stow', mount: mount, gender: 'male', standard: word(name), pos: pos, normal: normal, up: up, required: false },
   // The seat of resting kit at `pos`, the middle of its base, its front on `front`.
   resting(name, pos, front=[0, 0, 1]): self.seat(name, pos, [0, -1, 0], front),
-  // The seat of a road wheel turned about z on its centre at the origin, its -z face against the carrier.
-  hub: self.seat('wheel', [0, 0, 0], [0, 0, -1], [0, 1, 0]),
+  // The seat of a road wheel of word `name`, turned about z on its centre at the origin, its -z face against the carrier.
+  hub(name): self.seat(name, [0, 0, 0], [0, 0, -1], [0, 1, 0]),
   // A row given ports on its first part: an item its seat, a locker part its slots.
   ports(ports): { parts: [super.parts[0] + { ports+: ports }] + super.parts[1:] },
   stows(seat): self.ports([seat]),
@@ -64,10 +68,10 @@ local word(name) =
   // head hangs, holding a tool `along` the vehicle, hanging down `drop` and standing `depth` out of the board.
   boardSlot(id, accepts, pos, along, drop, depth):
     self.slot(id, accepts, pos, [0, 0, 1], [0, 1, 0], { min: [0, -drop, -along / 2], max: [depth, 0.01, along / 2] }),
-  // A slot on a carrier's rear face that a road wheel hangs from, in the vehicle frame: `face` the x of the face, the
-  // wheel `radius` round and `half` its half width, so the wheel's centre stands `half` behind the face.
-  wheelSlot(id, face, radius, half):
-    self.slot(id, ['wheel'], [face - half, 0, 0], [-1, 0, 0], [0, 1, 0], { min: [-half, -radius, -radius], max: [half, radius, radius] }),
+  // A slot on a carrier's rear face that a road wheel of word `name` hangs from, in the vehicle frame: `face` the x of
+  // the face, the wheel `radius` round and `half` its half width, so the wheel's centre stands `half` behind the face.
+  wheelSlot(id, name, face, radius, half):
+    self.slot(id, [name], [face - half, 0, 0], [-1, 0, 0], [0, 1, 0], { min: [-half, -radius, -radius], max: [half, radius, radius] }),
   // A part's slots: its female stowage ports. A male one is the seat the part itself stows by, as a road wheel does.
   slotsOf(part): [port for port in part.ports if port.mount == mount && port.gender == 'female'],
   // The room each of a part's slots keeps for its kit, as a box piece in the part's frame: the slot's envelope, whose

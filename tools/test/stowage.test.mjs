@@ -68,10 +68,11 @@ test('a slot part holds only its female stowage ports, and a row with only a sea
     evaluateJsonnet(`
       local stow = import 'models/stowage.libsonnet';
       local part(ports) = { ports: ports, params: { pieces: '[]' } };
-      local slot = stow.wheelSlot('wheel', 0, 0.4, 0.15);
+      local slot = stow.wheelSlot('wheel', 'wheel-265-75r16', 0, 0.4, 0.15);
+      local hub = stow.hub('wheel-265-75r16');
       stow.slotParts([
-        { id: 'fixture_wheel', parts: [part([stow.hub])] },
-        { id: 'fixture_carrier', parts: [part([slot, stow.hub])] },
+        { id: 'fixture_wheel', parts: [part([hub])] },
+        { id: 'fixture_carrier', parts: [part([slot, hub])] },
       ])
     `),
   );
@@ -82,6 +83,25 @@ test('a slot part holds only its female stowage ports, and a row with only a sea
     ]),
     [['fixture_carrier', ['wheel']]],
   );
+});
+
+// A carrier holds the vehicle's own road wheel: a game reads only the words a slot accepts, not its envelope, so a
+// carrier that accepted another wheel size would let that wheel in.
+test("a spare carrier's slot accepts its own wheel's seat word and no other wheel's", () => {
+  const { accepts, own, other } = JSON.parse(
+    evaluateJsonnet(`
+      local carrier = import 'models/vehicles/spare-carrier.libsonnet';
+      local port(row) = ({ parts: [{ ports: [] }] } + row).parts[0].ports[0];
+      local seat(wheel) = port(carrier.hub(wheel)).standard;
+      {
+        accepts: port(carrier.slot(carrier.wheels.wheel_265_75r16)).accepts,
+        own: seat(carrier.wheels.wheel_265_75r16),
+        other: seat(carrier.wheels.wheel_military_16),
+      }
+    `),
+  );
+  assert.ok(accepts.includes(own));
+  assert.ok(!accepts.includes(other));
 });
 
 // The far twin's kit stands turned, not reflected, so only an envelope centred along the vehicle comes out reflected.
