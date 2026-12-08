@@ -56,13 +56,22 @@ local truckDefaults = {
 local truckSpec(s) = truckDefaults + s;
 // Where the transfer case hangs, and the front shaft that runs from its front face to the front axle's differential.
 local transferX(s) = s.cabBack - 0.25;
-local frontShaft(s) = { from: transferX(s) + 0.24, to: s.frontAxle - 0.16, y: 0.6 };
+local frontShaft(s) = { from: transferX(s) + 0.24, to: s.frontAxle - 0.16, y: s.r + 0.08 };
+// The axles' half-track: their beams reach into the wheels' hubs, their drums inside the rims. The front axle's spring
+// seats span the springs the chassis hangs it from, at the rails, and the bogie's the walking beam they carry.
+local halfTrack(s) = s.wheelZ - 0.045;
+local springZ(s) = [s.railZ - 0.04, s.railZ + 0.1];
+local beamZ(s) = [s.railZ + 0.02, s.railZ + 0.14];
+// The top of the axles' spring seats, which the springs and the walking beam rest on.
+local seatTop(s) = s.r + 0.12;
 // Where the gearbox's middle stands, behind the engine.
 local gearboxX(s) = s.engineX - s.engineLength / 2 - s.gearboxLength / 2;
 // Where the chassis's crossmembers stand, and the battery tray's x: it sits between the rails, so it stands in the
 // middle of a bay between two crossmembers rather than across one.
 local crossXs(s) = k.crossmemberXs(s.rear + 0.1, gearboxX(s) - s.gearboxLength / 2, s.nose, 8, 0.05);
 local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
+// The fuel tank hangs below the rails on its straps, its floor at the straps' top.
+local tankY(s) = s.railBottom - 0.37;
 
 // The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
 // between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
@@ -71,8 +80,9 @@ local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 local seatX(s) = s.cabBack + 0.45;
 local benchHalf = 0.45;
 local benchZ(s) = s.skin - 0.02 - benchHalf;
-// The gearbox hump: it covers the gearbox, which stands under the cab's front, so it stops short of the seats.
-local hump(s) = { x: [s.cabFront - 0.64, s.cabFront], half: 0.22, top: s.floor + 0.28 };
+// The gearbox hump: it covers the gearbox, which stands under the cab's front, from just behind the gearbox's rear
+// face, so it stops short of the seats.
+local hump(s) = { x: [gearboxX(s) - s.gearboxLength / 2 - 0.03, s.cabFront], half: 0.22, top: s.floor + 0.28 };
 // The dash's face: the instrument board is drawn on its own grain and seats on this plane, which lies on both its
 // lattice and the vehicle's, so the two parts meet flush.
 local dashFace = 1.5;
@@ -129,15 +139,16 @@ local truckRows(s0) = {
     ] + bothSides([
       box('rail', 'frame', [s.rear + 0.04, s.railBottom, s.railZ - 0.08], [s.nose, s.railTop, s.railZ]),
       box('runner', 'frame', [s.bedRear + 0.02, s.railTop, s.railZ - 0.08], [s.bedFront, s.runnerTop, s.railZ]),
-      prism('front_spring', 'spring', [[s.frontAxle - 0.6, s.railBottom - 0.06], [s.frontAxle - 0.12, 0.62], [s.frontAxle + 0.12, 0.62], [s.frontAxle + 0.6, s.railBottom - 0.06], [s.frontAxle + 0.6, s.railBottom], [s.frontAxle - 0.6, s.railBottom]], [s.railZ - 0.04, s.railZ + 0.1]),
-      box('walking_beam', 'spring', [s.rearAxles[1] - 0.14, 0.59, s.railZ + 0.02], [s.rearAxles[0] + 0.14, 0.74, s.railZ + 0.14]),
-      box('trunnion', 'frame', [bogie - 0.2, 0.74, s.railZ - 0.08], [bogie + 0.2, s.railBottom, s.railZ + 0.1]),
+      // The springs and the bogie's walking beam sit on the axles, so they stand off the axles' line, not the rails.
+      prism('front_spring', 'spring', [[s.frontAxle - 0.6, s.railBottom - 0.06], [s.frontAxle - 0.12, seatTop(s)], [s.frontAxle + 0.12, seatTop(s)], [s.frontAxle + 0.6, s.railBottom - 0.06], [s.frontAxle + 0.6, s.railBottom], [s.frontAxle - 0.6, s.railBottom]], springZ(s)),
+      box('walking_beam', 'spring', [s.rearAxles[1] - 0.14, seatTop(s), beamZ(s)[0]], [s.rearAxles[0] + 0.14, s.r + 0.22, beamZ(s)[1]]),
+      box('trunnion', 'frame', [bogie - 0.2, s.r + 0.22, s.railZ - 0.08], [bogie + 0.2, s.railBottom, s.railZ + 0.1]),
       box('bumper_hanger', 'frame', [s.nose - 0.1, s.railBottom, s.railZ - 0.08], [s.nose + 0.04, s.bumperLow, s.railZ]),
       box('step_hanger', 'frame', [s.doorRear + 0.3, s.stepY, s.railZ], [s.doorRear + 0.38, s.stepY + 0.05, s.side + 0.1]),
       box('step_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.railZ], [s.doorRear + 0.38, s.railBottom + 0.08, s.railZ + 0.06]),
     ]) + [
-      box('tank_strap', 'frame', [s.tankX - 0.2, 0.52, s.railZ], [s.tankX + 0.2, 0.55, 1.04]),
-      box('tank_hanger', 'frame', [s.tankX - 0.04, 0.52, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
+      box('tank_strap', 'frame', [s.tankX - 0.2, tankY(s) - 0.03, s.railZ], [s.tankX + 0.2, tankY(s), 1.04]),
+      box('tank_hanger', 'frame', [s.tankX - 0.04, tankY(s) - 0.03, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
       box('locker', 'paint', [s.lockerX[0], s.lockerY[0], -0.96], [s.lockerX[1], s.lockerY[1], -s.railZ - 0.02]),
       box('locker_lid', 'trim', [s.lockerX[0] + 0.04, s.lockerY[0] + 0.05, -0.97], [s.lockerX[1] - 0.04, s.lockerY[1] - 0.05, -0.96]),
       box('locker_hanger', 'frame', [s.lockerX[0] + 0.1, s.lockerY[1], -0.5], [s.lockerX[1] - 0.1, s.railBottom + 0.04, -s.railZ]),
@@ -223,11 +234,13 @@ local truckRows(s0) = {
     ], finish + { rubber: 'rubber-black' }) + { title: title + ' dashboard' },
     // The dials, needles, warning lamps and switches, drawn on a grain of their own because a needle or a toggle is
     // millimetres across and would vanish at the vehicle's. Its board's back stands on the dash's face.
+    // Everything on it is set down from the dash panel's top edge, `top`.
+    local top = s.waist - 0.045;
     k.compound(id + '_instruments', 3, [
-      box('cluster', 'board', [dashFace - 0.016, 1.74, -0.8], [dashFace, s.waist - 0.045, -0.26]),
-      box('switch_board', 'board', [dashFace - 0.016, 1.7, -0.24], [dashFace, 1.86, 0.04]),
+      box('cluster', 'board', [dashFace - 0.016, top - 0.135, -0.8], [dashFace, top, -0.26]),
+      box('switch_board', 'board', [dashFace - 0.016, top - 0.175, -0.24], [dashFace, top - 0.015, 0.04]),
     ] + std.flattenArrays([
-      local y = 1.8075;
+      local y = top - 0.0675;
       local inset = 0.008;
       local face = dashFace - 0.016;
       local needle = [std.cos(dial.at), std.sin(dial.at)];
@@ -253,16 +266,16 @@ local truckRows(s0) = {
         { n: 'amps', z: -0.345, r: 0.025, at: 1.6 },
       ]
     ]) + [
-      k.turned('lamp_' + lamp.n, lamp.n, 'x', k.disc(0.01, dashFace - 0.022, dashFace - 0.016), [0, lamp.y, -0.29])
-      for lamp in [{ n: 'red', y: 1.76 }, { n: 'amber', y: 1.79 }, { n: 'green', y: 1.82 }, { n: 'blue', y: 1.85 }]
+      k.turned('lamp_' + lamp.n, lamp.n, 'x', k.disc(0.01, dashFace - 0.022, dashFace - 0.016), [0, top - lamp.down, -0.29])
+      for lamp in [{ n: 'red', down: 0.115 }, { n: 'amber', down: 0.085 }, { n: 'green', down: 0.055 }, { n: 'blue', down: 0.025 }]
     ] + [
-      local y = [1.74, 1.82][row];
+      local y = top - [0.135, 0.055][row];
       local z = -0.2 + 0.05 * col;
       box('toggle_%d_%d' % [row, col], 'bezel', [dashFace - 0.04, y - 0.004, z - 0.004], [dashFace - 0.016, y + 0.004, z + 0.004])
       for row in [0, 1]
       for col in std.range(0, 4)
     ] + [
-      k.turned('knob_' + i, 'knob', 'x', k.disc(0.012, dashFace - 0.032, dashFace - 0.016), [0, 1.78, [-0.175, -0.025][i]])
+      k.turned('knob_' + i, 'knob', 'x', k.disc(0.012, dashFace - 0.032, dashFace - 0.016), [0, top - 0.095, [-0.175, -0.025][i]])
       for i in [0, 1]
     ], {
       board: 'steel-spall-black', bezel: 'steel-grey', dial: 'plastic-black', needle: 'plastic-white', knob: 'plastic-black',
@@ -329,18 +342,22 @@ local truckRows(s0) = {
     ] + bothSides([
       box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, s.bonnetZ - 0.04], [s.nose + 0.08, s.bonnetFront + 0.02, s.bonnetZ + 0.02]),
     ]) + slats('bar', 'paint', -s.bonnetZ + 0.12, s.bonnetZ - 0.12, 9, function(id, slot, z) box(id, slot, [s.nose + 0.03, s.bonnetLow + 0.04, z - 0.025], [s.nose + 0.07, s.bonnetFront - 0.08, z + 0.025])), finish) + { title: title + ' grille' },
-    k.compound(id + '_wing', 48, flatGuard('guard', 'paint', [s.frontAxle - 0.46, s.frontAxle + 0.72], s.wingTop, 0.3, 0.3, [s.bonnetZ, s.wingZ], 0.05) + [
+    // The wing's level top runs from just ahead of the cab, where its rear slope comes down onto the running board, to
+    // past the front tyre; the board runs along the cab to the door's front.
+    local wingX = [s.cabFront + 0.12, s.frontAxle + 0.72];
+    k.compound(id + '_wing', 48, flatGuard('guard', 'paint', wingX, s.wingTop, 0.3, 0.3, [s.bonnetZ, s.wingZ], 0.05) + [
       box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.frontAxle + 0.72, s.wingTop - 0.05, s.bonnetZ + 0.03]),
-      box('lip', 'paint', [s.frontAxle - 0.46, s.wingTop - 0.1, s.wingZ - 0.02], [s.frontAxle + 0.72, s.wingTop - 0.05, s.wingZ]),
-      box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.frontAxle - 0.76, s.boardY + 0.05, s.wingZ]),
+      box('lip', 'paint', [wingX[0], s.wingTop - 0.1, s.wingZ - 0.02], [wingX[1], s.wingTop - 0.05, s.wingZ]),
+      box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
       box('board_tie', 'frame', [s.doorRear + 0.05, s.boardY + 0.05, s.skin - 0.04], [s.doorRear + 0.13, s.floor - 0.12, s.skin]),
       box('step', 'trim', [s.doorRear + 0.22, s.stepY + 0.05, s.side + 0.02], [s.doorFront - 0.2, s.stepY + 0.09, s.side + 0.18]),
       box('step_tread_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.side + 0.04], [s.doorRear + 0.36, s.boardY, s.side + 0.08]),
     ], finish) + { title: title + ' wing' },
     k.compound(id + '_rear_mudguard', 22, flatGuard('guard', 'paint', [s.rearAxles[1] - s.r - 0.08, s.rearAxles[0] + s.r + 0.08], s.mudguardTop, 0.22, 0.12, [s.railZ + 0.16, s.bedSide - 0.03], 0.04) + [
-      box('hanger_fore', 'frame', [s.rearAxles[0] + 0.42, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[0] + 0.5, s.deckBottom, s.railZ + 0.28]),
-      box('hanger_aft', 'frame', [s.rearAxles[1] - 0.5, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[1] - 0.42, s.deckBottom, s.railZ + 0.28]),
+      // The hangers rise to the bed's bearers' undersides, wherever along the bed a bearer stands.
+      box('hanger_fore', 'frame', [s.rearAxles[0] + 0.42, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[0] + 0.5, s.runnerTop, s.railZ + 0.28]),
+      box('hanger_aft', 'frame', [s.rearAxles[1] - 0.5, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[1] - 0.42, s.runnerTop, s.railZ + 0.28]),
       box('flap', 'dark', [s.rearAxles[1] - s.r - 0.22, s.r - 0.2, s.railZ + 0.4], [s.rearAxles[1] - s.r - 0.2, s.mudguardTop - 0.26, s.bedSide - 0.03]),
     ], finish) + { title: title + ' rear mudguard' },
     k.compound(id + '_front_bumper', 110, [
@@ -355,12 +372,12 @@ local truckRows(s0) = {
       k.turned('flange', 'steel', 'z', k.disc(0.21, 0.27, 0.3), [winchX, winchY, 0]) + { sides: 12 },
       box('cheek', 'frame', [winchX - 0.18, winchY - 0.14, 0.3], [winchX + 0.18, s.railBottom, s.railZ - 0.08]),
     ]), finish + { steel: 'steel-grey', casting: 'steel-grey' }) + { title: title + ' winch' },
-    mk.wheel(id + '_wheel', s.wheelMass, 0.32, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
+    mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
     k.compound(id + '_front_shaft', s.frontShaftMass, [
       k.turned('tube', 'steel', 'x', k.disc(0.04, -(shaft.to - shaft.from) / 2, (shaft.to - shaft.from) / 2)),
     ], { steel: 'steel-grey' }) + { title: title + ' front shaft' },
-    mk.driveAxle(id + '_front_axle', s.frontAxleMass, 0.93, true) + { title: title + ' front axle' },
-    mk.driveAxle(id + '_axle', s.axleMass, 0.93, false) + { title: title + ' rear axle' },
+    mk.driveAxle(id + '_front_axle', s.frontAxleMass, halfTrack(s), true, springZ(s)) + { title: title + ' front axle' },
+    mk.driveAxle(id + '_axle', s.axleMass, halfTrack(s), false, beamZ(s)) + { title: title + ' rear axle' },
     k.compound(id + '_transfer_case', s.transferCaseMass, [
       box('case', 'casting', [-0.28, 0, -0.3], [0.28, 0.5, 0.3]),
     ], { casting: 'steel-grey' }) + { title: title + ' transfer case' },
@@ -426,16 +443,16 @@ local truckFittings(kit, s0) =
     fitting('winch', id + '_winch', origin, ['chassis']),
     fitting('prop_shaft', 'prop_shaft_long', [(shaftFrom + s.rearAxles[0]) / 2, s.railBottom - 0.04, 0], ['gearbox', 'transfer_case', 'rear_axle_0']),
     fitting('inter_axle_shaft', 'prop_shaft_short', [bogie, s.r + 0.14, 0], ['rear_axle_0', 'rear_axle_1']),
-    fitting('radiator', 'radiator_truck', [s.nose - 0.14, 0.98, 0], ['chassis']),
-    fitting('fuel_tank', id + '_fuel_tank', [s.tankX, 0.55, s.tankZ], ['chassis']),
-    fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, 1.05, s.side], ['engine', 'chassis']),
+    fitting('radiator', 'radiator_truck', [s.nose - 0.14, s.railBottom + 0.06, 0], ['chassis']),
+    fitting('fuel_tank', id + '_fuel_tank', [s.tankX, tankY(s), s.tankZ], ['chassis']),
+    fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, s.railBottom + 0.13, s.side], ['engine', 'chassis']),
     fitting('instruments', id + '_instruments', origin, ['dashboard']),
     fitting('steering_wheel', id + '_steering_wheel', origin, ['dashboard']),
     fitting('levers', id + '_levers', origin, ['cab']),
     fitting('driver_seat', id + '_driver_seat', [seatX(s), s.floor, -s.seatZ], ['cab']),
     fitting('bench', id + '_bench', [seatX(s), s.floor, benchZ(s)], ['cab']),
-    fitting('battery_tray', 'truck_battery_tray', [batteryX(s), 0.96, 0], ['chassis']),
-    fitting('battery', 'car_battery', [batteryX(s), 0.99, 0], ['battery_tray']),
+    fitting('battery_tray', 'truck_battery_tray', [batteryX(s), s.railBottom + 0.04, 0], ['chassis']),
+    fitting('battery', 'car_battery', [batteryX(s), s.railBottom + 0.07, 0], ['battery_tray']),
   ]
   + pair('front_wheel', id + '_wheel', [s.frontAxle, s.r, s.wheelZ], on(['front_axle']))
   + pair('middle_wheel', id + '_wheel', [s.rearAxles[0], s.r, s.wheelZ], on(['rear_axle_0']))
