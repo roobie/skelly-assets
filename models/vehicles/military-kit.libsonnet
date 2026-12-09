@@ -311,8 +311,15 @@ local truckRows(s0) = {
     }) + { title: title + ' instruments', voxelGrain: instrumentGrain },
     // The Ural's big near-flat wheel. Fittings don't turn, so the rake is built in, as in `steering_wheel_raked`: a ring
     // of short boxes square to the column, and three spokes, two across and one down toward the driver. The boxes stand
-    // closer than their width, so the ring reads unbroken.
-    k.compound(id + '_steering_wheel', 3, [
+    // closer than their width, so the ring reads unbroken. It turns a turn and a half each way to lock, as the Ural's
+    // does, on two pins inside its hub on the column's line.
+    local columnPins = [
+      local c = hub(s);
+      local d = std.cos(columnRake), e = std.sin(columnRake);
+      k.turned('column_' + end[0], 'hub', 'y', k.disc(0.015, -0.015, 0.015), [c[0] + end[1] * d, c[1] - end[1] * e, c[2]])
+      for end in [['a', 0.03], ['b', -0.03]]
+    ];
+    k.compound(id + '_steering_wheel', 3, columnPins + [
       local c = hub(s);
       local t = 2 * std.pi * i / rimBoxes;
       local at = [c[0] + wheelRadius * std.cos(t) * wheelUp[0], c[1] + wheelRadius * std.cos(t) * wheelUp[1], c[2] + wheelRadius * std.sin(t)];
@@ -329,7 +336,7 @@ local truckRows(s0) = {
       local at = [c[0] - f * wheelRadius * wheelUp[0], c[1] - f * wheelRadius * wheelUp[1]];
       box('spoke_down_' + i, 'hub', [at[0] - 0.02, at[1] - 0.02, c[2] - 0.02], [at[0] + 0.02, at[1] + 0.02, c[2] + 0.02])
       for i in [0, 1, 2]
-    ], { grip: 'polymer-black', hub: 'plastic-black' }, { column: ['hub', [0.5, 0.5, 0.5]] }) + { title: title + ' steering wheel' },
+    ], { grip: 'polymer-black', hub: 'plastic-black' }, motion=k.motion.turn(columnPins, 1.5)) + { title: title + ' steering wheel' },
     // The levers rise from the hump between the seats, leaning back toward the driver: the long gear lever, the
     // transfer case's beside it toward the bench, and the hand brake by the driver's seat.
     k.compound(id + '_levers', 6, [
