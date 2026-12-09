@@ -166,6 +166,14 @@ local truckRows(s0) = {
       box('step_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.railZ], [s.doorRear + 0.38, s.railBottom + 0.08, s.railZ + 0.06]),
     ]) + [
       box('spare_cradle', 'frame', [spareX(s) - 0.15, s.railTop, -s.railZ], [spareX(s) + 0.15, s.railTop + 0.08, s.railZ]),
+      // The spare's hoist, as the Ural's: a davit on the far side, its post clear of the tyre, its boom over the tyre's
+      // top to a hook above the hub, and a hand winch on the post that lowers the spare to the ground.
+      box('hoist_foot', 'frame', [spareX(s) - 0.08, s.railTop, -s.r - 0.12], [spareX(s) + 0.08, s.railTop + 0.08, -s.railZ]),
+      box('hoist_post', 'frame', [spareX(s) - 0.04, s.railTop + 0.08, -s.r - 0.1], [spareX(s) + 0.04, spareY(s) + s.r + 0.16, -s.r - 0.03]),
+      box('hoist_boom', 'frame', [spareX(s) - 0.03, spareY(s) + s.r + 0.1, -s.r - 0.03], [spareX(s) + 0.03, spareY(s) + s.r + 0.16, 0.03]),
+      box('hoist_hook', 'dark', [spareX(s) - 0.02, spareY(s) + s.r + 0.03, -0.02], [spareX(s) + 0.02, spareY(s) + s.r + 0.1, 0.02]),
+      box('hoist_winch', 'dark', [spareX(s) - 0.08, spareY(s) - 0.1, -s.r - 0.2], [spareX(s) + 0.08, spareY(s) + 0.1, -s.r - 0.1]),
+      box('hoist_crank', 'dark', [spareX(s) - 0.02, spareY(s) - 0.02, -s.r - 0.26], [spareX(s) + 0.02, spareY(s) + 0.14, -s.r - 0.2]),
       box('tank_strap', 'frame', [s.tankX - 0.2, tankY(s) - 0.03, s.railZ], [s.tankX + 0.2, tankY(s), 1.04]),
       box('tank_hanger', 'frame', [s.tankX - 0.04, tankY(s) - 0.03, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
       box('locker', 'paint', [s.lockerX[0], s.lockerY[0], -0.96], [s.lockerX[1], s.lockerY[1], -s.railZ - 0.02]),
