@@ -12,9 +12,14 @@
   lampY: 1.4625, lampZ: 0.86,
   engineX: 2.4, engineY: 1.0825,
   tankX: -0.13, tankZ: 0.76, lockerX: [-0.72, 0.2], lockerY: [0.6225, 0.9225],
-  chassisMass: 1330, shellMass: 428, frontAxleMass: 670, axleMass: 649, transferCaseMass: 178,
+  // The masses sum to 8614 kg, the Ural's 8050 kg kerb plus its winch's ~500 kg. Its kerb sits 56.5% on the front
+  // axle (4550 kg) and 43.5% on the bogie (3500 kg); ours sits about 50% front. The cab, an all-metal Ural one, and
+  // the steered, driven front axle with its hubs and steering are weighed up to what such parts plausibly weigh, and
+  // the frame, bed and floor down by as much, which moved the split from 47% front. Matching the Ural fully would move
+  // about 700 kg more forward than any part's own weight justifies, so the split is left short rather than invented.
+  chassisMass: 1130, shellMass: 600, frontAxleMass: 900, axleMass: 649, transferCaseMass: 178,
   wheelMass: 175, winchMass: 387, frontShaftMass: 15,
-  bedMass: 380, bedFloorMass: 320, tiltMass: 180,
+  bedMass: 280, bedFloorMass: 220, tiltMass: 180,
   // Degrees, so the dropped tailgate lies level with the deck.
   tailgateOpen: 90,
 }
