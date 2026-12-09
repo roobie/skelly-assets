@@ -11,7 +11,7 @@
   // The headlamps' centres, low in the wings' front faces.
   lampY: 1.4625, lampZ: 0.86,
   engineX: 2.4, engineY: 1.0825,
-  tankX: -0.08, tankZ: 0.76, lockerX: [-0.72, 0.2], lockerY: [0.6225, 0.9225],
+  tankX: -0.13, tankZ: 0.76, lockerX: [-0.72, 0.2], lockerY: [0.6225, 0.9225],
   chassisMass: 1330, shellMass: 428, frontAxleMass: 670, axleMass: 649, transferCaseMass: 178,
   wheelMass: 175, winchMass: 387, frontShaftMass: 15,
   bedMass: 380, bedFloorMass: 320, tiltMass: 180,

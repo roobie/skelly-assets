@@ -86,7 +86,10 @@ local gearboxX(s) = s.engineX - s.engineLength / 2 - s.gearboxLength / 2;
 local crossXs(s) = k.crossmemberXs(s.rear + 0.1, gearboxX(s) - s.gearboxLength / 2, s.nose, 8, 0.05);
 local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 // The fuel tank hangs below the rails on its straps, its floor at the straps' top.
-local tankY(s) = s.railBottom - 0.37;
+local tankY(s) = s.railBottom - 0.43;
+// The spare wheel stands across the truck in the gap between the cab and the bed, on a cradle over the rails.
+local spareX(s) = (s.cabBack + s.bedFront) / 2;
+local spareY(s) = s.railTop + 0.08 + s.r;
 
 // The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
 // between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
@@ -162,6 +165,7 @@ local truckRows(s0) = {
       box('step_hanger', 'frame', [s.doorRear + 0.3, s.stepY, s.railZ], [s.doorRear + 0.38, s.stepY + 0.05, s.side + 0.1]),
       box('step_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.railZ], [s.doorRear + 0.38, s.railBottom + 0.08, s.railZ + 0.06]),
     ]) + [
+      box('spare_cradle', 'frame', [spareX(s) - 0.15, s.railTop, -s.railZ], [spareX(s) + 0.15, s.railTop + 0.08, s.railZ]),
       box('tank_strap', 'frame', [s.tankX - 0.2, tankY(s) - 0.03, s.railZ], [s.tankX + 0.2, tankY(s), 1.04]),
       box('tank_hanger', 'frame', [s.tankX - 0.04, tankY(s) - 0.03, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
       box('locker', 'paint', [s.lockerX[0], s.lockerY[0], -0.96], [s.lockerX[1], s.lockerY[1], -s.railZ - 0.02]),
@@ -209,9 +213,10 @@ local truckRows(s0) = {
     ] + bothSides([
       box('back_glass', 'glass', [s.cabBack + 0.01, s.waist, 0.12], [s.cabBack + 0.04, s.roof - 0.1, s.skin]),
     ]), { glass: 'glass-clear' }) + { title: title + ' windscreen' },
-    k.compound(id + '_fuel_tank', 28, [
-      box('tank', 'paint', [-0.45, 0, -0.26], [0.45, 0.52, 0.26]),
-      box('filler', 'dark', [0.28, 0.52, -0.05], [0.38, 0.55, 0.05]),
+    // 300 litres, inside the Ural-4320's 270 to 360.
+    k.compound(id + '_fuel_tank', 34, [
+      box('tank', 'paint', [-0.5, 0, -0.26], [0.5, 0.58, 0.26]),
+      box('filler', 'dark', [0.32, 0.58, -0.05], [0.42, 0.61, 0.05]),
     ], finish) + { title: title + ' fuel tank' },
     // Painted steel like the cab, with a lip under the windscreen. The column runs from under the hub down through the
     // dash to the firewall; the pedals hang from under the dash, the accelerator from the floor.
@@ -405,6 +410,7 @@ local truckRows(s0) = {
       box('cheek', 'frame', [winchX - 0.18, winchY - 0.14, 0.3], [winchX + 0.18, s.railBottom, s.railZ - 0.08]),
     ]), finish + { steel: 'steel-grey', casting: 'steel-grey' }) + { title: title + ' winch' },
     mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
+    mk.wheel(id + '_spare_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame, 'x') + { title: title + ' spare wheel' },
     k.compound(id + '_front_shaft', s.frontShaftMass, [
       k.turned('tube', 'steel', 'x', k.disc(0.04, -(shaft.to - shaft.from) / 2, (shaft.to - shaft.from) / 2)),
     ], { steel: 'steel-grey' }) + { title: title + ' front shaft' },
@@ -441,6 +447,7 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_fuel_tank', name + ' fuel tank', [9, 5], ['fuel']),
   kit.part(id + '_winch', name + ' winch', [6, 4], []),
   kit.part(id + '_wheel', name + ' wheel', [6, 6], ['wheel']),
+  kit.part(id + '_spare_wheel', name + ' spare wheel', [6, 6], []),
   kit.part(id + '_front_axle', name + ' front axle', [12, 4], ['steered', 'driven', 'structure']),
   kit.part(id + '_axle', name + ' axle', [12, 4], ['driven', 'structure']),
   kit.part(id + '_transfer_case', name + ' transfer case', [4, 3], ['driven']),
@@ -477,6 +484,7 @@ local truckFittings(kit, s0) =
     fitting('inter_axle_shaft', 'prop_shaft_short', [bogie, s.r + 0.14, 0], ['rear_axle_0', 'rear_axle_1']),
     fitting('radiator', 'radiator_truck', [s.nose - 0.14, s.railBottom + 0.06, 0], ['chassis']),
     fitting('fuel_tank', id + '_fuel_tank', [s.tankX, tankY(s), s.tankZ], ['chassis']),
+    fitting('spare_wheel', id + '_spare_wheel', [spareX(s), spareY(s), 0], ['chassis']),
     fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, s.railBottom + 0.13, s.side], ['engine', 'chassis']),
     fitting('instruments', id + '_instruments', origin, ['dashboard']),
     fitting('steering_wheel', id + '_steering_wheel', origin, ['dashboard']),

@@ -27,10 +27,13 @@ local cabDoorThick = 0.04;
     ] + (if drums then [
       k.turned('drum', 'steel', 'z', k.disc(0.21, halfTrack - 0.14, halfTrack), [0, 0.52, 0]) + { sides: 12 },
     ] else []) + (if steered then [box('knuckle', 'steel', [-0.12, 0.36, halfTrack - 0.3], [0.12, 0.68, halfTrack - 0.14])] else [])), { steel: 'steel-grey' }),
-  // A tyre on its hub at the origin, lugged when `lugs` is above zero so it reads as off-road.
-  wheel(id, massKg, width, rim, outer, lugs=0, lug=0.025, hub='steel-grey')::
+  // A tyre on its hub at the origin, lugged when `lugs` is above zero so it reads as off-road. It turns about z, or
+  // about x when `axis` says so, as a spare standing across the vehicle does: a z prism's (x, y) profile read as an x
+  // prism's (y, z) keeps its winding.
+  wheel(id, massKg, width, rim, outer, lugs=0, lug=0.025, hub='steel-grey', axis='z')::
+    assert axis == 'z' || axis == 'x' : id + ' turns about z or x';
     local body = outer - (if lugs > 0 then lug else 0);
-    k.compound(id, massKg, [
+    k.compound(id, massKg, [p { axis: axis } for p in [
       k.turned('tyre', 'tyre', 'z', k.tyreProfile(width, rim, body, 0.08)) + { sides: 24 },
       k.turned('rim', 'rim', 'z', k.disc(rim, -width * 0.36, width * 0.36)) + { sides: 24 },
       k.turned('cap', 'cap', 'z', k.disc(rim * 0.4, width * 0.3, width * 0.42)) + { sides: 12 },
@@ -38,7 +41,7 @@ local cabDoorThick = 0.04;
       local at = 360 * i / lugs;
       k.arc('lug_' + i, 'tyre', 0, 0, body - 0.01, outer, at, at + 180 / lugs, 1, [-width / 2, width / 2])
       for i in std.range(0, lugs - 1)
-    ]) else []), { tyre: 'rubber-black', rim: hub, cap: 'paint-charcoal' }, { hub: ['rim', [0.5, 0.5, 0.5]] }),
+    ]) else [])], { tyre: 'rubber-black', rim: hub, cap: 'paint-charcoal' }, { hub: ['rim', [0.5, 0.5, 0.5]] }),
   // A curved dig bucket: a shell around (cx, cy) from `from` to `to` degrees, side plates and teeth at the `from` lip.
   bucket(cx, cy, radius, from, to, halfWidth, thick=0.05, teeth=5, tooth=0.14)::
     local z = [-halfWidth, halfWidth];
