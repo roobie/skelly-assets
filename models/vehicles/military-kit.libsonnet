@@ -45,6 +45,21 @@ local flatGuard(id, slot, x, top, drop, run, z, thick=0.04) = [
   prism(id + '_fore', slot, [[x[1], top - thick], [x[1] + run, top - thick - drop], [x[1] + run, top - drop], [x[1], top]], z),
   prism(id + '_aft', slot, [[x[0] - run, top - thick - drop], [x[0], top - thick], [x[0], top], [x[0] - run, top - drop]], z),
 ];
+// A panel `thick` deep bent along `path`, the (x, y) points its outer face runs through, counter-clockwise around what
+// it covers: one quad per leg, its inner corners on the mitre of the legs they join so the bends close. Leg `i` spans
+// `z[i]` across.
+local inward(a, b) = local l = std.sqrt(std.pow(b[0] - a[0], 2) + std.pow(b[1] - a[1], 2)); [(a[1] - b[1]) / l, (b[0] - a[0]) / l];
+local band(id, slot, path, thick, z) =
+  local n = std.length(path);
+  local normals = [inward(path[i], path[i + 1]) for i in std.range(0, n - 2)];
+  local inner = [
+    local before = normals[std.max(i - 1, 0)];
+    local after = normals[std.min(i, n - 2)];
+    local m = thick / (1 + before[0] * after[0] + before[1] * after[1]);
+    [path[i][0] + (before[0] + after[0]) * m, path[i][1] + (before[1] + after[1]) * m]
+    for i in std.range(0, n - 1)
+  ];
+  [prism(id + '_' + i, slot, [path[i], path[i + 1], inner[i + 1], inner[i]], z[i]) for i in std.range(0, n - 2)];
 
 local truckDefaults = {
   paint: 'paint-olive',
@@ -342,12 +357,34 @@ local truckRows(s0) = {
     ] + bothSides([
       box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, s.bonnetZ - 0.04], [s.nose + 0.08, s.bonnetFront + 0.02, s.bonnetZ + 0.02]),
     ]) + slats('bar', 'paint', -s.bonnetZ + 0.12, s.bonnetZ - 0.12, 9, function(id, slot, z) box(id, slot, [s.nose + 0.03, s.bonnetLow + 0.04, z - 0.025], [s.nose + 0.07, s.bonnetFront - 0.08, z + 0.025])), finish) + { title: title + ' grille' },
-    // The wing's level top runs from just ahead of the cab, where its rear slope comes down onto the running board, to
-    // past the front tyre; the board runs along the cab to the door's front.
-    local wingX = [s.cabFront + 0.12, s.frontAxle + 0.72];
-    k.compound(id + '_wing', 48, flatGuard('guard', 'paint', wingX, s.wingTop, 0.3, 0.3, [s.bonnetZ, s.wingZ], 0.05) + [
-      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.frontAxle + 0.72, s.wingTop - 0.05, s.bonnetZ + 0.03]),
-      box('lip', 'paint', [wingX[0], s.wingTop - 0.1, s.wingZ - 0.02], [wingX[1], s.wingTop - 0.05, s.wingZ]),
+    // The Ural's deep wing: a flat front face beside the grille, standing on the bumper and carrying the headlamp, a
+    // level crown over the tyre, and a tail sweeping down past the cab's front corner onto the running board. Ahead of
+    // the cab it spans from the bonnet's side out; beside the cab, only outside the cab's side. Its outer skirt comes
+    // down to the bumper's top ahead of and over the tyre, round a wheel opening well clear of the tyre's travel. The
+    // board runs along the cab to the door's front.
+    local crown = s.cabFront + 0.16;
+    local wing = [
+      [s.nose, s.bumperTop],
+      [s.nose, s.wingTop - 0.08],
+      [s.nose - 0.08, s.wingTop],
+      [crown, s.wingTop],
+      [s.cabFront, s.wingTop - 0.16],
+      [s.doorFront + 0.08, s.boardY + 0.28],
+      [s.doorFront + 0.02, s.boardY + 0.05],
+    ];
+    local full = [s.bonnetZ, s.wingZ];
+    local outside = [s.side, s.wingZ];
+    local gauge = 0.05;
+    local opening = { x: s.frontAxle, y: s.r, r: s.archR };
+    local skirtX = [crown, s.nose - gauge];
+    local skirt = [skirtX[0] + (opening.x + opening.r - skirtX[0]) * i / 8 for i in std.range(0, 8)];
+    local under(x) = std.max(s.bumperTop, arcY(opening, x - opening.x));
+    k.compound(id + '_wing', 48, band('guard', 'paint', wing, gauge, [full, full, full, full, outside, outside]) + [
+      prism('skirt_' + i, 'paint', [[skirt[i], under(skirt[i])], [skirt[i + 1], under(skirt[i + 1])], [skirt[i + 1], s.wingTop - gauge], [skirt[i], s.wingTop - gauge]], [s.wingZ - 0.03, s.wingZ])
+      for i in std.range(0, 7)
+    ] + [
+      box('skirt_fore', 'paint', [opening.x + opening.r, s.bumperTop, s.wingZ - 0.03], [skirtX[1], s.wingTop - gauge, s.wingZ]),
+      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose - gauge, s.wingTop - gauge, s.bonnetZ + 0.03]),
       box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
       box('board_tie', 'frame', [s.doorRear + 0.05, s.boardY + 0.05, s.skin - 0.04], [s.doorRear + 0.13, s.floor - 0.12, s.skin]),
@@ -461,7 +498,7 @@ local truckFittings(kit, s0) =
   + pair('wing', id + '_wing', origin, on(['chassis']))
   + pair('rear_mudguard', id + '_rear_mudguard', origin, on(['chassis']))
   + pair('mirror', 'door_mirror_large', [s.doorFront + 0.04, s.waist, s.side], on(['cab']))
-  + pair('headlamp', 'headlamp_military', [s.nose + 0.07, s.lampY - 0.125, s.lampZ], on(['grille']))
+  + pair('headlamp', 'headlamp_military', [s.nose + 0.07, s.lampY - 0.125, s.lampZ], on(paired=['wing']))
   + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - 0.14], on(paired=['wing']))
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
