@@ -174,6 +174,46 @@ test('a turn is swept over both its locks, out to the first and back past rest t
   assert.equal(swept(0.1, crossing('below', [0.15, 0.25])), undefined);
 });
 
+test('every part open at once meets a turn at its first lock as well as its second', () => {
+  // A quarter turn stands the spoke straight up at its first lock and straight down at its second, two different
+  // places. A panel above the column slides down into where only the first lock puts the spoke.
+  const wheel = spoke(0.25);
+  /** @type {PartMotion} */
+  const panel = {
+    pieces: [box('panel', [-0.1, 1.5, -0.2], [0.1, 1.5 + GRAIN, 0.2])],
+    stages: [{ kind: 'slide', toward: 'down', travel: 0.75 }],
+    stops,
+  };
+  const result = sweep({ wheel, panel }, [site('wheel', 'wheel', wheel.pieces), site('panel', 'panel', panel.pieces)]);
+  // Neither meets the other as it moves with the other at rest, so only the all-open pose finds them.
+  assert.ok(!contactsOf(result, 'wheel').some(({ other }) => other === 'panel'));
+  assert.ok(!contactsOf(result, 'panel').some(({ other }) => other === 'wheel'));
+  assert.deepEqual(
+    result.open.map(({ sites }) => sites.toSorted()),
+    [['panel', 'wheel']],
+  );
+});
+
+test('two riders of a turning part stand open at the same lock of it, never one at each', () => {
+  // Knobs above the spoke's tip and below its far end: a quarter turn each way stands the first straight up at the
+  // first lock and the second straight up at the second, so only a pose with the wheel at both locks at once meets them.
+  const wheel = spoke(0.25);
+  /** @type {(id: string, min: Vec3, max: Vec3) => PartMotion} */
+  const knob = (id, min, max) => ({
+    pieces: [box(id, min, max)],
+    stages: [{ kind: 'slide', toward: 'up', travel: 0.01 }],
+    stops,
+  });
+  const ahead = knob('ahead', [0.35, 0.53, -0.05], [0.4, 0.63, 0.05]);
+  const behind = knob('behind', [-0.4, 0.37, -0.05], [-0.35, 0.47, 0.05]);
+  const result = sweep({ wheel, ahead, behind }, [
+    site('wheel', 'wheel', wheel.pieces),
+    riderOf('ahead', ahead, 'wheel'),
+    riderOf('behind', behind, 'wheel'),
+  ]);
+  assert.ok(!result.open.some(({ sites }) => sites.includes('ahead') && sites.includes('behind')));
+});
+
 /**
  * A plate one grain thick along x from `from`.
  * @param {string} id
@@ -194,6 +234,28 @@ test('a plate that slides through a plate as thin as itself is reported, whereve
     });
     assert.ok(contacts.has('other'), `offset ${offset}`);
   }
+});
+
+test('a motion whose pace is no finite number is refused rather than swept unseen', () => {
+  // A lock too large for its arc to be a number, past what the schemas let a model carry.
+  /** @type {Motion} */
+  const spun = {
+    stages: [{ kind: 'turn', axis: { from: [0, 0, 0], to: [0, 1, 0] }, lock: 1e308, share: 1 }],
+    stops: [
+      { name: 'rest', clock: 0 },
+      { name: 'first_lock', clock: 1 / 3 },
+      { name: 'second_lock', clock: 1 },
+    ],
+  };
+  const swept = () =>
+    sweepBody({
+      layers: [spun],
+      movers: [{ site: 'plate', shape: plate('a', 0.1) }],
+      obstacles: [{ site: 'other', shape: plate('b', 1) }],
+      step: GRAIN / 4,
+      tolerance: GRAIN / 4,
+    });
+  assert.throws(swept, /no finite pace/);
 });
 
 test('a plate that a faster part carries through a nearly still one is reported, whichever of the two moves most', () => {

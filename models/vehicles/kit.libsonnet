@@ -234,7 +234,8 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
       [{ kind: 'slide', toward: toward, travel: travel } + (if stow then { stow: true } else {})],
     turn(pins, turns):
       assert std.isArray(pins) && std.length(pins) > 0 : 'a turn needs its pins';
-      assert std.isNumber(turns) && turns > 0 : 'a turn locks a positive number of turns each way from rest';
+      // The cap is `TURN_LIMIT` in tools/packages/motion/src/motion.ts, which the build holds a row to as well.
+      assert std.isNumber(turns) && turns > 0 && turns <= 3 : 'a turn locks more than 0 and at most 3 turns each way from rest';
       [{ kind: 'turn', pins: [if std.isString(pin) then pin else pin.id for pin in pins], turns: turns }],
   },
   grain: vehicleGrain,

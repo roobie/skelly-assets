@@ -8,9 +8,9 @@
 /** @import { Piece } from './pieceSolid.mjs' */
 /** @import { PartMotion } from './siteOverlap.mjs' */
 /** @import { OpenBody, OpenContact, Shape, SweepContact, SweepEntry } from './swingSweep.mjs' */
-import { AUTHORED_LATERAL, evenClocks, motionAtSite, motionLayers, poseAt, stowPlanesOf } from '../site/motionPose.mjs';
+import { AUTHORED_LATERAL, motionAtSite, motionLayers, poseAt, stowPlanesOf } from '../site/motionPose.mjs';
 import { column, dot, perAxis } from './packages/construct/src/foundation/math.ts';
-import { shareStages } from './packages/motion/src/motion.ts';
+import { shareStages, TURN_STOPS } from './packages/motion/src/motion.ts';
 import { FRONT_TURNS, toModelFrame } from './packages/thing-core/src/frame.ts';
 import {
   centreOf,
@@ -241,16 +241,36 @@ export function sweepVehicle({ grain, forward, motions, sites, adjust = {}, only
     };
   }
   if (only !== undefined) return result;
-  const posed = bodies.map(({ site, layers, members, carriers }) => ({
-    site,
-    carriers,
-    pose: poseAt(layers, evenClocks(layers, 1)),
-    planes: stowPlanesOf(layers),
-    shapes: members.flatMap(shapesOf),
-    members,
-  }));
-  /** @type {(a: OpenBody & { carriers: readonly string[] }, b: OpenBody & { carriers: readonly string[] }) => boolean} */
-  const related = (a, b) => a.carriers.includes(b.site) || b.carriers.includes(a.site);
+  // A turn's way ends at both its locks, which stand it in two different places, so a body stands open at every mix of
+  // its layers' ends: a turn's at each lock, any other's at the end of its travel.
+  const ends = (/** @type {Motion} */ motion) =>
+    motion.stages.some(({ kind }) => kind === 'turn') ? TURN_STOPS.slice(1).map(({ clock }) => clock) : [1];
+  const posed = bodies.flatMap(({ site, layers, members, carriers }) =>
+    layers
+      .reduce(
+        (mixes, motion) => mixes.flatMap((mix) => ends(motion).map((end) => [...mix, end])),
+        [/** @type {number[]} */ ([])],
+      )
+      .map((clocks) => ({
+        site,
+        carriers,
+        layers,
+        clocks,
+        pose: poseAt(layers, clocks),
+        planes: stowPlanesOf(layers),
+        shapes: members.flatMap(shapesOf),
+        members,
+      })),
+  );
+  /** @typedef {OpenBody & { carriers: readonly string[]; layers: readonly Motion[]; clocks: readonly number[] }} Posed */
+  /**
+   * Two riders of one carrier share its layer and so its clock: a pair stood at two different locks of a turning
+   * carrier they both ride is no pose the vehicle can take.
+   * @type {(a: Posed, b: Posed) => boolean}
+   */
+  const apart = (a, b) => a.layers.some((motion, i) => motion === b.layers[i] && a.clocks[i] !== b.clocks[i]);
+  /** @type {(a: Posed, b: Posed) => boolean} */
+  const related = (a, b) => a.carriers.includes(b.site) || b.carriers.includes(a.site) || apart(a, b);
   const open = sweepOpenPose({ bodies: posed, step, tolerance: step, key, related });
   result.open = [...open.values()];
   return result;

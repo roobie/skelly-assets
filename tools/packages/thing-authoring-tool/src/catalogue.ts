@@ -11,7 +11,7 @@ import {
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
-import { type Motion, type StageMove, shareStages, turnError } from '@skelly/motion/motion';
+import { type Motion, type StageMove, shareStages, TURN_LIMIT, turnError } from '@skelly/motion/motion';
 import { BuildingSchema } from '@skelly/thing-core/building';
 import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing-core/frame';
 import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
@@ -38,6 +38,7 @@ import {
   type InferOutput,
   integer,
   literal,
+  maxValue,
   minValue,
   nonEmpty,
   number,
@@ -230,7 +231,7 @@ const ItemSchema = pipe(
                 strictObject({
                   kind: literal('turn'),
                   pins: pipe(array(name), nonEmpty()),
-                  turns: positive,
+                  turns: pipe(positive, maxValue(TURN_LIMIT)),
                 }),
               ]),
             ),

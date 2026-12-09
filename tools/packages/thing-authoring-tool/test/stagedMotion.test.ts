@@ -121,6 +121,21 @@ it('refuses a turn that names a direction, locks at no turn, or shares its motio
   expect(() => panel(pins, "k.motion.turn(pins, 1) + k.motion.slide('up', 0.1)")).toThrow(/only stage/);
 });
 
+// Every turn of a lock is swept again by the swing check, so a lock is held to three turns each way; JSON has no
+// Infinity, so an endless lock is the motion schema's to refuse (thing-core's schema test).
+it('holds a turn to at most three turns each way, in the kit and in the row the build reads', () => {
+  const pin = (name: string, y: number) =>
+    `k.turned('${name}', 'paint', 'y', k.disc(0.02, -0.02, 0.02), [-0.5, ${y}, 0.9])`;
+  const pins = `[${pin('column_a', 0.5)}, ${pin('column_b', 0.8)}]`;
+  const turn = (fields: string) => `[{ kind: 'turn', pins: ['column_a', 'column_b'], ${fields} }]`;
+  expect(() => panel(pins, 'k.motion.turn(pins, 3)')).not.toThrow();
+  expect(() => panel(pins, turn('turns: 3'))).not.toThrow();
+  expect(() => panel(pins, 'k.motion.turn(pins, 3.01)')).toThrow(/at most 3 turns/);
+  expect(() => panel(pins, 'k.motion.turn(pins, 1e305)')).toThrow(/at most 3 turns/);
+  expect(() => panel(pins, turn('turns: 3.01'))).toThrow(/received 3.01/);
+  expect(() => panel(pins, turn('turns: 1e305'))).toThrow(/received 1e\+305/);
+});
+
 // The box the voxels fill in the model frame, as a grid of points to carry through the motion.
 const drawnPoints = ({ drawn, place }: ReturnType<typeof panel>): Vec3[] => {
   const steps = [0, 1, 2, 3, 4];

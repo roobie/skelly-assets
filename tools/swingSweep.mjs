@@ -4,7 +4,7 @@
 // of the clock at once: the cell's centre sets how deep any of its points can lie in the mover and, once its furthest
 // possible travel is added, in the other solid. Cells that cannot be cleared are split down to the sample lattice,
 // where the depth is read for real. The reason for the rule is in `docs/decisions/0016-swing-check.md`.
-/** @import { Point, Pose, StowPlane } from '../site/motionPose.mjs' */
+/** @import { Clocks, Point, Pose, StowPlane } from '../site/motionPose.mjs' */
 /** @import { AxisIndex, Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Bounds } from './packages/thing-core/src/motion.ts' */
 /** @import { HingeStage, Motion } from './packages/motion/src/motion.ts' */
@@ -31,7 +31,11 @@ import { solid } from './pieceSolid.mjs';
  * mover's and the obstacle's pieces at that depth.
  * @typedef {{ depth: number; at: number; pieces: readonly [string, string] }} SweepContact
  */
-/** @typedef {{ readonly site: string; readonly pose: Pose; readonly shapes: readonly Shape[]; readonly planes: readonly StowPlane[] }} OpenBody */
+/**
+ * A moving body stood at one of its stops: `clocks` are where its layers stand, every one at the end of travel when
+ * left out, and `pose` where they put it.
+ * @typedef {{ readonly site: string; readonly pose: Pose; readonly shapes: readonly Shape[]; readonly planes: readonly StowPlane[]; readonly clocks?: Clocks }} OpenBody
+ */
 /** @typedef {{ sites: readonly [string, string]; depth: number; pieces: readonly [string, string] }} OpenContact */
 
 /**
@@ -63,6 +67,13 @@ function pacesOf(motion, corners, carried, first = 0) {
       stage.kind === 'slide' ? 0 : Math.max(...corners.map((c) => distanceFromLine(c, stage.axis))) + carried;
     // A turn sweeps its lock out and back at one pace, so its arc over the whole stage bounds its pace as a hinge's does.
     const reach = stage.kind === 'slide' ? stage.travel : ((sweptDegrees(stage) * Math.PI) / 180) * radius;
+    // An endless or NaN pace would size every window of the sweep wrong, and a NaN bound meets nothing, so the contact
+    // it hides would pass unseen; a motion that moves this way is refused instead.
+    if (!Number.isFinite(reach / stage.share)) {
+      throw new Error(
+        `a ${stage.kind} moving ${reach} m over a share of ${stage.share} has no finite pace to sweep at`,
+      );
+    }
     pace = Math.max(pace, reach / stage.share);
     carried += stage.kind === 'slide' ? stage.travel : Math.min(reach, 2 * radius);
   }
@@ -103,6 +114,22 @@ const stowsOver = (planes, start, end) =>
     direction,
     stow,
     reach: pace * (end - start),
+  }));
+
+/**
+ * The stow planes of one shape with its body standing still at `clocks`, the clock of each of the body's layers, or at
+ * the end of travel when there are none. A plane's layers are the body's from the plane's own on, so it reads their
+ * clocks from there.
+ * @param {readonly StowPlane[]} planes
+ * @param {Clocks | undefined} clocks
+ * @returns {Stow[]}
+ */
+const stowsAt = (planes, clocks) =>
+  planes.map(({ layers, from, first, direction, stow }) => ({
+    from: poseAt(layers, clocks === undefined ? evenClocks(layers, 1) : clocks.slice(from), first),
+    direction,
+    stow,
+    reach: 0,
   }));
 
 /**
@@ -587,7 +614,8 @@ export function sweepBody({ layers, movers, obstacles, step, tolerance }) {
  * The pairs of moving bodies that touch once both are at their stops: each body's shapes are a part's pieces at rest
  * and its `planes` its stow planes (`stowPlanesOf`), which hide what is stowed at the stop; a pair is in contact when
  * it shares more than `tolerance` beyond what it shares with both at rest, unless the two are `related`, as a rider
- * and the carrier it is hinged to. The contacts are by `key` of the pair's sites.
+ * and the carrier it is hinged to. The contacts are by `key` of the pair's sites. A body with more than one stop at the
+ * end of a way, as a turn has its two locks, comes once at each, and is never met against itself.
  * @template {OpenBody} Body
  * @param {{
  *   bodies: readonly Body[];
@@ -603,8 +631,8 @@ export function sweepOpenPose({ bodies, step, tolerance, key, related = () => fa
   const found = new Map();
   for (const [i, a] of bodies.entries()) {
     for (const b of bodies.slice(i + 1)) {
-      if (related(a, b)) continue;
-      const [moverStows, obstacleStows] = [stowsOver(a.planes, 1, 1), stowsOver(b.planes, 1, 1)];
+      if (a.site === b.site || related(a, b)) continue;
+      const [moverStows, obstacleStows] = [stowsAt(a.planes, a.clocks), stowsAt(b.planes, b.clocks)];
       const pose = compose(invert(b.pose), a.pose);
       for (const mover of a.shapes) {
         for (const other of b.shapes) {

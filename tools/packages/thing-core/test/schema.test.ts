@@ -85,6 +85,16 @@ describe('motion', () => {
     expect(withMotion([turn(540, 0.5), slide(0.5)], locks)).toBe(false);
     expect(withMotion([{ ...turn(540), toward: 'up' }], locks)).toBe(false);
   });
+
+  // The swing check sweeps every turn of a lock again, so a lock is held to three turns, 1080 degrees, each way.
+  it('holds a turn to at most three turns each way', () => {
+    const turn = (lock: number) => ({ kind: 'turn', axis: { from: [0, 0, 0], to: [0, 0, 1] }, lock, share: 1 });
+    const locks = [stop('rest', 0), stop('first_lock', 1 / 3), stop('second_lock', 1)];
+    for (const lock of [1080, -1080]) expect(withMotion([turn(lock)], locks)).toBe(true);
+    for (const lock of [360 * 3.01, -360 * 3.01, 1e305, Infinity, -Infinity, Number.NaN]) {
+      expect(withMotion([turn(lock)], locks)).toBe(false);
+    }
+  });
 });
 
 describe('stowage', () => {

@@ -1,6 +1,6 @@
 // The schema of a part's motion, apart from the model schemas that carry it, so a vehicle part and a gun's action part
 // read one definition. The type, and what the stages and the stops mean, is `@skelly/motion`.
-import { type Motion, stopsError, turnError } from '@skelly/motion/motion';
+import { type Motion, stopsError, TURN_LIMIT, turnError } from '@skelly/motion/motion';
 import {
   array,
   check,
@@ -92,7 +92,10 @@ export const MotionSchema = pipe(
             lock: pipe(
               number(),
               finite(),
-              check((lock) => lock !== 0, 'turn lock must be nonzero'),
+              check(
+                (lock) => lock !== 0 && Math.abs(lock) <= 360 * TURN_LIMIT,
+                `turn lock must be nonzero, at most ${TURN_LIMIT} turns each way`,
+              ),
             ),
             share: ShareSchema,
           }),
