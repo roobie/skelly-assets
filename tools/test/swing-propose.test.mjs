@@ -181,6 +181,55 @@ test('a lock of no whole degree is shortened to the lock the check posed, which 
   assert.notEqual(verdict.status, 'fails', `a lock of ${stop.value}° still fails`);
 });
 
+/**
+ * The checker's verdict on `part` of vehicle `v`, swept on its own.
+ * @param {SitePieces} pieces
+ * @param {string} part
+ */
+const verdictOf = (pieces, part) => lookup(lookup(reportOf(pieces).verdicts, 'v', 'verdicts'), part, 'verdict');
+
+test('an opening of no whole degree is shortened to the angle the check posed, which clears once written back', () => {
+  // A lid opening 89.6° under a ceiling that no pin line within reach clears, which it meets from about 9.99° on: a
+  // candidate checked as a share of 90° would pass 10° at 9.96° and tell the author an angle that meets the ceiling.
+  const ceiling = placed('ceiling', [box('slab', [-0.5, LIFT + 0.1847, -0.2], [1, LIFT + 0.2247, 0.2])]);
+  /** @param {number} open */
+  const opening = (open) => {
+    /** @type {PartMotion} */
+    const motion = { ...lid, stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open, toward: 'up' }] };
+    return vehicle([lidSite, ceiling], {}, { lid: motion });
+  };
+  const proposal = proposeFix(opening(89.6), 'v', 'lid');
+  assert.equal(proposal.status, 'shortened');
+  const { stop } = proposal;
+  assert.ok(stop !== undefined, 'a shortened lid carries its stop');
+  assert.equal(stop.total, 89.6);
+  assert.notEqual(verdictOf(opening(stop.value), 'lid').status, 'fails', `an opening of ${stop.value}° still fails`);
+});
+
+test('a travel of no whole millimetre is shortened to the travel the check posed, which clears once written back', () => {
+  // A panel sliding 158.5 mm up that meets a slab from about 157.81 mm on: a candidate checked as a share of 159 mm
+  // would pass 158 mm at 157.5 mm and tell the author a travel that meets the slab.
+  const slab = placed('slab', [box('slab', [-0.1, 0.2, -0.2], [0.3, 0.25, 0.2])]);
+  /** @param {number} travel */
+  const sliding = (travel) => {
+    /** @type {PartMotion} */
+    const slider = {
+      pieces: [box('panel', [0, 0, -0.1], [0.2, 0.05, 0.1])],
+      stages: [{ kind: 'slide', toward: 'up', travel }],
+      stops,
+    };
+    return vehicle([placed('slider', slider.pieces), slab], {}, { slider });
+  };
+  const proposal = proposeFix(sliding(0.1585), 'v', 'slider');
+  assert.equal(proposal.status, 'shortened');
+  const { stop } = proposal;
+  assert.ok(stop !== undefined, 'a shortened slider carries its stop');
+  assert.equal(stop.unit, 'mm');
+  assert.equal(stop.total, 158.5);
+  const verdict = verdictOf(sliding(stop.value / 1000), 'slider');
+  assert.notEqual(verdict.status, 'fails', `a travel of ${stop.value} mm still fails`);
+});
+
 test('a contact an entry covers is a judged verdict, not a failing one', () => {
   const pieces = vehicle([lidSite, lip], { swingContacts: [{ sites: ['lid', 'lip'], depth: 0.5, why: 'a lid stop' }] });
   assert.equal(verdictAfter(pieces, {}).status, 'judged');
