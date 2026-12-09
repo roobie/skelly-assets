@@ -131,10 +131,12 @@ local truckRows(s0) = {
   local bogie = (s.rearAxles[0] + s.rearAxles[1]) / 2,
   local cross = crossXs(s),
   local bearers = [s.bedRear + 0.1 + i * (s.bedFront - s.bedRear - 0.2) / 6 for i in std.range(0, 6)],
-  // The winch hangs under the rails' front ends, its drum behind the bumper and its worm gearbox behind the drum.
   local flap = { x: s.rearAxles[1] - s.r - 0.21, top: s.mudguardTop - 0.26, z: [s.railZ + 0.4, s.bedSide - 0.03] },
-  local winchX = s.nose - 0.04,
-  local winchY = s.railBottom - 0.18,
+  // The winch stands amidships as the Ural-4320's does, between the rails under the bed in the bay behind the
+  // battery's, so nothing of it hangs below the truck's front to catch the ground. Its drum lies across the frame
+  // over the prop shaft and under the bed's centre web, its worm gearbox ahead of it.
+  local winchX = (cross[3] + cross[4]) / 2,
+  local winchY = s.railBottom + 0.17,
   local shaft = frontShaft(s),
   // The door turns on pins at its leaves' outer fore corners, so no part of it reaches past the axis into the cab. Its
   // rear edge stands off the rear post by as far as its inboard corner swings back on the way out: that corner lies no
@@ -426,11 +428,11 @@ local truckRows(s0) = {
       box('tow_eye', 'dark', [s.front, s.bumperLow + 0.06, 0.5], [s.front + 0.04, s.bumperTop - 0.06, 0.56]),
     ]), finish) + { title: title + ' front bumper' },
     k.compound(id + '_winch', s.winchMass, [
-      k.turned('drum', 'steel', 'z', k.disc(0.17, -0.27, 0.27), [winchX, winchY, 0]) + { sides: 12 },
-      box('gearbox', 'casting', [winchX - 0.34, winchY - 0.12, 0.04], [winchX - 0.16, winchY + 0.16, 0.32]),
+      k.turned('drum', 'steel', 'z', k.disc(0.15, -0.25, 0.25), [winchX, winchY, 0]) + { sides: 12 },
+      box('gearbox', 'casting', [winchX + 0.18, winchY - 0.13, -0.3], [winchX + 0.36, winchY + 0.13, 0.3]),
     ] + bothSides([
-      k.turned('flange', 'steel', 'z', k.disc(0.21, 0.27, 0.3), [winchX, winchY, 0]) + { sides: 12 },
-      box('cheek', 'frame', [winchX - 0.18, winchY - 0.14, 0.3], [winchX + 0.18, s.railBottom, s.railZ - 0.08]),
+      k.turned('flange', 'steel', 'z', k.disc(0.17, 0.25, 0.28), [winchX, winchY, 0]) + { sides: 12 },
+      box('cheek', 'frame', [winchX - 0.16, winchY - 0.13, 0.28], [winchX + 0.16, winchY + 0.13, s.railZ - 0.08]),
     ]), finish + { steel: 'steel-grey', casting: 'steel-grey' }) + { title: title + ' winch' },
     mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
     mk.wheel(id + '_spare_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame, 'x') + { title: title + ' spare wheel' },
