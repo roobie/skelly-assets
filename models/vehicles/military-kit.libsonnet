@@ -350,13 +350,23 @@ local truckRows(s0) = {
     ] + bothSides([
       prism('side', 'paint', [[s.cabFront, s.bonnetLow], [s.nose, s.bonnetLow], [s.nose, s.bonnetFront - 0.04], [s.cabFront, s.bonnetBack - 0.04]], [s.bonnetZ - 0.03, s.bonnetZ]),
     ] + slats('louvre', 'trim', s.cabFront + 0.3, s.nose - 0.5, 5, function(id, slot, x) box(id, slot, [x, s.bonnetLow + 0.3, s.bonnetZ], [x + 0.08, s.bonnetBack - 0.18, s.bonnetZ + 0.01]))), finish) + { title: title + ' bonnet' },
+    // The grille's bars and the gaps between them are each two voxels wide, and the cheeks' inner faces lie on the
+    // lattice too, so every bar and every gap draws alike: 8 bars fill the 34 voxels between the cheeks, with a gap
+    // at each end.
+    local bars = 8;
+    local inside = (4 * bars + 2) / 2 * grain;
+    local cheek = inside + 2 * grain;
     k.compound(id + '_grille', 60, [
       box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, s.bonnetFront, s.bonnetZ]),
-      box('head', 'paint', [s.nose + 0.03, s.bonnetFront - 0.08, -s.bonnetZ - 0.02], [s.nose + 0.08, s.bonnetFront + 0.02, s.bonnetZ + 0.02]),
-      box('foot', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, -s.bonnetZ - 0.02], [s.nose + 0.08, s.bonnetLow + 0.04, s.bonnetZ + 0.02]),
+      box('head', 'paint', [s.nose + 0.03, s.bonnetFront - 0.08, -cheek], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
+      box('foot', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, -cheek], [s.nose + 0.08, s.bonnetLow + 0.04, cheek]),
     ] + bothSides([
-      box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, s.bonnetZ - 0.04], [s.nose + 0.08, s.bonnetFront + 0.02, s.bonnetZ + 0.02]),
-    ]) + slats('bar', 'paint', -s.bonnetZ + 0.12, s.bonnetZ - 0.12, 9, function(id, slot, z) box(id, slot, [s.nose + 0.03, s.bonnetLow + 0.04, z - 0.025], [s.nose + 0.07, s.bonnetFront - 0.08, z + 0.025])), finish) + { title: title + ' grille' },
+      box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, inside], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
+    ]) + [
+      local z = -inside + (2 + 4 * i) * grain;
+      box('bar_' + i, 'paint', [s.nose + 0.03, s.bonnetLow + 0.04, z], [s.nose + 0.07, s.bonnetFront - 0.08, z + 2 * grain])
+      for i in std.range(0, bars - 1)
+    ], finish) + { title: title + ' grille' },
     // The Ural's deep wing: a flat front face beside the grille, standing on the bumper and carrying the headlamp, a
     // level crown over the tyre, and a tail sweeping down past the cab's front corner onto the running board. Ahead of
     // the cab it spans from the bonnet's side out; beside the cab, only outside the cab's side. Its outer skirt comes
