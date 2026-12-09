@@ -245,6 +245,31 @@ describe('a turn', () => {
     }
   });
 
+  it('spins endlessly as a full-turn lock whose angle wraps into [0°, 360°), on its own axis and on a mirrored twin', () => {
+    // A spinner is authored `turns: 1`; the game steers it by its angle wrapped into [0°, 360°), so an angle just under
+    // a full turn and one just past it, wrapped to just past nothing, must stand a degree or so apart, not a turn.
+    const spinner: Motion = { stops: TURN_STOPS, stages: [{ kind: 'turn', axis, lock: 360, share: 1 }] };
+    const wrap = (degrees: number) => ((degrees % 360) + 360) % 360;
+    const mirror = reflection(2);
+    const twin = transformMotion(spinner, mirror);
+    for (const [motion, point, sign] of [
+      [spinner, rim, 1],
+      [twin, place(mirror, rim), -1],
+    ] as const) {
+      const steer = (degrees: number) => posePoint(motion, point, turnClock(motion, sign * wrap(degrees)));
+      expectClose(steer(360), point);
+      expectClose(steer(-360), point);
+      for (const degrees of [359.5, 360.5, -0.5, 0.5, 719.5]) {
+        const posed = steer(degrees);
+        const expected = sign > 0 ? turnedBy(degrees) : place(mirror, turnedBy(degrees));
+        expectClose(posed, expected);
+      }
+      // Across the wrap the point moves only as far as one degree carries it.
+      const step = Math.hypot(...steer(359.5).map((value, i) => value - steer(360.5)[i]!));
+      expect(step).toBeLessThan(0.01);
+    }
+  });
+
   it.each([
     ['a reflection', reflection(2)],
     ['a reflection, a rotation and a shift', composeRigid(turnedAboutY, reflection(0))],

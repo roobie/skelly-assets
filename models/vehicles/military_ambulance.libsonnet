@@ -5,62 +5,75 @@ local s = import 'military_ambulance.spec.libsonnet';
 local box = k.box;
 local bothSides = k.bothSides;
 local finish = { white: 'paint-white', cross: 'paint-green', paint: 'paint-olive', frame: 'steel-parkerized', floor: 'steel-grey', dark: 'steel-spall-black', frost: 'plastic-frosted', mattress: 'canvas-grey', trim: 'paint-charcoal' };
+// The box's ends, `back` and `fore`, its floor's underside `low`, its deck `deck` and its roof `top`: the box's fittings
+// are set from these, so they follow the chassis's bed.
 local back = s.bedRear;
+local fore = s.bedFront;
+local low = s.deckBottom;
+local deck = s.deckTop;
+local top = s.boxTop;
+// The red cross's fields stand at the box's middle, on the vehicle's grain so their edges stay crisp.
+local mid = k.grain * std.round((back + fore) / 2 / k.grain);
 // The rear door turns on pins at its leaves' outer ends, on its outer edge, so none of it swings into the rear post.
 local rearDoorHinge = s.boxSide - 0.2;
-local rearDoorPins = k.hingePins('hinge', 'y', [back - 0.04, 2.65, rearDoorHinge], [back - 0.04, 1.71, rearDoorHinge], 'dark');
+local rearDoorPins = k.hingePins('hinge', 'y', [back - 0.04, top - 0.35, rearDoorHinge], [back - 0.04, low + 0.31, rearDoorHinge], 'dark');
+// The windows: one near each end of each side, each with a frame above and below it.
+local windows = [{ n: '', x: [fore - 0.81, fore - 0.35] }, { n: '_aft', x: [back + 0.22, back + 0.68] }];
+// The stretcher rack stands toward the rear doors, so a stretcher slides straight in.
+local rack = [back + 0.36, back + 2.36];
 frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, [
   // Stops inside the walls, which run down past it.
   k.compound('military_ambulance_box_floor', s.boxFloorMass, [
-    box('floor', 'floor', [back + 0.05, s.deckBottom, -s.boxSide + 0.04], [s.bedFront, s.deckTop, s.boxSide - 0.04]),
+    box('floor', 'floor', [back + 0.05, low, -s.boxSide + 0.04], [fore, deck, s.boxSide - 0.04]),
   ], finish) + { title: 'Military ambulance box floor' },
   k.compound('military_ambulance_box', s.boxMass, [
-    box('roof', 'paint', [back - 0.04, s.boxTop, -s.boxSide - 0.03], [s.bedFront + 0.03, s.boxTop + 0.05, s.boxSide + 0.03]),
-    box('front_wall', 'paint', [s.bedFront - 0.04, s.deckTop, -s.boxSide], [s.bedFront, s.boxTop, s.boxSide]),
-    box('rear_lintel', 'paint', [back, s.boxTop - 0.14, -s.boxSide], [back + 0.05, s.boxTop, s.boxSide]),
-    box('rear_sill', 'paint', [back, s.deckBottom, -s.boxSide], [back + 0.05, s.deckTop + 0.04, s.boxSide]),
-    box('vent_fore', 'trim', [-0.42, s.boxTop + 0.05, -0.2], [-0.02, s.boxTop + 0.13, 0.2]),
-    box('vent_aft', 'trim', [-3.1, s.boxTop + 0.05, -0.2], [-2.7, s.boxTop + 0.13, 0.2]),
-    box('roof_field', 'white', [-2.21875, s.boxTop + 0.05, -0.625], [-0.96875, s.boxTop + 0.08125, 0.625]),
-    box('roof_cross_long', 'cross', [-2.0625, s.boxTop + 0.08125, -0.15625], [-1.125, s.boxTop + 0.1125, 0.15625]),
-    box('roof_cross_short', 'cross', [-1.75, s.boxTop + 0.08125, -0.46875], [-1.4375, s.boxTop + 0.1125, 0.46875]),
+    box('roof', 'paint', [back - 0.04, top, -s.boxSide - 0.03], [fore + 0.03, top + 0.05, s.boxSide + 0.03]),
+    box('front_wall', 'paint', [fore - 0.04, deck, -s.boxSide], [fore, top, s.boxSide]),
+    box('rear_lintel', 'paint', [back, top - 0.14, -s.boxSide], [back + 0.05, top, s.boxSide]),
+    box('rear_sill', 'paint', [back, low, -s.boxSide], [back + 0.05, deck + 0.04, s.boxSide]),
+    box('vent_fore', 'trim', [fore - 0.67, top + 0.05, -0.2], [fore - 0.27, top + 0.13, 0.2]),
+    box('vent_aft', 'trim', [back + 0.26, top + 0.05, -0.2], [back + 0.66, top + 0.13, 0.2]),
+    box('roof_field', 'white', [mid - 0.625, top + 0.05, -0.625], [mid + 0.625, top + 0.08125, 0.625]),
+    box('roof_cross_long', 'cross', [mid - 0.46875, top + 0.08125, -0.15625], [mid + 0.46875, top + 0.1125, 0.15625]),
+    box('roof_cross_short', 'cross', [mid - 0.15625, top + 0.08125, -0.46875], [mid + 0.15625, top + 0.1125, 0.46875]),
   ] + bothSides([
-    box('field', 'white', [-2.0625, 1.8125, s.boxSide], [-1.125, 2.75, s.boxSide + 0.03125]),
-    box('cross_bar', 'cross', [-1.9375, 2.15625, s.boxSide + 0.03125], [-1.25, 2.40625, s.boxSide + 0.0625]),
-    box('cross_post', 'cross', [-1.71875, 1.9375, s.boxSide + 0.03125], [-1.46875, 2.625, s.boxSide + 0.0625]),
-    box('side', 'paint', [back, s.deckBottom, s.boxSide - 0.04], [s.bedFront, s.boxTop, s.boxSide]),
-    box('rear_post', 'paint', [back, s.deckTop, s.boxSide - 0.2], [back + 0.05, s.boxTop - 0.14, s.boxSide]),
-    box('rub', 'frame', [back, s.deckBottom - 0.04, s.boxSide - 0.02], [s.bedFront, s.deckBottom, s.boxSide + 0.01]),
-    box('window_fore', 'frost', [-0.56, 2.2, s.boxSide], [-0.1, 2.68, s.boxSide + 0.01]),
-    box('window_aft', 'frost', [-3.14, 2.2, s.boxSide], [-2.68, 2.68, s.boxSide + 0.01]),
-    box('frame_top', 'trim', [-0.6, 2.68, s.boxSide], [-0.06, 2.72, s.boxSide + 0.015]),
-    box('frame_low', 'trim', [-0.6, 2.16, s.boxSide], [-0.06, 2.2, s.boxSide + 0.015]),
-    box('frame_top_aft', 'trim', [-3.18, 2.68, s.boxSide], [-2.64, 2.72, s.boxSide + 0.015]),
-    box('frame_low_aft', 'trim', [-3.18, 2.16, s.boxSide], [-2.64, 2.2, s.boxSide + 0.015]),
-  ]), finish) + { title: 'Military ambulance box' },
+    box('field', 'white', [mid - 0.46875, deck + 0.34375, s.boxSide], [mid + 0.46875, deck + 1.28125, s.boxSide + 0.03125]),
+    box('cross_bar', 'cross', [mid - 0.34375, deck + 0.6875, s.boxSide + 0.03125], [mid + 0.34375, deck + 0.9375, s.boxSide + 0.0625]),
+    box('cross_post', 'cross', [mid - 0.125, deck + 0.46875, s.boxSide + 0.03125], [mid + 0.125, deck + 1.15625, s.boxSide + 0.0625]),
+    box('side', 'paint', [back, low, s.boxSide - 0.04], [fore, top, s.boxSide]),
+    box('rear_post', 'paint', [back, deck, s.boxSide - 0.2], [back + 0.05, top - 0.14, s.boxSide]),
+    box('rub', 'frame', [back, low - 0.04, s.boxSide - 0.02], [fore, low, s.boxSide + 0.01]),
+  ] + std.flattenArrays([
+    [
+      box('window' + (if w.n == '' then '_fore' else w.n), 'frost', [w.x[0], top - 0.8, s.boxSide], [w.x[1], top - 0.32, s.boxSide + 0.01]),
+      box('frame_top' + w.n, 'trim', [w.x[0] - 0.04, top - 0.32, s.boxSide], [w.x[1] + 0.04, top - 0.28, s.boxSide + 0.015]),
+      box('frame_low' + w.n, 'trim', [w.x[0] - 0.04, top - 0.84, s.boxSide], [w.x[1] + 0.04, top - 0.8, s.boxSide + 0.015]),
+    ]
+    for w in windows
+  ])), finish) + { title: 'Military ambulance box' },
   k.compound('military_ambulance_rear_door', s.doorMass, [
-    box('skin', 'paint', [back - 0.03, s.deckTop + 0.04, 0.005], [back + 0.03, s.boxTop - 0.14, s.boxSide - 0.2]),
-    box('hinge_top', 'dark', [back - 0.05, 2.62, rearDoorHinge - 0.08], [back - 0.03, 2.68, rearDoorHinge]),
-    box('hinge_low', 'dark', [back - 0.05, 1.68, rearDoorHinge - 0.08], [back - 0.03, 1.74, rearDoorHinge]),
-    box('handle', 'dark', [back - 0.08, 2.0, 0.07], [back - 0.04, 2.32, 0.11]),
-    box('handle_foot_top', 'dark', [back - 0.08, 2.28, 0.03], [back - 0.04, 2.32, 0.07]),
+    box('skin', 'paint', [back - 0.03, deck + 0.04, 0.005], [back + 0.03, top - 0.14, s.boxSide - 0.2]),
+    box('hinge_top', 'dark', [back - 0.05, top - 0.38, rearDoorHinge - 0.08], [back - 0.03, top - 0.32, rearDoorHinge]),
+    box('hinge_low', 'dark', [back - 0.05, low + 0.28, rearDoorHinge - 0.08], [back - 0.03, low + 0.34, rearDoorHinge]),
+    box('handle', 'dark', [back - 0.08, low + 0.6, 0.07], [back - 0.04, low + 0.92, 0.11]),
+    box('handle_foot_top', 'dark', [back - 0.08, low + 0.88, 0.03], [back - 0.04, low + 0.92, 0.07]),
   ] + rearDoorPins, finish, motion=k.motion.hinge(rearDoorPins, 'rear', s.rearDoorOpens)) + { title: 'Military ambulance rear door' },
   k.compound('military_ambulance_rear_step', 24, [
-    box('tread_top', 'frame', [back - 0.3, s.deckBottom - 0.2, -0.6], [back - 0.04, s.deckBottom - 0.16, 0.6]),
-    box('tread_low', 'frame', [back - 0.42, 0.72, -0.6], [back - 0.16, 0.76, 0.6]),
+    box('tread_top', 'frame', [back - 0.3, low - 0.2, -0.6], [back - 0.04, low - 0.16, 0.6]),
+    box('tread_low', 'frame', [back - 0.42, low - 0.68, -0.6], [back - 0.16, low - 0.64, 0.6]),
   ] + bothSides([
-    box('stringer', 'frame', [back - 0.24, 0.76, 0.56], [back - 0.2, s.deckBottom - 0.2, 0.6]),
-    box('hanger', 'frame', [back - 0.06, s.deckBottom - 0.2, 0.56], [back, s.deckBottom, 0.6]),
-    box('grab', 'dark', [back - 0.06, s.deckTop + 0.3, s.boxSide - 0.02], [back, s.deckTop + 1.1, s.boxSide + 0.02]),
+    box('stringer', 'frame', [back - 0.24, low - 0.64, 0.56], [back - 0.2, low - 0.2, 0.6]),
+    box('hanger', 'frame', [back - 0.06, low - 0.2, 0.56], [back, low, 0.6]),
+    box('grab', 'dark', [back - 0.06, deck + 0.3, s.boxSide - 0.02], [back, deck + 1.1, s.boxSide + 0.02]),
   ]), finish) + { title: 'Military ambulance rear step' },
   k.compound('military_ambulance_stretcher_rack', s.rackMass, [
-    box('lower_mattress', 'mattress', [-3.0, 1.9, 0.5], [-1.0, 1.96, 1.1]),
-    box('upper_mattress', 'mattress', [-3.0, 2.46, 0.5], [-1.0, 2.52, 1.1]),
-    box('lower_rail', 'frame', [-3.0, 1.88, 0.5], [-1.0, 1.9, 1.1]),
-    box('upper_rail', 'frame', [-3.0, 2.44, 0.5], [-1.0, 2.46, 1.1]),
-    box('post_aft', 'frame', [-3.04, s.deckTop, 0.46], [-3.0, s.boxTop, 0.5]),
-    box('post_fore', 'frame', [-1.0, s.deckTop, 0.46], [-0.96, s.boxTop, 0.5]),
-    box('wall_tie_aft', 'frame', [-3.04, 2.84, 0.5], [-3.0, 2.88, 1.16]),
-    box('wall_tie_fore', 'frame', [-1.0, 2.84, 0.5], [-0.96, 2.88, 1.16]),
+    box('lower_mattress', 'mattress', [rack[0], low + 0.5, 0.5], [rack[1], low + 0.56, 1.1]),
+    box('upper_mattress', 'mattress', [rack[0], low + 1.06, 0.5], [rack[1], low + 1.12, 1.1]),
+    box('lower_rail', 'frame', [rack[0], low + 0.48, 0.5], [rack[1], low + 0.5, 1.1]),
+    box('upper_rail', 'frame', [rack[0], low + 1.04, 0.5], [rack[1], low + 1.06, 1.1]),
+    box('post_aft', 'frame', [rack[0] - 0.04, deck, 0.46], [rack[0], top, 0.5]),
+    box('post_fore', 'frame', [rack[1], deck, 0.46], [rack[1] + 0.04, top, 0.5]),
+    box('wall_tie_aft', 'frame', [rack[0] - 0.04, top - 0.16, 0.5], [rack[0], top - 0.12, 1.16]),
+    box('wall_tie_fore', 'frame', [rack[1], top - 0.16, 0.5], [rack[1] + 0.04, top - 0.12, 1.16]),
   ], finish) + { title: 'Military ambulance stretcher rack' },
 ])

@@ -6,9 +6,11 @@ local box = k.box;
 local bothSides = k.bothSides;
 local finish = { paint: 'paint-olive', frame: 'steel-parkerized', floor: 'wood-oak', dark: 'steel-spall-black', canvas: 'cloth-olive-drab', strap: 'webbing-olive-dark', rope: 'cord-olive' };
 local stakes = [s.bedRear + 0.05 + i * (s.bedFront - s.bedRear - 0.15) / 6 for i in std.range(0, 6)];
-local rail = 1.95;
-local shoulder = 2.72;
-local peak = 2.96;
+// The boards' top rail stands `boardHeight` over the deck. The tilt's roof stands at `peak`, and the hoops' shoulders
+// over it, its highest point, reach `tiltTop`.
+local rail = s.deckTop + s.boardHeight;
+local peak = s.tiltTop - 0.06;
+local shoulder = peak - 0.24;
 local outer = s.bedSide + 0.04;
 local SHOULDER = [[peak - 0.03, 0.8], [peak + 0.03, 0.8], [shoulder + 0.05, outer], [shoulder, outer]];
 local CORNER = [[shoulder, 0.8], [peak, 0.8], [shoulder, outer]];
@@ -35,7 +37,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, m.truckRows(s) + [
   ]), finish) + { title: 'Military cargo truck bed' },
   k.compound('military_cargo_truck_tailgate', 60, [
     box('board', 'paint', [s.bedRear - 0.04, s.deckBottom, -s.bedSide + 0.04], [gateFront, rail, s.bedSide - 0.04]),
-    box('rib', 'frame', [s.bedRear - 0.05, 1.68, -s.bedSide + 0.04], [s.bedRear - 0.04, 1.72, s.bedSide - 0.04]),
+    box('rib', 'frame', [s.bedRear - 0.05, s.deckTop + 0.21, -s.bedSide + 0.04], [s.bedRear - 0.04, s.deckTop + 0.25, s.bedSide - 0.04]),
   ] + bothSides([
     box('rib_v', 'frame', [s.bedRear - 0.05, s.deckBottom, 0.5], [s.bedRear - 0.04, rail, 0.54]),
   ]) + tailgatePins, finish, motion=k.motion.hinge(tailgatePins, 'rear', s.tailgateOpen)) + { title: 'Military cargo truck tailgate' },
@@ -51,7 +53,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, m.truckRows(s) + [
     k.xPrism('rear_corner', 'canvas', CORNER, [s.bedRear - 0.01, s.bedRear + 0.02]),
     box('side', 'canvas', [s.bedRear, rail - 0.1, s.bedSide + 0.01], [s.bedFront, shoulder, s.bedSide + 0.04]),
     box('rear_flap', 'canvas', [s.bedRear, rail - 0.05, 0.62], [s.bedRear + 0.03, shoulder, s.bedSide + 0.04]),
-    box('tie', 'rope', [s.bedRear - 0.03, 2.22, 0.6], [s.bedRear + 0.03, 2.26, s.bedSide + 0.05]),
+    box('tie', 'rope', [s.bedRear - 0.03, shoulder - 0.5, 0.6], [s.bedRear + 0.03, shoulder - 0.46, s.bedSide + 0.05]),
   ] + [
     box('hoop_' + i, 'strap', [stakes[i] + 0.0, rail - 0.1, s.bedSide + 0.04], [stakes[i] + 0.05, shoulder + 0.08, s.bedSide + 0.05])
     for i in std.range(0, 6)
