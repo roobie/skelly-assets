@@ -293,8 +293,17 @@ export function sweepVehicle({ grain, forward, motions, sites, adjust = {}, only
    * @type {(a: Posed, b: Posed) => boolean}
    */
   const apart = (a, b) => a.layers.some((motion, i) => motion === b.layers[i] && a.clocks[i] !== b.clocks[i]);
+  /**
+   * Whether a rider's sweep already met its carrier `outer` as `inner` stands it: the rider is swept against each of
+   * its carriers moving on the one clock (docs/decisions/0016-swing-check.md), which stands it against the carrier as
+   * its own layers inside the carrier put it when they share one clock. A turn's two locks stand those layers at
+   * different clocks too, out of the sweep's way, so only those stands are met here.
+   * @type {(outer: Posed, inner: Posed) => boolean}
+   */
+  const swept = (outer, inner) => inner.clocks.slice(outer.layers.length).every((clock, _, [first]) => clock === first);
   /** @type {(a: Posed, b: Posed) => boolean} */
-  const related = (a, b) => a.carriers.includes(b.site) || b.carriers.includes(a.site) || apart(a, b);
+  const related = (a, b) =>
+    apart(a, b) || (b.carriers.includes(a.site) && swept(a, b)) || (a.carriers.includes(b.site) && swept(b, a));
   const open = sweepOpenPose({ bodies: posed, step, tolerance: step, key, related });
   result.open = [...open.values()];
   return result;

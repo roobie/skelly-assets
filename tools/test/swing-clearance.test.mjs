@@ -261,6 +261,35 @@ test("a turn inside a stowing slide is hidden past the slide's plane as it stand
   assert.equal(met(true), false);
 });
 
+test("a rider's rider meets a moving carrier at a lock that only the all-open pose stands it at", () => {
+  // A carrier lifting a stop a centimetre, a quarter-turn spoke riding it, and a slider riding the spoke that runs out
+  // 0.2 m along it. The stop stands where the first lock points the slider once it is fully out; on the one clock the
+  // slider is only a third out at the first lock, and fully out at the second, pointing down.
+  /** @type {PartMotion} */
+  const carrier = {
+    pieces: [box('stop', [-0.04, 0.92, 0.055], [0.02, 0.97, 0.12])],
+    stages: [{ kind: 'slide', toward: 'up', travel: 0.01 }],
+    stops,
+  };
+  const wheel = spoke(0.25);
+  /** @type {PartMotion} */
+  const slider = {
+    pieces: [box('slider', [0.2, 0.5, 0.06], [0.25, 0.5 + GRAIN, 0.1])],
+    stages: [{ kind: 'slide', toward: 'fore', travel: 0.2 }],
+    stops,
+  };
+  const result = sweep({ carrier, wheel, slider }, [
+    site('carrier', 'carrier', carrier.pieces),
+    riderOf('wheel', wheel, 'carrier'),
+    riderOf('slider', slider, 'wheel'),
+  ]);
+  assert.ok(!contactsOf(result, 'slider').some(({ other }) => other === 'carrier'), 'the one clock never meets it');
+  assert.deepEqual(
+    result.open.map(({ sites }) => sites.toSorted()),
+    [['carrier', 'slider']],
+  );
+});
+
 test('a turn past three turns is refused where the sweep reads the source, as the schemas refuse it', () => {
   const swept = (/** @type {number} */ turns) => {
     const wheel = spoke(turns);
