@@ -36,9 +36,11 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
   allowed, so `turns: 1.5` locks at 540 degrees either side, the way a steering ratio is quoted. The export gives it in
   degrees, as a hinge's angle is, and a part that needs another lock uses a variant row, as for any stop (0015). The
   swing check sweeps every turn of a lock again, so a lock costs the check in proportion to its size, and no road
-  vehicle's steering locks past three turns. The kit's `motion.turn`, the item schema and the exported motion's
-  schema (`|lock| ≤ 1080`) all hold a turn to three turns (`TURN_LIMIT`), so a mistyped lock fails the build rather
-  than stalling it. Past the schemas, `shareStages` refuses a motion whose distance is no finite number and the swing
+  vehicle's steering locks past three turns. The kit's `motion.turn`, the item schema, the exported motion's schema
+  (`|lock| ≤ 1080`) and the swing check where it reads a vehicle's source rows all hold a turn to three turns
+  (`TURN_LIMIT`, through `turnLockError` where a lock in degrees is read), so a mistyped lock fails the build rather
+  than stalling it. `turnClock` and `turnDegrees` take a motion as those pass it and are no boundary of the cap. Past
+  the schemas, `shareStages` refuses a motion whose distance is no finite number and the swing
   check a motion whose pace is none, since a NaN pose or bound would pass every check it reaches unseen.
 - **One clock reaches rest and both locks.** The clock runs from rest at 0 to the end of travel at 1, and every
   consumer and check relies on that. A turn's clock therefore runs from rest out to its first lock and back through
@@ -53,6 +55,15 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
   and posing the clock it gives, never by easing the clock. A mirrored twin's axis is reflected and its lock negated,
   so the same steer of the twin is the opposite angle about its own axis, and turning that into a clock with the twin's
   motion stands the twin as the mirror image of the near wheel.
+- **A part that spins without end is authored as one turn.** A winch drum, a fan or a wheel hub spins on without a
+  stop, and is authored `turns: 1`. A game keeps adding to its angle, wraps it to [0°, 360°) and turns that into a
+  clock with `turnClock`. One full turn passes through every pose the part can take, so the sweep of that one turn
+  proves it clear however many turns it makes, and the three-turn cap never comes into it. That holds on three
+  conditions. Nothing rides the spinning part, since a rider would jump back at each wrap. Anything that grows with
+  the spin, such as a winch's cable paying out, is a motion of its own, a slide, or left out, since it cannot wrap. And
+  a lock under one turn stands for an endless spin only when every piece of the part repeats at that angle, as a
+  four-bladed fan does at a quarter turn, because the check proves only the angles it sweeps; a full turn is to be
+  preferred.
 - **Its stops extend 0015's clock stops.** A turning part's stops are `rest` at 0, `first_lock` at 1/3 and
   `second_lock` at 1 (`TURN_STOPS`), where a part that opens has `rest` and `open`. They are named by the order the
   clock reaches them and not by left or right, because a mirrored twin plays the reflected motion under the same
@@ -78,24 +89,30 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
   would meet its dash at either lock is caught with no change to the check's design. Its pace bound counts the turn's
   whole arc. Its all-open pose stands every other moving part open against the turn at each of its locks, since the
   two are different places, and a body that rides a turning carrier is stood at both of the carrier's locks, though
-  never against another rider of the same carrier stood at its other lock, since they share its clock. A
+  never against another rider of the same carrier stood at its other lock, since they share its clock. The stands
+  double with every turn a body moves with, so the check refuses a site that moves with more than two turns, its own
+  and those of the parts it rides (`TURN_DEPTH` in `tools/vehicleSweep.mjs`), naming the site, before it makes any. A
+  steering wheel is one turn and a part turning on it a second; no vehicle part is known to need a third. A
   contact's message gives the share of its way the turn had come rather than degrees, because no one angle grows with a
   turn's clock. The sweep's cost grows with the lock, since every turn of it is swept again, which is why the lock is
   capped.
 - **A turn's exported swing is a limit along its clock, not a limit for each way it steers.** The placements export's
   `swing` gives how far along its clock a part moves before its first contact (0016), and that clock goes out to the
   first lock and back past rest to the second. Read through `turnAt`, a clear share up to 1/3 says the turn is clear
-  that share of its lock toward the first lock and says nothing of the second side, which the sweep never reached; a
-  game takes that unknown side as no clearer than the known one, so a game that steers both ways steers no further
-  than the clear share either way. A share past 2/3 says the first lock is clear and `3 × clear − 2` of the second
+  that share of its lock toward the first lock and says nothing of the second side, which the sweep never reached.
+  That side has no clearance established at all, not the known side's: a turn clear to +30° may meet something at
+  −5°. So a symmetric steering allowance taken from this export alone is zero while either side is unknown. A share
+  past 2/3 says the first lock is clear and `3 × clear − 2` of the second
   lock is. A share between 1/3 and 2/3 means the turn met something on its way back past angles it had already
   passed: against surroundings that stand still while it turns, those are the same poses, so the contact lies within
   the sweep's sampling tolerance of one it had cleared, and a game takes the second side as not clear at all. Against
   surroundings that move on the same clock, such as a carrier the wheel rides or another rider of it, a revisited
   angle is a new pose and the contact is real, so there too a game takes the clear share up to the contact and no
-  more. Exporting a clear share for each way separately was weighed: it adds a field to the export that every consumer
-  of `swing` must learn for one kind of stage, and a game that steers both ways still wants the smaller of the two, so
-  this decision documents the one clock instead.
+  more. Every clearance a game reads off this clock as an angle holds only for the surroundings the check swept and,
+  for a rider, only along its carrier's own clock as the check moved it; a carrier posed any other way is untested.
+  Exporting a clear share for each way separately was weighed: it adds a field to the export that every consumer of
+  `swing` must learn for one kind of stage, and nothing needs a two-sided allowance yet, so this decision documents
+  the one clock, and a game that needs a positive limit each way waits for a decision that exports one.
 - **The proposer shortens a turn's lock.** It moves only a hinge's pin line. A turn goes both ways, so it carries no
   hint saying which side its middle should move to, and moving the column a wheel turns about changes the vehicle
   rather than the part, so declining to move a turn's axis is the proposer's policy, not something the geometry
@@ -119,11 +136,11 @@ once per vehicle with the vehicle's forward and up. Between the locks it steers 
 A turn cannot be combined with other stages in one motion, so a part that both turns and moves in some other way is
 two parts, one riding the other.
 
-A lock past three turns is refused, so a part that genuinely turns further, such as a winch drum, needs its own
-decision before it is modelled as a turn.
+A lock past three turns is refused. A part that spins without end needs no more, since it is authored as one turn
+and wrapped; a part with a real stop past three turns would need its own decision.
 
-The swing check's all-open pose grows with the turns in a vehicle: each turning body is stood at two places, and a
-body riding several turning layers at every mix of their locks. A vehicle has a turn or two, so this is a few more
-pairs of the pose, not a new sweep.
+The swing check's all-open pose stands each turning body at two places, and a body under two turns at four, which the
+turn depth cap keeps to; a third nested turn is refused rather than costed.
 
-A game that needs to know how far a wheel clears on the side its sweep never reached learns only that it is unknown.
+A game that needs to know how far a wheel clears on the side its sweep never reached learns only that nothing is
+established there, so it allows no steer that side from this export.
