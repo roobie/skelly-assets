@@ -57,13 +57,18 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
   motion stands the twin as the mirror image of the near wheel.
 - **A part that spins without end is authored as one turn.** A winch drum, a fan or a wheel hub spins on without a
   stop, and is authored `turns: 1`. A game keeps adding to its angle, wraps it to [0°, 360°) and turns that into a
-  clock with `turnClock`. One full turn passes through every pose the part can take, so the sweep of that one turn
-  proves it clear however many turns it makes, and the three-turn cap never comes into it. That holds on three
-  conditions. Nothing rides the spinning part, since a rider would jump back at each wrap. Anything that grows with
-  the spin, such as a winch's cable paying out, is a motion of its own, a slide, or left out, since it cannot wrap. And
-  a lock under one turn stands for an endless spin only when every piece of the part repeats at that angle, as a
-  four-bladed fan does at a quarter turn, because the check proves only the angles it sweeps; a full turn is to be
-  preferred.
+  clock with `turnClock`. One full turn passes through every pose the part can take, so against surroundings that
+  stand as the check swept them, the sweep of that one turn proves it clear however many turns it makes, and the
+  three-turn cap never comes into it. An endless spin is `turns: 1` and nothing else: a smaller lock would not take
+  every wrapped angle, since `turnClock` refuses an angle past the lock. The rest holds on these conditions.
+  - Nothing rides the spinning part. A rider on the one clock would jump back at each wrap; this is stricter than it
+    must be for a rider that only moves with the spinner, but it is the simple rule.
+  - The spinner rides no part that moves on the same clock, unless that part's motion also comes round to where it
+    started over the spinner's turn, since wrapping the clock would jump the carrier back.
+  - Anything that grows with the spin, such as a winch's cable paying out, is a motion of its own, a slide, or left
+    out, since it cannot wrap.
+  - A carrier posed on a clock of its own, or surroundings that change while the part spins, are poses the check did
+    not sweep together with the spin, so they need clearing of their own before a game relies on them.
 - **Its stops extend 0015's clock stops.** A turning part's stops are `rest` at 0, `first_lock` at 1/3 and
   `second_lock` at 1 (`TURN_STOPS`), where a part that opens has `rest` and `open`. They are named by the order the
   clock reaches them and not by left or right, because a mirrored twin plays the reflected motion under the same
@@ -89,7 +94,10 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
   would meet its dash at either lock is caught with no change to the check's design. Its pace bound counts the turn's
   whole arc. Its all-open pose stands every other moving part open against the turn at each of its locks, since the
   two are different places, and a body that rides a turning carrier is stood at both of the carrier's locks, though
-  never against another rider of the same carrier stood at its other lock, since they share its clock. The stands
+  never against another rider of the same carrier stood at its other lock, since they share its clock. A rider is
+  otherwise left out against its own carriers, because its sweep already meets them on the one clock (0016); but a
+  rider whose layers inside a carrier stand at different clocks, as a slider fully out on a wheel at its first lock
+  does, is in a pose that clock never reaches, so it is stood against that carrier too. The stands
   double with every turn a body moves with, so the check refuses a site that moves with more than two turns, its own
   and those of the parts it rides (`TURN_DEPTH` in `tools/vehicleSweep.mjs`), naming the site, before it makes any. A
   steering wheel is one turn and a part turning on it a second; no vehicle part is known to need a third. A
@@ -99,7 +107,8 @@ from rest. See `tools/packages/motion/src/motion.ts`, `TurnStage`, and `models/v
 - **A turn's exported swing is a limit along its clock, not a limit for each way it steers.** The placements export's
   `swing` gives how far along its clock a part moves before its first contact (0016), and that clock goes out to the
   first lock and back past rest to the second. Read through `turnAt`, a clear share up to 1/3 says the turn is clear
-  that share of its lock toward the first lock and says nothing of the second side, which the sweep never reached.
+  that share of its lock toward the first lock, and the exported clear prefix establishes no clearance on the second
+  side, though the sweep carries on past the contact.
   That side has no clearance established at all, not the known side's: a turn clear to +30° may meet something at
   −5°. So a symmetric steering allowance taken from this export alone is zero while either side is unknown. A share
   past 2/3 says the first lock is clear and `3 × clear − 2` of the second
@@ -142,5 +151,5 @@ and wrapped; a part with a real stop past three turns would need its own decisio
 The swing check's all-open pose stands each turning body at two places, and a body under two turns at four, which the
 turn depth cap keeps to; a third nested turn is refused rather than costed.
 
-A game that needs to know how far a wheel clears on the side its sweep never reached learns only that nothing is
-established there, so it allows no steer that side from this export.
+A game that needs to know how far a wheel clears on the side its exported clear prefix does not cover learns only that
+nothing is established there, so it allows no steer that side from this export.
