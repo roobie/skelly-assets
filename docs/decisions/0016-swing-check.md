@@ -56,7 +56,8 @@ open at once, so twins that clear alone but meet open are caught too. See `tools
   `swingUnjudged` for one nobody has judged, said again on every run. A stale, doubled or loose entry fails the
   build, and a variant inherits its parent's entries without overriding them. See `models/vehicles/site.libsonnet`.
 - Each moving site's placements export carries `swing`: how much of its way it opens before the first contact, and
-  what it touches there, so a game can stop a part short of the thing it would hit.
+  what it touches there, so a game can stop a part short of the thing it would hit. That share is a clock, which for
+  a turn passes its locks out and back; `docs/decisions/0026-turn-motion.md` says how a game reads it.
 
 ## Why it is built this way
 

@@ -29,6 +29,10 @@ export const clockOf = (motion: Motion, drawn: number, turned: number): number =
   let clock = 0;
   let unfinished = false;
   for (const stage of motion.stages) {
+    // A gun's parts are built as assembly parts, which author hinges and slides only.
+    if (stage.kind === 'turn') {
+      throw new Error("a gun part's motion has no turn");
+    }
     const fraction = stage.kind === 'slide' ? drawn : turned;
     if (unfinished && fraction > FINISHED_TOLERANCE) {
       throw new Error('a stage moved before the stage ahead of it finished');

@@ -2,7 +2,7 @@
 // middle and down that lets it open all the way, else the longest stop it can have where it is. The change is made to
 // the part, so every site of that part in the vehicle takes it, a far-side twin reflected, and the vehicle's report must
 // have no problem naming the part. Other vehicles that place the part are not swept, so a proposal never claims to clear
-// them. It only proposes. What the author does with it is a hand-merge into the part's pins or `open`, as
+// them. It only proposes. What the author does with it is a hand-merge into the part's pins, `open` or `turns`, as
 // `tools/packages/vehicle-authoring-tool/README.md`, "Save is a download to hand-merge", says of Save, because the pins
 // are drawn by a template that other vehicles share. The reason for the search is in
 // `docs/decisions/0016-swing-check.md`, "A failing site gets a proposal, never an edit".
@@ -14,19 +14,21 @@
 
 import { AUTHORED_LATERAL, motionAtSite } from '../site/motionPose.mjs';
 import { dot, normalize, perAxis, scale, sub } from './packages/construct/src/foundation/math.ts';
+import { turnAt } from './packages/motion/src/motion.ts';
 import { centreOf, piecesBounds } from './packages/thing-core/src/motion.ts';
 import { sweepTasks, swingReport } from './swingClearance.mjs';
 import { adjustedMotion, sweepVehicle } from './vehicleSweep.mjs';
 
 /**
  * A proposal for one site. `offset` is in the vehicle frame, metres, for this site; `partOffset` in the part's own
- * frame, as a far-side twin is drawn reflected; `stop` is of the authored one.
+ * frame, as a far-side twin is drawn reflected; `stop` is of the authored one, a turn's being its lock each way, and
+ * names the kind of stage it stops, since only a hinge was offered other pin lines first.
  * @typedef {object} Proposal
  * @property {'ok' | 'moved' | 'shortened' | 'none'} status
  * @property {number} clear
  * @property {Vec3} [offset]
  * @property {Vec3} [partOffset]
- * @property {{ value: number; total: number; unit: 'mm' | '°' }} [stop]
+ * @property {{ value: number; total: number; unit: 'mm' | '°'; kind: 'hinge' | 'slide' | 'turn' }} [stop]
  * @property {number} [reachable]
  * @property {string[]} [entries]
  */
@@ -92,7 +94,7 @@ export const proposeTask = ({ pieces, vehicle, site }) => proposeFix(pieces, veh
  * A proposal for one site of a vehicle, from `readSitePieces`' output. `status` is `ok` when no site of the site's
  * part fails in the vehicle's report, `moved` when the hinge line offset makes none fail, `shortened` when only a
  * shorter `stop` does, and `none` when nothing tried does. `reachable` is the most of its stop any tried hinge line
- * opens. `entries` are the vehicle's entries on the part that the fix leaves stale or capped far above their contact,
+ * opens, left out for a turn, whose clock is no share of its lock. `entries` are the vehicle's entries on the part that the fix leaves stale or capped far above their contact,
  * which the author drops or judges again.
  * @param {SitePieces} pieces
  * @param {string} vehicle
@@ -162,6 +164,10 @@ export function proposeFix(pieces, vehicle, siteId) {
   if (stage === undefined) throw new Error(`${part} has a motion with no stage`);
   let reachable = start.clear;
   if (rest.length > 0) return { status: 'none', clear: start.clear, reachable };
+  // Only a hinge's pin line is moved. A turn goes both ways from rest, so it has no hint saying which side its middle
+  // should swing to, and moving the column a steering wheel turns about would change the vehicle rather than mend the
+  // part; declining to move a turn's axis is this proposer's choice, not something its geometry forces. Like a slide,
+  // a turn is only given a shorter stop.
   if (stage.kind === 'hinge') {
     /** @type {(offset: Vec3) => Vec3} */
     const flip = ([x, y, z]) => (site.mirror ? [x, y, 0 - z] : [x, y, z]);
@@ -188,24 +194,41 @@ export function proposeFix(pieces, vehicle, siteId) {
     }
   }
   const slide = stage.kind === 'slide';
-  const total = slide ? Math.round(stage.travel * 1e3) : Math.round(Math.abs(stage.angle));
+  /** @param {number} clock How much of its stop the stage has reached by `clock` of its way. */
+  let reached = (clock) => clock;
+  // The stage's authored stop in the unit shown, exact: a candidate is checked as its share of this, so the stop the
+  // author is told to write is the one the check posed, whatever fraction of a unit the authored stop carries.
+  let measure;
+  if (slide) measure = stage.travel * 1e3;
+  else if (stage.kind === 'hinge') measure = Math.abs(stage.angle);
+  else {
+    // A turn's stop is its lock each way, and its clock runs out to one lock and back to the other, so the contact's
+    // clock stands for the share of its lock the turn had reached there either way.
+    measure = Math.abs(stage.lock);
+    reached = (clock) => Math.abs(turnAt(clock));
+  }
   // Only a stop short of the first contact nobody allows can help; one short of an allowed contact is already allowed.
   const unallowed = ofPart
     .flatMap(({ id }) => verdictOf(before, id)?.contacts ?? [])
     .flatMap(({ allowed, at }) => (!allowed && at !== undefined ? [at] : []));
-  const first = unallowed.length > 0 ? Math.min(...unallowed) : 1;
-  for (let stop = Math.min(Math.floor(first * total), total - 1); stop > 0; stop -= 1) {
-    const adjust = { scale: stop / total };
+  // Each contact bounds the stop by what the stage had reached there, which for a turn is not the earliest clock's.
+  const first = unallowed.length > 0 ? Math.min(...unallowed.map(reached)) : 1;
+  // A turn's clear clock is no share of its lock either way, so a turn's proposal leaves out how far it opens.
+  const opens = stage.kind === 'turn' ? {} : { reachable };
+  // The candidates are the whole units short of both the first contact and the authored stop.
+  for (let stop = Math.min(Math.floor(first * measure), Math.ceil(measure) - 1); stop > 0; stop -= 1) {
+    const adjust = { scale: stop / measure };
     const held = quickClear(adjust).status === 'fails' ? null : holds(adjust);
     if (held) {
       return {
         status: 'shortened',
         clear: start.clear,
-        stop: { value: stop, total, unit: slide ? 'mm' : '°' },
-        reachable,
+        // Only the authored stop is rounded, and only for the author to read it by: the candidate is a whole unit.
+        stop: { value: stop, total: Math.round(measure * 100) / 100, unit: slide ? 'mm' : '°', kind: stage.kind },
+        ...opens,
         ...held,
       };
     }
   }
-  return { status: 'none', clear: start.clear, reachable };
+  return { status: 'none', clear: start.clear, ...opens };
 }

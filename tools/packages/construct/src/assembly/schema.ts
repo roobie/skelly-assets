@@ -88,7 +88,11 @@ export interface KeepOutTravel {
   readonly keepOut: string;
 }
 
-/** A stage as a part authors it: in the part's units, and a slide may leave its travel to a keep-out. */
+/**
+ * A stage as a part authors it: in the part's units, and a slide may leave its travel to a keep-out. It is a hinge or a
+ * slide, never a turn: an assembly places its stops by how far a stage has moved, and a turn's clock passes the same
+ * angles out and back, so a stop on it would name no one place; a turn's stops are its own rest and locks.
+ */
 export type PartStage =
   | Extract<StageMove, { readonly kind: 'hinge' }>
   | (Omit<Extract<StageMove, { readonly kind: 'slide' }>, 'travel'> & { readonly travel: number | KeepOutTravel });

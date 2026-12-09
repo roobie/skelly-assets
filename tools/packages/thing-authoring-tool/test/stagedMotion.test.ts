@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { applyPoint, dot, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import { isStowed, type Motion, posePoint, reflection, transformMotion } from '@skelly/motion/motion';
+import { isStowed, type Motion, posePoint, reflection, TURN_STOPS, transformMotion } from '@skelly/motion/motion';
 import { TOWARD } from '@skelly/thing-core/motion';
 import { expect, it } from 'vitest';
 import { evaluateJsonnet } from '../../../jsonnet/index.mjs';
@@ -80,6 +80,60 @@ it('slides a hinged panel in its rest frame and swings the slid panel about the 
   );
   // The panel's rear corner slides 0.5 m rearward to 1.5 m behind the hinge, and the quarter turn swings that toward near.
   expectPoses(motion, [-0.85, 0.5, -1], [[1, [-0.85 - 1.5, 0.5, 0]]]);
+});
+
+it('turns a wheel about the raked line its pins are drawn on, to its lock each way, and its far twin reflected', () => {
+  // Two pins on a column raked 55 degrees from upright, its foot at the panel's middle.
+  const rake = (55 * Math.PI) / 180;
+  const at = (distance: number): Vec3 => [-0.5 - Math.sin(rake) * distance, 0.5 + Math.cos(rake) * distance, 0.9];
+  const pin = (name: string, distance: number) =>
+    `k.turned('${name}', 'paint', 'y', k.disc(0.02, -0.02, 0.02), ${JSON.stringify(at(distance))})`;
+  const { motion, place } = panel(`[${pin('column_a', 0)}, ${pin('column_b', 0.3)}]`, 'k.motion.turn(pins, 1.5)');
+  expect(motion.stops).toEqual(TURN_STOPS);
+  const [stage] = motion.stages;
+  expect(stage).toMatchObject({ kind: 'turn', lock: 540, share: 1 });
+  if (stage?.kind !== 'turn') throw new Error('the wheel does not turn');
+  expectClose(stage.axis.from, place(at(0)));
+  expectClose(stage.axis.to, place(at(0.3)));
+  // A point on the column stays put at both locks, on the near part and its far twin.
+  expectPoses(motion, place(at(0.5)), [
+    [1 / 3, place(at(0.5))],
+    [1, place(at(0.5))],
+  ]);
+  // A turn and a half either way lands on the same half turn, so a point off the column stands at one place at both
+  // locks, across the column from where it rests, and its far twin's at the reflection of that place.
+  const off = place([-0.5, 0.5, 0.95]);
+  const [first, second] = [1 / 3, 1].map((clock) => posePoint(motion, off, clock));
+  expectClose(first!, second!);
+  expect(Math.hypot(...first!.map((value, axis) => value - off[axis]!))).toBeGreaterThan(0.05);
+  expectClose(posePoint(mirrorMotion(motion), reflect(off), 1 / 3), reflect(first!));
+});
+
+it('refuses a turn that names a direction, locks at no turn, or shares its motion', () => {
+  const pin = (name: string, y: number) =>
+    `k.turned('${name}', 'paint', 'y', k.disc(0.02, -0.02, 0.02), [-0.5, ${y}, 0.9])`;
+  const pins = `[${pin('column_a', 0.5)}, ${pin('column_b', 0.8)}]`;
+  const turn = (fields: string) => `[{ kind: 'turn', pins: ['column_a', 'column_b'], ${fields} }]`;
+  expect(() => panel(pins, turn('turns: 1'))).not.toThrow();
+  expect(() => panel(pins, turn("turns: 1, toward: 'up'"))).toThrow(/toward/);
+  expect(() => panel(pins, turn('turns: 0'))).toThrow(/received 0/);
+  expect(() => panel(pins, turn('turns: -1'))).toThrow(/received -1/);
+  expect(() => panel(pins, "k.motion.turn(pins, 1) + k.motion.slide('up', 0.1)")).toThrow(/only stage/);
+});
+
+// Every turn of a lock is swept again by the swing check, so a lock is held to three turns each way; JSON has no
+// Infinity, so an endless lock is the motion schema's to refuse (thing-core's schema test).
+it('holds a turn to at most three turns each way, in the kit and in the row the build reads', () => {
+  const pin = (name: string, y: number) =>
+    `k.turned('${name}', 'paint', 'y', k.disc(0.02, -0.02, 0.02), [-0.5, ${y}, 0.9])`;
+  const pins = `[${pin('column_a', 0.5)}, ${pin('column_b', 0.8)}]`;
+  const turn = (fields: string) => `[{ kind: 'turn', pins: ['column_a', 'column_b'], ${fields} }]`;
+  expect(() => panel(pins, 'k.motion.turn(pins, 3)')).not.toThrow();
+  expect(() => panel(pins, turn('turns: 3'))).not.toThrow();
+  expect(() => panel(pins, 'k.motion.turn(pins, 3.01)')).toThrow(/at most 3 turns/);
+  expect(() => panel(pins, 'k.motion.turn(pins, 1e305)')).toThrow(/at most 3 turns/);
+  expect(() => panel(pins, turn('turns: 3.01'))).toThrow(/received 3.01/);
+  expect(() => panel(pins, turn('turns: 1e305'))).toThrow(/received 1e\+305/);
 });
 
 // The box the voxels fill in the model frame, as a grid of points to carry through the motion.
