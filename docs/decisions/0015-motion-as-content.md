@@ -37,8 +37,9 @@ number.
   hand-written sign would be wrong for half the parts drawn the other way round. A hint is read in the part's model
   frame at rest, near being the side fore × up points to, so it means the same wherever the part is drawn about its
   own origin. A later stage's hint is read before the stages ahead of it move the part, so they turn it with
-  everything else, and a mirrored placement turns near into far because its motion is the reflected one. A turn
-  carries the part's centre nowhere, so it takes no hint; see `docs/decisions/0026-turn-motion.md`.
+  everything else, and a mirrored placement turns near into far because its motion is the reflected one. A turn goes
+  both ways from rest, so there is no one way for a hint to choose and it takes none; see
+  `docs/decisions/0026-turn-motion.md`.
 - **The stop is authored.** The open angle, slide travel or turn's lock is a design number in the part's row, or a parameter of
   the template that owns the family, never solved into source and never held by a tool. A part shared across vehicles
   has one stop; a vehicle that needs another uses a variant row.
@@ -46,7 +47,7 @@ number.
   stage; see `tools/packages/motion/src/motion.ts`, `transformMotion`. Storing both would let them disagree.
 - **A motion is a sequence of rigid stages.** Each stage is a hinge, a slide or a turn, so a plug door is a slide out
   then a slide along, with no new kind for each mechanism, which would each need its own schema, sense rule, check and
-  reader. A turn, which spins a part both ways about its own centre, is the one kind those two cannot make, and it is
+  reader. A turn, which spins a part both ways about an axis, is the one kind those two cannot make, and it is
   its motion's only stage (`docs/decisions/0026-turn-motion.md`). Every stage is given in the part's rest frame and the first carries the rest, so a consumer nests one group
   per stage, the first outermost, and the build never poses pins through earlier stages; see
   `tools/packages/motion/src/motion.ts`, `posePoint`.
