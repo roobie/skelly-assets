@@ -10,7 +10,7 @@
 /** @import { OpenBody, OpenContact, Shape, SweepContact, SweepEntry } from './swingSweep.mjs' */
 import { AUTHORED_LATERAL, motionAtSite, motionLayers, poseAt, stowPlanesOf } from '../site/motionPose.mjs';
 import { column, dot, perAxis } from './packages/construct/src/foundation/math.ts';
-import { shareStages, TURN_STOPS } from './packages/motion/src/motion.ts';
+import { shareStages, TURN_STOPS, turnLockError } from './packages/motion/src/motion.ts';
 import { FRONT_TURNS, toModelFrame } from './packages/thing-core/src/frame.ts';
 import {
   centreOf,
@@ -58,6 +58,12 @@ import { shapeOf, sweepBody, sweepOpenPose } from './swingSweep.mjs';
 /** @typedef {{ sites: Record<string, SiteSweep>; open: OpenContact[] }} SweepResult One vehicle's sweep. */
 
 export const GROUND = 'ground';
+/**
+ * The most turns one site may move with, its own and those of the parts it rides. A steering wheel is one, and a part
+ * that turns on it, such as a dial on a valve wheel, a second; no vehicle part is known to need a third. Two keep each
+ * body's all-open stands at four, where the stands double with every turn allowed.
+ */
+export const TURN_DEPTH = 2;
 /** @param {number} metres */
 export const millimetres = (metres) => Math.round(metres * 1e3);
 
@@ -103,8 +109,13 @@ export function resolveMotion({ stages, stops, pieces }, forward, grain) {
     });
     const axis = pinAxis(pins, grain);
     if (stage.kind === 'turn') {
+      // A part's stages reach the sweep as the vehicle's source wrote them, past the item schema, so the cap that bounds
+      // the sweep's work is held here too, by the same check the schemas use.
+      const lock = 360 * stage.turns;
+      const error = turnLockError(lock);
+      if (error !== undefined) throw new Error(error);
       /** @type {StageMove} */
-      const turn = { kind: 'turn', axis, lock: 360 * stage.turns };
+      const turn = { kind: 'turn', axis, lock };
       return turn;
     }
     const sense = hingeSense(
@@ -178,7 +189,11 @@ export function sweepVehicle({ grain, forward, motions, sites, adjust = {}, only
     if (!part) return null;
     let motion = resolved.get(site.part);
     if (motion === undefined) {
-      motion = adjustedMotion(part, adjust[site.part] ?? {}, forward, grain);
+      try {
+        motion = adjustedMotion(part, adjust[site.part] ?? {}, forward, grain);
+      } catch (error) {
+        throw new Error(`${site.part}'s motion: ${error instanceof Error ? error.message : error}`, { cause: error });
+      }
       resolved.set(site.part, motion);
     }
     return motionAtSite(motion, site, AUTHORED_LATERAL);
@@ -208,9 +223,18 @@ export function sweepVehicle({ grain, forward, motions, sites, adjust = {}, only
   const bodies = anchors.map((anchor) => {
     const carriers = carriersOf(anchor).filter(({ id }) => own.get(id));
     const members = sites.filter((site) => anchorOf(site) === anchor).map(({ id }) => id);
+    const layers = motionLayers(anchor, byId, ({ id }) => own.get(id));
+    // The all-open pose stands a body at every mix of its turning layers' locks, two to the power of how many there
+    // are, so their depth is capped before any pose is made rather than left to exhaust the check.
+    const turning = layers.filter(({ stages }) => stages.some(({ kind }) => kind === 'turn')).length;
+    if (turning > TURN_DEPTH) {
+      throw new Error(
+        `${anchor.id} moves with ${turning} turns, its own and those of the parts it rides; a site moves with at most ${TURN_DEPTH}`,
+      );
+    }
     return {
       site: anchor.id,
-      layers: motionLayers(anchor, byId, ({ id }) => own.get(id)),
+      layers,
       members,
       carriers: carriers.map(({ id }) => id),
     };

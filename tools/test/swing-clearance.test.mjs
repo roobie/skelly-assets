@@ -214,6 +214,75 @@ test('two riders of a turning part stand open at the same lock of it, never one 
   assert.ok(!result.open.some(({ sites }) => sites.includes('ahead') && sites.includes('behind')));
 });
 
+test('two riders of a turning part that meet once both are open are caught, at the lock they share', () => {
+  // Two knobs over the spoke's tip that slide toward each other and overlap at the end of their travel, wherever the
+  // wheel stands, so a pose with both at either lock of it meets them.
+  const wheel = spoke(0.25);
+  /** @type {(id: string, y: number, toward: Toward) => PartMotion} */
+  const knob = (id, y, toward) => ({
+    pieces: [box(id, [0.3, y, -0.05], [0.4, y + 0.05, 0.05])],
+    stages: [{ kind: 'slide', toward, travel: 0.08 }],
+    stops,
+  });
+  const lower = knob('lower', 0.7, 'up');
+  const upper = knob('upper', 0.85, 'down');
+  const result = sweep({ wheel, lower, upper }, [
+    site('wheel', 'wheel', wheel.pieces),
+    riderOf('lower', lower, 'wheel'),
+    riderOf('upper', upper, 'wheel'),
+  ]);
+  assert.ok(result.open.some(({ sites }) => sites.includes('lower') && sites.includes('upper')));
+});
+
+test("a turn inside a stowing slide is hidden past the slide's plane as it stands at each of its locks", () => {
+  // A plate that slides up half a metre and stows what passes its top, at y = 1, carries a spoke whose column stands
+  // at y = 1 once the plate is up: its first lock points the spoke up past the plane, hidden, and its second down,
+  // shown. A cover slides down into where the hidden spoke would be.
+  /** @type {(stow: boolean) => PartMotion} */
+  const plate = (stow) => ({
+    pieces: [box('plate', [-0.6, 0, -0.3], [0.6, 1, -0.3 + GRAIN])],
+    stages: [{ kind: 'slide', toward: 'up', travel: 0.5, ...(stow ? { stow: true } : {}) }],
+    stops,
+  });
+  const wheel = spoke(0.25);
+  /** @type {PartMotion} */
+  const cover = {
+    pieces: [box('cover', [-0.1, 2, -0.2], [0.1, 2 + GRAIN, 0.2])],
+    stages: [{ kind: 'slide', toward: 'down', travel: 0.8 }],
+    stops,
+  };
+  const met = (/** @type {boolean} */ stow) =>
+    sweep({ plate: plate(stow), wheel, cover }, [
+      site('plate', 'plate', plate(stow).pieces),
+      riderOf('wheel', wheel, 'plate'),
+      site('cover', 'cover', cover.pieces),
+    ]).open.some(({ sites }) => sites.includes('wheel') && sites.includes('cover'));
+  assert.equal(met(false), true);
+  assert.equal(met(true), false);
+});
+
+test('a turn past three turns is refused where the sweep reads the source, as the schemas refuse it', () => {
+  const swept = (/** @type {number} */ turns) => {
+    const wheel = spoke(turns);
+    return () => sweep({ wheel }, [site('wheel', 'wheel', wheel.pieces)]);
+  };
+  assert.doesNotThrow(swept(3));
+  assert.throws(swept(3.01), /wheel's motion: a turn locks more than 0 and at most 3 turns each way/);
+  assert.throws(swept(1e6), /at most 3 turns/);
+});
+
+test('a site that moves with more than two turns is refused, naming it, before its stands are made', () => {
+  const wheel = spoke(0.25);
+  const sites = [
+    site('wheel', 'wheel', wheel.pieces),
+    site('dial', 'wheel', wheel.pieces, { rides: 'wheel' }),
+    site('pointer', 'wheel', wheel.pieces, { rides: 'dial' }),
+  ];
+  const motions = { wheel };
+  assert.doesNotThrow(() => sweep(motions, sites.slice(0, 2)));
+  assert.throws(() => sweep(motions, sites), /pointer moves with 3 turns, .* at most 2/);
+});
+
 /**
  * A plate one grain thick along x from `from`.
  * @param {string} id

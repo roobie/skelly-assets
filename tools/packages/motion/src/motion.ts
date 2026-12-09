@@ -68,6 +68,15 @@ export const turnAt = (fraction: number): number => 1 - Math.abs(3 * fraction - 
  */
 export const TURN_LIMIT = 3;
 
+/**
+ * Why a turn cannot lock at `lock` degrees each way, if it cannot: it has to turn, and by no more than `TURN_LIMIT`
+ * turns. Every reader of an authored or exported lock asks this one question, so they all hold it to one cap.
+ */
+export const turnLockError = (lock: number): string | undefined =>
+  lock !== 0 && Math.abs(lock) <= 360 * TURN_LIMIT
+    ? undefined
+    : `a turn locks more than 0 and at most ${TURN_LIMIT} turns each way, not ${lock / 360}`;
+
 /** The one turn of `motion`, which has to be a turn alone, as every turn is. */
 const onlyTurn = ({ stages }: Motion): TurnStage => {
   const [stage] = stages;
@@ -82,6 +91,7 @@ const onlyTurn = ({ stages }: Motion): TurnStage => {
  * a game steering a wheel asks for an angle and not a clock. An angle the way the first lock lies is on the clock's way
  * out, before 1/3, and one the other way is on its way past rest to the second lock, after 2/3; rest is clock 0. A
  * mirrored twin's motion has its axis reflected and its lock negated, so the same steer is the opposite angle on it.
+ * The motion is taken as the schemas pass it: this converts an angle within its lock and enforces no cap of its own.
  */
 export const turnClock = (motion: Motion, degrees: number): number => {
   const { lock } = onlyTurn(motion);
@@ -92,7 +102,10 @@ export const turnClock = (motion: Motion, degrees: number): number => {
   return share >= 0 ? share / 3 : 2 / 3 - share / 3;
 };
 
-/** How many degrees from rest a turning `motion` stands at `clock`, signed by the right-hand rule about its axis. */
+/**
+ * How many degrees from rest a turning `motion` stands at `clock`, signed by the right-hand rule about its axis. Like
+ * `turnClock`, it takes the motion as the schemas pass it.
+ */
 export const turnDegrees = (motion: Motion, clock: number): number => {
   const { lock } = onlyTurn(motion);
   return lock * turnAt(clock);
