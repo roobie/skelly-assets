@@ -372,18 +372,23 @@ local truckRows(s0) = {
       [s.doorFront + 0.08, s.boardY + 0.28],
       [s.doorFront + 0.02, s.boardY + 0.05],
     ];
+    // The crown's outer edge is rolled: the crown and the face's top corner stop `roll` short of the skirt, and a
+    // wedge along the crown joins the two, so the wing's front outer corner is cut away on all three sides.
+    local roll = 0.08;
     local full = [s.bonnetZ, s.wingZ];
+    local crowned = [s.bonnetZ, s.wingZ - roll];
     local outside = [s.side, s.wingZ];
     local gauge = 0.05;
     local opening = { x: s.frontAxle, y: s.r, r: s.archR };
     local skirtX = [crown, s.nose - gauge];
     local skirt = [skirtX[0] + (opening.x + opening.r - skirtX[0]) * i / 8 for i in std.range(0, 8)];
     local under(x) = std.max(s.bumperTop, arcY(opening, x - opening.x));
-    k.compound(id + '_wing', 48, band('guard', 'paint', wing, gauge, [full, full, full, full, outside, outside]) + [
-      prism('skirt_' + i, 'paint', [[skirt[i], under(skirt[i])], [skirt[i + 1], under(skirt[i + 1])], [skirt[i + 1], s.wingTop - gauge], [skirt[i], s.wingTop - gauge]], [s.wingZ - 0.03, s.wingZ])
+    k.compound(id + '_wing', 48, band('guard', 'paint', wing, gauge, [full, crowned, crowned, full, outside, outside]) + [
+      prism('skirt_' + i, 'paint', [[skirt[i], under(skirt[i])], [skirt[i + 1], under(skirt[i + 1])], [skirt[i + 1], s.wingTop - roll], [skirt[i], s.wingTop - roll]], [s.wingZ - 0.03, s.wingZ])
       for i in std.range(0, 7)
     ] + [
-      box('skirt_fore', 'paint', [opening.x + opening.r, s.bumperTop, s.wingZ - 0.03], [skirtX[1], s.wingTop - gauge, s.wingZ]),
+      k.xPrism('roll', 'paint', [[s.wingTop - roll, s.wingZ - roll], [s.wingTop, s.wingZ - roll], [s.wingTop - roll, s.wingZ]], [crown, s.nose - 0.08]),
+      box('skirt_fore', 'paint', [opening.x + opening.r, s.bumperTop, s.wingZ - 0.03], [skirtX[1], s.wingTop - roll, s.wingZ]),
       box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose - gauge, s.wingTop - gauge, s.bonnetZ + 0.03]),
       box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
