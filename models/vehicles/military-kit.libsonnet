@@ -367,30 +367,19 @@ local truckRows(s0) = {
       box('bar_' + i, 'paint', [s.nose + 0.03, s.bonnetLow + 0.04, z], [s.nose + 0.07, s.bonnetFront - 0.08, z + 2 * grain])
       for i in std.range(0, bars - 1)
     ], finish) + { title: title + ' grille' },
-    // The Ural's wing: a front face beside the grille, standing on the bumper and carrying the headlamp, a crown over
-    // the tyre from the cab's front to the face, and a tail sweeping down outside the cab's side onto the running
-    // board, which runs along the cab to the door's front.
-    // Across, the crown runs level out from the bonnet's side and rolls down through a quarter round of `wingRoll` to
-    // its outer edge, with nothing below that edge over the tyre, so the tyre shows under the roll. The front face
-    // takes the same outline, and the tail sweeps from the roll's outer edge down past the cab onto the board.
+    // The Ural's wing, open at the side; the running board runs along the cab to the door's front.
+    // The crown is a flat plate, square-edged, from the cab's front to the nose and from the bonnet's side out past
+    // the tyre. Its outer side is open all along: the tyre shows under it. Under its front end a box housing holds the
+    // headlamp in its front face, reaching in to the bonnet's side. The tail drops steeply from the crown's rear edge,
+    // outside the cab's side, onto the board.
     local gauge = 0.05;
-    local turn = { y: s.wingTop - s.wingRoll, z: s.wingZ - s.wingRoll };
-    local steps = 6;
-    local at(radius, i) = local a = std.pi / 2 * i / steps; [turn.y + radius * std.cos(a), turn.z + radius * std.sin(a)];
-    local crownX = [s.cabFront, s.nose - gauge];
-    local face = [[s.bumperTop, s.bonnetZ], [s.wingTop, s.bonnetZ]] + [at(s.wingRoll, i) for i in std.range(0, steps)] + [[s.bumperTop, s.wingZ]];
-    local tail = [[s.cabFront, turn.y], [s.doorFront + 0.08, s.boardY + 0.28], [s.doorFront + 0.02, s.boardY + 0.05]];
+    local tail = [[s.cabFront, s.wingTop], [s.doorFront + 0.08, s.boardY + 0.28], [s.doorFront + 0.02, s.boardY + 0.05]];
     local outside = [s.side, s.wingZ];
     k.compound(id + '_wing', 48, [
-      k.xPrism('face', 'paint', face, [s.nose - gauge, s.nose]),
-      box('crown', 'paint', [crownX[0], s.wingTop - gauge, s.bonnetZ], [crownX[1], s.wingTop, turn.z]),
-    ] + [
-      k.xPrism('roll_' + i, 'paint', [at(s.wingRoll - gauge, i), at(s.wingRoll, i), at(s.wingRoll, i + 1), at(s.wingRoll - gauge, i + 1)], crownX)
-      for i in std.range(0, steps - 1)
+      box('crown', 'paint', [s.cabFront, s.wingTop - gauge, s.bonnetZ], [s.nose, s.wingTop, s.wingZ]),
+      box('lamp_housing', 'paint', [s.nose - 0.3, s.lampY - 0.17, s.bonnetZ], [s.nose, s.wingTop - gauge, s.lampZ + 0.17]),
     ] + band('tail', 'paint', tail, gauge, [outside, outside]) + [
-      // Ahead of the tyre the wing's side comes down to the bumper, round the headlamp's face.
-      box('cheek', 'paint', [s.frontAxle + s.r + 0.2, s.bumperTop, s.wingZ - 0.03], [crownX[1], turn.y, s.wingZ]),
-      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [crownX[1], s.wingTop - gauge, s.bonnetZ + 0.03]),
+      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose - 0.3, s.wingTop - gauge, s.bonnetZ + 0.03]),
       box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
       box('board_tie', 'frame', [s.doorRear + 0.05, s.boardY + 0.05, s.skin - 0.04], [s.doorRear + 0.13, s.floor - 0.12, s.skin]),
@@ -505,7 +494,7 @@ local truckFittings(kit, s0) =
   + pair('rear_mudguard', id + '_rear_mudguard', origin, on(['chassis']))
   + pair('mirror', 'door_mirror_large', [s.doorFront + 0.04, s.waist, s.side], on(['cab']))
   + pair('headlamp', 'headlamp_military', [s.nose + 0.07, s.lampY - 0.125, s.lampZ], on(paired=['wing']))
-  + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - s.wingRoll - 0.06], on(paired=['wing']))
+  + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - 0.14], on(paired=['wing']))
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
 {

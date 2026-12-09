@@ -6,7 +6,7 @@
   railBottom: 0.9825, railTop: 1.2425, railZ: 0.44, runnerTop: 1.3025, deckBottom: 1.4625, deckTop: 1.53125,
   bedRear: -4.006, bedFront: -0.066, bedSide: 1.205, boardHeight: 0.6, tiltTop: 3.005, mudguardTop: 1.2625,
   cabBack: 0.35, doorRear: 0.42, doorFront: 1.42, cabFront: 1.62, floor: 1.2825, waist: 1.9825, roof: 2.715, side: 1.02, skin: 0.98, seatZ: 0.52,
-  bonnetBack: 2.0825, bonnetFront: 2.0225, bonnetLow: 1.1425, bonnetZ: 0.56, wingZ: 1.2, wingTop: 1.7025, wingRoll: 0.3,
+  bonnetBack: 2.0825, bonnetFront: 2.0225, bonnetLow: 1.1425, bonnetZ: 0.56, wingZ: 1.2, wingTop: 1.7025,
   boardY: 1.0425, stepY: 0.6825, bumperLow: 1.0425, bumperTop: 1.2625,
   // The headlamps' centres, low in the wings' front faces.
   lampY: 1.4625, lampZ: 0.86,
