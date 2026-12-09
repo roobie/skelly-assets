@@ -290,6 +290,40 @@ test("a rider's rider meets a moving carrier at a lock that only the all-open po
   );
 });
 
+test("a rider's rider stands at its locks in the all-open pose and is hidden there past a stowing carrier's plane", () => {
+  // The stowing plate of the test above carries the quarter-turn spoke, and the spoke a slider that runs out 0.2 m
+  // along it. Fully out at the first lock the slider points up past the plate's plane at y = 1, hidden; a cover beside
+  // the spoke slides down to just there, so it meets the slider in the all-open pose only when the plate does not stow.
+  /** @type {(stow: boolean) => PartMotion} */
+  const plate = (stow) => ({
+    pieces: [box('plate', [-0.6, 0, -0.3], [0.6, 1, -0.3 + GRAIN])],
+    stages: [{ kind: 'slide', toward: 'up', travel: 0.5, ...(stow ? { stow: true } : {}) }],
+    stops,
+  });
+  const wheel = spoke(0.25);
+  /** @type {PartMotion} */
+  const slider = {
+    pieces: [box('slider', [0.2, 0.5, 0.06], [0.25, 0.5 + GRAIN, 0.1])],
+    stages: [{ kind: 'slide', toward: 'fore', travel: 0.2 }],
+    stops,
+  };
+  /** @type {PartMotion} */
+  const cover = {
+    pieces: [box('cover', [-0.1, 2, 0.055], [0.1, 2 + GRAIN, 0.12])],
+    stages: [{ kind: 'slide', toward: 'down', travel: 0.58 }],
+    stops,
+  };
+  const met = (/** @type {boolean} */ stow) =>
+    sweep({ plate: plate(stow), wheel, slider, cover }, [
+      site('plate', 'plate', plate(stow).pieces),
+      riderOf('wheel', wheel, 'plate'),
+      riderOf('slider', slider, 'wheel'),
+      site('cover', 'cover', cover.pieces),
+    ]).open.some(({ sites }) => sites.includes('slider') && sites.includes('cover'));
+  assert.equal(met(false), true);
+  assert.equal(met(true), false);
+});
+
 test('a turn past three turns is refused where the sweep reads the source, as the schemas refuse it', () => {
   const swept = (/** @type {number} */ turns) => {
     const wheel = spoke(turns);
