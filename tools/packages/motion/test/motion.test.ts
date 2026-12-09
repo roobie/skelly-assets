@@ -16,6 +16,8 @@ import {
   stopClock,
   TURN_STOPS,
   transformMotion,
+  turnClock,
+  turnDegrees,
   turnError,
   type Vec3,
 } from '../src/motion.ts';
@@ -193,6 +195,54 @@ describe('a turn', () => {
     expect(turnError(wheel().stages, TURN_STOPS)).toBeUndefined();
     expect(turnError(wheel().stages, STOPS)).toMatch(/first_lock/);
     expect(turnError(door().stages, STOPS)).toBeUndefined();
+  });
+
+  it('refuses to share a clock over a lock so large its arc has no finite length', () => {
+    const endless = { kind: 'turn', axis: { from: [0, 0, 0], to: [0, 1, 0] }, lock: 1e308 } as const;
+    expect(() => shareStages([endless], [[2, 0, 0]])).toThrow(/endless/);
+  });
+
+  it('gives the clock that steers it to an angle each side of rest, and the angle a clock steers it to', () => {
+    // Out to the first lock over the first third of the clock, back past rest to the second over the last third.
+    expect(turnClock(wheel(), 0)).toBe(0);
+    expect(turnClock(wheel(), 270)).toBeCloseTo(1 / 6, 15);
+    expect(turnClock(wheel(), 540)).toBeCloseTo(1 / 3, 15);
+    expect(turnClock(wheel(), -270)).toBeCloseTo(5 / 6, 15);
+    expect(turnClock(wheel(), -540)).toBeCloseTo(1, 15);
+    for (const degrees of [-540, -400, -90, -1, 0, 1, 90, 400, 540]) {
+      expect(turnDegrees(wheel(), turnClock(wheel(), degrees))).toBeCloseTo(degrees, 10);
+      // The angle is signed by the right-hand rule about the axis, as a hinge's is.
+      expectClose(posePoint(wheel(), rim, turnClock(wheel(), degrees)), turnedBy(degrees));
+    }
+    // The way back from the first lock passes angles the way out already reached; a clock there reads them all the same.
+    expect(turnDegrees(wheel(), 0.5)).toBeCloseTo(270, 10);
+    expect(turnClock(wheel(), turnDegrees(wheel(), 0.5))).toBeCloseTo(1 / 6, 15);
+  });
+
+  it('refuses an angle past either lock, and a motion that does not turn', () => {
+    expect(() => turnClock(wheel(), 541)).toThrow(/does not reach 541/);
+    expect(() => turnClock(wheel(), -541)).toThrow(/does not reach -541/);
+    expect(() => turnClock(door(), 10)).toThrow(/not a turn/);
+    expect(() => turnDegrees(door(), 0.5)).toThrow(/not a turn/);
+  });
+
+  it("steers a lock authored the other way, and a mirrored twin, by the angle about each one's own axis", () => {
+    const negative: Motion = { stops: TURN_STOPS, stages: [{ kind: 'turn', axis, lock: -540, share: 1 }] };
+    // Its first lock is the negative side, so a negative angle is on the way out.
+    expect(turnClock(negative, -270)).toBeCloseTo(1 / 6, 15);
+    expect(turnClock(negative, 270)).toBeCloseTo(5 / 6, 15);
+    expectClose(posePoint(negative, rim, turnClock(negative, 100)), turnedBy(100));
+    // A mirrored twin plays the reflected motion, so the same steer of the twin is the opposite angle about its axis,
+    // and that stands it as the reflection of the wheel steered to the angle.
+    const mirror = reflection(2);
+    const twin = transformMotion(wheel(), mirror);
+    for (const degrees of [-400, -90, 90, 400]) {
+      expect(turnClock(twin, -degrees)).toBeCloseTo(turnClock(wheel(), degrees), 15);
+      expectClose(
+        posePoint(twin, place(mirror, rim), turnClock(twin, -degrees)),
+        place(mirror, posePoint(wheel(), rim, turnClock(wheel(), degrees))),
+      );
+    }
   });
 
   it.each([

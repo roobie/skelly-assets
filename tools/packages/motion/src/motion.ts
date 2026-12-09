@@ -63,6 +63,42 @@ export const TURN_STOPS: readonly Stop[] = [
 export const turnAt = (fraction: number): number => 1 - Math.abs(3 * fraction - 1);
 
 /**
+ * The most whole turns a turn may lock at each way. Every turn of the lock is swept again by the swing check, so its
+ * cost grows with the lock, and no road vehicle's steering locks further than this.
+ */
+export const TURN_LIMIT = 3;
+
+/** The one turn of `motion`, which has to be a turn alone, as every turn is. */
+const onlyTurn = ({ stages }: Motion): TurnStage => {
+  const [stage] = stages;
+  if (stages.length !== 1 || stage?.kind !== 'turn') {
+    throw new Error('the motion is not a turn');
+  }
+  return stage;
+};
+
+/**
+ * The clock that stands a turning `motion` at `degrees` from rest, signed by the right-hand rule about its own axis, so
+ * a game steering a wheel asks for an angle and not a clock. An angle the way the first lock lies is on the clock's way
+ * out, before 1/3, and one the other way is on its way past rest to the second lock, after 2/3; rest is clock 0. A
+ * mirrored twin's motion has its axis reflected and its lock negated, so the same steer is the opposite angle on it.
+ */
+export const turnClock = (motion: Motion, degrees: number): number => {
+  const { lock } = onlyTurn(motion);
+  const share = degrees / lock;
+  if (!(Math.abs(share) <= 1)) {
+    throw new Error(`a turn locking at ${Math.abs(lock)} degrees each way does not reach ${degrees}`);
+  }
+  return share >= 0 ? share / 3 : 2 / 3 - share / 3;
+};
+
+/** How many degrees from rest a turning `motion` stands at `clock`, signed by the right-hand rule about its axis. */
+export const turnDegrees = (motion: Motion, clock: number): number => {
+  const { lock } = onlyTurn(motion);
+  return lock * turnAt(clock);
+};
+
+/**
  * A part's motion from rest to the end of its travel, in one frame and unit: rigid stages run one after another, each
  * through its `share` of the clock, from 0 at rest to 1 at the end of travel. Every stage is given in the part's rest
  * frame, and the first carries the rest. `stops` name places on that clock, in order, the first at 0 and the last at 1.
@@ -193,6 +229,12 @@ export const shareStages = (moves: readonly StageMove[], hull: readonly Vec3[]):
   }
   const distances = moves.map((move) => stageDistance(move, hull));
   const total = distances.reduce((sum, distance) => sum + distance, 0);
+  // A share of an endless distance is no share, and a NaN pose would pass every check it reaches unseen.
+  if (!Number.isFinite(total)) {
+    throw new Error(
+      `the motion moves its part an endless way (${distances.join(', ')}), so its clock cannot be shared`,
+    );
+  }
   if (!(total > 0)) {
     throw new Error('the motion moves no point of the part, so it has no clock to share');
   }
