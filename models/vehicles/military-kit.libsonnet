@@ -132,6 +132,7 @@ local truckRows(s0) = {
   local cross = crossXs(s),
   local bearers = [s.bedRear + 0.1 + i * (s.bedFront - s.bedRear - 0.2) / 6 for i in std.range(0, 6)],
   // The winch hangs under the rails' front ends, its drum behind the bumper and its worm gearbox behind the drum.
+  local flap = { x: s.rearAxles[1] - s.r - 0.21, top: s.mudguardTop - 0.26, z: [s.railZ + 0.4, s.bedSide - 0.03] },
   local winchX = s.nose - 0.04,
   local winchY = s.railBottom - 0.18,
   local shaft = frontShaft(s),
@@ -410,8 +411,15 @@ local truckRows(s0) = {
       // The hangers rise to the bed's bearers' undersides, wherever along the bed a bearer stands.
       box('hanger_fore', 'frame', [s.rearAxles[0] + 0.42, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[0] + 0.5, s.runnerTop, s.railZ + 0.28]),
       box('hanger_aft', 'frame', [s.rearAxles[1] - 0.5, s.mudguardTop, s.railZ + 0.2], [s.rearAxles[1] - 0.42, s.runnerTop, s.railZ + 0.28]),
-      box('flap', 'dark', [s.rearAxles[1] - s.r - 0.22, s.r - 0.2, s.railZ + 0.4], [s.rearAxles[1] - s.r - 0.2, s.mudguardTop - 0.26, s.bedSide - 0.03]),
+      // The bar the mudflap hangs from, back from the guard's rear edge.
+      box('flap_bar', 'frame', [flap.x - 0.03, flap.top + 0.01, flap.z[0]], [s.rearAxles[1] - s.r - 0.08, flap.top + 0.05, flap.z[1]]),
     ], finish) + { title: title + ' rear mudguard' },
+    // Rubber hanging free from its bar on pins along its top edge, so it swings either way as the truck moves, a fifth
+    // of a quarter turn each way: forward, that still clears the tyre.
+    local flapPins = k.hingePins('hinge', 'z', [flap.x, flap.top, flap.z[0] + 0.05], [flap.x, flap.top, flap.z[1] - 0.05], 'dark');
+    k.compound(id + '_mudflap', 6, [
+      box('flap', 'dark', [flap.x - 0.01, s.r - 0.2, flap.z[0]], [flap.x + 0.01, flap.top, flap.z[1]]),
+    ] + flapPins, finish, motion=k.motion.turn(flapPins, 0.05)) + { title: title + ' mudflap' },
     k.compound(id + '_front_bumper', 110, [
       box('bar', 'paint', [s.nose + 0.04, s.bumperLow, -s.wingZ], [s.front, s.bumperTop, s.wingZ]),
     ] + bothSides([
@@ -457,6 +465,7 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_grille', name + ' grille', pile, ['protection']),
   kit.part(id + '_wing', name + ' wing', pile, ['protection']),
   kit.part(id + '_rear_mudguard', name + ' rear mudguard', pile, ['protection']),
+  kit.part(id + '_mudflap', name + ' mudflap', [4, 4], []),
   kit.part(id + '_front_bumper', name + ' front bumper', pile, ['protection']),
   kit.part(id + '_rear_bumper', name + ' rear bumper', pile, ['protection']),
   kit.part(id + '_fuel_tank', name + ' fuel tank', [9, 5], ['fuel']),
@@ -515,6 +524,7 @@ local truckFittings(kit, s0) =
   + pair('door', id + '_door', origin, on(['cab']))
   + pair('wing', id + '_wing', origin, on(['chassis']))
   + pair('rear_mudguard', id + '_rear_mudguard', origin, on(['chassis']))
+  + pair('mudflap', id + '_mudflap', origin, on(paired=['rear_mudguard']))
   + pair('mirror', 'door_mirror_large', [s.doorFront + 0.04, s.waist, s.side], on(['cab']))
   + pair('headlamp', 'headlamp_military', [s.nose + 0.07, s.lampY - 0.125, s.lampZ], on(paired=['wing']))
   + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - 0.14], on(paired=['wing']))
