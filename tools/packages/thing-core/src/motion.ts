@@ -128,13 +128,13 @@ const ownDirection = (pin: AnalyticPiece, bounds: Bounds, grain: number): Vec3 =
 };
 
 /**
- * The hinge line a part's pins are drawn on, in their own frame and units, with `grain` the voxel grain in those units.
- * One pin runs along its own axis; two or more lie on the line through the first and last centres, each within a grain
- * of it, no two closer than a grain.
+ * The line a hinge or a turn's pins are drawn on, in their own frame and units, with `grain` the voxel grain in those
+ * units. One pin runs along its own axis; two or more lie on the line through the first and last centres, at any
+ * angle, each within a grain of it, no two closer than a grain.
  */
 export const pinAxis = (pins: readonly AnalyticPiece[], grain: number): HingeAxis => {
   if (pins.length === 0) {
-    throw new Error('a hinge needs a pin');
+    throw new Error('a hinge or a turn needs a pin');
   }
   if (pins.length === 1) {
     const bounds = pieceBounds(pins[0]!);

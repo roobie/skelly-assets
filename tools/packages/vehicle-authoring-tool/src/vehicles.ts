@@ -32,7 +32,12 @@ export interface Proposal {
   readonly offset?: readonly number[];
   readonly partOffset?: readonly number[];
   readonly entries?: readonly string[];
-  readonly stop?: { readonly value: number; readonly total: number; readonly unit: string };
+  readonly stop?: {
+    readonly value: number;
+    readonly total: number;
+    readonly unit: string;
+    readonly kind: 'hinge' | 'slide' | 'turn';
+  };
 }
 
 const metres = (value: number): string => `${Math.round(value * 1000)} mm`;
@@ -61,10 +66,17 @@ const describeFix = (proposal: Proposal): string => {
   if (status === 'moved' && offset && partOffset) {
     return `Move every pin of ${part} by (${partOffset.map(metres).join(', ')}) in the part's frame; the same in the vehicle frame is (${offset.map(metres).join(', ')}). Every site of it in this vehicle then clears; other vehicles that place the part were not checked.`;
   }
+  // A turning part's proposal carries no `reachable`, because its clock is no share of its lock either way.
+  const best = reachable === undefined ? '' : ` (the best opens ${Math.round(reachable * 100)}%)`;
   if (status === 'shortened' && stop) {
-    return `No pin line within reach clears it (the best opens ${Math.round((reachable ?? 0) * 100)}%). Lower ${part}'s stop to ${stop.value}${stop.unit} of ${stop.total}${stop.unit}; other vehicles that place the part were not checked.`;
+    const others = 'other vehicles that place the part were not checked.';
+    const to = `${stop.value}${stop.unit} of ${stop.total}${stop.unit}`;
+    // Only a hinge is offered other pin lines before a shorter stop, so only its proposal says none of them cleared.
+    if (stop.kind === 'turn') return `Shorten ${part}'s lock to ${to} each way; ${others}`;
+    const tried = stop.kind === 'hinge' ? `No pin line within reach clears it${best}. ` : '';
+    return `${tried}Lower ${part}'s stop to ${to}; ${others}`;
   }
-  return `Nothing tried clears it (the best opens ${Math.round((reachable ?? proposal.clear) * 100)}%). Reshape the part or the body it meets, or judge the contact with a swingContact.`;
+  return `Nothing tried clears it${best}. Reshape the part or the body it meets, or judge the contact with a swingContact.`;
 };
 
 /** A proposal as the plain words the author reads before hand-merging it, with the entries it leaves to drop or judge again. */

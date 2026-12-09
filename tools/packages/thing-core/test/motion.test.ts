@@ -1,5 +1,5 @@
 import { dot, sub, type Vec3 } from '@skelly/construct/foundation/math.ts';
-import { posePoint, type Stop } from '@skelly/motion/motion';
+import { posePoint, type Stop, TURN_STOPS } from '@skelly/motion/motion';
 import { describe, expect, it } from 'vitest';
 import { type AnalyticPiece, hingeSense, pinAxis, TOWARD } from '../src/motion.ts';
 
@@ -32,6 +32,21 @@ describe('pin axis', () => {
     const ends = [pin('a', [0, 0, 0]), pin('c', [0, 1, 0])];
     expect(() => pinAxis([ends[0]!, pin('b', [0, 0.5, grain / 2]), ends[1]!], grain)).not.toThrow();
     expect(() => pinAxis([ends[0]!, pin('b', [0, 0.5, 2 * grain]), ends[1]!], grain)).toThrow(/off the line/);
+  });
+
+  it('draws a raked axis through two pins on a raked column, which a turn spins about', () => {
+    // A steering column raked 55 degrees from upright, toward +x, with a pin at its foot and one under the wheel.
+    const rake = (55 * Math.PI) / 180;
+    const up: Vec3 = [Math.sin(rake), Math.cos(rake), 0];
+    const at = (distance: number): Vec3 => [up[0] * distance, 0.6 + up[1] * distance, 0.3];
+    const axis = pinAxis([pin('column_a', at(0)), pin('column_mid', at(0.25)), pin('column_b', at(0.5))], grain);
+    expect(axis.from).toEqual(at(0));
+    expect(axis.to).toEqual(at(0.5));
+    const wheel = { stages: [{ kind: 'turn', axis, lock: 540, share: 1 }] as const, stops: TURN_STOPS };
+    for (const clock of [0.2, 1 / 3, 1]) {
+      // A point on the column stays put however far the wheel turns.
+      posePoint(wheel, at(0.6), clock).forEach((value, i) => expect(value).toBeCloseTo(at(0.6)[i]!, 12));
+    }
   });
 
   it('fails a single box pin with no unique longest side', () => {

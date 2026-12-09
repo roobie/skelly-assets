@@ -69,6 +69,32 @@ describe('motion', () => {
     expect(withMotion(stages, [stop('rest', 0), stop('half', 0.5), stop('back', 0.4), stop('open', 1)])).toBe(false);
     expect(withMotion(stages, [stop('rest', 0), stop('rest', 1)])).toBe(false);
   });
+
+  it('holds a turn to a nonzero lock, to being its motion alone, and to the stops its clock reaches', () => {
+    const turn = (lock: number, share = 1) => ({
+      kind: 'turn',
+      axis: { from: [0, 0, 0], to: [0.8, 0.6, 0] },
+      lock,
+      share,
+    });
+    const locks = [stop('rest', 0), stop('first_lock', 1 / 3), stop('second_lock', 1)];
+    expect(withMotion([turn(540)], locks)).toBe(true);
+    expect(withMotion([turn(-540)], locks)).toBe(true);
+    expect(withMotion([turn(0)], locks)).toBe(false);
+    expect(withMotion([turn(540)])).toBe(false);
+    expect(withMotion([turn(540, 0.5), slide(0.5)], locks)).toBe(false);
+    expect(withMotion([{ ...turn(540), toward: 'up' }], locks)).toBe(false);
+  });
+
+  // The swing check sweeps every turn of a lock again, so a lock is held to three turns, 1080 degrees, each way.
+  it('holds a turn to at most three turns each way', () => {
+    const turn = (lock: number) => ({ kind: 'turn', axis: { from: [0, 0, 0], to: [0, 0, 1] }, lock, share: 1 });
+    const locks = [stop('rest', 0), stop('first_lock', 1 / 3), stop('second_lock', 1)];
+    for (const lock of [1080, -1080]) expect(withMotion([turn(lock)], locks)).toBe(true);
+    for (const lock of [360 * 3.01, -360 * 3.01, 1e305, Infinity, -Infinity, Number.NaN]) {
+      expect(withMotion([turn(lock)], locks)).toBe(false);
+    }
+  });
 });
 
 describe('stowage', () => {

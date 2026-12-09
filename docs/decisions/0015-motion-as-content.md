@@ -21,8 +21,9 @@ A part row declares its motion beside its anchors, and the build exports it on t
 `tools/packages/thing-core/src/schema.ts`, `MotionSchema`. Consumers play that record and invent no motion of their
 own. The record's type and the math that poses and reflects it live in `tools/packages/motion/src/motion.ts`, which
 imports nothing, so the vehicle, gun and showcase code share one implementation instead of each carrying its own.
-Its stops name clock positions, rest and open for every vehicle part, so a consumer asks for a named place on the
-clock and not a number.
+Its stops name clock positions, rest and open for every vehicle part that opens or slides, and rest and its two locks
+for one that turns (`docs/decisions/0026-turn-motion.md`), so a consumer asks for a named place on the clock and not a
+number.
 
 - **The axis is drawn, never written.** A hinge names the pins it turns on, pieces drawn on the part, and the axis is
   derived from their authored shape, not their voxels, so voxel snapping changes how a pin looks but never where the
@@ -36,20 +37,23 @@ clock and not a number.
   hand-written sign would be wrong for half the parts drawn the other way round. A hint is read in the part's model
   frame at rest, near being the side fore × up points to, so it means the same wherever the part is drawn about its
   own origin. A later stage's hint is read before the stages ahead of it move the part, so they turn it with
-  everything else, and a mirrored placement turns near into far because its motion is the reflected one.
-- **The stop is authored.** The open angle or slide travel is a design number in the part's row, or a parameter of
+  everything else, and a mirrored placement turns near into far because its motion is the reflected one. A turn goes
+  both ways from rest, so there is no one way for a hint to choose and it takes none; see
+  `docs/decisions/0026-turn-motion.md`.
+- **The stop is authored.** The open angle, slide travel or turn's lock is a design number in the part's row, or a parameter of
   the template that owns the family, never solved into source and never held by a tool. A part shared across vehicles
   has one stop; a vehicle that needs another uses a variant row.
 - **Mirroring is not stored.** A far twin is the near part reflected, so its motion is the reflected motion, stage by
   stage; see `tools/packages/motion/src/motion.ts`, `transformMotion`. Storing both would let them disagree.
-- **A motion is a sequence of rigid stages.** Each stage is a hinge or a slide, so a plug door is a slide out then a
-  slide along, with no new kind for each mechanism, which would each need its own schema, sense rule, check and
-  reader. Every stage is given in the part's rest frame and the first carries the rest, so a consumer nests one group
+- **A motion is a sequence of rigid stages.** Each stage is a hinge, a slide or a turn, so a plug door is a slide out
+  then a slide along, with no new kind for each mechanism, which would each need its own schema, sense rule, check and
+  reader. A turn, which spins a part both ways about an axis, is the one kind those two cannot make, and it is
+  its motion's only stage (`docs/decisions/0026-turn-motion.md`). Every stage is given in the part's rest frame and the first carries the rest, so a consumer nests one group
   per stage, the first outermost, and the build never poses pins through earlier stages; see
   `tools/packages/motion/src/motion.ts`, `posePoint`.
 - **The clock is shared by distance.** Stages run one after another on one clock from rest to stop, and the build
-  gives each the share its distance is of the whole, a slide its travel and a hinge the arc its part's furthest rest
-  corner sweeps; see `tools/packages/motion/src/motion.ts`, `shareStages`. Equal shares would give a few centimetres
+  gives each the share its distance is of the whole, a slide its travel and a hinge or a turn the arc its part's
+  furthest rest corner sweeps; see `tools/packages/motion/src/motion.ts`, `shareStages`. Equal shares would give a few centimetres
   of plug-out the same time as a metre of slide. Only the build has the pins and bounds, so it exports the shares and
   no consumer can derive different ones.
 - **A slide may stow.** A shutter rises into its head, so what it carries past the leading face of the part's rest

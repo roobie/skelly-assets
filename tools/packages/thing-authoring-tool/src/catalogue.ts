@@ -11,7 +11,7 @@ import {
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
-import { type Motion, type StageMove, shareStages } from '@skelly/motion/motion';
+import { type Motion, type StageMove, shareStages, TURN_LIMIT, turnError } from '@skelly/motion/motion';
 import { BuildingSchema } from '@skelly/thing-core/building';
 import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing-core/frame';
 import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
@@ -38,6 +38,7 @@ import {
   type InferOutput,
   integer,
   literal,
+  maxValue,
   minValue,
   nonEmpty,
   number,
@@ -45,6 +46,7 @@ import {
   parse,
   picklist,
   pipe,
+  rawCheck,
   record,
   regex,
   strictObject,
@@ -200,33 +202,47 @@ const ItemSchema = pipe(
     ),
     /**
      * How a compound part of the item moves on whatever carries it, from rest to its authored stop, in stages run one
-     * after another: a hinge turning on pins drawn on the part, toward a direction, or a slide along one. Exported in
-     * the model frame, with the named stops its clock runs through; see `docs/decisions/0015-motion-as-content.md`.
+     * after another: a hinge turning on pins drawn on the part, toward a direction, or a slide along one. A turn spins
+     * on its pins both ways from rest to a lock of `turns` each way, as a steering wheel does; it needs no direction,
+     * because it goes both ways, and it is its motion's only stage. Exported in the model frame, with
+     * the named stops its clock runs through; see `docs/decisions/0015-motion-as-content.md` and
+     * `docs/decisions/0026-turn-motion.md`.
      */
     motion: optional(
-      strictObject({
-        part: name,
-        stops: StopsSchema,
-        stages: pipe(
-          array(
-            variant('kind', [
-              strictObject({
-                kind: literal('hinge'),
-                pins: pipe(array(name), nonEmpty()),
-                toward: picklist(TOWARDS),
-                open: OpenAngleSchema,
-              }),
-              strictObject({
-                kind: literal('slide'),
-                toward: picklist(TOWARDS),
-                travel: positive,
-                stow: optional(literal(true)),
-              }),
-            ]),
+      pipe(
+        strictObject({
+          part: name,
+          stops: StopsSchema,
+          stages: pipe(
+            array(
+              variant('kind', [
+                strictObject({
+                  kind: literal('hinge'),
+                  pins: pipe(array(name), nonEmpty()),
+                  toward: picklist(TOWARDS),
+                  open: OpenAngleSchema,
+                }),
+                strictObject({
+                  kind: literal('slide'),
+                  toward: picklist(TOWARDS),
+                  travel: positive,
+                  stow: optional(literal(true)),
+                }),
+                strictObject({
+                  kind: literal('turn'),
+                  pins: pipe(array(name), nonEmpty()),
+                  turns: pipe(positive, maxValue(TURN_LIMIT)),
+                }),
+              ]),
+            ),
+            nonEmpty(),
           ),
-          nonEmpty(),
-        ),
-      }),
+        }),
+        rawCheck(({ dataset, addIssue }) => {
+          const error = dataset.typed ? turnError(dataset.value.stages, dataset.value.stops) : undefined;
+          if (error !== undefined) addIssue({ message: error });
+        }),
+      ),
     ),
     /** The screen's centre on a solid, and the way it faces and its top points in that part's frame. */
     display: optional(strictObject({ ...SolidPointSchema, normal: ModelPointSchema, up: ModelPointSchema })),
@@ -505,6 +521,10 @@ export const itemMotion = (
     });
     const drawnOn = pinAxis(pins, grain / metresPerUnit);
     const axis = { from: place(drawnOn.from), to: place(drawnOn.to) };
+    // A turn first goes the right-hand way about the line from its first pin to its last, so it needs no sense.
+    if (step.kind === 'turn') {
+      return { kind: 'turn', axis, lock: 360 * step.turns };
+    }
     return { kind: 'hinge', axis, angle: hingeSense(axis, centre, step.toward, grain) * step.open };
   };
   try {

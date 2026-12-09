@@ -7,6 +7,51 @@ read_if:
 
 What each release changes for those who consume the assets. Each version's section is assembled from the change notes in `changes/`; see `changes/README.md`.
 
+## 0.18.0 - 2026-12-08
+
+### Breaking
+
+- Spare wheels and the cab-over 4x4's jerry can are stowed kit, no longer drawn into their mounts. The empty carriers `spare_wheel_carrier_265_75r16` (classic 4x4, SUV, hybrid SUV, crew-cab pickup), `spare_wheel_carrier_military_16` (army 4x4, new), `light_4x4_truck_spare_wheel_carrier` and `cab_over_field_car_spare_wheel_carrier` each have a stowage slot `wheel` that holds the vehicle's own road wheel, and the empty `cab_over_field_car_jerry_can_bracket` has a slot `can` that holds `jerry_can`; each vehicle's placements stow them there. Each wheel size is a stowage word of its own, so a carrier takes only its own wheel: `wheel_265_75r16`, `wheel_military_16`, `light_4x4_truck_wheel` and `cab_over_field_car_wheel` gain stowage seats of the new words `wheel-265-75r16`, `wheel-military-16`, `wheel-light-4x4-truck` and `wheel-cab-over-field-car`, and `jerry_can` one of the new word `jerry-can`, on the foot of its seam.
+  
+  The mounts weigh only themselves, so a vehicle's fitted mass no longer holds its spare or its can. The spare is the vehicle's own road wheel at its true size, where the fused 265/75R16 spare was an undersized tyre, so it stands larger on the classic 4x4, SUV, hybrid SUV and crew-cab pickup. The crew-cab pickup's and the light 4x4 truck's spare sites stand higher so their wheels clear the bed and the floor, and the 265/75R16 and light 4x4 truck carriers' plates are a voxel deep, so their wheels stand nearer the vehicle.
+- A face lying exactly on a row of voxel centres is drawn the same on every sample line: the solid keeps that row at its face further from the origin and leaves it at the nearer one, so such a face no longer zigzags and a plate on one side of the origin is as thick as authored. A plate with both faces on rows of centres that straddles the origin keeps both rows, one voxel more than authored, as before. About a third of the voxel models (1,681 of 5,014) move a face by one voxel, and with it their collision boxes, centres of mass and, for 43 models, `grip.at` (by up to 4 mm); the smooth copies are unchanged. No id, node, anchor name or file path changes.
+
+### Upgrading from 0.17.0
+
+- Fit each carrier and the bracket at its `spare_wheel` or `jerry_can` site as a stowage part, and stow the items its site's `stowed` names in their slots.
+- Name the stowage words `wheel-265-75r16`, `wheel-military-16`, `wheel-light-4x4-truck`, `wheel-cab-over-field-car` and `jerry-can` wherever you name the words a slot accepts, such as https://github.com/roobie/skelly, `packages/mods/skelly.ground-vehicles/vehicles.libsonnet`, `stowagePockets`.
+- Fit `spare_wheel_carrier_military_16` on the army 4x4: `renames.json` maps the retired `spare_wheel_carrier` to `spare_wheel_carrier_265_75r16`, which holds the other vehicles' wheel.
+- A saved fused spare or can resolves to its empty mount; stow the wheel or the can in it where a save should keep it.
+- Read collision boxes, centres of mass and `grip.at` from the new sidecars; update any number copied from an old one, and regenerate anything baked from them, such as snapshots, navigation or placement data.
+
+### Added
+
+- `player_bust` has a `head_frame` anchor, where the game hangs worn head gear: on the bust's centre line, 0.8345 m up.
+  Read it in place of a copied height; the build holds it to the frame the band-fitted models are fitted in.
+- A gem vendor's market stall in the furniture pack, `gem_vendor_stall`: a plank counter under a striped awning on four
+  posts, with six cut gems on a velvet riser, a cluster of glowing crystals and a small coffer. It stands on 1.5 by 1 m,
+  2.2 m tall, and faces +z.
+- A gun can declare finish slots a copy may repaint, as things already do. `rifle_ak`, `shotgun_pump` and
+  `rifle_hunting` declare their `furniture`: the materials of the stock, grip, handguard and fore-end carry
+  `extras.paintable: "furniture"`, and the model's sidecar lists `paintable: ["furniture"]`. A copy with no paint looks as
+  before in walnut; a finish map such as `{ "furniture": "polymer-black" }` gives the synthetic version of the same gun.
+  `furniture` is a new name in the shared paint areas.
+
+### Changed
+
+- For mob authors: a row's `clip_paths` moves every clip from the path its template files it at, so the order of its keys no longer matters. The bake refuses a move out of a clip's stance, a new path with an empty key, and an animation name over 31 bytes (it counted characters). No built file changes.
+- The wooden grip, handguard and fore-end of `rifle_ak`, `shotgun_pump` and `rifle_hunting` are now drawn in the
+  walnut's own colour, as their stocks are. They used to be 5 to 18% darker. A paintable surface takes no shade of its
+  own, so that a repaint puts the finish's material in its place unchanged.
+- For vehicle authors: the site overlap and swing checks count a stowage slot's envelope as part of its part, so the room kit fills on an outside carrier or bracket, or in a locker, must stay clear of the rest of the vehicle, and swing clear with a door its part rides.
+
+### Fixed
+
+- Two builds that make a folder of a shared store at the same moment both succeed. One used to fail saying the folder
+  "predates sharing" the store, because it found the folder before its group mode was set.
+- For builders: the gun tool's `export:glb` reports a design its exporter cannot draw as `FAIL <file>: <reason>` and exits 1, where it crashed with a stack trace.
+- The showcase moves stowed kit with the part it is stowed in, so a spare wheel swings open with the door its carrier rides rather than hanging where the door was shut.
+
 ## 0.17.0 - 2026-12-04
 
 ### Breaking

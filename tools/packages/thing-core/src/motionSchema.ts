@@ -1,6 +1,6 @@
 // The schema of a part's motion, apart from the model schemas that carry it, so a vehicle part and a gun's action part
 // read one definition. The type, and what the stages and the stops mean, is `@skelly/motion`.
-import { type Motion, stopsError } from '@skelly/motion/motion';
+import { type Motion, stopsError, turnError, turnLockError } from '@skelly/motion/motion';
 import {
   array,
   check,
@@ -46,42 +46,71 @@ export const StopsSchema = pipe(
 
 /**
  * A part's motion from rest to the end of its travel, in the model frame and metres; the type, and what the stages and the
- * stops mean, is `@skelly/motion`, `Motion`. Each stage's share is above 0 and they sum to 1.
+ * stops mean, is `@skelly/motion`, `Motion`. Each stage's share is above 0 and they sum to 1, and a turn is its motion's
+ * only stage, with the stops its own clock reaches.
  */
-export const MotionSchema = strictObject({
-  stages: pipe(
-    array(
-      variant('kind', [
-        strictObject({
-          kind: literal('hinge'),
-          axis: pipe(
-            strictObject({ from: ModelPointSchema, to: ModelPointSchema }),
-            check(
-              ({ from, to }) => from.some((value, axis) => value !== to[axis]),
-              'hinge axis needs two distinct points',
+export const MotionSchema = pipe(
+  strictObject({
+    stages: pipe(
+      array(
+        variant('kind', [
+          strictObject({
+            kind: literal('hinge'),
+            axis: pipe(
+              strictObject({ from: ModelPointSchema, to: ModelPointSchema }),
+              check(
+                ({ from, to }) => from.some((value, axis) => value !== to[axis]),
+                'hinge axis needs two distinct points',
+              ),
             ),
-          ),
-          angle: pipe(
-            number(),
-            finite(),
-            check((angle) => angle !== 0 && Math.abs(angle) <= 180, 'hinge angle must be nonzero, at most a half turn'),
-          ),
-          share: ShareSchema,
-        }),
-        strictObject({
-          kind: literal('slide'),
-          direction: UnitVectorSchema,
-          travel: PositiveSchema,
-          stow: optional(pipe(number(), finite())),
-          share: ShareSchema,
-        }),
-      ]),
+            angle: pipe(
+              number(),
+              finite(),
+              check(
+                (angle) => angle !== 0 && Math.abs(angle) <= 180,
+                'hinge angle must be nonzero, at most a half turn',
+              ),
+            ),
+            share: ShareSchema,
+          }),
+          strictObject({
+            kind: literal('slide'),
+            direction: UnitVectorSchema,
+            travel: PositiveSchema,
+            stow: optional(pipe(number(), finite())),
+            share: ShareSchema,
+          }),
+          strictObject({
+            kind: literal('turn'),
+            axis: pipe(
+              strictObject({ from: ModelPointSchema, to: ModelPointSchema }),
+              check(
+                ({ from, to }) => from.some((value, axis) => value !== to[axis]),
+                'turn axis needs two distinct points',
+              ),
+            ),
+            lock: pipe(
+              number(),
+              finite(),
+              rawCheck(({ dataset, addIssue }) => {
+                const error = dataset.typed ? turnLockError(dataset.value) : undefined;
+                if (error !== undefined) addIssue({ message: error });
+              }),
+            ),
+            share: ShareSchema,
+          }),
+        ]),
+      ),
+      nonEmpty(),
+      check(
+        (stages) => Math.abs(stages.reduce((sum, { share }) => sum + share, 0) - 1) <= 1e-9,
+        'stage shares must sum to 1',
+      ),
     ),
-    nonEmpty(),
-    check(
-      (stages) => Math.abs(stages.reduce((sum, { share }) => sum + share, 0) - 1) <= 1e-9,
-      'stage shares must sum to 1',
-    ),
-  ),
-  stops: StopsSchema,
-}) satisfies GenericSchema<unknown, Motion>;
+    stops: StopsSchema,
+  }),
+  rawCheck(({ dataset, addIssue }) => {
+    const error = dataset.typed ? turnError(dataset.value.stages, dataset.value.stops) : undefined;
+    if (error !== undefined) addIssue({ message: error });
+  }),
+) satisfies GenericSchema<unknown, Motion>;

@@ -63,6 +63,9 @@ anyone has decided.
 
 A part from the roster rather than the vehicle rows has no pieces and is not compared.
 
+A part's stowage slots count their envelopes among its pieces, so the kit that fills them is held clear as the part
+is; why is in `docs/decisions/0017-stowage-slots.md`.
+
 Moves are only along the vehicle's axes, so two pieces meeting on a slope read deeper than the move along the slope
 that would part them. Vehicle parts are drawn mostly square to those axes, and a reading that is too deep can only ask
 for a judgment, never hide a clash.

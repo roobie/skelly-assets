@@ -1,5 +1,6 @@
 local site = import 'site.libsonnet';
 local s = import 'crew_pickup.spec.libsonnet';
+local carrier = import 'spare-carrier.libsonnet';
 {
   title: 'Crew-cab pickup',
   sites: [
@@ -25,7 +26,7 @@ local s = import 'crew_pickup.spec.libsonnet';
     site.one('rear_prop_shaft', 'prop_shaft_short', [-0.9, 0.42, 0]),
     site.one('exhaust', 'exhaust_long', [s.rear - 0.12 + 0.58, 0.4, 0.5]),
     site.one('tow_hitch', 'tow_hitch', [s.rear, 0.42, 0]),
-    site.one('spare_wheel', 'spare_wheel_carrier', [s.bedFront - 0.04, s.bedFloorTop + 0.367, 0]),
+    site.one('spare_wheel', 'spare_wheel_carrier_265_75r16', [s.bedFront - 0.04, s.bedFloorTop + carrier.room(carrier.wheels.wheel_265_75r16).radius, 0], stowed={ wheel: 'wheel_265_75r16' }),
   ]
   + site.pair('front_wing', 'crew_pickup_front_wing')
   + site.pair('front_door', 'crew_pickup_front_door')

@@ -36,12 +36,13 @@ open at once, so twins that clear alone but meet open are caught too. See `tools
   thinner than half a grain, and 1 cm stripes are authored. Two pieces that pass through each other read half the
   thicker one's thickness, so a pair both thinner than half a grain can still cross unseen.
 - A part that rides another (`rides` on its site) moves with it. A rider that does not move belongs to its carrier's
-  body and is not tested against it, so a handle or a hinge dressing does not collide with the part it is on. A rider
-  with a motion of its own moves nested inside its carrier's on the same clock, as
-  `docs/decisions/0015-motion-as-content.md` fixes, and is a body of its own: it is tested against its carrier,
-  because a panel that folds onto its carrier meets it only while it moves, and against the other riders of that
-  carrier, each moving on the shared clock. A part that moves with another on the clock is never an obstacle at its
-  rest pose to it. What shares no carrier with a body stands at rest while the body is swept.
+  body and is not tested against it, so a handle or a hinge dressing does not collide with the part it is on. A
+  stowage part's envelopes swing with it as its pieces, so its stowed kit does too
+  (`docs/decisions/0017-stowage-slots.md`). A rider with a motion of its own moves nested inside its carrier's on the
+  same clock, as `docs/decisions/0015-motion-as-content.md` fixes, and is a body of its own: it is tested against its
+  carrier, because a panel that folds onto its carrier meets it only while it moves, and against the other riders of
+  that carrier, each moving on the shared clock. A part that moves with another on the clock is never an obstacle at
+  its rest pose to it. What shares no carrier with a body stands at rest while the body is swept.
 - What a stowing slide hides is not drawn, so it meets nothing while hidden, in the sweep and in the all-open pose: a
   shutter rolls into its head with no entry, and what it still shows is tested as any part is. An entry for the stowed
   part would cap the contacts the shown part makes as well, and one would be needed for every shutter. The plane is
@@ -55,7 +56,8 @@ open at once, so twins that clear alone but meet open are caught too. See `tools
   `swingUnjudged` for one nobody has judged, said again on every run. A stale, doubled or loose entry fails the
   build, and a variant inherits its parent's entries without overriding them. See `models/vehicles/site.libsonnet`.
 - Each moving site's placements export carries `swing`: how much of its way it opens before the first contact, and
-  what it touches there, so a game can stop a part short of the thing it would hit.
+  what it touches there, so a game can stop a part short of the thing it would hit. That share is a clock, which for
+  a turn passes its locks out and back; `docs/decisions/0026-turn-motion.md` says how a game reads it.
 
 ## Why it is built this way
 
