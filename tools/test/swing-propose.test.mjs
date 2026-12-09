@@ -133,9 +133,12 @@ test('a lid under a low ceiling that no hinge line within reach clears gets a sh
   assert.notEqual(verdictAfter(pieces, { scale: stop.value / stop.total }).status, 'fails');
 });
 
-test('a wheel that turns into a block past rest gets a shorter lock each way, read off where its clock met the block', () => {
-  // A spoke along +x from a column along +z, turning a quarter turn each way, and a block below and ahead of the column
-  // that the spoke reaches about a third of its lock past rest, on the way to its second lock.
+/**
+ * A spoke along +x from a column along +z, turning `turns` each way, in a vehicle with a block below and ahead of the
+ * column that the spoke reaches near 35° past rest, on the way to its second lock.
+ * @param {number} turns
+ */
+const steered = (turns) => {
   /** @type {PartMotion} */
   const wheel = {
     pieces: [
@@ -143,7 +146,7 @@ test('a wheel that turns into a block past rest gets a shorter lock each way, re
       pin('pin_a', -0.05, 0.5),
       pin('pin_b', 0.05, 0.5),
     ],
-    stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns: 0.25 }],
+    stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns }],
     stops: [
       { name: 'rest', clock: 0 },
       { name: 'first_lock', clock: 1 / 3 },
@@ -151,14 +154,31 @@ test('a wheel that turns into a block past rest gets a shorter lock each way, re
     ],
   };
   const block = placed('block', [box('block', [0.2, 0.15, -0.2], [0.3, 0.3, 0.2])]);
-  const pieces = vehicle([placed('wheel', wheel.pieces), block], {}, { wheel });
-  const proposal = proposeFix(pieces, 'v', 'wheel');
+  return vehicle([placed('wheel', wheel.pieces), block], {}, { wheel });
+};
+
+test('a wheel that turns into a block past rest gets a shorter lock each way, read off where its clock met the block', () => {
+  const proposal = proposeFix(steered(0.25), 'v', 'wheel');
   assert.equal(proposal.status, 'shortened');
   const { stop } = proposal;
   assert.ok(stop !== undefined, 'a shortened wheel carries its lock');
   assert.equal(stop.unit, '°');
+  assert.equal(stop.kind, 'turn');
   assert.equal(stop.total, 90);
   assert.ok(stop.value > 15 && stop.value < 35, `a lock of ${stop.value}°`);
+});
+
+test('a lock of no whole degree is shortened to the lock the check posed, which clears once written back', () => {
+  // A lock of 89.64°, whose spoke meets the block from about 34.93° on: a candidate checked as a share of the lock
+  // rounded to 90° would pass 35° at 34.86° and tell the author a lock that meets the block.
+  const proposal = proposeFix(steered(0.249), 'v', 'wheel');
+  assert.equal(proposal.status, 'shortened');
+  const { stop } = proposal;
+  assert.ok(stop !== undefined, 'a shortened wheel carries its lock');
+  assert.equal(stop.total, 89.64);
+  // The author writes the proposed lock back as turns, and the checker alone sweeps the source so revised.
+  const verdict = lookup(lookup(reportOf(steered(stop.value / 360)).verdicts, 'v', 'verdicts'), 'wheel', 'verdict');
+  assert.notEqual(verdict.status, 'fails', `a lock of ${stop.value}° still fails`);
 });
 
 test('a contact an entry covers is a judged verdict, not a failing one', () => {
