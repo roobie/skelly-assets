@@ -13,6 +13,14 @@ local carShape = import 'car-shape.libsonnet';
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against. A split
 // tailgate's lower half drops until it lies flat.
 local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85, lowerTailgate: 90 };
+// The faces inside a body that its own vehicle fits seats and stowage against: the wheel well's inner side, where the
+// floors stop over each arch and its liner's wall stands; the inner face of the load bay's side trim, which the boot lid
+// closes between; and the floor behind the seats, which `s.bootFloor` raises over an engine under it.
+local inside(s) = {
+  well: s.skin - 0.26,
+  loadSide: s.glassIn - 0.04,
+  bootFloor: std.get(s, 'bootFloor', 0.48 + std.get(s, 'lift', 0)),
+};
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`.
   local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) = k.compound(id + suffix, massKg, pieces, finish, anchors, motion) + { title: title + ' ' + label },
@@ -88,10 +96,8 @@ local pressings(id, title, s) = {
   local doorFinish = paint + { paint: doorPaint },
   local rearPanelTop = s.rearSill,
   local floorBack = if boot then s.rear + 0.1 else s.tailWaist,
-  // The inner face of the load bay's side trim, which the boot lid closes between.
-  local loadSide = s.glassIn - 0.04,
-  // `s.bootFloor` raises the floor behind the seats over an engine under it.
-  local bootFloor = std.get(s, 'bootFloor', 0.48 + lift),
+  local loadSide = inside(s).loadSide,
+  local bootFloor = inside(s).bootFloor,
   // `s.loadDeck` raises the load space's floor behind the seats, from the back of the body to its `front`, to its `top`:
   // where a tailgate drops open level with it, the floor is at the tailgate's sill rather than under it.
   local loadDeck = std.get(s, 'loadDeck', null),
@@ -100,8 +106,8 @@ local pressings(id, title, s) = {
   local bootFloorFront = std.get(s, 'engineBayBack', s.rearFloorFront),
   // `s.towerFront` stops the strut towers short of a nose too short for them.
   local towerFront = std.get(s, 'towerFront', s.frontAxle + 0.45),
-  // The wheel well's inner side: the floors stop at it over each arch, so the wheel turns in an opening, not in them.
-  local well = s.skin - 0.26,
+  // The floors stop at the well over each arch, so the wheel turns in an opening, not in them.
+  local well = inside(s).well,
   local linerTop = s.archTop - shape.chamfer + 0.0625,
   // Closes the arch fore and aft, because a look down past the wheel otherwise leaves through the open underside of the
   // wing. `inner` is where the ends stop toward the middle.
@@ -362,4 +368,5 @@ local pressings(id, title, s) = {
   pressings(id, s): pressings(id, '', s),
   rows(id, title, s): k.unborrowed(id, s, pressings(id, title, s)),
   opens: opens,
+  inside: inside,
 }
