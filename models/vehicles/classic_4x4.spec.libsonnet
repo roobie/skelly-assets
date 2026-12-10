@@ -11,8 +11,6 @@
   // The bonnet stays two voxels over the waist, where the V8 under it holds it.
   hoodBack: 1.21875, hoodFall: 0.0, lampTop: 1.0625,
   tumble: 0.0625, lift: 0.22, slamHalf: 0.835, twoDoor: true, archLiner: true, bumperPaint: 'steel-bright',
-  // A slim bar, 0.59 to 0.75 m off the ground, with the front panel standing on it.
-  bumperLow: 0.37, bumperTop: 0.53,
   // The wheels stand on their tyres, 1.486 m apart across the car.
   hub: (import 'spare-carrier.libsonnet').wheels.wheel_205r16.outer, wheelZ: 1.486 / 2,
   // At the 35-degree inner lock that an 11.3 m turning circle gives on this wheelbase and track, a front tyre swung

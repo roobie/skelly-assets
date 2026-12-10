@@ -13,7 +13,10 @@ local nose = shape.nose;
 // with the headlamps in the bezels between them.
 local back = nose;
 local face = nose + 2 * grain;
-local low = s.bumperTop + s.lift;
+// The front bumper is a slim bar lower than the shared body's, so it keeps its own heights here: the rear one, which
+// the shared heights also set, stands higher on the car and is left to them.
+local bumperFoot = 0.59;
+local low = 0.75;
 local high = 1.0;
 // The headlamps' axis, which the wing lamp's indicator stands over and its sidelamp under.
 local lampLine = 0.875;
@@ -48,9 +51,9 @@ local vaneZ(i) = (2 * i + 1) * grain;
       ], { sidelamp: 'plastic-frosted', indicator: 'plastic-amber' }),
       // A bright bar the car's width, its ends capped round to the wings' corners.
       part('_front_bumper', 'front bumper', 7, [
-        box('bar', 'bumper', [nose - 0.05, s.bumperLow + s.lift, -barHalf], [s.front, low, barHalf]),
+        box('bar', 'bumper', [nose - 0.05, bumperFoot, -barHalf], [s.front, low, barHalf]),
       ] + k.bothSides([
-        k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [s.bumperLow + s.lift, low]),
+        k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [bumperFoot, low]),
       ]), { bumper: s.bumperPaint }),
     ],
 }
