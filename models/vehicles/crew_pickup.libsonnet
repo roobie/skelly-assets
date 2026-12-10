@@ -34,9 +34,9 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, (import 'car-body.libso
     box('rear_post', 'paint', [s.bedRear - 0.03125, s.bedSideBottom, s.tailgateHalf], [s.bedRear + 0.09375, s.bedSideTop, s.bedInner]),
     box('rail', 'trim', [s.bedRear, s.bedSideTop, s.bedInner - 0.03], [s.bedFront, s.bedSideTop + 0.03, s.side + 0.01]),
     box('tub', 'paint', [s.rearAxle - s.arch, s.bedFloorTop, s.tubInner], [s.rearAxle + s.arch, s.archTop + 0.16, s.bedInner]),
-    shape.aftCorner('corner_aft', 'paint', s.rearAxle, [s.bedInner, s.side]),
-    shape.foreCorner('corner_fore', 'paint', s.rearAxle, [s.bedInner, s.side]),
-  ] + shape.liner('liner', 'trim', s.rearAxle, s.bedSideBottom, [s.tubInner, s.bedInner], [s.tubInner, s.tubInner + 0.04]), finish) + { title: 'Crew-cab pickup bed side' },
+  ] + shape.aftCorner('corner_aft', 'paint', s.rearAxle, [s.bedInner, s.side])
+  + shape.foreCorner('corner_fore', 'paint', s.rearAxle, [s.bedInner, s.side])
+  + shape.liner('liner', 'trim', s.rearAxle, s.bedSideBottom, [s.tubInner, s.bedInner], [s.tubInner, s.tubInner + 0.04]), finish) + { title: 'Crew-cab pickup bed side' },
   k.compound('crew_pickup_bed_tailgate', 24, [
     box('skin', 'paint', [s.bedRear - 0.05, gateFoot, -gateHalf], [s.bedRear - 0.01, s.bedSideTop, gateHalf]),
     box('handle', 'trim', [s.bedRear - 0.06, s.bedSideTop - 0.12, -0.12], [s.bedRear - 0.05, s.bedSideTop - 0.07, 0.12]),

@@ -3,10 +3,17 @@
 // vehicle frame.
 {
   rear: -2.345, front: 2.08, side: 0.9, skin: 0.835, sill: 0.4, floor: 0.52, waist: 1.15625, roof: 1.76,
-  rearAxle: -1.2, frontAxle: 1.34, arch: 0.46, archTop: 0.88,
+  // The arches are round-topped. Their crown stands a little over the early two-door's, so the tyres clear it at full
+  // bump and the front ones at full lock.
+  rearAxle: -1.2, frontAxle: 1.34, arch: 0.46, archTop: 0.88, archRound: true,
   cowl: 0.6, aPost: 0.7, aLean: 0.2,
   bRear: -0.62, bFront: -0.52, rearDoor: -0.74, rearDoorArch: -0.74,
-  cWaist: -1.3, cLean: 0.01, cWidth: 0.14, tailWaist: -2.225, dLean: 0.03,
+  // The side glass runs from the door back to a wide C-pillar, which leans forward to the roof and carries an air vent
+  // at its foot; the sliding pane's frame splits the glass a little behind its middle.
+  cWaist: -1.875, cLean: 0.25, tailWaist: -2.225, dLean: 0.03,
+  cVent: { x: [-2.125, -1.90625], y: [1.21875, 1.3125] }, slideFrame: [-1.1875, -1.15625],
+  // The side steps in at the waist crease, which runs on from the bonnet's lap, and again under the lower swage.
+  sideInsets: [[0, 0.71875], [1.0, self.roof]],
   hatchSide: 0.66, glassIn: 0.77, glassOut: 0.86, rearFloorFront: -0.74,
   // The tailgate's lower half stands on the rear bumper's top, and lies open on it level with the load space's floor,
   // which stands its thickness over the sill from the tail to behind the rear bench. The rear bumper's heights are the
