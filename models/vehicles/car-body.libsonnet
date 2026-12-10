@@ -273,13 +273,7 @@ local pressings(id, title, s) = {
       box('closing', 'paint', [nose - 0.02, grilleSplit, -grille], [nose + 0.03, grilleTop, grille]),
     ] else []) + (if accent == null then [] else [
       box('accent', 'accent', [nose + 0.03, grilleSplit - grain, -grille], [nose + 0.03 + grain, grilleSplit, grille]),
-    ]) + (if std.get(s, 'grilleBars', false) then [
-      box('rail_top', 'paint', [nose + 0.03, grilleTop - 0.0625, -grille], [nose + 0.06, grilleTop, grille]),
-      box('rail_foot', 'paint', [nose + 0.03, grilleLow, -grille], [nose + 0.06, grilleLow + 0.0625, grille]),
-    ] + [
-      box('slat_' + i, 'paint', [nose + 0.03, grilleLow + 0.0625, -grille + i * 0.125], [nose + 0.06, grilleTop - 0.0625, -grille + i * 0.125 + 0.0625])
-      for i in std.range(0, std.floor(2 * grille / 0.125))
-    ] else []) + (if bumperTop - bumperLow < 0.2 then [] else [
+    ]) + (if bumperTop - bumperLow < 0.2 then [] else [
       box('intake', 'trim', [s.front, bumperLow + 0.04, -grille], [s.front + 0.01, bumperLow + 0.14, grille]),
     ]), bumperFinish + (if accent == null then {} else { accent: accent })),
   ] + (if cab then [] else [
