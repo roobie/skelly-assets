@@ -161,10 +161,40 @@ local pressings(id, title, s) = {
     + bothSides(aroundArch('load_deck', 'pan', floorBack, loadDeck.front, bootFloor, loadDeck.top, [well, loadSide])),
   // Door and quarter glass stand two voxels thick: a thinner pane falls between cells where its bands step in.
   local paneZ = [s.skin + 0.01 - 2 * grain, s.skin + 0.01],
+  // A two-door's fixed glass from the C-pillar to the B-pillar. `s.slideFrame`, [from, to] along x, draws the frame of a
+  // sliding pane across it, splitting the glass there.
+  local quarterLight =
+    local slide = std.get(s, 'slideFrame', null);
+    local back = s.cWaist + glazingEdgeGap;
+    local front = s.bRear - glazingEdgeGap;
+    local backTop = s.cWaist + (windowTop - s.waist) * s.cLean / (s.roof - s.waist) + glazingEdgeGap;
+    local pane(id, from, fromTop, to) = shape.side(id, 'glass', clearWaist([[from, s.waist], [to, s.waist], [to, windowTop], [fromTop, windowTop]]), paneZ);
+    if slide == null then pane('quarter_light', back, backTop, front)
+    else pane('quarter_light_aft', back, backTop, slide[0])
+      + shape.side('slide_frame', 'trim', [[slide[0], s.waist], [slide[1], s.waist], [slide[1], windowTop], [slide[0], windowTop]], paneZ)
+      + pane('quarter_light', slide[1], slide[1], front),
+  // The pillar behind the side glass. Without `s.cWidth` it runs back to the D-pillar, with no glass between them.
+  // `s.cVent`, an [x, y] span, sets an air vent on it a voxel proud.
+  local cPillar =
+    local width = std.get(s, 'cWidth', null);
+    local glassBack = if width == null then s.tailWaist + 0.08 else s.cWaist - width;
+    local glassBackTop = if width == null then s.tailWaist + 0.08 + s.dLean else s.cWaist - width + s.cLean;
+    local vent = std.get(s, 'cVent', null);
+    local face = s.glassOut - shape.inset(vent.y[0]);
+    shape.side('c_pillar', 'paint', [[glassBack, s.waist], [s.cWaist, s.waist], [s.cWaist + s.cLean, s.roof], [glassBackTop, s.roof]], [s.glassIn, s.glassOut])
+    + (if glassBack > s.tailWaist + 0.08 then
+      shape.side('rear_quarter_glass', 'glass', [[s.tailWaist + 0.08, s.waist], [glassBack, s.waist], [glassBackTop, s.roof], [s.tailWaist + 0.08 + s.dLean, s.roof]], [s.glassOut - 2 * grain, s.glassOut])
+    else [])
+    + (if vent == null then [] else [
+      assert shape.inset(vent.y[1]) == shape.inset(vent.y[0]) : 'a C-pillar vent must stand within one band of its lean';
+      box('c_vent', 'trim', [vent.x[0], vent.y[0], face], [vent.x[1], vent.y[1], face + grain]),
+    ]),
   // The rear arch's forward corner rides on the rear door wherever the door reaches over the arch.
   local hasDoorCorner = !twoDoor && s.rearDoor < s.rearDoorArch,
   local doorPins(front) = k.hingePins('hinge', 'y', [front, s.floor + 0.2 * (s.waist - s.floor), s.side], [front, s.floor + 0.8 * (s.waist - s.floor), s.side]),
   local bHeadOut = s.glassOut + 0.02,
+  // A door handle stands on the side where it is, set in or not.
+  local handleFace = shape.sideAt(s.waist - 0.095),
   // A door's glass leans in with the tumble, inboard of its hinge pins, so opening first carries its trailing edge back
   // until it clears the outer face of the pillar behind it. The glass ends short of that pillar, `reach` behind the pins
   // with its outer face at `face`, by that travel. The pane's inner corner lies deepest, so it swings furthest back, and
@@ -196,7 +226,7 @@ local pressings(id, title, s) = {
       box('headliner', 'headliner', [roofRear + 0.1, s.roof - 0.02, -roofHalf + 0.02], [roofFront - 0.1, s.roof, roofHalf - 0.02]),
     ]) + stripes(s.roof + 0.03, roofBack, roofFront) + (if boot && !open then
       shape.across('rear_screen', 'glass', [[roofRear + grain + 0.08, s.roof], [roofRear + grain, s.roof], [s.deckFront + grain, s.waist], [s.deckFront + grain + 0.08, s.waist]], s.glassIn)
-    else []) + bothSides([
+    else []) + bothSides(shape.stepped([
       box('sill', 'paint', [s.rearDoorArch, s.sill, s.skin - 0.02], [s.aPost, s.floor, s.side]),
       box('chassis_leg', 'pan', [s.aPost, s.floor, rail], [nose, 0.42 + lift, std.get(s, 'legOuter', 0.62)]),
       box('strut_tower', 'paint', [s.aPost + 0.05, 0.42 + lift, rail], [towerFront, std.get(s, 'towerTop', s.waist - 0.12), std.get(s, 'towerOuter', 0.6)]),
@@ -220,27 +250,24 @@ local pressings(id, title, s) = {
       box('tail_out', 'paint', [s.rear + 0.04, 0.62 + lift, s.skin + 0.04], [s.rear + 0.1, s.lampTop, s.side]),
       box('tail_under', 'paint', [s.rear + 0.04, bumperTop, s.hatchSide], [s.rear + 0.1, 0.62 + lift, s.side]),
       box('quarter_arch', 'paint', [s.rearAxle - s.arch, s.archTop, s.skin], [s.rearDoor, s.waist, s.side]),
-      shape.aftCorner('quarter_corner_aft', 'paint', s.rearAxle, [s.skin, s.side]),
-    ] + aroundArch('boot_side', 'trim', floorBack, s.rearFloorFront, bootFloor, s.waist, [loadSide, s.skin])) + (if !cab && !hasDoorCorner then [
-      shape.foreCorner('quarter_corner_fore', 'paint', s.rearAxle, [s.skin, s.side]),
-    ] else []) + (if std.get(s, 'archLiner', false) then frontLiner + (if cab then [] else archLiner('rear', s.rearAxle)) else []) + (if twoDoor then [
+    ] + shape.aftCorner('quarter_corner_aft', 'paint', s.rearAxle, [s.skin, s.side])
+    + aroundArch('boot_side', 'trim', floorBack, s.rearFloorFront, bootFloor, s.waist, [loadSide, s.skin])) + (if !cab && !hasDoorCorner then
+      shape.foreCorner('quarter_corner_fore', 'paint', s.rearAxle, [s.skin, s.side])
+    else []) + (if std.get(s, 'archLiner', false) then frontLiner + (if cab then [] else archLiner('rear', s.rearAxle)) else []) + (if twoDoor then [
       box('quarter_door', 'paint', [s.rearDoorArch, s.floor, s.skin], [s.bRear, s.waist, s.side]),
-    ] + shape.side('quarter_light', 'glass', clearWaist([[s.cWaist + glazingEdgeGap, s.waist], [s.bRear - glazingEdgeGap, s.waist], [s.bRear - glazingEdgeGap, windowTop], [s.cWaist + (windowTop - s.waist) * s.cLean / (s.roof - s.waist) + glazingEdgeGap, windowTop]]), paneZ) else []) + (if cab then [] else if boot then (if open then [] else
+    ] + quarterLight else []) + (if cab then [] else if boot then (if open then [] else
       shape.side('c_pillar', 'paint', [[s.deckFront, s.waist], [s.cWaist, s.waist], [s.cWaist + s.cLean, s.roof], [roofRear, s.roof]], [s.glassIn, s.glassOut])
     ) + [
       box('deck_side', 'paint', [s.rear + 0.1, s.deck - 0.08, loadSide], [s.deckFront, s.deck, s.side]),
     ] else
-      shape.side('c_pillar', 'paint', [[s.cWaist - s.cWidth, s.waist], [s.cWaist, s.waist], [s.cWaist + s.cLean, s.roof], [s.cWaist - s.cWidth + s.cLean, s.roof]], [s.glassIn, s.glassOut])
-      + (if s.cWaist - s.cWidth > s.tailWaist + 0.08 then
-        shape.side('rear_quarter_glass', 'glass', [[s.tailWaist + 0.08, s.waist], [s.cWaist - s.cWidth, s.waist], [s.cWaist - s.cWidth + s.cLean, s.roof], [s.tailWaist + 0.08 + s.dLean, s.roof]], [s.glassOut - 2 * grain, s.glassOut])
-      else [])
+      cPillar
       + shape.side('d_pillar', 'paint', [[s.tailWaist, s.waist], [s.tailWaist + 0.08, s.waist], [s.tailWaist + 0.08 + s.dLean, s.roof], [s.tailWaist + s.dLean, s.roof]], [s.hatchSide, s.glassOut])
-    )), { pan: 'paint-charcoal', paint: s.paint, carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black', glass: sideGlass } + (if stripe == null then {} else { stripe: stripe }) + (if roofPaint == null then {} else { roof_paint: roofPaint })),
+    ))), { pan: 'paint-charcoal', paint: s.paint, carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black', glass: sideGlass } + (if stripe == null then {} else { stripe: stripe }) + (if roofPaint == null then {} else { roof_paint: roofPaint })),
     // Side doors hinge on pins at the outer corner of their leading edge, with the handle near the trailing one.
-    local door(suffix, label, massKg, lower, glass, paneProfile=null) = part(suffix, label, massKg, lower + [
+    local door(suffix, label, massKg, lower, glass, paneProfile=null) = part(suffix, label, massKg, shape.stepped(lower) + [
       box('trim', 'trim', [glass[0][0] + 0.02, s.floor + 0.02, s.skin - 0.03], [glass[1][0] - 0.02, s.waist - 0.02, s.skin]),
     ] + shape.side('glass', 'glass', clearWaist(if paneProfile == null then glass else paneProfile), paneZ) + [
-      box('handle', 'trim', [glass[0][0] + 0.08, s.waist - 0.11, s.side - 0.01], [glass[0][0] + 0.2, s.waist - 0.08, s.side + 0.002]),
+      box('handle', 'trim', [glass[0][0] + 0.08, s.waist - 0.11, handleFace - 0.01], [glass[0][0] + 0.2, s.waist - 0.08, handleFace + 0.002]),
     ] + doorPins(glass[1][0]), doorFinish, motion=k.motion.hinge(doorPins(glass[1][0]), 'near', opens.door));
     door('_front_door', 'front door', if twoDoor then 34 else 25, [
       box('skin', 'paint', [s.bFront, s.floor, s.skin], [s.cowl, s.waist, s.side]),
@@ -264,13 +291,12 @@ local pressings(id, title, s) = {
       prism('stripe', 'stripe', [[s.aPost, hood(s.aPost) - 0.005], [nose, hood(nose) - 0.005], [nose, hood(nose) + 0.012], [s.aPost, hood(s.aPost) + 0.012]], [0.09, 0.27]),
       prism('stripe_far', 'stripe', [[s.aPost, hood(s.aPost) - 0.005], [nose, hood(nose) - 0.005], [nose, hood(nose) + 0.012], [s.aPost, hood(s.aPost) + 0.012]], [-0.27, -0.09]),
     ]), { paint: s.paint } + (if std.get(s, 'scoop', false) then { trim: 'plastic-black' } else {}) + (if stripe == null then {} else { stripe: stripe }), motion=k.motion.hinge(bonnetPins, 'up', opens.bonnet)),
-    part('_front_wing', 'front wing', 4, [
+    part('_front_wing', 'front wing', 4, shape.stepped([
       box('rear', 'paint', [s.aPost, s.sill, s.skin], [s.frontAxle - s.arch, hood(s.frontAxle - s.arch), s.side]),
       prism('arch', 'paint', [[s.frontAxle - s.arch, s.archTop], [s.frontAxle + s.arch, s.archTop], [s.frontAxle + s.arch, hood(s.frontAxle + s.arch)], [s.frontAxle - s.arch, hood(s.frontAxle - s.arch)]], [s.skin, s.side]),
       prism('nose', 'paint', [[s.frontAxle + s.arch, 0.35 + lift], [nose, 0.35 + lift], [nose, hood(nose)], [s.frontAxle + s.arch, hood(s.frontAxle + s.arch)]], [s.skin, s.side]),
-      shape.aftCorner('corner_aft', 'paint', s.frontAxle, [s.skin, s.side]),
-      shape.foreCorner('corner_fore', 'paint', s.frontAxle, [s.skin, s.side]),
-    ], { paint: s.paint }),
+    ] + shape.aftCorner('corner_aft', 'paint', s.frontAxle, [s.skin, s.side])
+    + shape.foreCorner('corner_fore', 'paint', s.frontAxle, [s.skin, s.side])), { paint: s.paint }),
     part('_front_bumper', 'front bumper', 7, [
       box('bar', bumperSlot, [nose - 0.05, bumperLow, -barHalf], [s.front, bumperTop, barHalf]),
     ] + (if blankNose then [
@@ -299,15 +325,14 @@ local pressings(id, title, s) = {
       box('column', 'trim', [s.cowl - 0.37, s.waist - 0.23, -0.41], [s.cowl - 0.15, s.waist - 0.15, -0.33]),
     ], { trim: 'plastic-black' }),
   ] + (if twoDoor then [] else [
-    part('_rear_door', 'rear door', 21, [
+    part('_rear_door', 'rear door', 21, shape.stepped([
       box('skin', 'paint', [s.rearDoorArch, s.floor, s.skin], [rearDoorFront, s.waist, s.side]),
     ] + (if hasDoorCorner then [
       box('skin_arch', 'paint', [s.rearDoor, s.archTop, s.skin], [s.rearDoorArch, s.waist, s.side]),
-      shape.foreCorner('skin_corner', 'paint', s.rearAxle, [s.skin, s.side]),
-    ] else []) + [
+    ] + shape.foreCorner('skin_corner', 'paint', s.rearAxle, [s.skin, s.side]) else [])) + [
       box('trim', 'trim', [if std.get(s, 'archLiner', false) then s.rearDoorArch + 0.02 else s.cWaist + 0.02, s.floor + 0.02, s.skin - 0.03], [rearDoorFront - 0.02, s.waist - 0.02, s.skin]),
     ] + shape.side('glass', 'glass', [[s.cWaist + rearGlassClear, s.waist], [rearDoorFront, s.waist], [rearDoorFront, windowTop], [cPillarTop + rearGlassClear, windowTop]], paneZ) + [
-      box('handle', 'trim', [s.cWaist + 0.08, s.waist - 0.11, s.side - 0.01], [s.cWaist + 0.2, s.waist - 0.08, s.side + 0.002]),
+      box('handle', 'trim', [s.cWaist + 0.08, s.waist - 0.11, handleFace - 0.01], [s.cWaist + 0.2, s.waist - 0.08, handleFace + 0.002]),
     ] + (if slidingRearDoor then [] else doorPins(rearDoorFront)), doorFinish,
     motion=if slidingRearDoor then null else k.motion.hinge(doorPins(rearDoorFront), 'near', opens.door)),
   ]) + (if cab then [] else if boot then [

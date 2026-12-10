@@ -85,6 +85,34 @@ function(s) {
   side(id, slot, profile, z): lean(id, slot, profile, function(inset) [z[0] - inset, z[1] - inset]),
   // Across the centre line, `half` at the waist.
   across(id, slot, profile, half): lean(id, slot, profile, function(inset) [inset - half, half - inset]),
+  // `s.sideInsets` lists the bands of height, [from, to], over which the body's side stands a voxel in from `s.side`, so
+  // a side creased along its length steps at each crease. `sideAt` is the side's outer face at height `y`.
+  local bands = std.get(s, 'sideInsets', []),
+  sideAt(y): if std.any([band[0] < y && y < band[1] for band in bands]) then s.side - grain else s.side,
+  // Of `pieces`, near-side pieces, this cuts each box or straight z prism whose outer face is the side at the bands'
+  // edges and sets it in over them, and leaves the rest as they are. A piece thinner than the step is gone where it
+  // would be set in.
+  stepped(pieces):
+    local faced(p) = if p.kind == 'box' then p.max[2] == s.side
+      else p.kind == 'prism' && p.axis == 'z' && !std.objectHas(p, 'clip') && p.end == s.side;
+    local heights(p) = if p.kind == 'box' then [p.min[1], p.max[1]] else
+      local ys = [q[1] for q in p.profile];
+      [std.foldl(std.min, ys, ys[0]), std.foldl(std.max, ys, ys[0])];
+    local face(span) = outer.sideAt((span[0] + span[1]) / 2);
+    local cut(p, id, span) =
+      if face(span) <= (if p.kind == 'box' then p.min[2] else p.start) then []
+      else if p.kind == 'box' then [p + { id: id, min: [p.min[0], span[0], p.min[2]], max: [p.max[0], span[1], face(span)] }]
+      else
+        local profile = tidy(clipY(clipY(p.profile, span[0], true), span[1], false));
+        if std.length(profile) >= 3 then [p + { id: id, profile: profile, end: face(span) }] else [];
+    local split(p) =
+      local y = heights(p);
+      local edges = std.set([y[0], y[1]] + [edge for band in bands for edge in band if edge > y[0] && edge < y[1]]);
+      local spans = [[edges[i], edges[i + 1]] for i in std.range(0, std.length(edges) - 2)];
+      if std.length(spans) > 1 then std.flattenArrays([cut(p, p.id + '_' + i, spans[i]) for i in std.range(0, std.length(spans) - 1)])
+      else if face(y) < s.side then cut(p, p.id, y)
+      else [p];
+    std.flattenArrays([if faced(p) then split(p) else [p] for p in pieces]),
 
   // The transmission tunnel is a hollow hump over the gearbox and shafts, so a car with an inline gearbox gives
   // `s.tunnel` the space its driveline needs inside it: a half width, a top and how far back it runs. Its outer
@@ -118,23 +146,47 @@ function(s) {
 
   chamfer: std.get(s, 'archChamfer', std.round(s.arch * 0.5 / grain) * grain),
   local c = outer.chamfer,
-  aftCorner(id, slot, axle, z, top=s.archTop):
-    local x = axle - s.arch;
-    k.prism(id, slot, [[x, top - c], [x + c, top], [x, top]], z),
-  foreCorner(id, slot, axle, z, top=s.archTop):
-    local x = axle + s.arch;
-    k.prism(id, slot, [[x, top - c], [x, top], [x - c, top]], z),
-  // The arch's inner roof and wall, cut to the same five sides, so no square hole shows behind the panel. `thick` is
-  // measured up from the opening. A null `zWall` leaves the wall to the caller.
+  // `s.archRound` rounds each top corner of a wheel arch to a quarter circle of the chamfer's leg instead of cutting it
+  // straight, for an arch with a round top. `corner` gives the arch opening's edge across the corner at `x0`, the aft
+  // end of the arch (`dir` 1) or the fore end (`dir` -1), from its side to its top, in order.
+  local archRound = std.get(s, 'archRound', false),
+  // Enough points that each straight piece of the round spans about two voxels.
+  local roundSteps = std.max(2, std.ceil(std.pi / 2 * c / (2 * grain))),
+  local corner(x0, dir, top) =
+    if !archRound then [[x0, top - c], [x0 + dir * c, top]]
+    else [
+      local a = std.pi / 2 * i / roundSteps;
+      [x0 + dir * (c - c * std.cos(a)), top - c + c * std.sin(a)]
+      for i in std.range(0, roundSteps)
+    ],
+  // The body that fills a top corner of an arch over its opening: one piece, or a fan of them about the corner's point
+  // when the corner is round, since each piece must be convex.
+  local cornerFill(id, slot, x0, dir, top, z) =
+    local edge = corner(x0, dir, top);
+    local n = std.length(edge);
+    local fill(a, b) = if dir > 0 then [a, b, [x0, top]] else [a, [x0, top], b];
+    if n == 2 then [k.prism(id, slot, fill(edge[0], edge[1]), z)]
+    else [k.prism(id + '_' + i, slot, fill(edge[i], edge[i + 1]), z) for i in std.range(0, n - 2)],
+  aftCorner(id, slot, axle, z, top=s.archTop): cornerFill(id, slot, axle - s.arch, 1, top, z),
+  foreCorner(id, slot, axle, z, top=s.archTop): cornerFill(id, slot, axle + s.arch, -1, top, z),
+  // The arch's inner roof and wall, cut to the same shape as the opening, so no square hole shows behind the panel.
+  // `thick` is measured up from the opening. A null `zWall` leaves the wall to the caller.
   liner(id, slot, axle, low, zRoof, zWall, thick=0.0625, top=s.archTop):
     local x0 = axle - s.arch;
     local x1 = axle + s.arch;
+    local up(p) = [p[0], p[1] + thick];
+    // The roof over a corner: the opening's edge there, lifted by `thick`, in one band or one per straight piece.
+    local roofOver(suffix, edge) =
+      local n = std.length(edge);
+      local band(a, b) = if a[0] < b[0] then [a, b, up(b), up(a)] else [b, a, up(a), up(b)];
+      if n == 2 then [k.prism(id + suffix, slot, band(edge[0], edge[1]), zRoof)]
+      else [k.prism(id + suffix + '_' + i, slot, band(edge[i], edge[i + 1]), zRoof) for i in std.range(0, n - 2)];
+    local aft = corner(x0, 1, top);
+    local fore = corner(x1, -1, top);
     [
       k.box(id + '_top', slot, [x0 + c, top, zRoof[0]], [x1 - c, top + thick, zRoof[1]]),
-      k.prism(id + '_top_aft', slot, [[x0, top - c], [x0 + c, top], [x0 + c, top + thick], [x0, top - c + thick]], zRoof),
-      k.prism(id + '_top_fore', slot, [[x1 - c, top], [x1, top - c], [x1, top - c + thick], [x1 - c, top + thick]], zRoof),
-    ] + (if zWall == null then [] else [
-      k.prism(id + '_wall', slot, [[x0, low], [x1, low], [x1, top - c + thick], [x1 - c, top + thick], [x0 + c, top + thick], [x0, top - c + thick]], zWall),
+    ] + roofOver('_top_aft', aft) + roofOver('_top_fore', fore) + (if zWall == null then [] else [
+      k.prism(id + '_wall', slot, [[x0, low], [x1, low]] + [up(p) for p in fore] + [up(p) for p in std.reverse(aft)], zWall),
     ]),
   // A moulded lip round the opening, `out` past it and `over` into it, from `low` up.
   flare(id, slot, axle, low, z, out, over, half=0.03):
