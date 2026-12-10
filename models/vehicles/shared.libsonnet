@@ -325,6 +325,12 @@ local headlampRound = k.compound('headlamp_round', 2, [
   k.turned('ring', 'ring', 'x', k.disc(0.11, 0.03, 0.0625), [0, 0.165, 0]) + { sides: 12 },
   k.turned('lens', 'lens', 'x', k.disc(0.085, 0.0625, 0.094), [0, 0.165, 0]) + { sides: 12 },
 ], { bowl: 'steel-stainless', ring: 'plastic-black', lens: 'plastic-frosted' }) + { title: 'Round headlamp' };
+// A 7-inch sealed beam set into a panel: its lens, one voxel deep, toward +x, its back at x = 0 and its axis on the
+// origin. Its bright retaining ring is under a voxel wide, so it is left to the panel's bezel round it. Six voxels
+// across, the lens draws round when its axis lies on a voxel line.
+local headlampSealedBeam = k.compound('headlamp_sealed_beam', 1, [
+  k.turned('lens', 'lens', 'x', k.disc(0.095, 0, 0.03125)) + { sides: 16 },
+], { lens: 'plastic-frosted' }) + { title: 'Sealed-beam headlamp' };
 // A machine's lamp on a short bracket, its lens facing forward along x: y = 0 is the bracket's foot.
 local workLamp = k.compound('work_lamp', 1, [
   box('bracket', 'trim', [-0.04, 0, -0.03], [0.04, 0.05, 0.03]),
@@ -553,6 +559,7 @@ frame.vehicleRows({}, [
   headlampLarge,
   headlampMilitary,
   headlampRound,
+  headlampSealedBeam,
   workLamp,
   lightBarBlue,
   hybridBadge,

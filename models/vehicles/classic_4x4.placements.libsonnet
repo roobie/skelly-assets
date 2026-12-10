@@ -9,6 +9,7 @@ local s = import 'classic_4x4.spec.libsonnet';
     site.one('tailgate', 'classic_4x4_tailgate'),
     site.one('bonnet', 'classic_4x4_bonnet'),
     site.one('front_bumper', 'classic_4x4_front_bumper'),
+    site.one('grille', 'classic_4x4_grille'),
     site.one('rear_bumper', 'classic_4x4_rear_bumper'),
     site.one('dashboard', 'classic_4x4_dashboard'),
   ] + engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly') + [
@@ -38,6 +39,7 @@ local s = import 'classic_4x4.spec.libsonnet';
   + site.pair('rear_wheel', 'wheel_205r16', [s.rearAxle, s.hub, s.wheelZ])
   + site.pair('front_seat', 'front_seat', [-0.05, s.floor, 0.37])
   + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
-  + site.pair('headlamp', 'headlamp_round', [s.front - 0.035, 0.76, 0.6])
+  + site.pair('front_lamp', 'classic_4x4_front_lamp')
+  + site.pair('headlamp', 'headlamp_sealed_beam', (import 'classic_4x4.pressings.libsonnet').headlamp)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.72, -0.44]),
 }

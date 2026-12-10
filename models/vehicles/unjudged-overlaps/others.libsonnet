@@ -137,12 +137,6 @@ local site = import '../site.libsonnet';
     site.unjudged('rear_fender', 'tail_lamp', 0.053,
       '`guard_8` of chopper_rear_fender runs into `lens` of tail_lamp_small; the others family is not judged under this measure.'),
   ],
-  classic_4x4: [
-    site.unjudged('shell', 'headlamp_far', 0.041,
-      '`slam_panel` of classic_4x4_shell runs into `bowl_far` of headlamp_round; the others family is not judged under this measure.'),
-    site.unjudged('shell', 'headlamp_near', 0.041,
-      '`slam_panel` of classic_4x4_shell runs into `bowl` of headlamp_round; the others family is not judged under this measure.'),
-  ],
   combine_harvester: [
     site.unjudged('body', 'battery_tray', 0.271,
       '`main` of combine_harvester_body runs into `lip_far` of truck_battery_tray; the others family is not judged under this measure.'),
