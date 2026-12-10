@@ -6,8 +6,13 @@
   rearAxle: -1.2, frontAxle: 1.34, arch: 0.46, archTop: 0.88,
   cowl: 0.6, aPost: 0.7, aLean: 0.2,
   bRear: -0.62, bFront: -0.52, rearDoor: -0.74, rearDoorArch: -0.74,
-  cWaist: -1.3, cLean: 0.01, cWidth: 0.14, tailWaist: -2.225, dLean: 0.03, rearSill: 0.84,
+  cWaist: -1.3, cLean: 0.01, cWidth: 0.14, tailWaist: -2.225, dLean: 0.03,
   hatchSide: 0.66, glassIn: 0.77, glassOut: 0.86, rearFloorFront: -0.74,
+  // The tailgate's lower half stands on the rear bumper's top, and lies open on it level with the load space's floor,
+  // which stands its thickness over the sill from the tail to behind the rear bench. The rear bumper's heights are the
+  // early two-door's; the front bumper keeps its own (`classic_4x4.pressings.libsonnet`).
+  rearSill: 0.8125, bumperLow: 0.65625 - self.lift, bumperTop: self.rearSill - self.lift,
+  loadDeck: { front: -1.4375, top: 0.875 },
   // The bonnet stays two voxels over the waist as far forward as the V8 under it reaches, then falls toward the nose as
   // the early two-door's does; its top at the nose lands on a voxel line, so the slam panel's header meets it as on
   // every car of the body.
