@@ -13,5 +13,14 @@
   tumble: 0.0625, lift: 0.22, grilleHalf: 0.38, grilleBars: true, slamHalf: 0.835, twoDoor: true, archLiner: true, bumperPaint: 'steel-bright',
   // The wheels stand on their tyres, 1.486 m apart across the car.
   hub: (import 'spare-carrier.libsonnet').wheels.wheel_205r16.outer, wheelZ: 1.486 / 2,
+  // At the 35-degree inner lock that an 11.3 m turning circle gives on this wheelbase and track, a front tyre swung
+  // about its swivel housing comes within 0.42 m of the centreline, no higher than its top. The front arch's inner wall,
+  // the chassis legs and the inner wings stand inboard of that, and stop under the engine's exhaust manifolds.
+  frontWell: { face: 0.40625, top: 0.78 }, railHalf: 0.375, legOuter: 0.40625, towerOuter: 0.40625, towerTop: 0.84,
+  // The prop shafts run under the axles' line at the pinions' height. The gearbox carries its transfer case behind and
+  // under it, on its right as the early two-door's did (Autocar 1970), which is the near side: the rear shaft leaves the
+  // case on the centreline and the front shaft leaves an output on the near side, straight forward to the front axle's
+  // differential beside the sump.
+  shaftY: self.hub - 0.072, gearboxBase: 0.45, transferX: [0.1, 0.5],
   shellMass: 830, paint: 'paint-cream',
 }

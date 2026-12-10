@@ -138,12 +138,6 @@ local site = import '../site.libsonnet';
       '`guard_8` of chopper_rear_fender runs into `lens` of tail_lamp_small; the others family is not judged under this measure.'),
   ],
   classic_4x4: [
-    site.unjudged('front_axle', 'front_prop_shaft', 0.099,
-      '`diff` of beam_axle_light runs into `tube` of prop_shaft_short; the others family is not judged under this measure.'),
-    site.unjudged('front_axle', 'front_strut_far', 0.112,
-      '`drum_far` of beam_axle_light runs into `knuckle_far` of front_strut; the others family is not judged under this measure.'),
-    site.unjudged('front_axle', 'front_strut_near', 0.112,
-      '`drum_near` of beam_axle_light runs into `knuckle` of front_strut; the others family is not judged under this measure.'),
     site.unjudged('shell', 'headlamp_far', 0.041,
       '`slam_panel` of classic_4x4_shell runs into `bowl_far` of headlamp_round; the others family is not judged under this measure.'),
     site.unjudged('shell', 'headlamp_near', 0.041,

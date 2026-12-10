@@ -1,3 +1,21 @@
 local frame = import 'frame.libsonnet';
+local k = import 'kit.libsonnet';
+local driveline = import 'driveline.libsonnet';
 local vehicle = import 'classic_4x4.placements.libsonnet';
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, import 'classic_4x4.spec.libsonnet'))
+local s = import 'classic_4x4.spec.libsonnet';
+local frontAxle = driveline.axles.drive_axle_light;
+local finish = { steel: 'steel-grey' };
+// The transfer case's front output stands forward of the exhaust's front end; the front shaft runs from it into the
+// back of the front differential, as a shaft ends inside the unit it drives.
+local frontOutput = [s.transferX[1] - 0.2, s.transferX[1]];
+local diffBack = s.frontAxle - frontAxle.diff.x;
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s) + [
+  // An estimate: the transfer half of a combined gearbox and transfer case of a 3.5-litre 4x4.
+  k.compound('classic_4x4_transfer_case', 40, [
+    k.box('case', 'steel', [s.transferX[0], s.shaftY - 0.06, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
+    k.box('front_output', 'steel', [frontOutput[0], s.shaftY - 0.06, 0.12], [frontOutput[1], s.shaftY + 0.06, frontAxle.diffZ + 0.07]),
+  ], finish) + { title: 'Classic 4x4 transfer case' },
+  k.compound('classic_4x4_front_shaft', 6, [
+    k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.shaftY, frontAxle.diffZ]),
+  ], finish) + { title: 'Classic 4x4 front shaft' },
+])

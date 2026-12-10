@@ -385,9 +385,8 @@ local fit(why, pairs) = { why: why, pairs: pairs };
       ],
     ),
     fit(
-      'A strut\'s knuckle or arm is pinned into the axle or body it hangs from, and its damper rises through the arch liner to its top mount.',
+      'A strut\'s knuckle or arm is pinned into the body it hangs from, and its damper rises through the arch liner to its top mount.',
       [
-      ['front_strut', 'front_axle', 0.055],
       ['front_strut', 'shell', 0.086],
       ],
     ),
