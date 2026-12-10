@@ -101,8 +101,9 @@ function(s) {
       consoleTop: self.top + 0.1,
     },
 
-  // The bonnet's top at `x` along the car, its front face's line and its thickness.
-  hood(x): s.hoodBack - (x - s.aPost) * s.hoodFall,
+  // The bonnet's top at `x` along the car, its front face's line and its thickness. The top falls `s.hoodFall` for each
+  // metre forward of `s.hoodBreak`, so a bonnet held up by an engine under it can fall only ahead of the engine.
+  hood(x): s.hoodBack - std.max(0, x - std.get(s, 'hoodBreak', s.aPost)) * s.hoodFall,
   nose: s.front - 0.075,
   bonnetThick: 0.0625,
   // The bonnet hinges on its top rear edge, above its nose, so its nose swings forward as it lifts, its lower front edge

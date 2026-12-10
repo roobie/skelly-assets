@@ -10,11 +10,11 @@ local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
 local carShape = import 'car-shape.libsonnet';
+// How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
+local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85 };
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`.
   local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) = k.compound(id + suffix, massKg, pieces, finish, anchors, motion) + { title: title + ' ' + label },
-  // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
-  local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85 },
   local shape = carShape(s),
   local lean = shape.tumble,
   local grain = shape.grain,
@@ -322,9 +322,11 @@ local pressings(id, title, s) = {
   ]),
   pressings: rows,
 }.pressings;
-// `pressings` are every panel the spec presses; `rows` leave out those the car borrows.
+// `pressings` are every panel the spec presses; `rows` leave out those the car borrows. A car pressing a panel of its
+// own in place of one of these opens it to the same stop, `opens`.
 {
   // Fittings read only a pressing's geometry and paint, so these carry no title.
   pressings(id, s): pressings(id, '', s),
   rows(id, title, s): k.unborrowed(id, s, pressings(id, title, s)),
+  opens: opens,
 }
