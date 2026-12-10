@@ -124,7 +124,7 @@ function(s) {
     local x = axle + s.arch;
     k.prism(id, slot, [[x, top - c], [x, top], [x - c, top]], z),
   // The arch's inner roof and wall, cut to the same five sides, so no square hole shows behind the panel. `thick` is
-  // measured up from the opening.
+  // measured up from the opening. A null `zWall` leaves the wall to the caller.
   liner(id, slot, axle, low, zRoof, zWall, thick=0.0625, top=s.archTop):
     local x0 = axle - s.arch;
     local x1 = axle + s.arch;
@@ -132,8 +132,9 @@ function(s) {
       k.box(id + '_top', slot, [x0 + c, top, zRoof[0]], [x1 - c, top + thick, zRoof[1]]),
       k.prism(id + '_top_aft', slot, [[x0, top - c], [x0 + c, top], [x0 + c, top + thick], [x0, top - c + thick]], zRoof),
       k.prism(id + '_top_fore', slot, [[x1 - c, top], [x1, top - c], [x1, top - c + thick], [x1 - c, top + thick]], zRoof),
+    ] + (if zWall == null then [] else [
       k.prism(id + '_wall', slot, [[x0, low], [x1, low], [x1, top - c + thick], [x1 - c, top + thick], [x0 + c, top + thick], [x0, top - c + thick]], zWall),
-    ],
+    ]),
   // A moulded lip round the opening, `out` past it and `over` into it, from `low` up.
   flare(id, slot, axle, low, z, out, over, half=0.03):
     local halves = outer.flareHalves(id, slot, axle, low, z, out, over, half=half);
