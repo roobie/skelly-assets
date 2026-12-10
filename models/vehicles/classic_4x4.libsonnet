@@ -3,8 +3,9 @@ local k = import 'kit.libsonnet';
 local driveline = import 'driveline.libsonnet';
 local vehicle = import 'classic_4x4.placements.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
-local pressings = (import 'classic_4x4.pressings.libsonnet').rows(vehicle.title);
-local own = [row.id for row in pressings];
+local classic = import 'classic_4x4.pressings.libsonnet';
+local pressings = classic.rows(vehicle.title);
+local own = [row.id for row in pressings] + classic.replaced;
 local frontAxle = driveline.axles.drive_axle_light;
 local finish = { steel: 'steel-grey' };
 // The transfer case's front output stands forward of the exhaust's front end; the front shaft runs from it into the

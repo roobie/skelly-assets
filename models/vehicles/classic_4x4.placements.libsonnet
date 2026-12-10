@@ -1,12 +1,14 @@
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
+local carrier = import 'spare-carrier.libsonnet';
 {
   title: 'Classic 4x4',
   sites: [
     site.one('shell', 'classic_4x4_shell'),
     site.one('windscreen', 'classic_4x4_windscreen'),
-    site.one('tailgate', 'classic_4x4_tailgate'),
+    site.one('tailgate_upper', 'classic_4x4_tailgate_upper'),
+    site.one('tailgate_lower', 'classic_4x4_tailgate_lower'),
     site.one('bonnet', 'classic_4x4_bonnet'),
     site.one('front_bumper', 'classic_4x4_front_bumper'),
     site.one('grille', 'classic_4x4_grille'),
@@ -29,7 +31,9 @@ local s = import 'classic_4x4.spec.libsonnet';
     site.one('gear_lever', 'gear_lever', [s.cowl - 0.4, 0.77, 0]),
     // A two-seat bench fits between the rear wheel arches; a three-seat one would stand on the tyres.
     site.one('rear_bench', 'bench_seat_2', [-1.0, 0.7, 0]),
-    site.one('spare_wheel', 'spare_wheel_carrier_205r16', [s.rear + 0.05, 1.2, 0], 'tailgate', stowed={ wheel: 'wheel_205r16' }),
+    // The spare stands upright on the load deck, held off the near side's trim inboard of the arch, between the rear
+    // bench and the tailgate; which side the early two-door carried it on is not sourced.
+    site.one('spare_wheel', 'spare_wheel_wall_carrier_205r16', [-1.79,s.loadDeck.top + carrier.room(carrier.wheels.wheel_205r16).radius, s.glassIn - 0.04], stowed={ wheel: 'wheel_205r16' }),
     site.one('tow_hitch', 'tow_hitch', [s.rear + 0.02, 0.37, 0]),
   ]
   + site.pair('front_wing', 'classic_4x4_front_wing')

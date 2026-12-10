@@ -4,8 +4,10 @@
 // bezels that each hold a round headlamp, and an amber indicator over a clear sidelamp on each wing's front. Its bonnet
 // is a clamshell that laps over the wings' tops down to the panel's top, with a raised castellation at each front
 // corner, a row of vents at its back and lettering across its nose; behind its side edges the wings rise to the bonnet's
-// top. Widths are read off a front photo scaled by the car's 1.781 m width and heights and lengths off a side photo
-// scaled by its wheelbase (`changes/`).
+// top. Its tailgate splits: the glass lifts on pins at the roof's back edge, as the shared body's one-piece gate does,
+// and the panel under it, lettered across its back, drops on pins along its foot until it lies flat on the rear bumper,
+// level with the load deck. Widths are read off a front photo scaled by the car's 1.781 m width and heights and
+// lengths off a side photo scaled by its wheelbase (`changes/`).
 local k = import 'kit.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -20,8 +22,8 @@ local thick = shape.bonnetThick;
 // with the headlamps in the bezels between them.
 local back = nose;
 local face = nose + 2 * grain;
-// The front bumper is a slim bar lower than the shared body's, so it keeps its own heights here: the rear one, which
-// the shared heights also set, stands higher on the car and is left to them.
+// The front bumper is a slim bar lower than the rear one, so it keeps its own heights here; the spec's bumper heights
+// are the rear one's.
 local bumperFoot = 0.59;
 local low = 0.75;
 local high = 1.0;
@@ -50,7 +52,14 @@ local letters = std.flattenArrays([[[(1 + 3 * i) * grain, (3 + 3 * i) * grain], 
 local between(from, to, spans) =
   local cuts = [from] + std.flattenArrays(std.sort(spans, function(span) span[0])) + [to];
   [[cuts[2 * i], cuts[2 * i + 1]] for i in std.range(0, std.length(cuts) / 2 - 1) if cuts[2 * i + 1] > cuts[2 * i]];
+// The lower tailgate is as thick as the load deck stands over its sill, so it lies open level with the deck. It is two
+// voxels deep: the outer one carries the lettering between stretches of paint, in a row four voxels under its top.
+local gateThick = s.loadDeck.top - s.rearSill;
+local gateOut = s.tailWaist - gateThick;
+local letterFoot = s.waist - 4 * grain;
 {
+  // The shared body's rows this car presses under other ids: its one-piece tailgate, split in two here.
+  replaced: ['classic_4x4_tailgate'],
   // Where each headlamp's sealed beam stands, its back on the backing and its axis on voxel lines, so it draws round.
   headlamp: [back + grain, lampLine, 0.59375],
   rows(title):
@@ -113,5 +122,36 @@ local between(from, to, spans) =
       ] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [bumperFoot, low]),
       ]), { bumper: s.bumperPaint }),
+      // A black bar at the spec's rear bumper heights, shallow enough to stand mostly behind the rear panel rather than
+      // deep in it, its ends capped round to the tail's corners.
+      local rearFoot = s.bumperLow + s.lift;
+      local rearTop = s.bumperTop + s.lift;
+      local rearInner = s.rear + 0.08;
+      part('_rear_bumper', 'rear bumper', 6, [
+        box('bar', 'bumper', [s.rear, rearFoot, -barHalf], [rearInner, rearTop, barHalf]),
+      ] + k.bothSides([
+        k.yPrism('end_cap', 'bumper', [[barHalf, s.rear], [s.side, s.rear + 2 * grain], [s.side, rearInner], [barHalf, rearInner]], [rearFoot, rearTop]),
+      ]), { bumper: 'paint-charcoal' }),
+      // The glass hinges on the roof's top rear edge, as the shared body's tailgate does: every point of it lies below
+      // and behind its pins, so it swings clear of the roof.
+      local upperPins = k.hingePins('hinge', 'z', [s.tailWaist + s.dLean, s.roof + 0.04, 0.7 * s.hatchSide], [s.tailWaist + s.dLean, s.roof + 0.04, -0.7 * s.hatchSide]);
+      part('_tailgate_upper', 'upper tailgate', 7, shape.across('glass', 'glass', [
+        [s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + s.dLean, s.roof], [s.tailWaist - 0.01 + s.dLean, s.roof],
+      ], s.hatchSide - 0.02) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
+      // The panel hinges on its outer foot, on the bumper's top, so all of it stays over the sill as it drops and it lies
+      // open on the bumper.
+      local lowerPins = k.hingePins('hinge', 'z', [gateOut, s.rearSill, 0.7 * s.hatchSide], [gateOut, s.rearSill, -0.7 * s.hatchSide]);
+      local faceGaps = between(-s.hatchSide, s.hatchSide, letters);
+      part('_tailgate_lower', 'lower tailgate', 11, [
+        box('skin', 'paint', [gateOut + grain, s.rearSill, -s.hatchSide], [s.tailWaist, s.waist, s.hatchSide]),
+        box('face_low', 'paint', [gateOut, s.rearSill, -s.hatchSide], [gateOut + grain, letterFoot, s.hatchSide]),
+        box('face_high', 'paint', [gateOut, letterFoot + grain, -s.hatchSide], [gateOut + grain, s.waist, s.hatchSide]),
+      ] + [
+        box('face_' + i, 'paint', [gateOut, letterFoot, faceGaps[i][0]], [gateOut + grain, letterFoot + grain, faceGaps[i][1]])
+        for i in std.range(0, std.length(faceGaps) - 1)
+      ] + [
+        box('letter_' + i, 'badge', [gateOut, letterFoot, letters[i][0]], [gateOut + grain, letterFoot + grain, letters[i][1]])
+        for i in std.range(0, std.length(letters) - 1)
+      ] + lowerPins, { paint: s.paint, badge: 'plastic-black' }, motion=k.motion.hinge(lowerPins, 'rear', body.opens.lowerTailgate)),
     ],
 }
