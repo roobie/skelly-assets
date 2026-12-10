@@ -89,15 +89,25 @@ local springSeat(id, beamTop, halfLength) =
   local seat = driveline.axles[id].seat;
   assert seat.y[0] <= beamTop && seat.y[1] > beamTop : id + "'s spring seats must rest on its beam";
   box('spring_seat', 'steel', [-halfLength, seat.y[0], seat.z[0]], [halfLength, seat.y[1], seat.z[1]]);
-// `seats` names the `driveline.libsonnet` axle whose seats it carries, which a bare twin shares.
-local beamAxle(id, massKg, track, radius, height, drums=true, seats=id) = k.compound(id, massKg, [
-  k.turned('beam', 'steel', 'z', k.disc(radius, -track / 2, track / 2), [0, height, 0]) + { sides: 12 },
-  box('diff', 'steel', [-0.14, height - 0.13, -0.13], [0.14, height + 0.13, 0.13]),
-] + k.bothSides([
-  springSeat(seats, height + radius, 0.09),
-] + (if drums then [
-  k.turned('drum', 'steel', 'z', k.disc(radius * 2.4, -0.06, 0.06), [0, height, track / 2 - 0.1]) + { sides: 12 },
-] else [])), { steel: 'steel-grey' });
+// A beam axle's differential housing unless its `driveline.libsonnet` axle gives its own `diff`: `x` its half length,
+// `below` and `above` how far it stands under and over the hub, and `half` its half width about its `diffZ`.
+local centredDiff = { x: 0.14, below: 0.13, above: 0.13, half: 0.13 };
+// `seats` names the `driveline.libsonnet` axle whose seats and differential it carries, which a bare twin shares. A
+// `steered` axle carries a swivel housing inboard of each drum, which its wheel's stub axle turns on.
+local beamAxle(id, massKg, track, radius, height, drums=true, seats=id, steered=false) =
+  local axle = driveline.axles[seats];
+  local diff = std.get(axle, 'diff', centredDiff);
+  local diffZ = std.get(axle, 'diffZ', 0);
+  k.compound(id, massKg, [
+    k.turned('beam', 'steel', 'z', k.disc(radius, -track / 2, track / 2), [0, height, 0]) + { sides: 12 },
+    box('diff', 'steel', [-diff.x, height - diff.below, diffZ - diff.half], [diff.x, height + diff.above, diffZ + diff.half]),
+  ] + k.bothSides([
+    springSeat(seats, height + radius, 0.09),
+  ] + (if drums then [
+    k.turned('drum', 'steel', 'z', k.disc(radius * 2.4, -0.06, 0.06), [0, height, track / 2 - 0.1]) + { sides: 12 },
+  ] else []) + (if steered then [
+    k.turned('knuckle', 'steel', 'z', k.disc(radius * 1.6, track / 2 - 0.25, track / 2 - 0.16), [0, height, 0]) + { sides: 12 },
+  ] else [])), { steel: 'steel-grey' });
 // An undriven axle has no differential; its frame matches `beamAxle`, so hubs sit at `height` above the base.
 local trailerAxle(id, massKg, track, radius, height, drums=true) = k.compound(id, massKg, [
   k.turned('beam', 'steel', 'z', k.disc(radius, -track / 2, track / 2), [0, height, 0]),
@@ -496,6 +506,9 @@ frame.vehicleRows({}, [
   twistBeam('twist_beam', 30, 1.52) + { title: 'Twist beam' },
   beamAxle('beam_axle_light', 75, 1.5, 0.0625, 0.37) + { title: 'Light beam axle' },
   beamAxle('beam_axle_van', 110, 1.68, 0.0625, 0.37) + { title: 'Van beam axle' },
+  // A light 4x4's live front axle, steered on swivel housings, its differential beside the engine's sump. An estimate:
+  // the light beam axle's mass and a swivel housing with its stub axle at each end.
+  beamAxle('drive_axle_light', 95, 1.5, 0.0625, 0.37, steered=true) + { title: 'Light steered drive axle' },
   steeredAxleMedium,
   trailerAxle('trailer_axle_light', 40, 1.5, 0.035, 0.37) + { title: 'Light trailer axle' },
   // A De Dion tube carries no differential, so it is drawn as an undriven axle. Its wheels carry the kit's drums, so it
