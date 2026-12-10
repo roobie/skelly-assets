@@ -132,11 +132,12 @@ local letterFoot = s.waist - 4 * grain;
         k.yPrism('end_cap', 'bumper', [[barHalf, s.rear], [s.side, s.rear + 2 * grain], [s.side, rearInner], [barHalf, rearInner]], [rearFoot, rearTop]),
       ]), { bumper: 'paint-charcoal' }),
       // The glass hinges on the roof's top rear edge, as the shared body's tailgate does: every point of it lies below
-      // and behind its pins, so it swings clear of the roof.
+      // and behind its pins, so it swings clear of the roof. It spans the opening to the D-pillars' inner faces, leaning
+      // in with them.
       local upperPins = k.hingePins('hinge', 'z', [s.tailWaist + s.dLean, s.roof + 0.04, 0.7 * s.hatchSide], [s.tailWaist + s.dLean, s.roof + 0.04, -0.7 * s.hatchSide]);
       part('_tailgate_upper', 'upper tailgate', 7, shape.across('glass', 'glass', [
         [s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + s.dLean, s.roof], [s.tailWaist - 0.01 + s.dLean, s.roof],
-      ], s.hatchSide - 0.02) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
+      ], s.hatchSide) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
       // The panel hinges on its outer foot, on the bumper's top, so all of it stays over the sill as it drops and it lies
       // open on the bumper.
       local lowerPins = k.hingePins('hinge', 'z', [gateOut, s.rearSill, 0.7 * s.hatchSide], [gateOut, s.rearSill, -0.7 * s.hatchSide]);
