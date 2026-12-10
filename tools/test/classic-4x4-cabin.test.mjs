@@ -10,8 +10,8 @@ import { clipOf } from './pieces.mjs';
 const grain = 0.03125;
 
 // What the Jsonnet below evaluates to, which is the models' own output, so it is typed by what this test reads of it.
-/** @type {{ waist: number; roof: number; placed: Placed[] }} */
-const { waist, roof, placed } = JSON.parse(
+/** @type {{ waist: number; roof: number; tumble: number; placed: Placed[] }} */
+const { waist, roof, tumble, placed } = JSON.parse(
   evaluateJsonnet(`
 local s = import 'models/vehicles/classic_4x4.spec.libsonnet';
 local k = import 'models/vehicles/kit.libsonnet';
@@ -22,6 +22,7 @@ local drawn = {
 {
   waist: s.waist,
   roof: s.roof,
+  tumble: s.tumble,
   placed: std.flattenArrays([
     [k.moved(p, site.at) + { owner: site.id } for p in drawn[site.part]]
     for site in (import 'models/vehicles/placements.libsonnet').classic_4x4.sites
@@ -44,6 +45,8 @@ const cabin = [
   'windscreen/glass',
   'tailgate_upper/glass',
 ];
+// The panes that span the car narrow from both sides as they lean; the rest lean in on the near side.
+const across = ['windscreen/glass', 'tailgate_upper/glass'];
 
 /** @param {string} name */
 const pieceOf = (name) => {
@@ -68,11 +71,21 @@ const spanAt = (piece, y) => {
   return [low, high];
 };
 
-test('the classic 4x4 glasshouse leans as single clipped prisms, not stacked bands', () => {
+test('the classic 4x4 glasshouse leans its full tumble as single clipped prisms, not stacked bands', () => {
   for (const name of cabin) {
     const piece = pieceOf(name);
     assert.equal(piece.kind, 'prism', name);
     assert.equal(clipOf(piece).length, 2, name);
+    const [low, high] = spanAt(piece, waist);
+    for (const t of [0.25, 0.5, 0.75, 1]) {
+      const lean = t * tumble;
+      const [atLow, atHigh] = spanAt(piece, waist + t * (roof - waist));
+      const expected = across.includes(name) ? [low + lean, high - lean] : [low - lean, high - lean];
+      assert.ok(
+        Math.abs(atLow - itemAt(expected, 0)) < 1e-9 && Math.abs(atHigh - itemAt(expected, 1)) < 1e-9,
+        `${name} at ${t}`,
+      );
+    }
   }
   const bands = cabin.map((name) => new RegExp(`^${name.split('/')[1]?.replace(/_near$/, '')}_\\d`));
   assert.deepEqual(
