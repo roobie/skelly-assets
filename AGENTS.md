@@ -15,8 +15,8 @@ owner's git server, and each clone points at it with `git config dev-proc.root`.
 sheets the owner reads through dert, from any host, and stay out of this repo's public history.
 
 One writer keeps them from drifting: a subagent reports its evidence, decisions, learnings and deferred work, and the
-lead writes them to the shelf, commits there and pushes. Commits in this repo carry the unit's `Work:` trailer, as
-its history always has, so a unit's commits are found from its id.
+lead writes them to the shelf, commits there and pushes. Commits in this repo carry the unit's `Work:` trailer, so a
+unit's commits are found from its id.
 
 ## Curation
 
