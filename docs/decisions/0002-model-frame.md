@@ -41,13 +41,15 @@ A held model's working end is its front, so it lies along +z too. Its grip turn 
 axes, working end +z and up +y, its roll turns about that end, and an upright rest stands it on its -z end. One frame
 for holding as for placing keeps the turn of a model that already faces forward at none.
 
-A source may be laid out along another axis when its measures read that way, as a vehicle's do along its length. It
-then names that axis once, in its kit or family, or in its row when only that row's pieces are laid out so, and the
-build turns its geometry, datums and placements onto +z; see
+A family of sources may be laid out along another axis when its measures read that way, as a vehicle's do along its
+length. It then names that axis once, in its kit or family, never per row, and the build turns its geometry, datums
+and placements onto +z; see
 `tools/packages/thing-core/src/frame.ts`, `FRONT_TURNS`. A generator that keeps its own frame, as gungen and mobgen
 do because their authored data reads in it, turns at its export instead; see
 `tools/packages/gun-authoring-tool/src/gun/exportFrame.ts`, `FILE_FROM_GUNGEN`, and `tools/packages/mobgen/src/core/conventions.ts`, `TO_MODEL_FRAME`. A turn per model, or one on import, would let one model
-drift from its kind. A source that names no axis already faces +z, so a new kind is authored facing +z.
+drift from its kind, and an axis per row makes a reader look each model's facing up. A source that names no axis
+already faces +z, so a new kind is authored facing +z. Older catalogue rows that still name `forward: '+x'` are
+re-authored along +z over time.
 
 The pages read the frame from `site/modelFrame.mjs`, `FORWARD`, so the review page draws its front and rear
 three-quarters and its right-hand profile from where the front is, not from the model's proportions, which mislead
