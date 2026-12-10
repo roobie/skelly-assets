@@ -69,10 +69,11 @@ local word(name) =
   // head hangs, holding a tool `along` the vehicle, hanging down `drop` and standing `depth` out of the board.
   boardSlot(id, accepts, pos, along, drop, depth):
     self.slot(id, accepts, pos, [0, 0, 1], [0, 1, 0], { min: [0, -drop, -along / 2], max: [depth, 0.01, along / 2] }),
-  // A slot on a carrier's rear face that a road wheel of word `name` hangs from, in the vehicle frame: `face` the x of
-  // the face, the wheel `radius` round and `half` its half width, so the wheel's centre stands `half` behind the face.
-  wheelSlot(id, name, face, radius, half):
-    self.slot(id, [name], [face - half, 0, 0], [-1, 0, 0], [0, 1, 0], { min: [-half, -radius, -radius], max: [half, radius, radius] }),
+  // A slot on a carrier's face that a road wheel of word `name` hangs from, in the vehicle frame: the face looks along
+  // `normal`, rearward unless a carrier on a side wall turns it inboard, and stands at `face` along that axis; the wheel
+  // is `radius` round and `half` its half width, so its centre stands `half` out from the face.
+  wheelSlot(id, name, face, radius, half, normal=[-1, 0, 0]):
+    self.slot(id, [name], [if n == 0 then 0 else face + n * half for n in normal], normal, [0, 1, 0], { min: [-half, -radius, -radius], max: [half, radius, radius] }),
   // A part's slots: its female stowage ports. A male one is the seat the part itself stows by, as a road wheel does.
   slotsOf(part): [port for port in part.ports if port.mount == mount && port.gender == 'female'],
   // The room each of a part's slots keeps for its kit, as a box piece in the part's frame: the slot's envelope, whose

@@ -37,6 +37,11 @@ local militaryWheel16 = spareCarrier.wheels.wheel_military_16;
 // A spare carrier for `wheel`, on a rear face (`spare-carrier.libsonnet`).
 local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.12, 'steel')], { steel: 'steel-grey' })
                            + spareCarrier.slot(wheel);
+// An estimate: a clamp plate on a load space's near-side wall whose arm holds `wheel` upright, standing it inboard of
+// the wheel arch that bulges from the wall; lighter than a rear carrier.
+local wallCarrier(id, wheel, reach=0.1875) =
+  k.compound(id, 4, spareCarrier.wallBracket(0.12, reach, 'steel'), { steel: 'steel-grey' })
+  + spareCarrier.wallSlot(wheel, reach);
 // An engine with its crank along x; `length` is along the crank. The intake manifold bolts to the head's ports, so it
 // stands on the block's deck against the head's side rather than down the block, where a truck's frame rails run.
 local inline(id, massKg, length, width, height) =
@@ -500,6 +505,7 @@ frame.vehicleRows({}, [
   m.wheel('wheel_military_16', 30, militaryWheel16.width, militaryWheel16.rim, militaryWheel16.outer, 18, 0.04, 'steel-parkerized') + { title: 'Military wheel 16' } + spareCarrier.hub(militaryWheel16),
   carrier('spare_wheel_carrier_265_75r16', wheel265) + { title: 'Spare wheel carrier 265/75R16' },
   carrier('spare_wheel_carrier_205r16', wheel205) + { title: 'Spare wheel carrier 205R16' },
+  wallCarrier('spare_wheel_wall_carrier_205r16', wheel205) + { title: 'Spare wheel wall carrier 205R16' },
   carrier('spare_wheel_carrier_military_16', militaryWheel16) + { title: 'Military spare wheel carrier 16' },
   farmWheel('wheel_6_50r16_ag', 24, 0.165, 0.203, 0.37, 14) + { title: 'Agricultural wheel 6.50R16' },
   wheel('wheel_145r10', 7, 0.145, 0.127, 0.23) + { title: 'Wheel 145R10' },

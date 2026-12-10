@@ -28,4 +28,14 @@ local thick = k.grain;
   slot(wheel)::
     local room = self.room(wheel);
     stow.ports([stow.wheelSlot('wheel', wheel.word, -thick, room.radius, room.half)]),
+  // A carrier on a near-side wall of a load space instead, the wheel standing upright along the wall: its mount face at
+  // z = 0 on the wheel's axis, the plate inboard of it and an arm holding the wheel `reach` inboard of the wall, so it
+  // stands clear of what lines the wall, such as an arch's liner.
+  wallBracket(half, reach, finish):: [
+    k.box('bracket', finish, [-half, -half, -thick], [half, half, 0]),
+    k.box('arm', finish, [-thick, -thick, -reach], [thick, thick, -thick]),
+  ],
+  wallSlot(wheel, reach)::
+    local room = self.room(wheel);
+    stow.ports([stow.wheelSlot('wheel', wheel.word, -reach, room.radius, room.half, [0, 0, -1])]),
 }
