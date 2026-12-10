@@ -3,13 +3,15 @@ local k = import 'kit.libsonnet';
 local driveline = import 'driveline.libsonnet';
 local vehicle = import 'classic_4x4.placements.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
+local pressings = (import 'classic_4x4.pressings.libsonnet').rows(vehicle.title);
+local own = [row.id for row in pressings];
 local frontAxle = driveline.axles.drive_axle_light;
 local finish = { steel: 'steel-grey' };
 // The transfer case's front output stands forward of the exhaust's front end; the front shaft runs from it into the
 // back of the front differential, as a shaft ends inside the unit it drives.
 local frontOutput = [s.transferX[1] - 0.2, s.transferX[1]];
 local diffBack = s.frontAxle - frontAxle.diff.x;
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s) + [
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + [
   // An estimate: the transfer half of a combined gearbox and transfer case of a 3.5-litre 4x4.
   k.compound('classic_4x4_transfer_case', 40, [
     k.box('case', 'steel', [s.transferX[0], s.shaftY - 0.06, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
