@@ -21,6 +21,7 @@ local words = {
   // vehicle; the slot stands off its carrier by the wheel's half width. A word is one wheel size, so a carrier takes
   // only the wheel it is sized to (`models/vehicles/spare-carrier.libsonnet`).
   'wheel-265-75r16': 'a 265/75R16 road wheel hung by its hub against a carrier',
+  'wheel-205r16': 'a 205R16 road wheel hung by its hub against a carrier',
   'wheel-military-16': 'a military 16 inch road wheel hung by its hub against a carrier',
   'wheel-light-4x4-truck': "the light 4x4 truck's road wheel hung by its hub against a carrier",
   'wheel-cab-over-field-car': "the cab-over 4x4's road wheel hung by its hub against a carrier",
