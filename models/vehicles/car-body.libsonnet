@@ -99,12 +99,26 @@ local pressings(id, title, s) = {
   // The wheel well's inner side: the floors stop at it over each arch, so the wheel turns in an opening, not in them.
   local well = s.skin - 0.26,
   local linerTop = s.archTop - shape.chamfer + 0.0625,
-  // Closes the arch fore and aft, because a look down past the wheel otherwise leaves through the open underside of the wing.
-  local archEnds(name, axle) = [
-    box(name + '_liner_fore', 'trim', [axle + s.arch, 0.2 + lift, well], [axle + s.arch + 0.04, linerTop, s.skin]),
-    box(name + '_liner_aft', 'trim', [axle - s.arch - 0.04, 0.2 + lift, well], [axle - s.arch, linerTop, s.skin]),
+  // Closes the arch fore and aft, because a look down past the wheel otherwise leaves through the open underside of the
+  // wing. `inner` is where the ends stop toward the middle.
+  local archEnds(name, axle, inner=well) = [
+    box(name + '_liner_fore', 'trim', [axle + s.arch, 0.2 + lift, inner], [axle + s.arch + 0.04, linerTop, s.skin]),
+    box(name + '_liner_aft', 'trim', [axle - s.arch - 0.04, 0.2 + lift, inner], [axle - s.arch, linerTop, s.skin]),
   ],
   local archLiner(name, axle) = shape.liner(name + '_liner', 'trim', axle, 0.2 + lift, [well, s.skin], [well, well + 0.04]) + archEnds(name, axle),
+  // `s.frontWell` steps the front liner's wall in where a steered wheel's tyre swings at full lock: its face stands at
+  // `face` up to `top`, over the tyre, where a shelf carries it back out to the usual wall, clear of what stands beside
+  // the arch higher up.
+  local frontLiner =
+    local step = std.get(s, 'frontWell', null);
+    local x0 = s.frontAxle - s.arch;
+    local x1 = s.frontAxle + s.arch;
+    if step == null then archLiner('front', s.frontAxle) else
+      shape.liner('front_liner', 'trim', s.frontAxle, 0.2 + lift, [well, s.skin], null) + archEnds('front', s.frontAxle, step.face) + [
+        box('front_liner_wall_low', 'trim', [x0, 0.2 + lift, step.face - 0.04], [x1, step.top + 0.04, step.face]),
+        box('front_liner_shelf', 'trim', [x0, step.top, step.face], [x1, step.top + 0.04, well]),
+        box('front_liner_wall', 'trim', [x0, step.top, well], [x1, s.archTop + 0.0625, well + 0.04]),
+      ],
   // Open under the tunnel (`car-shape.libsonnet`, `tunnel`), the floor pan and bulkhead stand either side of it.
   local tunnel =
     local t = shape.tunnel;
@@ -201,7 +215,7 @@ local pressings(id, title, s) = {
       shape.aftCorner('quarter_corner_aft', 'paint', s.rearAxle, [s.skin, s.side]),
     ] + aroundArch('boot_side', 'trim', floorBack, s.rearFloorFront, bootFloor, s.waist, [loadSide, s.skin])) + (if !cab && !hasDoorCorner then [
       shape.foreCorner('quarter_corner_fore', 'paint', s.rearAxle, [s.skin, s.side]),
-    ] else []) + (if std.get(s, 'archLiner', false) then archLiner('front', s.frontAxle) + (if cab then [] else archLiner('rear', s.rearAxle)) else []) + (if twoDoor then [
+    ] else []) + (if std.get(s, 'archLiner', false) then frontLiner + (if cab then [] else archLiner('rear', s.rearAxle)) else []) + (if twoDoor then [
       box('quarter_door', 'paint', [s.rearDoorArch, s.floor, s.skin], [s.bRear, s.waist, s.side]),
     ] + shape.side('quarter_light', 'glass', clearWaist([[s.cWaist + glazingEdgeGap, s.waist], [s.bRear - glazingEdgeGap, s.waist], [s.bRear - glazingEdgeGap, windowTop], [s.cWaist + (windowTop - s.waist) * s.cLean / (s.roof - s.waist) + glazingEdgeGap, windowTop]]), paneZ) else []) + (if cab then [] else if boot then (if open then [] else
       shape.side('c_pillar', 'paint', [[s.deckFront, s.waist], [s.cWaist, s.waist], [s.cWaist + s.cLean, s.roof], [roofRear, s.roof]], [s.glassIn, s.glassOut])
