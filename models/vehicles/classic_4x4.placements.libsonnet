@@ -5,6 +5,8 @@ local carrier = import 'spare-carrier.libsonnet';
 local k = import 'kit.libsonnet';
 local body = import 'car-body.libsonnet';
 local seats = import 'classic_4x4.seats.libsonnet';
+local shape = (import 'car-shape.libsonnet')(s);
+local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
 local spare = carrier.room(carrier.wheels.wheel_205r16);
 local shape = (import 'car-shape.libsonnet')(s);
 // A door mirror's mount stands at the front foot of the door's glass, on the door's stepped skin across the car and on
@@ -39,8 +41,15 @@ local mirrorY = s.waist - k.grain;
     // The tank, 0.25 m tall, hangs 7.5 mm under the rear floor's 0.1 m pan, which stands low for the rear riders' heads.
     site.one('fuel_tank', 'fuel_tank_van', [s.rear + 0.42, body.inside(s).bootFloor - 0.1 - 0.25 - 0.0075, -0.16]),
     site.one('exhaust', 'exhaust_car', [s.rear + 0.42, s.hub - 0.132, 0.42]),
-    site.one('steering_wheel', 'steering_wheel', [s.cowl - 0.4, s.waist - 0.2, -0.37]),
-    site.one('gear_lever', 'gear_lever', [s.cowl - 0.4, 0.77, 0]),
+    site.one('instruments', 'classic_4x4_instruments'),
+    site.one('steering_wheel', 'classic_4x4_steering_wheel'),
+    // The levers stand on the gearbox's top behind the facia's centre panel, the transfer lever and the diff lock's knob
+    // to the gear lever's right, as Autocar 1970 places them; that side is the gearbox's, so it holds whichever side
+    // the driver sits.
+    site.one('levers', 'transfer_levers', [0.38, s.gearboxBase + gearbox.height, 0]),
+    // The hand brake comes up off the tunnel's top beside the driver's inboard knee, as Autocar 1970 has it by a
+    // right-hand driver's left knee.
+    site.one('hand_brake', 'hand_brake_pull_up', [0.25, shape.tunnel.top, -0.09]),
     // The squab rides the bench, so folded down onto it, it tips forward with it.
     site.one('rear_bench', 'classic_4x4_rear_bench', seats.bench),
     site.one('rear_squab', 'classic_4x4_rear_squab', seats.bench, 'rear_bench'),
