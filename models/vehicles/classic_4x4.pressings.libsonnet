@@ -86,20 +86,19 @@ local letterFoot = s.waist - 4 * grain;
       ] + [
         box('letter_' + i, 'badge', [rim, faceTop - grain, letters[i][0]], [face, faceTop, letters[i][1]])
         for i in std.range(0, std.length(letters) - 1)
-      ] + k.bothSides([
+      ] + k.bothSides(shape.stepped([
         box('skirt', 'paint', [seam, lap, s.skin], [s.hoodBreak, crown - thick, s.side]),
         prism('skirt_fall', 'paint', [[s.hoodBreak, lap], [rim, lap], [rim, hood(rim) - thick], [s.hoodBreak, crown - thick]], [s.skin, s.side]),
         prism('castellation', 'paint', [[castBack, lap], [face, lap], [face, hood(face) + grain], [castBack, hood(castBack) + grain]], [panelHalf, s.side]),
-      ]) + bonnetPins, { paint: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
+      ])) + bonnetPins, { paint: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
       // The wing stops at the bonnet's side edge, and behind the bonnet rises to its top.
-      part('_front_wing', 'front wing', 4, [
+      part('_front_wing', 'front wing', 4, shape.stepped([
         box('rear', 'paint', [s.aPost, s.sill, s.skin], [s.frontAxle - s.arch, lap, s.side]),
         box('top', 'paint', [s.aPost, lap, s.skin], [seam, hood(seam), s.side]),
         box('arch', 'paint', [s.frontAxle - s.arch, s.archTop, s.skin], [s.frontAxle + s.arch, lap, s.side]),
         box('nose', 'paint', [s.frontAxle + s.arch, 0.35 + s.lift, s.skin], [nose, lap, s.side]),
-        shape.aftCorner('corner_aft', 'paint', s.frontAxle, [s.skin, s.side]),
-        shape.foreCorner('corner_fore', 'paint', s.frontAxle, [s.skin, s.side]),
-      ], { paint: s.paint }),
+      ] + shape.aftCorner('corner_aft', 'paint', s.frontAxle, [s.skin, s.side])
+      + shape.foreCorner('corner_fore', 'paint', s.frontAxle, [s.skin, s.side])), { paint: s.paint }),
       part('_grille', 'grille', 3, [
         box('backing', 'trim', [back, low, -panelHalf], [back + grain, high, panelHalf]),
         box('rail_top', 'trim', [back + grain, high - grain, -panelHalf], [face, high, panelHalf]),
