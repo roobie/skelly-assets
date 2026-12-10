@@ -1,7 +1,8 @@
 #!/bin/sh
 # Stop hook: Claude may not end a turn while dev-proc check fails.
 # Exit 2 hands the problems back to Claude; a second stop in a row passes, so an unfixable problem cannot loop.
-# A host without dev-proc or jq passes with a note: a missing tool is not a records problem to hand back.
+# A host without dev-proc (or chirp) passes silently, and one without jq passes with a note: a missing tool is not a
+# records problem to hand back.
 script="$HOME/.agents/skills/dev-proc/scripts/dev-proc.janet"
 if ! command -v chirp >/dev/null 2>&1 || [ ! -f "$script" ]; then exit 0; fi
 if ! command -v jq >/dev/null 2>&1; then
