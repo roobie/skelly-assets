@@ -32,6 +32,7 @@ local twinWheel(id, massKg, width, rim, outer) = k.compound(id, massKg, [
   k.turned('rim', 'rim', 'z', k.disc(rim, -width * 0.35, width * 0.35), [0, 0, width / 2 + 0.003]) + { sides: roundSides },
 ]), { tyre: 'rubber-black', rim: 'steel-grey' }, { hub: ['spacer', [0.5, 0.5, 0.5]] });
 local wheel265 = spareCarrier.wheels.wheel_265_75r16;
+local wheel205 = spareCarrier.wheels.wheel_205r16;
 local militaryWheel16 = spareCarrier.wheels.wheel_military_16;
 // A spare carrier for `wheel`, on a rear face (`spare-carrier.libsonnet`).
 local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.12, 'steel')], { steel: 'steel-grey' })
@@ -476,10 +477,13 @@ frame.vehicleRows({}, [
   farmWheel('wheel_16_9r30', 160, 0.43, 0.381, 0.78, 24) + { title: 'Wheel 16.9R30' },
   farmWheel('wheel_11_2r24', 55, 0.284, 0.305, 0.57, 18) + { title: 'Wheel 11.2R24' },
   wheel('wheel_265_75r16', 32, wheel265.width, wheel265.rim, wheel265.outer) + { title: 'Wheel 265/75R16' } + spareCarrier.hub(wheel265),
+  // An estimate: about 13 kg of tyre on an 11 kg 16 by 6 inch steel rim.
+  wheel('wheel_205r16', 24, wheel205.width, wheel205.rim, wheel205.outer) + { title: 'Wheel 205R16' } + spareCarrier.hub(wheel205),
   twinWheel('wheel_twin_225_75r16c', 60, 0.225, 0.203, 0.372) + { title: 'Twin wheel 225/75R16C' },
   m.wheel('wheel_military_22_5', 165, 0.32, 0.286, 0.522, 26, 0.04, 'steel-parkerized') + { title: 'Military wheel 22.5' },
   m.wheel('wheel_military_16', 30, militaryWheel16.width, militaryWheel16.rim, militaryWheel16.outer, 18, 0.04, 'steel-parkerized') + { title: 'Military wheel 16' } + spareCarrier.hub(militaryWheel16),
   carrier('spare_wheel_carrier_265_75r16', wheel265) + { title: 'Spare wheel carrier 265/75R16' },
+  carrier('spare_wheel_carrier_205r16', wheel205) + { title: 'Spare wheel carrier 205R16' },
   carrier('spare_wheel_carrier_military_16', militaryWheel16) + { title: 'Military spare wheel carrier 16' },
   farmWheel('wheel_6_50r16_ag', 24, 0.165, 0.203, 0.37, 14) + { title: 'Agricultural wheel 6.50R16' },
   wheel('wheel_145r10', 7, 0.145, 0.127, 0.23) + { title: 'Wheel 145R10' },

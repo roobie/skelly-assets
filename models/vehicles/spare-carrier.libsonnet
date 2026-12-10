@@ -15,6 +15,8 @@ local thick = k.grain;
   wheels:: {
     wheel_265_75r16: { word: 'wheel-265-75r16', width: 0.265, rim: 0.203, outer: 0.402, half: self.width / 2 },
     wheel_military_16: { word: 'wheel-military-16', width: 0.19, rim: 0.203, outer: 0.37, half: self.width / 2 },
+    // A full-profile 205 R16 radial, 736 mm across and 211 mm wide, on a 16-inch steel rim.
+    wheel_205r16: { word: 'wheel-205r16', width: 0.211, rim: 0.203, outer: 0.368, half: self.width / 2 },
   },
   // The room a wheel takes: `half` either side of its centre along its axle and `radius` round.
   room(wheel):: { half: lattice(wheel.half), radius: lattice(wheel.outer) },
