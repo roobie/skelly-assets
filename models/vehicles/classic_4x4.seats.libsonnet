@@ -29,9 +29,9 @@ local front = {
 };
 // The rear bench: a pan and its cushion between the liners' walls, and the squab behind the cushion, standing on the
 // pan and hinged at the cushion's back top edge. It stands just inside the liners' walls, which stand too close for
-// three places of the 0.45 m other benches give. The squab stands short of a rider's shoulders: the swing check turns
-// it and the bench on one clock, so the bench tips with the squab still upright, and a taller squab would meet the
-// front seats' backs on the way.
+// three places of the 0.45 m other benches give. The squab stands short of a rider's shoulders: a rider moves on its
+// carrier's clock, so the bench tips while the squab is still folding, and a taller squab would meet the front seats'
+// backs on the way.
 local rear = {
   half: body.inside(s).well - 0.0125,
   depth: 0.42,
@@ -40,8 +40,7 @@ local rear = {
   thick: 0.12,
   top: 0.55,
   lean: 0.05,
-  // The squab folds until its front face lies on the cushion, leaned back as it is; the bench then stands on its front
-  // edge.
+  // The squab's front face leans back from its hinge, so it folds that much past square to lie on the cushion.
   fold: 90 + std.round(std.atan(self.lean / (self.top - self.cushionTop)) * 180 / std.pi),
   tip: 90,
 };
@@ -79,10 +78,12 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
         box('cushion', 'vinyl', [-r.depth, r.pan, -r.half], [0, r.cushionTop, r.half]),
       // Tipping on its front foot, the bench's middle first rises, as its back comes up off the floor.
       ] + tipPins, motion=k.motion.hinge(tipPins, 'up', r.tip)),
+      // The front face stands against the cushion's back up to the hinge and leans back from there.
       part('_rear_squab', 'rear squab', 9, [
         k.prism('squab', 'vinyl', [
           [-r.depth - r.thick, r.pan],
           [-r.depth, r.pan],
+          [-r.depth, r.cushionTop],
           [-r.depth - r.lean, r.top],
           [-r.depth - r.lean - r.thick, r.top],
         ], [-r.half, r.half]),
