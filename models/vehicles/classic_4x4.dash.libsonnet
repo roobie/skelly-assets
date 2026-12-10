@@ -92,6 +92,8 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ];
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
       local centreY = 0.98;
+      // The six warning lamps, top to bottom; which lamp is which colour is not sourced.
+      local lamps = ['red', 'amber', 'green', 'blue', 'amber', 'red'];
       part('_instruments', 'instruments', 2, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
@@ -99,9 +101,8 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       // The second dial carries the water temperature's needle and the fuel's.
       + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', 1.9], ['fuel', -1.9]])
       + [
-        k.turned('lamp_' + i, lamp, 'x', k.disc(0.006, board[0] - 0.006, board[0]), [0, nacelle.board[1] - 0.012 - 0.016 * i, driver])
-        for i in std.range(0, 5)
-        for lamp in [['red', 'amber', 'green', 'blue', 'amber', 'red'][i]]
+        k.turned('lamp_' + i, lamps[i], 'x', k.disc(0.006, board[0] - 0.006, board[0]), [0, nacelle.board[1] - 0.012 - 0.016 * i, driver])
+        for i in std.range(0, std.length(lamps) - 1)
       ]
       // The clock on the left of the centre, and the blanks for three more instruments.
       + dial('clock', -0.135, centreY, 0.035, [['hours', 2.2], ['minutes', 0.3]])
@@ -121,11 +122,10 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ] + [
         box('boss', 'hub', [wheel.hub[0] - 0.045, wheel.hub[1] - 0.045, wheel.hub[2] - 0.05], [wheel.hub[0] + 0.045, wheel.hub[1] + 0.045, wheel.hub[2] + 0.05]),
       ] + [
-        local at = wheel.at(f * wheel.radius, side * (std.pi / 2 + spokeDip));
+        local at = wheel.at((0.3 + 0.14 * i) * wheel.radius, side * (std.pi / 2 + spokeDip));
         box('spoke_%s_%d' % [if side > 0 then 'near' else 'far', i], 'hub', [at[0] - 0.016, at[1] - 0.016, at[2] - 0.016], [at[0] + 0.016, at[1] + 0.016, at[2] + 0.016])
         for side in [-1, 1]
         for i in std.range(0, 4)
-        for f in [0.3 + 0.14 * i]
       ], { grip: 'polymer-black', hub: 'plastic-black' }),
     ],
 }
