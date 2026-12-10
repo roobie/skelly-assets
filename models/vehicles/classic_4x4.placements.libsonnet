@@ -29,7 +29,8 @@ local spare = carrier.room(carrier.wheels.wheel_205r16);
     site.one('prop_shaft', 'prop_shaft_short', [-0.5, s.shaftY, 0]),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
     site.one('radiator', 'radiator_van', [s.front - 0.3, 0.5, 0]),
-    site.one('fuel_tank', 'fuel_tank_van', [s.rear + 0.42, 0.36, -0.16]),
+    // The tank hangs just under the rear floor's pan, which stands low for the rear riders' heads.
+    site.one('fuel_tank', 'fuel_tank_van', [s.rear + 0.42, 0.3125, -0.16]),
     site.one('exhaust', 'exhaust_car', [s.rear + 0.42, s.hub - 0.132, 0.42]),
     site.one('steering_wheel', 'steering_wheel', [s.cowl - 0.4, s.waist - 0.2, -0.37]),
     site.one('gear_lever', 'gear_lever', [s.cowl - 0.4, 0.77, 0]),

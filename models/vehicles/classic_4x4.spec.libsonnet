@@ -15,6 +15,9 @@
   // The side steps in at the waist crease, which runs on from the bonnet's lap, and again under the lower swage.
   sideInsets: [[0, 0.71875], [1.0, self.roof]],
   hatchSide: 0.66, glassIn: 0.77, glassOut: 0.86, rearFloorFront: -0.74,
+  // The floor behind the front seats stands as low as the rear axle allows at full bump, so a rider on the rear bench
+  // sits with their head clear of the headliner.
+  bootFloor: 0.67,
   // The tailgate's lower half stands on the rear bumper's top, and lies open on it level with the load space's floor,
   // which stands its thickness over the sill from the tail to behind the rear bench. The rear bumper's heights are the
   // early two-door's; the front bumper keeps its own (`classic_4x4.pressings.libsonnet`).
