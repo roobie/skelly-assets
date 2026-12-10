@@ -485,6 +485,35 @@ local controlStick = k.compound('control_stick', 2, [
   k.turned('stick', 'dark', 'y', k.disc(0.02, 0, 0.5)) + { sides: 8 },
   box('grip', 'dark', [-0.03, 0.5, -0.24], [0.03, 0.56, 0.24]),
 ], { dark: 'plastic-black' }) + { title: 'Control stick' };
+// A lever knob turned about y, `height` tall from its foot, its widest a little over halfway up.
+local leverKnob(id, height, radius, at) = k.turned(id, 'knob', 'y', [[0, 0], [0, radius * 0.7], [height / 2, radius], [height * 0.93, radius * 0.6], [height, 0], [0, 0]], at);
+// An off-roader's levers on its gearbox, where a transfer box with a lockable centre differential puts them: the long
+// gear lever leaning back toward the seats, the transfer box's stubby lever to its right, and the small pull-up knob
+// that locks the centre differential just to the right of the gear lever, ahead of the transfer lever, with a lamp in
+// its top that lights while the lock is in. The origin is the gear lever's foot on the gearbox's top, +z its right.
+local transferLevers =
+  local gear = { head: [-0.15, 0.3] };
+  local transfer = { foot: [-0.02, 0.115], head: [-0.06, 0.15] };
+  local diffLock = { at: [0.075, 0, 0.075], height: 0.06 };
+  k.compound('transfer_levers', 3, [
+    box('gaiter', 'gaiter', [-0.0625, 0, -0.05], [0.0625, 0.04, 0.05]),
+    k.bar('gear_stick', 'stick', [0, 0.04], gear.head, 0.03125, [-0.016, 0.016]),
+    leverKnob('gear_knob', 0.07, 0.035, [gear.head[0], gear.head[1] - 0.01, 0]),
+    box('transfer_gaiter', 'gaiter', [transfer.foot[0] - 0.04, 0, transfer.foot[1] - 0.035], [transfer.foot[0] + 0.04, 0.03125, transfer.foot[1] + 0.035]),
+    k.bar('transfer_stick', 'stick', [transfer.foot[0], 0.03125], [transfer.head[0], transfer.head[1]], 0.03125, [transfer.foot[1] - 0.016, transfer.foot[1] + 0.016]),
+    leverKnob('transfer_knob', 0.05, 0.025, [transfer.head[0], transfer.head[1] - 0.01, transfer.foot[1]]),
+    k.turned('diff_lock_stem', 'stick', 'y', k.disc(0.016, 0, diffLock.height), diffLock.at),
+    k.turned('diff_lock_knob', 'knob', 'y', k.disc(0.03, diffLock.height, diffLock.height + 0.03125), diffLock.at),
+    k.turned('diff_lock_lamp', 'lamp', 'y', k.disc(0.016, diffLock.height + 0.03125, diffLock.height + 0.04), diffLock.at),
+  ], { stick: 'steel-spall-black', knob: 'plastic-black', gaiter: 'rubber-black', lamp: 'plastic-amber' }) + { title: 'Gear and transfer levers' };
+// A hand brake pulled up from beside a seat: its ratchet stands on the tunnel or floor, and the lever lies back from the
+// pivot at the origin along -x to its grip.
+local handBrakePullUp = k.compound('hand_brake_pull_up', 2, [
+  box('ratchet', 'frame', [-0.04, 0, -0.025], [0.06, 0.05, 0.025]),
+  k.bar('lever', 'lever', [0.02, 0.035], [-0.22, 0.1], 0.03125, [-0.016, 0.016]),
+  k.bar('grip', 'grip', [-0.2, 0.095], [-0.3, 0.12], 0.045, [-0.02, 0.02]),
+  box('button', 'grip', [-0.33, 0.1, -0.016], [-0.3, 0.13, 0.016]),
+], { frame: 'steel-spall-black', lever: 'steel-grey', grip: 'plastic-black' }) + { title: 'Pull-up hand brake' };
 local towHitch = k.compound('tow_hitch', 18, [
   box('bar', 'steel', [0, 0, -0.45], [0.06, 0.08, 0.45]),
   box('neck', 'steel', [-0.2, 0.02, -0.03], [0, 0.07, 0.03]),
@@ -596,6 +625,8 @@ frame.vehicleRows({}, [
   stretcher,
   attendantSeat,
   controlStick,
+  transferLevers,
+  handBrakePullUp,
 ] + [
   local g = gearboxes[id];
   gearbox(id, g.massKg, g.length, g.width, g.height) + { title: g.title }
