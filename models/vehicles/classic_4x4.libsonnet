@@ -12,7 +12,7 @@ local finish = { steel: 'steel-grey' };
 // back of the front differential, as a shaft ends inside the unit it drives.
 local frontOutput = [s.transferX[1] - 0.2, s.transferX[1]];
 local diffBack = s.frontAxle - frontAxle.diff.x;
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + [
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + [
   // An estimate: the transfer half of a combined gearbox and transfer case of a 3.5-litre 4x4.
   k.compound('classic_4x4_transfer_case', 40, [
     k.box('case', 'steel', [s.transferX[0], s.shaftY - 0.06, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
