@@ -23,25 +23,33 @@ assert onLattice(face, k.grain) && onLattice(face, instrumentGrain) : 'the facia
 local top = s.waist - 0.05;
 local bottom = 0.86;
 local half = s.skin - 0.06;
-// The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board.
-local nacelle = { z: [driver - 0.15, driver + 0.16], top: 1.25, board: [1.125, 1.22] };
-// An estimate of the early two-door's wheel, 0.4 m across, its column raked 35 degrees below level so the rim's top
-// leans toward the driver: that clears the knees and the tipping seat back and keeps both grips in reach (`changes/`).
+// The windscreen glass's inner face at height `y`.
+local glassAt(y) = s.cowl - (y - s.waist) * s.aLean / (s.roof - s.waist);
+// An estimate of the early two-door's wheel, 0.38 m across, square to a column raked 40 degrees below level. The low
+// seats lift a driver's knees to the dash's height and the driver's seat back tips forward under the wheel, so the
+// wheel stands high and forward: lower, larger or further back, its rim would meet the knees or the tipping back
+// (`changes/`).
 local wheel = {
-  hub: [0.32, 1.2, driver],
-  radius: 0.2,
-  rake: 35 * std.pi / 180,
+  hub: [0.34, 1.28, driver],
+  radius: 0.19,
+  column: 0.025,
+  rake: 40 * std.pi / 180,
   // The wheel's own up and the column's forward line, in (x, y).
-  up: [-std.sin(self.rake), std.cos(self.rake)],
+  up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
   at(r, angle): [self.hub[0] + r * std.cos(angle) * self.up[0], self.hub[1] + r * std.cos(angle) * self.up[1], self.hub[2] + r * std.sin(angle)],
+  // The top of the column's section where it passes `x`.
+  columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
+// The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
+// overhanging the dials' board, which stands over the column where the column meets the facia.
+local nacelle = { z: [driver - 0.15, driver + 0.16], top: 1.32, board: [1.2, 1.29] };
+assert wheel.columnTop(face - 0.016) <= nacelle.board[0] : 'the column must pass under the dials board';
 local rimBoxes = 36;
 // The spokes dip a little below the hub's level on their way out, as the early wheel's do.
 local spokeDip = 15 * std.pi / 180;
 local pedal = {
-  pad: { x: [0.48, 0.515], y: [0.57, 0.69], half: 0.045 },
+  pad: { x: [0.48, 0.515], y: [s.floor + 0.05, s.floor + 0.17], half: 0.045 },
   clutch: driver - 0.13,
   brake: driver + 0.03,
 };
@@ -56,11 +64,11 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         box('roll', 'pad', [face - k.grain, top - 2 * k.grain, -half], [face, top, half]),
         // The centre panel runs down from the facia to the tunnel, over the gearbox's front.
         box('centre', 'trim', [face, shape.tunnel.top, -0.16], [s.cowl, bottom, 0.16]),
-        k.prism('nacelle', 'trim', [[face, top], [s.cowl - 0.01, top], [s.cowl - 0.01, top + 0.04], [0.545, nacelle.top], [face, nacelle.top]], nacelle.z),
+        k.prism('nacelle', 'trim', [[face, top], [s.cowl - 0.01, top], [s.cowl - 0.01, top + 0.04], [glassAt(nacelle.top) - 0.02, nacelle.top], [face, nacelle.top]], nacelle.z),
         box('nacelle_hood', 'trim', [face - k.grain, nacelle.board[1], nacelle.z[0]], [face, nacelle.top, nacelle.z[1]]),
         local from = [wheel.hub[0] + 0.06 * wheel.along[0], wheel.hub[1] + 0.06 * wheel.along[1]];
         local to = [s.cowl - 0.02, wheel.hub[1] + (s.cowl - 0.02 - wheel.hub[0]) * wheel.along[1] / wheel.along[0]];
-        k.bar('column', 'dark', from, to, 0.05, [driver - 0.025, driver + 0.025]),
+        k.bar('column', 'dark', from, to, 2 * wheel.column, [driver - wheel.column, driver + wheel.column]),
       ] + std.flattenArrays([
         // Each pedal hangs on an arm from the facia's underside.
         [
