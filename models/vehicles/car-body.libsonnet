@@ -10,8 +10,9 @@ local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
 local carShape = import 'car-shape.libsonnet';
-// How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
-local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85 };
+// How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against. A split
+// tailgate's lower half drops until it lies flat.
+local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85, lowerTailgate: 90 };
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`.
   local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) = k.compound(id + suffix, massKg, pieces, finish, anchors, motion) + { title: title + ' ' + label },
@@ -91,6 +92,9 @@ local pressings(id, title, s) = {
   local loadSide = s.glassIn - 0.04,
   // `s.bootFloor` raises the floor behind the seats over an engine under it.
   local bootFloor = std.get(s, 'bootFloor', 0.48 + lift),
+  // `s.loadDeck` raises the load space's floor behind the seats, from the back of the body to its `front`, to its `top`:
+  // where a tailgate drops open level with it, the floor is at the tailgate's sill rather than under it.
+  local loadDeck = std.get(s, 'loadDeck', null),
   // `s.engineBayBack` opens the floor behind the seats from its front back to there, over a mid-mounted engine and its
   // gearbox, which stand taller than the space under a floor.
   local bootFloorFront = std.get(s, 'engineBayBack', s.rearFloorFront),
@@ -151,6 +155,10 @@ local pressings(id, title, s) = {
   local rearFloor(low, high) =
     [box('rear_floor', 'pan', [floorBack, low, -well], [bootFloorFront, high, well])]
     + bothSides(aroundArch('rear_floor', 'pan', floorBack, bootFloorFront, low, high, [well, s.skin])),
+  // The load deck stands on the rear floor between the load space's side trim, cut round the rear arch as the floor is.
+  local deck = if loadDeck == null then [] else
+    [box('load_deck', 'pan', [floorBack, bootFloor, -well], [loadDeck.front, loadDeck.top, well])]
+    + bothSides(aroundArch('load_deck', 'pan', floorBack, loadDeck.front, bootFloor, loadDeck.top, [well, loadSide])),
   // Door and quarter glass stand two voxels thick: a thinner pane falls between cells where its bands step in.
   local paneZ = [s.skin + 0.01 - 2 * grain, s.skin + 0.01],
   // The rear arch's forward corner rides on the rear door wherever the door reaches over the arch.
@@ -170,7 +178,7 @@ local pressings(id, title, s) = {
   local cPillarTop = s.cWaist + (windowTop - s.waist) * s.cLean / (s.roof - s.waist),
   local rearGlassClear = if slidingRearDoor then 0 else paneClear(rearDoorFront - cPillarTop, s.glassOut),
   local rows = [
-    part('_shell', 'shell', s.shellMass, tunnel + (if cab then [] else rearFloor(bootFloor - 0.1, bootFloor)) + [
+    part('_shell', 'shell', s.shellMass, tunnel + (if cab then [] else rearFloor(bootFloor - 0.1, bootFloor) + deck) + [
       box('slam_panel', 'paint', [nose - 0.05, 0.35 + lift, -slam], [nose, slamTop, slam]),
     ] + (if noseShut > slamTop then [
       box('slam_header', 'paint', [nose - 0.05, slamTop, -s.skin], [nose, noseShut, s.skin]),
