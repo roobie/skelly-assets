@@ -46,20 +46,15 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
   propTube(radius): solid(density.steel, 2 * 0.002 / radius),
-  // A welded steel box section `width` by `depth` over its walls: a straight member drawn as a solid bar `drawn`
-  // ({ width, depth }) across, or one `length` long along its centreline drawn as a solid of `volume`, spreads its
-  // steel's section over what it draws. A member is drawn smaller than its section where the parts around it leave it
-  // less room, and still weighs its own steel.
+  // A welded steel box section `width` by `depth` over its walls, drawn as the solid bar it closes round: its steel's
+  // section over the bar's, or, for a member drawn as a solid of `volume` that slopes or tapers, its steel's section
+  // along its centreline's `length` over that volume.
   local boxSteel(width, depth, wallMm) = local t = wallMm / 1000; 2 * (width + depth) * t - 4 * t * t,
-  boxSection(width, depth, wallMm, drawn={ width: width, depth: depth }):
-    solid(density.steel, boxSteel(width, depth, wallMm) / (drawn.width * drawn.depth)),
+  boxSection(width, depth, wallMm): solid(density.steel, boxSteel(width, depth, wallMm) / (width * depth)),
   boxMember(width, depth, wallMm, length, volume): solid(density.steel, boxSteel(width, depth, wallMm) * length / volume),
-  // The chassis's side rails, in the section and the 2 mm (14 swg) steel of the nearest sibling frame no source gives
-  // this one's for, the Defender's, which took this car's coil springs: its workshop manual gives the gauge, a 2 mm
-  // repair section of its rail stands 19 cm deep, and owners measure its rails 74 to 90 mm wide (`changes/`). Its
-  // crossmembers, of the same steel in the rails' drawn section, and the axles' locating links, of heavier plate, are
-  // estimates.
-  railSection: { width: 0.08, depth: 0.19 },
+  // The chassis's rails and crossmembers, in the 2 mm (14 swg) steel the workshop manual gives the maker's other box-
+  // section ladder chassis of the period (an estimate for this one), and the axles' locating links, of heavier plate
+  // (an estimate).
   chassisWallMm: 2,
   linkWallMm: 4,
   // A coil spring of `coils` turns of round wire `wireMm` across, drawn as the solid cylinder `diameter` across and
