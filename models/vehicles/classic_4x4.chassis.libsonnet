@@ -129,6 +129,9 @@ local chassisPieces = k.bothSides([
 ];
 {
   fitted: fitted,
+  placed: placed,
+  // Where the rails run, for the parts hung on them.
+  rail: rail { frontRun: frontRun, run: [rearKick[1], frontKick[0]] },
   rows: [
     part('_chassis', 'chassis', chassisPieces, {
       frame: m.boxSection(rail.width, rail.depth, m.chassisWallMm),

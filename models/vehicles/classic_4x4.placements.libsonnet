@@ -16,6 +16,9 @@ local mirrorX = 0.375;
 local mirrorY = s.waist - k.grain;
 {
   title: 'Classic 4x4',
+  overlaps: [
+    site.overlap('shell', 'steering', 0.063, 'The steering shaft passes down through the inner wing to the box under it.'),
+  ],
   sites: [
     site.one('shell', 'classic_4x4_shell'),
     site.one('windscreen', 'classic_4x4_windscreen'),
@@ -35,6 +38,11 @@ local mirrorY = s.waist - k.grain;
     site.one('rear_axle', 'beam_axle_light', [s.rearAxle, s.hub - 0.37, 0]),
     site.one('chassis', 'classic_4x4_chassis'),
     site.one('a_frame', 'classic_4x4_a_frame'),
+    site.one('steering', 'classic_4x4_steering'),
+    site.one('panhard_rod', 'classic_4x4_panhard_rod'),
+    site.one('brakes', 'classic_4x4_brakes'),
+    site.one('heater', 'classic_4x4_heater'),
+    site.one('wipers', 'classic_4x4_wipers'),
     // The prop shafts and the exhaust run under the axles' line, so they ride at the hubs' height.
     site.one('prop_shaft', 'prop_shaft_short', [-0.5, s.shaftY, 0]),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),

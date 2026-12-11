@@ -72,7 +72,7 @@ local pedal = {
   local beside = self.brake + self.pad.half,
   accelerator: { from: 0.06, to: 0.26, z: [beside + 0.01, beside + 0.07] },
 };
-local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', rubber: 'rubber-black' };
+local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', shaft: 'steel-spall-black', rubber: 'rubber-black' };
 {
   // What the driver's fit is judged against (`tools/test/classic-4x4-driver.test.mjs`).
   wheel:: wheel,
@@ -83,7 +83,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
     local part(suffix, label, materials, pieces, partFinish=finish, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials), pieces, partFinish, motion=motion) + { title: title + ' ' + label };
     [
       // A pressed steel facia under its padded roll, the column and the pedals.
-      part('_dashboard', 'dashboard', { trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad }, [
+      part('_dashboard', 'dashboard', { trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad, shaft: m.roundBar(16, k.grain) }, [
         box('facia', 'trim', [face, bottom, -half], [s.cowl, top, half]),
         box('roll', 'pad', [face - k.grain, top - 2 * k.grain, -half], [face, top, half]),
         // The centre panel runs down from the facia to the tunnel, over the gearbox's front.
@@ -103,6 +103,9 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         ]
         for p in [['clutch', pedal.clutch], ['brake', pedal.brake]]
       ]) + [
+        // The arms hang on a cross shaft under the facia, through the pedals' box on the bulkhead
+        // (`classic_4x4.controls.libsonnet`).
+        box('pedal_shaft', 'shaft', [s.cowl - 0.03 - k.grain / 2, bottom - k.grain, pedal.clutch - 0.05], [s.cowl - 0.03 + k.grain / 2, bottom, pedal.brake + 0.05]),
         k.bar('accelerator', 'rubber', pedal.under(pedal.accelerator.from, k.grain / 2), pedal.under(pedal.accelerator.to, k.grain / 2), k.grain, pedal.accelerator.z),
       ], finish),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would

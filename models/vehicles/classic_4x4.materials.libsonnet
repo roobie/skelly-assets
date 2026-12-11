@@ -3,7 +3,7 @@
 // outer panels (wings, door skins, body sides, roof) on a steel frame, and its bonnet and tailgate are steel (the
 // body construction section of the workshop manual, `changes/`). A thickness or a fill marked as an estimate is the
 // usual one for its kind of part, not one measured on the car.
-local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200 };
+local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {
@@ -63,6 +63,28 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   coilSpring(diameter, height, wireMm, coils):
     local d = wireMm / 1000;
     solid(density.steel, coils * std.pi * (diameter - d) * d * d / (height * diameter * diameter)),
+  // A round steel tube `outerMm` across with `wallMm` walls, or a round bar `outerMm` across, drawn as a square bar
+  // `side` across that it fills the share of its section of.
+  local round(mm) = std.pi * std.pow(mm / 1000, 2) / 4,
+  tube(outerMm, wallMm, side): solid(density.steel, (round(outerMm) - round(outerMm - 2 * wallMm)) / (side * side)),
+  roundBar(outerMm, side): solid(density.steel, round(outerMm) / (side * side)),
+  // A forged arm, drawn at about its section.
+  forged: solid(density.steel),
+  // A closed box of steel sheet `wallMm` thick, drawn as the solid box `size` ([x, y, z]) it encloses: its six faces'
+  // steel over the box's volume.
+  hollowBox(size, wallMm):
+    local area = 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]);
+    solid(density.steel, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+  // A closed steel can `radius` round and `length` long, of sheet `wallMm` thick, drawn as the solid cylinder it
+  // encloses, as a brake servo's shells are.
+  can(radius, length, wallMm): solid(density.steel, (2 * radius * length + 2 * radius * radius) * wallMm / 1000 / (radius * radius * length)),
+  // A cast-iron cylinder `radius` round, bored `boreMm` across along its length, drawn as the solid one, as a
+  // master cylinder is.
+  boredIron(radius, boreMm): solid(density.castIron, 1 - std.pow(boreMm / 2000 / radius, 2)),
+  // An electric motor, its iron and copper about half the cylinder it is drawn as (an estimate).
+  motor: solid(density.steel, 0.5),
+  // A heater's matrix of brass tubes and copper fins, about a tenth of the block it fills (an estimate).
+  matrix: solid(density.brass, 0.1),
   // A telescopic damper drawn as the solid rod of its outer tube's `radius`: the outer and pressure tubes' 1.5 mm walls
   // (estimates), and oil in half its bore.
   damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },
