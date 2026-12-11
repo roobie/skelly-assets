@@ -3,7 +3,9 @@
 // the rear by a trailing link each side and an A-frame over its differential (`changes/`). The body sits low on the
 // axles, so the rails run under its floors, inboard of the axles' spring seats and stepping up over the rear axle, and
 // the springs fill what the body leaves over the seats: at the front up to the wheel well's top, at the rear up to the
-// rear floor. Every part is drawn where it stands in the car and weighs what it draws (`kit.libsonnet`, `weigh`).
+// rear floor. No turret or outrigger is drawn over a spring, as the body leaves no room for one, so the springs bear on
+// the body's wells and floor. Every part is drawn where it stands in the car and weighs what it draws
+// (`kit.libsonnet`, `weigh`).
 local k = import 'kit.libsonnet';
 local box = k.box;
 local body = import 'car-body.libsonnet';
@@ -33,8 +35,8 @@ local rearUnder = body.inside(s).bootFloor - 0.1;
 // The rails, in section `width` across by `depth` deep. They stand inboard of the spring seats with their outer faces
 // over the exhaust's line, and under each floor: the front run under the front floor, clear over the exhaust, and the
 // rear run under the rear floor, clear over the rear axle's beam; a kick joins them ahead of the rear axle and another
-// rises from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, and
-// stop at the front bumper and the slam panel over it, `bumperBack`.
+// rises from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, from
+// the kick's top to the front bumper and the slam panel over it, `bumperBack`.
 local bumperBack = (import 'car-shape.libsonnet')(s).nose - 0.05;
 local rail = { inner: 0.33, outer: 0.41, width: self.outer - self.inner, depth: 0.08 };
 local frontRun = [frontUnder - rail.depth, frontUnder];
@@ -88,7 +90,7 @@ local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', sprin
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
 local chassisPieces = k.bothSides([
-  leg { id: 'front_rail', slot: 'frame', max: [bumperBack, super.max[1], super.max[2]] },
+  leg { id: 'front_rail', slot: 'frame', min: [frontKick[1], super.min[1], super.min[2]], max: [bumperBack, super.max[1], super.max[2]] },
   k.prism('front_kick', 'frame', [[frontKick[0], frontRun[0]], [frontKick[1], leg.min[1]], [frontKick[1], leg.max[1]], [frontKick[0], frontRun[1]]], [rail.inner, rail.outer]),
   box('rail', 'frame', [rearKick[1], frontRun[0], rail.inner], [frontKick[0], frontRun[1], rail.outer]),
   k.prism('rear_kick', 'frame', [[rearKick[0], rearRun[0]], [rearKick[1], frontRun[0]], [rearKick[1], frontRun[1]], [rearKick[0], rearRun[1]]], [rail.inner, rail.outer]),
