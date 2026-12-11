@@ -1,8 +1,8 @@
 // The classic 4x4's seats, as the early two-door's (1970–79): vinyl over a plain frame, no head restraints. Each front
 // seat's back is freed and tipped forward for the way into the rear, and its cushion slides forward as it goes. The
-// rear bench is one seat for three between the rear arches' liners; its squab folds down onto its cushion, and the two
-// together then tip forward onto their front edge against the front seats, for load space. The cushions stand low, so
-// a seated rider's head comes as near as it can to clearing the headliner over the shell's high rear floor
+// rear bench is one seat for three between the rear arches' liners; its squab folds down onto its cushion while the
+// bench tips forward onto its front edge against the front seats, the two on one clock, for load space. The cushions
+// stand low and the rear floor under them is lowered, so a seated rider's head clears the headliner by about 2 cm
 // (`changes/`). Each part is in its own frame, its site's `at` being where that frame stands in the car: a front seat's
 // on the floor pan under its middle, the bench's on the rear floor's front edge on the centreline.
 local k = import 'kit.libsonnet';

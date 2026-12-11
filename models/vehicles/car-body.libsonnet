@@ -30,9 +30,10 @@ local pressings(id, title, s) = {
   local continuousCabin = shape.continuousCabin,
   // A 2 mm glazing clearance, so no pane end face lies in the same plane as a frame face and the smooth copy does not
   // z-fight there. It is far below the grain, yet it still moves a few voxel cells where a boundary sat on a cell
-  // centre: glass cells at the quarter light and the windscreen foot, and a few door cells. None of them opens a hole.
-  // Where the panes lean or rake past cell centres, as a car whose glasshouse stands on voxel lines has them, the gap
-  // opens a hole in the voxel copy wherever a centre falls in it, so such a car closes it with `s.glazingEdgeGap`.
+  // centre: glass cells at the quarter light and the windscreen foot, and a few door cells. On the city car, where it
+  // was measured, none of them opened a hole; that is a result there, not a guarantee. Where the panes lean or rake
+  // past cell centres, as a car whose glasshouse stands on voxel lines has them, the gap opens a hole in the voxel copy
+  // wherever a centre falls in it, so such a car closes it with `s.glazingEdgeGap`.
   local glazingEdgeGap = std.get(s, 'glazingEdgeGap', if continuousCabin then 0.002 else 0),
   local glazedTop = s.roof - glazingEdgeGap,
   local glazedRise = (glazedTop - s.waist) / (s.roof - s.waist),
