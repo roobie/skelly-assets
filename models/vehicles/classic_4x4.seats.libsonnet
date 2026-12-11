@@ -1,4 +1,4 @@
-// The classic 4x4's seats, as the early two-door's (1970–79): vinyl over a plain frame, no head restraints. Each front
+// The classic 4x4's seats, as the early two-door's (1970–79): vinyl over a sprung frame, no head restraints. Each front
 // seat's back is freed and tipped forward for the way into the rear, and its cushion slides forward as it goes. The
 // rear bench is one seat for three between the rear arches' liners; its squab folds down onto its cushion while the
 // bench tips forward onto its front edge against the front seats, the two on one clock, for load space. The cushions
@@ -61,18 +61,69 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
   rows(title):
     // Each part weighs what it draws: a steel frame or pan and its upholstery.
     local materials = { frame: m.seatFrame, vinyl: m.upholstery };
-    local part(suffix, label, pieces, anchors={}, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials), pieces, finish, anchors, motion) + { title: title + ' ' + label };
+    local part(suffix, label, pieces, byPiece={}, anchors={}, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish, anchors, motion) + { title: title + ' ' + label };
     local f = front;
     local r = rear;
     local frontPins = hinge([f.cushion.back, f.cushion.top], f.half);
     local foldPins = hinge([-r.depth, r.cushionTop], r.half);
     local tipPins = hinge([0, 0], r.half);
+    local frameFront = f.cushion.front - 0.02;
+    // A seat back's or squab's frame, in the middle of its thickness, which stands at `foot` at `low` and leans back
+    // `lean` by `high`, a voxel under its top: an upright up each side and a rail across its top, and `springs` zig-zag
+    // springs up between the uprights.
+    local backFrame(foot, low, high, lean, half, springs) =
+      local strip(id, z) = k.prism(id, 'frame', [
+        [foot - grain / 2, low], [foot + grain / 2, low], [foot + grain / 2 - lean, high], [foot - grain / 2 - lean, high],
+      ], z);
+      local inner = half - 0.02 - grain;
+      local springZ(i) = -inner + (i + 1) * 2 * inner / (springs + 1);
+      k.bothSides([strip('upright', [inner, inner + grain])]) + [
+        box('top_rail', 'frame', [foot - lean - grain / 2, high - grain, -inner], [foot - lean + grain / 2, high, inner]),
+      ] + [
+        strip('spring_' + i, [springZ(i) - grain / 2, springZ(i) + grain / 2])
+        for i in std.range(0, springs - 1)
+      ];
+    // What each kind of frame piece is, by the start of its id. The tubes are 25 mm round, 1.5 mm
+    // thick; the springs 3.5 mm wire, its zig-zag running about two and a half times the length it spans; a runner
+    // and the fixed one it slides on each a 90 mm² pressed channel; the belt anchorages 4 mm plate; the catch about
+    // two fifths of its box (estimates, none sourced).
+    local tube = m.tubeRun(25, 1.5);
+    local frameMaterials = {
+      upright: tube,
+      top_rail: tube,
+      cross_tube: tube,
+      spring: m.zigzag(3.5, 2.5),
+      side_frame: m.seatFrame,
+      runner: m.steelRun(2 * 90),
+      belt_anchorage: m.anchorage,
+      tip_catch: m.steelFill(0.4),
+    };
+    local byKind(pieces) = { [p.id]: [frameMaterials[kind] for kind in std.objectFields(frameMaterials) if std.startsWith(p.id, kind)][0] for p in pieces };
+    // The back leans `f.lean` over its whole height; its frame stops a voxel under its top.
+    local frontBack = backFrame(f.cushion.back - f.thick / 2, f.frameTop, f.top - grain, f.lean * (f.top - grain - f.frameTop) / (f.top - f.frameTop), f.half, 4);
+    local squabFrame = backFrame(-r.depth - r.thick / 2, r.pan, r.top - grain, r.lean * (r.top - grain - r.pan) / (r.top - r.pan), r.half, 6);
+    // Side frames standing on runners, which slide on fixed ones; a tube across the front and the back; zig-zag springs
+    // fore and aft under the cushion; the lap and diagonal belts' anchorages at the foot of each side frame's rear, as
+    // the belts are anchored to the seat's frame; and the tip-and-slide catch at the top of each side frame's rear,
+    // which frees the seat to slide forward as the back tips (Rover's 1972 brochure, `changes/`).
+    local frontFrame = k.bothSides([
+      box('side_frame', 'frame', [f.back, grain, f.frameHalf - grain], [frameFront, f.frameTop, f.frameHalf]),
+      box('runner', 'frame', [f.back, 0, f.frameHalf - grain], [frameFront, grain, f.frameHalf]),
+      box('belt_anchorage', 'frame', [f.back, grain, f.frameHalf - 2 * grain], [f.back + 0.06, grain + 0.08, f.frameHalf - grain]),
+      box('tip_catch', 'frame', [f.back, f.frameTop - 0.06, f.frameHalf - 2 * grain], [f.back + 0.08, f.frameTop, f.frameHalf - grain]),
+    ]) + [
+      box('cross_tube_front', 'frame', [frameFront - grain, f.frameTop - grain, -(f.frameHalf - grain)], [frameFront, f.frameTop, f.frameHalf - grain]),
+      box('cross_tube_rear', 'frame', [f.back, f.frameTop - grain, -(f.frameHalf - grain)], [f.back + grain, f.frameTop, f.frameHalf - grain]),
+    ] + [
+      local z = -(f.frameHalf - grain) + (i + 1) * 2 * (f.frameHalf - grain) / 6;
+      box('spring_' + i, 'frame', [f.back + grain, f.frameTop - grain, z - grain / 2], [frameFront - grain, f.frameTop, z + grain / 2])
+      for i in std.range(0, 4)
+    ];
     [
       // A steel frame on runners and a cushion.
-      part('_front_seat', 'front seat', [
-        box('frame', 'frame', [f.back, 0, -f.frameHalf], [f.cushion.front - 0.02, f.frameTop, f.frameHalf]),
+      part('_front_seat', 'front seat', frontFrame + [
         box('cushion', 'vinyl', [f.cushion.back, f.frameTop, -f.half], [f.cushion.front, f.cushion.top, f.half]),
-      ], anchors={ hips: ['cushion', f.hips] }, motion=k.motion.slide('fore', f.slide)),
+      ], byPiece=byKind(frontFrame), anchors={ hips: ['cushion', f.hips] }, motion=k.motion.slide('fore', f.slide)),
       part('_front_seat_back', 'front seat back', [
         k.prism('back', 'vinyl', [
           [f.cushion.back - f.thick, f.frameTop],
@@ -80,7 +131,7 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
           [f.cushion.back - f.lean, f.top],
           [f.cushion.back - f.lean - f.thick, f.top],
         ], [-f.half, f.half]),
-      ] + frontPins, motion=k.motion.hinge(frontPins, 'fore', f.tip)),
+      ] + frontBack + frontPins, byPiece=byKind(frontBack), motion=k.motion.hinge(frontPins, 'fore', f.tip)),
       // A pressed steel pan and a cushion three places wide.
       part('_rear_bench', 'rear bench', [
         box('pan', 'frame', [-r.depth, 0, -r.half], [0, r.pan, r.half]),
@@ -96,6 +147,6 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
           [-r.depth - r.lean, r.top],
           [-r.depth - r.lean - r.thick, r.top],
         ], [-r.half, r.half]),
-      ] + foldPins, motion=k.motion.hinge(foldPins, 'fore', r.fold)),
+      ] + squabFrame + foldPins, byPiece=byKind(squabFrame), motion=k.motion.hinge(foldPins, 'fore', r.fold)),
     ],
 }

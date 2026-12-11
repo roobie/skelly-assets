@@ -23,8 +23,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   skinnedMember: $.frameMember + { kgPerM2: $.alloySkin.kgPerM2 },
   // A bumper's pressed steel channel (an estimate).
   bumperSteel: sheet(3, density.steel),
-  // A seat's pressed steel frame and pan (an estimate).
+  // A seat's pressed steel side frames and pan (an estimate), and the heavier plate its belts anchor to (an estimate).
   seatFrame: sheet(2, density.steel),
+  anchorage: sheet(4, density.steel),
   // A laminated windscreen and toughened door, quarter and tailgate glass (estimates).
   laminatedGlass: sheet(6, density.glass),
   toughenedGlass: sheet(5, density.glass),
