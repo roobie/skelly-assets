@@ -6,6 +6,13 @@ local k = import 'kit.libsonnet';
 local body = import 'car-body.libsonnet';
 local seats = import 'classic_4x4.seats.libsonnet';
 local spare = carrier.room(carrier.wheels.wheel_205r16);
+local shape = (import 'car-shape.libsonnet')(s);
+// A door mirror's mount stands at the front foot of the door's glass, on the door's stepped skin across the car and on
+// voxel lines along and up it: a voxel under the waist, so its arm meets the top of the door's skin, and a voxel clear
+// behind the A-pillar's foot, which runs back over the door's front to 0.46 m at the waist, in the voxel copy as in the
+// smooth one. Opening carries it back and out, away from the pillar.
+local mirrorX = 0.375;
+local mirrorY = s.waist - k.grain;
 {
   title: 'Classic 4x4',
   sites: [
@@ -51,9 +58,9 @@ local spare = carrier.room(carrier.wheels.wheel_205r16);
   // with the cushion as it tips.
   + site.pair('front_seat', 'classic_4x4_front_seat', seats.frontSeat)
   + site.pair('front_seat_back', 'classic_4x4_front_seat_back', seats.frontSeat, 'front_seat')
-  // The mirrors stand near the front of the wings, just under the bonnet's lap behind its castellations, as the early
-  // two-door's do.
-  + site.pair('wing_mirror', 'wing_mirror', [1.65625, 0.96875, s.side])
+  // The mirrors stand on the doors' upper front corners, as on the later cars rather than on the early two-door's wings,
+  // their arms at the top of the door's skin; each rides its door, so it swings with it.
+  + site.pair('door_mirror', 'door_mirror', [mirrorX, mirrorY, shape.sideAt(mirrorY)], 'front_door')
   + site.pair('front_lamp', 'classic_4x4_front_lamp')
   + site.pair('headlamp', 'headlamp_sealed_beam', (import 'classic_4x4.pressings.libsonnet').headlamp)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.72, -0.44]),

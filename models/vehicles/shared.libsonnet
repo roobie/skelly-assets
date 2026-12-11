@@ -312,20 +312,6 @@ local doorMirrorBright = k.compound('door_mirror_bright', 1, [
   k.turned('head', 'chrome', 'x', k.disc(0.07, -0.03, 0.03), [0, 0.05, 0.13]) + { sides: 12 },
   k.turned('glass', 'mirror', 'x', k.disc(0.055, -0.0625, -0.03), [0, 0.05, 0.13]) + { sides: 12 },
 ], { chrome: 'steel-bright', mirror: 'glass-grey' }) + { title: 'Bright door mirror' };
-// A small round head on a stalk for an old car's front wing, where the stalk lifts the head over the bonnet's edge into
-// the driver's view. The mount is at the origin on the wing's side, +z out: the stalk climbs up and out from its foot
-// into the head.
-local wingMirror =
-  local rise = 0.22;
-  local reach = 0.06;
-  local radius = 0.07;
-  local head = [0, rise + 0.05, reach + 0.02];
-  k.compound('wing_mirror', 1, [
-    box('foot', 'stalk', [-0.03, -0.03, 0], [0.03, 0.03, 0.02]),
-    k.xPrism('stalk', 'stalk', [[0, 0.0075], [rise, reach + 0.0075], [rise, reach + 0.0325], [0, 0.0325]], [-0.0125, 0.0125]),
-    k.turned('head', 'stalk', 'x', k.disc(radius, -0.02, 0.03), head) + { sides: 12 },
-    k.turned('glass', 'mirror', 'x', k.disc(radius - 0.01, -0.0425, -0.02), head) + { sides: 12 },
-  ], { stalk: 'plastic-black', mirror: 'glass-grey' }) + { title: 'Wing mirror' };
 // A round lens in a dark bowl behind two guard bars, its lens toward +x and its base at y = 0. The bars sit near the rim
 // so the lens still reads as round between them.
 local headlampMilitary = k.compound('headlamp_military', 3, [
@@ -576,7 +562,6 @@ frame.vehicleRows({}, [
   doorMirrorBus,
   doorMirrorBox,
   doorMirrorBright,
-  wingMirror,
   headlampLarge,
   headlampMilitary,
   headlampRound,
