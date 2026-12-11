@@ -1,7 +1,8 @@
 // The classic 4x4's own pressings, where it parts from the body `car-body.libsonnet` presses for every car: they stand
-// in for that body's rows of the same id, so the other cars on it build as before. The front end follows the early
-// two-door's (1970–79): a full-width black panel standing on the bumper, its grille of vertical vanes between square
-// bezels that each hold a round headlamp, and an amber indicator over a clear sidelamp on each wing's front. Its bonnet
+// in for that body's rows of the same id, and retire the body's rows listed in `replaced`, which this car presses under
+// other ids, so the other cars on it build as before. The front end follows the early two-door's (1970–79): a
+// full-width black panel standing on the bumper, its grille of vertical vanes between square bezels that each hold a
+// round headlamp, and an amber indicator over a clear sidelamp on each wing's front. Its bonnet
 // is a clamshell that laps over the wings' tops down to the panel's top, with a raised castellation at each front
 // corner, a row of vents at its back and lettering across its nose; behind its side edges the wings rise to the bonnet's
 // top. Its tailgate splits: the glass lifts on pins at the roof's back edge, as the shared body's one-piece gate does,
