@@ -54,19 +54,18 @@ local coreId(name) = name + '_core';
 local classOf(name) = classes[radiators[name].class];
 // Each part as `assembly.libsonnet` fits it: the fan centred on the core's back, the upper hose off the near-side
 // tank's top and the lower off the far-side tank's foot, so coolant crosses the core.
-local fittings(name) =
-  local r = radiators[name];
-  local c = classOf(name);
+local fittingsOf(r, c) =
   local back = -core.half - core.tank;
   local z = r.width / 2 - core.tankWidth / 2;
   local fanFitting = { id: c.fan.id, massKg: c.fan.massKg, drawn: fan(c) };
   local hoseFitting = { id: c.hose.id, massKg: c.hose.massKg, drawn: hose(c) };
-  assert c.fan.radius + shroud < std.min(r.width / 2 - core.tankWidth, r.height / 2) : name + "'s core is too small for its class's fan";
+  assert c.fan.radius + shroud < std.min(r.width / 2 - core.tankWidth, r.height / 2) : r.title + "'s core is too small for its class's fan";
   [
     fanFitting { site: 'cooling_fan', at: [-core.half, r.height / 2, 0] },
     hoseFitting { site: 'radiator_hose_upper', at: [back, r.height - hoseInset, z] },
     hoseFitting { site: 'radiator_hose_lower', at: [back, hoseInset, -z] },
   ];
+local fittings(name) = fittingsOf(radiators[name], classOf(name));
 
 {
   // Every class's fan and hose rows and every radiator's core and fused rows.
@@ -77,6 +76,13 @@ local fittings(name) =
     assembly.rows(fusedId(name), coreId(name), radiators[name].title, radiators[name].title + ' core', radiators[name].massKg, coreDrawn(radiators[name], classOf(name)), fittings(name))
     for name in std.objectFields(radiators)
   ]),
+  // A vehicle's own radiator as one fused row `id`, titled, sized and classed as `radiators.libsonnet` gives one, whose
+  // core and side tanks weigh `coreKg` of the pieces they draw, so only its class's fan and hoses keep their rows' masses.
+  fused(id, r, coreKg):
+    local c = classes[r.class];
+    local drawn = coreDrawn(r, c);
+    local accessories = fittingsOf(r, c);
+    assembly.fused(id, r.title, coreKg(drawn.pieces) + std.sum([a.massKg for a in accessories]), drawn, accessories),
   // How far the side tanks reach forward of a radiator's frame, so a part ahead of the radiator can stand clear of it.
   front: core.half + core.tank,
   // How far a radiator's fan and hoses reach back of its frame, so a part behind the radiator can stand clear of them.

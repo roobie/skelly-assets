@@ -32,13 +32,16 @@ local merged(core, dressed) = std.foldl(function(all, d)
   // The core and fused rows of a part whose whole dressed mass is `massKg`, so the core takes what its accessories
   // leave; `title` is the fused row's and `coreTitle` the core's.
   rows(fusedId, coreId, title, coreTitle, massKg, core, accessories):
-    local dressed = [fitted(a) for a in accessories];
     local accessoryMass = std.sum([a.massKg for a in accessories]);
     assert accessoryMass < massKg : fusedId + "'s accessories outweigh the whole part";
     [
       k.compound(coreId, massKg - accessoryMass, core.pieces, core.finish) + { title: coreTitle },
-      k.compound(fusedId, massKg, core.pieces + std.flattenArrays([d.pieces for d in dressed]), merged(core, dressed)) + { title: title },
+      self.fused(fusedId, title, massKg, core, accessories),
     ],
+  // The fused row alone, for a vehicle's own part that is never fitted as an assembly.
+  fused(fusedId, title, massKg, core, accessories):
+    local dressed = [fitted(a) for a in accessories];
+    k.compound(fusedId, massKg, core.pieces + std.flattenArrays([d.pieces for d in dressed]), merged(core, dressed)) + { title: title },
   // An accessory's own row, which moves as its drawing does; fused into its part, it stays put.
   row(id, title, massKg, drawn): k.compound(id, massKg, drawn.pieces, drawn.finish, motion=std.get(drawn, 'motion')) + { title: title },
   // Every site the part can take: its core's and each accessory's.

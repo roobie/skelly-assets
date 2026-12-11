@@ -131,6 +131,11 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   motor: solid(density.steel, 0.5),
   // A heater's matrix of brass tubes and copper fins, about a tenth of the block it fills (an estimate).
   matrix: solid(density.brass, 0.1),
+  // A copper-and-brass radiator core drawn as the solid block its tubes and fins fill: copper fins 0.075 mm thick, 12 to
+  // the inch up its height, and flattened brass tubes with 0.15 mm walls at an 11 mm pitch across its width (estimates).
+  radiatorCore: { kgPerM3: 12 / 0.0254 * 0.075e-3 * density.copper + 2 * 0.15e-3 / 0.011 * density.brass },
+  // A radiator's side tank, brass sheet 0.8 mm thick (an estimate) round the box it is drawn as.
+  radiatorTank: { closedKgPerM2: 0.8e-3 * density.brass },
   // A wiring loom, a round bundle `diaMm` across drawn as a square bar `side` across: its wires packed to three
   // quarters of the bundle, each about a third copper and the rest its PVC insulation (estimates).
   loom(diaMm, side): { kgPerM3: 0.75 * (0.35 * density.copper + 0.65 * density.pvc) * round(diaMm) / (side * side) },

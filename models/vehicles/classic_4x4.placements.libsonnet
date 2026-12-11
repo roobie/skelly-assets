@@ -62,7 +62,8 @@ local mirrorY = s.waist - k.grain;
     // the axles' line, at the hubs' height.
     site.one('prop_shaft', 'classic_4x4_rear_shaft'),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
-    site.one('radiator', 'radiator_van', [s.front - 0.3, 0.5, 0]),
+    // The radiator is its own row at the shared van radiator's place and size (`classic_4x4.radiator.libsonnet`).
+    site.one('radiator', 'classic_4x4_radiator', [s.front - 0.3, 0.5, 0]),
     // The tank, 0.25 m tall, hangs 7.5 mm under the rear floor's 0.1 m pan, which stands low for the rear riders' heads.
     site.one('fuel_tank', 'fuel_tank_van', [s.rear + 0.42, body.inside(s).bootFloor - 0.1 - 0.25 - 0.0075, -0.16]),
     site.one('exhaust', 'exhaust_car', [s.rear + 0.42, s.hub - 0.132, 0.42]),
