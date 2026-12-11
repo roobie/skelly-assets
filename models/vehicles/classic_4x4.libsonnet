@@ -46,16 +46,11 @@ local rearShaftPieces = [
 // coolant through the radiator's side tanks, a fifth of its core where the tubes run among the fins, and a tenth of the
 // block as its water jacket (estimates, but the fuel's fill).
 local holder(id, ids, level, share=1) = local part = chassis.fitted(id); fluids.holder(id, part, ids, part.at, level, share);
-// The gearbox's one drawn case runs forward through its bell housing, where the clutch turns dry, so its oil stops at
-// the clutch's back.
-local gearbox = chassis.fitted('gearbox');
-local gearCase = [p for p in gearbox.pieces if p.id == 'case'][0];
-local gearOilCase = gearCase { max: [chassis.placed('engine', 'clutch').min[0] - gearbox.at[0], gearCase.max[1], gearCase.max[2]] };
 local liquids = [
   fluids.liquid('classic_4x4_fuel', 'Classic 4x4 fuel', m.fluids.petrol, [holder('fuel_tank', ['body'], 0.9)]),
   fluids.liquid('classic_4x4_engine_oil', 'Classic 4x4 engine oil', m.fluids.oil, [holder('engine', ['sump'], 0.25)]),
   fluids.liquid('classic_4x4_gear_oil', 'Classic 4x4 gear oil', m.fluids.gearOil, [
-    fluids.holder('gearbox', { pieces: [gearOilCase], finish: gearbox.finish }, ['case'], gearbox.at, 1 / 3, 0.5),
+    holder('gearbox', ['case'], 1 / 3, 0.5),
     fluids.holder('transfer_case', { pieces: transferPieces, finish: finish }, ['case'], [0, 0, 0], 1 / 3, 0.5),
   ]),
   fluids.liquid('classic_4x4_coolant', 'Classic 4x4 coolant', m.fluids.coolant, [
@@ -66,6 +61,7 @@ local liquids = [
 ];
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, body)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + chassis.rows + (import 'classic_4x4.controls.libsonnet').rows + liquids + [
   (import 'classic_4x4.engine.libsonnet').row,
+  (import 'classic_4x4.gearbox.libsonnet').row,
   // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },

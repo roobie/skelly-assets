@@ -41,7 +41,8 @@ local mirrorY = s.waist - k.grain;
     alternator: forward('alternator'),
     drive_belt: forward('drive_belt'),
   }) + [
-    site.one('gearbox', 'gearbox_inline', [0.63, s.gearboxBase, 0]),
+    // The gearbox is its own row at the shared inline gearbox's place and size (`classic_4x4.gearbox.libsonnet`).
+    site.one('gearbox', 'classic_4x4_gearbox', [0.63, s.gearboxBase, 0]),
     site.one('transfer_case', 'classic_4x4_transfer_case'),
     // The front axle is a live axle steered on swivel housings, its differential beside the sump
     // (`classic_4x4.axle.libsonnet`). Both axles carry the body on the springs over their seats and are located by links

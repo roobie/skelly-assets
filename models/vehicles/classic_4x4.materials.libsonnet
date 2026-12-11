@@ -55,9 +55,11 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // The steering column, a tube round its shaft, and the pedals' flat arms, drawn as square bars they fill about a
   // fifth of.
   steelBar: solid(density.steel, 0.2),
-  // A cast-iron gear case, its walls, gears and shafts about three tenths of the box it is drawn as, the rest oil and air
-  // (an estimate).
+  // A gear case, cast iron as the combined gearbox and transfer case's casing is (`changes/`), its walls, gears and
+  // shafts about three tenths of the box it is drawn as, the rest oil and air (an estimate).
   gearCase: solid(density.castIron, 0.3),
+  // A cast-iron wall `wallMm` thick drawn `drawn` m thick, as a bell housing is.
+  castWall(wallMm, drawn): solid(density.castIron, wallMm / 1000 / drawn),
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
   propTube(radius): solid(density.steel, 2 * 0.002 / radius),
