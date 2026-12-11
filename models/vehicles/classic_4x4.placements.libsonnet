@@ -29,7 +29,8 @@ local mirrorY = s.waist - k.grain;
     site.one('grille', 'classic_4x4_grille'),
     site.one('rear_bumper', 'classic_4x4_rear_bumper'),
     site.one('dashboard', 'classic_4x4_dashboard'),
-  ] + engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly') + [
+  // The engine's core is its own row, weighed as the reference's V8 (`classic_4x4.engine.libsonnet`).
+  ] + site.adjust(engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly'), over={ engine: { part: 'classic_4x4_engine' } }) + [
     site.one('gearbox', 'gearbox_inline', [0.63, s.gearboxBase, 0]),
     site.one('transfer_case', 'classic_4x4_transfer_case'),
     // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles carry the

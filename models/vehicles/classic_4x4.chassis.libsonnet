@@ -13,10 +13,11 @@ local s = import 'classic_4x4.spec.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
 local sites = (import 'classic_4x4.placements.libsonnet').sites;
 local shared = import 'models/vehicles/shared.libsonnet';
-// The part fitted at site `id` (`fluids.libsonnet`, `ofRow`), with where it stands.
+// The part fitted at site `id` (`fluids.libsonnet`, `ofRow`), with where it stands: a shared row, or the car's own
+// engine.
 local fitted(id) =
   local site = [x for x in sites if x.id == id][0];
-  local row = [r for r in shared if r.id == site.part][0];
+  local row = [r for r in shared + [import 'classic_4x4.engine.libsonnet'] if r.id == site.part][0];
   { pieces: std.parseJson(row.parts[0].params.pieces), finish: row.parts[0].finish, at: site.at };
 // The bounds of a piece of the part at site `id`, as it stands in the car.
 local placed(id, piece) = local part = fitted(id); k.bounds(k.moved([p for p in part.pieces if p.id == piece][0], part.at));

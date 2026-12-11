@@ -41,6 +41,7 @@ local liquids = [
   ]),
 ];
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + chassis.rows + (import 'classic_4x4.controls.libsonnet').rows + liquids + [
+  import 'classic_4x4.engine.libsonnet',
   // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },

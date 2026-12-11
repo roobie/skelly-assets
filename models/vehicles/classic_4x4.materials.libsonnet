@@ -75,6 +75,13 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   hollowBox(size, wallMm):
     local area = 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]);
     solid(density.steel, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+  // A steel tray, the same box open on top, as a sump or a valve cover is pressed.
+  tray(size, wallMm):
+    local area = size[0] * size[2] + 2 * (size[0] * size[1] + size[1] * size[2]);
+    solid(density.steel, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+  // A casting drawn as the solid it fills `aluminium` of in aluminium and `iron` of in cast iron and steel, as an engine's
+  // aluminium block fills its outline round its iron crank and liners.
+  casting(aluminium, iron): { kgPerM3: aluminium * density.aluminium + iron * density.castIron },
   // A closed steel can `radius` round and `length` long, of sheet `wallMm` thick, drawn as the solid cylinder it
   // encloses, as a brake servo's shells are.
   can(radius, length, wallMm): solid(density.steel, (2 * radius * length + 2 * radius * radius) * wallMm / 1000 / (radius * radius * length)),
