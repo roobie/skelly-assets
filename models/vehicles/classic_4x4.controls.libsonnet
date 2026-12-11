@@ -75,13 +75,14 @@ local brakePieces = [
   k.turned('clutch_master', 'iron', 'x', k.disc(clutchMaster.radius, clutchMaster.x[0], clutchMaster.x[1]), [0, clutchMaster.y, side * clutchMaster.z]),
   box('rear_line', 'steel', [rail.run[0], rail.frontRun[0] - g, out(rail.inner, rail.inner + g)[0]], [rail.run[1], rail.frontRun[0], out(rail.inner, rail.inner + g)[1]]),
 ];
-// The heater stands on the bulkhead's engine side in the middle, its matrix and fan inside its case, and the wipers'
+// The heater stands on the bulkhead's engine side in the middle, its matrix and blower inside its case, and the wipers'
 // motor on the other side of the middle from the driver, driving the rack that runs across under the cowl.
 local heater = { x: [0.7, 0.84], y: [0.9, 1.11], z: 0.17 };
 local heaterPieces = [
   box('case', 'steel', [heater.x[0], heater.y[0], -heater.z], [heater.x[1], heater.y[1], heater.z]),
-  box('matrix', 'copper', [0.72, 0.92, -0.12], [0.78, 1.08, 0.12]),
-  k.turned('fan', 'steel', 'z', k.disc(0.04, away(0.06, 0.14)[0], away(0.06, 0.14)[1]), [0.8, 1.0, 0]),
+  box('matrix', 'copper', [heater.x[0] + 0.005, 0.92, -0.12], [0.755, 1.08, 0.12]),
+  // The blower ahead of the matrix, its fan on its motor's shaft, weighed as the motor.
+  k.turned('blower', 'steel', 'z', k.disc(0.04, away(0.06, 0.14)[0], away(0.06, 0.14)[1]), [0.8, 1.0, 0]),
 ];
 local wiper = { x: [0.72, 0.8], y: 1.0, z: [0.3, 0.45], rack: { x: [0.7, 0.7 + g], y: [1.12, 1.12 + g], z: [0.55, 0.4] } };
 local wiperPieces = [
@@ -127,7 +128,7 @@ local loomPieces = [
     part('_heater', 'heater', heaterPieces, {
       steel: m.hollowBox([heater.x[1] - heater.x[0], heater.y[1] - heater.y[0], 2 * heater.z], 0.8),
       copper: m.matrix,
-    }, { fan: m.motor }),
+    }, { blower: m.motor }),
     part('_wipers', 'wiper motor and rack', wiperPieces, {
       steel: m.motor,
       iron: m.gearCase,
