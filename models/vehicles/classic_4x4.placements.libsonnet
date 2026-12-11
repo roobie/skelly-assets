@@ -8,7 +8,6 @@ local seats = import 'classic_4x4.seats.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
 local spare = carrier.room(carrier.wheels.wheel_205r16);
-local shape = (import 'car-shape.libsonnet')(s);
 // A door mirror's mount stands at the front foot of the door's glass, on the door's stepped skin across the car and on
 // voxel lines along and up it: a voxel under the waist, so its arm meets the top of the door's skin, and a voxel clear
 // behind the A-pillar's foot, which runs back over the door's front to 0.46 m at the waist, in the voxel copy as in the
