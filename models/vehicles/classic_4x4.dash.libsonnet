@@ -78,7 +78,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
   pedal:: pedal,
   speedometer:: [face, (nacelle.board[0] + nacelle.board[1]) / 2],
   rows(title):
-    local part(suffix, label, massKg, pieces, partFinish=finish) = k.compound('classic_4x4' + suffix, massKg, pieces, partFinish) + { title: title + ' ' + label };
+    local part(suffix, label, massKg, pieces, partFinish=finish, motion=null) = k.compound('classic_4x4' + suffix, massKg, pieces, partFinish, motion=motion) + { title: title + ' ' + label };
     [
       // An estimate: a pressed steel facia, its padding and the pedal box.
       part('_dashboard', 'dashboard', 18, [
@@ -146,8 +146,13 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
       // The rim is a ring of short boxes standing closer than their width, so it reads unbroken, and two spokes reach
-      // it from the boss.
-      part('_steering_wheel', 'steering wheel', 3, [
+      // it from the boss. It turns 1.9 turns each way to lock, the car's 3.8 lock to lock, on two pins inside its boss
+      // on the column's line.
+      local columnPins = [
+        k.turned('column_' + end[0], 'hub', 'y', k.disc(0.015, -0.015, 0.015), [wheel.hub[0] + end[1] * wheel.along[0], wheel.hub[1] + end[1] * wheel.along[1], wheel.hub[2]])
+        for end in [['a', 0.03], ['b', -0.03]]
+      ];
+      part('_steering_wheel', 'steering wheel', 3, columnPins + [
         local at = wheel.at(wheel.radius, 2 * std.pi * i / rimBoxes);
         local r = wheel.rim;
         box('rim_' + i, 'grip', [at[0] - r, at[1] - r, at[2] - r], [at[0] + r, at[1] + r, at[2] + r])
@@ -159,6 +164,6 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         box('spoke_%s_%d' % [if side > 0 then 'near' else 'far', i], 'hub', [at[0] - 0.016, at[1] - 0.016, at[2] - 0.016], [at[0] + 0.016, at[1] + 0.016, at[2] + 0.016])
         for side in [-1, 1]
         for i in std.range(0, 4)
-      ], { grip: 'polymer-black', hub: 'plastic-black' }),
+      ], { grip: 'polymer-black', hub: 'plastic-black' }, motion=k.motion.turn(columnPins, 1.9)),
     ],
 }
