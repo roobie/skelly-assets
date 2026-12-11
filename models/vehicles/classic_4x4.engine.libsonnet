@@ -14,8 +14,13 @@
 // The intake is an aluminium manifold; the sump and the valve covers pressed steel trays; the exhaust manifolds
 // cast-iron pipes; the pulleys cast iron (estimates). The flywheel is the cast-iron disc a 10.5-inch clutch bolts to
 // (the early car's clutch size, Rimmer Bros), its ring gear the 156-tooth one a 3.5's manual flywheel carries, at the
-// diameter and width measured on such a ring (estimates for this one's), and its body 25 mm deep (an estimate). The
-// timing cover and water pump are not drawn: the kit's pulleys stand on the block's front face, where they would be.
+// diameter and width measured on such a ring (estimates for this one's), and its body 25 mm deep (an estimate).
+//
+// The timing cover, which carries the oil pump, stands on the block's front face with the water pump on it, and the
+// pulleys, their belt and the alternator stand forward of them by their depth, the crank's pulley on a hub; this
+// engine's sites place the belt and alternator (`classic_4x4.placements.libsonnet`). The two weigh what the same
+// kit car's build weighed them at, as the drawn boxes hold; their sizes are estimates, their depths what the shared
+// radiator's fan leaves room for.
 local k = import 'kit.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
 local core = [r for r in import 'models/vehicles/shared.libsonnet' if r.id == 'engine_v8_petrol_core'][0].parts[0];
@@ -26,9 +31,19 @@ local volume(id) = local s = size(id); s[0] * s[1] * s[2];
 // The crank's axis runs along the sump's joint with the block, and its rear end at the block's rear face.
 local crank = bounds('block').min[1];
 local rear = bounds('block').min[0];
+local face = bounds('block').max[0];
 local flywheel = { radius: 0.156, ring: { radius: 0.3323 / 2, width: 0.01 }, depth: 0.025 };
 local clutch = { radius: 0.2665 / 2, depth: 0.055 };
-local pieces = shared + [
+// The cover's outline round the crank and the pump's axis, the pump's body and the crank pulley's hub.
+local pumpAxis = bounds('pump_pulley');
+local pump = { y: (pumpAxis.min[1] + pumpAxis.max[1]) / 2, radius: 0.06, depth: 0.03 };
+local cover = { depth: 0.04, below: 0.08, above: 0.07, half: 0.12 };
+local forward = cover.depth + pump.depth;
+local moved = ['crank_pulley', 'pump_pulley', 'alternator_boss'];
+local pieces = [if std.member(moved, p.id) then k.moved(p, [forward, 0, 0]) else p for p in shared] + [
+  k.box('timing_cover', 'casting', [face, crank - cover.below, -cover.half], [face + cover.depth, pump.y + cover.above, cover.half]),
+  k.turned('water_pump', 'casting', 'x', k.disc(pump.radius, face + cover.depth, face + forward), [0, pump.y, 0]) + { sides: 12 },
+  k.turned('crank_hub', 'pulley', 'x', k.disc(0.035, face + cover.depth, face + forward), [0, crank, 0]) + { sides: 12 },
   k.turned('flywheel', 'flywheel', 'x', [
     [rear - flywheel.depth, 0],
     [rear - flywheel.depth, flywheel.radius],
@@ -40,6 +55,7 @@ local pieces = shared + [
   ], [0, crank, 0]),
   k.turned('clutch', 'clutch', 'x', k.disc(clutch.radius, rear - flywheel.depth - clutch.depth, rear - flywheel.depth), [0, crank, 0]),
 ];
+local drawn(id) = [p for p in pieces if p.id == id][0];
 // The iron and steel parts inside the crankcase and each bank, in kg.
 local weighed = { crankshaft: 18.2, connectingRods: 4.5, camshaft: 2.7, rockerGear: 2.7, followers: 1.6 };
 local bore = 88.9;
@@ -61,9 +77,17 @@ local materials = {
   exhaust_far: self.exhaust_near,
   crank_pulley: m.casting(0, 0.5),
   pump_pulley: self.crank_pulley,
+  crank_hub: self.crank_pulley,
   alternator_boss: m.casting(1, 0),
   flywheel: m.casting(0, 1),
   clutch: m.clutch,
+  // Weighed: the timing cover with its oil pump, and the water pump.
+  timing_cover: m.weighedWhole(3.4, k.measure(drawn('timing_cover')).volume),
+  water_pump: m.weighedWhole(2.5, k.measure(drawn('water_pump')).volume),
 };
 local finish = core.finish + { flywheel: 'steel-spall-black', clutch: 'steel-grey' };
-k.compound('classic_4x4_engine', k.weigh(pieces, {}, materials), pieces, finish) + { title: 'Classic 4x4 V8 engine core' }
+{
+  // How far the pulleys, and so the belt and the alternator, stand forward of the shared core's.
+  forward: forward,
+  row: k.compound('classic_4x4_engine', k.weigh(pieces, {}, materials), pieces, finish) + { title: 'Classic 4x4 V8 engine core' },
+}

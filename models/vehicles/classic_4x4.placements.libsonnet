@@ -8,6 +8,11 @@ local seats = import 'classic_4x4.seats.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
 local spare = carrier.room(carrier.wheels.wheel_205r16);
+// The engine's own row stands its pulleys forward of the shared core's, on its timing cover and water pump, and the
+// belt and the alternator with them.
+local ownEngine = import 'classic_4x4.engine.libsonnet';
+local engineSites = engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly');
+local forward(id) = local at = [x.at for x in engineSites if x.id == id][0]; { at: [at[0] + ownEngine.forward, at[1], at[2]] };
 // A door mirror's mount stands at the front foot of the door's glass, on the door's stepped skin across the car and on
 // voxel lines along and up it: a voxel under the waist, so its arm meets the top of the door's skin, and a voxel clear
 // behind the A-pillar's foot, which runs back over the door's front to 0.46 m at the waist, in the voxel copy as in the
@@ -18,7 +23,8 @@ local mirrorY = s.waist - k.grain;
   title: 'Classic 4x4',
   overlaps: [
     site.overlap('shell', 'steering', 0.063, 'The steering shaft passes down through the inner wing to the box under it.'),
-    site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),  ],
+    site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),
+  ],
   sites: [
     site.one('shell', 'classic_4x4_shell'),
     site.one('windscreen', 'classic_4x4_windscreen'),
@@ -30,7 +36,11 @@ local mirrorY = s.waist - k.grain;
     site.one('rear_bumper', 'classic_4x4_rear_bumper'),
     site.one('dashboard', 'classic_4x4_dashboard'),
   // The engine's core is its own row, weighed as the reference's V8 (`classic_4x4.engine.libsonnet`).
-  ] + site.adjust(engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly'), over={ engine: { part: 'classic_4x4_engine' } }) + [
+  ] + site.adjust(engineSites, over={
+    engine: { part: 'classic_4x4_engine' },
+    alternator: forward('alternator'),
+    drive_belt: forward('drive_belt'),
+  }) + [
     site.one('gearbox', 'gearbox_inline', [0.63, s.gearboxBase, 0]),
     site.one('transfer_case', 'classic_4x4_transfer_case'),
     // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles carry the

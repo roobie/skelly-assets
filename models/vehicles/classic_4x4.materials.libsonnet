@@ -105,6 +105,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // An aluminium casting drawn as the solid `volume` it fills `aluminium` of, round the `ironKg` of iron and steel
   // parts it holds, each of those weighed or sized on its own.
   castingRound(aluminium, ironKg, volume): { kgPerM3: aluminium * density.aluminium + ironKg / volume },
+  // A part weighed whole at `kg`, spread over the solid `volume` it is drawn as.
+  weighedWhole(kg, volume): { kgPerM3: kg / volume },
   // The kg of a cast-iron tube `outerMm` and `innerMm` across and `lengthMm` long, as a cylinder liner is.
   ironTubeKg(outerMm, innerMm, lengthMm): density.castIron * std.pi / 4 * (std.pow(outerMm / 1000, 2) - std.pow(innerMm / 1000, 2)) * lengthMm / 1000,
   // A clutch's cover, diaphragm, pressure plate and driven plate, drawn as the solid disc they fill about a quarter of
