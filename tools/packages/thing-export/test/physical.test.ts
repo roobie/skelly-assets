@@ -3,6 +3,7 @@ import type { Domain, PartDef } from '@skelly/construct/assembly/schema.ts';
 import { applyPoint, scale } from '@skelly/construct/foundation/math.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { describe, expect, it } from 'vitest';
+import { authoredMeasure } from '../src/drawn.ts';
 import { assemblyProperties, modelParts, partProperties } from '../src/physical.ts';
 
 const definition = (solids: readonly Solid[]): PartDef => ({
@@ -96,6 +97,52 @@ describe('physical export', () => {
     ]);
     const result = partProperties(1, { part, massKg: 7 });
     expect(result.centreOfMass).toEqual([4, 0, 0]);
+  });
+
+  describe('a part weighed piece by piece', () => {
+    // A dense small block beside a light large one: by volume the centre sits near the large block, by mass near the
+    // small one.
+    const part = definition([
+      { id: 'lead', kind: 'box', box: { center: [0, 0, 0], half: [0.5, 0.5, 0.5] } },
+      { id: 'foam', kind: 'box', box: { center: [6, 0, 0], half: [1, 0.5, 0.5] } },
+    ]);
+
+    it('centres its mass on its pieces weighted by their masses, keeping the part mass', () => {
+      const result = partProperties(0.1, { part, massKg: 10, pieceMassKg: { lead: 9, foam: 1 } });
+      expect(result.massKg).toBe(10);
+      expect(result.centreOfMass[0]).toBeCloseTo(0.06, 12);
+      expect(result.centreOfMass.slice(1)).toEqual([0, 0]);
+    });
+
+    it('keeps the volume centre exactly when no piece masses are given', () => {
+      const unit = 0.1;
+      const result = partProperties(unit, { part, massKg: 10 });
+      let volume = 0;
+      let moment = [0, 0, 0];
+      for (const solid of part.solids) {
+        if (solid.kind !== 'box') throw new Error('fixture holds boxes');
+        const v = 8 * solid.box.half[0] * solid.box.half[1] * solid.box.half[2];
+        volume += v;
+        moment = moment.map((value, axis) => value + solid.box.center[axis]! * v);
+      }
+      expect(result.centreOfMass).toEqual(moment.map((value) => value * (unit / volume)));
+    });
+
+    it.each([
+      ['a piece without a mass', { lead: 10 }, 'its piece foam has no mass'],
+      ['a mass for no piece', { lead: 9, foam: 1, ghost: 1 }, 'has a mass for ghost, which is no piece of it'],
+      ['pieces weighing other than the part', { lead: 9, foam: 2 }, "not the part's 10 kg"],
+    ])('refuses %s', (_case, pieceMassKg, message) => {
+      expect(() => partProperties(1, { part, massKg: 10, pieceMassKg })).toThrow(message);
+    });
+
+    it('refuses a mass for a piece that measures no volume', () => {
+      const flat = (solid: Solid) =>
+        solid.id === 'foam' ? { volume: 0, centre: [6, 0, 0] as const } : authoredMeasure(solid);
+      expect(() => partProperties(1, { part, massKg: 10, pieceMassKg: { lead: 9, foam: 1 } }, flat)).toThrow(
+        'its piece foam weighs 1 kg but draws nothing to centre it on',
+      );
+    });
   });
 
   it('places physical centres in file metres and identifies nodes by instance family', () => {

@@ -174,6 +174,20 @@ describe('datums read off the drawn voxels', () => {
     }
   });
 
+  it('weights each piece by its mass at the centroid of its own drawn voxels', () => {
+    const block: Solid = { ...slab, id: 'block', box: { ...slab.box, center: [0.93, 0.27, 0.52] } };
+    const resolved = fixture([slab, block]);
+    const drawn = drawnGeometry(resolved, { voxelGrain: GRAIN });
+    const parts = modelParts(resolved, (_id, part) => ({ part, massKg: 4, pieceMassKg: { slab: 3, block: 1 } }), {
+      drawn,
+    });
+    const [heavy, light] = [slab, block].map((solid) => drawn.measure('body', solid).centre);
+    for (let axis = 0; axis < 3; axis += 1) {
+      expect(parts.body!.centreOfMass[axis]).toBeCloseTo((3 * heavy![axis]! + light![axis]!) / 4, 9);
+    }
+    expect(parts.body!.massKg).toBe(4);
+  });
+
   // Two finishes, the later painting over the earlier where they overlap, so a fill meshed in the wrong groups shows.
   it('writes the same file from the voxels its datums were read off as from its own sampling', () => {
     const resolved = fixture([slab, { ...slab, id: 'over', box: { ...slab.box, center: [0.41, 0.27, 0.52] } }]);

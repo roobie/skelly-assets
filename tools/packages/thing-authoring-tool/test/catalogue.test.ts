@@ -337,6 +337,36 @@ it('reports the authored mass and a positive drawn volume, which the showcase tu
   expect(physical.massKg).toBe(loaded.items[0]!.parts.reduce((sum, part) => sum + part.massKg, 0));
   expect(physical.volumeM3).toBeGreaterThan(0);
 });
+// The export of a 0.2 kg compound part, a small dense piece beside a long light one, with the piece masses given.
+const weighedPart = (pieceMassKg?: Readonly<Record<string, number>>) => {
+  const input = fixture();
+  const pieces = [
+    { id: 'heavy', slot: 'body', kind: 'box', min: [0, 0, 0], max: [0.02, 0.02, 0.02] },
+    { id: 'light', slot: 'body', kind: 'box', min: [0.1, 0, 0], max: [0.18, 0.02, 0.02] },
+  ];
+  const part = {
+    ...input.items[0]!.parts[0]!,
+    family: 'compound',
+    ports: [],
+    params: { pieces: JSON.stringify(pieces) },
+    ...(pieceMassKg ? { pieceMassKg } : {}),
+  };
+  const loaded = loadCatalogue({ ...input, items: [{ ...input.items[0], parts: [part], connections: [] }] });
+  return () =>
+    exportItem(loaded.items[0]!, loaded, { id: 'fixture', file: 'assets/models/fixture.glb' }, VOXEL).modelEntry.parts![
+      part.id
+    ]!;
+};
+it('centres a part weighed piece by piece on its pieces by their masses, keeping its mass', () => {
+  const byVolume = weighedPart()();
+  const byMass = weighedPart({ heavy: 0.15, light: 0.05 })();
+  expect(byMass.massKg).toBe(byVolume.massKg);
+  expect(byVolume.centreOfMass[0]).toBeCloseTo(0.114, 3);
+  expect(byMass.centreOfMass[0]).toBeCloseTo(0.0425, 3);
+});
+it('refuses piece masses that leave a piece of the part unweighed', () => {
+  expect(weighedPart({ heavy: 0.2 })).toThrow('its piece light has no mass');
+});
 it('refuses recipe mass ownership that differs from the authored item', () => {
   const item = catalogue.items[0]!;
   expect(() =>

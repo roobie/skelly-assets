@@ -131,6 +131,12 @@ const PartSchema = strictObject({
   family: name,
   params: record(name, string()),
   massKg: positive,
+  /**
+   * What each piece weighs, by the id of the solid it builds (a compound piece's own id), when the part is weighed
+   * piece by piece: the export then centres the part's mass on its pieces' drawn centres weighted by these masses,
+   * which must name every piece and sum to `massKg`. See `tools/packages/thing-export/src/physical.ts`.
+   */
+  pieceMassKg: optional(record(name, positive)),
   finish: record(name, material),
   /**
    * The catalogue item this part is, when it is one in its own right, as a doll held in a mannequin's arms is the doll.
