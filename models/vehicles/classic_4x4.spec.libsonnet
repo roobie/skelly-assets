@@ -40,6 +40,8 @@ local m = import 'classic_4x4.materials.libsonnet';
   // about its swivel housing comes within 0.42 m of the centreline, no higher than its top. The front arch's inner wall,
   // the chassis legs and the inner wings stand inboard of that, and stop under the engine's exhaust manifolds.
   frontWell: { face: 0.40625, top: 0.78 }, railHalf: 0.375, legOuter: 0.40625, towerOuter: 0.40625, towerTop: 0.84,
+  // The body sits on a separate ladder chassis, whose front rails stand where the legs would (`classic_4x4.chassis.libsonnet`).
+  ladderChassis: true,
   // The prop shafts run under the axles' line at the pinions' height. The gearbox carries its transfer case behind and
   // under it, on its right as the early two-door's did (Autocar 1970), which is the near side: the rear shaft leaves the
   // case on the centreline and the front shaft leaves an output on the near side, straight forward to the front axle's

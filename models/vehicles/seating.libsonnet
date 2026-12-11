@@ -465,5 +465,16 @@ local fit(why, pairs) = { why: why, pairs: pairs };
       ['barrel', 'saddle', 0.08],
       ],
     ),
+    fit(
+      'A liquid is drawn inside the tank, sump, gear case or radiator that holds it (`fluids.libsonnet`).',
+      [
+      ['coolant', 'engine', 0.207],
+      ['coolant', 'radiator', 0.045],
+      ['engine_oil', 'engine', 0.094],
+      ['fuel', 'fuel_tank', 0.209],
+      ['gear_oil', 'gearbox', 0.1],
+      ['gear_oil', 'transfer_case', 0.094],
+      ],
+    ),
   ],
 }

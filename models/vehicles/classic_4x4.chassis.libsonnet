@@ -1,0 +1,126 @@
+// The classic 4x4's ladder chassis and running gear, as the early two-door's (1970–79): two box-section rails joined by
+// crossmembers, live axles on coil springs and telescopic dampers, the front axle located by a radius arm each side and
+// the rear by a trailing link each side and an A-frame over its differential (`changes/`). The body sits low on the
+// axles, so the rails run under its floors, inboard of the axles' spring seats and stepping up over the rear axle, and
+// the springs fill what the body leaves over the seats: at the front up to the wheel well's top, at the rear up to the
+// rear floor. Every part is drawn where it stands in the car and weighs what it draws (`kit.libsonnet`, `weigh`).
+local k = import 'kit.libsonnet';
+local box = k.box;
+local body = import 'car-body.libsonnet';
+local s = import 'classic_4x4.spec.libsonnet';
+local m = import 'classic_4x4.materials.libsonnet';
+local sites = (import 'classic_4x4.placements.libsonnet').sites;
+local shared = import 'models/vehicles/shared.libsonnet';
+// The part fitted at site `id` (`fluids.libsonnet`, `ofRow`), with where it stands.
+local fitted(id) =
+  local site = [x for x in sites if x.id == id][0];
+  local row = [r for r in shared if r.id == site.part][0];
+  { pieces: std.parseJson(row.parts[0].params.pieces), finish: row.parts[0].finish, at: site.at };
+// The bounds of a piece of the part at site `id`, as it stands in the car.
+local placed(id, piece) = local part = fitted(id); k.bounds(k.moved([p for p in part.pieces if p.id == piece][0], part.at));
+local frontSeat = placed('front_axle', 'spring_seat_near');
+local rearSeat = placed('rear_axle', 'spring_seat_near');
+local frontDiff = placed('front_axle', 'diff');
+local frontKnuckle = placed('front_axle', 'knuckle_near');
+local rearDiff = placed('rear_axle', 'diff');
+local tank = placed('fuel_tank', 'body');
+// The axles' beams lie along the hubs' line, `beamRadius` round.
+local beamRadius = 0.0625;
+// The floors' undersides: the front floor's pan is 0.1 m deep under its top, and the rear floor's the same under the
+// raised floor behind the seats.
+local frontUnder = s.floor - 0.1;
+local rearUnder = body.inside(s).bootFloor - 0.1;
+// The rails, in section `width` across by `depth` deep. They stand inboard of the spring seats with their outer faces
+// over the exhaust's line, and under each floor: the front run under the front floor, clear over the exhaust, and the
+// rear run under the rear floor, clear over the rear axle's beam; a kick joins them ahead of the rear axle and another
+// rises from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, and
+// stop at the front bumper and the slam panel over it, `bumperBack`.
+local bumperBack = (import 'car-shape.libsonnet')(s).nose - 0.05;
+local rail = { inner: 0.33, outer: 0.41, width: self.outer - self.inner, depth: 0.08 };
+local frontRun = [frontUnder - rail.depth, frontUnder];
+local rearRun = [rearUnder - rail.depth, rearUnder];
+local frontKick = [s.aPost, s.frontAxle - s.arch];
+local rearKick = [s.rearFloorFront - 0.2, s.rearFloorFront];
+local tail = s.rear + 0.08;
+local leg = body.chassisLeg(s);
+local legSection = { width: leg.max[2] - leg.min[2], depth: leg.max[1] - leg.min[1] };
+// The crossmembers, each `rail.width` long along the car: one behind the front bumper between the front rails, one
+// behind the transfer case, one over the rear kick that the A-frame's arms reach forward to, one ahead of the fuel tank
+// and one at the tail behind it.
+local crossmember(name, x, y, half) = box(name, 'frame', [x, y[0], -half], [x + rail.width, y[1], half]);
+local aFrameCross = rearKick[0] + (rearKick[1] - rearKick[0] - rail.width) / 2;
+// Where the links meet the chassis: a bracket on each rail's outer face. The radius arms run back from the front beam to
+// brackets under the bulkhead, and the trailing links forward from the rear beam to brackets under the front floor.
+local radiusArmFoot = s.cowl;
+local trailingLinkFoot = -0.4;
+// The links run at the beams' height, a link `linkDepth` deep. A radius arm stands between the front differential and
+// the swivel housing, and a trailing link outboard of the exhaust's catalyst, inboard of the rear drum.
+local linkDepth = 0.06;
+local linkY = [s.hub - linkDepth / 2, s.hub + linkDepth / 2];
+local armZ = [frontDiff.max[2], frontKnuckle.min[2]];
+local trailingZ = [0.49, 0.54];
+local bracket(name, x, outer) = box(name, 'bracket', [x - rail.width / 2, frontRun[0], rail.outer], [x + rail.width / 2, frontRun[1], outer]);
+// The springs stand on the seats: the front ones between the wheel well's inner wall and the seat's outer edge, up to the
+// well's top, and the rear ones between the rail and the seat's outer edge, up to the rear floor. Each damper stands
+// beside its spring, behind it at the front and ahead of it at the rear, from the seat's foot.
+local spring(z0, z1, top) = { z: (z0 + z1) / 2, radius: (z1 - z0) / 2, top: top };
+local frontSpring = spring(s.frontWell.face, frontSeat.max[2], s.frontWell.top);
+local rearSpring = spring(rail.outer, rearSeat.max[2], rearUnder);
+local damperRadius = 0.025;
+local coil(seat, sp, x, wireMm, damperX) = {
+  pieces: [
+    k.turned('spring', 'spring', 'y', k.disc(sp.radius, seat.max[1], sp.top), [x, 0, sp.z]) + { sides: 12 },
+    k.turned('damper', 'damper', 'y', k.disc(damperRadius, seat.min[1], sp.top), [damperX, 0, sp.z]) + { sides: 8 },
+  ],
+  materials: { spring: m.coilSpring(2 * sp.radius, wireMm), damper: m.damper(damperRadius) },
+};
+local front = coil(frontSeat, frontSpring, s.frontAxle, 14, s.frontAxle - frontSpring.radius - damperRadius);
+local rear = coil(rearSeat, rearSpring, s.rearAxle, 15, s.rearAxle + rearSpring.radius + damperRadius);
+// The A-frame's ball joint sits on the rear differential's top, and its arms run forward and out from it to the
+// crossmember over the rear kick, each `armHalf` either side of its line, in plan.
+local apex = { x: [s.rearAxle - 0.04, s.rearAxle + 0.04], y: [rearDiff.max[1], rearDiff.max[1] + 0.05], half: 0.04 };
+local armHalf = 0.025;
+local planBar(name, a, b) =
+  local d = [b[0] - a[0], b[1] - a[1]];
+  local n = [-d[1] * armHalf / std.sqrt(d[0] * d[0] + d[1] * d[1]), d[0] * armHalf / std.sqrt(d[0] * d[0] + d[1] * d[1])];
+  k.yPrism(name, 'frame', [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], apex.y);
+local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
+local part(suffix, label, pieces, materials, byPiece={}) =
+  k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
+local chassisPieces = k.bothSides([
+  leg { id: 'front_rail', slot: 'frame', max: [bumperBack, super.max[1], super.max[2]] },
+  k.prism('front_kick', 'frame', [[frontKick[0], frontRun[0]], [frontKick[1], leg.min[1]], [frontKick[1], leg.max[1]], [frontKick[0], frontRun[1]]], [rail.inner, rail.outer]),
+  box('rail', 'frame', [rearKick[1], frontRun[0], rail.inner], [frontKick[0], frontRun[1], rail.outer]),
+  k.prism('rear_kick', 'frame', [[rearKick[0], rearRun[0]], [rearKick[1], frontRun[0]], [rearKick[1], frontRun[1]], [rearKick[0], rearRun[1]]], [rail.inner, rail.outer]),
+  box('rear_rail', 'frame', [tail, rearRun[0], rail.inner], [rearKick[0], rearRun[1], rail.outer]),
+  bracket('radius_arm_bracket', radiusArmFoot, armZ[1]),
+  bracket('trailing_link_bracket', trailingLinkFoot, trailingZ[1]),
+]) + [
+  crossmember('front_crossmember', bumperBack - rail.width, [leg.min[1], leg.min[1] + rail.depth], leg.min[2]),
+  crossmember('gearbox_crossmember', s.transferX[0] - rail.width, frontRun, rail.inner),
+  crossmember('a_frame_crossmember', aFrameCross, [apex.y[0], rearRun[1]], rail.inner),
+  crossmember('tank_crossmember', tank.max[0] + k.grain, rearRun, rail.inner),
+  crossmember('tail_crossmember', tail, rearRun, rail.inner),
+];
+{
+  fitted: fitted,
+  rows: [
+    part('_chassis', 'chassis', chassisPieces, { frame: m.boxSection(rail.width, rail.depth, m.chassisWallMm), bracket: m.boxSection(rail.width, linkDepth, m.linkWallMm) }, {
+      [side]: m.boxSection(legSection.width, legSection.depth, m.chassisWallMm)
+      for side in ['front_rail_near', 'front_rail_far']
+    }),
+    part('_front_spring', 'front spring and damper', front.pieces, front.materials),
+    part('_rear_spring', 'rear spring and damper', rear.pieces, rear.materials),
+    part('_radius_arm', 'radius arm', [
+      box('arm', 'frame', [radiusArmFoot + rail.width / 2, linkY[0], armZ[0]], [s.frontAxle - beamRadius, linkY[1], armZ[1]]),
+    ], { frame: m.boxSection(armZ[1] - armZ[0], linkDepth, m.linkWallMm) }),
+    part('_trailing_link', 'trailing link', [
+      box('link', 'frame', [s.rearAxle + beamRadius, linkY[0], trailingZ[0]], [trailingLinkFoot - rail.width / 2, linkY[1], trailingZ[1]]),
+    ], { frame: m.boxSection(trailingZ[1] - trailingZ[0], linkDepth, m.linkWallMm) }),
+    part('_a_frame', 'A-frame', [
+      box('ball_joint', 'frame', [apex.x[0], apex.y[0], -apex.half], [apex.x[1], apex.y[1], apex.half]),
+    ] + k.bothSides([
+      planBar('arm', [apex.half / 2, apex.x[1]], [rail.inner - armHalf, aFrameCross]),
+    ]), { frame: m.boxSection(2 * armHalf, apex.y[1] - apex.y[0], m.linkWallMm) }),
+  ],
+}

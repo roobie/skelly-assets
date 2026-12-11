@@ -46,4 +46,23 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
   propTube(radius): solid(density.steel, 2 * 0.002 / radius),
+  // A welded steel box section `width` by `depth`, drawn as the solid bar it closes round: its four walls fill their
+  // perimeter times their thickness of the section.
+  boxSection(width, depth, wallMm): solid(density.steel, 2 * (width + depth) * wallMm / 1000 / (width * depth)),
+  // The chassis's rails and crossmembers, in the 2 mm (14 swg) steel the workshop manual gives the maker's other box-
+  // section ladder chassis of the period (an estimate for this one), and the axles' locating links, fabricated from
+  // heavier plate (an estimate).
+  chassisWallMm: 2,
+  linkWallMm: 4,
+  // A coil spring of round wire `wireMm` across, drawn as the solid cylinder `diameter` across that it winds round: each
+  // turn is a ring of wire on the coil's mean diameter, one pitch p apart, so it fills π (D - d) d² / (p D²) of the
+  // cylinder. A spring's coils stand about three wires apart at ride height (an estimate), so p = 3 d.
+  coilSpring(diameter, wireMm):
+    local d = wireMm / 1000;
+    solid(density.steel, std.pi * (diameter - d) * d / (3 * diameter * diameter)),
+  // A telescopic damper drawn as the solid rod of its outer tube's `radius`: the outer and pressure tubes' 1.5 mm walls
+  // (estimates), and oil in half its bore.
+  damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },
+  // The liquids it carries, in kg/m³: petrol, engine and gear oil, and a half-and-half antifreeze coolant.
+  fluids: { petrol: 745, oil: 870, gearOil: 880, coolant: 1070 },
 }

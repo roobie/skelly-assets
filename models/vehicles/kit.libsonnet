@@ -167,8 +167,28 @@ local measure(piece) =
       thick: std.min(std.foldl(std.max, axial, axial[0]) - std.foldl(std.min, axial, axial[0]), 2 * std.foldl(std.max, radial, 0)),
     }
   else error piece.id + ' is a ' + piece.kind + ', which has no measure to weigh it by';
+// The box a piece fills, `min` and `max` in its part's frame, its clips aside.
+local bounds(piece) =
+  local lo(values) = std.foldl(std.min, values, values[0]);
+  local hi(values) = std.foldl(std.max, values, values[0]);
+  if piece.kind == 'box' then { min: piece.min, max: piece.max }
+  else if piece.kind == 'prism' then
+    // The frame axes a profile's two coordinates and the prism's length run along.
+    local axes = { z: [0, 1, 2], x: [1, 2, 0], y: [2, 0, 1] }[piece.axis];
+    local span(a) =
+      if a == axes[2] then [piece.start, piece.end]
+      else local i = if a == axes[0] then 0 else 1; [lo([p[i] for p in piece.profile]), hi([p[i] for p in piece.profile])];
+    { min: [span(a)[0] for a in [0, 1, 2]], max: [span(a)[1] for a in [0, 1, 2]] }
+  else if piece.kind == 'turned' then
+    local along = { x: 0, y: 1, z: 2 }[piece.axis];
+    local axial = [p[0] for p in piece.profile];
+    local radius = hi([p[1] for p in piece.profile]);
+    local span(a) = if a == along then [lo(axial), hi(axial)] else [-radius, radius];
+    { min: [piece.origin[a] + span(a)[0] for a in [0, 1, 2]], max: [piece.origin[a] + span(a)[1] for a in [0, 1, 2]] }
+  else error piece.id + ' is a ' + piece.kind + ', which has no bounds';
 {
   part: part,
+  bounds: bounds,
   box: box,
   prism: prism,
   xPrism: xPrism,

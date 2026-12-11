@@ -1,9 +1,11 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local driveline = import 'driveline.libsonnet';
+local fluids = import 'fluids.libsonnet';
 local vehicle = import 'classic_4x4.placements.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
+local chassis = import 'classic_4x4.chassis.libsonnet';
 local classic = import 'classic_4x4.pressings.libsonnet';
 local pressings = classic.rows(vehicle.title) + (import 'classic_4x4.dash.libsonnet').rows(vehicle.title);
 local own = [row.id for row in pressings] + classic.replaced;
@@ -20,7 +22,25 @@ local transferPieces = [
 local frontShaftPieces = [
   k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.shaftY, frontAxle.diffZ]),
 ];
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + [
+// The liquids it carries at its kerb weight: the tank filled to 90 %, as a kerb mass counts it, the sump's
+// oil standing a quarter of its depth, the gear oil a third of each case's depth in half the room its gears leave, and
+// coolant through the radiator's side tanks, a fifth of its core where the tubes run among the fins, and a tenth of the
+// block as its water jacket (estimates, but the fuel's fill).
+local holder(id, ids, level, share=1) = local part = chassis.fitted(id); fluids.holder(id, part, ids, part.at, level, share);
+local liquids = [
+  fluids.liquid('classic_4x4_fuel', 'Classic 4x4 fuel', m.fluids.petrol, [holder('fuel_tank', ['body'], 0.9)]),
+  fluids.liquid('classic_4x4_engine_oil', 'Classic 4x4 engine oil', m.fluids.oil, [holder('engine', ['sump'], 0.25)]),
+  fluids.liquid('classic_4x4_gear_oil', 'Classic 4x4 gear oil', m.fluids.gearOil, [
+    holder('gearbox', ['case'], 1 / 3, 0.5),
+    fluids.holder('transfer_case', { pieces: transferPieces, finish: finish }, ['case'], [0, 0, 0], 1 / 3, 0.5),
+  ]),
+  fluids.liquid('classic_4x4_coolant', 'Classic 4x4 coolant', m.fluids.coolant, [
+    holder('radiator', ['tank_near', 'tank_far'], 1),
+    holder('radiator', ['core'], 1, 0.2) + { name: 'radiator_core' },
+    holder('engine', ['block'], 1, 0.1),
+  ]),
+];
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + chassis.rows + liquids + [
   // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },

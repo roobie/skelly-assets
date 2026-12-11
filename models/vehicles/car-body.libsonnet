@@ -21,6 +21,9 @@ local inside(s) = {
   loadSide: s.glassIn - 0.04,
   bootFloor: std.get(s, 'bootFloor', 0.48 + std.get(s, 'lift', 0)),
 };
+// The near leg that carries the body's front, from the bulkhead to the nose beside the engine. A body on a ladder chassis
+// (`s.ladderChassis`) draws none, since its chassis's front rails stand there instead.
+local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'railHalf', 0.55)], [carShape(s).nose, 0.42 + std.get(s, 'lift', 0), std.get(s, 'legOuter', 0.62)]);
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
@@ -243,7 +246,7 @@ local pressings(id, title, s) = {
       shape.across('rear_screen', 'glass', [[roofRear + grain + 0.08, s.roof], [roofRear + grain, s.roof], [s.deckFront + grain, s.waist], [s.deckFront + grain + 0.08, s.waist]], s.glassIn)
     else []) + bothSides(shape.stepped([
       box('sill', 'paint', [s.rearDoorArch, s.sill, s.skin - 0.02], [s.aPost, s.floor, s.side]),
-      box('chassis_leg', 'pan', [s.aPost, s.floor, rail], [nose, 0.42 + lift, std.get(s, 'legOuter', 0.62)]),
+    ] + (if std.get(s, 'ladderChassis', false) then [] else [chassisLeg(s)]) + [
       box('strut_tower', 'paint', [s.aPost + 0.05, 0.42 + lift, rail], [towerFront, std.get(s, 'towerTop', s.waist - 0.12), std.get(s, 'towerOuter', 0.6)]),
       box('a_post', 'paint', [s.cowl, s.floor, s.skin - 0.02], [s.aPost, s.waist, s.side]),
       box('b_pillar', 'paint', [s.bRear, s.floor, s.skin - 0.02], [s.bFront, s.waist, s.glassOut + 0.02]),
@@ -378,4 +381,5 @@ local pressings(id, title, s) = {
   rows(id, title, s): k.unborrowed(id, s, pressings(id, title, s)),
   opens: opens,
   inside: inside,
+  chassisLeg: chassisLeg,
 }

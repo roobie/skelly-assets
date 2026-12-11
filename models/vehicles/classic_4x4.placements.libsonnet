@@ -29,10 +29,12 @@ local mirrorY = s.waist - k.grain;
   ] + engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly') + [
     site.one('gearbox', 'gearbox_inline', [0.63, s.gearboxBase, 0]),
     site.one('transfer_case', 'classic_4x4_transfer_case'),
-    // The front axle is a live axle steered on swivel housings, its differential beside the sump; it hangs on its spring
-    // seats, which carry no springs or links yet.
+    // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles hang from the
+    // chassis on the springs over their seats (`classic_4x4.chassis.libsonnet`).
     site.one('front_axle', 'drive_axle_light', [s.frontAxle, s.hub - 0.37, 0]),
     site.one('rear_axle', 'beam_axle_light', [s.rearAxle, s.hub - 0.37, 0]),
+    site.one('chassis', 'classic_4x4_chassis'),
+    site.one('a_frame', 'classic_4x4_a_frame'),
     // The prop shafts and the exhaust run under the axles' line, so they ride at the hubs' height.
     site.one('prop_shaft', 'prop_shaft_short', [-0.5, s.shaftY, 0]),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
@@ -56,7 +58,16 @@ local mirrorY = s.waist - k.grain;
     // rear squab; which side the early two-door carried it on is not sourced.
     site.one('spare_wheel', 'spare_wheel_wall_carrier_205r16', [seats.benchBack - k.grain - spare.radius, s.loadDeck.top + spare.radius, body.inside(s).loadSide], stowed={ wheel: 'wheel_205r16' }),
     site.one('tow_hitch', 'tow_hitch', [s.rear + 0.02, 0.37, 0]),
+    // The liquids stand inside the parts that hold them (`fluids.libsonnet`).
+    site.one('fuel', 'classic_4x4_fuel'),
+    site.one('engine_oil', 'classic_4x4_engine_oil'),
+    site.one('gear_oil', 'classic_4x4_gear_oil'),
+    site.one('coolant', 'classic_4x4_coolant'),
   ]
+  + site.pair('front_spring', 'classic_4x4_front_spring')
+  + site.pair('rear_spring', 'classic_4x4_rear_spring')
+  + site.pair('radius_arm', 'classic_4x4_radius_arm')
+  + site.pair('trailing_link', 'classic_4x4_trailing_link')
   + site.pair('front_wing', 'classic_4x4_front_wing')
   + site.pair('front_door', 'classic_4x4_front_door')
   + site.pair('tail_lamp', 'classic_4x4_tail_lamp')
