@@ -54,6 +54,16 @@ local legSection = { width: leg.max[2] - leg.min[2], depth: leg.max[1] - leg.min
 // behind the transfer case, one over the rear kick that the A-frame's arms reach forward to, one ahead of the fuel tank
 // and one at the tail behind it.
 local crossmember(name, x, y, half) = box(name, 'frame',[x, y[0], -half], [x + rail.width, y[1], half]);
+// The outriggers, `rail.width` along the car, run out from the rails' outer faces under the body's sides: two under the
+// front floor, out to the sills, where the links' brackets and the exhaust's catalyst leave room, and one at the tail
+// beside the tail crossmember, out to the quarters. Each stands `outriggerDepth` deep under the front floor, between it
+// and the exhaust's catalyst, and the rails' depth at the tail. The body's mounts on them, the gussets at the
+// crossmembers' joints and the reference's outriggers by the rear wheels are not drawn: the drawn body stands straight
+// on them, the gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any
+// by the rear wheels.
+local outriggerDepth = 0.05;
+local frontOutriggers = [0.45, -0.2];
+local outrigger(name, x, y, out) = box(name, 'frame', [x, y[0], rail.outer], [x + rail.width, y[1], out]);
 local aFrameCross = rearKick[0] + (rearKick[1] - rearKick[0] - rail.width) / 2;
 // Where the links meet the chassis: a bracket on each rail's outer face. The radius arms run back from the front beam to
 // brackets under the bulkhead, and the trailing links forward from the rear beam to brackets under the front floor.
@@ -100,6 +110,10 @@ local planBar(name, a, b) =
   // The edge `side` of the line (±1) meets the line x = p's x.
   local corner(p, side) = [p[0] + side * n[0] - side * n[1] * u[0] / u[1], p[1]];
   k.yPrism(name, 'frame', [corner(a, -1), corner(b, -1), corner(b, 1), corner(a, 1)], apex.y);
+// The levelling unit, a self-pumping strut that holds the rear up under load, as the early car had at the rear
+// (`changes/`), lies under the A-frame's arms from the differential's front face forward to a bracket under the
+// crossmember they reach, `levelling.radius` round; the drawn floor leaves no room for it over them.
+local levelling = { radius: 0.03, y: apex.y[0] - 0.03 };
 local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
@@ -120,6 +134,11 @@ local chassisPieces = k.bothSides([
   box('rear_rail', 'frame', [tail, rearRun[0], rail.inner], [rearKick[0], rearRun[1], rail.outer]),
   bracket('radius_arm_bracket', radiusArmFoot, armZ[1]),
   bracket('trailing_link_bracket', trailingLinkFoot, trailingZ[1]),
+] + [
+  outrigger('front_outrigger_' + i, frontOutriggers[i], [frontUnder - outriggerDepth, frontUnder], s.skin - 0.02)
+  for i in std.range(0, std.length(frontOutriggers) - 1)
+] + [
+  outrigger('tail_outrigger', tail, rearRun, s.skin),
 ]) + [
   crossmember('front_crossmember', bumperBack - rail.width, [leg.min[1], leg.min[1] + rail.depth], leg.min[2]),
   crossmember('gearbox_crossmember', s.transferX[0] - rail.width, frontRun, rail.inner),
@@ -146,6 +165,10 @@ local chassisPieces = k.bothSides([
       ['rear_kick_' + side]: rearKickMember.material
       for side in ['near', 'far']
     } + {
+      ['front_outrigger_%d_%s' % [i, side]]: m.boxSection(rail.width, outriggerDepth, m.chassisWallMm)
+      for i in std.range(0, std.length(frontOutriggers) - 1)
+      for side in ['near', 'far']
+    } + {
       a_frame_crossmember: m.boxSection(rail.width, rearRun[1] - apex.y[0], m.chassisWallMm),
     }),
     part('_front_spring', 'front spring and damper', front.pieces, front.materials),
@@ -161,5 +184,9 @@ local chassisPieces = k.bothSides([
     ] + k.bothSides([
       planBar('arm', [apex.half / 2, apex.x[1]], [rail.inner - armHalf, aFrameCross]),
     ]), { frame: m.boxSection(2 * armHalf, apex.y[1] - apex.y[0], m.linkWallMm) }),
+    part('_levelling_unit', 'levelling unit', [
+      k.turned('strut', 'damper', 'x', k.disc(levelling.radius, rearDiff.max[0], aFrameCross), [0, levelling.y, 0]) + { sides: 8 },
+      box('bracket', 'bracket', [aFrameCross, apex.y[0] - 2 * levelling.radius, -0.04], [aFrameCross + rail.width, apex.y[0], 0.04]),
+    ], { damper: m.damper(levelling.radius), bracket: m.boxSection(0.08, 2 * levelling.radius, m.linkWallMm) }),
   ],
 }

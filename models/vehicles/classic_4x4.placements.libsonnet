@@ -38,6 +38,7 @@ local mirrorY = s.waist - k.grain;
     site.one('rear_axle', 'beam_axle_light', [s.rearAxle, s.hub - 0.37, 0]),
     site.one('chassis', 'classic_4x4_chassis'),
     site.one('a_frame', 'classic_4x4_a_frame'),
+    site.one('levelling_unit', 'classic_4x4_levelling_unit'),
     site.one('steering', 'classic_4x4_steering'),
     site.one('panhard_rod', 'classic_4x4_panhard_rod'),
     site.one('brakes', 'classic_4x4_brakes'),
