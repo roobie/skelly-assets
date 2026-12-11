@@ -76,13 +76,17 @@ local fittings(name) = fittingsOf(radiators[name], classOf(name));
     assembly.rows(fusedId(name), coreId(name), radiators[name].title, radiators[name].title + ' core', radiators[name].massKg, coreDrawn(radiators[name], classOf(name)), fittings(name))
     for name in std.objectFields(radiators)
   ]),
-  // A vehicle's own radiator as one fused row `id`, titled, sized and classed as `radiators.libsonnet` gives one, whose
-  // core and side tanks weigh `coreKg` of the pieces they draw, so only its class's fan and hoses keep their rows' masses.
-  fused(id, r, coreKg):
+  // A vehicle's own radiator as one fused row `id`, titled, sized and classed as `radiators.libsonnet` gives one, never
+  // split into its class's salvageable fan and hoses, so every piece it draws weighs by its own material rather than
+  // their rows' masses: `materials` gives the core's slots (`core`, `tanks`) and the fan's and hoses' (`shroud`, `fan`,
+  // `hose`), and `byPiece` any piece of them, such as the fan's `hub`, made otherwise (`assembly.libsonnet`, `weigh`).
+  fused(id, r, materials, byPiece={}):
     local c = classes[r.class];
     local drawn = coreDrawn(r, c);
     local accessories = fittingsOf(r, c);
-    assembly.fused(id, r.title, coreKg(drawn.pieces) + std.sum([a.massKg for a in accessories]), drawn, accessories),
+    assembly.fused(id, r.title, assembly.weigh(drawn, accessories, materials, byPiece), drawn, accessories),
+  // How thick the fan's shroud is drawn, so its wall can be weighed at its own gauge.
+  shroudWall: shroud,
   // How far the side tanks reach forward of a radiator's frame, so a part ahead of the radiator can stand clear of it.
   front: core.half + core.tank,
   // How far a radiator's fan and hoses reach back of its frame, so a part behind the radiator can stand clear of them.

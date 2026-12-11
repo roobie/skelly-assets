@@ -14,19 +14,23 @@ local plus(a, b) = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 // fitting's of the same row. The body paint slot keeps its name, so a site's paint repaints the fused part as it
 // repaints the core and each accessory (`docs/decisions/0024-named-paint-areas.md`).
 local paint = 'paint';
+local renamed(accessory, name) = accessory.site + '_' + name;
+local slotOf(accessory, slot) = if slot == paint then paint else renamed(accessory, slot);
 local fitted(accessory) = {
-  local role = accessory.site,
-  local named(slot) = if slot == paint then paint else role + '_' + slot,
   pieces: [
-    k.moved(piece, accessory.at) + { id: role + '_' + piece.id, slot: named(piece.slot) }
+    k.moved(piece, accessory.at) + { id: renamed(accessory, piece.id), slot: slotOf(accessory, piece.slot) }
     for piece in accessory.drawn.pieces
   ],
-  finish: { [named(slot)]: accessory.drawn.finish[slot] for slot in std.objectFields(accessory.drawn.finish) },
+  finish: { [slotOf(accessory, slot)]: accessory.drawn.finish[slot] for slot in std.objectFields(accessory.drawn.finish) },
 };
 // The finish of the core and its fitted accessories, which must agree on the body paint they share.
 local merged(core, dressed) = std.foldl(function(all, d)
   assert !std.objectHas(all, paint) || !std.objectHas(d.finish, paint) || all[paint] == d.finish[paint] : 'an assembly paints its parts in one finish';
   all + d.finish, dressed, core.finish);
+// The fused part's drawing: the core's pieces and its fitted accessories'.
+local fusedDrawing(core, accessories) =
+  local dressed = [fitted(a) for a in accessories];
+  { pieces: core.pieces + std.flattenArrays([d.pieces for d in dressed]), finish: merged(core, dressed) };
 
 {
   // The core and fused rows of a part whose whole dressed mass is `massKg`, so the core takes what its accessories
@@ -40,8 +44,18 @@ local merged(core, dressed) = std.foldl(function(all, d)
     ],
   // The fused row alone, for a vehicle's own part that is never fitted as an assembly.
   fused(fusedId, title, massKg, core, accessories):
-    local dressed = [fitted(a) for a in accessories];
-    k.compound(fusedId, massKg, core.pieces + std.flattenArrays([d.pieces for d in dressed]), merged(core, dressed)) + { title: title },
+    local drawn = fusedDrawing(core, accessories);
+    k.compound(fusedId, massKg, drawn.pieces, drawn.finish) + { title: title },
+  // The fused part weighed from every piece it draws (`kit.libsonnet`, `weigh`), for its `massKg`. `materials` and
+  // `byPiece` name the core's and each accessory drawing's own slots and pieces, so every fitting of one accessory
+  // weighs alike.
+  weigh(core, accessories, materials, byPiece={}):
+    local own(drawn, name) = std.member([p.id for p in drawn.pieces], name);
+    assert std.all([std.any([own(d, name) for d in [core] + [a.drawn for a in accessories]]) for name in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
+    k.weigh(fusedDrawing(core, accessories).pieces,
+            materials + { [slotOf(a, slot)]: materials[slot] for a in accessories for slot in std.objectFields(a.drawn.finish) if std.objectHas(materials, slot) },
+            { [name]: byPiece[name] for name in std.objectFields(byPiece) if own(core, name) }
+            + { [renamed(a, name)]: byPiece[name] for a in accessories for name in std.objectFields(byPiece) if own(a.drawn, name) }),
   // An accessory's own row, which moves as its drawing does; fused into its part, it stays put.
   row(id, title, massKg, drawn): k.compound(id, massKg, drawn.pieces, drawn.finish, motion=std.get(drawn, 'motion')) + { title: title },
   // Every site the part can take: its core's and each accessory's.

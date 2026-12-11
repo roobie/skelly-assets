@@ -141,6 +141,12 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   radiatorTank(length):
     local kgPerM2 = 0.8e-3 * density.brass;
     { closedKgPerM2: kgPerM2, kgPerM3: 2 * kgPerM2 / length },
+  // A radiator's moulded plastic fan, its blades 3 mm thick and its hub solid as drawn, inside a plastic shroud whose wall
+  // is 3 mm thick where it is drawn `drawn` m thick (all estimates, as is the plastic, the class drawing's finish).
+  fanBlade: sheet(3, density.plastic),
+  plasticWall(wallMm, drawn): solid(density.plastic, wallMm / 1000 / drawn),
+  // A coolant hose, rubber 5 mm thick round its bore, as a listed radiator hose of its size is (`changes/`), drawn as the solid cylinder `radius` round it wraps.
+  coolantHose(radius): solid(density.rubber, 1 - std.pow((radius - 0.005) / radius, 2)),
   // A wiring loom, a round bundle `diaMm` across drawn as a square bar `side` across: its wires packed to three
   // quarters of the bundle, each about a third copper and the rest its PVC insulation (estimates).
   loom(diaMm, side): { kgPerM3: 0.75 * (0.35 * density.copper + 0.65 * density.pvc) * round(diaMm) / (side * side) },

@@ -100,3 +100,20 @@ test('a liquid carries each filled piece under its holder-named id, by its volum
   assert.equal(row.parts[0].massKg, 150);
   assert.ok(Math.abs(tank_a - 50) < 1e-9 && Math.abs(tank_b - 100) < 1e-9);
 });
+
+test('a fused part weighs every fitting of an accessory by its drawing’s own slots and pieces', () => {
+  // A 10 kg core and one accessory fitted twice: its 1 kg arm by its slot, its pin by its own 2 kg.
+  const parts = `local a = import 'models/vehicles/assembly.libsonnet';
+    local core = { pieces: [k.box('body', 'c', [0, 0, 0], [1, 1, 1])], finish: { c: 'steel-grey' } };
+    local drawn = { pieces: [k.box('arm', 's', [0, 0, 0], [0.1, 0.1, 0.1]), k.box('pin', 's', [0, 0.1, 0], [0.1, 0.2, 0.1])],
+      finish: { s: 'steel-grey' } };
+    local fittings = [{ site: site, id: 'arm', massKg: 1, drawn: drawn, at: [0, 1, 0] } for site in ['left', 'right']];
+    local weighed(byPiece) = a.weigh(core, fittings, { c: { kgPerM3: 10 }, s: { kgPerM3: 1000 } }, byPiece);`;
+  const weighed = kit(`${parts} weighed({ pin: { kgPerM3: 2000 } })`);
+  assert.equal(weighed.massKg, 16);
+  const kg = Object.fromEntries(
+    Object.entries(weighed.pieceMassKg).map(([id, mass]) => [id, Math.round(mass * 1e9) / 1e9]),
+  );
+  assert.deepEqual(kg, { body: 10, left_arm: 1, left_pin: 2, right_arm: 1, right_pin: 2 });
+  assert.throws(() => kit(`${parts} weighed({ bolt: { kgPerM3: 2000 } })`), /byPiece names a piece not drawn/);
+});
