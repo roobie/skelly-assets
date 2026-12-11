@@ -29,8 +29,8 @@ local mirrorY = s.waist - k.grain;
   ] + engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly') + [
     site.one('gearbox', 'gearbox_inline', [0.63, s.gearboxBase, 0]),
     site.one('transfer_case', 'classic_4x4_transfer_case'),
-    // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles hang from the
-    // chassis on the springs over their seats (`classic_4x4.chassis.libsonnet`).
+    // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles carry the
+    // body on the springs over their seats and are located by links to the chassis (`classic_4x4.chassis.libsonnet`).
     site.one('front_axle', 'drive_axle_light', [s.frontAxle, s.hub - 0.37, 0]),
     site.one('rear_axle', 'beam_axle_light', [s.rearAxle, s.hub - 0.37, 0]),
     site.one('chassis', 'classic_4x4_chassis'),

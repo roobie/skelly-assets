@@ -79,13 +79,18 @@ local coil(seat, sp, x, wireMm, damperX) = {
 local front = coil(frontSeat, frontSpring, s.frontAxle, 14, s.frontAxle - frontSpring.radius - damperRadius);
 local rear = coil(rearSeat, rearSpring, s.rearAxle, 15, s.rearAxle + rearSpring.radius + damperRadius);
 // The A-frame's ball joint sits on the rear differential's top, and its arms run forward and out from it to the
-// crossmember over the rear kick, each `armHalf` either side of its line, in plan.
+// crossmember over the rear kick, each `armHalf` either side of its line, in plan. A bar from `a` to `b` (each [z, x])
+// is cut square to the car's length at both ends, so it stands flush on the joint's front face and the crossmember's
+// back face rather than running into them.
 local apex = { x: [s.rearAxle - 0.04, s.rearAxle + 0.04], y: [rearDiff.max[1], rearDiff.max[1] + 0.05], half: 0.04 };
 local armHalf = 0.025;
 local planBar(name, a, b) =
-  local d = [b[0] - a[0], b[1] - a[1]];
-  local n = [-d[1] * armHalf / std.sqrt(d[0] * d[0] + d[1] * d[1]), d[0] * armHalf / std.sqrt(d[0] * d[0] + d[1] * d[1])];
-  k.yPrism(name, 'frame', [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]], apex.y);
+  local length = std.sqrt(std.pow(b[0] - a[0], 2) + std.pow(b[1] - a[1], 2));
+  local u = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  local n = [-u[1] * armHalf, u[0] * armHalf];
+  // The edge `side` of the line (±1) meets the line x = p's x.
+  local corner(p, side) = [p[0] + side * n[0] - side * n[1] * u[0] / u[1], p[1]];
+  k.yPrism(name, 'frame', [corner(a, -1), corner(b, -1), corner(b, 1), corner(a, 1)], apex.y);
 local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
