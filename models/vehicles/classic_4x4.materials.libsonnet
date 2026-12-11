@@ -28,7 +28,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   pedalPad: sheet(10, density.rubber),
   // A vinyl headlining on its backing (an estimate).
   headlining: { kgPerM2: 0.8 },
-  // Latex foam on springs under a vinyl cover over its faces (estimates).
+  // Latex foam on springs under a vinyl cover (estimates). The cover weighs over the cushion's broad face only, an
+  // allowance for the whole of it rather than the vinyl's own weight per square metre.
   upholstery: solid(80) + { kgPerM2: 1.2 },
   // Moulded solids drawn at their size: the wheel's boss and the instruments' faces, needles and lamps; the wheel's
   // round rim stands in square boxes, so it fills a quarter circle of each.

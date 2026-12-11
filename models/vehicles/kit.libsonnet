@@ -142,7 +142,10 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   )
 );
 // A piece's volume and its least thickness, its clips aside: a leaning pane or pillar clipped out of its prism keeps
-// the prism's face, which is what a sheet weighs by, though a narrow member's face comes out larger than it is.
+// the prism's face, which is what a sheet weighs by, though a pane clipped narrower toward one edge, or a narrow
+// member, comes out larger than it is. A profile's thickness is exact for a strip of even width; for a tapering one, such
+// as a triangle filling a rounded corner, it is the mean width, so the face it gives runs along the profile's longest
+// edge whichever way the sheet truly runs.
 // A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
 // its profile's area swept about the axis at the profile's centroid (Pappus).
 local measure(piece) =
