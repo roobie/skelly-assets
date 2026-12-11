@@ -1,6 +1,6 @@
 // The classic 4x4's controls under the body: the steering from the bulkhead to the swivels, the Panhard rod that holds
 // the front axle across the car, the brake servo, the master cylinders and the rear brake line, the heater and the
-// wipers' motor and rack. Where each stands on the reference car is not sourced: each is drawn on the driver's side or
+// wipers' motor and rack, and the wiring's looms. Where each stands on the reference car is not sourced: each is drawn on the driver's side or
 // in the middle where the drawn parts around it leave room, and weighs what it draws (`kit.libsonnet`, `weigh`), its
 // walls and fills estimates for its kind of part.
 local k = import 'kit.libsonnet';
@@ -22,7 +22,7 @@ local strip(a, b, width) =
   [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]];
 local knuckle = chassis.placed('front_axle', 'knuckle_near');
 local beam = chassis.placed('front_axle', 'beam');
-local finish = { iron: 'steel-spall-black', steel: 'steel-spall-black', shaft: 'steel-grey', copper: 'steel-bright' };
+local finish = { iron: 'steel-spall-black', steel: 'steel-spall-black', shaft: 'steel-grey', copper: 'steel-bright', loom: 'plastic-black' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
 // The steering box stands in the driver's front wheel well, ahead of the tyre and under the inner wing's shelf, and its
@@ -89,6 +89,13 @@ local wiperPieces = [
   box('gear', 'iron', [wiper.rack.x[0], wiper.y + 0.04, away(0.36, 0.42)[0]], [wiper.rack.x[0] + 0.05, wiper.rack.y[0], away(0.36, 0.42)[1]]),
   box('rack', 'steel', [wiper.rack.x[0], wiper.rack.y[0], across(wiper.rack.z[0], wiper.rack.z[1])[0]], [wiper.rack.x[1], wiper.rack.y[1], across(wiper.rack.z[0], wiper.rack.z[1])[1]]),
 ];
+// The wiring's looms where the drawn parts leave them a run: one along the inner wing's shelf on the side away from the
+// steering, to the lamps, and one under the driver's side rail beside the brake line, to the tail. The looms behind
+// the facia and along the bulkhead are not drawn, as the facia, the heater and the pedals' box fill the room they run in.
+local loomPieces = [
+  box('engine_bay', 'loom', [0.88, 0.82, away(0.5, 0.5 + g)[0]], [1.8, 0.82 + g, away(0.5, 0.5 + g)[1]]),
+  box('rear', 'loom', [rail.run[0], rail.frontRun[0] - g, out(rail.inner + g, rail.inner + 2 * g)[0]], [rail.run[1], rail.frontRun[0], out(rail.inner + g, rail.inner + 2 * g)[1]]),
+];
 {
   rows: [
     part('_steering', 'steering gear', steeringPieces, {
@@ -128,5 +135,6 @@ local wiperPieces = [
       // The rack's tube round the cable it drives the wheel boxes by.
       rack: { kgPerM3: m.tube(12.7, 1, g).kgPerM3 + m.roundBar(6, g).kgPerM3 },
     }),
+    part('_wiring', 'wiring', loomPieces, { loom: m.loom(20, g) }),
   ],
 }

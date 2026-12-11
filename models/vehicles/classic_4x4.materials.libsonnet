@@ -3,7 +3,7 @@
 // outer panels (wings, door skins, body sides, roof) on a steel frame, and its bonnet and tailgate are steel (the
 // body construction section of the workshop manual, `changes/`). A thickness or a fill marked as an estimate is the
 // usual one for its kind of part, not one measured on the car.
-local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500 };
+local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {
@@ -85,6 +85,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   motor: solid(density.steel, 0.5),
   // A heater's matrix of brass tubes and copper fins, about a tenth of the block it fills (an estimate).
   matrix: solid(density.brass, 0.1),
+  // A wiring loom, a round bundle `diaMm` across drawn as a square bar `side` across: its wires packed to three
+  // quarters of the bundle, each about a third copper and the rest its PVC insulation (estimates).
+  loom(diaMm, side): { kgPerM3: 0.75 * (0.35 * density.copper + 0.65 * density.pvc) * round(diaMm) / (side * side) },
   // A telescopic damper drawn as the solid rod of its outer tube's `radius`: the outer and pressure tubes' 1.5 mm walls
   // (estimates), and oil in half its bore.
   damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },

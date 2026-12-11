@@ -44,6 +44,7 @@ local mirrorY = s.waist - k.grain;
     site.one('brakes', 'classic_4x4_brakes'),
     site.one('heater', 'classic_4x4_heater'),
     site.one('wipers', 'classic_4x4_wipers'),
+    site.one('wiring', 'classic_4x4_wiring'),
     // The prop shafts and the exhaust run under the axles' line, so they ride at the hubs' height.
     site.one('prop_shaft', 'prop_shaft_short', [-0.5, s.shaftY, 0]),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
