@@ -14,16 +14,32 @@ local doors = import 'classic_4x4.doors.libsonnet';
 local body = s + { partPieces: { _front_door: doors.pieces }, partMaterials+: { _front_door+: { pieces+: doors.materials } } };
 local frontAxle = driveline.axles.drive_axle_light;
 local finish = { steel: 'steel-grey' };
-// The transfer case's front output stands forward of the exhaust's front end; the front shaft runs from it into the
-// back of the front differential, as a shaft ends inside the unit it drives.
+// The transfer case stands from the centre's ground clearance up to the gearbox, its rear output on the centreline at
+// the case's foot. The front output stands forward of the exhaust's front end, low beside the case at the front
+// differential's pinion, and the front shaft runs level from it into the back of that differential, as a shaft ends
+// inside the unit it drives. The rear shaft falls from the rear output to the rear differential's pinion and ends
+// inside it as deep as the shared rear shafts do (`seating.libsonnet`).
+local outputHalf = s.transferOutputHalf;
 local frontOutput = [s.transferX[1] - 0.2, s.transferX[1]];
 local diffBack = s.frontAxle - frontAxle.diff.x;
+local rearAxle = import 'classic_4x4.axle.libsonnet';
+local rearDiffFront = s.rearAxle + rearAxle.diff.x;
 local transferPieces = [
-  k.box('case', 'steel', [s.transferX[0], s.shaftY - 0.06, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
-  k.box('front_output', 'steel', [frontOutput[0], s.shaftY - 0.06, 0.12], [frontOutput[1], s.shaftY + 0.06, frontAxle.diffZ + 0.07]),
+  k.box('case', 'steel', [s.transferX[0], s.centreClearance, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
+  k.box('front_output', 'steel', [frontOutput[0], s.pinionY - outputHalf, 0.12], [frontOutput[1], s.pinionY + outputHalf, frontAxle.diffZ + 0.07]),
 ];
 local frontShaftPieces = [
-  k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.shaftY, frontAxle.diffZ]),
+  k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.pinionY, frontAxle.diffZ]),
+];
+// A sloping shaft is drawn as the square bar its round tube fills, cut square to its length, so the rear one's end
+// stands back by its slope where its lower edge reaches furthest into the differential.
+local shaftSide = 2 * driveline.propShaftRadius;
+local rearShaftEnd =
+  local run = s.transferX[0] - rearDiffFront;
+  local rise = s.rearOutputY - s.pinionY;
+  rearDiffFront - 0.04 + shaftSide / 2 * rise / std.sqrt(run * run + rise * rise);
+local rearShaftPieces = [
+  k.bar('tube', 'steel', [rearShaftEnd, s.pinionY], [s.transferX[0], s.rearOutputY], shaftSide, [-shaftSide / 2, shaftSide / 2]),
 ];
 // The liquids it carries at its kerb weight: the tank filled to 90 %, as a kerb mass counts it, the sump's
 // oil standing a quarter of its depth, the gear oil a third of each case's depth in half the room its gears leave, and
@@ -53,4 +69,6 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
+  k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },
+  rearAxle.row,
 ])

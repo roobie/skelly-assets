@@ -42,11 +42,20 @@ local m = import 'classic_4x4.materials.libsonnet';
   frontWell: { face: 0.40625, top: 0.78 }, railHalf: 0.375, legOuter: 0.40625, towerOuter: 0.40625, towerTop: 0.84,
   // The body sits on a separate ladder chassis, whose front rails stand where the legs would (`classic_4x4.chassis.libsonnet`).
   ladderChassis: true,
-  // The prop shafts run under the axles' line at the pinions' height. The gearbox carries its transfer case behind and
-  // under it, on its right as the early two-door's did (Autocar 1970), which is the near side: the rear shaft leaves the
-  // case on the centreline and the front shaft leaves an output on the near side, straight forward to the front axle's
-  // differential beside the sump.
-  shaftY: self.hub - 0.072, gearboxBase: 0.45, transferX: [0.1, 0.5],
+  // The frame's datum, the centre rails' underside (the alignment drawing's DD), stands on the exhaust's pipes beside
+  // it, and the rails rise from it to their scaled depth. The front floor's pan lies on them, about a voxel under the
+  // floor's top, where the shared body would hang it down to its own underbody line (`changes/`).
+  frame: { datum: 0.34, depth: 0.15 },
+  floorPanFoot: self.frame.datum + self.frame.depth,
+  // The axles' pinions stand under the hubs' line, where each axle's shaft meets it. The gearbox carries its transfer
+  // case behind and under it, on its right as the early two-door's did (Autocar 1970), which is the near side: the rear
+  // shaft leaves the case on the centreline and falls to the rear axle's pinion, and the front shaft leaves an output on
+  // the near side, low beside the case, straight forward to the front axle's differential beside the sump. The case's
+  // underside is the lowest point under the middle of the car, standing at the ground clearance Rover's 1972 brochure
+  // gives there; the brochure doesn't say which part is lowest. Each output stands `transferOutputHalf` round its shaft,
+  // so the rear one's shaft leaves at `rearOutputY`.
+  pinionY: self.hub - 0.072, centreClearance: 0.32, gearboxBase: 0.45, transferX: [0.1, 0.5],
+  transferOutputHalf: 0.06, rearOutputY: self.centreClearance + self.transferOutputHalf,
   paint: 'paint-cream',
   // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin on its
   // steel frame, but its bulkheads, inner wings and front panel are the frame alone; its trim draws the steel inner

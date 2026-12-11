@@ -129,6 +129,16 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A wiring loom, a round bundle `diaMm` across drawn as a square bar `side` across: its wires packed to three
   // quarters of the bundle, each about a third copper and the rest its PVC insulation (estimates).
   loom(diaMm, side): { kgPerM3: 0.75 * (0.35 * density.copper + 0.65 * density.pvc) * round(diaMm) / (side * side) },
+  // An axle's welded steel casing, a tube `wallMm` thick, drawn as the solid rod `radius` round it wraps, with the
+  // two half shafts, round bars `shaftMm` across, inside it.
+  axleCasing(radius, wallMm, shaftMm):
+    local t = wallMm / 1000;
+    solid(density.steel, 1 - std.pow((radius - t) / radius, 2) + std.pow(shaftMm / 2000 / radius, 2)),
+  // A wheel's hub and brake, its castings, bearings and the stub axle they turn on, about three tenths of the drum they
+  // are drawn as (an estimate).
+  hub: solid(density.castIron, 0.3),
+  // A body mount's rubber bush, drawn at its size.
+  bush: solid(density.rubber),
   // A telescopic damper drawn as the solid rod of its outer tube's `radius`: the outer and pressure tubes' 1.5 mm walls
   // (estimates), and oil in half its bore.
   damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },

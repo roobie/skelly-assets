@@ -142,18 +142,20 @@ local pressings(id, title, s) = {
         box('front_liner_shelf', 'trim', [x0, step.top, step.face], [x1, step.top + 0.04, well]),
         box('front_liner_wall', 'trim', [x0, step.top, well], [x1, s.archTop + 0.0625, well + 0.04]),
       ],
-  // Open under the tunnel (`car-shape.libsonnet`, `tunnel`), the floor pan and bulkhead stand either side of it.
+  // Open under the tunnel (`car-shape.libsonnet`, `tunnel`), the floor pan and bulkhead stand either side of it. The pan
+  // hangs down to the body's underbody line unless `s.floorPanFoot` stands it higher, over a frame drawn under it.
   local tunnel =
     local t = shape.tunnel;
     local inner = t.half - t.wall;
+    local panFoot = std.get(s, 'floorPanFoot', 0.2 + lift);
     (if t.back > s.rearFloorFront then [
-      box('floor_pan', 'pan', [s.rearFloorFront, 0.2 + lift, -s.skin], [t.back, s.floor, s.skin]),
+      box('floor_pan', 'pan', [s.rearFloorFront, panFoot, -s.skin], [t.back, s.floor, s.skin]),
       box('carpet', 'carpet', [s.rearFloorFront, s.floor, -s.skin + 0.04], [t.back, s.floor + 0.01, s.skin - 0.04]),
     ] else []) + [
       box('tunnel', 'carpet', [t.back, t.top - t.wall, -t.half], [s.cowl, t.top, t.half]),
       box('bulkhead_over_tunnel', 'paint', [s.cowl, t.top - t.wall, -t.half], [s.aPost, s.waist - 0.04, t.half]),
     ] + bothSides([
-      box('floor_pan', 'pan', [t.back, 0.2 + lift, inner], [s.cowl, s.floor, s.skin]),
+      box('floor_pan', 'pan', [t.back, panFoot, inner], [s.cowl, s.floor, s.skin]),
       box('carpet', 'carpet', [t.back, s.floor, t.half], [s.cowl, s.floor + 0.01, s.skin - 0.04]),
       box('tunnel_side', 'carpet', [t.back, s.floor, inner], [s.cowl, t.top - t.wall, t.half]),
       box('bulkhead', 'paint', [s.cowl, s.floor, t.half], [s.aPost, s.waist - 0.04, s.skin - 0.02]),

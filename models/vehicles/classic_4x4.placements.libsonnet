@@ -46,7 +46,7 @@ local mirrorY = s.waist - k.grain;
     // The front axle is a live axle steered on swivel housings, its differential beside the sump. Both axles carry the
     // body on the springs over their seats and are located by links to the chassis (`classic_4x4.chassis.libsonnet`).
     site.one('front_axle', 'drive_axle_light', [s.frontAxle, s.hub - 0.37, 0]),
-    site.one('rear_axle', 'beam_axle_light', [s.rearAxle, s.hub - 0.37, 0]),
+    site.one('rear_axle', 'classic_4x4_rear_axle', [s.rearAxle, s.hub - 0.37, 0]),
     site.one('chassis', 'classic_4x4_chassis'),
     site.one('a_frame', 'classic_4x4_a_frame'),
     site.one('levelling_unit', 'classic_4x4_levelling_unit'),
@@ -56,8 +56,9 @@ local mirrorY = s.waist - k.grain;
     site.one('heater', 'classic_4x4_heater'),
     site.one('wipers', 'classic_4x4_wipers'),
     site.one('wiring', 'classic_4x4_wiring'),
-    // The prop shafts and the exhaust run under the axles' line, so they ride at the hubs' height.
-    site.one('prop_shaft', 'prop_shaft_short', [-0.5, s.shaftY, 0]),
+    // The prop shafts run from the transfer case to the axles' pinions (`classic_4x4.libsonnet`), and the exhaust under
+    // the axles' line, at the hubs' height.
+    site.one('prop_shaft', 'classic_4x4_rear_shaft'),
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
     site.one('radiator', 'radiator_van', [s.front - 0.3, 0.5, 0]),
     // The tank, 0.25 m tall, hangs 7.5 mm under the rear floor's 0.1 m pan, which stands low for the rear riders' heads.

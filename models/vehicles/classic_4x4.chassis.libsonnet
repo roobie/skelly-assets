@@ -1,11 +1,12 @@
 // The classic 4x4's ladder chassis and running gear, as the early two-door's (1970–79): two box-section rails joined by
 // crossmembers, live axles on coil springs and telescopic dampers, the front axle located by a radius arm each side and
-// the rear by a trailing link each side and an A-frame over its differential (`changes/`). The rails run under the
-// body's floors as drawn, inboard of the axles' spring seats and stepping up over the rear axle, and the springs fill
-// what the drawn body leaves over the seats: at the front up to the wheel well's top, at the rear up to the rear floor.
-// No turret or outrigger is drawn over a spring, as the drawn body leaves no room for one, so the springs bear on the
-// body's wells and floor. The underbody's heights have not been checked against the reference car's. Every part is
-// drawn where it stands in the car and weighs what it draws (`kit.libsonnet`, `weigh`).
+// the rear by a trailing link each side and an A-frame over its differential (`changes/`). The centre rails stand at
+// the frame's datum and depth (`classic_4x4.spec.libsonnet`, `frame`) with the body on mounts over them, and the rest of
+// the frame runs under the body's floors as drawn, inboard of the axles' spring seats and stepping up over the rear
+// axle. The springs fill what the drawn body leaves over the seats: at the front up to the wheel well's top, at the rear
+// up to the rear floor. No turret or outrigger is drawn over a spring, as the drawn body leaves no room for one, so the
+// springs bear on the body's wells and floor. Every part is drawn where it stands in the car and weighs what it draws
+// (`kit.libsonnet`, `weigh`).
 local k = import 'kit.libsonnet';
 local box = k.box;
 local body = import 'car-body.libsonnet';
@@ -17,7 +18,7 @@ local shared = import 'models/vehicles/shared.libsonnet';
 // engine.
 local fitted(id) =
   local site = [x for x in sites if x.id == id][0];
-  local row = [r for r in shared + [(import 'classic_4x4.engine.libsonnet').row] if r.id == site.part][0];
+  local row = [r for r in shared + [(import 'classic_4x4.engine.libsonnet').row, (import 'classic_4x4.axle.libsonnet').row] if r.id == site.part][0];
   { pieces: std.parseJson(row.parts[0].params.pieces), finish: row.parts[0].finish, at: site.at };
 // The bounds of a piece of the part at site `id`, as it stands in the car.
 local placed(id, piece) = local part = fitted(id); k.bounds(k.moved([p for p in part.pieces if p.id == piece][0], part.at));
@@ -29,24 +30,35 @@ local rearDiff = placed('rear_axle', 'diff');
 local tank = placed('fuel_tank', 'body');
 // The axles' beams lie along the hubs' line, `beamRadius` round.
 local beamRadius = 0.0625;
-// The floors' undersides: the front floor's pan is 0.1 m deep under its top, and the rear floor's the same under the
-// raised floor behind the seats.
-local frontUnder = s.floor - 0.1;
+// The rear floor's underside: its pan is 0.1 m deep under the raised floor behind the seats.
 local rearUnder = body.inside(s).bootFloor - 0.1;
-// The rails, drawn `width` across by `depth` deep. They stand inboard of the spring seats with their outer faces over
-// the exhaust's line, and under each floor: the front run under the front floor, clear over the exhaust, and the rear
-// run under the rear floor, clear over the rear axle's beam; a kick joins them ahead of the rear axle and another rises
-// from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, from the
-// kick's top to the front bumper and the slam panel over it, `bumperBack`. Each is drawn as deep and as wide as the
-// parts around it leave room for, and weighs that drawn section in the chassis's steel: the front floor stands 0.08 m
-// over the exhaust's pipes, the rear floor 0.14 m over the rear axle's beam, and the front rails stand in the wheel
-// wells' inner walls between the engine's alternator, the radiator's tanks and the tyres. A kick weighs its run's
-// section along its centreline. Their inner faces stand 635 mm apart, as the frame's alignment drawing gives them, and
-// their width scales from it (`changes/`).
+// The rails, drawn `width` across. They stand inboard of the spring seats with their outer faces over the exhaust's
+// line: the centre run from the frame's datum, on the exhaust's pipes, up to the front floor's pan at its scaled
+// `depth`, and the rear run under the rear floor, clear over the rear axle's beam, `memberDepth` deep; a kick joins them
+// ahead of the rear axle and another rises from the bulkhead into the front rails, which stand where the shell's legs
+// stood, beside the engine bay, from the kick's top to the front bumper and the slam panel over it, `bumperBack`. The
+// rear run and the front rails are drawn as deep and as wide as the parts around them leave room for: the rear floor
+// stands 0.14 m over the rear axle's beam, and the front rails stand in the wheel wells' inner walls between the
+// engine's alternator, the radiator's tanks and the tyres. Each member weighs its drawn section in the chassis's steel,
+// and a kick the mean of its two ends' sections along its centreline. Their inner faces stand 635 mm apart, as the
+// frame's alignment drawing gives them, and their width and the centre run's depth scale from it; the drawing doesn't
+// show the rear run's depth or the crossmembers', so they stand `memberDepth` deep, as the drawn parts round them
+// leave room for (`changes/`).
 local bumperBack = (import 'car-shape.libsonnet')(s).nose - 0.05;
-local rail = { inner: 0.635 / 2, width: 0.08, outer: self.inner + self.width, depth: 0.08 };
-local frontRun = [frontUnder - rail.depth, frontUnder];
-local rearRun = [rearUnder - rail.depth, rearUnder];
+local rail = { inner: 0.635 / 2, width: 0.0775, outer: self.inner + self.width, depth: s.frame.depth, memberDepth: 0.08 };
+local frontRun = [s.frame.datum, s.frame.datum + rail.depth];
+local rearRun = [rearUnder - rail.memberDepth, rearUnder];
+// The body's mounts, where the frame's alignment drawing stands them over its datum: on the centre outriggers 80.4 mm
+// over it and 660.4 mm out from the middle, and on the tail's 155.9 mm over it and 990.6 mm apart. Each is a rubber
+// bush `bush` tall on its outrigger and a steel bracket of the body's from the bush up to the floor over it, both
+// `mountHalf` either side of the mount across the car (estimates).
+local mounts = { centre: { pad: s.frame.datum + 0.0804, z: 0.6604, floor: s.floorPanFoot }, tail: { pad: s.frame.datum + 0.1559, z: 0.9906 / 2, floor: rearUnder } };
+local bush = 0.04;
+local mountHalf = 0.025;
+local mount(name, x, at) = [
+  box(name + '_bush', 'bush', [x, at.pad, at.z - mountHalf], [x + rail.width, at.pad + bush, at.z + mountHalf]),
+  box(name + '_bracket', 'mount', [x, at.pad + bush, at.z - mountHalf], [x + rail.width, at.floor, at.z + mountHalf]),
+];
 local frontKick = [s.aPost, s.frontAxle - s.arch];
 local rearKick = [s.rearFloorFront - 0.2, s.rearFloorFront];
 local tail = s.rear + 0.08;
@@ -56,13 +68,15 @@ local legSection = { width: leg.max[2] - leg.min[2], depth: leg.max[1] - leg.min
 // behind the transfer case, one over the rear kick that the A-frame's arms reach forward to, one ahead of the fuel tank
 // and one at the tail behind it.
 local crossmember(name, x, y, half) = box(name, 'frame',[x, y[0], -half], [x + rail.width, y[1], half]);
-// The outriggers, `rail.width` along the car, run out from the rails' outer faces under the body's sides: two under the
-// front floor, out to the sills, where the links' brackets and the exhaust's catalyst leave room, and one at the tail
-// beside the tail crossmember, out to the quarters. Each stands `outriggerDepth` deep under the front floor, between it
-// and the exhaust's catalyst, and the rails' depth at the tail. The body's mounts on them, the gussets at the
-// crossmembers' joints and the reference's outriggers by the rear wheels are not drawn: the drawn body stands straight
-// on them, with no room between for the rubber bushes the real body is bolted down through, the gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any
-// by the rear wheels.
+// The one behind the transfer case bridges the rear shaft, from the shaft's top as it leaves the case up to the rails'
+// top; the shaft falls away from it behind.
+local gearboxCross = [s.rearOutputY + (import 'driveline.libsonnet').propShaftRadius, frontRun[1]];
+// The outriggers, `rail.width` along the car and `outriggerDepth` deep (an estimate), run out from the rails' outer
+// faces under the body's sides, each topped by its mount's pad: two under the front floor, out to the sills, where the
+// links' brackets and the exhaust's catalyst leave room, and one at the tail beside the tail crossmember, out to the
+// quarters. The gussets at the crossmembers' joints and the reference's outriggers by the rear wheels are not drawn: the
+// gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any by the rear
+// wheels.
 local outriggerDepth = 0.05;
 local frontOutriggers = [0.45, -0.2];
 local outrigger(name, x, y, out) = box(name, 'frame', [x, y[0], rail.outer], [x + rail.width, y[1], out]);
@@ -77,7 +91,9 @@ local linkDepth = 0.06;
 local linkY = [s.hub - linkDepth / 2, s.hub + linkDepth / 2];
 local armZ = [frontDiff.max[2], frontKnuckle.min[2]];
 local trailingZ = [0.49, 0.54];
-local bracket(name, x, outer) = box(name, 'bracket', [x - rail.width / 2, frontRun[0], rail.outer], [x + rail.width / 2, frontRun[1], outer]);
+// A bracket stands `bracketDepth` up the rail's outer face from its foot, round the link's end (an estimate).
+local bracketDepth = 0.08;
+local bracket(name, x, outer) = box(name, 'bracket', [x - rail.width / 2, frontRun[0], rail.outer], [x + rail.width / 2, frontRun[0] + bracketDepth, outer]);
 // The springs stand on the seats: the front ones between the wheel well's inner wall and the seat's outer edge, up to the
 // well's top, and the rear ones between the rail and the seat's outer edge, up to the rear floor. Each damper stands
 // beside its spring, behind it at the front and ahead of it at the rear, from the seat's foot. The real springs'
@@ -116,15 +132,16 @@ local planBar(name, a, b) =
 // (`changes/`), lies under the A-frame's arms from the differential's front face forward to a bracket under the
 // crossmember they reach, `levelling.radius` round; the drawn floor leaves no room for it over them.
 local levelling = { radius: 0.03, y: apex.y[0] - 0.03 };
-local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
+local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', bush: 'rubber-black', mount: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
-// A kick rises from a run `from` ([x, y span]) to one `to`, and weighs the run's section along its centreline between
-// the two.
+// A kick rises from a run `from` ([x, y span]) to one `to`, and weighs the mean of the two runs' sections along its
+// centreline between them.
 local kick(name, from, to) = {
   piece: k.prism(name, 'frame', [[from.x, from.y[0]], [to.x, to.y[0]], [to.x, to.y[1]], [from.x, from.y[1]]], [rail.inner, rail.outer]),
   local mid(y) = (y[0] + y[1]) / 2,
-  material: m.boxMember(rail.width, rail.depth, m.chassisWallMm, std.sqrt(std.pow(to.x - from.x, 2) + std.pow(mid(to.y) - mid(from.y), 2)), k.measure(self.piece).volume),
+  local depth = ((from.y[1] - from.y[0]) + (to.y[1] - to.y[0])) / 2,
+  material: m.boxMember(rail.width, depth, m.chassisWallMm, std.sqrt(std.pow(to.x - from.x, 2) + std.pow(mid(to.y) - mid(from.y), 2)), k.measure(self.piece).volume),
 };
 local frontKickMember = kick('front_kick', { x: frontKick[0], y: frontRun }, { x: frontKick[1], y: [leg.min[1], leg.max[1]] });
 local rearKickMember = kick('rear_kick', { x: rearKick[0], y: rearRun }, { x: rearKick[1], y: frontRun });
@@ -136,14 +153,15 @@ local chassisPieces = k.bothSides([
   box('rear_rail', 'frame', [tail, rearRun[0], rail.inner], [rearKick[0], rearRun[1], rail.outer]),
   bracket('radius_arm_bracket', radiusArmFoot, armZ[1]),
   bracket('trailing_link_bracket', trailingLinkFoot, trailingZ[1]),
-] + [
-  outrigger('front_outrigger_' + i, frontOutriggers[i], [frontUnder - outriggerDepth, frontUnder], s.skin - 0.02)
+] + std.flattenArrays([
+  [outrigger('front_outrigger_' + i, frontOutriggers[i], [mounts.centre.pad - outriggerDepth, mounts.centre.pad], s.skin - 0.02)]
+  + mount('centre_mount_' + i, frontOutriggers[i], mounts.centre)
   for i in std.range(0, std.length(frontOutriggers) - 1)
-] + [
-  outrigger('tail_outrigger', tail, rearRun, s.skin),
 ]) + [
-  crossmember('front_crossmember', bumperBack - rail.width, [leg.min[1], leg.min[1] + rail.depth], leg.min[2]),
-  crossmember('gearbox_crossmember', s.transferX[0] - rail.width, frontRun, rail.inner),
+  outrigger('tail_outrigger', tail, [mounts.tail.pad - outriggerDepth, mounts.tail.pad], s.skin),
+] + mount('tail_mount', tail, mounts.tail)) + [
+  crossmember('front_crossmember', bumperBack - rail.width, [leg.min[1], leg.min[1] + rail.memberDepth], leg.min[2]),
+  crossmember('gearbox_crossmember', s.transferX[0] - rail.width, gearboxCross, rail.inner),
   crossmember('a_frame_crossmember', aFrameCross, [apex.y[0], rearRun[1]], rail.inner),
   crossmember('tank_crossmember', tank.max[0] + k.grain, rearRun, rail.inner),
   crossmember('tail_crossmember', tail, rearRun, rail.inner),
@@ -155,9 +173,17 @@ local chassisPieces = k.bothSides([
   rail: rail { frontRun: frontRun, run: [rearKick[1], frontKick[0]] },
   rows: [
     part('_chassis', 'chassis', chassisPieces, {
-      frame: m.boxSection(rail.width, rail.depth, m.chassisWallMm),
+      frame: m.boxSection(rail.width, rail.memberDepth, m.chassisWallMm),
       bracket: m.boxSection(rail.width, linkDepth, m.linkWallMm),
+      bush: m.bush,
+      // A body mount's bracket, a pressed steel channel that fills about a fifth of the box it is drawn as (an estimate).
+      mount: m.steelFill(0.2),
     }, {
+      ['rail_' + side]: m.boxSection(rail.width, rail.depth, m.chassisWallMm)
+      for side in ['near', 'far']
+    } + {
+      gearbox_crossmember: m.boxSection(rail.width, gearboxCross[1] - gearboxCross[0], m.chassisWallMm),
+    } + {
       ['front_rail_' + side]: m.boxSection(legSection.width, legSection.depth, m.chassisWallMm)
       for side in ['near', 'far']
     } + {
@@ -169,6 +195,9 @@ local chassisPieces = k.bothSides([
     } + {
       ['front_outrigger_%d_%s' % [i, side]]: m.boxSection(rail.width, outriggerDepth, m.chassisWallMm)
       for i in std.range(0, std.length(frontOutriggers) - 1)
+      for side in ['near', 'far']
+    } + {
+      ['tail_outrigger_' + side]: m.boxSection(rail.width, outriggerDepth, m.chassisWallMm)
       for side in ['near', 'far']
     } + {
       a_frame_crossmember: m.boxSection(rail.width, rearRun[1] - apex.y[0], m.chassisWallMm),
