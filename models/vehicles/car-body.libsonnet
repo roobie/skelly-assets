@@ -22,8 +22,11 @@ local inside(s) = {
   bootFloor: std.get(s, 'bootFloor', 0.48 + std.get(s, 'lift', 0)),
 };
 local pressings(id, title, s) = {
-  // A compound row of this car, titled with the car's title and the part's `label`.
-  local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) = k.compound(id + suffix, massKg, pieces, finish, anchors, motion) + { title: title + ' ' + label },
+  // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
+  // it names by suffix from their own pieces (`kit.libsonnet`, `weigh`) in place of `massKg`.
+  local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) =
+    local materials = std.get(std.get(s, 'partMaterials', {}), suffix);
+    k.compound(id + suffix, if materials == null then massKg else k.weigh(pieces, materials), pieces, finish, anchors, motion) + { title: title + ' ' + label },
   local shape = carShape(s),
   local lean = shape.tumble,
   local grain = shape.grain,

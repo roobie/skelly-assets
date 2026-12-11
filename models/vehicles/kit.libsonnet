@@ -141,6 +141,28 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
     if piece.axis == 'z' then { profile: std.reverse([[-p[0], p[1]] for p in piece.profile]) } else {}
   )
 );
+// A piece's volume and its least thickness, its clips aside: a lean trims a sliver off a piece, not a share of its mass.
+// A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
+// its profile's area swept about the axis at the profile's centroid (Pappus).
+local measure(piece) =
+  local edges(profile) = [[profile[i], profile[(i + 1) % std.length(profile)]] for i in std.range(0, std.length(profile) - 1)];
+  local cross2(e) = e[0][0] * e[1][1] - e[1][0] * e[0][1];
+  local area(profile) = std.abs(std.foldl(function(sum, e) sum + cross2(e), edges(profile), 0)) / 2;
+  local longest(profile) = std.foldl(std.max, [std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2)) for e in edges(profile)], 0);
+  if piece.kind == 'box' then
+    local sides = [piece.max[a] - piece.min[a] for a in [0, 1, 2]];
+    { volume: sides[0] * sides[1] * sides[2], thick: std.foldl(std.min, sides, sides[0]) }
+  else if piece.kind == 'prism' then
+    local length = piece.end - piece.start;
+    { volume: area(piece.profile) * length, thick: std.min(length, area(piece.profile) / longest(piece.profile)) }
+  else if piece.kind == 'turned' then
+    local axial = [p[0] for p in piece.profile];
+    local radial = [p[1] for p in piece.profile];
+    {
+      volume: 2 * std.pi * std.abs(std.foldl(function(sum, e) sum + (e[0][1] + e[1][1]) * cross2(e), edges(piece.profile), 0)) / 6,
+      thick: std.min(std.foldl(std.max, axial, axial[0]) - std.foldl(std.min, axial, axial[0]), 2 * std.foldl(std.max, radial, 0)),
+    }
+  else error piece.id + ' is a ' + piece.kind + ', which has no measure to weigh it by';
 {
   part: part,
   box: box,
@@ -211,6 +233,17 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   // The x of a fork raked back from its axle at (axle, hub), `rake` m for each metre it rises.
   forkX(axle, hub, rake): function(y) axle - (y - hub) * rake,
   compound(id, massKg, pieces, finish, anchors={}, motion=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion),
+  // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
+  // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
+  // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
+  // thickness, for a sheet drawn thicker than it is.
+  weigh(pieces, materials):
+    local kg(piece) =
+      assert std.objectHas(materials, piece.slot) : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
+      local m = measure(piece);
+      local material = materials[piece.slot];
+      m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0);
+    std.round(10 * std.foldl(function(sum, piece) sum + kg(piece), pieces, 0)) / 10,
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
   // Each is a hinge turning on its drawn pins, given as pieces or their ids, and opening `open` degrees toward one of
   // `towards`; or a slide `travel` m toward one, which with `stow` hides whatever it carries past the part's rest

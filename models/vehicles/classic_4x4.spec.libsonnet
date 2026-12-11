@@ -1,6 +1,7 @@
 // A short, upright two-door 4x4 after the 1970s two-door estates: 4.45 m long, 1.8 m wide and 1.8 m tall, with a
 // 2.54 m wheelbase, a low waist under deep near-vertical glass, a flat bonnet and a long rear overhang. Metres in the
 // vehicle frame.
+local m = import 'classic_4x4.materials.libsonnet';
 {
   rear: -2.345, front: 2.08, side: 0.9, skin: 0.835, sill: 0.4, floor: 0.52, waist: 1.15625, roof: 1.76,
   // The arches are round-topped. Their crown stands a little over the early two-door's, so the tyres clear it at full
@@ -44,5 +45,13 @@
   // case on the centreline and the front shaft leaves an output on the near side, straight forward to the front axle's
   // differential beside the sump.
   shaftY: self.hub - 0.072, gearboxBase: 0.45, transferX: [0.1, 0.5],
-  shellMass: 830, paint: 'paint-cream',
+  paint: 'paint-cream',
+  // The shared body's parts this car keeps weigh what they draw. The shell's inner wings and load-space sides stand
+  // where the steel inner panels do, which its trim draws.
+  partMaterials: {
+    _shell: { paint: m.bodySide, pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.toughenedGlass },
+    _windscreen: { glass: m.laminatedGlass },
+    _front_door: { paint: m.bodySide, trim: m.plasticTrim, glass: m.toughenedGlass },
+    _tail_lamp: { lens: m.plasticTrim },
+  },
 }

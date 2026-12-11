@@ -1,0 +1,4 @@
+---
+type: changed
+---
+`classic_4x4`'s own parts now weigh what they draw, each piece by its volume or its sheet's area and the material it is made of: the body's magnesium-aluminium outer panels on a steel frame, a steel bonnet and tailgate, laminated and toughened glass, and seats of a steel frame and upholstery. The shell is 266 kg rather than 830, which had stood in for the chassis the car does not draw; the bonnet is 27 kg, each door 17.7 kg, the transfer case 59.4 kg, and every other own part changes by a few kilograms. The car's parts now sum to 1,190 kg, 50.3 % of it on the front axle, against the reference's 1,724 kg kerb weight split evenly ([carfolio](https://www.carfolio.com/rover-range-rover-73304)): the rest is the ladder chassis, springs, fluids, wiring and trim the car does not yet draw.

@@ -13,6 +13,7 @@ local k = import 'kit.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local body = import 'car-body.libsonnet';
+local m = import 'classic_4x4.materials.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 local grain = shape.grain;
@@ -64,7 +65,8 @@ local letterFoot = s.waist - 4 * grain;
   // Where each headlamp's sealed beam stands, its back on the backing and its axis on voxel lines, so it draws round.
   headlamp: [back + grain, lampLine, 0.59375],
   rows(title):
-    local part(suffix, label, massKg, pieces, finish, motion=null) = k.compound('classic_4x4' + suffix, massKg, pieces, finish, motion=motion) + { title: title + ' ' + label };
+    // Each part weighs what it draws, of the materials it is made of.
+    local part(suffix, label, materials, pieces, finish, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials), pieces, finish, motion=motion) + { title: title + ' ' + label };
     local barHalf = s.side - 0.03;
     local crown = s.hoodBack;
     // The front voxel of the bonnet's nose, which carries the lettering between stretches of paint.
@@ -74,7 +76,7 @@ local letterFoot = s.waist - 4 * grain;
     // swings forward of the windscreen as it lifts, and its side edges up and forward off the wings' tops.
     local bonnetPins = k.hingePins('hinge', 'z', [s.aPost, hood(s.aPost), 0.7 * s.glassIn], [s.aPost, hood(s.aPost), -0.7 * s.glassIn]);
     [
-      part('_bonnet', 'bonnet', 13, k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
+      part('_bonnet', 'bonnet', { paint: m.steelPanel, vent: m.plasticTrim, badge: m.plasticTrim }, k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
         box('vent_' + i, 'vent', [vents.x[0], crown - thick, vents.z[i][0]], [vents.x[1], crown, vents.z[i][1]])
         for i in std.range(0, std.length(vents.z) - 1)
       ] + [
@@ -93,14 +95,14 @@ local letterFoot = s.waist - 4 * grain;
         prism('castellation', 'paint', [[castBack, lap], [face, lap], [face, hood(face) + grain], [castBack, hood(castBack) + grain]], [panelHalf, s.side]),
       ])) + bonnetPins, { paint: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
       // The wing stops at the bonnet's side edge, and behind the bonnet rises to its top.
-      part('_front_wing', 'front wing', 4, shape.stepped([
+      part('_front_wing', 'front wing', { paint: m.alloySkin }, shape.stepped([
         box('rear', 'paint', [s.aPost, s.sill, s.skin], [s.frontAxle - s.arch, lap, s.side]),
         box('top', 'paint', [s.aPost, lap, s.skin], [seam, hood(seam), s.side]),
         box('arch', 'paint', [s.frontAxle - s.arch, s.archTop, s.skin], [s.frontAxle + s.arch, lap, s.side]),
         box('nose', 'paint', [s.frontAxle + s.arch, 0.35 + s.lift, s.skin], [nose, lap, s.side]),
       ] + shape.aftCorner('corner_aft', 'paint', s.frontAxle, [s.skin, s.side])
       + shape.foreCorner('corner_fore', 'paint', s.frontAxle, [s.skin, s.side])), { paint: s.paint }),
-      part('_grille', 'grille', 3, [
+      part('_grille', 'grille', { trim: m.plasticTrim, vane: m.plasticTrim }, [
         box('backing', 'trim', [back, low, -panelHalf], [back + grain, high, panelHalf]),
         box('rail_top', 'trim', [back + grain, high - grain, -panelHalf], [face, high, panelHalf]),
         box('rail_foot', 'trim', [back + grain, low, -panelHalf], [face, low + grain, panelHalf]),
@@ -112,12 +114,12 @@ local letterFoot = s.waist - 4 * grain;
         for i in std.range(0, vaneCount - 1)
       ]), { trim: 'plastic-black', vane: 'plastic-charcoal' }),
       // The near side's lamp unit, on the wing's front outboard of the panel; its far twin mirrors it.
-      part('_front_lamp', 'front lamp', 0.5, [
+      part('_front_lamp', 'front lamp', { sidelamp: m.plasticTrim, indicator: m.plasticTrim }, [
         box('sidelamp', 'sidelamp', [back, low + grain, panelHalf], [face, lampLine, s.side]),
         box('indicator', 'indicator', [back, lampLine, panelHalf], [face, high, s.side]),
       ], { sidelamp: 'plastic-frosted', indicator: 'plastic-amber' }),
       // A bright bar the car's width, its ends capped round to the wings' corners.
-      part('_front_bumper', 'front bumper', 7, [
+      part('_front_bumper', 'front bumper', { bumper: m.bumperSteel }, [
         box('bar', 'bumper', [nose - 0.05, bumperFoot, -barHalf], [s.front, low, barHalf]),
       ] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [bumperFoot, low]),
@@ -127,7 +129,7 @@ local letterFoot = s.waist - 4 * grain;
       local rearFoot = s.bumperLow + s.lift;
       local rearTop = s.bumperTop + s.lift;
       local rearInner = s.rear + 0.08;
-      part('_rear_bumper', 'rear bumper', 6, [
+      part('_rear_bumper', 'rear bumper', { bumper: m.bumperSteel }, [
         box('bar', 'bumper', [s.rear, rearFoot, -barHalf], [rearInner, rearTop, barHalf]),
       ] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, s.rear], [s.side, s.rear + 2 * grain], [s.side, rearInner], [barHalf, rearInner]], [rearFoot, rearTop]),
@@ -136,14 +138,14 @@ local letterFoot = s.waist - 4 * grain;
       // and behind its pins, so it swings clear of the roof. It spans the opening to the D-pillars' inner faces, leaning
       // in with them.
       local upperPins = k.hingePins('hinge', 'z', [s.tailWaist + s.dLean, s.roof + 0.04, 0.7 * s.hatchSide], [s.tailWaist + s.dLean, s.roof + 0.04, -0.7 * s.hatchSide]);
-      part('_tailgate_upper', 'upper tailgate', 7, shape.across('glass', 'glass', [
+      part('_tailgate_upper', 'upper tailgate', { glass: m.toughenedGlass, paint: m.steelPanel }, shape.across('glass', 'glass', [
         [s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + s.dLean, s.roof], [s.tailWaist - 0.01 + s.dLean, s.roof],
       ], s.hatchSide) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
       // The panel hinges on its outer foot, on the bumper's top, so all of it stays over the sill as it drops and it lies
       // open on the bumper.
       local lowerPins = k.hingePins('hinge', 'z', [gateOut, s.rearSill, 0.7 * s.hatchSide], [gateOut, s.rearSill, -0.7 * s.hatchSide]);
       local faceGaps = between(-s.hatchSide, s.hatchSide, letters);
-      part('_tailgate_lower', 'lower tailgate', 11, [
+      part('_tailgate_lower', 'lower tailgate', { paint: m.closedSteel, badge: m.plasticTrim }, [
         box('skin', 'paint', [gateOut + grain, s.rearSill, -s.hatchSide], [s.tailWaist, s.waist, s.hatchSide]),
         box('face_low', 'paint', [gateOut, s.rearSill, -s.hatchSide], [gateOut + grain, letterFoot, s.hatchSide]),
         box('face_high', 'paint', [gateOut, letterFoot + grain, -s.hatchSide], [gateOut + grain, s.waist, s.hatchSide]),
