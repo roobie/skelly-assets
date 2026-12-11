@@ -18,6 +18,7 @@ local mirrorY = s.waist - k.grain;
   title: 'Classic 4x4',
   overlaps: [
     site.overlap('shell', 'steering', 0.063, 'The steering shaft passes down through the inner wing to the box under it.'),
+    site.overlap('engine', 'gear_oil', 0.049, "The clutch turns in the bell housing, the front of the gearbox's one drawn case, which its oil is drawn along."),
   ],
   sites: [
     site.one('shell', 'classic_4x4_shell'),
