@@ -26,8 +26,11 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A seat's pressed steel side frames and pan (an estimate), and the heavier plate its belts anchor to (an estimate).
   seatFrame: sheet(2, density.steel),
   anchorage: sheet(4, density.steel),
-  // A laminated windscreen and toughened door, quarter and tailgate glass (estimates).
-  laminatedGlass: sheet(6, density.glass),
+  // The rear body's floor, corrugated aluminium (Rover's 1972 brochure, `changes/`), 1.6 mm thick, its corrugations
+  // running a fifth longer than the floor they span (estimates).
+  corrugatedFloor: sheet(1.6 * 1.2, density.aluminium),
+  // Toughened glass, as the windscreen, doors, quarters and tailgate have it, laminated being the windscreen's option
+  // from 1971 (the 1972 option list, `changes/`); its thickness is an estimate.
   toughenedGlass: sheet(5, density.glass),
   // Moulded trim, lenses and the facia's crash roll (an estimate).
   plasticTrim: sheet(3, density.plastic),
