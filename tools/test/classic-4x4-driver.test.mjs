@@ -20,6 +20,7 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
  *   carpet: number;
  *   headliner: number;
  *   steering: Authored[];
+ *   steeringMotion: { kind: string; pins: string[]; turns: number };
  *   column: Authored;
  *   pads: { left: Authored; right: Authored };
  * }}
@@ -30,12 +31,9 @@ local s = import 'models/vehicles/classic_4x4.spec.libsonnet';
 local driver = import 'models/vehicles/classic_4x4.driver.libsonnet';
 local dash = import 'models/vehicles/classic_4x4.dash.libsonnet';
 local k = import 'models/vehicles/kit.libsonnet';
-local drawn = {
-  [row.id]: std.parseJson(row.parts[0].params.pieces)
-  for row in std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet'))
-};
+local rows = { [row.id]: row for row in std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet')) };
 local sites = { [site.id]: site for site in (import 'models/vehicles/placements.libsonnet').classic_4x4.sites };
-local placed(site) = [k.moved(p, sites[site].at) for p in drawn[sites[site].part]];
+local placed(site) = [k.moved(p, sites[site].at) for p in std.parseJson(rows[sites[site].part].parts[0].params.pieces)];
 local piece(site, id) = [p for p in placed(site) if p.id == id][0];
 driver + {
   wheel: { hub: dash.wheel.hub, radius: dash.wheel.radius, rim: dash.wheel.rim, along: dash.wheel.along },
@@ -44,6 +42,7 @@ driver + {
   carpet: s.floor + 0.01,
   headliner: s.roof - 0.02,
   steering: placed('steering_wheel'),
+  steeringMotion: rows[sites.steering_wheel.part].motion.stages[0],
   column: piece('dashboard', 'column'),
   pads: { left: piece('dashboard', 'clutch_pad'), right: piece('dashboard', 'brake_pad') },
 }`),
@@ -99,24 +98,71 @@ function distance(piece, p) {
 /**
  * The least distance from a limb, a segment of radius `radius` across the car at `z`, to any of `pieces`. It is sampled
  * along the segment, and a distance changes no faster than the point moves, so half the samples' spacing is taken off
- * to stay on the safe side of the true least distance.
+ * to stay on the safe side of the true least distance. `frame` carries a point of the limb into the pieces' frame.
  * @param {Point} from
  * @param {Point} to
  * @param {number} radius
  * @param {number} z
  * @param {readonly Authored[]} pieces
+ * @param {(p: Vec3) => Vec3} [frame]
  */
-function clearance(from, to, radius, z, pieces) {
+function clearance(from, to, radius, z, pieces, frame = (p) => p) {
   const steps = 200;
   let least = Infinity;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    /** @type {Vec3} */
-    const p = [from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), z];
+    const p = frame([from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), z]);
     for (const piece of pieces) least = Math.min(least, distance(piece, p) - radius);
   }
   return least - Math.hypot(to[0] - from[0], to[1] - from[1]) / steps / 2;
 }
+
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @returns {Vec3}
+ */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/**
+ * `p` turned `angle` radians right-handedly about the line through `on` along the unit vector `axis`.
+ * @param {Vec3} p
+ * @param {Vec3} on
+ * @param {Vec3} axis
+ * @param {number} angle
+ * @returns {Vec3}
+ */
+function turnedAbout(p, on, axis, angle) {
+  /** @type {Vec3} */
+  const v = [p[0] - on[0], p[1] - on[1], p[2] - on[2]];
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const along = (1 - c) * (axis[0] * v[0] + axis[1] * v[1] + axis[2] * v[2]);
+  const side = cross(axis, v);
+  return [
+    on[0] + c * v[0] + s * side[0] + along * axis[0],
+    on[1] + c * v[1] + s * side[1] + along * axis[1],
+    on[2] + c * v[2] + s * side[2] + along * axis[2],
+  ];
+}
+
+// The wheel turns on the pins its motion names, the line from its first pin to its last; the pins lie inside the boss,
+// so the rim, boss and spokes are what a leg can meet.
+const steering = (() => {
+  const { kind, pins, turns } = fit.steeringMotion;
+  assert.equal(kind, 'turn', 'the steering wheel turns');
+  assert.ok(turns > 0, 'the steering wheel turns some way to each lock');
+  const ends = pins.map((id) => {
+    const pin = fit.steering.find((piece) => piece.id === id);
+    return pin?.kind === 'turned'
+      ? /** @type {Vec3} */ (pin.origin)
+      : assert.fail(`the steering wheel has no pin ${id}`);
+  });
+  const [first, last] = [/** @type {Vec3} */ (ends.at(0)), /** @type {Vec3} */ (ends.at(-1))];
+  const span = Math.hypot(last[0] - first[0], last[1] - first[1], last[2] - first[2]);
+  /** @type {Vec3} */
+  const axis = [(last[0] - first[0]) / span, (last[1] - first[1]) / span, (last[2] - first[2]) / span];
+  return { on: first, axis, turns, pieces: fit.steering.filter((piece) => !pins.includes(piece.id)) };
+})();
 
 const { doll, pose } = fit;
 // Each leg's thigh and shin, either side of the driver's centre line.
@@ -130,16 +176,58 @@ const limbs = [-1, 1].flatMap((side) => {
 // The room a knee keeps under the wheel and its column, so a seated driver's legs move without brushing them.
 const KNEE_ROOM = 0.025;
 
-test("the seated classic 4x4 driver's legs clear the wheel and its column", (t) => {
-  for (const [what, pieces] of /** @type {const} */ ([
-    ['wheel', fit.steering],
-    ['column', [fit.column]],
-  ])) {
-    for (const limb of limbs) {
-      const room = clearance(limb.from, limb.to, limb.radius, limb.z, pieces);
-      t.diagnostic(`${limb.name} to the ${what}: ${(room * 1000).toFixed(0)} mm`);
-      assert.ok(room >= KNEE_ROOM, `the ${limb.name} comes within ${(room * 1000).toFixed(0)} mm of the ${what}`);
+test('the classic 4x4 steering wheel turns about its column, through its hub', () => {
+  const { hub, along } = fit.wheel;
+  // The turning line may run either way along the column, so it is held parallel to it rather than equal.
+  const across = Math.hypot(...cross(steering.axis, [along[0], along[1], 0]));
+  assert.ok(across < 1e-9, `the wheel turns about ${steering.axis}, not along the column`);
+  const off = turnedAbout(hub, steering.on, steering.axis, Math.PI / 2);
+  assert.ok(
+    Math.hypot(off[0] - hub[0], off[1] - hub[1], off[2] - hub[2]) < 1e-9,
+    'the hub stands off the turning line',
+  );
+});
+
+test("the seated classic 4x4 driver's legs clear the wheel at every angle it turns to, and its column", (t) => {
+  // A wheel stands the same a whole turn on, so locks past half a turn either way reach every angle it has.
+  const span = Math.min(steering.turns, 0.5) * 2 * Math.PI;
+  const samples = Math.ceil((span * 180) / Math.PI);
+  // A point of the wheel moves at most its reach from the turning line times the angle between two samples, so half that
+  // is taken off, as along the limb.
+  const { on, axis } = steering;
+  const reach = Math.max(
+    ...steering.pieces.flatMap((piece) => {
+      if (piece.kind !== 'box') return assert.fail(`the wheel's ${piece.id} is not a box`);
+      const [min, max] = [piece.min, piece.max];
+      return [min[0], max[0]].flatMap((x) =>
+        [min[1], max[1]].flatMap((y) =>
+          [min[2], max[2]].map((z) => Math.hypot(...cross(axis, [x - on[0], y - on[1], z - on[2]]))),
+        ),
+      );
+    }),
+  );
+  const between = (reach * span) / samples / 2;
+  for (const limb of limbs) {
+    let least = { room: Infinity, angle: 0 };
+    for (let i = -samples; i <= samples; i++) {
+      const angle = (span * i) / samples;
+      // The leg meets the wheel turned `angle` where it meets the wheel at rest with the leg turned back by `angle`.
+      const back = (/** @type {Vec3} */ p) => turnedAbout(p, on, axis, -angle);
+      const room = clearance(limb.from, limb.to, limb.radius, limb.z, steering.pieces, back) - between;
+      if (room < least.room) least = { room, angle };
     }
+    assert.ok(Number.isFinite(least.room), `the ${limb.name} was not measured against the turning wheel`);
+    const degrees = ((least.angle * 180) / Math.PI).toFixed(0);
+    t.diagnostic(`${limb.name} to the wheel: ${(least.room * 1000).toFixed(0)} mm, least at ${degrees} degrees`);
+    assert.ok(
+      least.room >= KNEE_ROOM,
+      `the ${limb.name} comes within ${(least.room * 1000).toFixed(0)} mm of the wheel turned ${degrees} degrees`,
+    );
+  }
+  for (const limb of limbs) {
+    const room = clearance(limb.from, limb.to, limb.radius, limb.z, [fit.column]);
+    t.diagnostic(`${limb.name} to the column: ${(room * 1000).toFixed(0)} mm`);
+    assert.ok(room >= KNEE_ROOM, `the ${limb.name} comes within ${(room * 1000).toFixed(0)} mm of the column`);
   }
 });
 
@@ -175,6 +263,8 @@ test("the seated classic 4x4 driver's head clears the headliner and both hands r
   }
 });
 
+// The speedometer is read on the straight, so the sight line is held clear of the wheel at rest; turned, a spoke may
+// cross it, as on the real car.
 test('the seated classic 4x4 driver sees the speedometer through the wheel', (t) => {
   /** @type {Vec3} */
   const eye = [pose.eye[0], pose.eye[1], fit.z];
@@ -198,6 +288,6 @@ test('the seated classic 4x4 driver sees the speedometer through the wheel', (t)
     const t = i / 400;
     /** @type {Vec3} */
     const p = [eye[0] + t * (dial[0] - eye[0]), eye[1] + t * (dial[1] - eye[1]), eye[2] + t * (dial[2] - eye[2])];
-    for (const piece of fit.steering) assert.ok(distance(piece, p) > 0, `the sight line meets ${piece.id}`);
+    for (const piece of steering.pieces) assert.ok(distance(piece, p) > 0, `the sight line meets ${piece.id}`);
   }
 });
