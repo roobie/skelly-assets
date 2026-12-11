@@ -63,7 +63,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   (import 'classic_4x4.engine.libsonnet').row,
   (import 'classic_4x4.gearbox.libsonnet').row,
   (import 'classic_4x4.radiator.libsonnet').row,
-  // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
+  // The transfer half of a combined gearbox and transfer case, a case of gears assumed cast iron as the gearbox's is.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
   k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },

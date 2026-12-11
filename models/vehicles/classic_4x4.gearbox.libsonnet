@@ -1,5 +1,5 @@
-// The classic 4x4's main gearbox, the four-speed half of its combined gearbox and transfer case, whose casing is cast
-// iron (`changes/`). It stands where the shared inline gearbox did, at that row's size, which its neighbours are fitted
+// The classic 4x4's main gearbox, the four-speed half of its combined gearbox and transfer case, whose gearbox casing
+// is cast iron (`changes/`); its bell housing is assumed cast iron too. It stands where the shared inline gearbox did, at that row's size, which its neighbours are fitted
 // round: the main case runs back from the clutch, and the bell housing forward of it is a cast wall round the flywheel
 // and clutch, which stay on the engine's row and are not counted here. The transfer half is the car's own transfer case.
 local k = import 'kit.libsonnet';

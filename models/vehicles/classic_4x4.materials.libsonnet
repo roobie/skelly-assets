@@ -55,10 +55,10 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // The steering column, a tube round its shaft, and the pedals' flat arms, drawn as square bars they fill about a
   // fifth of.
   steelBar: solid(density.steel, 0.2),
-  // A gear case, cast iron as the combined gearbox and transfer case's casing is (`changes/`), its walls, gears and
-  // shafts about three tenths of the box it is drawn as, the rest oil and air (an estimate).
+  // A gear case, cast iron as the main gearbox's casing is (`changes/`) and the transfer case's is assumed to be, its
+  // walls, gears and shafts about three tenths of the box it is drawn as, the rest oil and air (an estimate).
   gearCase: solid(density.castIron, 0.3),
-  // A cast-iron wall `wallMm` thick drawn `drawn` m thick, as a bell housing is.
+  // A cast-iron wall `wallMm` thick drawn `drawn` m thick, as the bell housing is assumed to be.
   castWall(wallMm, drawn): solid(density.castIron, wallMm / 1000 / drawn),
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
@@ -131,11 +131,16 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   motor: solid(density.steel, 0.5),
   // A heater's matrix of brass tubes and copper fins, about a tenth of the block it fills (an estimate).
   matrix: solid(density.brass, 0.1),
-  // A copper-and-brass radiator core drawn as the solid block its tubes and fins fill: copper fins 0.075 mm thick, 12 to
-  // the inch up its height, and flattened brass tubes with 0.15 mm walls at an 11 mm pitch across its width (estimates).
+  // A copper-and-brass radiator core drawn as the solid block its tubes and fins fill. Its flattened brass tubes run
+  // across the core between its side tanks, 11 mm apart up its height, and are taken as their two broad walls, 0.15 mm
+  // thick, their narrow edges and the headers left out; the copper fins between them are 0.075 mm thick, 12 to the inch
+  // across its width (all estimates).
   radiatorCore: { kgPerM3: 12 / 0.0254 * 0.075e-3 * density.copper + 2 * 0.15e-3 / 0.011 * density.brass },
-  // A radiator's side tank, brass sheet 0.8 mm thick (an estimate) round the box it is drawn as.
-  radiatorTank: { closedKgPerM2: 0.8e-3 * density.brass },
+  // A radiator's side tank, brass sheet 0.8 mm thick (an estimate) round the box it is drawn as, with its two ends
+  // `length` apart, the tubes' and hoses' openings in it not taken out.
+  radiatorTank(length):
+    local kgPerM2 = 0.8e-3 * density.brass;
+    { closedKgPerM2: kgPerM2, kgPerM3: 2 * kgPerM2 / length },
   // A wiring loom, a round bundle `diaMm` across drawn as a square bar `side` across: its wires packed to three
   // quarters of the bundle, each about a third copper and the rest its PVC insulation (estimates).
   loom(diaMm, side): { kgPerM3: 0.75 * (0.35 * density.copper + 0.65 * density.pvc) * round(diaMm) / (side * side) },
