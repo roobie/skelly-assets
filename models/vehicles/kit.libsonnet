@@ -13,16 +13,23 @@ local motionStops = [{ name: 'rest', clock: 0 }, { name: 'open', clock: 1 }];
 // turn's own clock goes rather than a choice; docs/decisions/0026-turn-motion.md.
 local turnStops = [{ name: 'rest', clock: 0 }, { name: 'first_lock', clock: 1 / 3 }, { name: 'second_lock', clock: 1 }];
 // A part that moves turns on the pins its motion names, so a hinge anchor would be a second, unchecked claim about
-// where it turns; docs/decisions/0015-motion-as-content.md.
+// where it turns; docs/decisions/0015-motion-as-content.md. `massKg` is a figure, or what `weigh` gives for the
+// part's own pieces, whose masses the part then carries.
 local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', motion=null) =
   assert !std.objectHas(anchors, 'hinge_a') && !std.objectHas(anchors, 'hinge_b')
          : id + ' carries a hinge_a or hinge_b anchor; a moving part turns on its motion\'s pins instead';
   local turns = motion != null && std.any([stage.kind == 'turn' for stage in motion]);
   assert !turns || std.length(motion) == 1 : id + ' turns, so its turn is its motion\'s only stage';
+  local weighed = std.isObject(massKg);
+  assert !weighed || std.set([p.id for p in dimensions.pieces]) == std.objectFields(massKg.pieceMassKg)
+         : id + ' is weighed by other pieces than it draws';
   {
     id: id,
     exportMass: exportMass,
-    parts: [{ id: 'body', family: family, massKg: massKg, params: params(dimensions), finish: finish, ports: [] } + paintable(dimensions, finish)],
+    parts: [
+      { id: 'body', family: family, massKg: if weighed then massKg.massKg else massKg, params: params(dimensions), finish: finish, ports: [] }
+      + paintable(dimensions, finish) + (if weighed then { pieceMassKg: massKg.pieceMassKg } else {}),
+    ],
     connections: [],
     anchors: { [name]: { part: 'body', solid: anchors[name][0], fraction: anchors[name][1] } for name in std.objectFields(anchors) },
   } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else motionStops } });
@@ -277,7 +284,9 @@ local bounds(piece) =
   // a sill is, weighs a `closedKgPerM2` of the faces round its length (`measure`, `round`), and anything run along a
   // member, as its welded flanges are, a `kgPerM` of its longest extent. `byPiece` gives the material of a piece, by its
   // id, that is made of something other than its slot's, since a finish slot groups pieces by how they look rather
-  // than what they are.
+  // than what they are. It gives the part's `massKg` and each piece's share of it by id, for `compound` to hand the
+  // export, which centres the part's mass on its pieces' masses rather than their volumes. The total is rounded, so
+  // every piece's own mass is scaled by the same factor to sum to it, which keeps their weighted centre where it is.
   weigh(pieces, materials, byPiece={}):
     assert std.all([std.member([piece.id for piece in pieces], id) for id in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
     local kg(piece) =
@@ -291,7 +300,12 @@ local bounds(piece) =
         else 0;
       m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
       + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long);
-    std.round(10 * std.foldl(function(sum, piece) sum + kg(piece), pieces, 0)) / 10,
+    local raw = { [piece.id]: kg(piece) for piece in pieces };
+    assert std.length(std.objectFields(raw)) == std.length(pieces) : 'two pieces weighed share an id';
+    assert std.all([raw[id] > 0 for id in std.objectFields(raw)]) : 'a piece weighs nothing: ' + std.join(', ', [id for id in std.objectFields(raw) if !(raw[id] > 0)]);
+    local rawSum = std.sum(std.objectValues(raw));
+    local massKg = std.round(10 * rawSum) / 10;
+    { massKg: massKg, pieceMassKg: { [id]: raw[id] * massKg / rawSum for id in std.objectFields(raw) } },
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
   // Each is a hinge turning on its drawn pins, given as pieces or their ids, and opening `open` degrees toward one of
   // `towards`; or a slide `travel` m toward one, which with `stow` hides whatever it carries past the part's rest

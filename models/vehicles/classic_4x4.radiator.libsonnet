@@ -8,5 +8,5 @@ local cooling = import 'cooling-kit.libsonnet';
 local van = (import 'radiators.libsonnet').radiator_van;
 {
   row: cooling.fused('classic_4x4_radiator', { title: 'Classic 4x4 radiator', class: van.class, width: van.width, height: van.height }, function(pieces)
-    k.weigh(pieces, { core: m.radiatorCore, tanks: m.radiatorTank(van.height) })),
+    k.weigh(pieces, { core: m.radiatorCore, tanks: m.radiatorTank(van.height) }).massKg),
 }
