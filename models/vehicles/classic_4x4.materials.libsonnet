@@ -22,8 +22,11 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   frameMember: { closedKgPerM2: $.steelPanel.kgPerM2, kgPerM: flanges + sealer },
   // The same member with an alloy panel over its outer face, as the body's sides are hung.
   skinnedMember: $.frameMember + { kgPerM2: $.alloySkin.kgPerM2 },
-  // A bumper's pressed steel channel (an estimate).
-  bumperSteel: sheet(3, density.steel),
+  // A bumper's pressed steel (an estimate), and its bar, a channel of it open behind, drawn as the solid bar it closes
+  // round: its face `height` tall and its top and bottom returns `depth` deep, run along the bar's length.
+  local bumperMm = 3,
+  bumperSteel: sheet(bumperMm, density.steel),
+  bumperChannel(depth, height): self.steelRun((height + 2 * depth) * bumperMm * 1000),
   // A seat's pressed steel side frames and pan (an estimate), and the heavier plate its belts anchor to (an estimate).
   seatFrame: sheet(2, density.steel),
   anchorage: sheet(4, density.steel),

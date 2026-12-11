@@ -66,7 +66,9 @@ local letterFoot = s.waist - 4 * grain;
   headlamp: [back + grain, lampLine, 0.59375],
   rows(title):
     // Each part weighs what it draws, of the materials it is made of.
-    local part(suffix, label, materials, pieces, finish, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials), pieces, finish, motion=motion) + { title: title + ' ' + label };
+    local part(suffix, label, materials, pieces, finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish, motion=motion) + { title: title + ' ' + label };
+    // A bumper's bar from `min` to `max`, weighed as the channel it is pressed as.
+    local bumperBar(min, max) = { piece: box('bar', 'bumper', min, max), byPiece: { bar: m.bumperChannel(max[0] - min[0], max[1] - min[1]) } };
     local barHalf = s.side - 0.03;
     local crown = s.hoodBack;
     // The front voxel of the bonnet's nose, which carries the lettering between stretches of paint.
@@ -119,21 +121,19 @@ local letterFoot = s.waist - 4 * grain;
         box('indicator', 'indicator', [back, lampLine, panelHalf], [face, high, s.side]),
       ], { sidelamp: 'plastic-frosted', indicator: 'plastic-amber' }),
       // A bright bar the car's width, its ends capped round to the wings' corners.
-      part('_front_bumper', 'front bumper', { bumper: m.bumperSteel }, [
-        box('bar', 'bumper', [nose - 0.05, bumperFoot, -barHalf], [s.front, low, barHalf]),
-      ] + k.bothSides([
+      local frontBar = bumperBar([nose - 0.05, bumperFoot, -barHalf], [s.front, low, barHalf]);
+      part('_front_bumper', 'front bumper', { bumper: m.bumperSteel }, [frontBar.piece] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [bumperFoot, low]),
-      ]), { bumper: s.bumperPaint }),
+      ]), { bumper: s.bumperPaint }, byPiece=frontBar.byPiece),
       // A black bar at the spec's rear bumper heights, shallow enough to stand mostly behind the rear panel rather than
       // deep in it, its ends capped round to the tail's corners.
       local rearFoot = s.bumperLow + s.lift;
       local rearTop = s.bumperTop + s.lift;
       local rearInner = s.rear + 0.08;
-      part('_rear_bumper', 'rear bumper', { bumper: m.bumperSteel }, [
-        box('bar', 'bumper', [s.rear, rearFoot, -barHalf], [rearInner, rearTop, barHalf]),
-      ] + k.bothSides([
+      local rearBar = bumperBar([s.rear, rearFoot, -barHalf], [rearInner, rearTop, barHalf]);
+      part('_rear_bumper', 'rear bumper', { bumper: m.bumperSteel }, [rearBar.piece] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, s.rear], [s.side, s.rear + 2 * grain], [s.side, rearInner], [barHalf, rearInner]], [rearFoot, rearTop]),
-      ]), { bumper: 'paint-charcoal' }),
+      ]), { bumper: 'paint-charcoal' }, byPiece=rearBar.byPiece),
       // The glass hinges on the roof's top rear edge, as the shared body's tailgate does: every point of it lies below
       // and behind its pins, so it swings clear of the roof. It spans the opening to the D-pillars' inner faces, leaning
       // in with them.
