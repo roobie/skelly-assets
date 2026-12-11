@@ -137,6 +137,14 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A wheel's hub and brake, its castings, bearings and the stub axle they turn on, about three tenths of the drum they
   // are drawn as (an estimate).
   hub: solid(density.castIron, 0.3),
+  // A steered axle's swivel housing, drawn as the closed ball it is: the ball, the housing round it and the joint and
+  // swivel pins inside, at the hub's three tenths of cast iron (an estimate).
+  swivel: solid(density.castIron, 0.3),
+  // A solid cast-iron brake disc, 14 mm thick (`changes/`).
+  brakeDisc: sheet(14, density.castIron),
+  // A disc brake's caliper, its two cast-iron halves and their pistons about seven tenths of the box it is drawn as,
+  // the rest the slot the disc runs in (an estimate).
+  caliper: solid(density.castIron, 0.7),
   // A body mount's rubber bush, drawn at its size.
   bush: solid(density.rubber),
   // A telescopic damper drawn as the solid rod of its outer tube's `radius`: the outer and pressure tubes' 1.5 mm walls

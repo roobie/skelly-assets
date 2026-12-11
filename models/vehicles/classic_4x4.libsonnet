@@ -22,8 +22,8 @@ local finish = { steel: 'steel-grey' };
 local outputHalf = s.transferOutputHalf;
 local frontOutput = [s.transferX[1] - 0.2, s.transferX[1]];
 local diffBack = s.frontAxle - frontAxle.diff.x;
-local rearAxle = import 'classic_4x4.axle.libsonnet';
-local rearDiffFront = s.rearAxle + rearAxle.diff.x;
+local axles = import 'classic_4x4.axle.libsonnet';
+local rearDiffFront = s.rearAxle + axles.diff.x;
 local transferPieces = [
   k.box('case', 'steel', [s.transferX[0], s.centreClearance, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
   k.box('front_output', 'steel', [frontOutput[0], s.pinionY - outputHalf, 0.12], [frontOutput[1], s.pinionY + outputHalf, frontAxle.diffZ + 0.07]),
@@ -70,5 +70,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
   k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },
-  rearAxle.row,
-])
+] + axles.rows)

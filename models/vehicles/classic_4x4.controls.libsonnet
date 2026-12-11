@@ -22,7 +22,7 @@ local strip(a, b, width) =
   local n = [-(b[1] - a[1]) / length * width / 2, (b[0] - a[0]) / length * width / 2];
   [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]];
 local knuckle = chassis.placed('front_axle', 'knuckle_near');
-local beam = chassis.placed('front_axle', 'beam');
+local beam = chassis.placed('front_axle', 'beam_near');
 local finish = { iron: 'steel-spall-black', steel: 'steel-spall-black', shaft: 'steel-grey', copper: 'steel-bright', loom: 'plastic-black', hose: 'plastic-black' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
@@ -73,12 +73,13 @@ local pedalBox = { x: [0.7, servo.x[0]], y: [0.72, 0.96], z: [0.2, 0.52] };
 local rail = chassis.rail;
 local wellWall = s.frontWell.face - 0.04;
 local sump = chassis.placed('engine', 'sump');
-local drum = chassis.placed('front_axle', 'drum_near');
+local disc = chassis.placed('front_axle', 'disc_near');
+local caliper = chassis.placed('front_axle', 'caliper_near');
 local frontLine = {
   x: brakeMaster.x[1],
   y: [sump.min[1] - g, sump.min[1]],
   z: [wellWall - g, wellWall],
-  cross: [drum.max[0], drum.max[0] + g],
+  cross: [disc.max[0], disc.max[0] + g],
 };
 local brakePieces = [
   box('pedal_box', 'steel', [pedalBox.x[0], pedalBox.y[0], out(pedalBox.z[0], pedalBox.z[1])[0]], [pedalBox.x[1], pedalBox.y[1], out(pedalBox.z[0], pedalBox.z[1])[1]]),
@@ -91,7 +92,7 @@ local brakePieces = [
   box('front_line_along', 'steel', [frontLine.x + g, frontLine.y[0], out(frontLine.z[0], frontLine.z[1])[0]], [frontLine.cross[0], frontLine.y[1], out(frontLine.z[0], frontLine.z[1])[1]]),
   box('front_line_across', 'steel', [frontLine.cross[0], frontLine.y[0], -wellWall], [frontLine.cross[1], frontLine.y[1], wellWall]),
 ] + k.bothSides([
-  box('front_hose', 'hose', [frontLine.cross[0], frontLine.y[0], wellWall], [frontLine.cross[1], frontLine.y[1], drum.min[2]]),
+  box('front_hose', 'hose', [frontLine.cross[0], frontLine.y[0], wellWall], [frontLine.cross[1], frontLine.y[1], caliper.min[2]]),
 ]);
 // The heater stands on the bulkhead's engine side in the middle, its matrix and blower inside its case, and the wipers'
 // motor on the other side of the middle from the driver, driving the rack that runs across under the cowl.
