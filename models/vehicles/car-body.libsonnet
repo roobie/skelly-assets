@@ -27,8 +27,10 @@ local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'r
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
-  // (`kit.libsonnet`, `weigh`).
-  local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) =
+  // (`kit.libsonnet`, `weigh`). `s.partPieces` adds, to the parts it names by suffix, the pieces a function of what the
+  // part draws gives, for what a car fits inside a shared panel, such as a door's hardware.
+  local part(suffix, label, massKg, drawn, finish, anchors={}, motion=null) =
+    local pieces = drawn + std.get(std.get(s, 'partPieces', {}), suffix, function(drawn) [])(drawn);
     local materials = std.get(std.get(s, 'partMaterials', {}), suffix);
     local massOf = if materials == null then massKg else k.weigh(pieces, materials.slots, std.get(materials, 'pieces', {}));
     k.compound(id + suffix, massOf, pieces, finish, anchors, motion) + { title: title + ' ' + label },

@@ -75,6 +75,16 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   local round(mm) = std.pi * std.pow(mm / 1000, 2) / 4,
   tube(outerMm, wallMm, side): solid(density.steel, (round(outerMm) - round(outerMm - 2 * wallMm)) / (side * side)),
   roundBar(outerMm, side): solid(density.steel, round(outerMm) / (side * side)),
+  // A rolled or pressed steel section of `mm2` square millimetres, as a channel or a flat bar is, along the length of the
+  // piece it is drawn as; a round tube `outerMm` across with `wallMm` walls; and a zig-zag spring of round wire `wireMm`
+  // across, whose wire runs `wirePerLength` times the length it spans.
+  steelRun(mm2): { kgPerM: density.steel * mm2 / 1e6 },
+  tubeRun(outerMm, wallMm): self.steelRun(1e6 * (round(outerMm) - round(outerMm - 2 * wallMm))),
+  zigzag(wireMm, wirePerLength): self.steelRun(1e6 * round(wireMm) * wirePerLength),
+  // A steel plate, as a window winder's backplate is pressed (an estimate).
+  plate: sheet(1.5, density.steel),
+  // A steel part drawn as the box it fills `fill` of, as a door lock's case or a hinge's leaves and knuckle are.
+  steelFill(fill): solid(density.steel, fill),
   // A rubber hose `outerMm` across round a `boreMm` bore, drawn as a square bar `side` across.
   hose(outerMm, boreMm, side): solid(density.rubber, (round(outerMm) - round(boreMm)) / (side * side)),
   // A forged arm, drawn at about its section.

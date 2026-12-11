@@ -9,6 +9,9 @@ local chassis = import 'classic_4x4.chassis.libsonnet';
 local classic = import 'classic_4x4.pressings.libsonnet';
 local pressings = classic.rows(vehicle.title) + (import 'classic_4x4.dash.libsonnet').rows(vehicle.title);
 local own = [row.id for row in pressings] + classic.replaced;
+// The shared body's parts as this car presses them, with the hardware it fits inside its doors.
+local doors = import 'classic_4x4.doors.libsonnet';
+local body = s + { partPieces: { _front_door: doors.pieces }, partMaterials+: { _front_door+: { pieces+: doors.materials } } };
 local frontAxle = driveline.axles.drive_axle_light;
 local finish = { steel: 'steel-grey' };
 // The transfer case's front output stands forward of the exhaust's front end; the front shaft runs from it into the
@@ -45,7 +48,7 @@ local liquids = [
     holder('engine', ['block'], 1, 0.1),
   ]),
 ];
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, s)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + chassis.rows + (import 'classic_4x4.controls.libsonnet').rows + liquids + [
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row) !std.member(own, row.id), (import 'car-body.libsonnet').rows('classic_4x4', vehicle.title, body)) + pressings + (import 'classic_4x4.seats.libsonnet').rows(vehicle.title) + chassis.rows + (import 'classic_4x4.controls.libsonnet').rows + liquids + [
   import 'classic_4x4.engine.libsonnet',
   // The transfer half of a combined gearbox and transfer case, a cast-iron case of gears.
   k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
