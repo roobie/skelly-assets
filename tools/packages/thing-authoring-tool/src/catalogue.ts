@@ -135,6 +135,10 @@ const PartSchema = strictObject({
    * What each piece weighs, by the id of the solid it builds (a compound piece's own id), when the part is weighed
    * piece by piece: the export then centres the part's mass on its pieces' drawn centres weighted by these masses,
    * which must name every piece and sum to `massKg`. See `tools/packages/thing-export/src/physical.ts`.
+   *
+   * The sum is held to rounding error only, so a producer that rounds the part's total scales every raw piece mass by
+   * `massKg / rawSum`: the masses then sum to the rounded total, and a common factor leaves their weighted centre where
+   * the raw masses put it, where nudging one piece to absorb the remainder would move it.
    */
   pieceMassKg: optional(record(name, positive)),
   finish: record(name, material),

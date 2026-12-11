@@ -143,6 +143,48 @@ describe('physical export', () => {
         'its piece foam weighs 1 kg but draws nothing to centre it on',
       );
     });
+
+    it('refuses piece masses on a part whose pieces share an id', () => {
+      const shared = definition([part.solids[0]!, { ...part.solids[1]!, id: 'lead' }]);
+      expect(() => partProperties(1, { part: shared, massKg: 10, pieceMassKg: { lead: 10 } })).toThrow(
+        'its pieces share an id',
+      );
+    });
+
+    it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('refuses a piece mass of %s', (foam) => {
+      expect(() => partProperties(1, { part, massKg: 10, pieceMassKg: { lead: 9, foam } })).toThrow(
+        `invalid mass ${foam} for its piece foam`,
+      );
+    });
+
+    // Two scales six orders of magnitude apart, so no absolute tolerance passes both pieces just inside and refuses both
+    // just outside, and exact equality refuses those inside.
+    it.each([
+      [0.01, 5e-10, true],
+      [0.01, 2e-9, false],
+      [10_000, 5e-10, true],
+      [10_000, 2e-9, false],
+    ])('holds a %s kg part to its piece masses off by a share of %s: accepted %s', (massKg, off, accepted) => {
+      const pieceMassKg = { lead: 0.9 * massKg, foam: 0.1 * massKg + off * massKg };
+      const weigh = () => partProperties(1, { part, massKg, pieceMassKg });
+      if (accepted) {
+        expect(weigh().massKg).toBe(massKg);
+      } else {
+        expect(weigh).toThrow(`not the part's ${massKg} kg`);
+      }
+    });
+
+    // As the kit weighs a part: raw piece masses whose sum is rounded to a tenth for the part's mass.
+    it('accepts raw piece masses scaled to a rounded total, keeping the centre they give', () => {
+      const raw = { lead: 9.0437, foam: 1.0291 };
+      const rawSum = raw.lead + raw.foam;
+      const massKg = Math.round(rawSum * 10) / 10;
+      expect(() => partProperties(1, { part, massKg, pieceMassKg: raw })).toThrow(`not the part's ${massKg} kg`);
+      const scaled = { lead: raw.lead * (massKg / rawSum), foam: raw.foam * (massKg / rawSum) };
+      const result = partProperties(1, { part, massKg, pieceMassKg: scaled });
+      expect(result.massKg).toBe(massKg);
+      expect(result.centreOfMass[0]).toBeCloseTo((6 * raw.foam) / rawSum, 12);
+    });
   });
 
   it('places physical centres in file metres and identifies nodes by instance family', () => {
