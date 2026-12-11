@@ -149,7 +149,9 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
 // A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
 // its profile's area swept about the axis at the profile's centroid (Pappus).
 // A box's or a prism's `long` is its longest extent, and `round` the area of its faces but its two smallest, which for a
-// long member are its ends: the sheet a closed section drawn as that solid is pressed from.
+// long member are its ends: the sheet a closed section drawn as that solid is pressed from. Both hold for a member drawn
+// as a box, or as a prism strip of even width whose longest profile edge or extrusion runs its length; a squat or
+// tapering prism has no one length to take, and a turned piece has neither.
 local measure(piece) =
   local edges(profile) = [[profile[i], profile[(i + 1) % std.length(profile)]] for i in std.range(0, std.length(profile) - 1)];
   local edgeLength(e) = std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2));
@@ -282,7 +284,11 @@ local bounds(piece) =
       local material = std.get(byPiece, piece.id, std.get(materials, piece.slot));
       assert material != null : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
       local m = measure(piece);
-      local per(key, measured) = if std.objectHas(material, key) then measured() * material[key] else 0;
+      local per(key, measured) =
+        if std.objectHas(material, key) then
+          assert piece.kind != 'turned' : piece.id + ' is turned, which has no length to weigh ' + key + ' by';
+          measured() * material[key]
+        else 0;
       m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
       + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long);
     std.round(10 * std.foldl(function(sum, piece) sum + kg(piece), pieces, 0)) / 10,

@@ -68,9 +68,10 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
     local foldPins = hinge([-r.depth, r.cushionTop], r.half);
     local tipPins = hinge([0, 0], r.half);
     local frameFront = f.cushion.front - 0.02;
-    // A seat back's or squab's frame, in the middle of its thickness, which stands at `foot` at `low` and leans back
+    // A seat back's or squab's frame, a straight one inside its upholstery, which stands at `foot` at `low` and leans back
     // `lean` by `high`, a voxel under its top: an upright up each side and a rail across its top, and `springs` zig-zag
-    // springs up between the uprights.
+    // springs up between the uprights. It runs up the middle of a back that leans all the way up, and within a voxel of
+    // the middle of the squab, whose front stands upright to the cushion's top before it leans.
     local backFrame(foot, low, high, lean, half, springs) =
       local strip(id, z) = k.prism(id, 'frame', [
         [foot - grain / 2, low], [foot + grain / 2, low], [foot + grain / 2 - lean, high], [foot - grain / 2 - lean, high],
@@ -83,7 +84,7 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
         strip('spring_' + i, [springZ(i) - grain / 2, springZ(i) + grain / 2])
         for i in std.range(0, springs - 1)
       ];
-    // What each kind of frame piece is, by the start of its id. The tubes are 25 mm round, 1.5 mm
+    // What each kind of frame piece is, by its id less its side or number. The tubes are 25 mm round, 1.5 mm
     // thick; the springs 3.5 mm wire, its zig-zag running about two and a half times the length it spans; a runner
     // and the fixed one it slides on each a 90 mm² pressed channel; the belt anchorages 4 mm plate; the catch about
     // two fifths of its box (estimates, none sourced).
@@ -98,7 +99,13 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
       belt_anchorage: m.anchorage,
       tip_catch: m.steelFill(0.4),
     };
-    local byKind(pieces) = { [p.id]: [frameMaterials[kind] for kind in std.objectFields(frameMaterials) if std.startsWith(p.id, kind)][0] for p in pieces };
+    local byKind(pieces) = {
+      [p.id]:
+        local kinds = [kind for kind in std.objectFields(frameMaterials) if p.id == kind || std.startsWith(p.id, kind + '_')];
+        assert std.length(kinds) == 1 : p.id + ' is of ' + std.length(kinds) + ' frame kinds, not one';
+        frameMaterials[kinds[0]]
+      for p in pieces
+    };
     // The back leans `f.lean` over its whole height; its frame stops a voxel under its top.
     local frontBack = backFrame(f.cushion.back - f.thick / 2, f.frameTop, f.top - grain, f.lean * (f.top - grain - f.frameTop) / (f.top - f.frameTop), f.half, 4);
     local squabFrame = backFrame(-r.depth - r.thick / 2, r.pan, r.top - grain, r.lean * (r.top - grain - r.pan) / (r.top - r.pan), r.half, 6);

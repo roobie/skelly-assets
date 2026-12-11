@@ -14,8 +14,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // An alloy outer panel on the steel frame behind it, as the body's sides, roof and door skins are hung. The frame
   // weighs as a whole sheet behind the skin, which is the most it can be, since a frame of rails and bows is lighter.
   bodySide: { kgPerM2: $.alloySkin.kgPerM2 + $.steelPanel.kgPerM2 },
-  // A pillar, sill or rail of the steel frame, a closed box of its pressings the size it is drawn, spot-welded along two
-  // flanges, each two sheets 15 mm wide, with a bead of PVC sealer of about 20 mm² along each (estimates).
+  // A pillar, sill or rail of the steel frame, a closed box of its pressings the size it is drawn, at the inner panels'
+  // gauge, spot-welded along two flanges, each two sheets 15 mm wide, with a bead of PVC sealer of about 20 mm² along each
+  // (all estimates).
   local flanges = 2 * 2 * 0.015 * $.steelPanel.kgPerM2,
   local sealer = 2 * 20e-6 * density.pvc,
   frameMember: { closedKgPerM2: $.steelPanel.kgPerM2, kgPerM: flanges + sealer },
@@ -29,8 +30,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // The rear body's floor, corrugated aluminium (Rover's 1972 brochure, `changes/`), 1.6 mm thick, its corrugations
   // running a fifth longer than the floor they span (estimates).
   corrugatedFloor: sheet(1.6 * 1.2, density.aluminium),
-  // Toughened glass, as the windscreen, doors, quarters and tailgate have it, laminated being the windscreen's option
-  // from 1971 (the 1972 option list, `changes/`); its thickness is an estimate.
+  // Toughened glass, as the doors, quarters and tailgate have it, and the windscreen taken to, since laminated was its
+  // option from 1971 (`changes/`), not its standard; its thickness is an estimate.
   toughenedGlass: sheet(5, density.glass),
   // Moulded trim, lenses and the facia's crash roll (an estimate).
   plasticTrim: sheet(3, density.plastic),

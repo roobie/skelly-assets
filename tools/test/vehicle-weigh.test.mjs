@@ -33,6 +33,8 @@ test('a closed section weighs the faces round its length, and what runs along it
   // be 0.1 m across its slope.
   const leaning = `k.prism('a', 'm', [[0, 0], [0.125, 0], [0.125 + 1.2, 1.6], [1.2, 1.6]], [0, 0.05])`;
   assert.equal(kit(`k.weigh([${leaning}], { m: ${member} })`), 8);
+  // A turned piece has no length to run along.
+  assert.throws(() => kit(`k.weigh([k.turned('a', 'm', 'x', k.disc(0.1, 0, 1), [0, 0, 0])], { m: ${member} })`), /a is turned, which has no length/);
 });
 
 test('a piece named apart weighs by its own material, and a slot with none is refused', () => {
