@@ -9,10 +9,10 @@ local k = import 'kit.libsonnet';
 local box = k.box;
 local voxels = import 'models/voxel-grains.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
-local seats = import 'classic_4x4.seats.libsonnet';
+local seated = import 'classic_4x4.driver.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 // The driver sits on the far side.
-local driver = -seats.frontSeat[2];
+local driver = seated.z;
 // The facia's face: the instruments are drawn on their own grain and seat on this plane, which lies on both their
 // lattice and the car's, so the two parts meet flush. It stands far enough forward that a seated driver's knees, which
 // the low seats lift to the dash's height, pass under the padded roll.
@@ -25,15 +25,17 @@ local bottom = 0.86;
 local half = s.skin - 0.06;
 // The windscreen glass's inner face at height `y`.
 local glassAt(y) = s.cowl - (y - s.waist) * s.aLean / (s.roof - s.waist);
-// An estimate of the early two-door's wheel, 0.38 m across, square to a column raked 40 degrees below level. The low
-// seats lift a driver's knees to the dash's height and the driver's seat back tips forward under the wheel, so the
-// wheel stands high and forward: lower, larger or further back, its rim would meet the knees or the tipping back
-// (`changes/`).
+// The early two-door's 16-inch wheel, square to a column raked as a car's of its day was (an estimate). The low seats
+// lift a seated driver's knees to the dash's height, so the wheel stands high and close, over the knees, where the
+// driver sees the dials through it; lower or further forward, its rim would meet the knees, and further back it would
+// meet the seat's back as it tips (`classic_4x4.driver.libsonnet`).
 local wheel = {
-  hub: [0.34, 1.28, driver],
-  radius: 0.19,
+  hub: [0.20, 1.36, driver],
+  // The rim's half thickness, and the radius of its middle line, inside the wheel's outer edge.
+  rim: 0.02,
+  radius: 0.4064 / 2 - self.rim,
   column: 0.025,
-  rake: 40 * std.pi / 180,
+  rake: 22.5 * std.pi / 180,
   // The wheel's own up and the column's forward line, in (x, y).
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
@@ -42,19 +44,39 @@ local wheel = {
   columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
 // The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board, which stands over the column where the column meets the facia.
-local nacelle = { z: [driver - 0.15, driver + 0.16], top: 1.32, board: [1.2, 1.29] };
-assert wheel.columnTop(face - 0.016) <= nacelle.board[0] : 'the column must pass under the dials board';
+// overhanging the dials' board, which stands on the column where the column meets the facia.
+local nacelle = {
+  z: [driver - 0.15, driver + 0.16],
+  board: [wheel.columnTop(face - 0.016), self.board[0] + 0.09],
+  top: self.board[1] + 0.03,
+};
+assert glassAt(nacelle.top) - 0.02 > face : 'the nacelle must stand under the windscreen';
 local rimBoxes = 36;
 // The spokes dip a little below the hub's level on their way out, as the early wheel's do.
 local spokeDip = 15 * std.pi / 180;
+// The pedals lie under the seated driver's soles: each pendant pad's face along the sole under the ball of its foot,
+// the clutch's under the left and the brake's under the right, and the floor-hinged accelerator along the sole ahead
+// of the heel, beside the brake, where the right foot swings to it.
 local pedal = {
-  pad: { x: [0.48, 0.515], y: [s.floor + 0.05, s.floor + 0.17], half: 0.045 },
-  clutch: driver - 0.13,
-  brake: driver + 0.03,
+  // The sole's line from heel to toe.
+  along: [std.cos(seated.pose.pitch), std.sin(seated.pose.pitch)],
+  // A point `d` along the sole from the heel, and `off` under it.
+  under(d, off): [
+    seated.pose.heel[0] + d * self.along[0] + off * self.along[1],
+    seated.pose.heel[1] + d * self.along[1] - off * self.along[0],
+  ],
+  pad: { length: 0.12, half: 0.045 },
+  clutch: driver - seated.doll.hipOut,
+  brake: driver + seated.doll.hipOut,
+  local beside = self.brake + self.pad.half,
+  accelerator: { from: 0.06, to: 0.26, z: [beside + 0.01, beside + 0.07] },
 };
 local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', rubber: 'rubber-black' };
 {
+  // What the driver's fit is judged against (`tools/test/classic-4x4-driver.test.mjs`).
+  wheel:: wheel,
+  pedal:: pedal,
+  speedometer:: [face, (nacelle.board[0] + nacelle.board[1]) / 2],
   rows(title):
     local part(suffix, label, massKg, pieces, partFinish=finish) = k.compound('classic_4x4' + suffix, massKg, pieces, partFinish) + { title: title + ' ' + label };
     [
@@ -70,14 +92,16 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         local to = [s.cowl - 0.02, wheel.hub[1] + (s.cowl - 0.02 - wheel.hub[0]) * wheel.along[1] / wheel.along[0]];
         k.bar('column', 'dark', from, to, 2 * wheel.column, [driver - wheel.column, driver + wheel.column]),
       ] + std.flattenArrays([
-        // Each pedal hangs on an arm from the facia's underside.
+        // Each pedal hangs on an arm from the facia's underside to its pad's top end.
+        local ball = seated.pose.ballAlong;
+        local top = pedal.under(ball + pedal.pad.length / 2, k.grain / 2);
         [
-          box(p[0] + '_pad', 'rubber', [pedal.pad.x[0], pedal.pad.y[0], p[1] - pedal.pad.half], [pedal.pad.x[1], pedal.pad.y[1], p[1] + pedal.pad.half]),
-          k.bar(p[0] + '_arm', 'dark', [pedal.pad.x[1] - 0.01, pedal.pad.y[1] - 0.02], [s.cowl - 0.03, bottom], k.grain, [p[1] - 0.016, p[1] + 0.016]),
+          k.bar(p[0] + '_pad', 'rubber', pedal.under(ball - pedal.pad.length / 2, k.grain / 2), top, k.grain, [p[1] - pedal.pad.half, p[1] + pedal.pad.half]),
+          k.bar(p[0] + '_arm', 'dark', top, [s.cowl - 0.03, bottom], k.grain, [p[1] - 0.016, p[1] + 0.016]),
         ]
         for p in [['clutch', pedal.clutch], ['brake', pedal.brake]]
       ]) + [
-        k.bar('accelerator', 'rubber', [0.42, s.floor + 0.025], [0.58, s.floor + 0.13], k.grain, [driver + 0.14, driver + 0.2]),
+        k.bar('accelerator', 'rubber', pedal.under(pedal.accelerator.from, k.grain / 2), pedal.under(pedal.accelerator.to, k.grain / 2), k.grain, pedal.accelerator.z),
       ], finish),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
@@ -125,7 +149,8 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       // it from the boss.
       part('_steering_wheel', 'steering wheel', 3, [
         local at = wheel.at(wheel.radius, 2 * std.pi * i / rimBoxes);
-        box('rim_' + i, 'grip', [at[0] - 0.02, at[1] - 0.02, at[2] - 0.02], [at[0] + 0.02, at[1] + 0.02, at[2] + 0.02])
+        local r = wheel.rim;
+        box('rim_' + i, 'grip', [at[0] - r, at[1] - r, at[2] - r], [at[0] + r, at[1] + r, at[2] + r])
         for i in std.range(0, rimBoxes - 1)
       ] + [
         box('boss', 'hub', [wheel.hub[0] - 0.045, wheel.hub[1] - 0.045, wheel.hub[2] - 0.05], [wheel.hub[0] + 0.045, wheel.hub[1] + 0.045, wheel.hub[2] + 0.05]),
