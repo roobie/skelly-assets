@@ -68,6 +68,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   local round(mm) = std.pi * std.pow(mm / 1000, 2) / 4,
   tube(outerMm, wallMm, side): solid(density.steel, (round(outerMm) - round(outerMm - 2 * wallMm)) / (side * side)),
   roundBar(outerMm, side): solid(density.steel, round(outerMm) / (side * side)),
+  // A rubber hose `outerMm` across round a `boreMm` bore, drawn as a square bar `side` across.
+  hose(outerMm, boreMm, side): solid(density.rubber, (round(outerMm) - round(boreMm)) / (side * side)),
   // A forged arm, drawn at about its section.
   forged: solid(density.steel),
   // A closed box of steel sheet `wallMm` thick, drawn as the solid box `size` ([x, y, z]) it encloses: its six faces'

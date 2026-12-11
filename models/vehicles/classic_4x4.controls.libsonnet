@@ -1,5 +1,5 @@
 // The classic 4x4's controls under the body: the steering from the bulkhead to the swivels, the Panhard rod that holds
-// the front axle across the car, the brake servo, the master cylinders and the rear brake line, the heater and the
+// the front axle across the car, the brake servo, the master cylinders and the brake lines and hoses, the heater and the
 // wipers' motor and rack, and the wiring's looms. Where each stands on the reference car is not sourced: each is drawn on the driver's side or
 // in the middle where the drawn parts around it leave room, and weighs what it draws (`kit.libsonnet`, `weigh`), its
 // walls and fills estimates for its kind of part.
@@ -8,6 +8,7 @@ local box = k.box;
 local m = import 'classic_4x4.materials.libsonnet';
 local chassis = import 'classic_4x4.chassis.libsonnet';
 local seated = import 'classic_4x4.driver.libsonnet';
+local s = import 'classic_4x4.spec.libsonnet';
 // The driver's side, -1 far and 1 near; a span `a` to `b` out from the middle on it, the same on the other side, and
 // one from `a` out on the driver's side across to `b` out on the other.
 local side = std.sign(seated.z);
@@ -22,7 +23,7 @@ local strip(a, b, width) =
   [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]];
 local knuckle = chassis.placed('front_axle', 'knuckle_near');
 local beam = chassis.placed('front_axle', 'beam');
-local finish = { iron: 'steel-spall-black', steel: 'steel-spall-black', shaft: 'steel-grey', copper: 'steel-bright', loom: 'plastic-black' };
+local finish = { iron: 'steel-spall-black', steel: 'steel-spall-black', shaft: 'steel-grey', copper: 'steel-bright', loom: 'plastic-black', hose: 'plastic-black' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
 // The steering box stands in the driver's front wheel well, ahead of the tyre and under the inner wing's shelf, and its
@@ -61,20 +62,37 @@ local panhardPieces = [
 ];
 // The pedals' box stands on the bulkhead's engine side behind the pedals, the vacuum servo on it ahead of the brake
 // pedal and the brake's master cylinder ahead of that, under the engine's bank, and the clutch's master cylinder beside
-// it ahead of the clutch pedal. One line runs back from them under the driver's side rail to the rear axle; the front
-// lines and the hoses to the wheels are not drawn.
+// it ahead of the clutch pedal. One line runs back from them under the driver's side rail to the rear axle. The front
+// line runs out from the brake's master cylinder to the wheel well's wall in the engine bay, down it, forward along its
+// foot to ahead of the front differential and across under the sump to the other wall; from each end a hose passes
+// through the wall to the brake on its swivel.
 local servo = { x: [0.75, 0.9], y: 0.835, z: 0.28, radius: 0.09 };
 local brakeMaster = { x: [servo.x[1], 1.1], radius: 0.022, boreMm: 22.2 };
 local clutchMaster = { x: [servo.x[0], 0.95], y: 0.845, z: 0.459, radius: 0.02, boreMm: 19.05 };
 local pedalBox = { x: [0.7, servo.x[0]], y: [0.72, 0.96], z: [0.2, 0.52] };
 local rail = chassis.rail;
+local wellWall = s.frontWell.face - 0.04;
+local sump = chassis.placed('engine', 'sump');
+local drum = chassis.placed('front_axle', 'drum_near');
+local frontLine = {
+  x: brakeMaster.x[1],
+  y: [sump.min[1] - g, sump.min[1]],
+  z: [wellWall - g, wellWall],
+  cross: [drum.max[0], drum.max[0] + g],
+};
 local brakePieces = [
   box('pedal_box', 'steel', [pedalBox.x[0], pedalBox.y[0], out(pedalBox.z[0], pedalBox.z[1])[0]], [pedalBox.x[1], pedalBox.y[1], out(pedalBox.z[0], pedalBox.z[1])[1]]),
   k.turned('servo', 'steel', 'x', k.disc(servo.radius, servo.x[0], servo.x[1]), [0, servo.y, side * servo.z]),
   k.turned('brake_master', 'iron', 'x', k.disc(brakeMaster.radius, brakeMaster.x[0], brakeMaster.x[1]), [0, servo.y, side * servo.z]),
   k.turned('clutch_master', 'iron', 'x', k.disc(clutchMaster.radius, clutchMaster.x[0], clutchMaster.x[1]), [0, clutchMaster.y, side * clutchMaster.z]),
   box('rear_line', 'steel', [rail.run[0], rail.frontRun[0] - g, out(rail.inner, rail.inner + g)[0]], [rail.run[1], rail.frontRun[0], out(rail.inner, rail.inner + g)[1]]),
-];
+  box('front_line_out', 'steel', [frontLine.x, servo.y - g / 2, out(servo.z, frontLine.z[0])[0]], [frontLine.x + g, servo.y + g / 2, out(servo.z, frontLine.z[0])[1]]),
+  box('front_line_down', 'steel', [frontLine.x, frontLine.y[0], out(frontLine.z[0], frontLine.z[1])[0]], [frontLine.x + g, servo.y + g / 2, out(frontLine.z[0], frontLine.z[1])[1]]),
+  box('front_line_along', 'steel', [frontLine.x + g, frontLine.y[0], out(frontLine.z[0], frontLine.z[1])[0]], [frontLine.cross[0], frontLine.y[1], out(frontLine.z[0], frontLine.z[1])[1]]),
+  box('front_line_across', 'steel', [frontLine.cross[0], frontLine.y[0], -wellWall], [frontLine.cross[1], frontLine.y[1], wellWall]),
+] + k.bothSides([
+  box('front_hose', 'hose', [frontLine.cross[0], frontLine.y[0], wellWall], [frontLine.cross[1], frontLine.y[1], drum.min[2]]),
+]);
 // The heater stands on the bulkhead's engine side in the middle, its matrix and blower inside its case, and the wipers'
 // motor on the other side of the middle from the driver, driving the rack that runs across under the cowl.
 local heater = { x: [0.7, 0.84], y: [0.9, 1.11], z: 0.17 };
@@ -124,6 +142,13 @@ local loomPieces = [
       servo: m.can(servo.radius, servo.x[1] - servo.x[0], 1.2),
       clutch_master: m.boredIron(clutchMaster.radius, clutchMaster.boreMm),
       rear_line: m.tube(4.76, 0.7, g),
+      front_line_out: m.tube(4.76, 0.7, g),
+      front_line_down: m.tube(4.76, 0.7, g),
+      front_line_along: m.tube(4.76, 0.7, g),
+      front_line_across: m.tube(4.76, 0.7, g),
+      // A brake hose about 10.5 mm across round a 3.2 mm bore (estimates).
+      front_hose_near: m.hose(10.5, 3.2, g),
+      front_hose_far: m.hose(10.5, 3.2, g),
     }),
     part('_heater', 'heater', heaterPieces, {
       steel: m.hollowBox([heater.x[1] - heater.x[0], heater.y[1] - heater.y[0], 2 * heater.z], 0.8),
