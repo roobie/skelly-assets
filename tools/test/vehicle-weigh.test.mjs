@@ -61,20 +61,42 @@ test('each piece weighs its share of the rounded total, scaled alike so their ce
     () => kit(`k.weigh([k.box('a', 'p', [0, 0, 0], [1, 1, 1])], { p: { kgPerM3: 0 } })`),
     /a piece weighs nothing: a/,
   );
+  // A part too light to show at a tenth of a kilogram, and no part at all, are refused.
+  assert.throws(
+    () => kit(`k.weigh([k.box('a', 'p', [0, 0, 0], [0.1, 0.1, 0.1])], { p: { kgPerM3: 10 } })`),
+    /the part of a weighs 0.01\d* kg, which rounds to nothing/,
+  );
+  assert.throws(() => kit(`k.weigh([], {})`), /weigh is given no pieces/);
 });
 
-test('a compound weighed from its pieces carries their masses, and only for the pieces it draws', () => {
+test('a compound weighed from its pieces carries exactly the masses weigh gives them', () => {
+  // Two unequal pieces, 9.42 and 3.24 kg.
   const pieces = `[k.box('a', 'p', [0, 0, 0], [1, 0.1, 1]), k.box('b', 'p', [0, 0, 1], [1, 0.1, 2])]`;
-  const row = kit(`k.compound('x', k.weigh(${pieces}, { p: ${steel} }), ${pieces}, { p: 'steel-grey' })`);
-  assert.equal(row.parts[0].massKg, 18.8);
-  assert.deepEqual(Object.keys(row.parts[0].pieceMassKg).sort(), ['a', 'b']);
+  const weighed = `k.weigh(${pieces}, { p: ${steel} }, { b: { kgPerM2: 3.24 } })`;
+  const row = kit(`k.compound('x', ${weighed}, ${pieces}, { p: 'steel-grey' })`);
+  assert.equal(row.parts[0].massKg, 12.7);
+  assert.deepEqual(row.parts[0].pieceMassKg, kit(`${weighed}.pieceMassKg`));
   // A figure carries no piece masses.
-  assert.equal(kit(`k.compound('x', 18.8, ${pieces}, { p: 'steel-grey' })`).parts[0].pieceMassKg, undefined);
+  assert.equal(kit(`k.compound('x', 12.7, ${pieces}, { p: 'steel-grey' })`).parts[0].pieceMassKg, undefined);
   assert.throws(
-    () =>
-      kit(
-        `k.compound('x', k.weigh(${pieces}, { p: ${steel} }), [k.box('a', 'p', [0, 0, 0], [1, 0.1, 1])], { p: 'steel-grey' })`,
-      ),
+    () => kit(`k.compound('x', ${weighed}, [k.box('a', 'p', [0, 0, 0], [1, 0.1, 1])], { p: 'steel-grey' })`),
     /x is weighed by other pieces than it draws/,
   );
+  // Pieces drawn on both sides are weighed by the ids they are drawn under.
+  const sides = `k.bothSides([k.box('a', 'p', [0, 0, 0.1], [1, 0.1, 1])])`;
+  const sided = kit(`k.compound('x', k.weigh(${sides}, { p: ${steel} }), ${sides}, { p: 'steel-grey' })`);
+  assert.deepEqual(Object.keys(sided.parts[0].pieceMassKg).sort(), ['a_far', 'a_near']);
+  assert.equal(sided.parts[0].pieceMassKg.a_near, sided.parts[0].pieceMassKg.a_far);
+});
+
+test('a liquid carries each filled piece under its holder-named id, by its volume, level and share', () => {
+  // Pieces of 0.1 and 0.2 m³ half full of a liquid of 1000 kg/m³: 50 and 100 kg.
+  const tank = `{ pieces: [k.box('a', 'p', [0, 0, 0], [1, 0.1, 1]), k.box('b', 'p', [0, 0, 1], [1, 0.1, 3])],
+    finish: { p: 'steel-grey' } }`;
+  const row = kit(`local f = import 'models/vehicles/fluids.libsonnet';
+    f.liquid('fuel', 'Fuel', 1000, [f.holder('tank', ${tank}, ['a', 'b'], [0, 0, 0], 0.5)])`);
+  const { tank_a, tank_b, ...others } = row.parts[0].pieceMassKg;
+  assert.deepEqual(others, {});
+  assert.equal(row.parts[0].massKg, 150);
+  assert.ok(Math.abs(tank_a - 50) < 1e-9 && Math.abs(tank_b - 100) < 1e-9);
 });

@@ -300,11 +300,13 @@ local bounds(piece) =
         else 0;
       m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
       + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long);
+    assert std.length(pieces) > 0 : 'weigh is given no pieces';
     local raw = { [piece.id]: kg(piece) for piece in pieces };
     assert std.length(std.objectFields(raw)) == std.length(pieces) : 'two pieces weighed share an id';
     assert std.all([raw[id] > 0 for id in std.objectFields(raw)]) : 'a piece weighs nothing: ' + std.join(', ', [id for id in std.objectFields(raw) if !(raw[id] > 0)]);
     local rawSum = std.sum(std.objectValues(raw));
     local massKg = std.round(10 * rawSum) / 10;
+    assert massKg > 0 : 'the part of ' + std.join(', ', std.objectFields(raw)) + ' weighs ' + rawSum + ' kg, which rounds to nothing at a tenth of a kilogram';
     { massKg: massKg, pieceMassKg: { [id]: raw[id] * massKg / rawSum for id in std.objectFields(raw) } },
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
   // Each is a hinge turning on its drawn pins, given as pieces or their ids, and opening `open` degrees toward one of
