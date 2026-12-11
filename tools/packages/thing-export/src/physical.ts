@@ -10,11 +10,63 @@ import { partNodeName } from './glb.ts';
 export interface PhysicalInputs {
   readonly part: PartDef;
   readonly massKg: number;
+  /**
+   * What each solid of a part weighed piece by piece weighs, by solid id, summing to `massKg`: pieces of different
+   * materials or fills weigh unlike their volumes, so their masses rather than their volumes place the part's centre.
+   */
+  readonly pieceMassKg?: Readonly<Record<string, number>>;
   /** The catalogue item this instance is, when the tool's design names one. */
   readonly item?: string;
 }
 
-/** Mass and centre of a part; `measureOf` gives each solid's volume and centre, the drawn ones in a model export. */
+// The piece masses and the part's are summed by different code in different orders, so they may differ in the last bits.
+const PIECE_SUM_TOLERANCE = 1e-9;
+
+/**
+ * Each solid's weight in its part's centre: its own mass when the part is weighed piece by piece, else its volume. A
+ * piece mass must name a solid of the part that draws something, and every solid must have one, so a renamed or
+ * dropped piece fails the build rather than shifting the centre unseen.
+ */
+const solidWeights = (
+  { part, massKg, pieceMassKg }: PhysicalInputs,
+  measures: readonly Pick<SolidMeasure, 'volume'>[],
+): readonly number[] => {
+  if (pieceMassKg === undefined) {
+    return measures.map(({ volume }) => volume);
+  }
+  const ids = part.solids.map(({ id }) => id);
+  const known = new Set(ids);
+  if (known.size !== ids.length) {
+    throw new Error(`${part.family} is weighed piece by piece but its pieces share an id`);
+  }
+  const unknown = Object.keys(pieceMassKg).filter((id) => !known.has(id));
+  if (unknown.length > 0) {
+    throw new Error(`${part.family} has a mass for ${unknown.join(', ')}, which is no piece of it`);
+  }
+  const weights = ids.map((id, index) => {
+    const kg = Object.hasOwn(pieceMassKg, id) ? pieceMassKg[id] : undefined;
+    if (kg === undefined) {
+      throw new Error(`${part.family} is weighed piece by piece but its piece ${id} has no mass`);
+    }
+    if (!(Number.isFinite(kg) && kg > 0)) {
+      throw new Error(`${part.family}: invalid mass ${kg} for its piece ${id}`);
+    }
+    if (!(measures[index]!.volume > 0)) {
+      throw new Error(`${part.family}: its piece ${id} weighs ${kg} kg but draws nothing to centre it on`);
+    }
+    return kg;
+  });
+  const total = weights.reduce((sum, kg) => sum + kg, 0);
+  if (Math.abs(total - massKg) > PIECE_SUM_TOLERANCE * massKg) {
+    throw new Error(`${part.family}: its pieces weigh ${total} kg together, not the part's ${massKg} kg`);
+  }
+  return weights;
+};
+
+/**
+ * Mass and centre of a part; `measureOf` gives each solid's volume and centre, the drawn ones in a model export. The
+ * centre is the solids' centres weighted by their masses when the part is weighed piece by piece, else by their volumes.
+ */
 export const partProperties = (
   metresPerUnit: number,
   inputs: PhysicalInputs,
@@ -26,14 +78,15 @@ export const partProperties = (
   if (!(Number.isFinite(metresPerUnit) && metresPerUnit > 0)) {
     throw new Error('Physical placement needs a positive finite scale');
   }
-  let volume = 0;
+  const measures = inputs.part.solids.map(measureOf);
+  const weights = solidWeights(inputs, measures);
+  let weight = 0;
   let moment: Vec3 = [0, 0, 0];
-  for (const solid of inputs.part.solids) {
-    const properties = measureOf(solid);
-    volume += properties.volume;
-    moment = add(moment, scale(properties.centre, properties.volume));
+  for (const [index, { centre }] of measures.entries()) {
+    weight += weights[index]!;
+    moment = add(moment, scale(centre, weights[index]!));
   }
-  const centreOfMass: Vec3 = volume === 0 ? [0, 0, 0] : scale(moment, metresPerUnit / volume);
+  const centreOfMass: Vec3 = weight === 0 ? [0, 0, 0] : scale(moment, metresPerUnit / weight);
   if (!centreOfMass.every(Number.isFinite)) {
     throw new Error('Invalid geometric centre');
   }

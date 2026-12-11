@@ -82,8 +82,13 @@ export const exportItem = (
       if (massKg === undefined) {
         throw new Error(`Missing authored mass for ${id}`);
       }
-      const declared = item.parts.find((authored) => authored.id === id)?.item;
-      return { part, massKg, ...(declared === undefined ? {} : { item: declared }) };
+      const authored = item.parts.find((candidate) => candidate.id === id);
+      return {
+        part,
+        massKg,
+        ...(authored?.pieceMassKg === undefined ? {} : { pieceMassKg: authored.pieceMassKg }),
+        ...(authored?.item === undefined ? {} : { item: authored.item }),
+      };
     },
     { collision, drawn },
   );
