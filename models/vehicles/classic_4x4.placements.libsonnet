@@ -18,9 +18,7 @@ local mirrorY = s.waist - k.grain;
   title: 'Classic 4x4',
   overlaps: [
     site.overlap('shell', 'steering', 0.063, 'The steering shaft passes down through the inner wing to the box under it.'),
-    site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),
-    site.overlap('engine', 'gear_oil', 0.049, "The clutch turns in the bell housing, the front of the gearbox's one drawn case, which its oil is drawn along."),
-  ],
+    site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),  ],
   sites: [
     site.one('shell', 'classic_4x4_shell'),
     site.one('windscreen', 'classic_4x4_windscreen'),
