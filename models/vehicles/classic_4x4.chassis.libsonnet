@@ -41,9 +41,10 @@ local rearUnder = body.inside(s).bootFloor - 0.1;
 // parts around it leave room for, and weighs that drawn section in the chassis's steel: the front floor stands 0.08 m
 // over the exhaust's pipes, the rear floor 0.14 m over the rear axle's beam, and the front rails stand in the wheel
 // wells' inner walls between the engine's alternator, the radiator's tanks and the tyres. A kick weighs its run's
-// section along its centreline.
+// section along its centreline. Their inner faces stand 635 mm apart, as the frame's alignment drawing gives them, and
+// their width scales from it (`changes/`).
 local bumperBack = (import 'car-shape.libsonnet')(s).nose - 0.05;
-local rail = { inner: 0.33, outer: 0.41, width: self.outer - self.inner, depth: 0.08 };
+local rail = { inner: 0.635 / 2, width: 0.08, outer: self.inner + self.width, depth: 0.08 };
 local frontRun = [frontUnder - rail.depth, frontUnder];
 local rearRun = [rearUnder - rail.depth, rearUnder];
 local frontKick = [s.aPost, s.frontAxle - s.arch];
@@ -60,7 +61,7 @@ local crossmember(name, x, y, half) = box(name, 'frame',[x, y[0], -half], [x + r
 // beside the tail crossmember, out to the quarters. Each stands `outriggerDepth` deep under the front floor, between it
 // and the exhaust's catalyst, and the rails' depth at the tail. The body's mounts on them, the gussets at the
 // crossmembers' joints and the reference's outriggers by the rear wheels are not drawn: the drawn body stands straight
-// on them, the gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any
+// on them, with no room between for the rubber bushes the real body is bolted down through, the gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any
 // by the rear wheels.
 local outriggerDepth = 0.05;
 local frontOutriggers = [0.45, -0.2];
