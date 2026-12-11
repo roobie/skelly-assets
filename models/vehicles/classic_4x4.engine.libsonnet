@@ -5,10 +5,11 @@
 // The crankcase and the banks (the cylinders' barrels and the heads over them) weigh the aluminium share of their
 // drawn volume that a casting of their kind fills (an estimate), round the iron and steel parts each holds, item by
 // item: the crankcase the crankshaft, connecting rods and camshaft, each bank its four liners and its half of the
-// rocker gear and followers. Those parts are the ones weighed off a Rover V8 for a kit car's build (Tony Cory, `changes/`)
-// but the liners, which are sized: the 3.5-litre's bore (the engine's overhaul manual), in a tube the wall and length of
-// the 3.9-litre conversion's liner, the nearest one listed with its size (Rimmer Bros; an estimate for the 3.5's). The
-// valves, pushrods and springs are not counted, as no source weighs them apart from the heads.
+// rocker gear and followers. Those parts are the ones weighed off a Rover V8 for a kit car's build (Tony Cory,
+// `changes/`) but the liners, which are sized: the 3.5-litre's bore (the engine's overhaul manual), in a tube the wall
+// and length of the top-hat liner for a 3.9-litre conversion, the nearest one listed with its size (Rimmer Bros; an
+// estimate for the 3.5's). The valves, pushrods and springs are not counted, as no source weighs them apart from the
+// heads.
 //
 // The intake is an aluminium manifold; the sump and the valve covers pressed steel trays; the exhaust manifolds
 // cast-iron pipes; the pulleys cast iron (estimates). The flywheel is the cast-iron disc a 10.5-inch clutch bolts to
