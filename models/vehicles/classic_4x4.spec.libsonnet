@@ -49,13 +49,19 @@ local m = import 'classic_4x4.materials.libsonnet';
   shaftY: self.hub - 0.072, gearboxBase: 0.45, transferX: [0.1, 0.5],
   paint: 'paint-cream',
   // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin on its
-  // steel frame, but its bulkheads, inner wings, front panel and sills are the frame alone; its trim draws the steel inner
-  // wings and load-space sides, and the moulded vent behind the side glass.
+  // steel frame, but its bulkheads, inner wings and front panel are the frame alone; its trim draws the steel inner
+  // wings and load-space sides, and the moulded vent behind the side glass. Its pillars, cant rails and sills are the
+  // frame's closed sections, the sills with no skin over them.
   partMaterials: {
-    local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header', 'sill_near', 'sill_far'],
+    local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header'],
+    local members = ['a_post_0', 'a_post_1', 'a_post_2', 'a_pillar', 'b_pillar', 'b_pillar_head', 'cant_rail'],
+    local sides(ids) = [id + side for id in ids for side in ['_near', '_far']],
     _shell: {
       slots: { paint: m.bodySide, pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.toughenedGlass },
-      pieces: { [id]: m.steelPanel for id in steelOnly } + { c_vent_near: m.plasticTrim, c_vent_far: m.plasticTrim },
+      pieces: { [id]: m.steelPanel for id in steelOnly }
+              + { [id]: m.skinnedMember for id in sides(members) }
+              + { [id]: m.frameMember for id in sides(['sill']) }
+              + { c_vent_near: m.plasticTrim, c_vent_far: m.plasticTrim },
     },
     _windscreen: { slots: { glass: m.laminatedGlass } },
     _front_door: { slots: { paint: m.bodySide, trim: m.plasticTrim, glass: m.toughenedGlass } },

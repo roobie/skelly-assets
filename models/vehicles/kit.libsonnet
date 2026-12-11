@@ -148,17 +148,27 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
 // edge whichever way the sheet truly runs.
 // A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
 // its profile's area swept about the axis at the profile's centroid (Pappus).
+// A box's or a prism's `long` is its longest extent, and `round` the area of its faces but its two smallest, which for a
+// long member are its ends: the sheet a closed section drawn as that solid is pressed from.
 local measure(piece) =
   local edges(profile) = [[profile[i], profile[(i + 1) % std.length(profile)]] for i in std.range(0, std.length(profile) - 1)];
+  local edgeLength(e) = std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2));
   local cross2(e) = e[0][0] * e[1][1] - e[1][0] * e[0][1];
   local area(profile) = std.abs(std.foldl(function(sum, e) sum + cross2(e), edges(profile), 0)) / 2;
-  local longest(profile) = std.foldl(std.max, [std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2)) for e in edges(profile)], 0);
+  local longest(profile) = std.foldl(std.max, [edgeLength(e) for e in edges(profile)], 0);
+  local closed(faces, long) = {
+    local sorted = std.sort(faces),
+    long: long,
+    round: std.foldl(function(sum, face) sum + face, sorted, 0) - sorted[0] - sorted[1],
+  };
   if piece.kind == 'box' then
     local sides = [piece.max[a] - piece.min[a] for a in [0, 1, 2]];
     { volume: sides[0] * sides[1] * sides[2], thick: std.foldl(std.min, sides, sides[0]) }
+    + closed([sides[(a + 1) % 3] * sides[(a + 2) % 3] for a in [0, 1, 2] for twice in [0, 1]], std.foldl(std.max, sides, 0))
   else if piece.kind == 'prism' then
     local length = piece.end - piece.start;
     { volume: area(piece.profile) * length, thick: std.min(length, area(piece.profile) / longest(piece.profile)) }
+    + closed([area(piece.profile), area(piece.profile)] + [edgeLength(e) * length for e in edges(piece.profile)], std.max(length, longest(piece.profile)))
   else if piece.kind == 'turned' then
     local axial = [p[0] for p in piece.profile];
     local radial = [p[1] for p in piece.profile];
@@ -261,15 +271,20 @@ local bounds(piece) =
   // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
   // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
   // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
-  // thickness, for a sheet drawn thicker than it is. `byPiece` gives the material of a piece, by its id, that is made of
-  // something other than its slot's, since a finish slot groups pieces by how they look rather than what they are.
+  // thickness, for a sheet drawn thicker than it is. A closed section drawn as the solid it closes round, as a pillar or
+  // a sill is, weighs a `closedKgPerM2` of the faces round its length (`measure`, `round`), and anything run along a
+  // member, as its welded flanges are, a `kgPerM` of its longest extent. `byPiece` gives the material of a piece, by its
+  // id, that is made of something other than its slot's, since a finish slot groups pieces by how they look rather
+  // than what they are.
   weigh(pieces, materials, byPiece={}):
     assert std.all([std.member([piece.id for piece in pieces], id) for id in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
     local kg(piece) =
       local material = std.get(byPiece, piece.id, std.get(materials, piece.slot));
       assert material != null : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
       local m = measure(piece);
-      m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0);
+      local per(key, measured) = if std.objectHas(material, key) then measured() * material[key] else 0;
+      m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
+      + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long);
     std.round(10 * std.foldl(function(sum, piece) sum + kg(piece), pieces, 0)) / 10,
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
   // Each is a hinge turning on its drawn pins, given as pieces or their ids, and opening `open` degrees toward one of

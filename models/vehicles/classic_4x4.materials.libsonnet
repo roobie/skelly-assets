@@ -14,6 +14,13 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // An alloy outer panel on the steel frame behind it, as the body's sides, roof and door skins are hung. The frame
   // weighs as a whole sheet behind the skin, which is the most it can be, since a frame of rails and bows is lighter.
   bodySide: { kgPerM2: $.alloySkin.kgPerM2 + $.steelPanel.kgPerM2 },
+  // A pillar, sill or rail of the steel frame, a closed box of its pressings the size it is drawn, spot-welded along two
+  // flanges, each two sheets 15 mm wide, with a bead of PVC sealer of about 20 mm² along each (estimates).
+  local flanges = 2 * 2 * 0.015 * $.steelPanel.kgPerM2,
+  local sealer = 2 * 20e-6 * density.pvc,
+  frameMember: { closedKgPerM2: $.steelPanel.kgPerM2, kgPerM: flanges + sealer },
+  // The same member with an alloy panel over its outer face, as the body's sides are hung.
+  skinnedMember: $.frameMember + { kgPerM2: $.alloySkin.kgPerM2 },
   // A bumper's pressed steel channel (an estimate).
   bumperSteel: sheet(3, density.steel),
   // A seat's pressed steel frame and pan (an estimate).
