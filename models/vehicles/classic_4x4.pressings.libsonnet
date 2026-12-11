@@ -78,7 +78,10 @@ local letterFoot = s.waist - 4 * grain;
     // swings forward of the windscreen as it lifts, and its side edges up and forward off the wings' tops.
     local bonnetPins = k.hingePins('hinge', 'z', [s.aPost, hood(s.aPost), 0.7 * s.glassIn], [s.aPost, hood(s.aPost), -0.7 * s.glassIn]);
     [
-      part('_bonnet', 'bonnet', { paint: m.steelPanel, vent: m.plasticTrim, badge: m.plasticTrim }, k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
+      // Under its skin a closed box of its inner frame runs along each side, from the wing's edge in to the
+      // castellation's, over the flat of its top; the engine's covers and air cleaner stand up to the skin between them,
+      // so the frame's cross members are not drawn.
+      part('_bonnet', 'bonnet', { paint: m.steelPanel, frame: m.frameMember, vent: m.plasticTrim, badge: m.plasticTrim },k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
         box('vent_' + i, 'vent', [vents.x[0], crown - thick, vents.z[i][0]], [vents.x[1], crown, vents.z[i][1]])
         for i in std.range(0, std.length(vents.z) - 1)
       ] + [
@@ -95,7 +98,9 @@ local letterFoot = s.waist - 4 * grain;
         box('skirt', 'paint', [seam, lap, s.skin], [s.hoodBreak, crown - thick, s.side]),
         prism('skirt_fall', 'paint', [[s.hoodBreak, lap], [rim, lap], [rim, hood(rim) - thick], [s.hoodBreak, crown - thick]], [s.skin, s.side]),
         prism('castellation', 'paint', [[castBack, lap], [face, lap], [face, hood(face) + grain], [castBack, hood(castBack) + grain]], [panelHalf, s.side]),
-      ])) + bonnetPins, { paint: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
+      ]) + [
+        box('frame', 'frame', [seam, crown - thick - grain, panelHalf], [s.hoodBreak, crown - thick, s.skin]),
+      ]) + bonnetPins, { paint: s.paint, frame: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
       // The wing stops at the bonnet's side edge, and behind the bonnet rises to its top.
       part('_front_wing', 'front wing', { paint: m.alloySkin }, shape.stepped([
         box('rear', 'paint', [s.aPost, s.sill, s.skin], [s.frontAxle - s.arch, lap, s.side]),

@@ -59,6 +59,19 @@ local mount(name, x, at) = [
   box(name + '_bush', 'bush', [x, at.pad, at.z - mountHalf], [x + rail.width, at.pad + bush, at.z + mountHalf]),
   box(name + '_bracket', 'mount', [x, at.pad + bush, at.z - mountHalf], [x + rail.width, at.floor, at.z + mountHalf]),
 ];
+// The engine's mounts, one either side at the block's middle along the car: a bracket from the block's side out to a
+// rubber block `bush` thick, and a bracket a voxel thick on the front rail's inner face, `rail.width` along the car and
+// a voxel either side of the rail's top (estimates; the drawn parts leave room for them only there).
+local block = placed('engine', 'block');
+local engineMount(railInner, railTop) =
+  local x = [(block.min[0] + block.max[0] - rail.width) / 2, (block.min[0] + block.max[0] + rail.width) / 2];
+  local y = [railTop - k.grain, railTop + k.grain];
+  local rubber = railInner - k.grain;
+  [
+    box('engine_mount_bracket', 'mount', [x[0], y[0], block.max[2]], [x[1], y[1], rubber - bush]),
+    box('engine_mount_bush', 'bush', [x[0], y[0], rubber - bush], [x[1], y[1], rubber]),
+    box('engine_mount_rail_bracket', 'mount', [x[0], y[0], rubber], [x[1], y[1], railInner]),
+  ];
 local frontKick = [s.aPost, s.frontAxle - s.arch];
 local rearKick = [s.rearFloorFront - 0.2, s.rearFloorFront];
 local tail = s.rear + 0.08;
@@ -153,7 +166,7 @@ local chassisPieces = k.bothSides([
   box('rear_rail', 'frame', [tail, rearRun[0], rail.inner], [rearKick[0], rearRun[1], rail.outer]),
   bracket('radius_arm_bracket', radiusArmFoot, armZ[1]),
   bracket('trailing_link_bracket', trailingLinkFoot, trailingZ[1]),
-] + std.flattenArrays([
+] + engineMount(leg.min[2], leg.max[1]) + std.flattenArrays([
   [outrigger('front_outrigger_' + i, frontOutriggers[i], [mounts.centre.pad - outriggerDepth, mounts.centre.pad], s.skin - 0.02)]
   + mount('centre_mount_' + i, frontOutriggers[i], mounts.centre)
   for i in std.range(0, std.length(frontOutriggers) - 1)
@@ -176,7 +189,7 @@ local chassisPieces = k.bothSides([
       frame: m.boxSection(rail.width, rail.memberDepth, m.chassisWallMm),
       bracket: m.boxSection(rail.width, linkDepth, m.linkWallMm),
       bush: m.bush,
-      // A body mount's bracket, a pressed steel channel that fills about a fifth of the box it is drawn as (an estimate).
+      // A mount's bracket, a pressed steel channel that fills about a fifth of the box it is drawn as (an estimate).
       mount: m.steelFill(0.2),
     }, {
       ['rail_' + side]: m.boxSection(rail.width, rail.depth, m.chassisWallMm)

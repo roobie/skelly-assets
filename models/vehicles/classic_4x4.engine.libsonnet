@@ -21,6 +21,9 @@
 // engine's sites place the belt and alternator (`classic_4x4.placements.libsonnet`). The two weigh what the same
 // kit car's build weighed them at, as the drawn boxes hold; their sizes are estimates, their depths what the shared
 // radiator's fan leaves room for.
+//
+// The distributor stands at the front of the vee. The carburettors are not drawn: the air cleaner at its own site
+// stands on the intake's top, where they would be, up to the bonnet.
 local k = import 'kit.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
 local core = [r for r in import 'models/vehicles/shared.libsonnet' if r.id == 'engine_v8_petrol_core'][0].parts[0];
@@ -37,11 +40,15 @@ local clutch = { radius: 0.2665 / 2, depth: 0.055 };
 // The cover's outline round the crank and the pump's axis, the pump's body and the crank pulley's hub.
 local pumpAxis = bounds('pump_pulley');
 local pump = { y: (pumpAxis.min[1] + pumpAxis.max[1]) / 2, radius: 0.06, depth: 0.03 };
-local cover = { depth: 0.04, below: 0.08, above: 0.07, half: 0.12 };
+local cover = { depth: 0.04, below: 0.08, above: 0.07, half: 0.12, top: pump.y + self.above };
 local forward = cover.depth + pump.depth;
+// The distributor stands on the timing cover's top at the front of the vee, as wide as the gap between the intake's
+// front face and the cover's, its body and cap `height` tall (an estimate).
+local intakeFront = bounds('intake').max[0];
+local distributor = { x: (intakeFront + face + cover.depth) / 2, radius: (face + cover.depth - intakeFront) / 2, height: 0.16 };
 local moved = ['crank_pulley', 'pump_pulley', 'alternator_boss'];
 local pieces = [if std.member(moved, p.id) then k.moved(p, [forward, 0, 0]) else p for p in shared] + [
-  k.box('timing_cover', 'casting', [face, crank - cover.below, -cover.half], [face + cover.depth, pump.y + cover.above, cover.half]),
+  k.box('timing_cover', 'casting', [face, crank - cover.below, -cover.half], [face + cover.depth, cover.top, cover.half]),
   k.turned('water_pump', 'casting', 'x', k.disc(pump.radius, face + cover.depth, face + forward), [0, pump.y, 0]) + { sides: 12 },
   k.turned('crank_hub', 'pulley', 'x', k.disc(0.035, face + cover.depth, face + forward), [0, crank, 0]) + { sides: 12 },
   k.turned('flywheel', 'flywheel', 'x', [
@@ -54,6 +61,7 @@ local pieces = [if std.member(moved, p.id) then k.moved(p, [forward, 0, 0]) else
     [rear - flywheel.depth, 0],
   ], [0, crank, 0]),
   k.turned('clutch', 'clutch', 'x', k.disc(clutch.radius, rear - flywheel.depth - clutch.depth, rear - flywheel.depth), [0, crank, 0]),
+  k.turned('distributor', 'distributor', 'y', k.disc(distributor.radius, cover.top, cover.top + distributor.height), [distributor.x, 0, 0]) + { sides: 12 },
 ];
 local drawn(id) = [p for p in pieces if p.id == id][0];
 // The iron and steel parts inside the crankcase and each bank, in kg.
@@ -84,8 +92,10 @@ local materials = {
   // Weighed: the timing cover with its oil pump, and the water pump.
   timing_cover: m.weighedWhole(3.4, k.measure(drawn('timing_cover')).volume),
   water_pump: m.weighedWhole(2.5, k.measure(drawn('water_pump')).volume),
+  // An aluminium body round its steel shaft and its moulded cap (an estimate).
+  distributor: m.casting(0.3, 0.1),
 };
-local finish = core.finish + { flywheel: 'steel-spall-black', clutch: 'steel-grey' };
+local finish = core.finish + { flywheel: 'steel-spall-black', clutch: 'steel-grey', distributor: 'plastic-black' };
 {
   // How far the pulleys, and so the belt and the alternator, stand forward of the shared core's.
   forward: forward,
