@@ -15,7 +15,7 @@ local m = import 'classic_4x4.materials.libsonnet';
 local sites = (import 'classic_4x4.placements.libsonnet').sites;
 local shared = import 'models/vehicles/shared.libsonnet';
 // The part fitted at site `id` (`fluids.libsonnet`, `ofRow`), with where it stands: a shared row, or the car's own
-// engine.
+// engine or rear axle.
 local fitted(id) =
   local site = [x for x in sites if x.id == id][0];
   local row = [r for r in shared + [(import 'classic_4x4.engine.libsonnet').row, (import 'classic_4x4.axle.libsonnet').row] if r.id == site.part][0];
