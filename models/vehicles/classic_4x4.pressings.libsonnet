@@ -145,7 +145,8 @@ local letterFoot = s.waist - 4 * grain;
       // open on the bumper.
       local lowerPins = k.hingePins('hinge', 'z', [gateOut, s.rearSill, 0.7 * s.hatchSide], [gateOut, s.rearSill, -0.7 * s.hatchSide]);
       local faceGaps = between(-s.hatchSide, s.hatchSide, letters);
-      part('_tailgate_lower', 'lower tailgate', { paint: m.closedSteel, badge: m.plasticTrim }, [
+      // Its face and the body behind it each weigh as one steel sheet, the gate's outer skin and its inner panel.
+      part('_tailgate_lower', 'lower tailgate', { paint: m.steelPanel, badge: m.plasticTrim }, [
         box('skin', 'paint', [gateOut + grain, s.rearSill, -s.hatchSide], [s.tailWaist, s.waist, s.hatchSide]),
         box('face_low', 'paint', [gateOut, s.rearSill, -s.hatchSide], [gateOut + grain, letterFoot, s.hatchSide]),
         box('face_high', 'paint', [gateOut, letterFoot + grain, -s.hatchSide], [gateOut + grain, s.waist, s.hatchSide]),

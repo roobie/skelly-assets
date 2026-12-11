@@ -11,10 +11,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   alloySkin: sheet(1.2, density.aluminium),
   // The steel frame and inner panels, at the gauge their repair panels are pressed in.
   steelPanel: sheet(1.2, density.steel),
-  // An alloy outer panel on the steel frame behind it, as the body's sides, roof and door skins are hung.
+  // An alloy outer panel on the steel frame behind it, as the body's sides, roof and door skins are hung. The frame
+  // weighs as a whole sheet behind the skin, which is the most it can be, since a frame of rails and bows is lighter.
   bodySide: { kgPerM2: $.alloySkin.kgPerM2 + $.steelPanel.kgPerM2 },
-  // A closed steel pressing, an outer skin and the inner panel stiffening it, as the lower tailgate is.
-  closedSteel: { kgPerM2: 2 * $.steelPanel.kgPerM2 },
   // A bumper's pressed steel channel (an estimate).
   bumperSteel: sheet(3, density.steel),
   // A seat's pressed steel frame and pan (an estimate).

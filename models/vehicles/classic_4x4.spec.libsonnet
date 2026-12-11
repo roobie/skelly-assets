@@ -46,12 +46,17 @@ local m = import 'classic_4x4.materials.libsonnet';
   // differential beside the sump.
   shaftY: self.hub - 0.072, gearboxBase: 0.45, transferX: [0.1, 0.5],
   paint: 'paint-cream',
-  // The shared body's parts this car keeps weigh what they draw. The shell's inner wings and load-space sides stand
-  // where the steel inner panels do, which its trim draws.
+  // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin on its
+  // steel frame, but its bulkheads, inner wings, front panel and sills are the frame alone; its trim draws the steel inner
+  // wings and load-space sides, and the moulded vent behind the side glass.
   partMaterials: {
-    _shell: { paint: m.bodySide, pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.toughenedGlass },
-    _windscreen: { glass: m.laminatedGlass },
-    _front_door: { paint: m.bodySide, trim: m.plasticTrim, glass: m.toughenedGlass },
-    _tail_lamp: { lens: m.plasticTrim },
+    local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header', 'sill_near', 'sill_far'],
+    _shell: {
+      slots: { paint: m.bodySide, pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.toughenedGlass },
+      pieces: { [id]: m.steelPanel for id in steelOnly } + { c_vent_near: m.plasticTrim, c_vent_far: m.plasticTrim },
+    },
+    _windscreen: { slots: { glass: m.laminatedGlass } },
+    _front_door: { slots: { paint: m.bodySide, trim: m.plasticTrim, glass: m.toughenedGlass } },
+    _tail_lamp: { slots: { lens: m.plasticTrim } },
   },
 }

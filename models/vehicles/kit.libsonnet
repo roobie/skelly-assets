@@ -141,7 +141,8 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
     if piece.axis == 'z' then { profile: std.reverse([[-p[0], p[1]] for p in piece.profile]) } else {}
   )
 );
-// A piece's volume and its least thickness, its clips aside: a lean trims a sliver off a piece, not a share of its mass.
+// A piece's volume and its least thickness, its clips aside: a leaning pane or pillar clipped out of its prism keeps
+// the prism's face, which is what a sheet weighs by, though a narrow member's face comes out larger than it is.
 // A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
 // its profile's area swept about the axis at the profile's centroid (Pappus).
 local measure(piece) =
@@ -236,12 +237,14 @@ local measure(piece) =
   // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
   // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
   // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
-  // thickness, for a sheet drawn thicker than it is.
-  weigh(pieces, materials):
+  // thickness, for a sheet drawn thicker than it is. `byPiece` gives the material of a piece, by its id, that is made of
+  // something other than its slot's, since a finish slot groups pieces by how they look rather than what they are.
+  weigh(pieces, materials, byPiece={}):
+    assert std.all([std.member([piece.id for piece in pieces], id) for id in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
     local kg(piece) =
-      assert std.objectHas(materials, piece.slot) : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
+      local material = std.get(byPiece, piece.id, std.get(materials, piece.slot));
+      assert material != null : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
       local m = measure(piece);
-      local material = materials[piece.slot];
       m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0);
     std.round(10 * std.foldl(function(sum, piece) sum + kg(piece), pieces, 0)) / 10,
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
