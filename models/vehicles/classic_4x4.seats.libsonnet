@@ -18,14 +18,19 @@ local front = {
   frameHalf: 0.22,
   back: -0.3,
   frameTop: 0.12,
-  cushion: { back: -0.18, front: 0.24, top: 0.23 },
+  // The cushion stands as high as lets the driver, sat back against the near-upright back, keep their head clear of the
+  // headliner (`classic_4x4.driver.libsonnet`).
+  cushion: { back: -0.18, front: 0.24, top: 0.21 },
+  // Where a rider's hips sit on the cushion, as shares of its length, height and width.
+  hips: [0.4, 1, 0.5],
   // The back stands near upright, as the seats had no rake adjustment: leaned back further, its rear face would meet the
   // rear squab as the bench tips.
   top: 0.83,
   thick: 0.12,
   lean: 0.08,
   slide: 0.1,
-  tip: 45,
+  // The back tips forward as far as clears the steering wheel, which stands close over the driver's knees.
+  tip: 34,
 };
 // The rear bench: a pan and its cushion between the liners' walls, and the squab behind the cushion, standing on the
 // pan and hinged at the cushion's back top edge. It stands just inside the liners' walls, which stand too close for
@@ -48,6 +53,7 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
 {
   // Where each seat's frame stands in the car.
   frontSeat: [-0.05, s.floor, 0.37],
+  front:: front,
   bench: [s.rearFloorFront, body.inside(s).bootFloor, 0],
   // The bench's rearmost point, the top of its squab's back, along x in the car.
   benchBack: self.bench[0] - rear.depth - rear.thick - rear.lean,
@@ -63,7 +69,7 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
       part('_front_seat', 'front seat', 11, [
         box('frame', 'frame', [f.back, 0, -f.frameHalf], [f.cushion.front - 0.02, f.frameTop, f.frameHalf]),
         box('cushion', 'vinyl', [f.cushion.back, f.frameTop, -f.half], [f.cushion.front, f.cushion.top, f.half]),
-      ], anchors={ hips: ['cushion', [0.4, 1, 0.5]] }, motion=k.motion.slide('fore', f.slide)),
+      ], anchors={ hips: ['cushion', f.hips] }, motion=k.motion.slide('fore', f.slide)),
       part('_front_seat_back', 'front seat back', 6, [
         k.prism('back', 'vinyl', [
           [f.cushion.back - f.thick, f.frameTop],
