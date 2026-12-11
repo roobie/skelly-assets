@@ -189,6 +189,7 @@ local bounds(piece) =
 {
   part: part,
   bounds: bounds,
+  measure: measure,
   box: box,
   prism: prism,
   xPrism: xPrism,

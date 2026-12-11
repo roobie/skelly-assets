@@ -32,11 +32,15 @@ local beamRadius = 0.0625;
 // raised floor behind the seats.
 local frontUnder = s.floor - 0.1;
 local rearUnder = body.inside(s).bootFloor - 0.1;
-// The rails, in section `width` across by `depth` deep. They stand inboard of the spring seats with their outer faces
-// over the exhaust's line, and under each floor: the front run under the front floor, clear over the exhaust, and the
-// rear run under the rear floor, clear over the rear axle's beam; a kick joins them ahead of the rear axle and another
-// rises from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, from
-// the kick's top to the front bumper and the slam panel over it, `bumperBack`.
+// The rails, drawn `width` across by `depth` deep. They stand inboard of the spring seats with their outer faces over
+// the exhaust's line, and under each floor: the front run under the front floor, clear over the exhaust, and the rear
+// run under the rear floor, clear over the rear axle's beam; a kick joins them ahead of the rear axle and another rises
+// from the bulkhead into the front rails, which stand where the shell's legs stood, beside the engine bay, from the
+// kick's top to the front bumper and the slam panel over it, `bumperBack`. The body sits lower over the running gear
+// than the real car's, so no rail has room for its real section, `m.railSection`: the front floor stands 0.08 m over the
+// exhaust's pipes and the rear floor 0.14 m over the rear axle's beam, which rises toward it at bump, and the front rails stand in the wheel wells' inner walls between the engine's
+// alternator, the radiator's tanks and the tyres. Each is drawn as deep and as wide as it has room for, and weighs
+// its real section's steel.
 local bumperBack = (import 'car-shape.libsonnet')(s).nose - 0.05;
 local rail = { inner: 0.33, outer: 0.41, width: self.outer - self.inner, depth: 0.08 };
 local frontRun = [frontUnder - rail.depth, frontUnder];
@@ -49,7 +53,7 @@ local legSection = { width: leg.max[2] - leg.min[2], depth: leg.max[1] - leg.min
 // The crossmembers, each `rail.width` long along the car: one behind the front bumper between the front rails, one
 // behind the transfer case, one over the rear kick that the A-frame's arms reach forward to, one ahead of the fuel tank
 // and one at the tail behind it.
-local crossmember(name, x, y, half) = box(name, 'frame', [x, y[0], -half], [x + rail.width, y[1], half]);
+local crossmember(name, x, y, half) = box(name, 'crossmember', [x, y[0], -half], [x + rail.width, y[1], half]);
 local aFrameCross = rearKick[0] + (rearKick[1] - rearKick[0] - rail.width) / 2;
 // Where the links meet the chassis: a bracket on each rail's outer face. The radius arms run back from the front beam to
 // brackets under the bulkhead, and the trailing links forward from the rear beam to brackets under the front floor.
@@ -64,17 +68,21 @@ local trailingZ = [0.49, 0.54];
 local bracket(name, x, outer) = box(name, 'bracket', [x - rail.width / 2, frontRun[0], rail.outer], [x + rail.width / 2, frontRun[1], outer]);
 // The springs stand on the seats: the front ones between the wheel well's inner wall and the seat's outer edge, up to the
 // well's top, and the rear ones between the rail and the seat's outer edge, up to the rear floor. Each damper stands
-// beside its spring, behind it at the front and ahead of it at the rear, from the seat's foot.
-local spring(z0, z1, top) = { z: (z0 + z1) / 2, radius: (z1 - z0) / 2, top: top };
-local frontSpring = spring(s.frontWell.face, frontSeat.max[2], s.frontWell.top);
-local rearSpring = spring(rail.outer, rearSeat.max[2], rearUnder);
+// beside its spring, behind it at the front and ahead of it at the rear, from the seat's foot. The real springs'
+// listings (`changes/`) give their free lengths, rates and rated loads, which would stand them about 0.25 m at the front
+// and 0.27 m at the rear under those loads (391 mm less 716 lb at 133 lb/in, and 411 mm less 979 lb at 170 lb/in); the
+// rear floor stands 0.1 m over the rear seats, with the rear seat on it, so the rear springs are drawn that short, and
+// each spring weighs the real one's turns: 7.18 at the front and 7 at the rear.
+local spring(z0, z1, top, coils) = { z: (z0 + z1) / 2, radius: (z1 - z0) / 2, top: top, coils: coils };
+local frontSpring = spring(s.frontWell.face, frontSeat.max[2], s.frontWell.top, 7.18);
+local rearSpring = spring(rail.outer, rearSeat.max[2], rearUnder, 7);
 local damperRadius = 0.025;
 local coil(seat, sp, x, wireMm, damperX) = {
   pieces: [
     k.turned('spring', 'spring', 'y', k.disc(sp.radius, seat.max[1], sp.top), [x, 0, sp.z]) + { sides: 12 },
     k.turned('damper', 'damper', 'y', k.disc(damperRadius, seat.min[1], sp.top), [damperX, 0, sp.z]) + { sides: 8 },
   ],
-  materials: { spring: m.coilSpring(2 * sp.radius, wireMm), damper: m.damper(damperRadius) },
+  materials: { spring: m.coilSpring(2 * sp.radius, sp.top - seat.max[1], wireMm, sp.coils), damper: m.damper(damperRadius) },
 };
 local front = coil(frontSeat, frontSpring, s.frontAxle, 14, s.frontAxle - frontSpring.radius - damperRadius);
 local rear = coil(rearSeat, rearSpring, s.rearAxle, 15, s.rearAxle + rearSpring.radius + damperRadius);
@@ -91,14 +99,23 @@ local planBar(name, a, b) =
   // The edge `side` of the line (±1) meets the line x = p's x.
   local corner(p, side) = [p[0] + side * n[0] - side * n[1] * u[0] / u[1], p[1]];
   k.yPrism(name, 'frame', [corner(a, -1), corner(b, -1), corner(b, 1), corner(a, 1)], apex.y);
-local finish = { frame: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
+local finish = { frame: 'steel-spall-black', crossmember: 'steel-spall-black', bracket: 'steel-spall-black', spring: 'paint-charcoal', damper: 'steel-grey' };
 local part(suffix, label, pieces, materials, byPiece={}) =
   k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish) + { title: 'Classic 4x4 ' + label };
+// A kick rises from a run `from` ([x, y span]) to one `to`, and weighs its real section along its centreline between
+// the two.
+local kick(name, from, to) = {
+  piece: k.prism(name, 'frame', [[from.x, from.y[0]], [to.x, to.y[0]], [to.x, to.y[1]], [from.x, from.y[1]]], [rail.inner, rail.outer]),
+  local mid(y) = (y[0] + y[1]) / 2,
+  material: m.boxMember(m.railSection.width, m.railSection.depth, m.chassisWallMm, std.sqrt(std.pow(to.x - from.x, 2) + std.pow(mid(to.y) - mid(from.y), 2)), k.measure(self.piece).volume),
+};
+local frontKickMember = kick('front_kick', { x: frontKick[0], y: frontRun }, { x: frontKick[1], y: [leg.min[1], leg.max[1]] });
+local rearKickMember = kick('rear_kick', { x: rearKick[0], y: rearRun }, { x: rearKick[1], y: frontRun });
 local chassisPieces = k.bothSides([
   leg { id: 'front_rail', slot: 'frame', min: [frontKick[1], super.min[1], super.min[2]], max: [bumperBack, super.max[1], super.max[2]] },
-  k.prism('front_kick', 'frame', [[frontKick[0], frontRun[0]], [frontKick[1], leg.min[1]], [frontKick[1], leg.max[1]], [frontKick[0], frontRun[1]]], [rail.inner, rail.outer]),
+  frontKickMember.piece,
   box('rail', 'frame', [rearKick[1], frontRun[0], rail.inner], [frontKick[0], frontRun[1], rail.outer]),
-  k.prism('rear_kick', 'frame', [[rearKick[0], rearRun[0]], [rearKick[1], frontRun[0]], [rearKick[1], frontRun[1]], [rearKick[0], rearRun[1]]], [rail.inner, rail.outer]),
+  rearKickMember.piece,
   box('rear_rail', 'frame', [tail, rearRun[0], rail.inner], [rearKick[0], rearRun[1], rail.outer]),
   bracket('radius_arm_bracket', radiusArmFoot, armZ[1]),
   bracket('trailing_link_bracket', trailingLinkFoot, trailingZ[1]),
@@ -112,9 +129,21 @@ local chassisPieces = k.bothSides([
 {
   fitted: fitted,
   rows: [
-    part('_chassis', 'chassis', chassisPieces, { frame: m.boxSection(rail.width, rail.depth, m.chassisWallMm), bracket: m.boxSection(rail.width, linkDepth, m.linkWallMm) }, {
-      [side]: m.boxSection(legSection.width, legSection.depth, m.chassisWallMm)
-      for side in ['front_rail_near', 'front_rail_far']
+    part('_chassis', 'chassis', chassisPieces, {
+      frame: m.boxSection(m.railSection.width, m.railSection.depth, m.chassisWallMm, rail),
+      crossmember: m.boxSection(rail.width, rail.depth, m.chassisWallMm),
+      bracket: m.boxSection(rail.width, linkDepth, m.linkWallMm),
+    }, {
+      ['front_rail_' + side]: m.boxSection(m.railSection.width, m.railSection.depth, m.chassisWallMm, legSection)
+      for side in ['near', 'far']
+    } + {
+      ['front_kick_' + side]: frontKickMember.material
+      for side in ['near', 'far']
+    } + {
+      ['rear_kick_' + side]: rearKickMember.material
+      for side in ['near', 'far']
+    } + {
+      a_frame_crossmember: m.boxSection(rail.width, rearRun[1] - apex.y[0], m.chassisWallMm),
     }),
     part('_front_spring', 'front spring and damper', front.pieces, front.materials),
     part('_rear_spring', 'rear spring and damper', rear.pieces, rear.materials),
