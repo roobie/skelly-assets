@@ -14,10 +14,15 @@
   cVent: { x: [-2.125, -1.90625], y: [1.21875, 1.3125] }, slideFrame: [-1.1875, -1.15625],
   // The side steps in at the waist crease, which runs on from the bonnet's lap, and again under the lower swage.
   sideInsets: [[0, 0.71875], [1.0, self.roof]],
-  hatchSide: 0.66, glassIn: 0.77, glassOut: 0.86, rearFloorFront: -0.74,
+  hatchSide: 0.65625, glassIn: 0.77, glassOut: 0.875, rearFloorFront: -0.74,
   // The floor behind the front seats stands as low as the rear axle allows at full bump, so a rider on the rear bench
   // sits with their head clear of the headliner.
   bootFloor: 0.67,
+  // The glasshouse leans continuously, and its faces across the car stand on voxel lines at the waist: a leaning face
+  // crosses the voxel copy's cell centres at heights set by where it stands between two lines, so faces standing
+  // alike step in at the same layers, and the glass, its pillars and their seams stair together. The panes meet their
+  // frames with no clearance, which would open holes in the voxel copy where a cell centre fell in it.
+  continuousCabin: true, paneZ: [0.78125, 0.84375], bHeadZ: [0.8125, 0.875], glazingEdgeGap: 0,
   // The tailgate's lower half stands on the rear bumper's top, and lies open on it level with the load space's floor,
   // which stands its thickness over the sill from the tail to behind the rear bench. The rear bumper's heights are the
   // early two-door's; the front bumper keeps its own (`classic_4x4.pressings.libsonnet`).

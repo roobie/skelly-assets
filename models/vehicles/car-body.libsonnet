@@ -31,7 +31,9 @@ local pressings(id, title, s) = {
   // A 2 mm glazing clearance, so no pane end face lies in the same plane as a frame face and the smooth copy does not
   // z-fight there. It is far below the grain, yet it still moves a few voxel cells where a boundary sat on a cell
   // centre: glass cells at the quarter light and the windscreen foot, and a few door cells. None of them opens a hole.
-  local glazingEdgeGap = if continuousCabin then 0.002 else 0,
+  // Where the panes lean or rake past cell centres, as a car whose glasshouse stands on voxel lines has them, the gap
+  // opens a hole in the voxel copy wherever a centre falls in it, so such a car closes it with `s.glazingEdgeGap`.
+  local glazingEdgeGap = std.get(s, 'glazingEdgeGap', if continuousCabin then 0.002 else 0),
   local glazedTop = s.roof - glazingEdgeGap,
   local glazedRise = (glazedTop - s.waist) / (s.roof - s.waist),
   // These glazing quadrilaterals have a horizontal foot at the waist panel's top. Trim that contact too, sliding each
@@ -165,8 +167,9 @@ local pressings(id, title, s) = {
   local deck = if loadDeck == null then [] else
     [box('load_deck', 'pan', [floorBack, bootFloor, -well], [loadDeck.front, loadDeck.top, well])]
     + bothSides(aroundArch('load_deck', 'pan', floorBack, loadDeck.front, bootFloor, loadDeck.top, [well, loadSide])),
-  // Door and quarter glass stand two voxels thick: a thinner pane falls between cells where its bands step in.
-  local paneZ = [s.skin + 0.01 - 2 * grain, s.skin + 0.01],
+  // Door and quarter glass stand two voxels thick: a thinner pane falls between cells where its bands step in. `s.paneZ`
+  // sets its span at the waist instead, for a car that stands its glasshouse's faces on voxel lines.
+  local paneZ = std.get(s, 'paneZ', [s.skin + 0.01 - 2 * grain, s.skin + 0.01]),
   // A two-door's fixed glass from the C-pillar to the B-pillar. `s.slideFrame`, [from, to] along x, draws the frame of a
   // sliding pane across it, splitting the glass there.
   local quarterLight =
@@ -186,19 +189,19 @@ local pressings(id, title, s) = {
     local glassBack = if width == null then s.tailWaist + 0.08 else s.cWaist - width;
     local glassBackTop = if width == null then s.tailWaist + 0.08 + s.dLean else s.cWaist - width + s.cLean;
     local vent = std.get(s, 'cVent', null);
-    local face = s.glassOut - shape.inset(vent.y[0]);
     shape.side('c_pillar', 'paint', [[glassBack, s.waist], [s.cWaist, s.waist], [s.cWaist + s.cLean, s.roof], [glassBackTop, s.roof]], [s.glassIn, s.glassOut])
     + (if glassBack > s.tailWaist + 0.08 then
       shape.side('rear_quarter_glass', 'glass', [[s.tailWaist + 0.08, s.waist], [glassBack, s.waist], [glassBackTop, s.roof], [s.tailWaist + 0.08 + s.dLean, s.roof]], [s.glassOut - 2 * grain, s.glassOut])
     else [])
-    + (if vent == null then [] else [
-      assert shape.inset(vent.y[1]) == shape.inset(vent.y[0]) : 'a C-pillar vent must stand within one band of its lean';
-      box('c_vent', 'trim', [vent.x[0], vent.y[0], face], [vent.x[1], vent.y[1], face + grain]),
-    ]),
+    + (if vent == null then [] else
+      shape.side('c_vent', 'trim', [[vent.x[0], vent.y[0]], [vent.x[1], vent.y[0]], [vent.x[1], vent.y[1]], [vent.x[0], vent.y[1]]], [s.glassOut, s.glassOut + grain])),
   // The rear arch's forward corner rides on the rear door wherever the door reaches over the arch.
   local hasDoorCorner = !twoDoor && s.rearDoor < s.rearDoorArch,
   local doorPins(front) = k.hingePins('hinge', 'y', [front, s.floor + 0.2 * (s.waist - s.floor), s.side], [front, s.floor + 0.8 * (s.waist - s.floor), s.side]),
-  local bHeadOut = s.glassOut + 0.02,
+  // The B-pillar's head between the side glass, across the car at the waist; `s.bHeadZ` sets it as `s.paneZ` does the
+  // glass.
+  local bHeadZ = std.get(s, 'bHeadZ', [s.skin - 0.02, s.glassOut + 0.02]),
+  local bHeadOut = bHeadZ[1],
   // A door handle stands on the side where it is, set in or not.
   local handleFace = shape.sideAt(s.waist - 0.095),
   // A door's glass leans in with the tumble, inboard of its hinge pins, so opening first carries its trailing edge back
@@ -239,7 +242,7 @@ local pressings(id, title, s) = {
       box('a_post', 'paint', [s.cowl, s.floor, s.skin - 0.02], [s.aPost, s.waist, s.side]),
       box('b_pillar', 'paint', [s.bRear, s.floor, s.skin - 0.02], [s.bFront, s.waist, s.glassOut + 0.02]),
     ] + shape.side('a_pillar', 'paint', [[pillarBack, s.waist], [s.aPost, s.waist], [s.aPost - s.aLean, s.roof], [pillarBack - s.aLean, s.roof]], [s.glassIn - 0.02, s.glassOut])
-    + shape.side('b_pillar_head', 'paint', [[s.bRear, s.waist], [s.bFront, s.waist], [s.bFront, if open then windowTop else s.roof - 0.02], [s.bRear, if open then windowTop else s.roof - 0.02]], [s.skin - 0.02, bHeadOut])
+    + shape.side('b_pillar_head', 'paint', [[s.bRear, s.waist], [s.bFront, s.waist], [s.bFront, if open then windowTop else s.roof - 0.02], [s.bRear, if open then windowTop else s.roof - 0.02]], bHeadZ)
     + (if open then [] else [
       box('cant_rail', 'paint', [roofRear, s.roof - 0.04, roofHalf - 0.01], [roofFront, s.roof + 0.02, s.glassOut - lean]),
     ]) + (if cab then [

@@ -1,0 +1,4 @@
+---
+type: changed
+---
+`classic_4x4`'s glasshouse leans in one straight run from the waist to the roof, as the city car's does, instead of in stacked bands: its pillars, side and door glass, sliding pane's frame, C-pillar vent, windscreen and upper tailgate glass. Their faces across the car stand on voxel lines, so the voxel copy steps them all in at the same two heights and keeps its pillars an even width; that copy steps in once more than before near the roof, as the lean does. The pillars stand 15 mm further out than before and the roof is 15 mm wider each side, with the same voxels, and the upper tailgate's glass now reaches the D-pillars. The panes meet their frames without the 2 mm clearance the city car keeps, which would open holes in the voxel copy where the glass leans past cell centres.
