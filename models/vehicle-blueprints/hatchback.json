@@ -347,7 +347,7 @@
         0.75
       ],
       "id": "front_wheel_near",
-      "part": "wheel_205_55r16",
+      "part": "wheel_205_55r16_steel",
       "service": {
         "durationSimSeconds": 30,
         "mount": "hatchback_wheel",
@@ -368,7 +368,7 @@
       ],
       "id": "front_wheel_far",
       "mirror": true,
-      "part": "wheel_205_55r16",
+      "part": "wheel_205_55r16_steel",
       "service": {
         "durationSimSeconds": 30,
         "mount": "hatchback_wheel",
@@ -388,7 +388,7 @@
         0.75
       ],
       "id": "rear_wheel_near",
-      "part": "wheel_205_55r16",
+      "part": "wheel_205_55r16_steel",
       "service": {
         "durationSimSeconds": 30,
         "mount": "hatchback_wheel",
@@ -409,7 +409,7 @@
       ],
       "id": "rear_wheel_far",
       "mirror": true,
-      "part": "wheel_205_55r16",
+      "part": "wheel_205_55r16_steel",
       "service": {
         "durationSimSeconds": 30,
         "mount": "hatchback_wheel",

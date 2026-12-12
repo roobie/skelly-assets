@@ -5,7 +5,9 @@
 // they stay on the hub when the wheel comes off, and a caliper or backing plate must not turn with the wheel. A drum
 // brake's backing plate is fitted with its shoes and wheel cylinder as one model, as a caliper carries its pads, since
 // they come off the hub together; they are rows of their own too, so a game can yield them from a salvaged one.
-// A wheel's frame is the hub's centre with the axle along z, +z outboard.
+// A wheel's frame is the hub's centre with the axle along z, +z outboard, x forward and y up at rest. The brake mounts
+// inboard of the rim's `face` (`z <= rim.face`) inside the barrel bore (`r < rim.radius - rim.wall`); an optional wheel
+// trim sits outboard of `rim.face` and stays within the rim radius and tyre half-width (`z <= tyre.width / 2`).
 local k = import 'kit.libsonnet';
 local classes = import 'wheel-classes.libsonnet';
 local wheels = import 'wheels.libsonnet';
@@ -23,22 +25,74 @@ local tyre(w) = {
           + (if tread == null then [] else k.shoulderLugs(t.width, body - 0.01, t.outer, tread.lugs)),
   finish: { tyre: 'rubber-black' },
 };
-// The rim in the wheel's frame: a barrel the tyre seats on, and spokes from the hub out to it on the face.
+// An optional full-face wheel trim in the wheel's frame, seated flush against the rim's outboard face and barrel bore
+// without exceeding the rim radius or tyre half-width envelope.
+local trim(w) = {
+  local tr = w.trim,
+  local r = w.rim,
+  local inside = r.radius - r.wall,
+  local rimFaceOut = r.face + r.faceThickness,
+  local barrelOut = r.width / 2,
+  local lipOut = barrelOut + std.get(tr, 'lipDepth', 0),
+  local centreOut = tr.centreOut,
+  local capOut = centreOut + std.get(tr, 'capDepth', 0),
+  local pitch = 360 / tr.spokes,
+  assert tr.face == rimFaceOut : tr.id + ' must seat flush on the rim face',
+  assert tr.face < barrelOut : tr.id + ' must seat inside the barrel outboard lip',
+  assert tr.hub < tr.ringInner && tr.ringInner < inside : tr.id + ' radii are out of order',
+  assert tr.lipOuter <= r.radius : tr.id + ' reaches past the rim radius',
+  assert std.max(lipOut, capOut) <= w.tyre.width / 2 : tr.id + ' protrudes past the tyre width envelope',
+  pieces: [
+    round(k.turned('trim_centre', 'trim', 'z', k.disc(tr.hub, tr.face, centreOut))),
+    round(k.turned('trim_ring', 'trim', 'z', k.annulus(tr.ringInner, inside, tr.face, barrelOut))),
+  ] + std.flattenArrays([
+    k.arc('trim_spoke_' + i, 'trim', 0, 0, tr.hub, tr.ringInner, 90 + pitch * i - tr.spokeSpan / 2, 90 + pitch * i + tr.spokeSpan / 2, 1, [tr.face, barrelOut])
+    for i in std.range(0, tr.spokes - 1)
+  ]) + (if std.get(tr, 'lipDepth', 0) > 0 then [
+    round(k.turned('trim_lip', 'trim', 'z', k.annulus(tr.ringInner, tr.lipOuter, barrelOut, lipOut))),
+  ] else []) + (if std.get(tr, 'capDepth', 0) > 0 then [
+    round(k.turned('trim_cap', 'trimCap', 'z', k.disc(tr.capRadius, centreOut, capOut))),
+  ] else []),
+  finish: { trim: tr.finish } + (if std.get(tr, 'capDepth', 0) > 0 then { trimCap: tr.capFinish } else {}),
+};
+// The rim in the wheel's frame: a barrel the tyre seats on, and either alloy spokes or a pressed-steel dish nave with
+// perimeter vent slots, plus an optional full-face plastic trim clipped outboard of the steel face inside the rim
+// radius and tyre half-width envelope. Keeping the trim in the rim preserves the tyre + rim salvage contract.
 local rim(w) = {
   local r = w.rim,
   local face = [r.face, r.face + r.faceThickness],
   local inside = r.radius - r.wall,
+  local hasCap = std.get(r, 'cap', true),
+  local hasNave = std.objectHas(r, 'nave'),
   local at(radius, degrees) = [radius * std.cos(k.rad(degrees)), radius * std.sin(k.rad(degrees))],
-  pieces: [
-    round(k.turned('barrel', 'rim', 'z', k.annulus(inside, r.radius, -r.width / 2, r.width / 2))),
-    round(k.turned('hub', 'rim', 'z', k.disc(r.hub, face[0], face[1]))),
-    round(k.turned('cap', 'cap', 'z', k.disc(r.hub * 0.5, face[1], face[1] + 0.016))),
-  ] + [
+  local navePieces =
+    local n = r.nave;
+    local nz = [n.face, face[1]];
+    local pitch = 360 / n.webs;
+    assert n.face >= r.face : r.id + ' nave stands inboard of the rim brake face';
+    assert n.dishOuter > r.hub && n.ringInner > n.dishOuter && n.ringInner < inside : r.id + ' nave radii are out of order';
+    [
+      round(k.turned('nave_dish', 'rim', 'z', k.annulus(r.hub, n.dishOuter, nz[0], nz[1]))),
+      round(k.turned('nave_outer', 'rim', 'z', k.annulus(n.ringInner, inside, nz[0], nz[1]))),
+    ] + std.flattenArrays([
+      k.arc('web_' + i, 'rim', 0, 0, n.dishOuter, n.ringInner, 90 + pitch * i - n.webSpan / 2, 90 + pitch * i + n.webSpan / 2, 1, nz)
+      for i in std.range(0, n.webs - 1)
+    ]),
+  local spokePieces = [
     local degrees = 90 + 360 * i / r.spokes;
     k.bar('spoke_' + i, 'rim', at(r.hub * 0.8, degrees), at(inside, degrees), r.spokeWidth, face)
     for i in std.range(0, r.spokes - 1)
   ],
-  finish: { rim: r.finish, cap: 'paint-charcoal' },
+  local trimPart = if std.objectHas(w, 'trim') then trim(w) else { pieces: [], finish: {} },
+  steelPieces: [
+    round(k.turned('barrel', 'rim', 'z', k.annulus(inside, r.radius, -r.width / 2, r.width / 2))),
+    round(k.turned('hub', 'rim', 'z', k.disc(r.hub, face[0], face[1]))),
+  ] + (if hasCap then [
+    round(k.turned('cap', 'cap', 'z', k.disc(r.hub * 0.5, face[1], face[1] + 0.016))),
+  ] else []) + (if hasNave then navePieces else spokePieces),
+  trimPieces: trimPart.pieces,
+  pieces: self.steelPieces + self.trimPieces,
+  finish: { rim: r.finish } + (if hasCap then { cap: 'paint-charcoal' } else {}) + trimPart.finish,
 };
 // The origin is the centre of the hat's face that bolts against the rim, and the disc stands inboard along -z.
 local disc(b) = {
@@ -146,16 +200,69 @@ local kinds = {
 };
 local anchored = { hub: ['barrel', [0.5, 0.5, 0.5]] };
 
+// Weigh a rim (and its optional trim) from geometry when `rim.weigh` is given, keeping legacy flat `massKg` wheels
+// untouched.
+local weighRim(w, r) =
+  if !std.objectHas(w.rim, 'weigh') then w.rim.massKg
+  else
+    local spec = w.rim.weigh;
+    local barrel = [p for p in r.pieces if p.id == 'barrel'][0];
+    local meanRadius = w.rim.radius - w.rim.wall / 2;
+    local barrelKg = spec.steelKgPerM3 * 2 * std.pi * meanRadius * (w.rim.width * spec.barrelFlangeFactor) * spec.barrelThickness;
+    local trimMats =
+      if !std.objectHas(w, 'trim') then {}
+      else
+        local ts = w.trim.weigh;
+        local trimKgPerM2 = ts.plasticKgPerM3 * ts.wallThickness * ts.ribFactor;
+        { trim: { kgPerM2: trimKgPerM2 }, trimCap: { kgPerM2: trimKgPerM2 } };
+    k.weigh(r.pieces, { rim: { kgPerM2: spec.steelKgPerM3 * spec.naveThickness } } + trimMats, {
+      barrel: { kgPerM3: barrelKg / k.measure(barrel).volume },
+    });
+
+local weighByVolume(pieces, massKg) =
+  local vols = { [p.id]: k.measure(p).volume for p in pieces };
+  local totalVol = std.sum(std.objectValues(vols));
+  { massKg: massKg, pieceMassKg: { [id]: massKg * vols[id] / totalVol for id in std.objectFields(vols) } };
+
+local massValue(m) = if std.isObject(m) then m.massKg else m;
+
+local combineWheelMass(t, tyreMass, rimMass) =
+  if !std.isObject(rimMass) then tyreMass + rimMass
+  else
+    local tw = weighByVolume(t.pieces, tyreMass);
+    local total = std.round(10 * (tw.massKg + rimMass.massKg)) / 10;
+    {
+      massKg: total,
+      pieceMassKg: tw.pieceMassKg + rimMass.pieceMassKg,
+    };
+
+local wheelNames = std.objectFields(wheels);
+// Deduplicate loose tyres shared across wheel variants (e.g. alloy and trimmed steel sharing one tyre SKU) and enforce
+// identical tyre spec and bead radius across all wheels naming the same tyre id.
+local firstWheelForTyre = {
+  [tyreId]: [n for n in wheelNames if wheels[n].tyre.id == tyreId][0]
+  for tyreId in std.set([wheels[name].tyre.id for name in wheelNames])
+};
+
 local wheelRows(name) =
   local w = wheels[name];
   local t = tyre(w);
   local r = rim(w);
+  local rimMass = weighRim(w, r);
+  local wheelMass = combineWheelMass(t, w.tyre.massKg, rimMass);
+  local expectedMass = std.round(10 * (w.tyre.massKg + massValue(rimMass))) / 10;
+  local tyreOwner = firstWheelForTyre[w.tyre.id];
   local unfit = [kind for kind in std.objectFields(classOf(name)) if !kinds[kind].fits(classOf(name)[kind], w.rim.radius - w.rim.wall)];
   assert unfit == [] : name + "'s rim is too small for its class's " + std.join(' and ', unfit) + ' brake';
+  assert std.abs(massValue(wheelMass) - expectedMass) < 1e-9 : name + ' fused mass differs from tyre + rim';
+  assert w.tyre == wheels[tyreOwner].tyre && w.rim.radius == wheels[tyreOwner].rim.radius
+         : name + ' shares tyre ' + w.tyre.id + ' with ' + tyreOwner + ' but disagrees on tyre spec or bead radius';
   [
-    k.compound(name, w.tyre.massKg + w.rim.massKg, t.pieces + r.pieces, t.finish + r.finish, anchored) + { title: w.title },
+    k.compound(name, wheelMass, t.pieces + r.pieces, t.finish + r.finish, anchored) + { title: w.title },
+  ] + (if tyreOwner == name then [
     k.compound(w.tyre.id, w.tyre.massKg, t.pieces, t.finish, { hub: ['tyre', [0.5, 0.5, 0.5]] }) + { title: w.tyre.title },
-    k.compound(w.rim.id, w.rim.massKg, r.pieces, r.finish, anchored) + { title: w.rim.title },
+  ] else []) + [
+    k.compound(w.rim.id, rimMass, r.pieces, r.finish, anchored) + { title: w.rim.title },
   ];
 
 {
