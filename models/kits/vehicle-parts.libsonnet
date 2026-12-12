@@ -100,14 +100,16 @@ local shellPieces = [
   box('tunnel', 'carpet', [-0.6, hb.floor, -0.12], [hb.cowl, 0.45, 0.12]),
   box('rear_floor', 'pan', [hb.tailWaist, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
-  box('slam_panel', 'paint', [1.95, 0.35, -0.6], [2.0, 0.8, 0.6]),
+  // Lower the slam panel to the grille and radiator top so the closed bonnet clears it in both exports.
+  box('slam_panel', 'paint', [1.95, 0.35, -0.6], [2.0, 0.78, 0.6]),
   box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
   box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [0.1, hb.roof, 0.68]),
 ] + bothSides(housing + [
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
   box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [1.95, 0.42, 0.62]),
-  box('strut_tower', 'paint', [0.85, 0.42, 0.55], [1.7, 0.85, 0.6]),
+  // Keep the damper seat at 0.85 m over the strut, then slope down forward so the apron clears the bonnet.
+  prism('strut_tower', 'paint', [[0.85, 0.42], [1.7, 0.42], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
   box('a_post', 'paint', [hb.cowl, hb.floor, hb.skin - 0.02], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
   box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
@@ -182,16 +184,29 @@ local tailgate = compound('hatchback_tailgate', 16, [
 local windscreen = compound('hatchback_windscreen', 11, [
   prism('glass', 'glass', [[hb.cowl, hb.waist], [hb.cowl + 0.06, hb.waist], [hb.cowl + 0.06 - hb.aLean, hb.roof], [hb.cowl - hb.aLean, hb.roof]], [-(hb.glassIn - 0.02), hb.glassIn - 0.02]),
 ], { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
-// The bonnet hinges at its rear edge, on pins under it inboard of the wings.
-local bonnetPins = kit.hingePins('hinge', 'z', [hb.aPost, hb.hood(hb.aPost) - 0.02, 0.7 * hb.glassIn], [hb.aPost, hb.hood(hb.aPost) - 0.02, -0.7 * hb.glassIn]);
-local bonnet = compound('hatchback_bonnet', 12, [
-  prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - 0.02], [2.0, hb.hood(2.0) - 0.02], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-0.76, 0.76]),
-] + bonnetPins, { paint: 'paint-oxblood' }, motion=kit.motion.hinge(bonnetPins, 'up', opens.bonnet)) + { title: 'Hatchback bonnet' };
-local frontWing = compound('hatchback_front_wing', 4, [
-  box('rear', 'paint', [hb.aPost, hb.floor, hb.skin], [hb.frontAxle - hb.arch, hb.hood(hb.frontAxle - hb.arch), hb.side]),
+// The bonnet hinges on its top rear edge, inboard of the wings, so every point of the panel swings forward of
+// the bulkhead and A-posts as it lifts. Full `hb.skin` half-width meets both front wings in voxel and smooth exports;
+// 14 mm section depth clears the inherited headlamps (top 0.80 m) at rest and across the 55° sweep.
+local bonnetThick = 0.014;
+local bonnetPins = kit.hingePins('hinge', 'z', [hb.aPost, hb.hood(hb.aPost), 0.7 * hb.glassIn], [hb.aPost, hb.hood(hb.aPost), -0.7 * hb.glassIn]);
+local bonnetPieces = [
+  prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - bonnetThick], [2.0, hb.hood(2.0) - bonnetThick], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-hb.skin, hb.skin]),
+] + bonnetPins;
+// Estimated 0.8 mm outer steel skin plus ~50% skeletal inner reinforcement frame (1.2 mm effective gauge) and 10 mm steel pins.
+local bonnetMass =
+  local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
+  kit.weigh(bonnetPieces, { paint: steel(1.2) }, { hinge_a: pin, hinge_b: pin });
+local bonnet = compound('hatchback_bonnet', bonnetMass, bonnetPieces, { paint: 'paint-oxblood' }, motion=kit.motion.hinge(bonnetPins, 'up', opens.bonnet)) + { title: 'Hatchback bonnet' };
+// Follow `hb.hood(x)` continuously from the A-post to the nose, and cut out the front bumper bar (x >= 1.95, y <= 0.55).
+local frontWingPieces = [
+  prism('rear', 'paint', [[hb.aPost, hb.floor], [hb.frontAxle - hb.arch, hb.floor], [hb.frontAxle - hb.arch, hb.hood(hb.frontAxle - hb.arch)], [hb.aPost, hb.hood(hb.aPost)]], [hb.skin, hb.side]),
   prism('arch', 'paint', [[hb.frontAxle - hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)], [hb.frontAxle - hb.arch, hb.hood(hb.frontAxle - hb.arch)]], [hb.skin, hb.side]),
-  prism('nose', 'paint', [[hb.frontAxle + hb.arch, 0.35], [2.0, 0.35], [2.0, hb.hood(2.0)], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)]], [hb.skin, hb.side]),
-], { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
+  box('nose_lower', 'paint', [hb.frontAxle + hb.arch, 0.35, hb.skin], [1.95, 0.55, hb.side]),
+  prism('nose_upper', 'paint', [[hb.frontAxle + hb.arch, 0.55], [2.0, 0.55], [2.0, hb.hood(2.0)], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)]], [hb.skin, hb.side]),
+];
+// Single-skin 0.8 mm bolt-on outer steel pressing weighed by its drawn side face.
+local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
+local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
 local bumper(id, massKg, x, extra) = compound(id, massKg, [box('bar', 'paint', [x[0], 0.25, -(hb.side - 0.03)], [x[1], 0.55, hb.side - 0.03])] + extra, paintFinish);
 local frontBumper = bumper('hatchback_front_bumper', 6, [1.95, hb.front], [
   box('grille', 'trim', [1.98, 0.58, -0.4], [2.03, 0.78, 0.4]),
