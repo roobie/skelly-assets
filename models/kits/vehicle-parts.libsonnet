@@ -60,7 +60,7 @@ local hb = {
   roofRear:: self.tailWaist + self.dLean,
   roofFront:: self.aPost - self.aLean,
 };
-local doorWindowTop = hb.roof - 0.03;
+local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
 // The front tangent of the flat crown is the shut line. One profile cuts the fixed quarter,
@@ -153,33 +153,54 @@ local shell = compound('hatchback_shell', shellMass, shellPieces, {
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
-// Side doors hinge on pins at the outer corner of their leading edge, the handle near the trailing one; the far
-// doors are the near ones reflected. `glass` runs from the trailing edge at the waist, counterclockwise.
-local door(id, massKg, lower, glass) =
-  local pins = kit.hingePins('hinge', 'y', [glass[1][0], hb.floor + 0.2 * (hb.waist - hb.floor), hb.side], [glass[1][0], hb.floor + 0.8 * (hb.waist - hb.floor), hb.side]);
-  local pieces = lower + [
-    prism('glass', 'glass', glass, [hb.skin, hb.skin + 0.01]),
-    box('handle', 'trim', [glass[0][0] + 0.08, 0.86, hb.side], [glass[0][0] + 0.2, 0.89, hb.side + 0.015]),
-  ] + pins;
-  compound(id, if std.isFunction(massKg) then massKg(pieces) else massKg, pieces, paintFinish, motion=kit.motion.hinge(pins, 'near', opens.door));
-local frontDoor = door('hatchback_front_door', 24, [
-  box('skin', 'paint', [hb.bFront, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
-  box('trim', 'trim', [hb.bFront + 0.02, hb.floor + 0.02, hb.skin - 0.03], [hb.cowl - 0.02, hb.waist - 0.02, hb.skin]),
-], [[hb.bFront, hb.waist], [hb.cowl, hb.waist], [hb.cowl - (doorWindowTop - hb.waist) * hb.aLean / (hb.roof - hb.waist), doorWindowTop], [hb.bFront, doorWindowTop]]) + { title: 'Hatchback front door' };
 local rearLayer(id, slot, z, inset) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
   box(id + '_arch', slot, [hb.rearDoor, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
 ] + rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z);
-local glazedDoorMass(pieces, paint) =
+local glazedDoorMass(pieces, paint, byPiece={}) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
   local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
   kit.weigh(pieces, {
     paint: paint, trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
-  }, { hinge_a: pin, hinge_b: pin, handle: { kgPerM3: 1200 * 0.5 } });
-local rearDoorMass(pieces) = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin));
-local rearDoor = door('hatchback_rear_door', rearDoorMass,
+  }, byPiece + { hinge_a: pin, hinge_b: pin, handle: { kgPerM3: 1200 * 0.5 } });
+// Locate pins and handles from the pressing, independently of the pane's swing clearance.
+local door(id, front, back, body, glass, inside, byPiece={}) =
+  local pins = kit.hingePins('hinge', 'y', [front, hb.floor + 0.2 * (hb.waist - hb.floor), hb.side], [front, hb.floor + 0.8 * (hb.waist - hb.floor), hb.side]);
+  local pieces = body + [
+    prism('glass', 'glass', glass, [inside, inside + 0.01]),
+    box('handle', 'trim', [back + 0.08, 0.86, hb.side], [back + 0.2, 0.89, hb.side + 0.015]),
+  ] + pins;
+  local mass = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin), byPiece);
+  compound(id, mass, pieces, paintFinish, motion=kit.motion.hinge(pins, 'near', opens.door));
+local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
+// Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
+// Relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
+local paneFront = 0.66;  // a_pillar at the waist
+local postFace = hb.glassOut + 0.02;  // b_pillar
+local channelIn = well.lip - 0.01;  // catch the pane's inner voxel column
+local rebate = hb.bFront + kit.grain;
+local paneBack = rebate + kit.grain;
+local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
+  box('skin', 'paint', [rebate, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
+  box('lip', 'paint', [hb.bFront, hb.floor, postFace], [rebate, hb.waist, hb.side]),
+  box('trim', 'trim', [rebate, hb.floor + 0.02, well.lip], [hb.cowl - 0.02, hb.waist - kit.grain, hb.skin]),
+  box('belt', 'trim', [rebate, hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
+  box('channel', 'trim', [rebate, hb.waist, channelIn], [paneBack, doorWindowTop, hb.side]),
+  box('seal', 'trim', [hb.bFront, hb.waist, postFace], [rebate, doorWindowTop, hb.side]),
+], [
+  [paneBack, hb.waist], [paneFront, hb.waist], [paneFront - atRail * hb.aLean, doorWindowTop], [paneBack, doorWindowTop],
+], well.lip, {
+  // Count the lip and seal by their side faces, the belt by its top and the channel by its return across the door.
+  lip: face(doubleSkin, hb.side - postFace), seal: face(card, hb.side - postFace),
+  belt: face(card, kit.grain), channel: face(card, paneBack - rebate),
+}) + { title: 'Hatchback front door' };
+// Lap the rear pane over the C-pillar and rail by a cell so it seats against both and swings out clear.
+local rearPaneBack = hb.cWaist - kit.grain;
+local rearPaneTop = doorWindowTop + kit.grain;
+local rearPaneLean = (rearPaneTop - hb.waist) * hb.cLean / (hb.roof - hb.waist);
+local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
                       rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
-                      [[hb.cWaist, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [hb.cWaist + (doorWindowTop - hb.waist) * hb.cLean / (hb.roof - hb.waist), doorWindowTop]]) + { title: 'Hatchback rear door' };
+                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, rearPaneTop], [rearPaneBack + rearPaneLean, rearPaneTop]], hb.glassOut) + { title: 'Hatchback rear door' };
 
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
