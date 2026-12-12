@@ -89,6 +89,29 @@ const builtParts = (built, { id, pack }) => {
   return Object.values(entry.parts);
 };
 
+/**
+ * The mass of a vehicle as `built` holds its models, by `vehicleMass`: `models` gives the built models' packs and paths.
+ * @param {string} built
+ * @param {readonly PlacementSite[]} sites
+ * @param {readonly { id: string; pack: string; path: string }[]} models
+ * @param {{ front: string; rear: string }} axles
+ */
+export function builtVehicleMass(built, sites, models, axles) {
+  const byId = new Map(models.map((model) => [model.id, model]));
+  /** @param {string} id */
+  const partsOf = (id) => {
+    const model = byId.get(id);
+    if (!model) throw new Error(`the built tree holds no ${id}`);
+    return builtParts(built, model);
+  };
+  const stowage = readStowage(
+    built,
+    models,
+    sites.flatMap(({ part, stowed }) => (stowed ? [part, ...Object.values(stowed)] : [])),
+  );
+  return vehicleMass(sites, partsOf, stowage, axles);
+}
+
 if (import.meta.main) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -107,19 +130,7 @@ if (import.meta.main) {
   if (!entry) throw new Error(`the built tree holds no vehicle ${vehicle}`);
   /** @type {{ sites: PlacementSite[] }} */
   const { sites } = JSON.parse(readFileSync(join(built, outputPath(entry.pack, entry.path)), 'utf8'));
-  const models = new Map(manifest.models.map((model) => [model.id, model]));
-  /** @param {string} id */
-  const partsOf = (id) => {
-    const model = models.get(id);
-    if (!model) throw new Error(`the built tree holds no ${id}`);
-    return builtParts(built, model);
-  };
-  const stowage = readStowage(
-    built,
-    manifest.models,
-    sites.flatMap(({ part, stowed }) => (stowed ? [part, ...Object.values(stowed)] : [])),
-  );
-  const weight = vehicleMass(sites, partsOf, stowage, { front: values.front, rear: values.rear });
+  const weight = builtVehicleMass(built, sites, manifest.models, { front: values.front, rear: values.rear });
   const kg = (/** @type {number} */ massKg) => massKg.toFixed(1).padStart(8);
   for (const { site, model, massKg, centre } of weight.masses) {
     process.stdout.write(
