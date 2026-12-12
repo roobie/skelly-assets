@@ -117,3 +117,15 @@ test('a fused part weighs every fitting of an accessory by its drawing’s own s
   assert.deepEqual(kg, { body: 10, left_arm: 1, left_pin: 2, right_arm: 1, right_pin: 2 });
   assert.throws(() => kit(`${parts} weighed({ bolt: { kgPerM3: 2000 } })`), /byPiece names a piece not drawn/);
 });
+
+test('a fused part refuses a weighed piece that the core and an accessory, or two accessories, both draw', () => {
+  const parts = `local a = import 'models/vehicles/assembly.libsonnet';
+    local box(id, slot) = k.box(id, slot, [0, 0, 0], [0.1, 0.1, 0.1]);
+    local core = { pieces: [box('body', 'c'), box('pin', 'c')], finish: { c: 'steel-grey' } };
+    local accessory(id, pieces) = { site: id, id: id, massKg: 1, drawn: { pieces: pieces, finish: { s: 'steel-grey' } }, at: [0, 1, 0] };
+    local fittings = [accessory('arm', [box('pin', 's'), box('cap', 's')]), accessory('lid', [box('cap', 's')])];
+    local weighed(byPiece) = a.weigh(core, fittings, { c: { kgPerM3: 10 }, s: { kgPerM3: 1000 } }, byPiece);`;
+  for (const name of ['pin', 'cap']) {
+    assert.throws(() => kit(`${parts} weighed({ ${name}: { kgPerM3: 2000 } })`), /drawn by two parts/);
+  }
+});

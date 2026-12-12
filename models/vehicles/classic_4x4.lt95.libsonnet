@@ -30,6 +30,7 @@ local range(ratio) = pair(transferCentres, ratio / firstStage);
   // reverse gears riding on it and its two synchromesh units, the layshaft and its cluster of gears, the reverse idler,
   // and their bearings. Reverse's pair is sized as if it meshed direct rather than through its idler.
   gearboxItems: {
+    // 285 mm is the listed length of the 101's primary pinion (FRC1341), taken as an estimate for this car's.
     inputShaft: shaft(35, 285) + gear(input.driver, 35),
     mainshaft: shaft(40, 450),
     mainshaftGears: sum([gear(speed(ratios[g]).driven, 50) for g in ['first', 'second', 'third', 'reverse']]),

@@ -48,10 +48,11 @@ local fusedDrawing(core, accessories) =
     k.compound(fusedId, massKg, drawn.pieces, drawn.finish) + { title: title },
   // The fused part weighed from every piece it draws (`kit.libsonnet`, `weigh`), for its `massKg`. `materials` and
   // `byPiece` name the core's and each accessory drawing's own slots and pieces, so every fitting of one accessory
-  // weighs alike.
+  // weighs alike; a piece named in `byPiece` must be drawn by just one of them, the core or one accessory's row.
   weigh(core, accessories, materials, byPiece={}):
     local own(drawn, name) = std.member([p.id for p in drawn.pieces], name);
-    assert std.all([std.any([own(d, name) for d in [core] + [a.drawn for a in accessories]]) for name in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
+    local owners(name) = (if own(core, name) then [''] else []) + std.set([a.id for a in accessories if own(a.drawn, name)]);
+    assert std.all([std.length(owners(name)) == 1 for name in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn, or drawn by two parts';
     k.weigh(fusedDrawing(core, accessories).pieces,
             materials + { [slotOf(a, slot)]: materials[slot] for a in accessories for slot in std.objectFields(a.drawn.finish) if std.objectHas(materials, slot) },
             { [name]: byPiece[name] for name in std.objectFields(byPiece) if own(core, name) }
