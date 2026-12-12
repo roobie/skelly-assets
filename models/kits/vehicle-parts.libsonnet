@@ -78,15 +78,29 @@ local well = {
   bottom: hb.archTop - rearShape.chamfer,
   quarterEnd: hb.rearDoor - kit.swingStandOff(hb.bRear - hb.rearDoor, hb.side - self.lip),
 };
+local tail = {
+  panelBack: -2.06,
+  bumperFront: -1.95,
+  bumperTop: 0.55,
+  floorTop: 0.48,
+  threshold: 0.62,
+  lensFront: -1.96,
+  lensTop: 0.88,
+  returnEnd: -1.90,
+};
 local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
-  box('boot_floor', 'pan', [hb.tailWaist, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
-  box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
+  box('boot_floor', 'pan', [tail.bumperFront, 0.38, well.inner], [well.aft, tail.floorTop, hb.skin]),
+  box('boot_side', 'trim', [tail.returnEnd, tail.floorTop, 0.7], [well.aft, hb.waist, hb.skin]),
+  // Above the lens, step aft to meet the closed hatch edge without entering its sweep.
+  box('lamp_seat', 'paint', [tail.lensFront, tail.threshold, hb.hatchSide], [tail.returnEnd, tail.lensTop, hb.skin]),
+  box('lamp_return', 'paint', [hb.tailWaist, tail.lensTop, hb.hatchSide], [tail.returnEnd, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
   // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card.
   box('door_rebate', 'paint', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
-  box('quarter_rear', 'paint', [-1.96, hb.floor, hb.skin], [well.aft, hb.waist, hb.side]),
+  box('quarter_lower', 'paint', [tail.bumperFront, hb.floor, hb.skin], [well.aft, tail.bumperTop, hb.side]),
+  box('quarter_rear', 'paint', [tail.lensFront, tail.bumperTop, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
 ] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
   + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
@@ -122,7 +136,7 @@ local shellPieces = [
   // Between the trailing arm's forward end and the seat base.
   box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
   box('tunnel', 'carpet', [-0.6, hb.floor, -0.12], [hb.cowl, 0.45, 0.12]),
-  box('rear_floor', 'pan', [hb.tailWaist, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
+  box('rear_floor', 'pan', [tail.bumperFront, 0.38, -well.inner], [-0.95, tail.floorTop, well.inner]),
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
   // Close the 40 mm cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
   box('cowl', 'paint', [hb.cowl, 0.93, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
@@ -132,7 +146,8 @@ local shellPieces = [
   box('slam_upper', 'paint', [nose.back, nose.seat, -nose.inner], [nose.front, nose.grilleTop, nose.inner]),
   // Recess the lip to back the full frontal opening under the sloping bonnet (flush in voxel).
   box('slam_lip', 'paint', [nose.back, nose.grilleTop, -nose.inner], [nose.stop, nose.lipTop, nose.inner]),
-  box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
+  box('rear_panel', 'paint', [tail.panelBack, tail.bumperTop, -hb.skin], [tail.bumperFront, tail.threshold, hb.skin]),
+  box('rear_return', 'paint', [tail.bumperFront, tail.floorTop, -hb.skin], [tail.returnEnd, tail.threshold, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
   // Stop the headliner at the windscreen's upper inner edge so it meets the glass cleanly in smooth and voxel exports.
   box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [screenTopBack, hb.roof, 0.68]),
@@ -154,7 +169,7 @@ local shellPieces = [
   box('cant_rail_fore', 'paint', [screenTopBack, hb.roof - 0.04, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
   box('cant_rail_cap', 'paint', [screenTopBack, hb.roof, 0.7], [hb.roofFront, hb.roof + 0.02, hb.glassIn - 0.02]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
-  prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.tailWaist + 0.08, hb.waist], [hb.tailWaist + 0.08 + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
+  prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [tail.returnEnd, hb.waist], [tail.returnEnd + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
 ]);
 
 // Estimated gauges, not a kerb-weight allowance. Count the drawn faces of the pressings,
@@ -164,10 +179,17 @@ local steel(mm) = { kgPerM2: 7850 * mm / 1000 };
 local card = { kgPerM2: 1200 * 0.003 };
 local doubleSkin = steel(2 * 0.8);
 local face(material, depth) = { kgPerM3: material.kgPerM2 / depth };
-// One open pressing: add sheet only where the web steps back to the stop, not across the underside.
-local foldedWeb(area, returnLength) = {
-  kgPerM3: steel(0.8).kgPerM2 * (area + returnLength * (nose.front - nose.stop)) / (area * (nose.front - nose.back)),
+// Open pressings: one upright each, plus only the sheet folded off it.
+local foldedWeb(area, depth, extraArea) = {
+  kgPerM3: steel(0.8).kgPerM2 * (area + extraArea) / (area * depth),
 };
+// Step back to the stop, not across the underside.
+local noseWeb(area, returnLength) =
+  foldedWeb(area, nose.front - nose.back, returnLength * (nose.front - nose.stop));
+local lampWeb(back, height, step=0) =
+  local width = hb.skin - hb.hatchSide, depth = tail.returnEnd - back;
+  // The hatch jamb turns in to the boot; the quarter edge is a seam, not a second jamb.
+  foldedWeb(width * height, depth, height * depth + width * step);
 local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: { kgPerM2: 1200 * 0.004 }, headliner: { kgPerM2: 0.8 },
@@ -175,11 +197,21 @@ local shellMass = kit.weigh(shellPieces, {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
   floor_step: face(steel(1.2), hb.floor - 0.2),
   // Two lamp seats, then the sides and top of the grille support.
-  lamp_ledge: foldedWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
-  slam_upper: foldedWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
+  lamp_ledge: noseWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
+  slam_upper: noseWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
   // Solid black engineering polymer, estimated 1.2 g/cm³, not trim sheet.
   mirror_foot_near: { kgPerM3: 1200 },
   mirror_foot_far: { kgPerM3: 1200 },
+  // Full-width valance and top flange. Only the open threshold continues between the lamp seats.
+  rear_panel: foldedWeb(2 * hb.skin * (tail.threshold - tail.bumperTop), tail.bumperFront - tail.panelBack,
+                        2 * hb.skin * (tail.bumperFront - tail.panelBack)),
+  rear_return: foldedWeb(2 * hb.skin * (tail.threshold - tail.floorTop), tail.returnEnd - tail.bumperFront,
+                         2 * hb.hatchSide * (tail.returnEnd - tail.bumperFront)),
+} + {
+  ['lamp_seat' + side]: lampWeb(tail.lensFront, tail.lensTop - tail.threshold) for side in ['_near', '_far']
+} + {
+  ['lamp_return' + side]: lampWeb(hb.tailWaist, hb.waist - tail.lensTop, step=tail.lensFront - hb.tailWaist)
+  for side in ['_near', '_far']
 } + {
   [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
 } + {
@@ -256,7 +288,7 @@ local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
 local tailgatePieces = [
-  box('skin', 'paint', [-2.02, 0.62, -hb.hatchSide], [hb.tailWaist, hb.waist, hb.hatchSide]),
+  box('skin', 'paint', [-2.02, tail.threshold, -hb.hatchSide], [hb.tailWaist, hb.waist, hb.hatchSide]),
   prism('glass', 'glass', [[hb.tailWaist - 0.01, hb.waist], [hb.tailWaist + 0.03, hb.waist], [hb.tailWaist + 0.03 + hb.dLean, hb.roof], [hb.tailWaist - 0.01 + hb.dLean, hb.roof]], [-hb.hatchSide + 0.02, hb.hatchSide - 0.02]),
   box('handle', 'trim', [-2.03, 0.75, -0.12], [-2.02, 0.8, 0.12]),
 ] + tailgatePins;
@@ -296,7 +328,6 @@ local frontWingPieces = [
 // Single-skin 0.8 mm bolt-on outer steel pressing weighed by its drawn side face.
 local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
 local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
-local bumper(id, massKg, x, extra) = compound(id, massKg, [box('bar', 'paint', [x[0], 0.25, -(hb.side - 0.03)], [x[1], 0.55, hb.side - 0.03])] + extra, paintFinish);
 local frontBumperPieces =
   local bottom = 0.25, grilleSide = 0.4;
   [
@@ -308,9 +339,11 @@ local frontBumperPieces =
   ]);
 local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: card });
 local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
-local rearBumper = bumper('hatchback_rear_bumper', 5, [hb.rear, -1.95], []) + { title: 'Hatchback rear bumper' };
+local rearBumper = compound('hatchback_rear_bumper', 5, [
+  box('bar', 'paint', [hb.rear, 0.25, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
+], paintFinish) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
-  box('lens', 'lens', [-2.03, 0.62, hb.hatchSide], [-1.96, 0.88, 0.84]),
+  box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
