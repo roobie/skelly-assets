@@ -130,10 +130,11 @@ local nose = {
 };
 // Stop ahead of the bench cushion. Match the console width: both snap to three cells
 // either side, inside even the off-grid front seats' 120 mm inboard edges.
+local benchFront = -0.52;
 local carpetTop = hb.floor + 0.01;
 local tunnelTop = 0.45;
 local tunnelSide = 0.1;
-local tunnel = box('tunnel', 'carpet', [-0.5, carpetTop, -tunnelSide], [hb.cowl, tunnelTop, tunnelSide]);
+local tunnel = box('tunnel', 'carpet', [benchFront + 0.02, carpetTop, -tunnelSide], [hb.cowl, tunnelTop, tunnelSide]);
 local shellPieces = [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
@@ -397,18 +398,21 @@ local exhaust = compound('hatchback_exhaust', 12, [
 ], { steel: 'scrap-rusted' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
-local dashLower = box('lower', 'trim', [0.55, tunnelTop, -0.74], [hb.cowl, 0.8, 0.74]);
+local dashLowerX = 0.55;
+local dashLower = box('lower', 'trim', [dashLowerX, tunnelTop, -0.74], [hb.cowl, 0.8, 0.74]);
 local dashTop = box('top', 'trim', [0.38, 0.8, -0.74], [hb.cowl, 0.92, 0.74]);
-local console = box('console', 'trim', [0.1, tunnelTop, -tunnelSide], [0.55, 0.55, tunnelSide]);
+local console = box('console', 'trim', [0.1, tunnelTop, -tunnelSide], [dashLowerX, 0.55, tunnelSide]);
 local dashPieces = [
   dashLower, dashTop, console,
-  box('column', 'trim', [0.33, 0.74, 0.33], [0.55, 0.82, 0.41]),
+  box('column', 'trim', [0.33, 0.74, 0.33], [dashLowerX, 0.82, 0.41]),
 ];
-// Estimate door-card stock, open against the bulkhead. The top owns the shared shelf;
-// the console has no bottom or forward wall. The column shroud wraps its length.
+// Estimate door-card stock, open against the bulkhead. Only the overhang has a soffit.
+// The lower fascia backs the console and its underside rests on the shell's carpet.
+// The console has no bottom or forward wall. The column shroud wraps its length.
+local overhangFraction = (dashLowerX - dashTop.min[0]) / (hb.cowl - dashTop.min[0]);
 local dashMass = kit.weigh(dashPieces, { trim: { closedKgPerM2: card.kgPerM2 } }, {
   lower: boxSheets(dashLower, card, [1, 1, 2]),
-  top: boxSheets(dashTop, card, [1, 2, 2]),
+  top: boxSheets(dashTop, card, [1, 1 + overhangFraction, 2]),
   console: boxSheets(console, card, [1, 1, 2]),
 });
 local dashboard = compound('hatchback_dashboard', dashMass, dashPieces, { trim: 'plastic-black' }) + { title: 'Hatchback dashboard' };
@@ -421,12 +425,12 @@ local benchBack(id, low, z) =
   prism(id, 'cloth', [[x, low], [x + 0.1, low], [-1.12, 1.2], [-1.22, 1.2]], z);
 local benchPieces = [
   box('base', 'frame', [-0.95, hb.floor, -well.inner], [-0.55, 0.44, well.inner]),
-  box('cushion', 'cloth', [-0.95, 0.44, -well.inner], [-0.52, 0.55, well.inner]),
+  box('cushion', 'cloth', [-0.95, 0.44, -well.inner], [benchFront, 0.55, well.inner]),
   box('cushion_rear', 'cloth', [-1.0, 0.48, -well.inner], [-0.95, 0.55, well.inner]),
   benchBack('back', 0.53, [-well.inner, well.inner]),
 ] + bothSides([
   box('base_side', 'frame', [well.returnEnd, hb.floor, well.inner], [-0.55, 0.44, benchSide]),
-  box('cushion_side', 'cloth', [well.returnEnd, 0.44, well.inner], [-0.52, 0.55, benchSide]),
+  box('cushion_side', 'cloth', [well.returnEnd, 0.44, well.inner], [benchFront, 0.55, benchSide]),
   benchBack('back_side', hb.archTop + well.rise, [well.inner, benchSide]),
 ]);
 // Estimated hollow steel pan, foam and cloth over the seating faces. The back carries
