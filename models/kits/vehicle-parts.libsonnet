@@ -184,11 +184,13 @@ local tailgate = compound('hatchback_tailgate', 16, [
 local windscreen = compound('hatchback_windscreen', 11, [
   prism('glass', 'glass', [[hb.cowl, hb.waist], [hb.cowl + 0.06, hb.waist], [hb.cowl + 0.06 - hb.aLean, hb.roof], [hb.cowl - hb.aLean, hb.roof]], [-(hb.glassIn - 0.02), hb.glassIn - 0.02]),
 ], { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
-// The bonnet hinges on its top rear edge, inboard of the wings, so every point of the panel swings forward of
-// the bulkhead and A-posts as it lifts. Full `hb.skin` half-width meets both front wings in voxel and smooth exports;
-// 14 mm section depth clears the inherited headlamps (top 0.80 m) at rest and across the 55° sweep.
-local bonnetThick = 0.014;
-local bonnetPins = kit.hingePins('hinge', 'z', [hb.aPost, hb.hood(hb.aPost), 0.7 * hb.glassIn], [hb.aPost, hb.hood(hb.aPost), -0.7 * hb.glassIn]);
+// The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
+// of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
+// Full `hb.skin` half-width meets both front wings in both exports; 6 mm section depth keeps the nose above the
+// 0.8125 m voxel layer so it clears the inherited headlamps (voxel top 0.79625 m, smooth 0.80 m) in both exports.
+local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
+local bonnetThick = 0.006;
+local bonnetPins = kit.hingePins('hinge', 'z', [cowlFace, hb.hood(hb.aPost), 0.7 * hb.glassIn], [cowlFace, hb.hood(hb.aPost), -0.7 * hb.glassIn]);
 local bonnetPieces = [
   prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - bonnetThick], [2.0, hb.hood(2.0) - bonnetThick], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-hb.skin, hb.skin]),
 ] + bonnetPins;
