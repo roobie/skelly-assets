@@ -70,6 +70,7 @@ local cardDepth = 0.03;
 local well = {
   aft: hb.rearAxle - hb.arch,
   fore: hb.rearDoorArch,
+  returnEnd: self.fore + 0.04,
   inner: 0.59,
   wall: 0.625,  // inside the tyre's inboard face at 0.6475
   lip: hb.skin - cardDepth,
@@ -79,7 +80,7 @@ local well = {
 };
 local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
-  box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.fore + 0.04, well.bottom + well.rise, well.lip]),
+  box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
   box('boot_floor', 'pan', [hb.tailWaist, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
   box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
@@ -242,11 +243,33 @@ local dashboard = compound('hatchback_dashboard', 14, [
   box('console', 'trim', [0.1, hb.floor, -0.1], [0.55, 0.55, 0.1]),
   box('column', 'trim', [0.33, 0.74, 0.33], [0.55, 0.82, 0.41]),
 ], { trim: 'plastic-black' }) + { title: 'Hatchback dashboard' };
-local rearSeat = compound('hatchback_rear_seat', 20, [
-  box('base', 'frame', [-0.95, hb.floor, -0.68], [-0.55, 0.44, 0.68]),
-  box('cushion', 'cloth', [-1.0, 0.44, -0.68], [-0.52, 0.55, 0.68]),
-  prism('back', 'cloth', [[-1.05, 0.53], [-0.95, 0.53], [-1.12, 1.2], [-1.22, 1.2]], [-0.68, 0.68]),
-], { frame: 'steel-grey', cloth: 'cloth-seat' }) + { title: 'Hatchback rear seat' };
+// Keep the full bench width ahead of the well returns and above their crowns. Only the
+// centre reaches back between the wells, with the cushion stepped onto the boot floor.
+local benchSide = 0.68;
+local benchRake = 0.17 / (1.2 - 0.53);
+local benchBack(id, low, z) =
+  local x = -1.05 - (low - 0.53) * benchRake;
+  prism(id, 'cloth', [[x, low], [x + 0.1, low], [-1.12, 1.2], [-1.22, 1.2]], z);
+local benchPieces = [
+  box('base', 'frame', [-0.95, hb.floor, -well.inner], [-0.55, 0.44, well.inner]),
+  box('cushion', 'cloth', [-0.95, 0.44, -well.inner], [-0.52, 0.55, well.inner]),
+  box('cushion_rear', 'cloth', [-1.0, 0.48, -well.inner], [-0.95, 0.55, well.inner]),
+  benchBack('back', 0.53, [-well.inner, well.inner]),
+] + bothSides([
+  box('base_side', 'frame', [well.returnEnd, hb.floor, well.inner], [-0.55, 0.44, benchSide]),
+  box('cushion_side', 'cloth', [well.returnEnd, 0.44, well.inner], [-0.52, 0.55, benchSide]),
+  benchBack('back_side', hb.archTop + well.rise, [well.inner, benchSide]),
+]);
+// Estimated hollow steel pan, foam and cloth over the seating faces. The back carries
+// a steel backing sheet over its inclined face, at the same rake on all three strips.
+local padding(depth, backing=0) = { kgPerM3: 45 + (0.5 + backing) / depth };
+local benchMass = kit.weigh(benchPieces, {
+  frame: face(steel(1.2), 0.44 - hb.floor), cloth: padding(0.55 - 0.44),
+}, {
+  [p.id]: padding(0.1 / std.sqrt(1 + benchRake * benchRake), steel(0.8).kgPerM2)
+  for p in benchPieces if std.startsWith(p.id, 'back')
+} + { cushion_rear: padding(0.55 - 0.48) });
+local rearSeat = compound('hatchback_rear_seat', benchMass, benchPieces, { frame: 'steel-grey', cloth: 'cloth-seat' }) + { title: 'Hatchback rear seat' };
 
 // Load bodies, authored where they sit on their host and fitted at its origin. Floor edges lie on the 0.1 m
 // inventory cell lattice, so cargo spaces can cover the whole floor.
