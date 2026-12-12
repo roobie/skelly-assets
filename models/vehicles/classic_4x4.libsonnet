@@ -28,6 +28,21 @@ local transferPieces = [
   k.box('case', 'steel', [s.transferX[0], s.centreClearance, -0.12], [s.transferX[1], s.gearboxBase, 0.12]),
   k.box('front_output', 'steel', [frontOutput[0], s.pinionY - outputHalf, 0.12], [frontOutput[1], s.pinionY + outputHalf, frontAxle.diffZ + 0.07]),
 ];
+// The transfer half of the LT95 (`classic_4x4.lt95.libsonnet`), its case cast in one with the gearbox's (`changes/`), so
+// cast iron as that is: each box's walls round the gears it carries, its top the gearbox's floor where it meets the
+// gearbox, and the front output's inner face the case's wall.
+local lt95 = import 'classic_4x4.lt95.libsonnet';
+local transferCase =
+  local gearbox = chassis.fitted('gearbox');
+  local boundsOf(pieces, id, at=[0, 0, 0]) = k.bounds(k.moved([p for p in pieces if p.id == id][0], at));
+  local case = boundsOf(transferPieces, 'case');
+  local output = boundsOf(transferPieces, 'front_output');
+  local size(b) = [b.max[a] - b.min[a] for a in [0, 1, 2]];
+  local underGearbox = lt95.sharedM2(case, boundsOf(gearbox.pieces, 'case', gearbox.at));
+  k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, {}, {
+    case: m.castCase(size(case), lt95.wallMm, lt95.kg(lt95.transferItems), underGearbox),
+    front_output: m.castCase(size(output), lt95.wallMm, lt95.kg(lt95.frontOutputItems), lt95.sharedM2(case, output)),
+  }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' };
 local frontShaftPieces = [
   k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.pinionY, frontAxle.diffZ]),
 ];
@@ -63,8 +78,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   (import 'classic_4x4.engine.libsonnet').row,
   (import 'classic_4x4.gearbox.libsonnet').row,
   (import 'classic_4x4.radiator.libsonnet').row,
-  // The transfer half of a combined gearbox and transfer case, a case of gears assumed cast iron as the gearbox's is.
-  k.compound('classic_4x4_transfer_case', k.weigh(transferPieces, { steel: m.gearCase }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' },
+  transferCase,
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
   k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },
 ] + axles.rows)

@@ -55,11 +55,23 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // The steering column, a tube round its shaft, and the pedals' flat arms, drawn as square bars they fill about a
   // fifth of.
   steelBar: solid(density.steel, 0.2),
-  // A gear case, cast iron as the main gearbox's casing is (`changes/`) and the transfer case's is assumed to be, its
-  // walls, gears and shafts about three tenths of the box it is drawn as, the rest oil and air (an estimate).
+  // A small cast-iron case of gears, as a differential or a steering box is, its walls, gears and shafts about three
+  // tenths of the box it is drawn as, the rest oil and air (an estimate).
   gearCase: solid(density.castIron, 0.3),
+  // A gear case cast in iron, drawn as the closed box `size` ([x, y, z]) its walls and covers close round: its six faces,
+  // less `sharedM2` of face that is a neighbouring case's wall, `wallMm` thick, and the `itemsKg` of gears, shafts and
+  // bearings it carries inside, spread over the box.
+  castCase(size, wallMm, itemsKg, sharedM2=0):
+    local area = 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]) - sharedM2;
+    { kgPerM3: (area * wallMm / 1000 * density.castIron + itemsKg) / (size[0] * size[1] * size[2]) },
   // A cast-iron wall `wallMm` thick drawn `drawn` m thick, as the bell housing is assumed to be.
   castWall(wallMm, drawn): solid(density.castIron, wallMm / 1000 / drawn),
+  // The kg of a steel disc `dMm` across, bored `boreMm` across and `widthMm` thick, as a gear is at its pitch diameter
+  // and a shaft is end on.
+  steelDiscKg(dMm, boreMm, widthMm): density.steel * std.pi / 4 * (std.pow(dMm / 1000, 2) - std.pow(boreMm / 1000, 2)) * widthMm / 1000,
+  // The kg of a rolling bearing `outerMm` across, bored `boreMm` and `widthMm` wide, its races and rollers about six
+  // tenths of the ring they fill (an estimate).
+  bearingKg(outerMm, boreMm, widthMm): 0.6 * self.steelDiscKg(outerMm, boreMm, widthMm),
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
   propTube(radius): solid(density.steel, 2 * 0.002 / radius),
