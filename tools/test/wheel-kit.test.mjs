@@ -17,7 +17,7 @@ import { shapes, touches } from './pieces.mjs';
 // Each wheel fitted at one near-side spot with each kind of brake its class offers, each part moved to where its site
 // puts it; the wheel's tyre and rim rows in the wheel's frame at that spot; and a drum brake's backing plate, shoes and
 // wheel cylinder rows where its shoe assembly sits.
-/** @type {Record<string, WheelCorner>} */
+/** @type {{ rowIds: string[]; wheels: Record<string, WheelCorner> }} */
 const { rowIds, wheels: fittings } = JSON.parse(
   evaluateJsonnet(
     `
