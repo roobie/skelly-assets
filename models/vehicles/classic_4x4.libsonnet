@@ -49,15 +49,19 @@ local transferCase =
     front_output: m.castCase(size(output), lt95.wallMm, lt95.kg(lt95.frontOutputItems), lt95.sharedM2(case, output)),
   }), transferPieces, finish) + { title: 'Classic 4x4 transfer case' };
 // Each shaft carries a universal joint at either end and a slip joint, weighed as the steel parts they are rather than
-// drawn, as they stand inside the units the shaft runs into: a joint its flange yoke (a 95 mm flange 8 mm thick and two
-// ears 40 by 30 by 15 mm), its tube yoke's two ears, and its spider (a cross of two 16 mm pins 75 mm long) with a 28 mm
-// cap 20 mm long on each pin;
-// the slip joint a splined sleeve 50 mm across with an 8 mm wall over a 35 mm splined shaft, both 150 mm long (all
-// estimates).
+// drawn, as they stand inside the units the shaft runs into, each volume counted once (all estimates, in millimetres).
+// A joint is its flange yoke's 95 mm flange 8 mm thick; four ears, its two yokes', each a block 40 by 30 by 15 mm bored
+// through 28 mm for a cap; its spider, a cross of two pins 16 mm across and 75 mm long, less the Steinmetz solid where
+// they cross (16/3 of the pins' radius cubed); and on each pin a cap 28 mm across and 20 mm long, a 3 mm floor and a
+// 3 mm wall round the pin's end, the 16-to-22 mm ring between them eight tenths needle rollers. The slip joint is a
+// splined shaft 30 mm across at the splines' root inside a sleeve 50 mm across bored 35 mm at their tips, both 150 mm
+// long, the ring between root and tip taken as full of steel, the shaft's teeth and the sleeve's filling it between them.
 local shaftItemsKg =
-  local ear = 0.04 * 0.03 * 0.015 * m.density.steel;
-  local joint = m.steelDiscKg(95, 0, 8) + 2 * ear + 2 * ear + 2 * m.steelDiscKg(16, 0, 75) + 4 * m.steelDiscKg(28, 0, 20);
-  local slip = m.steelDiscKg(50, 34, 150) + m.steelDiscKg(35, 0, 150);
+  local ear = m.blockKg(m.density.steel, [40, 30, 15]) - m.steelDiscKg(28, 0, 15);
+  local spider = 2 * m.steelDiscKg(16, 0, 75) - 16 / 3 * std.pow(8 / 1000, 3) * m.density.steel;
+  local cap = m.steelDiscKg(28, 22, 17) + m.steelDiscKg(28, 0, 3) + 0.8 * m.steelDiscKg(22, 16, 17);
+  local joint = m.steelDiscKg(95, 0, 8) + 4 * ear + spider + 4 * cap;
+  local slip = m.steelDiscKg(50, 35, 150) + m.steelDiscKg(35, 0, 150);
   2 * joint + slip;
 local frontShaftPieces = [
   k.turned('tube', 'steel', 'x', k.disc(driveline.propShaftRadius, frontOutput[1], diffBack + 0.02), [0, s.pinionY, frontAxle.diffZ]),
