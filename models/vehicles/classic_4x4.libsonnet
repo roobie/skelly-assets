@@ -9,9 +9,14 @@ local chassis = import 'classic_4x4.chassis.libsonnet';
 local classic = import 'classic_4x4.pressings.libsonnet';
 local pressings = classic.rows(vehicle.title) + (import 'classic_4x4.dash.libsonnet').rows(vehicle.title);
 local own = [row.id for row in pressings] + classic.replaced;
-// The shared body's parts as this car presses them, with the hardware it fits inside its doors.
+// The shared body's parts as this car presses them, with the hardware it fits inside its doors and the frame under its
+// roof.
 local doors = import 'classic_4x4.doors.libsonnet';
-local body = s + { partPieces: { _front_door: doors.pieces }, partMaterials+: { _front_door+: { pieces+: doors.materials } } };
+local roof = import 'classic_4x4.roof.libsonnet';
+local body = s + {
+  partPieces: { _front_door: doors.pieces, _shell: roof.pieces },
+  partMaterials+: { _front_door+: { pieces+: doors.materials }, _shell+: { pieces+: roof.materials } },
+};
 local frontAxle = driveline.axles.drive_axle_light;
 local finish = { steel: 'steel-grey' };
 // The transfer case stands from the centre's ground clearance up to the gearbox, its rear output on the centreline at

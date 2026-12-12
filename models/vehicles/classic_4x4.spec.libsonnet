@@ -58,20 +58,26 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   pinionY: self.hub - 0.072, centreClearance: 0.32, gearboxBase: 0.45, transferX: [0.1, 0.5],
   transferOutputHalf: 0.06, rearOutputY: self.centreClearance + self.transferOutputHalf,
   paint: 'paint-cream',
-  // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin on its
-  // steel frame, but its bulkheads, inner wings and front panel are the frame alone; its trim draws the steel inner
-  // wings and load-space sides, and the moulded vent behind the side glass. Its pillars, cant rails and sills are the
-  // frame's closed sections, the sills with no skin over them. The rear body's floor and load deck are aluminium. Every
-  // pane sits in its glazing rubber, and every painted panel carries its paint. The slam panel carries the horns and the
-  // headlining its visors, mirror and handle (`classic_4x4.fittings.libsonnet`).
+  // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin alone
+  // where the steel frame behind it is drawn: the trim's steel inner wings and load-space sides behind the quarters, and
+  // the cant rails and the roof's headers and bows (`classic_4x4.roof.libsonnet`) under the roof. The rear panel and the
+  // C and D pillars, whose frame is not drawn, are the skin on a whole steel sheet, the most that frame can weigh, and
+  // the bulkheads, inner wings and front panel are the frame alone; the trim also draws the moulded vent behind the side
+  // glass. Its pillars, cant rails and sills are the frame's closed sections, the sills with no skin over them. The rear
+  // body's floor and load deck are aluminium. Every pane sits in its glazing rubber, and every painted panel carries its
+  // paint. The slam panel carries the horns and the headlining its visors, mirror and handle
+  // (`classic_4x4.fittings.libsonnet`). A door's skin also weighs on a whole steel sheet, as nothing behind it but its
+  // moulded trim and hardware is drawn.
   partMaterials: {
     local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header'],
     local members = ['a_post_0', 'a_post_1', 'a_post_2', 'a_pillar', 'b_pillar', 'b_pillar_head', 'cant_rail'],
     local sides(ids) = [id + side for id in ids for side in ['_near', '_far']],
     local rearFloor = ['rear_floor', 'load_deck'] + sides(['rear_floor_aft', 'load_deck_aft']),
+    local unframed = ['rear_panel'] + sides(['c_pillar', 'd_pillar']),
     _shell: {
-      slots: { paint: m.painted(m.bodySide), pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.sealedGlass },
-      pieces: { [id]: m.painted(m.steelPanel) for id in steelOnly }
+      slots: { paint: m.painted(m.alloySkin), pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.sealedGlass },
+      pieces: { [id]: m.painted(m.bodySide) for id in unframed }
+              + { [id]: m.painted(m.steelPanel) for id in steelOnly }
               + { [id]: m.painted(m.skinnedMember) for id in sides(members) }
               + { [id]: m.painted(m.frameMember) for id in sides(['sill']) }
               + { [id]: m.corrugatedFloor for id in rearFloor }
