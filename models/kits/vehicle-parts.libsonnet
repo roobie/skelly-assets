@@ -127,6 +127,9 @@ local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: { kgPerM2: 1200 * 0.004 }, headliner: { kgPerM2: 0.8 },
 }, {
+  // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
+  floor_step: face(steel(1.2), hb.floor - 0.2),
+} + {
   [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
 } + {
   [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
