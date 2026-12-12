@@ -87,6 +87,8 @@ local mirrorY = s.waist - k.grain;
     site.one('fuel', 'classic_4x4_fuel'),
     site.one('engine_oil', 'classic_4x4_engine_oil'),
     site.one('gear_oil', 'classic_4x4_gear_oil'),
+    site.one('front_axle_oil', 'classic_4x4_front_axle_oil'),
+    site.one('rear_axle_oil', 'classic_4x4_rear_axle_oil'),
     site.one('coolant', 'classic_4x4_coolant'),
   ]
   + site.pair('front_spring', 'classic_4x4_front_spring')

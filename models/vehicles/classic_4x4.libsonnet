@@ -58,8 +58,9 @@ local rearShaftPieces = [
 ];
 // The liquids it carries at its kerb weight: the tank filled to 90 %, as a kerb mass counts it, the sump's
 // oil standing a quarter of its depth, the gear oil a third of each case's depth in half the room its gears leave, and
-// coolant through the radiator's side tanks, a fifth of its core where the tubes run among the fins, and a tenth of the
-// block as its water jacket (estimates, but the fuel's fill).
+// so too in each axle's differential, and coolant through the radiator's side tanks, a fifth of its core where the
+// tubes run among the fins, and a tenth of the block as its water jacket (estimates, but the fuel's fill). The front
+// axle's swivel housings hold oil too, which is not drawn, as a liquid's box cannot stand inside their balls.
 local holder(id, ids, level, share=1) = local part = chassis.fitted(id); fluids.holder(id, part, ids, part.at, level, share);
 local liquids = [
   fluids.liquid('classic_4x4_fuel', 'Classic 4x4 fuel', m.fluids.petrol, [holder('fuel_tank', ['body'], 0.9)]),
@@ -68,6 +69,8 @@ local liquids = [
     holder('gearbox', ['case'], 1 / 3, 0.5),
     fluids.holder('transfer_case', { pieces: transferPieces, finish: finish }, ['case'], [0, 0, 0], 1 / 3, 0.5),
   ]),
+  fluids.liquid('classic_4x4_front_axle_oil', 'Classic 4x4 front axle oil', m.fluids.gearOil, [holder('front_axle', ['diff'], 1 / 3, 0.5)]),
+  fluids.liquid('classic_4x4_rear_axle_oil', 'Classic 4x4 rear axle oil', m.fluids.gearOil, [holder('rear_axle', ['diff'], 1 / 3, 0.5)]),
   fluids.liquid('classic_4x4_coolant', 'Classic 4x4 coolant', m.fluids.coolant, [
     holder('radiator', ['tank_near', 'tank_far'], 1),
     holder('radiator', ['core'], 1, 0.2) + { name: 'radiator_core' },

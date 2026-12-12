@@ -38,13 +38,22 @@ local wheel205 = spareCarrier.wheels.wheel_205r16;
 // The 205 R16 wheel weighs what it draws: its tyre the 13.2 kg the classic 4x4's Michelin XM+S is listed at
 // (`changes/`), and its rim pressed steel, a band round the drawn disc's edge 3 mm thick whose section, with its flanges
 // and well, runs one and a half times the disc's width, and a centre disc 5 mm thick across the disc's face (estimates).
+// The tyre is tubed, as that car's are (`changes/`): its inner tube is a rubber skin 1.5 mm thick round the tyre's drawn
+// section less 10 mm of the tyre's own carcass all round, taken as an ellipse (estimates).
 local wheel205Kg =
   local pieces = wheelPieces(wheel205.width, wheel205.rim, wheel205.outer);
   local piece(id) = [p for p in pieces if p.id == id][0];
   local rim = k.bounds(piece('rim'));
   local steel = 7850;
+  local rubber = 1200;
   local rimKg = steel * (2 * std.pi * wheel205.rim * (rim.max[2] - rim.min[2]) * 1.5 * 0.003 + std.pi * std.pow(wheel205.rim, 2) * 0.005);
-  k.weigh(pieces, { tyre: { kgPerM3: 13.2 / k.measure(piece('tyre')).volume }, rim: { kgPerM3: rimKg / k.measure(piece('rim')).volume } });
+  local tubeKg =
+    local carcass = 0.01;
+    local a = wheel205.width / 2 - carcass;
+    local b = (wheel205.outer - wheel205.rim) / 2 - carcass;
+    local perimeter = std.pi * (3 * (a + b) - std.sqrt((3 * a + b) * (a + 3 * b)));
+    perimeter * 2 * std.pi * (wheel205.rim + wheel205.outer) / 2 * 0.0015 * rubber;
+  k.weigh(pieces, { tyre: { kgPerM3: (13.2 + tubeKg) / k.measure(piece('tyre')).volume }, rim: { kgPerM3: rimKg / k.measure(piece('rim')).volume } });
 local militaryWheel16 = spareCarrier.wheels.wheel_military_16;
 // A spare carrier for `wheel`, on a rear face (`spare-carrier.libsonnet`).
 local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.12, 'steel')], { steel: 'steel-grey' })
