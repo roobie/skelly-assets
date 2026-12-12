@@ -58,6 +58,10 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   pinionY: self.hub - 0.072, centreClearance: 0.32, gearboxBase: 0.45, transferX: [0.1, 0.5],
   transferOutputHalf: 0.06, rearOutputY: self.centreClearance + self.transferOutputHalf,
   paint: 'paint-cream',
+  // The kerb weight the car is held to, and the range of its total and of the share on its front axle the owner ruled:
+  // Rover's 1972 brochure's two-door "unladen plus 5 gallons fuel", split evenly, moved to this car's 90 % tank and tow
+  // hitch (`changes/`).
+  kerb: { kg: 1785, range: [1749.1, 1820.5], frontShare: [0.452, 0.492] },
   // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin alone
   // where the steel frame behind it is drawn: the trim's steel inner wings and load-space sides behind the quarters, and
   // the cant rails and the roof's headers and bows (`classic_4x4.roof.libsonnet`) under the roof. The rear panel and the
