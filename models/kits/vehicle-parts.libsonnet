@@ -189,8 +189,8 @@ local windscreen = compound('hatchback_windscreen', 11, [
 ], { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
-// Full `hb.skin` half-width meets both front wings in both exports; 6 mm section depth keeps the nose above the
-// 0.8125 m voxel layer so it clears the inherited headlamps (voxel top 0.79625 m, smooth 0.80 m) in both exports.
+// Full `hb.skin` half-width meets both wings. With a 6 mm drawn section the nose underside reaches 0.808 m
+// smooth and 0.8125 m voxel, clearing the inherited headlamps (tops 0.80 m and 0.79625 m respectively).
 local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
 local bonnetThick = 0.006;
 local bonnetPins = kit.hingePins('hinge', 'z', [cowlFace, hb.hood(hb.aPost), 0.7 * hb.glassIn], [cowlFace, hb.hood(hb.aPost), -0.7 * hb.glassIn]);

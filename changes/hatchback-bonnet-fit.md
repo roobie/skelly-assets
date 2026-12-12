@@ -2,4 +2,4 @@
 type: changed
 ---
 
-Closed the lateral gaps between `hatchback_bonnet` and `hatchback_front_wing`, separated their rest and 55° opening-sweep contacts with the front body, bumper and headlamps in both exports, and updated their geometry-derived masses (`hatchback_shell`, `hatchback_bonnet`, `hatchback_front_wing`). The intact hatchback silhouette, blueprint placements and shared parts are unchanged.
+The hatchback’s bonnet now meets both front wings and clears the headlamps and body through its existing 55° lift in both exports. The bonnet, wings and shell use geometry-derived mass estimates. Overall proportions, blueprint placements and shared parts are unchanged.
