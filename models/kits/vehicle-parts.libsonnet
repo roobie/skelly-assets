@@ -90,6 +90,7 @@ local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, we
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
 ] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
   + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
+local screenTopBack = hb.cowl - hb.aLean;
 local shellPieces = [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, hb.floor + 0.01, 0.76]),
@@ -100,11 +101,14 @@ local shellPieces = [
   box('tunnel', 'carpet', [-0.6, hb.floor, -0.12], [hb.cowl, 0.45, 0.12]),
   box('rear_floor', 'pan', [hb.tailWaist, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
+  // Close the 40 mm cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
+  box('cowl', 'paint', [hb.cowl, 0.93, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
   // Lower the slam panel to the grille and radiator top so the closed bonnet clears it in both exports.
   box('slam_panel', 'paint', [1.95, 0.35, -0.6], [2.0, 0.78, 0.6]),
   box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
-  box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [0.1, hb.roof, 0.68]),
+  // Stop the headliner at the windscreen's upper inner edge so it meets the glass cleanly in smooth and voxel exports.
+  box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [screenTopBack, hb.roof, 0.68]),
 ] + bothSides(housing + [
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
   box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [1.95, 0.42, 0.62]),
@@ -113,7 +117,10 @@ local shellPieces = [
   box('a_post', 'paint', [hb.cowl, hb.floor, hb.skin - 0.02], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
   box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
-  box('cant_rail', 'paint', [hb.roofRear, hb.roof - 0.04, 0.66], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
+  // Relieve only the inner front corner of the cant rail behind the fixed screen, preserving the outer door rail and upper flange.
+  box('cant_rail', 'paint', [hb.roofRear, hb.roof - 0.04, 0.66], [screenTopBack, hb.roof + 0.02, hb.glassOut]),
+  box('cant_rail_fore', 'paint', [screenTopBack, hb.roof - 0.04, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
+  box('cant_rail_cap', 'paint', [screenTopBack, hb.roof, 0.7], [hb.roofFront, hb.roof + 0.02, hb.glassIn - 0.02]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
   prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.tailWaist + 0.08, hb.waist], [hb.tailWaist + 0.08 + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
 ]);
@@ -137,7 +144,7 @@ local shellMass = kit.weigh(shellPieces, {
   [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
 } + {
   [id + side]: { closedKgPerM2: steel(1.2).kgPerM2 }
-  for id in ['sill', 'chassis_leg', 'a_post', 'a_pillar', 'b_pillar', 'cant_rail', 'c_pillar', 'd_pillar']
+  for id in ['sill', 'chassis_leg', 'a_post', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
   for side in ['_near', '_far']
 });
 local shell = compound('hatchback_shell', shellMass, shellPieces, {
@@ -184,9 +191,14 @@ local tailgatePieces = [
 local tailgate = compound('hatchback_tailgate', glazedDoorMass(tailgatePieces, doubleSkin), tailgatePieces, paintFinish,
                           motion=kit.motion.hinge(tailgatePins, 'rear', opens.tailgate)) + { title: 'Hatchback tailgate' };
 
-local windscreen = compound('hatchback_windscreen', 11, [
+local windscreenPieces = [
   prism('glass', 'glass', [[hb.cowl, hb.waist], [hb.cowl + 0.06, hb.waist], [hb.cowl + 0.06 - hb.aLean, hb.roof], [hb.cowl - hb.aLean, hb.roof]], [-(hb.glassIn - 0.02), hb.glassIn - 0.02]),
-], { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
+];
+// Estimated laminated windscreen (two 2.1 mm glass plies + 0.76 mm PVB interlayer) with perimeter urethane/rubber seal.
+local windscreenMass = kit.weigh(windscreenPieces, {
+  glass: { kgPerM2: 2500 * 0.0042 + 1070 * 0.00076, edgeKgPerM: 150e-6 * 1200 },
+});
+local windscreen = compound('hatchback_windscreen', windscreenMass, windscreenPieces, { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
 // Full `hb.skin` half-width meets both wings. With a 6 mm drawn section the nose underside reaches 0.808 m
