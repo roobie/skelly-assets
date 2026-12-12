@@ -179,18 +179,17 @@ local steel(mm) = { kgPerM2: 7850 * mm / 1000 };
 local card = { kgPerM2: 1200 * 0.003 };
 local doubleSkin = steel(2 * 0.8);
 local face(material, depth) = { kgPerM3: material.kgPerM2 / depth };
-// One open pressing: add sheet only where the web steps back to the stop, not across the underside.
-local foldedWeb(area, returnLength) = {
-  kgPerM3: steel(0.8).kgPerM2 * (area + returnLength * (nose.front - nose.stop)) / (area * (nose.front - nose.back)),
+// Open pressings: one upright each, plus only the sheet folded off it.
+local foldedWeb(area, depth, extraArea) = {
+  kgPerM3: steel(0.8).kgPerM2 * (area + extraArea) / (area * depth),
 };
-// Open rear pressings: one upright each, plus only the sheet folded off it.
-local rearWeb(width, height, depth, folds) = {
-  kgPerM3: steel(0.8).kgPerM2 * (width * height + folds) / (width * height * depth),
-};
+// Step back to the stop, not across the underside.
+local noseWeb(area, returnLength) =
+  foldedWeb(area, nose.front - nose.back, returnLength * (nose.front - nose.stop));
 local lampWeb(back, height, step=0) =
   local width = hb.skin - hb.hatchSide, depth = tail.returnEnd - back;
   // The hatch jamb turns in to the boot; the quarter edge is a seam, not a second jamb.
-  rearWeb(width, height, depth, height * depth + width * step);
+  foldedWeb(width * height, depth, height * depth + width * step);
 local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: { kgPerM2: 1200 * 0.004 }, headliner: { kgPerM2: 0.8 },
@@ -198,16 +197,16 @@ local shellMass = kit.weigh(shellPieces, {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
   floor_step: face(steel(1.2), hb.floor - 0.2),
   // Two lamp seats, then the sides and top of the grille support.
-  lamp_ledge: foldedWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
-  slam_upper: foldedWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
+  lamp_ledge: noseWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
+  slam_upper: noseWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
   // Solid black engineering polymer, estimated 1.2 g/cm³, not trim sheet.
   mirror_foot_near: { kgPerM3: 1200 },
   mirror_foot_far: { kgPerM3: 1200 },
   // Full-width valance and top flange. Only the open threshold continues between the lamp seats.
-  rear_panel: rearWeb(2 * hb.skin, tail.threshold - tail.bumperTop, tail.bumperFront - tail.panelBack,
-                      2 * hb.skin * (tail.bumperFront - tail.panelBack)),
-  rear_return: rearWeb(2 * hb.skin, tail.threshold - tail.floorTop, tail.returnEnd - tail.bumperFront,
-                       2 * hb.hatchSide * (tail.returnEnd - tail.bumperFront)),
+  rear_panel: foldedWeb(2 * hb.skin * (tail.threshold - tail.bumperTop), tail.bumperFront - tail.panelBack,
+                        2 * hb.skin * (tail.bumperFront - tail.panelBack)),
+  rear_return: foldedWeb(2 * hb.skin * (tail.threshold - tail.floorTop), tail.returnEnd - tail.bumperFront,
+                         2 * hb.hatchSide * (tail.returnEnd - tail.bumperFront)),
 } + {
   ['lamp_seat' + side]: lampWeb(tail.lensFront, tail.lensTop - tail.threshold) for side in ['_near', '_far']
 } + {
