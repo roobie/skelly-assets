@@ -72,8 +72,8 @@ source through the owning exporter. See `tools/recipeTools.mjs`, `loadRecipeTool
 `tools/packages/gun-authoring-tool/src/cli/exportRecipe.ts`, `loadExportRecipe`. The firearms pack's guns, cartridges,
 attachments and magazines are listed in `models/guns/roster.libsonnet`, so adding one is a content edit; the code that
 turns each entry into its recipe row is `tools/packages/gun-authoring-tool/exports/deadvox.jsonnet`.
-A vehicle is authored as its own file of part rows in `models/vehicles/`, beside the kits that press its panels
-from its measures, so parallel authors each add files and none edits a shared list. A recipe selects whole
+Each base vehicle has its own file of part rows in `models/vehicles/`, beside the kits that press its panels
+from its measures. A variant uses its parent's rows but has its own placements. A recipe selects whole
 vehicles, never single parts, so a vehicle's own parts all live in one pack, and a part it borrows from another pack
 comes through a declared pack dependency, never a copy; road vehicles, helicopters and wrecks
 are separate packs because a product can want traffic without aircraft or ruins. A vehicle's file sets the
@@ -88,7 +88,16 @@ engine, turret, radiator or fuel tank either fused or as a core with salvageable
 their own; why is in `docs/decisions/0005-wheel-assemblies.md`. A track is a band of links with its sprocket, idler
 and road wheels at sites of their own, in size classes; why is in `docs/decisions/0006-track-assemblies.md`. An
 exhaust is fused or split along its run into salvageable parts; why is in `docs/decisions/0007-exhaust-assemblies.md`.
-Ordinary world items are authored the same way, as set files of rows in `models/catalogue/sets/`. A set is an
+
+The release build reads the generated index `models/vehicles/placements.libsonnet`. The
+[vehicle editor](tools/packages/vehicle-authoring-tool/README.md) reads blueprints from `models/vehicle-blueprints/`;
+a blueprint alone does not register a vehicle in that index. For example, the intact hatchback fits rows from
+`models/kits/vehicle-parts.libsonnet` according to `models/vehicle-blueprints/hatchback.json`. To check its mass,
+point `tools/vehicle-mass.mjs --built` at a temporary build containing the fitted models, a manifest indexing them
+and the intact vehicle, and placements derived from the blueprint. The exported `crashed_hatchback` has its own
+placements; it is not the intact car.
+
+Ordinary world items are authored the same way as exported vehicles, as set files of rows in `models/catalogue/sets/`. A set is an
 authoring unit, not a pack: each row's category chooses its pack, so a pack stays one shelf a product can load
 whole and a new set needs no recipe edit. See `models/catalogue/packs.libsonnet`, `byCategory`.
 The medieval timber and stone building kits' shared grid, placement origins and source cottage, vaulted passage
