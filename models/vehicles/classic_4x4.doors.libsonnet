@@ -35,8 +35,10 @@ local channel = m.steelRun(50);
       hinge('hinge_b'),
     ],
   // The channels are 1 mm steel channel 20 by 15 mm, the arm a 25 by 4 mm flat bar, the backplate 1.5 mm steel; the
-  // lock fills about three tenths of its case and each hinge's leaves and knuckle half its box.
+  // lock fills about three tenths of its case and each hinge's leaves and knuckle half its box. The door's seal runs
+  // round the edge of its trim.
   materials: {
+    trim: m.plasticTrim + m.doorSeal,
     run_channel_front: channel,
     run_channel_rear: channel,
     lift_channel: channel,

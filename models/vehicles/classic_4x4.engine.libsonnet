@@ -8,8 +8,8 @@
 // rocker gear and followers. Those parts are the ones weighed off a Rover V8 for a kit car's build (Tony Cory,
 // `changes/`) but the liners, which are sized: the 3.5-litre's bore (the engine's overhaul manual), in a tube the wall
 // and length of the top-hat liner for a 3.9-litre conversion, the nearest one listed with its size (Rimmer Bros; an
-// estimate for the 3.5's). The valves, pushrods and springs are not counted, as no source weighs them apart from the
-// heads.
+// estimate for the 3.5's). Each bank also holds its eight valves, springs and pushrods, sized rather than weighed, as no
+// source weighs them apart from the heads.
 //
 // The intake is an aluminium manifold; the sump and the valve covers pressed steel trays; the exhaust manifolds
 // cast-iron pipes; the pulleys cast iron (estimates). The flywheel is the cast-iron disc a 10.5-inch clutch bolts to
@@ -22,8 +22,9 @@
 // kit car's build weighed them at, as the drawn boxes hold; their sizes are estimates, their depths what the shared
 // radiator's fan leaves room for.
 //
-// The distributor stands at the front of the vee. The carburettors are not drawn: the air cleaner at its own site
-// stands on the intake's top, where they would be, up to the bonnet.
+// The distributor stands at the front of the vee, and carries the ignition coil beside it; the timing cover carries the
+// oil filter on its pump. The carburettors are not drawn or weighed: the air cleaner at its own site stands on the
+// intake's top, where they would be, up to the bonnet.
 local k = import 'kit.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
 local core = [r for r in import 'models/vehicles/shared.libsonnet' if r.id == 'engine_v8_petrol_core'][0].parts[0];
@@ -69,10 +70,27 @@ local weighed = { crankshaft: 18.2, connectingRods: 4.5, camshaft: 2.7, rockerGe
 local bore = 88.9;
 local linerWall = (99.06 - 94) / 2;
 local liner = m.ironTubeKg(bore + 2 * linerWall, bore, 135.64);
+// A valve is a stem 8.7 mm across and 115 mm long under a head 36 mm across and 3 mm thick, its spring 6 turns of 4 mm
+// wire round a 30 mm mean diameter, and its pushrod an 8 mm rod 200 mm long (all estimates).
+local valveTrain =
+  local valve = m.steelDiscKg(8.7, 0, 115) + m.steelDiscKg(36, 0, 3);
+  local spring = m.steelDiscKg(4, 0, 6 * std.pi * 30);
+  local pushrod = m.steelDiscKg(8, 0, 200);
+  valve + spring + pushrod;
 local inside = {
   block: weighed.crankshaft + weighed.connectingRods + weighed.camshaft,
-  bank: 4 * liner + (weighed.rockerGear + weighed.followers) / 2,
+  bank: 4 * liner + (weighed.rockerGear + weighed.followers) / 2 + 8 * valveTrain,
 };
+// The coil, a can 55 mm across and 140 mm long of 0.5 mm steel round an iron core 15 mm across and windings of copper
+// filling half the rest (estimates).
+local coilKg =
+  local can = (std.pi * 0.055 * 0.14 + 2 * std.pi * std.pow(0.0275, 2)) * 0.0005 * m.density.steel;
+  can + m.steelDiscKg(15, 0, 120) + 0.5 * m.discKg(m.density.copper, 45, 15, 110);
+// The oil filter, a can 90 mm across and 100 mm long of 0.5 mm steel on a 3 mm base plate, round a paper element of
+// about 0.1 kg (estimates); the oil in it is not counted.
+local filterKg =
+  local can = (std.pi * 0.09 * 0.1 + std.pi * std.pow(0.045, 2)) * 0.0005 * m.density.steel;
+  can + m.steelDiscKg(90, 20, 3) + 0.1;
 local materials = {
   sump: m.tray(size('sump'), 1.2),
   block: m.castingRound(0.12, inside.block, volume('block')),
@@ -90,10 +108,10 @@ local materials = {
   flywheel: m.casting(0, 1),
   clutch: m.clutch,
   // Weighed: the timing cover with its oil pump, and the water pump.
-  timing_cover: m.weighedWhole(3.4, k.measure(drawn('timing_cover')).volume),
+  timing_cover: m.weighedWhole(3.4, k.measure(drawn('timing_cover')).volume) + { itemsKg: filterKg },
   water_pump: m.weighedWhole(2.5, k.measure(drawn('water_pump')).volume),
   // An aluminium body round its steel shaft and its moulded cap (an estimate).
-  distributor: m.casting(0.3, 0.1),
+  distributor: m.casting(0.3, 0.1) + { itemsKg: coilKg },
 };
 local finish = core.finish + { flywheel: 'steel-spall-black', clutch: 'steel-grey', distributor: 'plastic-black' };
 {

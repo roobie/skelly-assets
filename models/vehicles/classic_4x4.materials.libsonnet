@@ -7,6 +7,7 @@ local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, pla
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {
+  density: density,
   // The outer panels' alloy, at the 18-gauge the maker's earlier alloy bodies are usually given (an estimate).
   alloySkin: sheet(1.2, density.aluminium),
   // The steel frame and inner panels, at the gauge their repair panels are pressed in.
@@ -36,6 +37,10 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // Toughened glass, as the doors, quarters and tailgate have it, and the windscreen taken to, since laminated was its
   // option from 1971 (`changes/`), not its standard; its thickness is an estimate.
   toughenedGlass: sheet(5, density.glass),
+  // A pane in its glazing rubber, a section of about 150 mm² round its edge (an estimate).
+  sealedGlass: $.toughenedGlass + { edgeKgPerM: 150e-6 * density.rubber },
+  // A door's or a tailgate's hollow rubber seal round its edge, about 80 mm² of rubber in its section (an estimate).
+  doorSeal: { edgeKgPerM: 80e-6 * density.rubber },
   // Moulded trim, lenses and the facia's crash roll (an estimate).
   plasticTrim: sheet(3, density.plastic),
   // Rubber matting on the floor and pedal pads (estimates).
@@ -66,9 +71,10 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
     { kgPerM3: (area * wallMm / 1000 * density.castIron + itemsKg) / (size[0] * size[1] * size[2]) },
   // A cast-iron wall `wallMm` thick drawn `drawn` m thick, as the bell housing is assumed to be.
   castWall(wallMm, drawn): solid(density.castIron, wallMm / 1000 / drawn),
-  // The kg of a steel disc `dMm` across, bored `boreMm` across and `widthMm` thick, as a gear is at its pitch diameter
-  // and a shaft is end on.
-  steelDiscKg(dMm, boreMm, widthMm): density.steel * std.pi / 4 * (std.pow(dMm / 1000, 2) - std.pow(boreMm / 1000, 2)) * widthMm / 1000,
+  // The kg of a disc of `kgPerM3` `dMm` across, bored `boreMm` across and `widthMm` thick, and of a steel one, as a gear
+  // is at its pitch diameter and a shaft is end on.
+  discKg(kgPerM3, dMm, boreMm, widthMm): kgPerM3 * std.pi / 4 * (std.pow(dMm / 1000, 2) - std.pow(boreMm / 1000, 2)) * widthMm / 1000,
+  steelDiscKg(dMm, boreMm, widthMm): self.discKg(density.steel, dMm, boreMm, widthMm),
   // The kg of a rolling bearing `outerMm` across, bored `boreMm` and `widthMm` wide, its races and rollers about six
   // tenths of the ring they fill (an estimate).
   bearingKg(outerMm, boreMm, widthMm): 0.6 * self.steelDiscKg(outerMm, boreMm, widthMm),

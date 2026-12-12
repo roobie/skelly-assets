@@ -143,14 +143,15 @@ local letterFoot = s.waist - 4 * grain;
       // and behind its pins, so it swings clear of the roof. It spans the opening to the D-pillars' inner faces, leaning
       // in with them.
       local upperPins = k.hingePins('hinge', 'z', [s.tailWaist + s.dLean, s.roof + 0.04, 0.7 * s.hatchSide], [s.tailWaist + s.dLean, s.roof + 0.04, -0.7 * s.hatchSide]);
-      part('_tailgate_upper', 'upper tailgate', { glass: m.toughenedGlass, paint: m.steelPanel }, shape.across('glass', 'glass', [
+      part('_tailgate_upper', 'upper tailgate', { glass: m.sealedGlass, paint: m.steelPanel }, shape.across('glass', 'glass', [
         [s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + s.dLean, s.roof], [s.tailWaist - 0.01 + s.dLean, s.roof],
       ], s.hatchSide) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
       // The panel hinges on its outer foot, on the bumper's top, so all of it stays over the sill as it drops and it lies
       // open on the bumper.
       local lowerPins = k.hingePins('hinge', 'z', [gateOut, s.rearSill, 0.7 * s.hatchSide], [gateOut, s.rearSill, -0.7 * s.hatchSide]);
       local faceGaps = between(-s.hatchSide, s.hatchSide, letters);
-      // Its face and the body behind it each weigh as one steel sheet, the gate's outer skin and its inner panel.
+      // Its face and the body behind it each weigh as one steel sheet, the gate's outer skin and its inner panel, which
+      // carries the gate's seal round its edge.
       part('_tailgate_lower', 'lower tailgate', { paint: m.steelPanel, badge: m.plasticTrim }, [
         box('skin', 'paint', [gateOut + grain, s.rearSill, -s.hatchSide], [s.tailWaist, s.waist, s.hatchSide]),
         box('face_low', 'paint', [gateOut, s.rearSill, -s.hatchSide], [gateOut + grain, letterFoot, s.hatchSide]),
@@ -161,6 +162,6 @@ local letterFoot = s.waist - 4 * grain;
       ] + [
         box('letter_' + i, 'badge', [gateOut, letterFoot, letters[i][0]], [gateOut + grain, letterFoot + grain, letters[i][1]])
         for i in std.range(0, std.length(letters) - 1)
-      ] + lowerPins, { paint: s.paint, badge: 'plastic-black' }, motion=k.motion.hinge(lowerPins, 'rear', body.opens.lowerTailgate)),
+      ] + lowerPins, { paint: s.paint, badge: 'plastic-black' }, motion=k.motion.hinge(lowerPins, 'rear', body.opens.lowerTailgate), byPiece={ skin: m.steelPanel + m.doorSeal }),
     ],
 }

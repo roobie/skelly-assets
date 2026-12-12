@@ -42,6 +42,17 @@ test('a closed section weighs the faces round its length, and what runs along it
   );
 });
 
+test('a sheet’s rim weighs the edge round its broad face, and what a piece carries its own kg', () => {
+  // A 1 m by 2 m pane: 6 m of edge at 0.5 kg/m, on 18.8 kg of sheet.
+  assert.equal(weigh(`[k.box('a', 'p', [0, 0, 0], [1, 0.1, 2])], { p: ${steel} + { edgeKgPerM: 0.5 } }`), 21.8);
+  // A 1 kg/m³ box of 0.01 m³ carrying 2.5 kg of parts inside it.
+  assert.equal(weigh(`[k.box('a', 's', [0, 0, 0], [0.1, 0.1, 1])], { s: { kgPerM3: 1, itemsKg: 2.5 } }`), 2.5);
+  assert.throws(
+    () => weigh(`[k.turned('a', 'p', 'x', k.disc(0.1, 0, 1), [0, 0, 0])], { p: { edgeKgPerM: 1 } }`),
+    /a is turned, which has no length/,
+  );
+});
+
 test('a piece named apart weighs by its own material, and a slot with none is refused', () => {
   const pieces = `[k.box('a', 'p', [0, 0, 0], [1, 0.1, 1]), k.box('b', 'p', [0, 0, 1], [1, 0.1, 2])]`;
   assert.equal(weigh(`${pieces}, { p: ${steel} }, { b: { kgPerM2: 3.24 } }`), 12.7);

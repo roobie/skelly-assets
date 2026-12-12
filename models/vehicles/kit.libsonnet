@@ -282,7 +282,10 @@ local bounds(piece) =
   // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
   // thickness, for a sheet drawn thicker than it is. A closed section drawn as the solid it closes round, as a pillar or
   // a sill is, weighs a `closedKgPerM2` of the faces round its length (`measure`, `round`), and anything run along a
-  // member, as its welded flanges are, a `kgPerM` of its longest extent. `byPiece` gives the material of a piece, by its
+  // member, as its welded flanges are, a `kgPerM` of its longest extent. A sheet's rim, as a pane's rubber seal runs
+  // round it, weighs an `edgeKgPerM` of the edge round its broad face, taken as a rectangle its longest extent long.
+  // Parts a piece carries inside it that are weighed on their own, as a gearbox's gears are, add their `itemsKg`.
+  // `byPiece` gives the material of a piece, by its
   // id, that is made of something other than its slot's, since a finish slot groups pieces by how they look rather
   // than what they are. It gives the part's `massKg` and each piece's share of it by id, for `compound` to hand the
   // export, which centres the part's mass on its pieces' masses rather than their volumes. The total is rounded, so
@@ -299,7 +302,8 @@ local bounds(piece) =
           measured() * material[key]
         else 0;
       m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
-      + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long);
+      + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long)
+      + per('edgeKgPerM', function() 2 * (m.long + m.volume / m.thick / m.long)) + std.get(material, 'itemsKg', 0);
     assert std.length(pieces) > 0 : 'weigh is given no pieces';
     local raw = { [piece.id]: kg(piece) for piece in pieces };
     assert std.length(std.objectFields(raw)) == std.length(pieces) : 'two pieces weighed share an id';
