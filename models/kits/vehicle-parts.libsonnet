@@ -100,6 +100,20 @@ local aPostPerimeter = {
   a_post: 2 * (hb.aPost - hb.cowl + aPostStepZ - aPostInnerZ) - aPostSharedX,
   a_post_outer: aPostSharedX + 2 * (hb.side - aPostStepZ),
 };
+// The lamp stop meets the smooth lens back. Extend it aft over a voxel centre but short of the radiator.
+local nose = {
+  legEnd: 1.95,
+  panelSide: 0.6,
+  front: 2.0,
+  back: 1.921,
+  stop: 1.92875,
+  barTop: 0.55,
+  seat: 0.625,
+  grilleTop: 0.78,
+  lipTop: 0.808,
+  inner: 0.42,
+  upperHeight: self.grilleTop - self.seat,
+};
 local shellPieces = [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, hb.floor + 0.01, 0.76]),
@@ -112,15 +126,20 @@ local shellPieces = [
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
   // Close the 40 mm cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
   box('cowl', 'paint', [hb.cowl, 0.93, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
-  // Lower the slam panel to the grille and radiator top so the closed bonnet clears it in both exports.
-  box('slam_panel', 'paint', [1.95, 0.35, -0.6], [2.0, 0.78, 0.6]),
+  // Carry both lamps on the fixed panel above the bumper ends, between the wings.
+  box('slam_panel', 'paint', [nose.legEnd, 0.35, -nose.panelSide], [nose.front, nose.barTop, nose.panelSide]),
+  box('lamp_ledge', 'paint', [nose.back, nose.barTop, -hb.skin], [nose.front, nose.seat, hb.skin]),
+  box('slam_upper', 'paint', [nose.back, nose.seat, -nose.inner], [nose.front, nose.grilleTop, nose.inner]),
+  // Recess the lip to back the full frontal opening under the sloping bonnet (flush in voxel).
+  box('slam_lip', 'paint', [nose.back, nose.grilleTop, -nose.inner], [nose.stop, nose.lipTop, nose.inner]),
   box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
   // Stop the headliner at the windscreen's upper inner edge so it meets the glass cleanly in smooth and voxel exports.
   box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [screenTopBack, hb.roof, 0.68]),
 ] + bothSides(housing + [
+  box('lamp_back', 'paint', [nose.back, nose.seat, nose.inner], [nose.stop, nose.lipTop, hb.skin]),
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
-  box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [1.95, 0.42, 0.62]),
+  box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
   // Keep the damper seat at 0.85 m over the strut, then slope down forward so the apron clears the bonnet.
   prism('strut_tower', 'paint', [[0.85, 0.42], [1.7, 0.42], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
   box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
@@ -145,12 +164,19 @@ local steel(mm) = { kgPerM2: 7850 * mm / 1000 };
 local card = { kgPerM2: 1200 * 0.003 };
 local doubleSkin = steel(2 * 0.8);
 local face(material, depth) = { kgPerM3: material.kgPerM2 / depth };
+// One open pressing: add sheet only where the web steps back to the stop, not across the underside.
+local foldedWeb(area, returnLength) = {
+  kgPerM3: steel(0.8).kgPerM2 * (area + returnLength * (nose.front - nose.stop)) / (area * (nose.front - nose.back)),
+};
 local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: { kgPerM2: 1200 * 0.004 }, headliner: { kgPerM2: 0.8 },
 }, {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
   floor_step: face(steel(1.2), hb.floor - 0.2),
+  // Two lamp seats, then the sides and top of the grille support.
+  lamp_ledge: foldedWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
+  slam_upper: foldedWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
   // Solid black engineering polymer, estimated 1.2 g/cm³, not trim sheet.
   mirror_foot_near: { kgPerM3: 1200 },
   mirror_foot_far: { kgPerM3: 1200 },
@@ -248,7 +274,7 @@ local windscreen = compound('hatchback_windscreen', windscreenMass, windscreenPi
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
 // Full `hb.skin` half-width meets both wings. With a 6 mm drawn section the nose underside reaches 0.808 m
-// smooth and 0.8125 m voxel, clearing the inherited headlamps (tops 0.80 m and 0.79625 m respectively).
+// smooth and 0.8125 m voxel, clearing the headlamps in both exports.
 local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
 local bonnetThick = 0.006;
 local bonnetPins = kit.hingePins('hinge', 'z', [cowlFace, hb.hood(hb.aPost), 0.7 * hb.glassIn], [cowlFace, hb.hood(hb.aPost), -0.7 * hb.glassIn]);
@@ -271,10 +297,17 @@ local frontWingPieces = [
 local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
 local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
 local bumper(id, massKg, x, extra) = compound(id, massKg, [box('bar', 'paint', [x[0], 0.25, -(hb.side - 0.03)], [x[1], 0.55, hb.side - 0.03])] + extra, paintFinish);
-local frontBumper = bumper('hatchback_front_bumper', 6, [1.95, hb.front], [
-  box('grille', 'trim', [1.98, 0.58, -0.4], [2.03, 0.78, 0.4]),
-  box('intake', 'trim', [hb.front, 0.3, -0.4], [hb.front + 0.01, 0.42, 0.4]),
-]) + { title: 'Hatchback front bumper' };
+local frontBumperPieces =
+  local bottom = 0.25, grilleSide = 0.4;
+  [
+    box('bar', 'paint', [nose.front, bottom, -nose.panelSide], [hb.front, nose.barTop, nose.panelSide]),
+    box('grille', 'trim', [nose.front, nose.barTop, -grilleSide], [2.03, nose.grilleTop, grilleSide]),
+    box('intake', 'trim', [hb.front, 0.3, -grilleSide], [hb.front + 0.01, 0.42, grilleSide]),
+  ] + bothSides([
+    box('end', 'paint', [nose.legEnd, bottom, nose.panelSide], [hb.front, nose.barTop, hb.side - 0.03]),
+  ]);
+local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: card });
+local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
 local rearBumper = bumper('hatchback_rear_bumper', 5, [hb.rear, -1.95], []) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, 0.62, hb.hatchSide], [-1.96, 0.88, 0.84]),
