@@ -43,7 +43,9 @@ local hb = {
   bRear: -0.36,
   bFront: -0.26,
   rearDoor: -1.14,
-  rearDoorArch: -0.91,
+  rearDoorArch: self.rearAxle + self.arch,
+  archRound: true,
+  archChamfer: self.rearDoorArch - self.rearDoor,
   // The windscreen and A-pillars lean back 0.66 m between waist and roof; the tailgate glass leans forward
   // 0.31 m; the rear door frame and C-pillar edge lean forward 0.22 m.
   aLean: 0.66,
@@ -61,32 +63,84 @@ local hb = {
 local doorWindowTop = hb.roof - 0.03;
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
-// The shell carries the wiring, trim and sound deadening that no part models, so the fitted car weighs
-// what the reference does at the kerb.
-local shell = compound('hatchback_shell', 520, [
-  box('floor_pan', 'pan', [-0.95, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
-  box('carpet', 'carpet', [-0.95, hb.floor, -0.76], [hb.cowl, hb.floor + 0.01, 0.76]),
+// The front tangent of the flat crown is the shut line. One profile cuts the fixed quarter,
+// the two layers of the door and the well between the floor and the door card.
+local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
+local cardDepth = 0.03;
+local well = {
+  aft: hb.rearAxle - hb.arch,
+  fore: hb.rearDoorArch,
+  returnEnd: self.fore + 0.04,
+  inner: 0.59,
+  wall: 0.625,  // inside the tyre's inboard face at 0.6475
+  lip: hb.skin - cardDepth,
+  rise: 2 * kit.grain,
+  bottom: hb.archTop - rearShape.chamfer,
+  quarterEnd: hb.rearDoor - kit.swingStandOff(hb.bRear - hb.rearDoor, hb.side - self.lip),
+};
+local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
+  box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
+  box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
+  box('boot_floor', 'pan', [hb.tailWaist, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
+  box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
+  box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
+  // Back the shut gap from the crown to the C-pillar, flush with the inside of the door card.
+  box('door_rebate', 'trim', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
+  box('quarter_rear', 'paint', [-1.96, hb.floor, hb.skin], [well.aft, hb.waist, hb.side]),
+  box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
+] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
+  + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
+local shellPieces = [
+  box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
+  box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, hb.floor + 0.01, 0.76]),
+  box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]),
+  box('step_carpet', 'carpet', [-0.95, hb.floor, -well.inner], [well.fore, hb.floor + 0.01, well.inner]),
+  // Between the trailing arm's forward end and the seat base.
+  box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
   box('tunnel', 'carpet', [-0.6, hb.floor, -0.12], [hb.cowl, 0.45, 0.12]),
-  box('rear_floor', 'pan', [hb.tailWaist, 0.38, -hb.skin], [-0.95, 0.48, hb.skin]),
+  box('rear_floor', 'pan', [hb.tailWaist, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
   box('slam_panel', 'paint', [1.95, 0.35, -0.6], [2.0, 0.8, 0.6]),
   box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
   box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [0.1, hb.roof, 0.68]),
-] + bothSides([
-  box('sill', 'paint', [hb.rearDoorArch, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
+] + bothSides(housing + [
+  box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
   box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [1.95, 0.42, 0.62]),
   box('strut_tower', 'paint', [0.85, 0.42, 0.55], [1.7, 0.85, 0.6]),
   box('a_post', 'paint', [hb.cowl, hb.floor, hb.skin - 0.02], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
   box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
   box('cant_rail', 'paint', [hb.roofRear, hb.roof - 0.04, 0.66], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
-  box('quarter_rear', 'paint', [-1.96, hb.floor, hb.skin], [hb.rearAxle - hb.arch, hb.waist, hb.side]),
-  box('quarter_arch', 'paint', [hb.rearAxle - hb.arch, hb.archTop, hb.skin], [hb.rearDoor, hb.waist, hb.side]),
-  box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [-1.0, hb.waist, hb.skin]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
   prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.tailWaist + 0.08, hb.waist], [hb.tailWaist + 0.08 + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
-]), { pan: 'paint-charcoal', paint: 'paint-oxblood', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black' }) + { title: 'Hatchback shell' };
+]);
+
+// Estimated gauges, not a kerb-weight allowance. Count the drawn faces of the pressings,
+// including the inner skin on doors and quarters. A corner fan's narrow triangles weigh
+// by their profile area, not their longest edge times the drawn extrusion.
+local steel(mm) = { kgPerM2: 7850 * mm / 1000 };
+local card = { kgPerM2: 1200 * 0.003 };
+local doubleSkin = steel(2 * 0.8);
+local face(material, depth) = { kgPerM3: material.kgPerM2 / depth };
+local shellMass = kit.weigh(shellPieces, {
+  pan: steel(1.2), paint: steel(0.8), trim: card,
+  carpet: { kgPerM2: 1200 * 0.004 }, headliner: { kgPerM2: 0.8 },
+}, {
+  // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
+  floor_step: face(steel(1.2), hb.floor - 0.2),
+} + {
+  [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
+} + {
+  [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
+} + {
+  [id + side]: { closedKgPerM2: steel(1.2).kgPerM2 }
+  for id in ['sill', 'chassis_leg', 'a_post', 'a_pillar', 'b_pillar', 'cant_rail', 'c_pillar', 'd_pillar']
+  for side in ['_near', '_far']
+});
+local shell = compound('hatchback_shell', shellMass, shellPieces, {
+  pan: 'paint-charcoal', paint: 'paint-oxblood', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
+}) + { title: 'Hatchback shell' };
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
@@ -94,18 +148,28 @@ local opens = { door: 65, bonnet: 55, tailgate: 85 };
 // doors are the near ones reflected. `glass` runs from the trailing edge at the waist, counterclockwise.
 local door(id, massKg, lower, glass) =
   local pins = kit.hingePins('hinge', 'y', [glass[1][0], hb.floor + 0.2 * (hb.waist - hb.floor), hb.side], [glass[1][0], hb.floor + 0.8 * (hb.waist - hb.floor), hb.side]);
-  compound(id, massKg, lower + [
-    box('trim', 'trim', [glass[0][0] + 0.02, hb.floor + 0.02, hb.skin - 0.03], [glass[1][0] - 0.02, hb.waist - 0.02, hb.skin]),
+  local pieces = lower + [
     prism('glass', 'glass', glass, [hb.skin, hb.skin + 0.01]),
     box('handle', 'trim', [glass[0][0] + 0.08, 0.86, hb.side], [glass[0][0] + 0.2, 0.89, hb.side + 0.015]),
-  ] + pins, paintFinish, motion=kit.motion.hinge(pins, 'near', opens.door));
+  ] + pins;
+  compound(id, if std.isFunction(massKg) then massKg(pieces) else massKg, pieces, paintFinish, motion=kit.motion.hinge(pins, 'near', opens.door));
 local frontDoor = door('hatchback_front_door', 24, [
   box('skin', 'paint', [hb.bFront, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
+  box('trim', 'trim', [hb.bFront + 0.02, hb.floor + 0.02, hb.skin - 0.03], [hb.cowl - 0.02, hb.waist - 0.02, hb.skin]),
 ], [[hb.bFront, hb.waist], [hb.cowl, hb.waist], [hb.cowl - (doorWindowTop - hb.waist) * hb.aLean / (hb.roof - hb.waist), doorWindowTop], [hb.bFront, doorWindowTop]]) + { title: 'Hatchback front door' };
-local rearDoor = door('hatchback_rear_door', 20, [
-  box('skin', 'paint', [hb.rearDoorArch, hb.floor, hb.skin], [hb.bRear, hb.waist, hb.side]),
-  box('skin_arch', 'paint', [hb.rearDoor, hb.archTop, hb.skin], [hb.rearDoorArch, hb.waist, hb.side]),
-], [[hb.cWaist, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [hb.cWaist + (doorWindowTop - hb.waist) * hb.cLean / (hb.roof - hb.waist), doorWindowTop]]) + { title: 'Hatchback rear door' };
+local rearLayer(id, slot, z, inset) = [
+  box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
+  box(id + '_arch', slot, [hb.rearDoor, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
+] + rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z);
+local rearDoorMass(pieces) =
+  // Pins drawn a grain in radius stand for 10 mm steel pins.
+  local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
+  kit.weigh(pieces, {
+    paint: face(doubleSkin, hb.side - hb.skin), trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
+  }, { hinge_a: pin, hinge_b: pin, handle: { kgPerM3: 1200 * 0.5 } });
+local rearDoor = door('hatchback_rear_door', rearDoorMass,
+                      rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
+                      [[hb.cWaist, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [hb.cWaist + (doorWindowTop - hb.waist) * hb.cLean / (hb.roof - hb.waist), doorWindowTop]]) + { title: 'Hatchback rear door' };
 
 // The whole rear opening, glass and all, lifts as one about pins at the roof's rear edge.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear + 0.03, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear + 0.03, hb.roof, -0.7 * hb.hatchSide]);
@@ -182,11 +246,33 @@ local dashboard = compound('hatchback_dashboard', 14, [
   box('console', 'trim', [0.1, hb.floor, -0.1], [0.55, 0.55, 0.1]),
   box('column', 'trim', [0.33, 0.74, 0.33], [0.55, 0.82, 0.41]),
 ], { trim: 'plastic-black' }) + { title: 'Hatchback dashboard' };
-local rearSeat = compound('hatchback_rear_seat', 20, [
-  box('base', 'frame', [-0.95, hb.floor, -0.68], [-0.55, 0.44, 0.68]),
-  box('cushion', 'cloth', [-1.0, 0.44, -0.68], [-0.52, 0.55, 0.68]),
-  prism('back', 'cloth', [[-1.05, 0.53], [-0.95, 0.53], [-1.12, 1.2], [-1.22, 1.2]], [-0.68, 0.68]),
-], { frame: 'steel-grey', cloth: 'cloth-seat' }) + { title: 'Hatchback rear seat' };
+// Keep the full bench width ahead of the well returns and above their crowns. Only the
+// centre reaches back between the wells, with the cushion stepped onto the boot floor.
+local benchSide = 0.68;
+local benchRake = 0.17 / (1.2 - 0.53);
+local benchBack(id, low, z) =
+  local x = -1.05 - (low - 0.53) * benchRake;
+  prism(id, 'cloth', [[x, low], [x + 0.1, low], [-1.12, 1.2], [-1.22, 1.2]], z);
+local benchPieces = [
+  box('base', 'frame', [-0.95, hb.floor, -well.inner], [-0.55, 0.44, well.inner]),
+  box('cushion', 'cloth', [-0.95, 0.44, -well.inner], [-0.52, 0.55, well.inner]),
+  box('cushion_rear', 'cloth', [-1.0, 0.48, -well.inner], [-0.95, 0.55, well.inner]),
+  benchBack('back', 0.53, [-well.inner, well.inner]),
+] + bothSides([
+  box('base_side', 'frame', [well.returnEnd, hb.floor, well.inner], [-0.55, 0.44, benchSide]),
+  box('cushion_side', 'cloth', [well.returnEnd, 0.44, well.inner], [-0.52, 0.55, benchSide]),
+  benchBack('back_side', hb.archTop + well.rise, [well.inner, benchSide]),
+]);
+// Estimated hollow steel pan, foam and cloth over the seating faces. The back carries
+// a steel backing sheet over its inclined face, at the same rake on all three strips.
+local padding(depth, backing=0) = { kgPerM3: 45 + (0.5 + backing) / depth };
+local benchMass = kit.weigh(benchPieces, {
+  frame: face(steel(1.2), 0.44 - hb.floor), cloth: padding(0.55 - 0.44),
+}, {
+  [p.id]: padding(0.1 / std.sqrt(1 + benchRake * benchRake), steel(0.8).kgPerM2)
+  for p in benchPieces if std.startsWith(p.id, 'back')
+} + { cushion_rear: padding(0.55 - 0.48) });
+local rearSeat = compound('hatchback_rear_seat', benchMass, benchPieces, { frame: 'steel-grey', cloth: 'cloth-seat' }) + { title: 'Hatchback rear seat' };
 
 // Load bodies, authored where they sit on their host and fitted at its origin. Floor edges lie on the 0.1 m
 // inventory cell lattice, so cargo spaces can cover the whole floor.
