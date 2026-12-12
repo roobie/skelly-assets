@@ -19,7 +19,7 @@ local body = s + {
 };
 local frontAxle = driveline.axles.drive_axle_light;
 // D-3GWOZFJJJO4ZJNNQ: ruled kerb weight less what the parts weigh, mass no source yet places; half on each axle.
-local ballastKg = s.kerb.kg - 1446.8;
+local ballast = { kg: s.kerb.kg - 1446.8, decision: 'D-3GWOZFJJJO4ZJNNQ' };
 local finish = { steel: 'steel-grey' };
 // The transfer case stands from the centre's ground clearance up to the gearbox, its rear output on the centreline at
 // the case's foot. The front output stands forward of the exhaust's front end, low beside the case at the front
@@ -108,4 +108,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   transferCase,
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) + { itemsKg: shaftItemsKg } }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
   k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) + { itemsKg: shaftItemsKg } }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },
-] + [k.ballasted(row, ballastKg / 2) for row in axles.rows])
+] + [k.ballasted(row, ballast.kg / 2, ballast.decision) for row in axles.rows])

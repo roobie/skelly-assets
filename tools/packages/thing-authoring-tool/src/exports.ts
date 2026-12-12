@@ -75,7 +75,7 @@ export const exportItem = (
     checkGlow(item.id, glow, out.glb);
     checkGlow(item.id, glow, out.smoothGlb);
   }
-  const parts = modelParts(
+  const physical = modelParts(
     report.resolved,
     (id, part) => {
       const massKg = masses[id];
@@ -91,6 +91,14 @@ export const exportItem = (
       };
     },
     { collision, drawn },
+  );
+  // Ballast has no bearing on where the mass sits, which `pieceMassKg` already places, so it joins the exported part
+  // beside its mass rather than passing through the physics.
+  const parts = Object.fromEntries(
+    Object.entries(physical).map(([id, part]) => {
+      const ballast = item.parts.find((candidate) => candidate.id === id)?.ballast;
+      return [id, ballast === undefined ? part : { ...part, ballast }];
+    }),
   );
   if (collision && item.exportMass !== 'parts') {
     throw new Error(`${item.id}: baked collision travels with exported parts`);

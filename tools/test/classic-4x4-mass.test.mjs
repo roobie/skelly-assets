@@ -29,7 +29,10 @@ test('the classic 4x4 weighs its ruled kerb weight, with its front axle’s shar
   const ids = [...new Set(sites.flatMap(({ part, stowed }) => [part, ...Object.values(stowed ?? {})]))];
   const built = mkdtempSync(join(tmpdir(), 'classic-4x4-mass-'));
   try {
-    execFileSync(process.execPath, ['tools/build.mjs', '--no-cache', '--out', built, ...ids], { cwd: repo, stdio: 'ignore' });
+    execFileSync(process.execPath, ['tools/build.mjs', '--no-cache', '--out', built, ...ids], {
+      cwd: repo,
+      stdio: 'ignore',
+    });
     const packs = readdirSync(built);
     const models = ids.map((id) => {
       const pack = packs.find((candidate) => existsSync(join(built, thingEntryFile(candidate, id))));
@@ -38,7 +41,20 @@ test('the classic 4x4 weighs its ruled kerb weight, with its front axle’s shar
       const entry = JSON.parse(readFileSync(join(built, thingEntryFile(pack, id)), 'utf8'));
       return { id, pack, path: entry.file };
     });
-    const { totalKg, frontShare } = builtVehicleMass(built, sites, models, { front: 'front_axle', rear: 'rear_axle' });
+    const { masses, totalKg, ballastKg, frontShare } = builtVehicleMass(built, sites, models, {
+      front: 'front_axle',
+      rear: 'rear_axle',
+    });
+    // The ballast stays visible in what the build writes: each axle carries half, beside what it weighs on its own.
+    const ballasted = masses.filter(({ ballast }) => ballast.length > 0);
+    assert.deepEqual(ballasted.map(({ site }) => site).sort(), ['front_axle', 'rear_axle']);
+    for (const { site, massKg, ballast } of ballasted) {
+      for (const { kg, weighedKg, decision } of ballast) {
+        assert.ok(Math.abs(weighedKg + kg - massKg) < 1e-6, site);
+        assert.equal(decision, 'D-3GWOZFJJJO4ZJNNQ');
+      }
+    }
+    assert.ok(ballastKg > 0 && ballastKg < totalKg, `${ballastKg} kg of ballast`);
     assert.ok(totalKg >= kerb.range[0] && totalKg <= kerb.range[1], `the car weighs ${totalKg} kg`);
     assert.ok(
       frontShare >= kerb.frontShare[0] && frontShare <= kerb.frontShare[1],

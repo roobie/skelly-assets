@@ -104,16 +104,32 @@ test('ballast adds to a weighed part, spread over its pieces so its centre holds
   // Two unequal pieces, 9.42 and 3.24 kg, carrying 7.3 kg of ballast between them.
   const pieces = `[k.box('a', 'p', [0, 0, 0], [1, 0.1, 1]), k.box('b', 'p', [0, 0, 1], [1, 0.1, 2])]`;
   const row = `k.compound('x', k.weigh(${pieces}, { p: ${steel} }, { b: { kgPerM2: 3.24 } }), ${pieces}, { p: 'steel-grey' })`;
-  /** @type {{ parts: { massKg: number; pieceMassKg: { a: number; b: number } }[] }[]} */
-  const rows = kit(`[${row}, k.ballasted(${row}, 7.3)]`);
+  const decision = `'D-0000000000000000'`;
+  /**
+   * @type {{ parts: { massKg: number; pieceMassKg: { a: number; b: number }; ballast?: object }[] }[]}
+   */
+  const rows = kit(`[${row}, k.ballasted(${row}, 7.3, ${decision})]`);
   const [own, ballasted] = rows.map(({ parts }) => parts[0]);
   if (!own || !ballasted) throw new Error('the kit gave no parts');
   assert.equal(ballasted.massKg, 20);
+  // What the part weighs on its own, the ballast and the ruling that allows it stay beside the total.
+  assert.deepEqual(ballasted.ballast, { kg: 7.3, weighedKg: 12.7, decision: 'D-0000000000000000' });
+  assert.equal(own.ballast, undefined);
   const pieceKg = Object.values(ballasted.pieceMassKg);
   assert.ok(Math.abs(pieceKg.reduce((sum, kg) => sum + kg, 0) - 20) < 1e-9);
   assert.ok(Math.abs(ballasted.pieceMassKg.a / ballasted.pieceMassKg.b - own.pieceMassKg.a / own.pieceMassKg.b) < 1e-9);
   // A part given as a figure has no pieces to spread ballast over.
-  assert.throws(() => kit(`k.ballasted(k.compound('x', 12.7, ${pieces}, { p: 'steel-grey' }), 7.3)`), /x is not one part weighed by its pieces/);
+  assert.throws(
+    () => kit(`k.ballasted(k.compound('x', 12.7, ${pieces}, { p: 'steel-grey' }), 7.3, ${decision})`),
+    /x is not one part weighed by its pieces/,
+  );
+  // Ballast is a positive mass, and only an owner's ruling allows it.
+  for (const kg of ['-1', '0', `'7.3'`]) {
+    assert.throws(() => kit(`k.ballasted(${row}, ${kg}, ${decision})`), /which is not a positive mass/, kg);
+  }
+  for (const named of [`''`, 'null']) {
+    assert.throws(() => kit(`k.ballasted(${row}, 7.3, ${named})`), /names no decision ruling it/, named);
+  }
 });
 
 test('a liquid carries each filled piece under its holder-named id, by its volume, level and share', () => {

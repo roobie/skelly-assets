@@ -278,13 +278,22 @@ local bounds(piece) =
   forkX(axle, hub, rake): function(y) axle - (y - hub) * rake,
   compound(id, massKg, pieces, finish, anchors={}, motion=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion),
   // A part weighed by its pieces that also carries `kg` of declared ballast, mass its vehicle's reference has that no
-  // drawn geometry yet weighs. The ballast is spread over the pieces in proportion to their own masses, so the part's
-  // centre of mass stays where its pieces put it.
-  ballasted(row, kg):
+  // drawn geometry or matching-scope part yet weighs. Every vehicle that carries ballast needs its own owner ruling,
+  // the `decision` named here, as it is an exception to weighing from geometry. The ballast is spread over the pieces
+  // in proportion to their own masses, so the part's centre of mass stays where its pieces put it, and the part keeps
+  // what it weighs without it beside the ballast and the decision, so the export hands all three on.
+  ballasted(row, kg, decision):
     local body = row.parts[0];
     assert std.length(row.parts) == 1 && std.objectHas(body, 'pieceMassKg') : row.id + ' is not one part weighed by its pieces';
-    local massKg = std.round(10 * (body.massKg + kg)) / 10;
-    row + { parts: [body + { massKg: massKg, pieceMassKg: { [id]: body.pieceMassKg[id] * massKg / body.massKg for id in std.objectFields(body.pieceMassKg) } }] },
+    assert std.isNumber(kg) && kg > 0 : row.id + ' carries ballast of ' + kg + ' kg, which is not a positive mass';
+    assert std.isString(decision) && decision != '' : row.id + ' carries ballast that names no decision ruling it';
+    local ballastKg = std.round(10 * kg) / 10;
+    local massKg = std.round(10 * (body.massKg + ballastKg)) / 10;
+    row + { parts: [body + {
+      massKg: massKg,
+      pieceMassKg: { [id]: body.pieceMassKg[id] * massKg / body.massKg for id in std.objectFields(body.pieceMassKg) },
+      ballast: { kg: ballastKg, weighedKg: body.massKg, decision: decision },
+    }] },
   // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
   // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
   // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least

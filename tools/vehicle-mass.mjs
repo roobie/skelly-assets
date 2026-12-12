@@ -3,7 +3,7 @@
 // from the mass moments about the two axle lines, the vehicle standing level on them.
 // Usage: node tools/vehicle-mass.mjs [--built built] [--front front_axle] [--rear rear_axle] <vehicle>
 // `--front` and `--rear` name the sites whose positions give the axle lines. Prints each site's mass and centre along the
-// vehicle, then the total, the axle loads and the front's share.
+// vehicle, with any declared ballast it includes, then the total, the axle loads and the front's share.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Quat } from './packages/mobgen/src/core/math.ts' */
 /** @import { Manifest } from './manifest.mjs' */
@@ -20,14 +20,18 @@ import { dot } from './packages/construct/src/foundation/math.ts';
 import { mulMV, quatToMat3 } from './packages/mobgen/src/core/math.ts';
 import { readStowage } from './stowage.mjs';
 
-/** @typedef {{ massKg: number; centreOfMass: Vec3 }} WeighedPart A part as a model entry weighs it, in its model's frame. */
+/** @typedef {{ kg: number; weighedKg: number; decision: string }} Ballast Declared ballast a part's mass includes. */
+/**
+ * A part as a model entry weighs it, in its model's frame.
+ * @typedef {{ massKg: number; centreOfMass: Vec3; ballast?: Ballast }} WeighedPart
+ */
 /**
  * A site as it is weighed: the model at it and where that stands, a stowed item turned into its slot.
  * @typedef {{ site: string; model: string; at: Vec3; mirror?: true; turn?: Quat }} WeighedSite
  */
 /**
- * A site's mass and its centre of mass in the vehicle frame.
- * @typedef {{ site: string; model: string; massKg: number; centre: Vec3 }} SiteMass
+ * A site's mass, the declared ballast it includes, and its centre of mass in the vehicle frame.
+ * @typedef {{ site: string; model: string; massKg: number; ballast: Ballast[]; centre: Vec3 }} SiteMass
  */
 
 /**
@@ -57,10 +61,12 @@ export function vehicleMass(sites, partsOf, stowage, axles) {
       site,
       model,
       massKg,
+      ballast: parts.flatMap(({ ballast }) => (ballast ? [ballast] : [])),
       centre: perAxis((axis) => at[axis] + (mirror && axis === MIRRORED_AXIS ? -placed[axis] : placed[axis])),
     };
   });
   const totalKg = masses.reduce((sum, { massKg }) => sum + massKg, 0);
+  const ballastKg = masses.reduce((sum, { ballast }) => sum + ballast.reduce((own, { kg }) => own + kg, 0), 0);
   const centre = perAxis(
     (axis) => masses.reduce((sum, { massKg, centre }) => sum + massKg * centre[axis], 0) / totalKg,
   );
@@ -73,7 +79,7 @@ export function vehicleMass(sites, partsOf, stowage, axles) {
   const front = along(axles.front);
   const rear = along(axles.rear);
   const frontKg = (totalKg * (dot(centre, FORWARD) - rear)) / (front - rear);
-  return { masses, totalKg, centre, frontKg, rearKg: totalKg - frontKg, frontShare: frontKg / totalKg };
+  return { masses, totalKg, ballastKg, centre, frontKg, rearKg: totalKg - frontKg, frontShare: frontKg / totalKg };
 }
 
 /**
@@ -132,13 +138,18 @@ if (import.meta.main) {
   const { sites } = JSON.parse(readFileSync(join(built, outputPath(entry.pack, entry.path)), 'utf8'));
   const weight = builtVehicleMass(built, sites, manifest.models, { front: values.front, rear: values.rear });
   const kg = (/** @type {number} */ massKg) => massKg.toFixed(1).padStart(8);
-  for (const { site, model, massKg, centre } of weight.masses) {
+  for (const { site, model, massKg, ballast, centre } of weight.masses) {
+    const declared = ballast.map(
+      ({ kg: ballastKg, weighedKg, decision }) =>
+        ` (weighed ${weighedKg.toFixed(1)} kg + ${ballastKg.toFixed(1)} kg ballast, ${decision})`,
+    );
     process.stdout.write(
-      `${site.padEnd(24)} ${model.padEnd(34)} ${kg(massKg)} kg at ${dot(centre, FORWARD).toFixed(3)} m\n`,
+      `${site.padEnd(24)} ${model.padEnd(34)} ${kg(massKg)} kg at ${dot(centre, FORWARD).toFixed(3)} m${declared.join('')}\n`,
     );
   }
+  const declared = weight.ballastKg > 0 ? `, of which ${weight.ballastKg.toFixed(1)} kg declared ballast` : '';
   process.stdout.write(
-    `total ${weight.totalKg.toFixed(1)} kg, centre ${dot(weight.centre, FORWARD).toFixed(3)} m along\n` +
+    `total ${weight.totalKg.toFixed(1)} kg${declared}, centre ${dot(weight.centre, FORWARD).toFixed(3)} m along\n` +
       `front axle ${weight.frontKg.toFixed(1)} kg, rear axle ${weight.rearKg.toFixed(1)} kg, front ${(100 * weight.frontShare).toFixed(1)} %\n`,
   );
 }

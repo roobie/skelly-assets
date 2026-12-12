@@ -126,43 +126,52 @@ const SolidPointSchema = {
     check((point) => point.every((value) => value >= 0 && value <= 1), 'datum fraction outside solid'),
   ),
 };
-const PartSchema = strictObject({
-  id: name,
-  family: name,
-  params: record(name, string()),
-  massKg: positive,
-  /**
-   * What each piece weighs, by the id of the solid it builds (a compound piece's own id), when the part is weighed
-   * piece by piece: the export then centres the part's mass on its pieces' drawn centres weighted by these masses,
-   * which must name every piece and sum to `massKg`. See `tools/packages/thing-export/src/physical.ts`.
-   *
-   * The sum is held to rounding error only, so a producer that rounds the part's total scales every raw piece mass by
-   * `massKg / rawSum`: the masses then sum to the rounded total, and a common factor leaves their weighted centre where
-   * the raw masses put it, where nudging one piece to absorb the remainder would move it.
-   */
-  pieceMassKg: optional(record(name, positive)),
-  finish: record(name, material),
-  /**
-   * The catalogue item this part is, when it is one in its own right, as a doll held in a mannequin's arms is the doll.
-   * A part id is a local name, so nothing but this declaration says which item a part is; the build refuses an id no
-   * model has (`tools/partItems.mjs`).
-   */
-  item: ModelPartSchema.entries.item,
-  /**
-   * The finish slots a vehicle fitting's finish repaints on this part's copy. Glass, tyres and chrome are never
-   * listed, so a repaint leaves them as authored.
-   */
-  paintable: optional(
-    pipe(
-      array(name),
-      nonEmpty(),
-      check((slots) => new Set(slots).size === slots.length, 'duplicate paintable slot'),
+const PartSchema = pipe(
+  strictObject({
+    id: name,
+    family: name,
+    params: record(name, string()),
+    massKg: positive,
+    /**
+     * What each piece weighs, by the id of the solid it builds (a compound piece's own id), when the part is weighed
+     * piece by piece: the export then centres the part's mass on its pieces' drawn centres weighted by these masses,
+     * which must name every piece and sum to `massKg`. See `tools/packages/thing-export/src/physical.ts`.
+     *
+     * The sum is held to rounding error only, so a producer that rounds the part's total scales every raw piece mass by
+     * `massKg / rawSum`: the masses then sum to the rounded total, and a common factor leaves their weighted centre where
+     * the raw masses put it, where nudging one piece to absorb the remainder would move it.
+     */
+    pieceMassKg: optional(record(name, positive)),
+    /** Declared ballast `massKg` includes, which the export hands on with the part's mass so it stays visible. */
+    ballast: ModelPartSchema.entries.ballast,
+    finish: record(name, material),
+    /**
+     * The catalogue item this part is, when it is one in its own right, as a doll held in a mannequin's arms is the doll.
+     * A part id is a local name, so nothing but this declaration says which item a part is; the build refuses an id no
+     * model has (`tools/partItems.mjs`).
+     */
+    item: ModelPartSchema.entries.item,
+    /**
+     * The finish slots a vehicle fitting's finish repaints on this part's copy. Glass, tyres and chrome are never
+     * listed, so a repaint leaves them as authored.
+     */
+    paintable: optional(
+      pipe(
+        array(name),
+        nonEmpty(),
+        check((slots) => new Set(slots).size === slots.length, 'duplicate paintable slot'),
+      ),
     ),
+    ports: array(PortSchema),
+    /** Keeps the part's authored mesh in the voxel file; see `tools/packages/thing-export/README.md`, "Voxelized export". */
+    smooth: optional(literal(true)),
+  }),
+  check(
+    ({ massKg, ballast }) =>
+      ballast === undefined || Math.abs(ballast.weighedKg + ballast.kg - massKg) <= 1e-6 * massKg,
+    'a ballasted part weighs what its pieces weigh and its ballast together',
   ),
-  ports: array(PortSchema),
-  /** Keeps the part's authored mesh in the voxel file; see `tools/packages/thing-export/README.md`, "Voxelized export". */
-  smooth: optional(literal(true)),
-});
+);
 const ItemSchema = pipe(
   strictObject({
     id: name,
