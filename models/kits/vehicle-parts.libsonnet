@@ -78,15 +78,21 @@ local well = {
   bottom: hb.archTop - rearShape.chamfer,
   quarterEnd: hb.rearDoor - kit.swingStandOff(hb.bRear - hb.rearDoor, hb.side - self.lip),
 };
+local rearBumperFront = -1.95;
+local rearLensFront = -1.96;
+local rearReturnEnd = -1.90;
 local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
-  box('boot_floor', 'pan', [hb.tailWaist, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
-  box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
+  box('boot_floor', 'pan', [rearBumperFront, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
+  box('boot_side', 'trim', [rearReturnEnd, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
+  // Seat the full lens and continue the backing to the D-pillar foot, outside the hatch sweep.
+  box('lamp_seat', 'paint', [rearLensFront, 0.62, hb.hatchSide], [rearReturnEnd, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
   // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card.
   box('door_rebate', 'paint', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
-  box('quarter_rear', 'paint', [-1.96, hb.floor, hb.skin], [well.aft, hb.waist, hb.side]),
+  box('quarter_lower', 'paint', [rearBumperFront, hb.floor, hb.skin], [well.aft, 0.55, hb.side]),
+  box('quarter_rear', 'paint', [rearLensFront, 0.55, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
 ] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
   + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
@@ -122,7 +128,7 @@ local shellPieces = [
   // Between the trailing arm's forward end and the seat base.
   box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
   box('tunnel', 'carpet', [-0.6, hb.floor, -0.12], [hb.cowl, 0.45, 0.12]),
-  box('rear_floor', 'pan', [hb.tailWaist, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
+  box('rear_floor', 'pan', [rearBumperFront, 0.38, -well.inner], [-0.95, 0.48, well.inner]),
   box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
   // Close the 40 mm cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
   box('cowl', 'paint', [hb.cowl, 0.93, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
@@ -132,7 +138,8 @@ local shellPieces = [
   box('slam_upper', 'paint', [nose.back, nose.seat, -nose.inner], [nose.front, nose.grilleTop, nose.inner]),
   // Recess the lip to back the full frontal opening under the sloping bonnet (flush in voxel).
   box('slam_lip', 'paint', [nose.back, nose.grilleTop, -nose.inner], [nose.stop, nose.lipTop, nose.inner]),
-  box('rear_panel', 'paint', [-2.06, 0.45, -hb.skin], [hb.tailWaist, 0.62, hb.skin]),
+  box('rear_panel', 'paint', [-2.06, 0.55, -hb.skin], [rearBumperFront, 0.62, hb.skin]),
+  box('rear_return', 'paint', [rearBumperFront, 0.48, -hb.skin], [rearReturnEnd, 0.62, hb.skin]),
   box('roof', 'paint', [hb.roofRear, hb.roof, -0.7], [hb.roofFront, hb.roofTop, 0.7]),
   // Stop the headliner at the windscreen's upper inner edge so it meets the glass cleanly in smooth and voxel exports.
   box('headliner', 'headliner', [-1.6, hb.roof - 0.02, -0.68], [screenTopBack, hb.roof, 0.68]),
@@ -180,6 +187,8 @@ local shellMass = kit.weigh(shellPieces, {
   // Solid black engineering polymer, estimated 1.2 g/cm³, not trim sheet.
   mirror_foot_near: { kgPerM3: 1200 },
   mirror_foot_far: { kgPerM3: 1200 },
+  // Top flange and upright of the rear pressing, weighed by drawn face.
+  rear_panel: face(steel(0.8), 0.62 - 0.55),
 } + {
   [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
 } + {
