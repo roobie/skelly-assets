@@ -161,23 +161,26 @@ local rearLayer(id, slot, z, inset) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
   box(id + '_arch', slot, [hb.rearDoor, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
 ] + rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z);
-local rearDoorMass(pieces) =
+local glazedDoorMass(pieces, paint) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
   local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
   kit.weigh(pieces, {
-    paint: face(doubleSkin, hb.side - hb.skin), trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
+    paint: paint, trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
   }, { hinge_a: pin, hinge_b: pin, handle: { kgPerM3: 1200 * 0.5 } });
+local rearDoorMass(pieces) = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin));
 local rearDoor = door('hatchback_rear_door', rearDoorMass,
                       rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
                       [[hb.cWaist, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [hb.cWaist + (doorWindowTop - hb.waist) * hb.cLean / (hb.roof - hb.waist), doorWindowTop]]) + { title: 'Hatchback rear door' };
 
-// The whole rear opening, glass and all, lifts as one about pins at the roof's rear edge.
-local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear + 0.03, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear + 0.03, hb.roof, -0.7 * hb.hatchSide]);
-local tailgate = compound('hatchback_tailgate', 16, [
+// Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
+local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
+local tailgatePieces = [
   box('skin', 'paint', [-2.02, 0.62, -hb.hatchSide], [hb.tailWaist, hb.waist, hb.hatchSide]),
   prism('glass', 'glass', [[hb.tailWaist - 0.01, hb.waist], [hb.tailWaist + 0.03, hb.waist], [hb.tailWaist + 0.03 + hb.dLean, hb.roof], [hb.tailWaist - 0.01 + hb.dLean, hb.roof]], [-hb.hatchSide + 0.02, hb.hatchSide - 0.02]),
   box('handle', 'trim', [-2.03, 0.75, -0.12], [-2.02, 0.8, 0.12]),
-] + tailgatePins, paintFinish, motion=kit.motion.hinge(tailgatePins, 'rear', opens.tailgate)) + { title: 'Hatchback tailgate' };
+] + tailgatePins;
+local tailgate = compound('hatchback_tailgate', glazedDoorMass(tailgatePieces, doubleSkin), tailgatePieces, paintFinish,
+                          motion=kit.motion.hinge(tailgatePins, 'rear', opens.tailgate)) + { title: 'Hatchback tailgate' };
 
 local windscreen = compound('hatchback_windscreen', 11, [
   prism('glass', 'glass', [[hb.cowl, hb.waist], [hb.cowl + 0.06, hb.waist], [hb.cowl + 0.06 - hb.aLean, hb.roof], [hb.cowl - hb.aLean, hb.roof]], [-(hb.glassIn - 0.02), hb.glassIn - 0.02]),
