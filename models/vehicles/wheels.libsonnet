@@ -9,6 +9,51 @@
     tyre: { id: 'tyre_205_55r16', title: 'Tyre 205/55R16', massKg: 9, width: 0.205, outer: 0.316 },
     rim: { id: 'rim_16_alloy', title: '16-inch alloy rim', massKg: 9, radius: 0.203, width: 0.165, wall: 0.02, face: 0.03, faceThickness: 0.03, hub: 0.085, spokes: 5, spokeWidth: 0.05, finish: 'paint-silver' },
   },
+  // Reusable 205/55R16 pressed-steel wheel with an integrated full-face plastic wheel trim (light brake class).
+  // Local mount datum: hub centre at [0, 0, 0], axle along z (+z outboard), brake hat/drum bolts to z = rim.face (0.03 m).
+  // Fit assumptions: retains the 0.316 m outer radius, 0.205 m tyre width, 0.183 m barrel bore and 0.03 m brake face of
+  // `wheel_205_55r16` as a compatibility choice, with the plastic trim seated flush on the steel face (z = 0.054 m) and
+  // inside the barrel bore (r = 0.183 m), reaching z = 0.095 m inside the tyre half-width (0.1025 m). The trim is carried
+  // on `rim_16_steel` so salvaging the wheel keeps the tyre + rim contract.
+  // Provenance: shares the inherited `tyre_205_55r16` (9 kg) so one tyre row serves both alloy and steel wheels without
+  // altering alloy consumers; steel rim and plastic trim masses are geometry-derived estimates from pressed steel
+  // (7850 kg/m^3, 2.8 mm drop-centre barrel at 1.45x width, 4.0 mm stamped nave) and moulded ABS/PP plastic
+  // (1050 kg/m^3, 3.0 mm wall, 1.3x retention ribs/clips).
+  wheel_205_55r16_steel: {
+    title: 'Steel wheel 205/55R16 with trim',
+    class: 'light',
+    tyre: { id: 'tyre_205_55r16', title: 'Tyre 205/55R16', massKg: 9, width: 0.205, outer: 0.316 },
+    rim: {
+      id: 'rim_16_steel',
+      title: '16-inch trimmed steel rim',
+      radius: 0.203,
+      width: 0.165,
+      wall: 0.02,
+      face: 0.03,
+      faceThickness: 0.024,
+      hub: 0.088,
+      cap: false,
+      nave: { face: 0.034, dishOuter: 0.132, ringInner: 0.162, webs: 12, webSpan: 18 },
+      finish: 'paint-charcoal',
+      weigh: { steelKgPerM3: 7850, barrelThickness: 0.0028, barrelFlangeFactor: 1.45, naveThickness: 0.004 },
+    },
+    trim: {
+      id: 'wheel_trim_16',
+      face: 0.054,
+      centreOut: 0.086,
+      hub: 0.094,
+      ringInner: 0.156,
+      spokes: 8,
+      spokeSpan: 22,
+      lipOuter: 0.201,
+      lipDepth: 0.0125,
+      capRadius: 0.036,
+      capDepth: 0.008,
+      finish: 'plastic-grey',
+      capFinish: 'plastic-charcoal',
+      weigh: { plasticKgPerM3: 1050, wallThickness: 0.003, ribFactor: 1.3 },
+    },
+  },
   // The 2014-2019 smart fortwo's staggered 15-inch alloys, narrower in front. Tyre and rim masses are estimates for
   // their sizes.
   wheel_165_65r15: {

@@ -18,7 +18,7 @@ import { shapes, touches } from './pieces.mjs';
 // puts it; the wheel's tyre and rim rows in the wheel's frame at that spot; and a drum brake's backing plate, shoes and
 // wheel cylinder rows where its shoe assembly sits.
 /** @type {Record<string, WheelCorner>} */
-const fittings = JSON.parse(
+const { rowIds, wheels: fittings } = JSON.parse(
   evaluateJsonnet(
     `
   local kit = import 'models/vehicles/kit.libsonnet';
@@ -34,22 +34,25 @@ const fittings = JSON.parse(
     { part: part, mass: body.massKg, pieces: [kit.moved(p, offset) for p in std.parseJson(body.params.pieces)], finish: body.finish };
   local fitted(name, brake) = { [std.strReplace(p.id, '_near', '')]: p for p in wheel.pair(site.kit, 'wheel', name, at, brake) if !std.objectHas(p, 'mirror') };
   {
-    [name]: {
-      tyre: drawn(wheels[name].tyre.id),
-      rim: drawn(wheels[name].rim.id),
-      unbraked: std.objectFields(fitted(name, null)),
-      brakes: {
-        [brake]: local sites = fitted(name, brake); {
-          sites: { [id]: drawn(sites[id].part, sites[id].at) for id in std.objectFields(sites) },
-        } + (if brake == 'drum' then {
-          local b = classes[wheels[name].class].drum,
-          local shoes = sites.wheel_brake_shoes.at,
-          salvage: { plate: drawn(b.backingPlate.id, shoes), shoes: drawn(b.shoes.id, shoes), cylinder: drawn(b.wheelCylinder.id, shoes) },
-        } else {})
-        for brake in wheel.brakes(name)
-      },
-    }
-    for name in std.objectFields(wheels)
+    rowIds: [row.id for row in wheel.rows],
+    wheels: {
+      [name]: {
+        tyre: drawn(wheels[name].tyre.id),
+        rim: drawn(wheels[name].rim.id),
+        unbraked: std.objectFields(fitted(name, null)),
+        brakes: {
+          [brake]: local sites = fitted(name, brake); {
+            sites: { [id]: drawn(sites[id].part, sites[id].at) for id in std.objectFields(sites) },
+          } + (if brake == 'drum' then {
+            local b = classes[wheels[name].class].drum,
+            local shoes = sites.wheel_brake_shoes.at,
+            salvage: { plate: drawn(b.backingPlate.id, shoes), shoes: drawn(b.shoes.id, shoes), cylinder: drawn(b.wheelCylinder.id, shoes) },
+          } else {})
+          for brake in wheel.brakes(name)
+        },
+      }
+      for name in std.objectFields(wheels)
+    },
   }`,
   ),
 );
@@ -64,6 +67,16 @@ const kinds = {
     salvage: { wheel_brake_shoes: ['plate', 'shoes', 'cylinder'] },
   },
 };
+
+test('wheel-kit emits every row id once, including shared tyres', () => {
+  const seen = new Set();
+  const duplicates = [];
+  for (const id of rowIds) {
+    if (seen.has(id)) duplicates.push(id);
+    seen.add(id);
+  }
+  assert.deepEqual(duplicates, [], `duplicate wheel-kit row ids: ${duplicates.join(', ')}`);
+});
 
 // A game turns the wheel's site, so the tyre must be drawn by the model at that site and the brake by models elsewhere.
 test("a wheel's site carries the whole wheel and its brake sits at sites of its own", () => {
@@ -148,6 +161,19 @@ test('every part of a wheel and its brake rests on another and cuts into none', 
         name,
         kind,
         parts: [tyre, rim, ...new Set(pairs.flat())].filter((p, i, list) => list.indexOf(p) === i),
+      });
+    }
+    const trimPieces = rim.pieces.filter((p) => p.id.startsWith('trim_'));
+    if (trimPieces.length > 0) {
+      const steelPieces = rim.pieces.filter((p) => !p.id.startsWith('trim_'));
+      assert.ok(touches(trimPieces, steelPieces, STEP), `${name}: wheel trim floats clear of steel rim`);
+      scans.push({
+        name,
+        kind: 'trim',
+        parts: [
+          { ...rim, part: `${rim.part}:steel`, pieces: steelPieces },
+          { ...rim, part: `${rim.part}:trim`, pieces: trimPieces },
+        ],
       });
     }
   }
