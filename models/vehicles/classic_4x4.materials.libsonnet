@@ -13,8 +13,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   alloySkin: sheet(1.2, density.aluminium),
   // The steel frame and inner panels, at the gauge their repair panels are pressed in.
   steelPanel: sheet(1.2, density.steel),
-  // An alloy outer panel on the steel frame behind it, as the body's sides, roof and door skins are hung. The frame
-  // weighs as a whole sheet behind the skin, which is the most it can be, since a frame of rails and bows is lighter.
+  // An alloy outer panel on the steel frame behind it, where that frame is not drawn. The frame weighs as a whole sheet
+  // behind the skin, an estimated full-sheet surrogate for its rails, returns and reinforcements.
   bodySide: { kgPerM2: $.alloySkin.kgPerM2 + $.steelPanel.kgPerM2 },
   // A pillar, sill or rail of the steel frame, a closed box of its pressings the size it is drawn, at the inner panels'
   // gauge, spot-welded along two flanges, each two sheets 15 mm wide, with a bead of PVC sealer of about 20 mm² along each

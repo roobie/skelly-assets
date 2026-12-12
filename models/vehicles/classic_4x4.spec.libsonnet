@@ -61,9 +61,11 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   // The shared body's parts this car keeps weigh what they draw. The shell's painted outside is the alloy skin alone
   // where the steel frame behind it is drawn: the trim's steel inner wings and load-space sides behind the quarters, and
   // the cant rails and the roof's headers and bows (`classic_4x4.roof.libsonnet`) under the roof. The rear panel and the
-  // C and D pillars, whose frame is not drawn, are the skin on a whole steel sheet, the most that frame can weigh, and
-  // the bulkheads, inner wings and front panel are the frame alone; the trim also draws the moulded vent behind the side
-  // glass. Its pillars, cant rails and sills are the frame's closed sections, the sills with no skin over them. The rear
+  // C and D pillars, whose frame is not drawn, are the skin on a whole steel sheet, an estimated full-sheet surrogate
+  // for that frame, and the bulkheads, inner wings and front panel are the frame alone. The early car's lower rear
+  // quarters are steel (a period compilation, read only through a summary, `changes/`), taken
+  // as the side aft of the rear wheel arch below the step at the arch's top, its corner round the arch, and the tail
+  // under the lamp. The trim also draws the moulded vent behind the side glass. Its pillars, cant rails and sills are the frame's closed sections, the sills with no skin over them. The rear
   // body's floor and load deck are aluminium. Every pane sits in its glazing rubber, and every painted panel carries its
   // paint. The slam panel carries the horns and the headlining its visors, mirror and handle
   // (`classic_4x4.fittings.libsonnet`). A door's skin also weighs on a whole steel sheet, as nothing behind it but its
@@ -74,10 +76,12 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
     local sides(ids) = [id + side for id in ids for side in ['_near', '_far']],
     local rearFloor = ['rear_floor', 'load_deck'] + sides(['rear_floor_aft', 'load_deck_aft']),
     local unframed = ['rear_panel'] + sides(['c_pillar', 'd_pillar']),
+    local corner = ['quarter_corner_aft_' + i for i in ['0_0', '0_1', '1_0', '1_1', '2', '3', '4', '5']],
+    local lowerRearQuarters = sides(['quarter_rear_0', 'quarter_rear_1', 'tail_out_0', 'tail_under'] + corner),
     _shell: {
       slots: { paint: m.painted(m.alloySkin), pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.sealedGlass },
       pieces: { [id]: m.painted(m.bodySide) for id in unframed }
-              + { [id]: m.painted(m.steelPanel) for id in steelOnly }
+              + { [id]: m.painted(m.steelPanel) for id in steelOnly + lowerRearQuarters }
               + { [id]: m.painted(m.skinnedMember) for id in sides(members) }
               + { [id]: m.painted(m.frameMember) for id in sides(['sill']) }
               + { [id]: m.corrugatedFloor for id in rearFloor }
