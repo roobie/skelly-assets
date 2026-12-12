@@ -63,8 +63,8 @@ local hb = {
 local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
-// The front tangent of the flat crown is the shut line. One profile cuts the fixed quarter,
-// the two layers of the door and the well between the floor and the door card.
+// The front tangent of the flat crown (hb.rearDoor) locates the fixed quarter and well.
+// Both door layers follow the same arch profile, trimmed forward to the glass foot below.
 local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
 local cardDepth = 0.03;
 local well = {
@@ -84,13 +84,22 @@ local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, we
   box('boot_floor', 'pan', [hb.tailWaist, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
   box('boot_side', 'trim', [hb.tailWaist, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
-  // Back the shut gap from the crown to the C-pillar, flush with the inside of the door card.
-  box('door_rebate', 'trim', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
+  // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card.
+  box('door_rebate', 'paint', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
   box('quarter_rear', 'paint', [-1.96, hb.floor, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
 ] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
   + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
 local screenTopBack = hb.cowl - hb.aLean;
+// Keep the inner jamb at the cowl. Set only the outer strip forward 4 mm for the hinge-side shut line.
+local aPostInnerZ = hb.skin - 0.02;
+local aPostStepZ = 0.84;
+local aPostOuterX = hb.cowl + 0.004;
+local aPostSharedX = hb.aPost - aPostOuterX;
+local aPostPerimeter = {
+  a_post: 2 * (hb.aPost - hb.cowl + aPostStepZ - aPostInnerZ) - aPostSharedX,
+  a_post_outer: aPostSharedX + 2 * (hb.side - aPostStepZ),
+};
 local shellPieces = [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, hb.floor + 0.01, 0.76]),
@@ -114,7 +123,8 @@ local shellPieces = [
   box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [1.95, 0.42, 0.62]),
   // Keep the damper seat at 0.85 m over the strut, then slope down forward so the apron clears the bonnet.
   prism('strut_tower', 'paint', [[0.85, 0.42], [1.7, 0.42], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
-  box('a_post', 'paint', [hb.cowl, hb.floor, hb.skin - 0.02], [hb.aPost, hb.waist, hb.side]),
+  box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
+  box('a_post_outer', 'paint', [aPostOuterX, hb.floor, aPostStepZ], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
   box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
   // Relieve only the inner front corner of the cant rail behind the fixed screen, preserving the outer door rail and upper flange.
@@ -144,7 +154,12 @@ local shellMass = kit.weigh(shellPieces, {
   [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
 } + {
   [id + side]: { closedKgPerM2: steel(1.2).kgPerM2 }
-  for id in ['sill', 'chassis_leg', 'a_post', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
+  for id in ['sill', 'chassis_leg', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
+  for side in ['_near', '_far']
+} + {
+  // Weigh the split A-post by its exposed xz perimeter per metre of height, excluding the shared interface at aPostStepZ.
+  [id + side]: { kgPerM: steel(1.2).kgPerM2 * aPostPerimeter[id] }
+  for id in std.objectFields(aPostPerimeter)
   for side in ['_near', '_far']
 });
 local shell = compound('hatchback_shell', shellMass, shellPieces, {
@@ -153,10 +168,14 @@ local shell = compound('hatchback_shell', shellMass, shellPieces, {
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
+// Trim the moving arch and corner to the glass foot. The arch box weighs at its new width;
+// kit.weigh uses the uncut corner profiles, counting the tiny sliver clipped off at the tangent.
+local rearDoorBack = hb.cWaist - kit.grain;
+local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearDoorBack, 0, 1], [well.fore, 0, 0]);
 local rearLayer(id, slot, z, inset) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
-  box(id + '_arch', slot, [hb.rearDoor, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
-] + rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z);
+  box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
+] + [kit.clipped(p, [rearDoorCut]) for p in rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
 local glazedDoorMass(pieces, paint, byPiece={}) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
   local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
@@ -195,7 +214,7 @@ local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   belt: face(card, kit.grain), channel: face(card, paneBack - rebate),
 }) + { title: 'Hatchback front door' };
 // Lap the rear pane over the C-pillar and rail by a cell so it seats against both and swings out clear.
-local rearPaneBack = hb.cWaist - kit.grain;
+local rearPaneBack = rearDoorBack;
 local rearPaneTop = doorWindowTop + kit.grain;
 local rearPaneLean = (rearPaneTop - hb.waist) * hb.cLean / (hb.roof - hb.waist);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
