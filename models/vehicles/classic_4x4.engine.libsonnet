@@ -84,13 +84,13 @@ local inside = {
 // The coil, a can 55 mm across and 140 mm long of 0.5 mm steel round an iron core 15 mm across and windings of copper
 // filling half the rest (estimates).
 local coilKg =
-  local can = (std.pi * 0.055 * 0.14 + 2 * std.pi * std.pow(0.0275, 2)) * 0.0005 * m.density.steel;
-  can + m.steelDiscKg(15, 0, 120) + 0.5 * m.discKg(m.density.copper, 45, 15, 110);
-// The oil filter, a can 90 mm across and 100 mm long of 0.5 mm steel on a 3 mm base plate, round a paper element of
-// about 0.1 kg (estimates); the oil in it is not counted.
+  m.canShellKg(m.density.steel, 55, 140, 0.5) + m.steelDiscKg(15, 0, 120) + 0.5 * m.discKg(m.density.copper, 45, 15, 110);
+// The oil filter, a closed can 90 mm across and 100 mm long of 0.5 mm steel on a 3 mm base plate, round its element: a
+// ring of pleated paper 80 mm across, bored 40 mm and 90 mm long that the paper fills a quarter of, two 0.3 mm steel end
+// caps, and a 0.5 mm steel centre tube half cut away in holes (estimates); the oil in it is not counted.
 local filterKg =
-  local can = (std.pi * 0.09 * 0.1 + std.pi * std.pow(0.045, 2)) * 0.0005 * m.density.steel;
-  can + m.steelDiscKg(90, 20, 3) + 0.1;
+  local element = 0.25 * m.discKg(m.density.paper, 80, 40, 90) + 2 * m.steelDiscKg(80, 40, 0.3) + 0.5 * m.steelDiscKg(40, 39, 90);
+  m.canShellKg(m.density.steel, 90, 100, 0.5) + m.steelDiscKg(90, 20, 3) + element;
 local materials = {
   sump: m.tray(size('sump'), 1.2),
   block: m.castingRound(0.12, inside.block, volume('block')),

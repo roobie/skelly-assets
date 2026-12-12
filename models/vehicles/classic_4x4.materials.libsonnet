@@ -4,7 +4,7 @@
 // body construction section of the workshop manual, `changes/`). A thickness or a fill marked as an estimate is the
 // usual one for its kind of part, not one measured on the car.
 local k = import 'kit.libsonnet';
-local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400 };
+local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400, polythene: 950, paper: 700, polyester: 1380, water: 1000, brakeFluid: 1050 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {
@@ -79,6 +79,13 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // is at its pitch diameter and a shaft is end on.
   discKg(kgPerM3, dMm, boreMm, widthMm): kgPerM3 * std.pi / 4 * (std.pow(dMm / 1000, 2) - std.pow(boreMm / 1000, 2)) * widthMm / 1000,
   steelDiscKg(dMm, boreMm, widthMm): self.discKg(density.steel, dMm, boreMm, widthMm),
+  // The kg of a small part not drawn, from the shape it is made in, in millimetres: a block `size` ([x, y, z]) that its
+  // material fills `fill` of; a closed box of that size, or a closed can `dMm` across and `lengthMm` long, of sheet
+  // `wallMm` thick; and a flat sheet `areaM2` of it.
+  blockKg(kgPerM3, size, fill=1): kgPerM3 * fill * size[0] * size[1] * size[2] / 1e9,
+  boxShellKg(kgPerM3, size, wallMm): kgPerM3 * 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]) / 1e6 * wallMm / 1000,
+  canShellKg(kgPerM3, dMm, lengthMm, wallMm): kgPerM3 * std.pi * (dMm * lengthMm + dMm * dMm / 2) / 1e6 * wallMm / 1000,
+  sheetKg(kgPerM3, areaM2, wallMm): kgPerM3 * areaM2 * wallMm / 1000,
   // The kg of a rolling bearing `outerMm` across, bored `boreMm` and `widthMm` wide, its races and rollers about six
   // tenths of the ring they fill (an estimate).
   bearingKg(outerMm, boreMm, widthMm): 0.6 * self.steelDiscKg(outerMm, boreMm, widthMm),
