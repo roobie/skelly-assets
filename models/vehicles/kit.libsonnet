@@ -13,16 +13,23 @@ local motionStops = [{ name: 'rest', clock: 0 }, { name: 'open', clock: 1 }];
 // turn's own clock goes rather than a choice; docs/decisions/0026-turn-motion.md.
 local turnStops = [{ name: 'rest', clock: 0 }, { name: 'first_lock', clock: 1 / 3 }, { name: 'second_lock', clock: 1 }];
 // A part that moves turns on the pins its motion names, so a hinge anchor would be a second, unchecked claim about
-// where it turns; docs/decisions/0015-motion-as-content.md.
+// where it turns; docs/decisions/0015-motion-as-content.md. `massKg` is a figure, or what `weigh` gives for the
+// part's own pieces, whose masses the part then carries.
 local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', motion=null) =
   assert !std.objectHas(anchors, 'hinge_a') && !std.objectHas(anchors, 'hinge_b')
          : id + ' carries a hinge_a or hinge_b anchor; a moving part turns on its motion\'s pins instead';
   local turns = motion != null && std.any([stage.kind == 'turn' for stage in motion]);
   assert !turns || std.length(motion) == 1 : id + ' turns, so its turn is its motion\'s only stage';
+  local weighed = std.isObject(massKg);
+  assert !weighed || std.set([p.id for p in dimensions.pieces]) == std.objectFields(massKg.pieceMassKg)
+         : id + ' is weighed by other pieces than it draws';
   {
     id: id,
     exportMass: exportMass,
-    parts: [{ id: 'body', family: family, massKg: massKg, params: params(dimensions), finish: finish, ports: [] } + paintable(dimensions, finish)],
+    parts: [
+      { id: 'body', family: family, massKg: if weighed then massKg.massKg else massKg, params: params(dimensions), finish: finish, ports: [] }
+      + paintable(dimensions, finish) + (if weighed then { pieceMassKg: massKg.pieceMassKg } else {}),
+    ],
     connections: [],
     anchors: { [name]: { part: 'body', solid: anchors[name][0], fraction: anchors[name][1] } for name in std.objectFields(anchors) },
   } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else motionStops } });
@@ -141,8 +148,67 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
     if piece.axis == 'z' then { profile: std.reverse([[-p[0], p[1]] for p in piece.profile]) } else {}
   )
 );
+// A piece's volume and its least thickness, its clips aside: a leaning pane or pillar clipped out of its prism keeps
+// the prism's face, which is what a sheet weighs by, though a pane clipped narrower toward one edge, or a narrow
+// member, comes out larger than it is. A profile's thickness is exact for a strip of even width; for a tapering one, such
+// as a triangle filling a rounded corner, it is the mean width, so the face it gives runs along the profile's longest
+// edge whichever way the sheet truly runs.
+// A prism's profile is as thick as its area over its longest edge, which is exact for a strip. A turned piece's volume is
+// its profile's area swept about the axis at the profile's centroid (Pappus).
+// A box's or a prism's `long` is its longest extent, and `round` the area of its faces but its two smallest, which for a
+// long member are its ends: the sheet a closed section drawn as that solid is pressed from. Both hold for a member drawn
+// as a box, or as a prism strip of even width whose longest profile edge or extrusion runs its length; a squat or
+// tapering prism has no one length to take, and a turned piece has neither.
+local measure(piece) =
+  local edges(profile) = [[profile[i], profile[(i + 1) % std.length(profile)]] for i in std.range(0, std.length(profile) - 1)];
+  local edgeLength(e) = std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2));
+  local cross2(e) = e[0][0] * e[1][1] - e[1][0] * e[0][1];
+  local area(profile) = std.abs(std.foldl(function(sum, e) sum + cross2(e), edges(profile), 0)) / 2;
+  local longest(profile) = std.foldl(std.max, [edgeLength(e) for e in edges(profile)], 0);
+  local closed(faces, long) = {
+    local sorted = std.sort(faces),
+    long: long,
+    round: std.foldl(function(sum, face) sum + face, sorted, 0) - sorted[0] - sorted[1],
+  };
+  if piece.kind == 'box' then
+    local sides = [piece.max[a] - piece.min[a] for a in [0, 1, 2]];
+    { volume: sides[0] * sides[1] * sides[2], thick: std.foldl(std.min, sides, sides[0]) }
+    + closed([sides[(a + 1) % 3] * sides[(a + 2) % 3] for a in [0, 1, 2] for twice in [0, 1]], std.foldl(std.max, sides, 0))
+  else if piece.kind == 'prism' then
+    local length = piece.end - piece.start;
+    { volume: area(piece.profile) * length, thick: std.min(length, area(piece.profile) / longest(piece.profile)) }
+    + closed([area(piece.profile), area(piece.profile)] + [edgeLength(e) * length for e in edges(piece.profile)], std.max(length, longest(piece.profile)))
+  else if piece.kind == 'turned' then
+    local axial = [p[0] for p in piece.profile];
+    local radial = [p[1] for p in piece.profile];
+    {
+      volume: 2 * std.pi * std.abs(std.foldl(function(sum, e) sum + (e[0][1] + e[1][1]) * cross2(e), edges(piece.profile), 0)) / 6,
+      thick: std.min(std.foldl(std.max, axial, axial[0]) - std.foldl(std.min, axial, axial[0]), 2 * std.foldl(std.max, radial, 0)),
+    }
+  else error piece.id + ' is a ' + piece.kind + ', which has no measure to weigh it by';
+// The box a piece fills, `min` and `max` in its part's frame, its clips aside.
+local bounds(piece) =
+  local lo(values) = std.foldl(std.min, values, values[0]);
+  local hi(values) = std.foldl(std.max, values, values[0]);
+  if piece.kind == 'box' then { min: piece.min, max: piece.max }
+  else if piece.kind == 'prism' then
+    // The frame axes a profile's two coordinates and the prism's length run along.
+    local axes = { z: [0, 1, 2], x: [1, 2, 0], y: [2, 0, 1] }[piece.axis];
+    local span(a) =
+      if a == axes[2] then [piece.start, piece.end]
+      else local i = if a == axes[0] then 0 else 1; [lo([p[i] for p in piece.profile]), hi([p[i] for p in piece.profile])];
+    { min: [span(a)[0] for a in [0, 1, 2]], max: [span(a)[1] for a in [0, 1, 2]] }
+  else if piece.kind == 'turned' then
+    local along = { x: 0, y: 1, z: 2 }[piece.axis];
+    local axial = [p[0] for p in piece.profile];
+    local radius = hi([p[1] for p in piece.profile]);
+    local span(a) = if a == along then [lo(axial), hi(axial)] else [-radius, radius];
+    { min: [piece.origin[a] + span(a)[0] for a in [0, 1, 2]], max: [piece.origin[a] + span(a)[1] for a in [0, 1, 2]] }
+  else error piece.id + ' is a ' + piece.kind + ', which has no bounds';
 {
   part: part,
+  bounds: bounds,
+  measure: measure,
   box: box,
   prism: prism,
   xPrism: xPrism,
@@ -211,6 +277,58 @@ local far(piece) = piece + { id: piece.id + '_far' } + (
   // The x of a fork raked back from its axle at (axle, hub), `rake` m for each metre it rises.
   forkX(axle, hub, rake): function(y) axle - (y - hub) * rake,
   compound(id, massKg, pieces, finish, anchors={}, motion=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion),
+  // A part weighed by its pieces that also carries `kg` of declared ballast, mass its vehicle's reference has that no
+  // drawn geometry or matching-scope part yet weighs. Every vehicle that carries ballast needs its own owner ruling,
+  // the `decision` named here, as it is an exception to weighing from geometry. The ballast is spread over the pieces
+  // in proportion to their own masses, so the part's centre of mass stays where its pieces put it, and the part keeps
+  // what it weighs without it beside the ballast and the decision, so the export hands all three on.
+  ballasted(row, kg, decision):
+    local body = row.parts[0];
+    assert std.length(row.parts) == 1 && std.objectHas(body, 'pieceMassKg') : row.id + ' is not one part weighed by its pieces';
+    assert std.isNumber(kg) && kg > 0 : row.id + ' carries ballast of ' + kg + ' kg, which is not a positive mass';
+    assert std.isString(decision) && decision != '' : row.id + ' carries ballast that names no decision ruling it';
+    local ballastKg = std.round(10 * kg) / 10;
+    local massKg = std.round(10 * (body.massKg + ballastKg)) / 10;
+    row + { parts: [body + {
+      massKg: massKg,
+      pieceMassKg: { [id]: body.pieceMassKg[id] * massKg / body.massKg for id in std.objectFields(body.pieceMassKg) },
+      ballast: { kg: ballastKg, weighedKg: body.massKg, decision: decision },
+    }] },
+  // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
+  // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
+  // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
+  // thickness, for a sheet drawn thicker than it is. A closed section drawn as the solid it closes round, as a pillar or
+  // a sill is, weighs a `closedKgPerM2` of the faces round its length (`measure`, `round`), and anything run along a
+  // member, as its welded flanges are, a `kgPerM` of its longest extent. A sheet's rim, as a pane's rubber seal runs
+  // round it, weighs an `edgeKgPerM` of the edge round its broad face, taken as a rectangle its longest extent long.
+  // Parts a piece carries inside it that are weighed on their own, as a gearbox's gears are, add their `itemsKg`.
+  // `byPiece` gives the material of a piece, by its
+  // id, that is made of something other than its slot's, since a finish slot groups pieces by how they look rather
+  // than what they are. It gives the part's `massKg` and each piece's share of it by id, for `compound` to hand the
+  // export, which centres the part's mass on its pieces' masses rather than their volumes. The total is rounded, so
+  // every piece's own mass is scaled by the same factor to sum to it, which keeps their weighted centre where it is.
+  weigh(pieces, materials, byPiece={}):
+    assert std.all([std.member([piece.id for piece in pieces], id) for id in std.objectFields(byPiece)]) : 'byPiece names a piece not drawn';
+    local kg(piece) =
+      local material = std.get(byPiece, piece.id, std.get(materials, piece.slot));
+      assert material != null : piece.id + ' draws ' + piece.slot + ', which has no material to weigh it by';
+      local m = measure(piece);
+      local per(key, measured) =
+        if std.objectHas(material, key) then
+          assert piece.kind != 'turned' : piece.id + ' is turned, which has no length to weigh ' + key + ' by';
+          measured() * material[key]
+        else 0;
+      m.volume * std.get(material, 'kgPerM3', 0) + m.volume / m.thick * std.get(material, 'kgPerM2', 0)
+      + per('closedKgPerM2', function() m.round) + per('kgPerM', function() m.long)
+      + per('edgeKgPerM', function() 2 * (m.long + m.volume / m.thick / m.long)) + std.get(material, 'itemsKg', 0);
+    assert std.length(pieces) > 0 : 'weigh is given no pieces';
+    local raw = { [piece.id]: kg(piece) for piece in pieces };
+    assert std.length(std.objectFields(raw)) == std.length(pieces) : 'two pieces weighed share an id';
+    assert std.all([raw[id] > 0 for id in std.objectFields(raw)]) : 'a piece weighs nothing: ' + std.join(', ', [id for id in std.objectFields(raw) if !(raw[id] > 0)]);
+    local rawSum = std.sum(std.objectValues(raw));
+    local massKg = std.round(10 * rawSum) / 10;
+    assert massKg > 0 : 'the part of ' + std.join(', ', std.objectFields(raw)) + ' weighs ' + rawSum + ' kg, which rounds to nothing at a tenth of a kilogram';
+    { massKg: massKg, pieceMassKg: { [id]: raw[id] * massKg / rawSum for id in std.objectFields(raw) } },
   // How a part moves, for `compound`'s `motion`: a list of stages run one after another, so motions join with `+`.
   // Each is a hinge turning on its drawn pins, given as pieces or their ids, and opening `open` degrees toward one of
   // `towards`; or a slide `travel` m toward one, which with `stow` hides whatever it carries past the part's rest

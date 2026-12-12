@@ -18,6 +18,22 @@ describe('neutral model envelope', () => {
     expect(safeParse(schema, { ...model, fixturePack: { unknown: true } }).success).toBe(false);
   });
 
+  it('accepts a part’s ballast only when it and what the part weighs without it make up its mass', () => {
+    const ballasted = (massKg: number, weighedKg: number, kg: number) =>
+      safeParse(NeutralModelSchema, {
+        ...model,
+        parts: {
+          body: { massKg, centreOfMass: [0, 0, 0], ballast: { kg, weighedKg, decision: 'D-0000000000000000' } },
+        },
+      }).success;
+    expect(ballasted(270.2, 101.1, 169.1)).toBe(true);
+    // 0.2 + 0.1 is 0.3 only to rounding error in binary floating point.
+    expect(ballasted(0.3, 0.2, 0.1)).toBe(true);
+    expect(ballasted(270.2, 101.1, 160)).toBe(false);
+    expect(ballasted(270.2, 110, 169.1)).toBe(false);
+    expect(ballasted(0, 101.1, 169.1)).toBe(false);
+  });
+
   it('rejects pack blocks that would replace a neutral field', () => {
     expect(() => modelSchema({ grip: optional(string()) })).toThrow();
   });

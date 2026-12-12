@@ -13,10 +13,12 @@ local box = k.box;
 local tyreProfile(width, rim, outer) = k.tyreProfile(width, rim, outer, 0.1);
 // A turned row's eight default flats read as an octagon at the vehicle grain, so wheels take more.
 local roundSides = 24;
-local wheel(id, massKg, width, rim, outer, sides=roundSides) = k.compound(id, massKg, [
+local wheelPieces(width, rim, outer, sides=roundSides) = [
   k.turned('tyre', 'tyre', 'z', tyreProfile(width, rim, outer)) + { sides: sides },
   k.turned('rim', 'rim', 'z', k.disc(rim, -width * 0.35, width * 0.35)) + { sides: sides },
-], { tyre: 'rubber-black', rim: 'steel-grey' }, { hub: ['rim', [0.5, 0.5, 0.5]] });
+];
+local wheel(id, massKg, width, rim, outer, sides=roundSides) =
+  k.compound(id, massKg, wheelPieces(width, rim, outer, sides), { tyre: 'rubber-black', rim: 'steel-grey' }, { hub: ['rim', [0.5, 0.5, 0.5]] });
 // Farm tyres read by their bar lugs (`kit.libsonnet`, `shoulderLugs`), and a dark centre breaks up the rim.
 local farmWheel(id, massKg, width, rim, outer, count) = k.compound(id, massKg, [
   k.turned('tyre', 'tyre', 'z', tyreProfile(width, rim, outer - 0.04)) + { sides: roundSides },
@@ -33,6 +35,25 @@ local twinWheel(id, massKg, width, rim, outer) = k.compound(id, massKg, [
 ]), { tyre: 'rubber-black', rim: 'steel-grey' }, { hub: ['spacer', [0.5, 0.5, 0.5]] });
 local wheel265 = spareCarrier.wheels.wheel_265_75r16;
 local wheel205 = spareCarrier.wheels.wheel_205r16;
+// The 205 R16 wheel weighs what it draws: its tyre the 13.2 kg the classic 4x4's Michelin XM+S is listed at
+// (`changes/`), and its rim pressed steel, a band round the drawn disc's edge 3 mm thick whose section, with its flanges
+// and well, runs one and a half times the disc's width, and a centre disc 5 mm thick across the disc's face (estimates).
+// The tyre is tubed, as that car's are (`changes/`): its inner tube is a rubber skin 1.5 mm thick round the tyre's drawn
+// section less 10 mm of the tyre's own carcass all round, taken as an ellipse (estimates).
+local wheel205Kg =
+  local pieces = wheelPieces(wheel205.width, wheel205.rim, wheel205.outer);
+  local piece(id) = [p for p in pieces if p.id == id][0];
+  local rim = k.bounds(piece('rim'));
+  local steel = 7850;
+  local rubber = 1200;
+  local rimKg = steel * (2 * std.pi * wheel205.rim * (rim.max[2] - rim.min[2]) * 1.5 * 0.003 + std.pi * std.pow(wheel205.rim, 2) * 0.005);
+  local tubeKg =
+    local carcass = 0.01;
+    local a = wheel205.width / 2 - carcass;
+    local b = (wheel205.outer - wheel205.rim) / 2 - carcass;
+    local perimeter = std.pi * (3 * (a + b) - std.sqrt((3 * a + b) * (a + 3 * b)));
+    perimeter * 2 * std.pi * (wheel205.rim + wheel205.outer) / 2 * 0.0015 * rubber;
+  k.weigh(pieces, { tyre: { kgPerM3: (13.2 + tubeKg) / k.measure(piece('tyre')).volume }, rim: { kgPerM3: rimKg / k.measure(piece('rim')).volume } });
 local militaryWheel16 = spareCarrier.wheels.wheel_military_16;
 // A spare carrier for `wheel`, on a rear face (`spare-carrier.libsonnet`).
 local carrier(id, wheel) = k.compound(id, 10, [spareCarrier.plate(0.12, 'steel')], { steel: 'steel-grey' })
@@ -527,8 +548,7 @@ frame.vehicleRows({}, [
   farmWheel('wheel_16_9r30', 160, 0.43, 0.381, 0.78, 24) + { title: 'Wheel 16.9R30' },
   farmWheel('wheel_11_2r24', 55, 0.284, 0.305, 0.57, 18) + { title: 'Wheel 11.2R24' },
   wheel('wheel_265_75r16', 32, wheel265.width, wheel265.rim, wheel265.outer) + { title: 'Wheel 265/75R16' } + spareCarrier.hub(wheel265),
-  // An estimate: about 13 kg of tyre on an 11 kg 16 by 6 inch steel rim.
-  wheel('wheel_205r16', 24, wheel205.width, wheel205.rim, wheel205.outer) + { title: 'Wheel 205R16' } + spareCarrier.hub(wheel205),
+  wheel('wheel_205r16', wheel205Kg,wheel205.width, wheel205.rim, wheel205.outer) + { title: 'Wheel 205R16' } + spareCarrier.hub(wheel205),
   twinWheel('wheel_twin_225_75r16c', 60, 0.225, 0.203, 0.372) + { title: 'Twin wheel 225/75R16C' },
   m.wheel('wheel_military_22_5', 165, 0.32, 0.286, 0.522, 26, 0.04, 'steel-parkerized') + { title: 'Military wheel 22.5' },
   m.wheel('wheel_military_16', 30, militaryWheel16.width, militaryWheel16.rim, militaryWheel16.outer, 18, 0.04, 'steel-parkerized') + { title: 'Military wheel 16' } + spareCarrier.hub(militaryWheel16),

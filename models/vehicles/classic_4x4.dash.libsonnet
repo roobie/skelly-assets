@@ -9,6 +9,8 @@ local k = import 'kit.libsonnet';
 local box = k.box;
 local voxels = import 'models/voxel-grains.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
+local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local seated = import 'classic_4x4.driver.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 // The driver sits on the far side.
@@ -71,17 +73,19 @@ local pedal = {
   local beside = self.brake + self.pad.half,
   accelerator: { from: 0.06, to: 0.26, z: [beside + 0.01, beside + 0.07] },
 };
-local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', rubber: 'rubber-black' };
+local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', shaft: 'steel-spall-black', rubber: 'rubber-black' };
 {
   // What the driver's fit is judged against (`tools/test/classic-4x4-driver.test.mjs`).
   wheel:: wheel,
   pedal:: pedal,
   speedometer:: [face, (nacelle.board[0] + nacelle.board[1]) / 2],
   rows(title):
-    local part(suffix, label, massKg, pieces, partFinish=finish, motion=null) = k.compound('classic_4x4' + suffix, massKg, pieces, partFinish, motion=motion) + { title: title + ' ' + label };
+    // Each part weighs what it draws, of the materials it is made of.
+    local part(suffix, label, materials, pieces, partFinish=finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, partFinish, motion=motion) + { title: title + ' ' + label };
     [
-      // An estimate: a pressed steel facia, its padding and the pedal box.
-      part('_dashboard', 'dashboard', 18, [
+      // A pressed steel facia under its padded roll, the column and the pedals; the facia carries its switches, clock,
+      // lamps, fuse box and flasher (`classic_4x4.fittings.libsonnet`).
+      part('_dashboard', 'dashboard', { trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad, shaft: m.roundBar(16, k.grain) }, [
         box('facia', 'trim', [face, bottom, -half], [s.cowl, top, half]),
         box('roll', 'pad', [face - k.grain, top - 2 * k.grain, -half], [face, top, half]),
         // The centre panel runs down from the facia to the tunnel, over the gearbox's front.
@@ -101,8 +105,11 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         ]
         for p in [['clutch', pedal.clutch], ['brake', pedal.brake]]
       ]) + [
+        // The arms hang on a cross shaft under the facia, through the pedals' box on the bulkhead
+        // (`classic_4x4.controls.libsonnet`).
+        box('pedal_shaft', 'shaft', [s.cowl - 0.03 - k.grain / 2, bottom - k.grain, pedal.clutch - 0.05], [s.cowl - 0.03 + k.grain / 2, bottom, pedal.brake + 0.05]),
         k.bar('accelerator', 'rubber', pedal.under(pedal.accelerator.from, k.grain / 2), pedal.under(pedal.accelerator.to, k.grain / 2), k.grain, pedal.accelerator.z),
-      ], finish),
+      ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
       local board = [face - 0.016, face];
@@ -126,7 +133,10 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       local centreY = 0.98;
       // The six warning lamps, top to bottom; which lamp is which colour is not sourced.
       local lamps = ['red', 'amber', 'green', 'blue', 'amber', 'red'];
-      part('_instruments', 'instruments', 2, [
+      part('_instruments', 'instruments', {
+        board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded,
+        red: m.moulded, amber: m.moulded, green: m.moulded, blue: m.moulded,
+      }, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
       ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 0.7]])
@@ -152,7 +162,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         k.turned('column_' + end[0], 'hub', 'y', k.disc(0.015, -0.015, 0.015), [wheel.hub[0] + end[1] * wheel.along[0], wheel.hub[1] + end[1] * wheel.along[1], wheel.hub[2]])
         for end in [['a', 0.03], ['b', -0.03]]
       ];
-      part('_steering_wheel', 'steering wheel', 3, columnPins + [
+      part('_steering_wheel', 'steering wheel', { grip: m.rim, hub: m.moulded }, columnPins + [
         local at = wheel.at(wheel.radius, 2 * std.pi * i / rimBoxes);
         local r = wheel.rim;
         box('rim_' + i, 'grip', [at[0] - r, at[1] - r, at[2] - r], [at[0] + r, at[1] + r, at[2] + r])

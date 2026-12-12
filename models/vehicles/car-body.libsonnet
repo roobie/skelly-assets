@@ -21,9 +21,19 @@ local inside(s) = {
   loadSide: s.glassIn - 0.04,
   bootFloor: std.get(s, 'bootFloor', 0.48 + std.get(s, 'lift', 0)),
 };
+// The near leg that carries the body's front, from the bulkhead to the nose beside the engine. A body on a ladder chassis
+// (`s.ladderChassis`) draws none, since its chassis's front rails stand there instead.
+local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'railHalf', 0.55)], [carShape(s).nose, 0.42 + std.get(s, 'lift', 0), std.get(s, 'legOuter', 0.62)]);
 local pressings(id, title, s) = {
-  // A compound row of this car, titled with the car's title and the part's `label`.
-  local part(suffix, label, massKg, pieces, finish, anchors={}, motion=null) = k.compound(id + suffix, massKg, pieces, finish, anchors, motion) + { title: title + ' ' + label },
+  // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
+  // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
+  // (`kit.libsonnet`, `weigh`). `s.partPieces` adds, to the parts it names by suffix, the pieces a function of what the
+  // part draws gives, for what a car fits inside a shared panel, such as a door's hardware.
+  local part(suffix, label, massKg, drawn, finish, anchors={}, motion=null) =
+    local pieces = drawn + std.get(std.get(s, 'partPieces', {}), suffix, function(drawn) [])(drawn);
+    local materials = std.get(std.get(s, 'partMaterials', {}), suffix);
+    local massOf = if materials == null then massKg else k.weigh(pieces, materials.slots, std.get(materials, 'pieces', {}));
+    k.compound(id + suffix, massOf, pieces, finish, anchors, motion) + { title: title + ' ' + label },
   local shape = carShape(s),
   local lean = shape.tumble,
   local grain = shape.grain,
@@ -132,18 +142,20 @@ local pressings(id, title, s) = {
         box('front_liner_shelf', 'trim', [x0, step.top, step.face], [x1, step.top + 0.04, well]),
         box('front_liner_wall', 'trim', [x0, step.top, well], [x1, s.archTop + 0.0625, well + 0.04]),
       ],
-  // Open under the tunnel (`car-shape.libsonnet`, `tunnel`), the floor pan and bulkhead stand either side of it.
+  // Open under the tunnel (`car-shape.libsonnet`, `tunnel`), the floor pan and bulkhead stand either side of it. The pan
+  // hangs down to the body's underbody line unless `s.floorPanFoot` stands it higher, over a frame drawn under it.
   local tunnel =
     local t = shape.tunnel;
     local inner = t.half - t.wall;
+    local panFoot = std.get(s, 'floorPanFoot', 0.2 + lift);
     (if t.back > s.rearFloorFront then [
-      box('floor_pan', 'pan', [s.rearFloorFront, 0.2 + lift, -s.skin], [t.back, s.floor, s.skin]),
+      box('floor_pan', 'pan', [s.rearFloorFront, panFoot, -s.skin], [t.back, s.floor, s.skin]),
       box('carpet', 'carpet', [s.rearFloorFront, s.floor, -s.skin + 0.04], [t.back, s.floor + 0.01, s.skin - 0.04]),
     ] else []) + [
       box('tunnel', 'carpet', [t.back, t.top - t.wall, -t.half], [s.cowl, t.top, t.half]),
       box('bulkhead_over_tunnel', 'paint', [s.cowl, t.top - t.wall, -t.half], [s.aPost, s.waist - 0.04, t.half]),
     ] + bothSides([
-      box('floor_pan', 'pan', [t.back, 0.2 + lift, inner], [s.cowl, s.floor, s.skin]),
+      box('floor_pan', 'pan', [t.back, panFoot, inner], [s.cowl, s.floor, s.skin]),
       box('carpet', 'carpet', [t.back, s.floor, t.half], [s.cowl, s.floor + 0.01, s.skin - 0.04]),
       box('tunnel_side', 'carpet', [t.back, s.floor, inner], [s.cowl, t.top - t.wall, t.half]),
       box('bulkhead', 'paint', [s.cowl, s.floor, t.half], [s.aPost, s.waist - 0.04, s.skin - 0.02]),
@@ -238,7 +250,7 @@ local pressings(id, title, s) = {
       shape.across('rear_screen', 'glass', [[roofRear + grain + 0.08, s.roof], [roofRear + grain, s.roof], [s.deckFront + grain, s.waist], [s.deckFront + grain + 0.08, s.waist]], s.glassIn)
     else []) + bothSides(shape.stepped([
       box('sill', 'paint', [s.rearDoorArch, s.sill, s.skin - 0.02], [s.aPost, s.floor, s.side]),
-      box('chassis_leg', 'pan', [s.aPost, s.floor, rail], [nose, 0.42 + lift, std.get(s, 'legOuter', 0.62)]),
+    ] + (if std.get(s, 'ladderChassis', false) then [] else [chassisLeg(s)]) + [
       box('strut_tower', 'paint', [s.aPost + 0.05, 0.42 + lift, rail], [towerFront, std.get(s, 'towerTop', s.waist - 0.12), std.get(s, 'towerOuter', 0.6)]),
       box('a_post', 'paint', [s.cowl, s.floor, s.skin - 0.02], [s.aPost, s.waist, s.side]),
       box('b_pillar', 'paint', [s.bRear, s.floor, s.skin - 0.02], [s.bFront, s.waist, s.glassOut + 0.02]),
@@ -373,4 +385,5 @@ local pressings(id, title, s) = {
   rows(id, title, s): k.unborrowed(id, s, pressings(id, title, s)),
   opens: opens,
   inside: inside,
+  chassisLeg: chassisLeg,
 }
