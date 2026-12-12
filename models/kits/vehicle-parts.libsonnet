@@ -126,6 +126,9 @@ local shellPieces = [
   box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
   box('a_post_outer', 'paint', [aPostOuterX, hb.floor, aPostStepZ], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
+  // Fixed mirror foot. Clip the top forward corner to stay on the sloping pillar;
+  // the blueprint seats the shared arm on the 27-grain outboard face.
+  prism('mirror_foot', 'trim', [[0.625, 1], [0.6875, 1], [0.6875, 1.042], [0.675, 1.05], [0.625, 1.05]], [hb.glassOut, 27 * kit.grain]),
   box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
   // Relieve only the inner front corner of the cant rail behind the fixed screen, preserving the outer door rail and upper flange.
   box('cant_rail', 'paint', [hb.roofRear, hb.roof - 0.04, 0.66], [screenTopBack, hb.roof + 0.02, hb.glassOut]),
@@ -148,6 +151,9 @@ local shellMass = kit.weigh(shellPieces, {
 }, {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
   floor_step: face(steel(1.2), hb.floor - 0.2),
+  // Solid black engineering polymer, estimated 1.2 g/cm³, not trim sheet.
+  mirror_foot_near: { kgPerM3: 1200 },
+  mirror_foot_far: { kgPerM3: 1200 },
 } + {
   [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
 } + {
