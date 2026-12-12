@@ -277,6 +277,14 @@ local bounds(piece) =
   // The x of a fork raked back from its axle at (axle, hub), `rake` m for each metre it rises.
   forkX(axle, hub, rake): function(y) axle - (y - hub) * rake,
   compound(id, massKg, pieces, finish, anchors={}, motion=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion),
+  // A part weighed by its pieces that also carries `kg` of declared ballast, mass its vehicle's reference has that no
+  // drawn geometry yet weighs. The ballast is spread over the pieces in proportion to their own masses, so the part's
+  // centre of mass stays where its pieces put it.
+  ballasted(row, kg):
+    local body = row.parts[0];
+    assert std.length(row.parts) == 1 && std.objectHas(body, 'pieceMassKg') : row.id + ' is not one part weighed by its pieces';
+    local massKg = std.round(10 * (body.massKg + kg)) / 10;
+    row + { parts: [body + { massKg: massKg, pieceMassKg: { [id]: body.pieceMassKg[id] * massKg / body.massKg for id in std.objectFields(body.pieceMassKg) } }] },
   // The kilograms `pieces` weigh by their own geometry, to a tenth, so a part's mass follows what it draws rather than a
   // figure copied from elsewhere: `materials` gives each slot they draw a `kgPerM3` of a piece's volume, its material's
   // density times the share of the drawn volume it fills, and a `kgPerM2` of its broad face, its volume over its least
