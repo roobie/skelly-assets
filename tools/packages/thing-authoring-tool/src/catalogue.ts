@@ -17,7 +17,8 @@ import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing
 import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { centreOf, cornersOf, hingeSense, piecesBounds, pinAxis, TOWARD, TOWARDS } from '@skelly/thing-core/motion';
 import {
-  ModelPartSchema,
+  ballastAddsUp,
+  ModelPartFields,
   ModelPointSchema,
   type NeutralModel,
   NeutralModelSchema,
@@ -143,14 +144,14 @@ const PartSchema = pipe(
      */
     pieceMassKg: optional(record(name, positive)),
     /** Declared ballast `massKg` includes, which the export hands on with the part's mass so it stays visible. */
-    ballast: ModelPartSchema.entries.ballast,
+    ballast: ModelPartFields.entries.ballast,
     finish: record(name, material),
     /**
      * The catalogue item this part is, when it is one in its own right, as a doll held in a mannequin's arms is the doll.
      * A part id is a local name, so nothing but this declaration says which item a part is; the build refuses an id no
      * model has (`tools/partItems.mjs`).
      */
-    item: ModelPartSchema.entries.item,
+    item: ModelPartFields.entries.item,
     /**
      * The finish slots a vehicle fitting's finish repaints on this part's copy. Glass, tyres and chrome are never
      * listed, so a repaint leaves them as authored.
@@ -166,11 +167,7 @@ const PartSchema = pipe(
     /** Keeps the part's authored mesh in the voxel file; see `tools/packages/thing-export/README.md`, "Voxelized export". */
     smooth: optional(literal(true)),
   }),
-  check(
-    ({ massKg, ballast }) =>
-      ballast === undefined || Math.abs(ballast.weighedKg + ballast.kg - massKg) <= 1e-6 * massKg,
-    'a ballasted part weighs what its pieces weigh and its ballast together',
-  ),
+  ballastAddsUp(),
 );
 const ItemSchema = pipe(
   strictObject({

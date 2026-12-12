@@ -93,7 +93,25 @@ export const BallastSchema = strictObject({
   decision: pipe(string(), regex(/^D-[A-Z0-9]{16}$/, 'ballast names the decision that rules it')),
 });
 
-export const ModelPartSchema = strictObject({
+interface BallastedMass {
+  readonly massKg: number;
+  readonly ballast?: { readonly kg: number; readonly weighedKg: number } | undefined;
+}
+const BALLAST_SUM = 'a ballasted part weighs what its pieces weigh and its ballast together';
+
+/**
+ * Holds a part's ballast and what it weighs without it to its `massKg`, to rounding error, in every schema that carries
+ * a part's mass with its ballast, so no reader is handed a breakdown that contradicts the mass.
+ */
+export const ballastAddsUp = <TPart extends BallastedMass>() =>
+  check<TPart, typeof BALLAST_SUM>(
+    ({ massKg, ballast }) =>
+      ballast === undefined || Math.abs(ballast.weighedKg + ballast.kg - massKg) <= 1e-6 * massKg,
+    BALLAST_SUM,
+  );
+
+/** A model part's fields, which a schema carrying a part's mass reuses; `ModelPartSchema` checks them together. */
+export const ModelPartFields = strictObject({
   /** The item this part is; the consumer checks it is registered and weighs what the part does. */
   item: optional(Id),
   massKg: pipe(number(), finite(), minValue(0)),
@@ -110,6 +128,7 @@ export const ModelPartSchema = strictObject({
     ),
   ),
 });
+export const ModelPartSchema = pipe(ModelPartFields, ballastAddsUp());
 
 /**
  * A flat rectangle on a model's surface: its centre, the way it faces, the way its top points, and its width across
