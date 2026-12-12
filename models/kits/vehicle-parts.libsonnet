@@ -80,14 +80,16 @@ local well = {
 };
 local rearBumperFront = -1.95;
 local rearLensFront = -1.96;
+local rearLensTop = 0.88;
 local rearReturnEnd = -1.90;
 local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
   box('boot_floor', 'pan', [rearBumperFront, 0.38, well.inner], [well.aft, 0.48, hb.skin]),
   box('boot_side', 'trim', [rearReturnEnd, 0.48, 0.7], [well.aft, hb.waist, hb.skin]),
-  // Seat the full lens and continue the backing to the D-pillar foot, outside the hatch sweep.
-  box('lamp_seat', 'paint', [rearLensFront, 0.62, hb.hatchSide], [rearReturnEnd, hb.waist, hb.skin]),
+  // Above the lens, step aft to meet the closed hatch edge without entering its sweep.
+  box('lamp_seat', 'paint', [rearLensFront, 0.62, hb.hatchSide], [rearReturnEnd, rearLensTop, hb.skin]),
+  box('lamp_return', 'paint', [hb.tailWaist, rearLensTop, hb.hatchSide], [rearReturnEnd, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
   // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card.
   box('door_rebate', 'paint', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
@@ -189,6 +191,10 @@ local shellMass = kit.weigh(shellPieces, {
   mirror_foot_far: { kgPerM3: 1200 },
   // Top flange and upright of the rear pressing, weighed by drawn face.
   rear_panel: face(steel(0.8), 0.62 - 0.55),
+} + {
+  // Per metre of lamp width, count the upper upright and the fold over the lens.
+  ['lamp_return' + side]: { kgPerM: steel(0.8).kgPerM2 * (hb.waist - rearLensTop + rearLensFront - hb.tailWaist) }
+  for side in ['_near', '_far']
 } + {
   [p.id]: face(doubleSkin, hb.side - hb.skin) for p in shellPieces if std.startsWith(p.id, 'quarter_')
 } + {
@@ -319,7 +325,7 @@ local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: 
 local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
 local rearBumper = bumper('hatchback_rear_bumper', 5, [hb.rear, -1.95], []) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
-  box('lens', 'lens', [-2.03, 0.62, hb.hatchSide], [-1.96, 0.88, 0.84]),
+  box('lens', 'lens', [-2.03, 0.62, hb.hatchSide], [rearLensFront, rearLensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
