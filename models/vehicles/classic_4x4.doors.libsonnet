@@ -7,6 +7,7 @@ local k = import 'kit.libsonnet';
 local box = k.box;
 local m = import 'classic_4x4.materials.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local g = k.grain;
 // The voxel between the trim and the skin, inside the glass's outer face.
 local z = [s.paneZ[1] - g, s.paneZ[1]];
@@ -36,9 +37,11 @@ local channel = m.steelRun(50);
     ],
   // The channels are 1 mm steel channel 20 by 15 mm, the arm a 25 by 4 mm flat bar, the backplate 1.5 mm steel; the
   // lock fills about three tenths of its case and each hinge's leaves and knuckle half its box. The door's seal runs
-  // round the edge of its trim.
+  // round the edge of its trim, which carries its armrest and check strap; its glass carries the window's and the quarter
+  // vent's frames (`classic_4x4.fittings.libsonnet`).
   materials: {
-    trim: m.plasticTrim + m.doorSeal,
+    trim: m.plasticTrim + m.doorSeal + { itemsKg: fittings.doorTrim },
+    glass: m.sealedGlass + { itemsKg: fittings.doorFrames },
     run_channel_front: channel,
     run_channel_rear: channel,
     lift_channel: channel,

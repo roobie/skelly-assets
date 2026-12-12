@@ -19,3 +19,4 @@ Upgrade:
 - `classic_4x4`'s `rear_axle` site now fits `classic_4x4_rear_axle` rather than `beam_axle_light`, and its `prop_shaft` site `classic_4x4_rear_shaft` rather than `prop_shaft_short`: name the new parts wherever you list the car's axles and shafts.
 - `classic_4x4`'s `front_axle` site now fits `classic_4x4_front_axle` rather than `drive_axle_light`: name the new part wherever you list the car's axles.
 - `classic_4x4`'s `gearbox` site now fits `classic_4x4_gearbox` rather than `gearbox_inline`, and its `radiator` site `classic_4x4_radiator` rather than `radiator_van`: name the new parts wherever you list the car's gearbox and radiator.
+- `classic_4x4`'s `fuel_tank` site now fits `classic_4x4_fuel_tank` rather than `fuel_tank_van`, and its `exhaust` site `classic_4x4_exhaust` rather than `exhaust_car`: name the new parts wherever you list the car's fuel tank and exhaust.

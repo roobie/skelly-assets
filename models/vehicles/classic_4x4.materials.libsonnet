@@ -3,6 +3,7 @@
 // outer panels (wings, door skins, body sides, roof) on a steel frame, and its bonnet and tailgate are steel (the
 // body construction section of the workshop manual, `changes/`). A thickness or a fill marked as an estimate is the
 // usual one for its kind of part, not one measured on the car.
+local k = import 'kit.libsonnet';
 local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
@@ -41,6 +42,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   sealedGlass: $.toughenedGlass + { edgeKgPerM: 150e-6 * density.rubber },
   // A door's or a tailgate's hollow rubber seal round its edge, about 80 mm² of rubber in its section (an estimate).
   doorSeal: { edgeKgPerM: 80e-6 * density.rubber },
+  // A body panel under its paint, a coat of about 130 µm (two 20 µm coats of primer under 90 µm of colour) at about
+  // 1,400 kg/m³ over its outer face (estimates).
+  painted(material): material + { kgPerM2: std.get(material, 'kgPerM2', 0) + 130e-6 * 1400 },
   // Moulded trim, lenses and the facia's crash roll (an estimate).
   plasticTrim: sheet(3, density.plastic),
   // Rubber matting on the floor and pedal pads (estimates).
@@ -81,6 +85,8 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A prop shaft's tube, 2 mm thick (an estimate), drawn as the solid rod it wraps: its wall fills about twice its
   // thickness over its radius.
   propTube(radius): solid(density.steel, 2 * 0.002 / radius),
+  // A steel pipe `radius` round with `wallMm` walls, drawn as the solid rod it wraps, as an exhaust's is.
+  pipe(radius, wallMm): solid(density.steel, 1 - std.pow(1 - wallMm / 1000 / radius, 2)),
   // A welded steel box section `width` by `depth` over its walls, drawn as the solid bar it closes round: its steel's
   // section over the bar's, or, for a member drawn as a solid of `volume` that slopes or tapers, its steel's section
   // along its centreline's `length` over that volume.
@@ -122,6 +128,19 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   hollowBox(size, wallMm):
     local area = 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]);
     solid(density.steel, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+  // A closed shell of steel sheet `wallMm` thick round the drawn prism `piece`, holding `baffles` sheets of its section,
+  // as a muffler or a fuel tank is pressed: its faces' and baffles' steel over the prism's volume.
+  shellPrism(piece, wallMm, baffles=0):
+    local profile = piece.profile;
+    local perimeter = std.sum([
+      local a = profile[i];
+      local b = profile[(i + 1) % std.length(profile)];
+      std.sqrt(std.pow(b[0] - a[0], 2) + std.pow(b[1] - a[1], 2))
+      for i in std.range(0, std.length(profile) - 1)
+    ]);
+    local length = piece['end'] - piece.start;
+    local volume = k.measure(piece).volume;
+    solid(density.steel, (perimeter * length + (2 + baffles) * volume / length) * wallMm / 1000 / volume),
   // A steel tray, the same box open on top, as a sump or a valve cover is pressed.
   tray(size, wallMm):
     local area = size[0] * size[2] + 2 * (size[0] * size[1] + size[1] * size[2]);

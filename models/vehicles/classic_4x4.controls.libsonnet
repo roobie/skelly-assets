@@ -6,6 +6,7 @@
 local k = import 'kit.libsonnet';
 local box = k.box;
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local chassis = import 'classic_4x4.chassis.libsonnet';
 local seated = import 'classic_4x4.driver.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
@@ -136,10 +137,16 @@ local loomPieces = [
       rod: m.tube(40, 4, g),
       frame_bracket: m.hollowBox([panhard.x[1] - panhard.x[0], panhard.frame.y[1] - panhard.frame.y[0], panhard.frame.z[1] - panhard.frame.z[0]], m.linkWallMm),
     }),
+    // The pedals' box carries the throttle's, the choke's and the speedometer's cables, the brake's master cylinder the
+    // hydraulics' fluid, the wiper motor the washer, and the engine bay's loom the battery's cables
+    // (`classic_4x4.fittings.libsonnet`).
+    local pedalSteel = m.hollowBox([pedalBox.x[1] - pedalBox.x[0], pedalBox.y[1] - pedalBox.y[0], pedalBox.z[1] - pedalBox.z[0]], 1.5);
     part('_brakes', 'brake and clutch gear', brakePieces, {
-      steel: m.hollowBox([pedalBox.x[1] - pedalBox.x[0], pedalBox.y[1] - pedalBox.y[0], pedalBox.z[1] - pedalBox.z[0]], 1.5),
+      steel: pedalSteel,
       iron: m.boredIron(brakeMaster.radius, brakeMaster.boreMm),
     }, {
+      pedal_box: pedalSteel + { itemsKg: fittings.controlCables },
+      brake_master: m.boredIron(brakeMaster.radius, brakeMaster.boreMm) + { itemsKg: fittings.hydraulics },
       servo: m.can(servo.radius, servo.x[1] - servo.x[0], 1.2),
       clutch_master: m.boredIron(clutchMaster.radius, clutchMaster.boreMm),
       rear_line: m.tube(4.76, 0.7, g),
@@ -159,9 +166,10 @@ local loomPieces = [
       steel: m.motor,
       iron: m.gearCase,
     }, {
+      motor: m.motor + { itemsKg: fittings.washer },
       // The rack's tube round the cable it drives the wheel boxes by.
       rack: { kgPerM3: m.tube(12.7, 1, g).kgPerM3 + m.roundBar(6, g).kgPerM3 },
     }),
-    part('_wiring', 'wiring', loomPieces, { loom: m.loom(20, g) }),
+    part('_wiring', 'wiring', loomPieces, { loom: m.loom(20, g) }, { engine_bay: m.loom(20, g) + { itemsKg: fittings.batteryCables } }),
   ],
 }

@@ -10,6 +10,7 @@ local box = k.box;
 local voxels = import 'models/voxel-grains.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local seated = import 'classic_4x4.driver.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 // The driver sits on the far side.
@@ -80,9 +81,10 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
   speedometer:: [face, (nacelle.board[0] + nacelle.board[1]) / 2],
   rows(title):
     // Each part weighs what it draws, of the materials it is made of.
-    local part(suffix, label, materials, pieces, partFinish=finish, motion=null) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials), pieces, partFinish, motion=motion) + { title: title + ' ' + label };
+    local part(suffix, label, materials, pieces, partFinish=finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, partFinish, motion=motion) + { title: title + ' ' + label };
     [
-      // A pressed steel facia under its padded roll, the column and the pedals.
+      // A pressed steel facia under its padded roll, the column and the pedals; the facia carries its switches, clock,
+      // lamps, fuse box and flasher (`classic_4x4.fittings.libsonnet`).
       part('_dashboard', 'dashboard', { trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad, shaft: m.roundBar(16, k.grain) }, [
         box('facia', 'trim', [face, bottom, -half], [s.cowl, top, half]),
         box('roll', 'pad', [face - k.grain, top - 2 * k.grain, -half], [face, top, half]),
@@ -107,7 +109,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         // (`classic_4x4.controls.libsonnet`).
         box('pedal_shaft', 'shaft', [s.cowl - 0.03 - k.grain / 2, bottom - k.grain, pedal.clutch - 0.05], [s.cowl - 0.03 + k.grain / 2, bottom, pedal.brake + 0.05]),
         k.bar('accelerator', 'rubber', pedal.under(pedal.accelerator.from, k.grain / 2), pedal.under(pedal.accelerator.to, k.grain / 2), k.grain, pedal.accelerator.z),
-      ], finish),
+      ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
       local board = [face - 0.016, face];

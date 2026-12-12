@@ -3,6 +3,7 @@
 // which its neighbours are fitted round, with that radiator's class of fan and hoses (`cooling-kit.libsonnet`). Every
 // piece weighs what it draws.
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local cooling = import 'cooling-kit.libsonnet';
 local van = (import 'radiators.libsonnet').radiator_van;
 local hose = (import 'cooling-classes.libsonnet')[van.class].hose;
@@ -13,5 +14,9 @@ local hose = (import 'cooling-classes.libsonnet')[van.class].hose;
     shroud: m.plasticWall(3, cooling.shroudWall),
     fan: m.fanBlade,
     hose: m.coolantHose(hose.radius),
-  }, { hub: m.moulded }),
+  }, {
+    hub: m.moulded,
+    // The near side tank carries the expansion tank (`classic_4x4.fittings.libsonnet`).
+    tank_near: m.radiatorTank(van.height) + { itemsKg: fittings.expansionTank },
+  }),
 }

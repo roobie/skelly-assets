@@ -10,6 +10,7 @@ local box = k.box;
 local body = import 'car-body.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local grain = k.grain;
 local finish = { vinyl: 'vinyl-black', frame: 'paint-charcoal' };
 // A front seat: its frame, and its cushion on it, which the back rises behind and tips forward over from the cushion's
@@ -96,7 +97,8 @@ local hinge(at, half) = k.hingePins('hinge', 'z', [at[0], at[1], half - grain], 
       spring: m.zigzag(3.5, 2.5),
       side_frame: m.seatFrame,
       runner: m.steelRun(2 * 90),
-      belt_anchorage: m.anchorage,
+      // Each anchorage carries half the seat's belt (`classic_4x4.fittings.libsonnet`).
+      belt_anchorage: m.anchorage + { itemsKg: fittings.belt / 2 },
       tip_catch: m.steelFill(0.4),
     };
     local byKind(pieces) = {

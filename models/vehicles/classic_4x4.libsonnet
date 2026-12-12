@@ -92,6 +92,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, std.filter(function(row
   (import 'classic_4x4.engine.libsonnet').row,
   (import 'classic_4x4.gearbox.libsonnet').row,
   (import 'classic_4x4.radiator.libsonnet').row,
+  (import 'classic_4x4.tank.libsonnet').row,
+  (import 'classic_4x4.exhaust.libsonnet').row,
   transferCase,
   k.compound('classic_4x4_front_shaft', k.weigh(frontShaftPieces, { steel: m.propTube(driveline.propShaftRadius) + { itemsKg: shaftItemsKg } }), frontShaftPieces, finish) + { title: 'Classic 4x4 front shaft' },
   k.compound('classic_4x4_rear_shaft', k.weigh(rearShaftPieces, { steel: m.tube(1000 * shaftSide, 2, shaftSide) + { itemsKg: shaftItemsKg } }), rearShaftPieces, finish) + { title: 'Classic 4x4 rear shaft' },

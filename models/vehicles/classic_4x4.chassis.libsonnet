@@ -15,11 +15,13 @@ local m = import 'classic_4x4.materials.libsonnet';
 local sites = (import 'classic_4x4.placements.libsonnet').sites;
 local shared = import 'models/vehicles/shared.libsonnet';
 // The part fitted at site `id` (`fluids.libsonnet`, `ofRow`), with where it stands: a shared row, or the car's own
-// engine, gearbox, radiator or axles.
+// engine, gearbox, radiator, fuel tank, exhaust or axles.
 local own = [
   (import 'classic_4x4.engine.libsonnet').row,
   (import 'classic_4x4.gearbox.libsonnet').row,
   (import 'classic_4x4.radiator.libsonnet').row,
+  (import 'classic_4x4.tank.libsonnet').row,
+  (import 'classic_4x4.exhaust.libsonnet').row,
 ] + (import 'classic_4x4.axle.libsonnet').rows;
 local fitted(id) =
   local site = [x for x in sites if x.id == id][0];
@@ -91,7 +93,7 @@ local crossmember(name, x, y, half) = box(name, 'frame',[x, y[0], -half], [x + r
 local gearboxCross = [s.rearOutputY + (import 'driveline.libsonnet').propShaftRadius, frontRun[1]];
 // The outriggers, `rail.width` along the car and `outriggerDepth` deep (an estimate), run out from the rails' outer
 // faces under the body's sides, each topped by its mount's pad: two under the front floor, out to the sills, where the
-// links' brackets and the exhaust's catalyst leave room, and one at the tail beside the tail crossmember, out to the
+// links' brackets and the exhaust leave room, and one at the tail beside the tail crossmember, out to the
 // quarters. The gussets at the crossmembers' joints and the reference's outriggers by the rear wheels are not drawn: the
 // gussets would lie inside the members drawn, and the rear wheel wells and the tank leave no room for any by the rear
 // wheels.
@@ -104,7 +106,7 @@ local aFrameCross = rearKick[0] + (rearKick[1] - rearKick[0] - rail.width) / 2;
 local radiusArmFoot = s.cowl;
 local trailingLinkFoot = -0.4;
 // The links run at the beams' height, a link `linkDepth` deep. A radius arm stands between the front differential and
-// the swivel housing, and a trailing link outboard of the exhaust's catalyst, inboard of the rear drum.
+// the swivel housing, and a trailing link outboard of the exhaust, inboard of the rear drum.
 local linkDepth = 0.06;
 local linkY = [s.hub - linkDepth / 2, s.hub + linkDepth / 2];
 local armZ = [frontDiff.max[2], frontKnuckle.min[2]];

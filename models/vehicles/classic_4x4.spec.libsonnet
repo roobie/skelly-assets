@@ -2,6 +2,7 @@
 // 2.54 m wheelbase, a low waist under deep near-vertical glass, a flat bonnet and a long rear overhang. Metres in the
 // vehicle frame.
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 {
   rear: -2.345, front: 2.08, side: 0.9, skin: 0.835, sill: 0.4, floor: 0.52, waist: 1.15625, roof: 1.76,
   // The arches are round-topped. Their crown stands a little over the early two-door's, so the tyres clear it at full
@@ -61,22 +62,24 @@ local m = import 'classic_4x4.materials.libsonnet';
   // steel frame, but its bulkheads, inner wings and front panel are the frame alone; its trim draws the steel inner
   // wings and load-space sides, and the moulded vent behind the side glass. Its pillars, cant rails and sills are the
   // frame's closed sections, the sills with no skin over them. The rear body's floor and load deck are aluminium. Every
-  // pane sits in its glazing rubber.
+  // pane sits in its glazing rubber, and every painted panel carries its paint. The slam panel carries the horns and the
+  // headlining its visors, mirror and handle (`classic_4x4.fittings.libsonnet`).
   partMaterials: {
     local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header'],
     local members = ['a_post_0', 'a_post_1', 'a_post_2', 'a_pillar', 'b_pillar', 'b_pillar_head', 'cant_rail'],
     local sides(ids) = [id + side for id in ids for side in ['_near', '_far']],
     local rearFloor = ['rear_floor', 'load_deck'] + sides(['rear_floor_aft', 'load_deck_aft']),
     _shell: {
-      slots: { paint: m.bodySide, pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.sealedGlass },
-      pieces: { [id]: m.steelPanel for id in steelOnly }
-              + { [id]: m.skinnedMember for id in sides(members) }
-              + { [id]: m.frameMember for id in sides(['sill']) }
+      slots: { paint: m.painted(m.bodySide), pan: m.steelPanel, trim: m.steelPanel, carpet: m.floorMat, headliner: m.headlining, glass: m.sealedGlass },
+      pieces: { [id]: m.painted(m.steelPanel) for id in steelOnly }
+              + { [id]: m.painted(m.skinnedMember) for id in sides(members) }
+              + { [id]: m.painted(m.frameMember) for id in sides(['sill']) }
               + { [id]: m.corrugatedFloor for id in rearFloor }
-              + { c_vent_near: m.plasticTrim, c_vent_far: m.plasticTrim },
+              + { c_vent_near: m.plasticTrim, c_vent_far: m.plasticTrim }
+              + { slam_panel: m.painted(m.steelPanel) + { itemsKg: fittings.horns }, headliner: m.headlining + { itemsKg: fittings.roofTrim } },
     },
     _windscreen: { slots: { glass: m.sealedGlass } },
-    _front_door: { slots: { paint: m.bodySide, trim: m.plasticTrim, glass: m.sealedGlass } },
+    _front_door: { slots: { paint: m.painted(m.bodySide), trim: m.plasticTrim, glass: m.sealedGlass } },
     _tail_lamp: { slots: { lens: m.plasticTrim } },
   },
 }

@@ -64,9 +64,11 @@ local mirrorY = s.waist - k.grain;
     site.one('front_prop_shaft', 'classic_4x4_front_shaft'),
     // The radiator is its own row at the shared van radiator's place and size (`classic_4x4.radiator.libsonnet`).
     site.one('radiator', 'classic_4x4_radiator', [s.front - 0.3, 0.5, 0]),
-    // The tank, 0.25 m tall, hangs 7.5 mm under the rear floor's 0.1 m pan, which stands low for the rear riders' heads.
-    site.one('fuel_tank', 'fuel_tank_van', [s.rear + 0.42, body.inside(s).bootFloor - 0.1 - 0.25 - 0.0075, -0.16]),
-    site.one('exhaust', 'exhaust_car', [s.rear + 0.42, s.hub - 0.132, 0.42]),
+    // The tank and the exhaust are their own rows, drawn as the shared van tank and car exhaust
+    // (`classic_4x4.tank.libsonnet`, `classic_4x4.exhaust.libsonnet`). The tank, 0.25 m tall, hangs 7.5 mm under the
+    // rear floor's 0.1 m pan, which stands low for the rear riders' heads.
+    site.one('fuel_tank', 'classic_4x4_fuel_tank', [s.rear + 0.42, body.inside(s).bootFloor - 0.1 - 0.25 - 0.0075, -0.16]),
+    site.one('exhaust', 'classic_4x4_exhaust', [s.rear + 0.42, s.hub - 0.132, 0.42]),
     site.one('instruments', 'classic_4x4_instruments'),
     site.one('steering_wheel', 'classic_4x4_steering_wheel'),
     // The levers stand on the gearbox's top behind the facia's centre panel, the transfer lever and the diff lock's knob

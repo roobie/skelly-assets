@@ -14,6 +14,7 @@ local box = k.box;
 local prism = k.prism;
 local body = import 'car-body.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
+local fittings = import 'classic_4x4.fittings.libsonnet';
 local s = import 'classic_4x4.spec.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 local grain = shape.grain;
@@ -68,7 +69,8 @@ local letterFoot = s.waist - 4 * grain;
     // Each part weighs what it draws, of the materials it is made of.
     local part(suffix, label, materials, pieces, finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, finish, motion=motion) + { title: title + ' ' + label };
     // A bumper's bar from `min` to `max`, weighed as the channel it is pressed as.
-    local bumperBar(min, max) = { piece: box('bar', 'bumper', min, max), byPiece: { bar: m.bumperChannel(max[0] - min[0], max[1] - min[1]) } };
+    // Each bar carries its number plate (`classic_4x4.fittings.libsonnet`).
+    local bumperBar(min, max) = { piece: box('bar', 'bumper', min, max), byPiece: { bar: m.painted(m.bumperChannel(max[0] - min[0], max[1] - min[1])) + { itemsKg: fittings.numberPlate } } };
     local barHalf = s.side - 0.03;
     local crown = s.hoodBack;
     // The front voxel of the bonnet's nose, which carries the lettering between stretches of paint.
@@ -81,7 +83,7 @@ local letterFoot = s.waist - 4 * grain;
       // Under its skin a closed box of its inner frame runs along each side, from the wing's edge in to the
       // castellation's, over the flat of its top; the engine's covers and air cleaner stand up to the skin between them,
       // so the frame's cross members are not drawn.
-      part('_bonnet', 'bonnet', { paint: m.steelPanel, frame: m.frameMember, vent: m.plasticTrim, badge: m.plasticTrim },k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
+      part('_bonnet', 'bonnet', { paint: m.painted(m.steelPanel), frame: m.frameMember, vent: m.plasticTrim, badge: m.plasticTrim },k.holed(box('skin_back', 'paint', [s.aPost, crown - thick, -s.skin], [seam, crown, s.skin]), [{ x: vents.x, z: z } for z in vents.z]) + [
         box('vent_' + i, 'vent', [vents.x[0], crown - thick, vents.z[i][0]], [vents.x[1], crown, vents.z[i][1]])
         for i in std.range(0, std.length(vents.z) - 1)
       ] + [
@@ -102,7 +104,7 @@ local letterFoot = s.waist - 4 * grain;
         box('frame', 'frame', [seam, crown - thick - grain, panelHalf], [s.hoodBreak, crown - thick, s.skin]),
       ]) + bonnetPins, { paint: s.paint, frame: s.paint, vent: 'plastic-black', badge: 'plastic-black' }, motion=k.motion.hinge(bonnetPins, 'up', body.opens.bonnet)),
       // The wing stops at the bonnet's side edge, and behind the bonnet rises to its top.
-      part('_front_wing', 'front wing', { paint: m.alloySkin }, shape.stepped([
+      part('_front_wing', 'front wing', { paint: m.painted(m.alloySkin) }, shape.stepped([
         box('rear', 'paint', [s.aPost, s.sill, s.skin], [s.frontAxle - s.arch, lap, s.side]),
         box('top', 'paint', [s.aPost, lap, s.skin], [seam, hood(seam), s.side]),
         box('arch', 'paint', [s.frontAxle - s.arch, s.archTop, s.skin], [s.frontAxle + s.arch, lap, s.side]),
@@ -127,7 +129,7 @@ local letterFoot = s.waist - 4 * grain;
       ], { sidelamp: 'plastic-frosted', indicator: 'plastic-amber' }),
       // A bright bar the car's width, its ends capped round to the wings' corners.
       local frontBar = bumperBar([nose - 0.05, bumperFoot, -barHalf], [s.front, low, barHalf]);
-      part('_front_bumper', 'front bumper', { bumper: m.bumperSteel }, [frontBar.piece] + k.bothSides([
+      part('_front_bumper', 'front bumper', { bumper: m.painted(m.bumperSteel) }, [frontBar.piece] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, nose], [s.side, nose], [s.side, s.front - 2 * grain], [barHalf, s.front]], [bumperFoot, low]),
       ]), { bumper: s.bumperPaint }, byPiece=frontBar.byPiece),
       // A black bar at the spec's rear bumper heights, shallow enough to stand mostly behind the rear panel rather than
@@ -136,14 +138,14 @@ local letterFoot = s.waist - 4 * grain;
       local rearTop = s.bumperTop + s.lift;
       local rearInner = s.rear + 0.08;
       local rearBar = bumperBar([s.rear, rearFoot, -barHalf], [rearInner, rearTop, barHalf]);
-      part('_rear_bumper', 'rear bumper', { bumper: m.bumperSteel }, [rearBar.piece] + k.bothSides([
+      part('_rear_bumper', 'rear bumper', { bumper: m.painted(m.bumperSteel) }, [rearBar.piece] + k.bothSides([
         k.yPrism('end_cap', 'bumper', [[barHalf, s.rear], [s.side, s.rear + 2 * grain], [s.side, rearInner], [barHalf, rearInner]], [rearFoot, rearTop]),
       ]), { bumper: 'paint-charcoal' }, byPiece=rearBar.byPiece),
       // The glass hinges on the roof's top rear edge, as the shared body's tailgate does: every point of it lies below
       // and behind its pins, so it swings clear of the roof. It spans the opening to the D-pillars' inner faces, leaning
       // in with them.
       local upperPins = k.hingePins('hinge', 'z', [s.tailWaist + s.dLean, s.roof + 0.04, 0.7 * s.hatchSide], [s.tailWaist + s.dLean, s.roof + 0.04, -0.7 * s.hatchSide]);
-      part('_tailgate_upper', 'upper tailgate', { glass: m.sealedGlass, paint: m.steelPanel }, shape.across('glass', 'glass', [
+      part('_tailgate_upper', 'upper tailgate', { glass: m.sealedGlass, paint: m.painted(m.steelPanel) }, shape.across('glass', 'glass', [
         [s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + s.dLean, s.roof], [s.tailWaist - 0.01 + s.dLean, s.roof],
       ], s.hatchSide) + upperPins, { paint: s.paint, glass: 'glass-clear' }, motion=k.motion.hinge(upperPins, 'rear', body.opens.tailgate)),
       // The panel hinges on its outer foot, on the bumper's top, so all of it stays over the sill as it drops and it lies
@@ -152,7 +154,7 @@ local letterFoot = s.waist - 4 * grain;
       local faceGaps = between(-s.hatchSide, s.hatchSide, letters);
       // Its face and the body behind it each weigh as one steel sheet, the gate's outer skin and its inner panel, which
       // carries the gate's seal round its edge.
-      part('_tailgate_lower', 'lower tailgate', { paint: m.steelPanel, badge: m.plasticTrim }, [
+      part('_tailgate_lower', 'lower tailgate', { paint: m.painted(m.steelPanel), badge: m.plasticTrim }, [
         box('skin', 'paint', [gateOut + grain, s.rearSill, -s.hatchSide], [s.tailWaist, s.waist, s.hatchSide]),
         box('face_low', 'paint', [gateOut, s.rearSill, -s.hatchSide], [gateOut + grain, letterFoot, s.hatchSide]),
         box('face_high', 'paint', [gateOut, letterFoot + grain, -s.hatchSide], [gateOut + grain, s.waist, s.hatchSide]),
