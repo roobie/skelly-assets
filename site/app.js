@@ -806,14 +806,18 @@ async function openViewer(model, restored = null) {
         b.setAttribute('aria-pressed', String(b.dataset.clip === name));
     };
     $('v-clips').replaceChildren(
-      ...buttons.map(({ path, label }) => {
+      ...buttons.flatMap(({ path, label, group }, i) => {
         const b = document.createElement('button');
         b.className = 'chip';
         b.type = 'button';
         b.dataset.clip = path;
         b.textContent = label;
         b.onclick = () => pick(path);
-        return b;
+        if (group === undefined || group === buttons[i - 1]?.group) return [b];
+        const caption = document.createElement('span');
+        caption.className = 'clip-group';
+        caption.textContent = group;
+        return [caption, b];
       }),
     );
     const first = names.find((name) => name === restored?.view) ?? names[0];
