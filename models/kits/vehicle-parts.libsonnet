@@ -414,7 +414,8 @@ local tailLamp = compound('hatchback_tail_lamp', 1, [
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
-local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, 0.316, 0]);
+local wheelAxisY = 0.316;
+local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, wheelAxisY, 0]);
 local strutPieces = [
   box('lower_arm', 'arm', [1, 0.1875, 0.53125], [1.46875, 0.25, 0.625]),
   box('aft_foot', 'bush', [1, 0.25, 0.5625], [1.0625, hb.floor, 0.62]),
@@ -439,20 +440,23 @@ local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
                             { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
                             { hub: ['bearing', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
 // Twist beam between two boxed arms, forward bushes and rear spring seats
-// against the raised boot floor. Stubs terminate on the brake backing plates.
+// against the raised boot floor. Stubs terminate at the brake backing-plate datum,
+// two grains inboard of the wheel centre (z 0.75).
+local beamSection = 0.09375;
+local stubEnd = 0.75 - 2 * kit.grain;
 local axlePieces = [
-  box('beam', 'beam', [-1.125, 0.25, -0.46875], [-1.03125, 0.34375, 0.46875]),
+  box('beam', 'beam', [-1.125, 0.25, -0.46875], [-1.125 + beamSection, 0.25 + beamSection, 0.46875]),
 ] + bothSides([
   box('trailing_arm', 'arm', [-1.34375, 0.25, 0.46875], [-1, 0.34375, 0.59375]),
   box('pivot', 'bush', [-1.09375, 0.34375, 0.5], [-1, 0.38, 0.5625]),
-  box('stub', 'hub', [hb.rearAxle - 0.04, 0.276, 0.59375], [hb.rearAxle + 0.04, 0.356, 0.6875]),
+  box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, 0.59375], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
   turned('spring_seat', 'spring', 'y', disc(0.045, 0.34375, 0.38), [-1.25, 0, 0.53125]),
 ]);
-// 3 mm open U beam, 2.5 mm boxed arms, rubber bushes, 55% steel hubs,
+// 3 mm open U beam, 2.5 mm boxed arms, the front's steel-sleeved rubber bush, 55% steel hubs,
 // 30% steel spring/seat envelopes. No separate brake mass in the axle.
 local axleMass = kit.weigh(axlePieces, {
-  beam: { kgPerM: 3 * 0.09375 * steel(3).kgPerM2 }, arm: { closedKgPerM2: steel(2.5).kgPerM2 },
-  bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
+  beam: { kgPerM: 3 * beamSection * steel(3).kgPerM2 }, arm: { closedKgPerM2: steel(2.5).kgPerM2 },
+  bush: { kgPerM: pivotKgPerM }, hub: steelFill(0.55), spring: steelFill(0.30),
 });
 local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
   { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
