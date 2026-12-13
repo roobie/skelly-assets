@@ -65,9 +65,10 @@
  * @property {number} [mesh]
  * @property {string} [name]
  * @property {number[]} [children]
- * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown; paintAreas?: readonly string[] }} [extras]
+ * @property {{ part?: string; port?: ExportPortMetadata; mount?: unknown; paintAreas?: readonly string[]; wearRegions?: readonly string[] }} [extras]
  * `mount` is the joint a part hangs on another by (packages/thing-export/src/mounts.ts, partMounts), which these tools
- * only ask the presence of; `paintAreas` the areas a painted actor's mesh draws (tools/actorMesh.mjs, meshNode)
+ * only ask the presence of; `paintAreas` the areas a painted actor's mesh draws (tools/actorMesh.mjs, meshNode), and
+ * `wearRegions` the regions of a dressable actor's body a garment may hide
  */
 
 /**

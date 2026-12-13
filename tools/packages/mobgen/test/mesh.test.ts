@@ -79,3 +79,53 @@ describe('meshBones', () => {
     expect([...bone0.neighbourBone].filter((n) => n === -1).length).toBeGreaterThan(0);
   });
 });
+
+describe('meshBones wear regions', () => {
+  // One bone, three cells in a row: region 1, region 2, region 0 (never hidden).
+  const row = (regions: readonly number[]) => {
+    const voxels = grid(
+      [regions.length, 1, 1],
+      regions.map(() => 1),
+      regions.map(() => 5),
+    );
+    return meshBones(voxels, 1, { regions: { cells: Uint8Array.from(regions), count: 2 } }).get(0)!;
+  };
+  const facesTowardOwnBone = (mesh: ReturnType<typeof row>) =>
+    [...mesh.neighbourBone].filter((n) => n === 0).length / 4;
+
+  it('closes both sides of a boundary between two hideable regions of one bone, as a cut toward another bone is', () => {
+    const mesh = row([1, 2]);
+    expect(facesTowardOwnBone(mesh)).toBe(2);
+    // Each side's boundary face carries its own cell's region, so hiding one region removes its face and leaves the
+    // other's drawn; a face tagged with the neighbour's region would vanish with it and open a hole.
+    const regionsOfFacesToward = (normalX: number) => {
+      const found = new Set<number>();
+      mesh.neighbourBone.forEach((neighbour, v) => {
+        if (neighbour === 0 && mesh.normals[v * 3] === normalX) found.add(mesh.region![v]!);
+      });
+      return found;
+    };
+    expect(regionsOfFacesToward(1)).toEqual(new Set([1]));
+    expect(regionsOfFacesToward(-1)).toEqual(new Set([2]));
+  });
+
+  it('adds no face toward a region a garment never hides', () => {
+    const mesh = row([1, 0]);
+    // Only the face of the never-hidden cell toward the hideable one is drawn: hiding region 1 needs that one to
+    // close the body, and region 0 is never hidden, so region 1's own face toward it would be wasted.
+    expect(facesTowardOwnBone(mesh)).toBe(1);
+    expect(mesh.triangles).toBe(2 * (5 + 6));
+  });
+
+  it('does not merge faces of different regions into one quad, though colour and neighbour agree', () => {
+    // Four sides each split into the lone region-1 quad and one merged region-2 quad, both ends, and the boundary pair.
+    expect(row([1, 2, 2]).triangles).toBe(2 * (4 * 2 + 2 + 2));
+  });
+
+  it('tags nothing and changes no triangle when no regions are given', () => {
+    const voxels = grid([3, 1, 1], [1, 1, 1], [5, 5, 5]);
+    const plain = meshBones(voxels, 1).get(0)!;
+    expect(plain.region).toBeUndefined();
+    expect(plain.triangles).toBe(12);
+  });
+});

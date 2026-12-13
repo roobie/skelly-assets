@@ -12,6 +12,7 @@ import type { Shape } from '../../core/sdf.ts';
 import { type Genome, registerTemplate, type Template } from '../../core/template.ts';
 import { gridScaledBudgets } from '../budgets.ts';
 import { resolveMaterials } from '../materials.ts';
+import { LEAPER_WEAR_REGIONS } from '../wearRegions.ts';
 
 export const LEAPER_TEMPLATE = content as unknown as Template;
 
@@ -340,5 +341,6 @@ registerBodyPlan('leaper', {
   budgets: gridScaledBudgets,
   limbBones: LIMB_BONES,
   regionBones: LEAPER_REGION_BONES,
+  wearRegions: LEAPER_WEAR_REGIONS,
 });
 registerTemplate(LEAPER_TEMPLATE);

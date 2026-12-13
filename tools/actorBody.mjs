@@ -88,6 +88,7 @@ export function actorBody(figure, template, { type, model, seed, scale, lookAt }
     ...bodyGeometry(figure, template),
     anchors: anchors ?? {},
     ...(regions === undefined ? {} : { regions, boxes: figure.boxes, severableParts: figure.severableParts }),
+    ...(figure.realized.wearRegions === undefined ? {} : { wearRegions: figure.realized.wearRegions.names }),
     burstBones: burstBones(bones),
     extents: Object.fromEntries(footRestExtents(bones, figure.realized.voxels)),
     ...(humanoid ? { groundContactBones: GROUND_CONTACT_BONES.filter((id) => boneIds.has(id)) } : {}),

@@ -60,8 +60,9 @@ The body's sidecar and its pack's `actors/index.json` list `paintable` areas act
 not every area admitted by the source map. A variant without hair therefore does not list hair.
 
 A zombie kind's body looks cover skin and hair together for each figure seed. Clothing belongs to independently
-chosen outfit items, not to the kind's body finish set, so baked shirt and trouser surfaces stay outside that map.
-Body paint does not provide clothing, armour, loot or garment coverage.
+chosen outfit items, not to the kind's body finish set, so a body that bakes clothes and its underwear stay outside
+that map (`docs/decisions/0027-infected-underwear-and-wear-regions.md`). Body paint does not provide clothing, armour,
+loot or garment coverage.
 
 A cut part marks its finish materials with the same area names as its source body. Each finish group must have one
 area, including whether it is unpainted, because one material cannot selectively repaint two surfaces within it.

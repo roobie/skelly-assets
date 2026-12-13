@@ -68,6 +68,9 @@ export interface Template {
   /** The params the budgets' nominal sizes were measured at, when the template's own `params` are narrowed from another's (a mob row over its template):
    * budgets scale with how far a genome strays from these. Omitted means `params`. */
   readonly budgetParams?: Readonly<Record<string, ParamSpec>>;
+  /** A humanoid-family body keeps the shirt, trousers and shoes its authored row paints on it; every other humanoid
+   * wears underwear in place of them, so what a figure wears is the game's to dress (models/mobs.json, baked_clothes). */
+  readonly bakedClothes?: boolean;
   /** Features beyond the body plan's own, from a mob's row in models/mobs.json: a signature part on a bone, a patch of colour. */
   readonly parts?: readonly PartSpec[];
   /** Fixed support-bone ids, or the generated voxels' actual ground contacts. */

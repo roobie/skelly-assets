@@ -21,6 +21,7 @@ import { pick, range } from '../core/random.ts';
 import { aabbOf, evalShape, type Shape, topOf } from '../core/sdf.ts';
 import type { Genome } from '../core/template.ts';
 import type { AcidTemplate } from './acidTemplate.ts';
+import { ACID_WEAR_REGIONS } from './wearRegions.ts';
 
 export interface AcidFeature extends Feature {
   readonly anatomy?: 'palm' | 'digit';
@@ -233,7 +234,7 @@ const buildAcid = (genome: Genome, template: AcidTemplate): AcidBody => {
       blend === undefined ? {} : { blend },
     );
   };
-  const mass = (b: Bone, center: Vec3, radii: Vec3, options: { blend?: number; rot?: Mat3 } = {}) =>
+  const mass = (b: Bone, center: Vec3, radii: Vec3, options: { material?: string; blend?: number; rot?: Mat3 } = {}) =>
     ellipsoid(b.id, center, radii, { ...options, rot: options.rot ?? matrixOf(b.frame!) });
   const surfaceOf = (f: Feature) => {
     if (f.shape.kind !== 'ellipsoid') {
@@ -274,11 +275,13 @@ const buildAcid = (genome: Genome, template: AcidTemplate): AcidBody => {
     const skull = bone('skull', 'neck', [neck.tail, add(neck.tail, relativeSkullTail)], 'sever');
     const along = (b: Bone) => Math.hypot(...sub(b.tail, b.head)) * g.trunkAlong;
     const fleshWidth = (ratio: number) => ratio * W * n('girth');
-    const pelvis = mass(hips, lerp3(hips.head, hips.tail, 0.5), [
-      fleshWidth(g.pelvis[0]!),
-      along(hips),
-      g.pelvis[1]! * G,
-    ]);
+    // The pelvis is the underwear, the one garment a body keeps, owned by the hips so the material is the bone's own.
+    const pelvis = mass(
+      hips,
+      lerp3(hips.head, hips.tail, 0.5),
+      [fleshWidth(g.pelvis[0]!), along(hips), g.pelvis[1]! * G],
+      { material: 'underwear' },
+    );
     mass(hips, hips.tail, [fleshWidth(g.waist[0]!), along(hips), g.waist[1]! * G]);
     mass(belly, belly.head, [fleshWidth(g.waist[0]!), along(belly), g.waist[1]! * G]);
     const gutDepth = g.gut[1]! * G * n('belly');
@@ -733,20 +736,6 @@ const buildAcid = (genome: Genome, template: AcidTemplate): AcidBody => {
   };
   buildCrust();
 
-  for (const id of ['hips', ...sides.flatMap((side) => [`thigh.${side}`, `shin.${side}`])]) {
-    const b = get(id);
-    const surface = surfaces.get(id)!;
-    const hem = id.startsWith('shin') ? n(`hem.${id.endsWith('L') ? 'L' : 'R'}`) : 1;
-    const hemEdge = lerp3(b.head, b.tail, hem);
-    const radius = Math.max(surface.radii[0], surface.radii[2]) + g.trouserGrowVoxels * v;
-    paint(id, 'trousers', { kind: 'capsule', a: b.head, b: hemEdge, ra: radius, rb: radius }, { onto: ['skin'] });
-    paint(
-      id,
-      'skin',
-      { kind: 'ellipsoid', center: hemEdge, radii: [radius, g.hemNoiseVoxels * v, radius] },
-      { onto: ['trousers'], threshold: g.hemNoiseThreshold, noiseScale: g.hemNoiseVoxels * v },
-    );
-  }
   for (let index = 0; index < n('mottleCount'); index++) {
     scatter(index);
   }
@@ -827,8 +816,6 @@ registerBodyPlan('acid', {
     'handScale.L',
     'handScale.R',
     'cloakSide',
-    'hem.L',
-    'hem.R',
     'mottleCount',
     'skinTint',
   ],
@@ -862,6 +849,7 @@ registerBodyPlan('acid', {
     return { params, wounds: [] };
   },
   build: (genome, template) => buildAcid(genome, template as AcidTemplate),
+  wearRegions: ACID_WEAR_REGIONS,
   budgets(genome, template) {
     const ratio = template.voxelSize / genome.voxelSize;
     const scaled = (bounds: { min: number; max: number }, power: number) => ({

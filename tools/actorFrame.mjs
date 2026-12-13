@@ -168,6 +168,7 @@ const BODY_KEPT = new Set([
   'massFractions',
   'regions',
   'severableParts',
+  'wearRegions',
   'burstBones',
   'groundContactBones',
   'lookAt',
