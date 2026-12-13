@@ -96,9 +96,17 @@ describe('meshBones wear regions', () => {
   it('closes both sides of a boundary between two hideable regions of one bone, as a cut toward another bone is', () => {
     const mesh = row([1, 2]);
     expect(facesTowardOwnBone(mesh)).toBe(2);
-    expect(mesh.region).toBeDefined();
-    // Hiding region 1 leaves region 2's boundary face drawn: it is its own quad, so removing region 1 opens no hole.
-    expect(new Set(mesh.region)).toEqual(new Set([1, 2]));
+    // Each side's boundary face carries its own cell's region, so hiding one region removes its face and leaves the
+    // other's drawn; a face tagged with the neighbour's region would vanish with it and open a hole.
+    const regionsOfFacesToward = (normalX: number) => {
+      const found = new Set<number>();
+      mesh.neighbourBone.forEach((neighbour, v) => {
+        if (neighbour === 0 && mesh.normals[v * 3] === normalX) found.add(mesh.region![v]!);
+      });
+      return found;
+    };
+    expect(regionsOfFacesToward(1)).toEqual(new Set([1]));
+    expect(regionsOfFacesToward(-1)).toEqual(new Set([2]));
   });
 
   it('adds no face toward a region a garment never hides', () => {

@@ -185,7 +185,7 @@ export const resolveSupportBones = (template: Template, body: Body, voxels: Voxe
 };
 
 /** The wear regions a realized body provides: only those with cells, in the plan's order, and each cell's index. */
-export interface RealizedWearRegions {
+interface RealizedWearRegions {
   readonly names: readonly string[];
   /** One-based index into `names` per cell, 0 for none; indexed as `voxels.owner` is. */
   readonly cells: Uint8Array;

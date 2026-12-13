@@ -47,7 +47,7 @@ const itemAt = (list, index, what) => {
  * Per vertex: its place and normal, its colour (rgb by shade) and its material's emissive, the bone that owns it with
  * the neighbour bone beside it, its crowd emission, in a fused mass its cell and, in a painted body, its paint area
  * with its shade (docs/decisions/0024-named-paint-areas.md), in a dressable body the wear region its face lies in
- * (docs/decisions/0012-hidden-body.md); and the triangles' indices.
+ * (docs/decisions/0027-infected-underwear-and-wear-regions.md); and the triangles' indices.
  * @typedef {object} ActorMesh
  * @property {Float32Array} positions xyz
  * @property {Float32Array} normals xyz

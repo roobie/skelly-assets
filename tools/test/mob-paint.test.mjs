@@ -60,6 +60,15 @@ test('a row bakes its clothes only when it says so', () => {
   assert.equal(templateFor({ ...ordinary, id: 'authored-clothes', baked_clothes: true }).bakedClothes, true);
 });
 
+test('a row of a body that has no clothes to bake refuses baked_clothes by its id', () => {
+  const [row] = readMobRows();
+  assert(row);
+  assert.throws(
+    () => templateFor({ ...row, id: 'clothed-acid', template: 'acid', baked_clothes: true }),
+    /clothed-acid sets baked_clothes on a acid body/,
+  );
+});
+
 test('no paint map of the sheet names underwear, which is the bare body and not a surface a game paints', () => {
   const sheet = JSON.parse(readFileSync(new URL('../../models/mobs.json', import.meta.url), 'utf8'));
   for (const [name, { areas }] of Object.entries(sheet.paint))

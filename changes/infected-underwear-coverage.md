@@ -10,6 +10,8 @@ parameters, so their genomes are drawn again, and `acid_zombie.2` and `acid_zomb
 `acid_zombie.7`.
 
 Upgrade:
+- Accept and validate the sidecar's `wearRegions`, the mesh node's `extras.wearRegions` and the `TEXCOORD_5` or
+  `_WEAR_REGION` attribute: a strict body schema rejects the new sidecars until it lists the field.
 - Draw the clothes of a generated body from the outfit items it wears, not from the body's own colours, and treat
   `underwear` as the pelvis material of a body that wears none.
 - Hide a region of a body by its `wearRegions` index only for a garment that encloses it, as the doll's shells do.

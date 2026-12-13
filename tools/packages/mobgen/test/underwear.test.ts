@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generate, type Realized, realize } from '../src/core/generate.ts';
 import { registerTemplate } from '../src/core/template.ts';
 import { materialOf } from '../src/core/voxelize.ts';
+import { acidTemplate } from '../src/mob/acidTemplate.ts';
 import { fusedMassTemplate } from '../src/mob/fusedMassTemplate.ts';
 import { generateValidLeaper } from '../src/mob/leaper/search.ts';
 import { humanoid, TEMPLATES } from '../src/mob/templates.ts';
@@ -83,8 +84,18 @@ describe('wear regions', () => {
     const names = realized.wearRegions!.names;
     const inside = new Set<string>();
     mesh.neighbourBone.forEach((neighbour, vertex) => {
-      if (neighbour === chest) {
-        inside.add(names[mesh.region![vertex]! - 1] ?? 'none');
+      if (neighbour !== chest) {
+        return;
+      }
+      const name = names[mesh.region![vertex]! - 1] ?? 'none';
+      inside.add(name);
+      // The trunk lies under the shoulders, so its inside faces look up, and a shoulder's look down or across the
+      // midline; a face tagged with its neighbour's region would break this and vanish with the wrong region.
+      const normal = [mesh.normals[vertex * 3]!, mesh.normals[vertex * 3 + 1]!];
+      if (name === 'trunk') {
+        expect(normal[1]).toBe(1);
+      } else {
+        expect(normal[1] === -1 || Math.abs(normal[0]!) === 1).toBe(true);
       }
     });
     expect(inside).toContain('trunk');
@@ -111,6 +122,18 @@ describe('wear regions', () => {
     expect(names).toContain('trunk');
     expect(names).not.toContain('pelvis');
     expect(names.some((name) => name.startsWith('sole.') || name.startsWith('toes.'))).toBe(false);
+  });
+
+  it('gives the acid zombie its torso and arms, leaving the sac, skull, maw and drool in none', () => {
+    const realized = realize(generate(acidTemplate, 1));
+    const { names, cells } = realized.wearRegions!;
+    expect(names).toContain('trunk');
+    realized.voxels.owner.forEach((owner, index) => {
+      const bone = realized.body.bones[owner - 1]?.id ?? '';
+      if (/^(sac|skull|maw)|drool/.test(bone) || bone.startsWith('hand') || bone.startsWith('thigh')) {
+        expect(cells[index], bone).toBe(0);
+      }
+    });
   });
 
   it('gives a fused mass none, whose members each wear their own underwear', () => {

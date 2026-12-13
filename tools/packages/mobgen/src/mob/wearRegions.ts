@@ -100,3 +100,29 @@ export const LEAPER_WEAR_REGIONS: WearRegionDef = {
   names: LEAPER_NAMES,
   classify: (body, voxels) => classifyBy(LEAPER_NAMES, voxels, body.bones, upperBodyRegion(body)),
 };
+
+const ACID_REGION_OF_BONE: Readonly<Record<string, string>> = {
+  hips: 'pelvis',
+  belly: 'trunk',
+  chest: 'trunk',
+  ...Object.fromEntries(
+    SIDES.flatMap((side) => [
+      [`shoulder.${side}`, `shoulder.${side}`],
+      [`fore.${side}`, `forearm.${side}`],
+    ]),
+  ),
+};
+
+const ACID_NAMES = [
+  'pelvis',
+  'trunk',
+  ...SIDES.map((side) => `shoulder.${side}`),
+  ...SIDES.map((side) => `forearm.${side}`),
+];
+
+/** The acid zombie's torso and arms by bone. The spitter sac, the skull with its eyes, the maw and the drool strands
+ * are bones of their own and lie in no region, so no garment hides them. */
+export const ACID_WEAR_REGIONS: WearRegionDef = {
+  names: ACID_NAMES,
+  classify: (body, voxels) => classifyBy(ACID_NAMES, voxels, body.bones, (bone) => ACID_REGION_OF_BONE[bone]),
+};

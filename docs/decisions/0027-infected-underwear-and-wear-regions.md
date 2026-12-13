@@ -24,8 +24,9 @@ never holds the pelvis, is bare. The body keeps no shirt, trousers or shoes. Ski
 underwear is no paint area: `docs/decisions/0024-named-paint-areas.md` keeps a body's paint to its skin and hair.
 
 **An authored row keeps its clothes.** A row of `models/mobs.json` that sets `baked_clothes` keeps the shirt, trousers
-and shoes it paints, since its parameters, materials and parts are written against them. Every other row wears
-underwear, and the setting is read in `tools/mobTemplates.mjs`, `templateFor`.
+and shoes it paints, since its parameters, materials and parts are written against them. The player animation
+body keeps its clothes too, since it only donates clips and nothing dresses it. Every other row wears underwear, the
+setting is read in `tools/mobTemplates.mjs`, `templateFor`, and a row of any other body plan that sets it is refused.
 
 **A body plan names the regions a garment may hide.** A body plan lists its regions beside its hit regions
 (`tools/packages/mobgen/src/core/generate.ts`, `BodyPlanDef`, `wearRegions`), each tagging occupied cells by the one
@@ -33,8 +34,9 @@ bone-bounded rule of its own classifier (`tools/packages/mobgen/src/mob/wearRegi
 it has cells of. The humanoid's regions follow what the doll's shells declare they enclose
 (`tools/packages/thing-authoring-tool/worn-fit.libsonnet`, `covers`): the pelvis, the trunk, each shoulder, each
 forearm, and each foot's sole and toes. The thigh, shin and ankle are in no region, since nothing declares them
-enclosed and hiding them would open a hole. The leaper's regions are its upper body alone, and fused masses and acid
-zombies have none, because no garment is declared for their surfaces.
+enclosed and hiding them would open a hole. The acid zombie's are its pelvis, trunk, shoulders and forearms by bone, which leaves the sac, skull, maw
+and drool outside any region. The leaper's regions are its upper body alone, and fused masses have none, because no
+garment is declared for their surfaces.
 
 **Each region is a closed surface.** Where a cell of one region meets a cell of another that a garment may hide, in the
 same bone, the mesh keeps the face toward it (`tools/packages/mobgen/src/core/mesh.ts`, `meshBones`), as it does

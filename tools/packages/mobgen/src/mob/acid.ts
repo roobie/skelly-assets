@@ -21,6 +21,7 @@ import { pick, range } from '../core/random.ts';
 import { aabbOf, evalShape, type Shape, topOf } from '../core/sdf.ts';
 import type { Genome } from '../core/template.ts';
 import type { AcidTemplate } from './acidTemplate.ts';
+import { ACID_WEAR_REGIONS } from './wearRegions.ts';
 
 export interface AcidFeature extends Feature {
   readonly anatomy?: 'palm' | 'digit';
@@ -848,6 +849,7 @@ registerBodyPlan('acid', {
     return { params, wounds: [] };
   },
   build: (genome, template) => buildAcid(genome, template as AcidTemplate),
+  wearRegions: ACID_WEAR_REGIONS,
   budgets(genome, template) {
     const ratio = template.voxelSize / genome.voxelSize;
     const scaled = (bounds: { min: number; max: number }, power: number) => ({

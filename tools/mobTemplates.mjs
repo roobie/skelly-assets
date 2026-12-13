@@ -47,6 +47,10 @@ export function templateFor(row) {
       throw new Error(`models/mobs.json: ${row.id} material ${material} names unlisted paint area ${area}`);
   }
   const base = consumableTemplate(row.template);
+  if (row.baked_clothes !== undefined && base.bodyPlan !== 'humanoid')
+    throw new Error(
+      `models/mobs.json: ${row.id} sets baked_clothes on a ${base.bodyPlan} body, which has no clothes to bake`,
+    );
   /** @type {Record<string, MaterialDef>} */
   const materials = { ...base.materials };
   for (const [name, material] of Object.entries(row.materials ?? {}))

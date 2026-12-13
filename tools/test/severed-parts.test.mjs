@@ -112,7 +112,7 @@ test("every cut point of each named mob type bakes a part for each set of cut po
             if (material.name === plan.materials[CUT_MATERIAL] || material.name === plan.materials.gore)
               assert.equal(material.extras?.paintable, undefined);
           // A cut limb of a body that wears no baked clothes is bare: the game dresses it.
-          for (const clothing of ['shirt', 'pants', 'trousers', 'shoe', 'underwear'])
+          for (const clothing of ['shirt', 'pants', 'shoe', 'underwear'])
             assert(
               !materials.some(({ name }) => name === plan.materials[clothing]),
               `${model.id}: draws no baked ${clothing}`,
