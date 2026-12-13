@@ -1,6 +1,6 @@
 // The assemblies the kits build, each laid out on its own as its kit fits it to a vehicle, so a review can draw and
 // explode one apart from any vehicle: an engine, a turret, a radiator or a fuel tank as its core with every fitting at
-// its own site (models/vehicles/assembly.libsonnet), a wheel with each kind of brake its class offers
+// its own site (models/vehicles/assembly.libsonnet), a wheel with each brake option its rim admits
 // (models/vehicles/wheel-kit.libsonnet), and an exhaust as its pipes and parts along its run
 // (models/vehicles/exhaust-kit.libsonnet). Each is named after the part it fits fused, a wheel's with its kind of brake
 // too, with ASSEMBLY_SUFFIX, so it never takes a model's id.
@@ -48,9 +48,13 @@ export function readAssemblies(root = repo) {
     for kit in cored
     for name in kit.names
   ] + [
-    { id: name + '_' + brake + '${ASSEMBLY_SUFFIX}', sites: [plain(placed) for placed in wheelKit.pair(site.kit, 'wheel', name, origin, brake) if isNear(placed)] }
+    local suffix = (if opt.class == wheels[name].class then '' else '_' + opt.class) + '_' + opt.kind;
+    {
+      id: name + suffix + '${ASSEMBLY_SUFFIX}',
+      sites: [plain(placed) for placed in wheelKit.pair(site.kit, 'wheel', name, origin, opt.kind, null, opt.class) if isNear(placed)],
+    }
     for name in std.objectFields(wheels)
-    for brake in wheelKit.brakes(name)
+    for opt in wheelKit.brakeOptions(name)
   ] + [
     local sites = exhaustKit.sites(name, origin, 'assembly');
     local first = sites[0].at;
