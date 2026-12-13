@@ -173,9 +173,14 @@ local shellPieces = [
 ] + bothSides(housing + [
   box('lamp_back', 'paint', [nose.back, nose.seat, nose.inner], [nose.stop, nose.lipTop, hb.skin]),
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
-  box('chassis_leg', 'pan', [hb.aPost, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
-  // Keep the damper seat at 0.85 m over the strut, then slope down forward so the apron clears the bonnet.
-  prism('strut_tower', 'paint', [[0.85, 0.42], [1.7, 0.42], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
+  // Open the rails and apron round the drive line. Carry the original bonnet slope
+  // on one continuous crown over the damper; its turned-out seat bears on the cap.
+  box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [1.09375, 0.42, 0.62]),
+  box('chassis_leg_fore', 'pan', [1.375, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
+  box('tower_aft', 'paint', [0.85, 0.42, 0.55], [1.09375, 0.75, 0.6]),
+  box('tower_fore', 'paint', [1.375, 0.42, 0.55], [1.7, 0.75, 0.6]),
+  prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
+  box('strut_seat', 'paint', [1.15625, 0.75, 0.6], [1.3125, 0.8125, 0.625]),
   box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
   box('a_post_outer', 'paint', [aPostOuterX, hb.floor, aPostStepZ], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
@@ -249,8 +254,12 @@ local shellMass = kit.weigh(shellPieces, {
   [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
 } + {
   [id + side]: { closedKgPerM2: steel(1.2).kgPerM2 }
-  for id in ['sill', 'chassis_leg', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
+  // Rails are closed round their length, without caps at the cuts.
+  for id in ['sill', 'chassis_leg_aft', 'chassis_leg_fore', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
   for side in ['_near', '_far']
+} + {
+  // One 1.2 mm horizontal seat under the crown, not a second upright web.
+  [p.id]: boxSheets(p, steel(1.2), [0, 1, 0]) for p in shellPieces if std.startsWith(p.id, 'strut_seat_')
 } + {
   // Weigh the split A-post by its exposed xz perimeter per metre of height, excluding the shared interface at aPostStepZ.
   [id + side]: { kgPerM: steel(1.2).kgPerM2 * aPostPerimeter[id] }
@@ -405,11 +414,30 @@ local tailLamp = compound('hatchback_tail_lamp', 1, [
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
-local frontStrut = compound('hatchback_front_strut', 14, [
-  box('lower_arm', 'steel', [1.1, 0.2, 0.35], [1.4, 0.26, 0.6]),
-  box('knuckle', 'steel', [1.19, 0.26, 0.6], [1.29, 0.38, 0.645]),
-  turned('damper', 'spring', 'y', disc(0.035, 0, 0.47), [hb.frontAxle, 0.38, 0.62]),
-], { steel: 'steel-grey', spring: 'paint-charcoal' }, { hub: ['knuckle', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
+local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, 0.316, 0]);
+local strutPieces = [
+  box('lower_arm', 'arm', [1, 0.1875, 0.53125], [1.46875, 0.25, 0.625]),
+  box('aft_foot', 'bush', [1, 0.25, 0.5625], [1.0625, hb.floor, 0.62]),
+  box('fore_foot', 'bush', [1.40625, 0.25, 0.5625], [1.46875, hb.floor, 0.62]),
+  box('knuckle', 'steel', [1.1875, 0.25, 0.5625], [1.28125, 0.40625, 0.65625]),
+  box('caliper_lug', 'steel', [1.125, 0.28125, 0.59375], [1.1875, 0.34375, 0.65625]),
+  drive('bearing', 'steel', 0.04, 0.65625, 0.6875),
+  turned('damper', 'spring', 'y', disc(0.035, 0.40625, 0.75), [hb.frontAxle, 0, 0.59]),
+];
+// Estimated steel fractions: ribbed carrier and lug 40%, bearing races and hub 65%,
+// damper (tube, rod and spring together) 30%. One 2 mm arm section, open at x ends.
+// Each pivot fits below its rail: 14/20 and 42/46 mm steel sleeves, rubber
+// between them. The 50 mm high boxes bound the bushes, not solid steel feet.
+local steelFill(fraction) = { kgPerM3: 7850 * fraction };
+local ringArea(inner, outer) = std.pi * (outer * outer - inner * inner) / 4;
+local pivotKgPerM = 7850 * (ringArea(0.014, 0.020) + ringArea(0.042, 0.046)) + 1100 * ringArea(0.020, 0.042);
+local strutMass = kit.weigh(strutPieces, {
+  arm: { closedKgPerM2: steel(2).kgPerM2 }, bush: { kgPerM: pivotKgPerM },
+  steel: steelFill(0.4), spring: steelFill(0.3),
+}, { bearing: steelFill(0.65) });
+local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
+                            { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
+                            { hub: ['bearing', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
 local rearAxle = compound('hatchback_rear_axle', 30, [
   box('beam', 'steel', [-1.1, 0.25, -0.56], [-1.02, 0.33, 0.56]),
 ] + bothSides([
