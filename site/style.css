@@ -383,9 +383,16 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 4px 8px;
-  border: 1px solid var(--muted);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+}
+.clips .chip {
+  white-space: nowrap;
 }
 .clip-group-label {
   font-size: 11px;
