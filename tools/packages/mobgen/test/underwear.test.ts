@@ -71,7 +71,7 @@ describe('wear regions', () => {
       expect(mesh.region).toBeDefined();
       expect(Math.max(...mesh.region!)).toBeLessThanOrEqual(names.length);
     }
-    const tagged = new Set(realized.meshes.values().flatMap((mesh) => [...mesh.region!]));
+    const tagged = new Set([...realized.meshes.values()].flatMap((mesh) => [...mesh.region!]));
     for (let index = 1; index <= names.length; index++) {
       expect(tagged, names[index - 1]).toContain(index);
     }
