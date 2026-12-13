@@ -46,7 +46,8 @@ const itemAt = (list, index, what) => {
 /**
  * Per vertex: its place and normal, its colour (rgb by shade) and its material's emissive, the bone that owns it with
  * the neighbour bone beside it, its crowd emission, in a fused mass its cell and, in a painted body, its paint area
- * with its shade (docs/decisions/0024-named-paint-areas.md); and the triangles' indices.
+ * with its shade (docs/decisions/0024-named-paint-areas.md), in a dressable body the wear region its face lies in
+ * (docs/decisions/0012-hidden-body.md); and the triangles' indices.
  * @typedef {object} ActorMesh
  * @property {Float32Array} positions xyz
  * @property {Float32Array} normals xyz
@@ -58,12 +59,14 @@ const itemAt = (list, index, what) => {
  * @property {Float32Array | undefined} cells
  * @property {Float32Array | undefined} paint one-based index into paintAreas, or 0, and the shade, or 1, unpainted
  * @property {readonly string[]} paintAreas the areas drawn, in the order their indices name them
+ * @property {Float32Array | undefined} wearRegion one-based index into wearRegions, or 0 where no garment hides the face, and 0
+ * @property {readonly string[]} wearRegions the regions a garment may hide, in the order their indices name them
  * @property {Uint32Array} indices
  */
 
 /**
  * @param {{ fused: boolean; paint?: MobRow['paint'] }} row
- * @param {Pick<Realized, 'voxels' | 'body'>} realized
+ * @param {Pick<Realized, 'voxels' | 'body' | 'wearRegions'>} realized
  * @param {ReadonlyMap<number, BoneMesh>} meshes
  * @returns {ActorMesh}
  */
@@ -81,6 +84,8 @@ export function actorMesh(row, realized, meshes) {
   const paint = row.paint ? new Float32Array(nv * 2) : undefined;
   /** @type {string[]} */
   const paintAreas = [];
+  const wearRegions = realized.wearRegions?.names ?? [];
+  const wearRegion = realized.wearRegions ? new Float32Array(nv * 2) : undefined;
   const cellIndex = turnCellIndex(realized.voxels.dims);
   const indices = new Uint32Array(ni);
   let vo = 0;
@@ -110,6 +115,7 @@ export function actorMesh(row, realized, meshes) {
       }
       bones.set([owner, itemAt(mesh.neighbourBone, v, 'neighbour bone')], (base + v) * 2);
       emission.set(crowdEmission(material), (base + v) * 2);
+      if (wearRegion) wearRegion[(base + v) * 2] = itemAt(mesh.region ?? [], v, 'wear region');
       if (cells && meshCells) cells[(base + v) * 2] = cellIndex(itemAt(meshCells, v, 'cell'));
     });
     for (const index of mesh.indices) indices[io++] = index + vo;
@@ -126,6 +132,8 @@ export function actorMesh(row, realized, meshes) {
     cells,
     paint,
     paintAreas,
+    wearRegion,
+    wearRegions,
     indices,
   };
 }
@@ -162,15 +170,19 @@ export function meshPrimitive(glb, attributes, indices) {
 
 /**
  * The node the mesh hangs from, named for the actor, with its bones in skeleton order and, on a painted body, the
- * areas its paint indices name.
+ * areas its paint indices name and, on a dressable one, the wear regions its region indices name.
  * @param {string} id
  * @param {readonly { id: string }[]} bones
- * @param {Pick<ActorMesh, 'paint' | 'paintAreas'>} mesh
+ * @param {Pick<ActorMesh, 'paint' | 'paintAreas' | 'wearRegion' | 'wearRegions'>} mesh
  */
-export const meshNode = (id, bones, { paint, paintAreas }) => ({
+export const meshNode = (id, bones, { paint, paintAreas, wearRegion, wearRegions }) => ({
   mesh: 0,
   name: id,
-  extras: { bones: bones.map((bone) => bone.id), ...(paint ? { paintAreas } : {}) },
+  extras: {
+    bones: bones.map((bone) => bone.id),
+    ...(paint ? { paintAreas } : {}),
+    ...(wearRegion ? { wearRegions } : {}),
+  },
 });
 
 export const GLB_ASSET = { version: '2.0', generator: 'skelly-assets tools/mobs.mjs' };

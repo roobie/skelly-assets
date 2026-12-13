@@ -208,6 +208,7 @@ export function riggedGlb(id, bones, mesh, timelines) {
       ['_CROWD_EMISSION', 'VEC2', mesh.crowdEmission],
       ...(mesh.cells ? [/** @type {MeshAttribute} */ (['_CELL', 'VEC2', mesh.cells])] : []),
       ...(mesh.paint ? [/** @type {MeshAttribute} */ (['_PAINT', 'VEC2', mesh.paint])] : []),
+      ...(mesh.wearRegion ? [/** @type {MeshAttribute} */ (['_WEAR_REGION', 'VEC2', mesh.wearRegion])] : []),
     ],
     mesh.indices,
   );

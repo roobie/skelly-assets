@@ -317,6 +317,8 @@ function swayingTriangle(times, name = 'sway') {
     cells: undefined,
     paint: undefined,
     paintAreas: [],
+    wearRegion: undefined,
+    wearRegions: [],
     indices: Uint32Array.of(0, 1, 2),
   };
   const frames = times.map(/** @returns {Frame} */ (time) => ({ root: [time, 0, 0], rotations: {} }));
@@ -442,7 +444,7 @@ for (const id of MOBS) {
     };
     const plain = attributes(baked.plain);
     const rig = attributes(rigged);
-    const { COLOR_0, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, ...shared } = plain.data;
+    const { COLOR_0, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, TEXCOORD_5, ...shared } = plain.data;
     const colour = present(COLOR_0, 'the plain GLB has COLOR_0');
     const named = {
       ...shared,
@@ -452,6 +454,7 @@ for (const id of MOBS) {
       _CROWD_EMISSION: present(TEXCOORD_2, 'the plain GLB has TEXCOORD_2'),
       ...(TEXCOORD_3 ? { _CELL: TEXCOORD_3 } : {}),
       ...(TEXCOORD_4 ? { _PAINT: TEXCOORD_4 } : {}),
+      ...(TEXCOORD_5 ? { _WEAR_REGION: TEXCOORD_5 } : {}),
     };
     const { JOINTS_0, WEIGHTS_0, ...carried } = rig.data;
     assert.deepEqual(carried, named);
@@ -468,6 +471,29 @@ for (const id of MOBS) {
       const paint = glbAccessor(rigged, gltf, present(_PAINT, 'the _PAINT attribute'));
       for (let v = 0; v < paint.length; v += 2) assert.ok(itemAt(paint, v) <= paintAreas.length, `vertex ${v / 2}`);
       assert.deepEqual(body.paintable, paintAreas);
+    });
+
+  // A dressable body's table, its node's names and both GLBs' region indices tell one story.
+  if (body.wearRegions)
+    test(`the ${id}'s wear region table, node names and both GLBs' indices agree`, () => {
+      const regions = body.wearRegions ?? [];
+      assert.ok(regions.length > 0);
+      for (const { glb, attribute } of [
+        { glb: baked.plain, attribute: 'TEXCOORD_5' },
+        { glb: rigged, attribute: '_WEAR_REGION' },
+      ]) {
+        const gltf = glbJson(glb);
+        assert.deepEqual(glbItem(gltf.nodes, 0, 'node').extras?.wearRegions, regions);
+        const accessor = itemAt(itemAt(gltf.meshes, 0).primitives, 0).attributes[attribute];
+        const index = glbAccessor(glb, gltf, present(accessor, `the ${attribute} attribute`));
+        const used = new Set();
+        for (let v = 0; v < index.length; v += 2) {
+          assert.ok(itemAt(index, v) <= regions.length, `vertex ${v / 2}`);
+          used.add(itemAt(index, v));
+        }
+        for (let region = 1; region <= regions.length; region++)
+          assert.ok(used.has(region), `${regions[region - 1]} is drawn`);
+      }
     });
 
   test(`the rigged ${id}'s vertices each hang wholly on one joint, weighed in bytes`, () => {

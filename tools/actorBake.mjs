@@ -34,7 +34,8 @@ const clipEmitters = {
 /**
  * The plain GLB: the mesh at rest under one node, which a consumer poses from the body and clips itself. Its colour
  * carries the material's emissive in alpha, its bone and neighbour bone are TEXCOORD_1, its crowd emission
- * TEXCOORD_2, a fused mass's cell TEXCOORD_3 and a painted body's paint TEXCOORD_4.
+ * TEXCOORD_2, a fused mass's cell TEXCOORD_3, a painted body's paint TEXCOORD_4 and a dressable body's wear region
+ * TEXCOORD_5.
  * @param {string} id
  * @param {Pick<Realized, 'body'>} realized
  * @param {ActorMesh} mesh
@@ -55,6 +56,7 @@ export function actorGlb(id, realized, mesh) {
       ['TEXCOORD_2', 'VEC2', mesh.crowdEmission],
       ...(mesh.cells ? [/** @type {MeshAttribute} */ (['TEXCOORD_3', 'VEC2', mesh.cells])] : []),
       ...(mesh.paint ? [/** @type {MeshAttribute} */ (['TEXCOORD_4', 'VEC2', mesh.paint])] : []),
+      ...(mesh.wearRegion ? [/** @type {MeshAttribute} */ (['TEXCOORD_5', 'VEC2', mesh.wearRegion])] : []),
     ],
     mesh.indices,
   );
