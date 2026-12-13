@@ -78,12 +78,13 @@
       "cut": "body-gore", "gore": "body-gore", "acid": "body-gore",
       "skin": "body-skin-sickly", "bruise": "body-skin-sickly", "mottle": "body-skin-sickly", "crust": "body-skin-sickly",
       "hair": "body-hair", "eye": "body-eye", "mouth": "body-mouth", "claw": "body-bone",
-      "shirt": "cloth-shirt-faded", "pants": "cloth-pants-grey", "trousers": "cloth-pants-grey", "shoe": "rubber-black"
+      "shirt": "cloth-shirt-faded", "pants": "cloth-pants-grey", "underwear": "cloth-pants-grey", "shoe": "rubber-black"
     }
   },
   "mobs": [
     {
       "id": "shambler",
+      "baked_clothes": true,
       "title": "Shambler",
       "taxonomy": {"keywords": ["zombie", "undead"]},
       "crawls": false,
@@ -150,6 +151,7 @@
     },
     {
       "id": "cutter",
+      "baked_clothes": true,
       "title": "Cutter",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -220,6 +222,7 @@
     },
     {
       "id": "hexcaller",
+      "baked_clothes": true,
       "title": "Hexcaller",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -287,6 +290,7 @@
     },
     {
       "id": "gorehorn",
+      "baked_clothes": true,
       "title": "Gorehorn",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -355,6 +359,7 @@
     },
     {
       "id": "bogling",
+      "baked_clothes": true,
       "title": "Bogling",
       "taxonomy": {"keywords": ["zombie", "undead"]},
       "crawls": false,
@@ -1187,6 +1192,7 @@
     },
     {
       "id": "spitter",
+      "baked_clothes": true,
       "title": "Spitter",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -1264,6 +1270,7 @@
     },
     {
       "id": "drencher",
+      "baked_clothes": true,
       "title": "Drencher",
       "taxonomy": {"keywords": ["elemental"]},
       "crawls": false,
@@ -1541,6 +1548,7 @@
     },
     {
       "id": "cinder_matron",
+      "baked_clothes": true,
       "title": "Cinder matron",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -2101,6 +2109,7 @@
     },
     {
       "id": "gloom_warden",
+      "baked_clothes": true,
       "title": "Gloom warden",
       "taxonomy": {"keywords": ["undead"]},
       "crawls": false,
@@ -2750,6 +2759,7 @@
     },
     {
       "id": "mourner",
+      "baked_clothes": true,
       "title": "Mourner",
       "crawls": false,
       "pack": "skelly.bestiary",
@@ -3148,11 +3158,11 @@
     {"paint":"zombie","type":"crawler","title":"Crawler 11","template":"legless-humanoid","model":"legless-humanoid","crawl_stride":0.9,"seed":11,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
     {"type":"amalgam","title":"Amalgam","template":"fused-mass","model":"fused-mass","seed":1,"scale":4,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
     {"type":"acid_zombie","title":"Acid zombie 1","template":"acid","model":"acid","seed":1,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
-    {"type":"acid_zombie","title":"Acid zombie 2","template":"acid","model":"acid","seed":2,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
     {"type":"acid_zombie","title":"Acid zombie 3","template":"acid","model":"acid","seed":3,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
     {"type":"acid_zombie","title":"Acid zombie 4","template":"acid","model":"acid","seed":4,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
-    {"type":"acid_zombie","title":"Acid zombie 6","template":"acid","model":"acid","seed":6,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
+    {"type":"acid_zombie","title":"Acid zombie 5","template":"acid","model":"acid","seed":5,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
+    {"type":"acid_zombie","title":"Acid zombie 7","template":"acid","model":"acid","seed":7,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
     {"type":"acid_zombie","title":"Acid zombie 8","template":"acid","model":"acid","seed":8,"scale":1,"pack":"skelly.deadvox.actors","lod_divisor":0,"walkCycles":4,"taxonomy":{"keywords":["zombie","undead"]}},
-    {"type":"player","title":"Player animation clips","template":"humanoid","model":"humanoid","crawls":false,"seed":1,"scale":1,"pack":"skelly.body","lod_divisor":0,"walkCycles":4}
+    {"type":"player","title":"Player animation clips","template":"humanoid","baked_clothes":true,"model":"humanoid","crawls":false,"seed":1,"scale":1,"pack":"skelly.body","lod_divisor":0,"walkCycles":4}
   ]
 }

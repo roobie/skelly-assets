@@ -30,6 +30,7 @@ import { voxelize } from '../core/voxelize.ts';
 import { heightHeadBudgets } from './budgets.ts';
 import { resolveMaterials } from './materials.ts';
 import { partFeatures } from './parts.ts';
+import { HUMANOID_WEAR_REGIONS } from './wearRegions.ts';
 
 const SIDES = ['L', 'R'] as const;
 type Side = (typeof SIDES)[number];
@@ -457,7 +458,9 @@ const footFeature = (bone: string, foot: readonly [Vec3, Vec3], hg: readonly [nu
   return { bone, op: 'add', shape: { kind: 'box', center, half, round: 0.014 * h * g }, material: 'skin' };
 };
 
-const buildFlesh = (layout: JointLayout, p: HumanoidParams, face: FaceLayout): Feature[] => {
+/** `baked` keeps the authored clothes; otherwise the pelvis is the underwear, the one garment a body keeps, owned by
+ * the pelvis bone so a fused mass's members each wear their own. */
+const buildFlesh = (layout: JointLayout, p: HumanoidParams, face: FaceLayout, baked: boolean): Feature[] => {
   const h = layout.height;
   // Radii below were authored generously and then measured against the reference voxel counts
   // (packages/mobgen/reference/README.md); FLESH_SCALE brings total body volume in line without re-deriving
@@ -465,11 +468,12 @@ const buildFlesh = (layout: JointLayout, p: HumanoidParams, face: FaceLayout): F
   const g = p.girth * FLESH_SCALE;
   const chestCenter = mid(layout.chest.head, layout.chest.tail);
   const features: Feature[] = [
-    ellipsoidFeature('pelvis', mid(layout.pelvis.bottom, layout.pelvis.top), [
-      (REF.hipLat * h * p.hipWidth + 0.05 * h) * g,
-      0.11 * h * g,
-      0.09 * h * g,
-    ]),
+    ellipsoidFeature(
+      'pelvis',
+      mid(layout.pelvis.bottom, layout.pelvis.top),
+      [(REF.hipLat * h * p.hipWidth + 0.05 * h) * g, 0.11 * h * g, 0.09 * h * g],
+      baked ? 'skin' : 'underwear',
+    ),
     capsuleFeature('spine', layout.spine.head, layout.spine.tail, [0.065 * h * g, 0.075 * h * g]),
     ellipsoidFeature('chest', chestCenter, [
       REF.shoulderLat * h * p.shoulderWidth * 0.85 * g,
@@ -600,7 +604,8 @@ const buildFlesh = (layout: JointLayout, p: HumanoidParams, face: FaceLayout): F
 
 const NOISE_SCALE = 0.1;
 
-const buildClothes = (layout: JointLayout, p: HumanoidParams, face: FaceLayout): Feature[] => {
+/** The clothes an authored row bakes onto its body: shirt and sleeves, trousers and shoes. */
+const buildBakedClothes = (layout: JointLayout, p: HumanoidParams): Feature[] => {
   const h = layout.height;
   const features: Feature[] = [];
 
@@ -658,6 +663,12 @@ const buildClothes = (layout: JointLayout, p: HumanoidParams, face: FaceLayout):
       material: 'shoe',
     });
   }
+  return features;
+};
+
+const buildClothes = (layout: JointLayout, p: HumanoidParams, face: FaceLayout, baked: boolean): Feature[] => {
+  const h = layout.height;
+  const features: Feature[] = baked ? buildBakedClothes(layout, p) : [];
 
   // Hair: the top and back of the skull, by coverage.
   if (p.hairCover > 0.02) {
@@ -831,8 +842,8 @@ export const buildHumanoid = (genome: Genome): Body => {
   const face = buildFaceLayout(layout, p, genome.voxelSize);
   const template = templateByName(genome.template);
   const features = [
-    ...buildFlesh(layout, p, face),
-    ...buildClothes(layout, p, face),
+    ...buildFlesh(layout, p, face, template.bakedClothes === true),
+    ...buildClothes(layout, p, face, template.bakedClothes === true),
     ...buildWounds(bones, layout, p, genome.wounds),
     ...partFeatures(template.parts ?? [], bones),
   ];
@@ -982,4 +993,5 @@ registerBodyPlan('humanoid', {
       ? HUMANOID_LIMB_BONES
       : HUMANOID_LIMB_BONES.filter((id) => !LOWER_LEG_CUT_BONE.test(id)),
   regionBones: HUMANOID_REGION_BONES,
+  wearRegions: HUMANOID_WEAR_REGIONS,
 });

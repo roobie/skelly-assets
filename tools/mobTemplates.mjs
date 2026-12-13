@@ -73,6 +73,7 @@ export function templateFor(row) {
     budgets,
     name: `mob:${row.id}`,
     ...(attackClip === undefined ? {} : { attackClip }),
+    ...(row.baked_clothes === true ? { bakedClothes: true } : {}),
     materials,
     materialHsl,
     params: { ...base.params, ...row.params },

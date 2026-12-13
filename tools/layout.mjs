@@ -42,6 +42,7 @@ import { inheritTaxonomy } from './taxonomy.mjs';
  * @property {Record<string, unknown> | undefined} taxonomy
  * @property {string} [title]
  * @property {string} [type]
+ * @property {boolean} [baked_clothes] an authored humanoid-family row keeps the shirt, trousers and shoes it paints; any other wears underwear
  * @property {string} [model]
  * @property {Template['params']} [params]
  * @property {Readonly<Record<string, { color: string | Template['materials'][string]['color']; emissive?: number; charged?: boolean }>>} [materials]

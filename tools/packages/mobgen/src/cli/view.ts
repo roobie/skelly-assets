@@ -91,6 +91,7 @@ const MATERIAL_LETTER: Readonly<Record<Material, string>> = {
   mouth: 'm',
   gore: 'g',
   bone: 'B',
+  underwear: 'u',
 };
 
 const HEAD_REGION_BONES = ['head', 'jaw'] as const;
