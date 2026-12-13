@@ -1,0 +1,6 @@
+---
+type: added
+---
+The intact hatchback gains a loose lift-out parcel shelf (`hatchback_parcel_shelf` at `parcel_shelf`, supported by `shell`) resting on fixed black stepped side ledges added to `hatchback_shell`, estimated from recollection of ordinary European five-doors rather than a particular make or factory specification.
+The board is weighed as an estimated sandwich of two 1 mm polypropylene skins, a 21 mm light cellular core and 300 g/m² charcoal felt faces (edge binding omitted, 2.7 kg); the stepped supports are weighed as hollow 3 mm trim cards open against the existing boot and wheel-arch cards, counting only horizontal skins and exposed inboard returns without end caps, reinforcement or fasteners (shell 183.5 to 185.7 kg; model total 705.6 to 710.5 kg, an estimate rather than kerb weight).
+In both smooth and voxel exports the cover clears the tailgate through its 0–85° opening arc and withdraws straight aft after a 100 mm level lift with the gate open to 85°, clearing the rear bench and D-posts. It is a loose privacy cover with edge gaps rather than a linked, sealed, load-bearing or retained deck: tall cargo requires removing the board, hiding `parcel_shelf` leaves the fixed side trim on the shell, and no straps, positive restraint, load rating, seal, retention proof or service gameplay are provided.
