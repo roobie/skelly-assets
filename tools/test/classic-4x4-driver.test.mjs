@@ -129,7 +129,7 @@ function sideCorners(piece) {
   if (piece.kind === 'prism' && piece.axis === 'z') return /** @type {Point[]} */ (piece.profile);
   if (piece.kind === 'turned' && piece.axis === 'z' && piece.origin) {
     const [x, y] = piece.origin;
-    const r = Math.max(...(/** @type {Point[]} */ (piece.profile)).map(([, radius]) => radius));
+    const r = Math.max(.../** @type {Point[]} */ (piece.profile).map(([, radius]) => radius));
     return [
       [x - r, y - r],
       [x - r, y + r],
@@ -294,6 +294,9 @@ test("the classic 4x4 driver's seat back clears the wheel however far it tips an
   // The car's fore is +x, and the back's hinge pins lie along z, so it tips in the side view.
   assert.ok(tip.kind === 'hinge' && tip.toward === 'fore', 'the seat back tips forward');
   assert.ok(slide.kind === 'slide' && slide.toward === 'fore', 'the seat slides forward');
+  // Clearing the wheel by shortening either motion would narrow the way into the rear.
+  assert.ok(slide.travel >= 0.1, 'rear entry needs the full 100 mm slide');
+  assert.ok(tip.open >= 26, 'rear entry needs at least 26 degrees of tip');
   const pins = pieces.filter((piece) => tip.pins.includes(piece.id));
   assert.equal(pins.length, tip.pins.length, 'the seat back draws its hinge pins');
   const ends = pins.map((pin) =>
@@ -338,7 +341,12 @@ test("the classic 4x4 driver's seat back clears the wheel however far it tips an
         /** @type {Vec3} */
         const v = [corner[0] - on[0], corner[1] - on[1], corner[2] - on[2]];
         const along = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
-        return d[0] * on[0] + d[1] * on[1] + along * (d[0] * axis[0] + d[1] * axis[1]) - Math.hypot(...cross(axis, v)) * square;
+        return (
+          d[0] * on[0] +
+          d[1] * on[1] +
+          along * (d[0] * axis[0] + d[1] * axis[1]) -
+          Math.hypot(...cross(axis, v)) * square
+        );
       }),
     );
     if (wheel - back > best.gap) best = { gap: wheel - back, normal };
@@ -470,7 +478,11 @@ test('the seated classic 4x4 driver sees over the wheel and the dash as far down
   // The steepest rise from the eye to any point of `pieces` ahead of it, in the driver's upright plane.
   const rise = (/** @type {readonly Authored[]} */ pieces) =>
     Math.max(
-      ...pieces.flatMap((piece) => section(piece, fit.z).filter(([x]) => x > ex).map(([x, y]) => (y - ey) / (x - ex))),
+      ...pieces.flatMap((piece) =>
+        section(piece, fit.z)
+          .filter(([x]) => x > ex)
+          .map(([x, y]) => (y - ey) / (x - ex)),
+      ),
     );
   const bonnet = rise(fit.bonnet);
   assert.ok(Number.isFinite(bonnet), "the bonnet does not reach the driver's plane");
