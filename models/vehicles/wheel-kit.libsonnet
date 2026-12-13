@@ -9,8 +9,8 @@
 // inboard of the rim's `face` (`z <= rim.face`) inside the barrel bore (`r < rim.radius - rim.wall`); an optional wheel
 // trim sits outboard of `rim.face` and stays within the rim radius and tyre half-width (`z <= tyre.width / 2`).
 local k = import 'kit.libsonnet';
-local classes = import 'wheel-classes.libsonnet';
-local wheels = import 'wheels.libsonnet';
+local defaultClasses = import 'wheel-classes.libsonnet';
+local defaultWheels = import 'wheels.libsonnet';
 // A turned row's eight default flats read as an octagon at the vehicle grain, so round parts take more.
 local round(piece) = piece + { sides: 24 };
 
@@ -160,44 +160,92 @@ local shoeAssembly(b) = {
   finish: std.foldl(function(all, p) all + p.finish, parts, {}),
 };
 
-local classOf(name) = classes[wheels[name].class];
-// Each kind of brake: whether it fits a rim, and its parts' sites about the wheel, each as the suffix of the wheel's
-// site, the part and where its origin sits along the axle in the wheel's frame. Both kinds start at the rim's face: a
-// disc's hat and a drum's face bolt against it.
+local massValue(m) = if std.isObject(m) then m.massKg else m;
+local partMass(spec, pieces) =
+  if std.objectHas(spec, 'weigh') then k.weigh(pieces, spec.weigh, std.get(spec, 'weighByPiece', {}))
+  else spec.massKg;
+local partRow(p) = k.compound(p.id, p.mass, p.pieces, p.finish) + { title: p.title };
+local totalMass(parts) =
+  local sum = std.sum([massValue(p.mass) for p in parts]);
+  if std.any([std.isObject(p.mass) for p in parts]) then std.round(10 * sum) / 10 else sum;
+// Legacy flat specs preserve `(total - drum)` IEEE-754 order for sidecar hash stability until flat classes convert to
+// `weigh`.
+local shoeAssemblyMass(totalMass, drumMass, loose) =
+  local weighed = [std.isObject(p.mass) for p in loose];
+  assert std.all(weighed) || !std.any(weighed) : 'a fused brake part mixes weighed and flat rows';
+  if std.all(weighed) then {
+    massKg: std.round(10 * std.sum([massValue(p.mass) for p in loose])) / 10,
+    pieceMassKg: std.foldl(function(all, p) all + p.mass.pieceMassKg, loose, {}),
+  } else totalMass - drumMass;
+local mountDatum(b) =
+  local datum = std.get(std.get(b, 'mount', {}), 'datum', 'face');
+  assert datum == 'face' || datum == 'centre' : 'unknown brake mount datum: ' + datum;
+  datum;
+local mountFits(b, r) = !std.objectHas(b, 'mount') || (mountDatum(b) != null && r.face == b.mount.face);
+
+// Each kind of brake: its atomic parts and their masses, whether it fits a rim, and its parts' sites about the wheel,
+// each as the suffix of the wheel's site, the part and where its origin sits along the axle in the wheel's frame. A
+// kind without `mount` keeps the legacy face datum (starting at `rim.face`); `mount.datum == 'centre'` places every
+// brake site at the wheel centre (`dz = 0`) and requires `rim.face == b.mount.face`.
 local kinds = {
   disc: {
-    mass(b): b.disc.massKg + b.caliper.massKg,
-    fits(b, inside): b.caliper.outer < inside,
-    sites(b, face): [
-      { suffix: '_brake_disc', part: b.disc.id, dz: face },
-      { suffix: '_caliper', part: b.caliper.id, dz: face - b.disc.hat - b.disc.thickness / 2 },
-    ],
-    rows(b): [
+    parts(b):
       local d = disc(b);
-      k.compound(b.disc.id, b.disc.massKg, d.pieces, d.finish) + { title: b.disc.title },
       local p = caliper(b);
-      k.compound(b.caliper.id, b.caliper.massKg, p.pieces, p.finish) + { title: b.caliper.title },
-    ],
+      [
+        { id: b.disc.id, title: b.disc.title, pieces: d.pieces, finish: d.finish, mass: partMass(b.disc, d.pieces) },
+        { id: b.caliper.id, title: b.caliper.title, pieces: p.pieces, finish: p.finish, mass: partMass(b.caliper, p.pieces) },
+      ],
+    mass(b): totalMass(self.parts(b)),
+    fits(b, r): b.caliper.outer < r.radius - r.wall && mountFits(b, r),
+    sites(b, r):
+      if mountDatum(b) == 'centre' then [
+        { suffix: '_brake_disc', part: b.disc.id, dz: 0 },
+        { suffix: '_caliper', part: b.caliper.id, dz: 0 },
+      ] else [
+        { suffix: '_brake_disc', part: b.disc.id, dz: r.face },
+        { suffix: '_caliper', part: b.caliper.id, dz: r.face - b.disc.hat - b.disc.thickness / 2 },
+      ],
+    rows(b): [partRow(p) for p in self.parts(b)],
   },
   drum: {
-    mass(b): b.drum.massKg + b.backingPlate.massKg + b.shoes.massKg + b.wheelCylinder.massKg,
-    fits(b, inside): b.drum.radius + b.drum.wall + b.backingPlate.lip < inside,
-    sites(b, face): [
-      { suffix: '_brake_drum', part: b.drum.id, dz: face },
-      { suffix: '_brake_shoes', part: b.shoeAssembly.id, dz: face - b.drum.depth },
-    ],
-    rows(b): [
+    parts(b):
       local d = drum(b);
-      k.compound(b.drum.id, b.drum.massKg, d.pieces, d.finish) + { title: b.drum.title },
+      [
+        { id: b.drum.id, title: b.drum.title, pieces: d.pieces, finish: d.finish, mass: partMass(b.drum, d.pieces) },
+      ] + [
+        local drawn = part[1](b);
+        local spec = b[part[0]];
+        { id: spec.id, title: spec.title, pieces: drawn.pieces, finish: drawn.finish, mass: partMass(spec, drawn.pieces) }
+        for part in [['backingPlate', backingPlate], ['shoes', shoes], ['wheelCylinder', wheelCylinder]]
+      ],
+    mass(b): totalMass(self.parts(b)),
+    fits(b, r): b.drum.radius + b.drum.wall + b.backingPlate.lip < r.radius - r.wall && mountFits(b, r),
+    sites(b, r):
+      if mountDatum(b) == 'centre' then [
+        { suffix: '_brake_drum', part: b.drum.id, dz: 0 },
+        { suffix: '_brake_shoes', part: b.shoeAssembly.id, dz: 0 },
+      ] else [
+        { suffix: '_brake_drum', part: b.drum.id, dz: r.face },
+        { suffix: '_brake_shoes', part: b.shoeAssembly.id, dz: r.face - b.drum.depth },
+      ],
+    rows(b):
+      local ps = self.parts(b);
+      local loose = ps[1:];
       local a = shoeAssembly(b);
-      k.compound(b.shoeAssembly.id, self.mass(b) - b.drum.massKg, a.pieces, a.finish) + { title: b.shoeAssembly.title },
-    ] + [
-      local d = part[1](b);
-      k.compound(b[part[0]].id, b[part[0]].massKg, d.pieces, d.finish) + { title: b[part[0]].title }
-      for part in [['backingPlate', backingPlate], ['shoes', shoes], ['wheelCylinder', wheelCylinder]]
-    ],
+      local assembly = {
+        id: b.shoeAssembly.id,
+        title: b.shoeAssembly.title,
+        pieces: a.pieces,
+        finish: a.finish,
+        mass: shoeAssemblyMass(totalMass(ps), massValue(ps[0].mass), loose),
+      };
+      [partRow(ps[0]), partRow(assembly)] + [partRow(p) for p in loose],
   },
 };
+local admits(w, classes, c, kind) =
+  (c == w.class || std.objectHas(classes[c][kind], 'mount')) && kinds[kind].fits(classes[c][kind], w.rim);
+
 local anchored = { hub: ['barrel', [0.5, 0.5, 0.5]] };
 
 // Weigh a rim (and its optional trim) from geometry when `rim.weigh` is given, keeping legacy flat `massKg` wheels
@@ -224,8 +272,6 @@ local weighByVolume(pieces, massKg) =
   local totalVol = std.sum(std.objectValues(vols));
   { massKg: massKg, pieceMassKg: { [id]: massKg * vols[id] / totalVol for id in std.objectFields(vols) } };
 
-local massValue(m) = if std.isObject(m) then m.massKg else m;
-
 local combineWheelMass(t, tyreMass, rimMass) =
   if !std.isObject(rimMass) then tyreMass + rimMass
   else
@@ -236,15 +282,7 @@ local combineWheelMass(t, tyreMass, rimMass) =
       pieceMassKg: tw.pieceMassKg + rimMass.pieceMassKg,
     };
 
-local wheelNames = std.objectFields(wheels);
-// Deduplicate loose tyres shared across wheel variants (e.g. alloy and trimmed steel sharing one tyre SKU) and enforce
-// identical tyre spec and bead radius across all wheels naming the same tyre id.
-local firstWheelForTyre = {
-  [tyreId]: [n for n in wheelNames if wheels[n].tyre.id == tyreId][0]
-  for tyreId in std.set([wheels[name].tyre.id for name in wheelNames])
-};
-
-local wheelRows(name) =
+local wheelRows(wheels, classes, firstWheelForTyre, name) =
   local w = wheels[name];
   local t = tyre(w);
   local r = rim(w);
@@ -252,8 +290,9 @@ local wheelRows(name) =
   local wheelMass = combineWheelMass(t, w.tyre.massKg, rimMass);
   local expectedMass = std.round(10 * (w.tyre.massKg + massValue(rimMass))) / 10;
   local tyreOwner = firstWheelForTyre[w.tyre.id];
-  local unfit = [kind for kind in std.objectFields(classOf(name)) if !kinds[kind].fits(classOf(name)[kind], w.rim.radius - w.rim.wall)];
-  assert unfit == [] : name + "'s rim is too small for its class's " + std.join(' and ', unfit) + ' brake';
+  local defaultClass = classes[w.class];
+  local unfit = [kind for kind in std.objectFields(defaultClass) if !kinds[kind].fits(defaultClass[kind], w.rim)];
+  assert unfit == [] : name + "'s rim does not fit its class's " + std.join(' and ', unfit) + ' brake';
   assert std.abs(massValue(wheelMass) - expectedMass) < 1e-9 : name + ' fused mass differs from tyre + rim';
   assert w.tyre == wheels[tyreOwner].tyre && w.rim.radius == wheels[tyreOwner].rim.radius
          : name + ' shares tyre ' + w.tyre.id + ' with ' + tyreOwner + ' but disagrees on tyre spec or bead radius';
@@ -266,23 +305,57 @@ local wheelRows(name) =
   ];
 
 {
-  // The kinds of brake wheel `name`'s class offers.
-  brakes(name): std.objectFields(classOf(name)),
+  classes:: defaultClasses,
+  wheels:: defaultWheels,
+  // The kinds of brake wheel `name`'s class (or `class` when given) offers.
+  brakes(name, class=null):
+    assert std.objectHas(self.wheels, name) : 'unknown wheel ' + name;
+    local c = if class == null then self.wheels[name].class else class;
+    assert std.objectHas(self.classes, c) : 'unknown brake class ' + c;
+    std.objectFields(self.classes[c]),
+  // The `{ class, kind }` brake options wheel `name` admits: its default class's kinds, plus every other class whose
+  // kind declares a `mount` interface that fits its rim.
+  brakeOptions(name):
+    local w = self.wheels[name];
+    [
+      { class: w.class, kind: kind }
+      for kind in std.objectFields(self.classes[w.class])
+      if admits(w, self.classes, w.class, kind)
+    ] + [
+      { class: c, kind: kind }
+      for c in std.objectFields(self.classes)
+      if c != w.class
+      for kind in std.objectFields(self.classes[c])
+      if admits(w, self.classes, c, kind)
+    ],
   // What one wheel's `kind` of brake of `class` weighs, all its parts together.
-  brakeMass(class, kind): kinds[kind].mass(classes[class][kind]),
+  brakeMass(class, kind): kinds[kind].mass(self.classes[class][kind]),
   // Every wheel's row, its tyre's and rim's, and every class's brake rows.
-  rows: std.flattenArrays([kinds[kind].rows(classes[c][kind]) for c in std.objectFields(classes) for kind in std.objectFields(classes[c])])
-        + std.flattenArrays([wheelRows(name) for name in std.objectFields(wheels)]),
+  rows:
+    local wheels = self.wheels;
+    local classes = self.classes;
+    local wheelNames = std.objectFields(wheels);
+    // Deduplicate loose tyres shared across wheel variants (e.g. alloy and trimmed steel sharing one tyre SKU) and
+    // enforce identical tyre spec and bead radius across all wheels naming the same tyre id.
+    local firstWheelForTyre = {
+      [tyreId]: [n for n in wheelNames if wheels[n].tyre.id == tyreId][0]
+      for tyreId in std.set([wheels[name].tyre.id for name in wheelNames])
+    };
+    std.flattenArrays([kinds[kind].rows(classes[c][kind]) for c in std.objectFields(classes) for kind in std.objectFields(classes[c])])
+    + std.flattenArrays([wheelRows(wheels, classes, firstWheelForTyre, name) for name in wheelNames]),
   // A near and far pair of wheel sites `id`, each wheel's frame placed at `at`, through a vehicle kit's `pair` (see
-  // `site.libsonnet`, `kit`) so a game's kit can take them too, with the `brake` its vehicle chooses from its class's.
-  // `brake` is null for the outer wheel of a twin, whose brake sits on the shared hub behind the inner one, and for a
-  // wheel its axle brakes, which need not be one of `wheels.libsonnet`'s.
-  pair(kit, id, name, at, brake, supportedBy=null):
-    assert brake == null || std.member(self.brakes(name), brake) : name + "'s class offers no " + brake + ' brake';
+  // `site.libsonnet`, `kit`) so a game's kit can take them too, with the `brake` its vehicle chooses from its class's
+  // (or `class` when given). `brake` is null for the outer wheel of a twin, whose brake sits on the shared hub behind
+  // the inner one, and for a wheel its axle brakes, which need not be one of `wheels.libsonnet`'s.
+  pair(kit, id, name, at, brake, supportedBy=null, class=null):
+    local c = if class == null then self.wheels[name].class else class;
+    assert brake == null || std.objectHas(self.classes, c) : 'unknown brake class ' + c;
+    assert brake == null || std.member(self.brakes(name, class), brake) : name + "'s " + c + ' brake class offers no ' + brake + ' brake';
+    assert brake == null || admits(self.wheels[name], self.classes, c, brake) : name + "'s rim does not admit " + c + ' ' + brake + ' brake';
     kit.pair(id, name, at, supportedBy)
     + (if brake == null then [] else std.flattenArrays([
          kit.pair(id + s.suffix, s.part, [at[0], at[1], at[2] + s.dz], supportedBy)
-         for s in kinds[brake].sites(classOf(name)[brake], wheels[name].rim.face)
+         for s in kinds[brake].sites(self.classes[c][brake], self.wheels[name].rim)
        ])),
   // The part an axle drawn with its drums is fitted as when its wheels carry the kit's brakes instead: a twin drawn
   // without them, which `shared.libsonnet` lays out for each such axle.
