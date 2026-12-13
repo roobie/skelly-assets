@@ -380,18 +380,21 @@ dialog::backdrop {
   gap: 6px;
 }
 .clip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.clip-group:not(:last-child),
+.clips > .chip:has(+ .clip-group) {
+  margin-right: 6px;
+}
+.clip-group-label {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
-  margin-left: 6px;
-}
-.clip-group:first-child {
-  margin-left: 0;
-}
-.clips > .chip[data-clip*="/"] + .chip:not([data-clip*="/"]) {
-  margin-left: 6px;
 }
 .info {
   position: relative;

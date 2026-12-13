@@ -805,21 +805,38 @@ async function openViewer(model, restored = null) {
       for (const b of $('v-clips').querySelectorAll('button'))
         b.setAttribute('aria-pressed', String(b.dataset.clip === name));
     };
-    $('v-clips').replaceChildren(
-      ...buttons.flatMap(({ path, label, group }, i) => {
-        const b = document.createElement('button');
-        b.className = 'chip';
-        b.type = 'button';
-        b.dataset.clip = path;
-        b.textContent = label;
-        b.onclick = () => pick(path);
-        if (group === undefined || group === buttons[i - 1]?.group) return [b];
-        const caption = document.createElement('span');
-        caption.className = 'clip-group';
-        caption.textContent = group;
-        return [caption, b];
-      }),
-    );
+    /** @type {HTMLElement[]} */
+    const children = [];
+    /** @type {string | undefined} */
+    let groupName;
+    /** @type {HTMLDivElement | undefined} */
+    let groupEl;
+    for (const { path, label, group } of buttons) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.dataset.clip = path;
+      b.textContent = label;
+      b.onclick = () => pick(path);
+      if (group === undefined) {
+        groupName = undefined;
+        groupEl = undefined;
+        children.push(b);
+      } else {
+        if (group !== groupName || !groupEl) {
+          groupName = group;
+          groupEl = document.createElement('div');
+          groupEl.className = 'clip-group';
+          const caption = document.createElement('span');
+          caption.className = 'clip-group-label';
+          caption.textContent = group;
+          groupEl.append(caption);
+          children.push(groupEl);
+        }
+        groupEl.append(b);
+      }
+    }
+    $('v-clips').replaceChildren(...children);
     const first = names.find((name) => name === restored?.view) ?? names[0];
     if (first !== undefined) pick(first);
   }

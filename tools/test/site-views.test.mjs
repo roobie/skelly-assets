@@ -201,6 +201,9 @@ test('the viewer offers a button for a clip and for each playable clip of a grou
     attack: { 'lunge-grab': { kind: 'overlay' }, 'two-hand-swing': posed },
     jump: posed,
     flinch: { light: { kind: 'overlay' }, heavy: posed },
+    death: { forward: posed },
+    hit: posed,
+    spitDraw: posed,
     walk: posed,
   };
   assert.deepEqual(
