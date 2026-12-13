@@ -417,22 +417,90 @@ local exhaust = compound('hatchback_exhaust', 12, [
 // The cabin: the driver sits on the near side.
 local dashLowerX = 0.55;
 local dashLower = box('lower', 'trim', [dashLowerX, tunnelTop, -0.74], [hb.cowl, 0.8, 0.74]);
-local dashTop = box('top', 'trim', [0.38, 0.8, -0.74], [hb.cowl, 0.92, 0.74]);
+// Match the blueprint's instruments site: the board seats on a vehicle-cell boundary.
+local fasciaX = 14 * kit.grain;
+local dashTop = box('top', 'trim', [fasciaX, 0.8, -0.74], [hb.cowl, 0.92, 0.74]);
+local hood = prism('hood', 'trim', [[0.405, 0.92], [0.59, 0.92], [0.49, 0.97], [0.405, 0.97]], [0.235, 0.505]);
+local stack = box('stack', 'surround', [fasciaX, 0.59, -0.13], [dashLowerX, 0.8, 0.13]);
+// The radio and vents each get one vehicle cell behind their raised details.
+local panelX = 0.414;
+local detailX = 0.388;
+local vent(id, z) = [
+  box(id, 'surround', [panelX, 0.817, z - 0.054], [fasciaX, 0.903, z + 0.054]),
+  box(id + '_bar', 'trim', [detailX, 0.85, z - 0.05], [panelX, 0.87, z + 0.05]),
+];
 local console = box('console', 'trim', [0.1, tunnelTop, -tunnelSide], [dashLowerX, 0.55, tunnelSide]);
 local dashPieces = [
   dashLower, dashTop, console,
   box('column', 'trim', [0.33, 0.74, 0.33], [dashLowerX, 0.82, 0.41]),
-];
+  hood, stack,
+  box('radio', 'trim', [panelX, 0.71, -0.117], [fasciaX, 0.787, 0.117]),
+  box('display', 'face', [detailX, 0.73, -0.038], [panelX, 0.76, 0.038]),
+  turned('volume', 'face', 'x', disc(0.021, detailX, panelX), [0, 0.745, -0.082]),
+  turned('tuning', 'face', 'x', disc(0.021, detailX, panelX), [0, 0.745, 0.082]),
+] + [
+  turned('heater_' + i, 'trim', 'x', disc(0.032, 0.405, fasciaX), [0, 0.65, (i - 1) * 0.086])
+  for i in [0, 1, 2]
+] + vent('centre_right', 0.07) + vent('centre_left', -0.07)
+  + vent('driver_vent', 0.64) + vent('passenger_vent', -0.64);
 // Estimate door-card stock, open against the bulkhead. Only the overhang has a soffit.
 // The lower fascia backs the console and its underside rests on the shell's carpet.
 // The console has no bottom or forward wall. The column shroud wraps its length.
 local overhangFraction = (dashLowerX - dashTop.min[0]) / (hb.cowl - dashTop.min[0]);
-local dashMass = kit.weigh(dashPieces, { trim: { closedKgPerM2: card.kgPerM2 } }, {
+// The hood's two smallest faces are its ends. Add them back to the wrap, then
+// subtract only the base resting on the dash: the lip aft of fasciaX keeps its underside.
+local hoodSection = kit.measure(hood);
+local hoodSpan = hood.end - hood.start;
+local hoodSkin = hoodSection.round + 2 * hoodSection.volume / hoodSpan - (hood.profile[1][0] - fasciaX) * hoodSpan;
+// The stack has no top or forward wall: the soffit and lower fascia already back it.
+// Estimate the radio, vents, knobs and instrument carrier at a fifth solid plastic.
+// Count only the mouldings, not unseen mechanisms or electronics.
+local moulded = { kgPerM3: 1200 };
+local controlStock = { kgPerM3: moulded.kgPerM3 * 0.2 };
+local dashMass = kit.weigh(dashPieces, { trim: controlStock, surround: controlStock, face: controlStock }, {
+  column: { closedKgPerM2: card.kgPerM2 },
+  hood: { kgPerM3: card.kgPerM2 * hoodSkin / hoodSection.volume },
+  stack: boxSheets(stack, card, [1, 1, 2]),
   lower: boxSheets(dashLower, card, [1, 1, 2]),
   top: boxSheets(dashTop, card, [1, 1 + overhangFraction, 2]),
   console: boxSheets(console, card, [1, 1, 2]),
 });
-local dashboard = compound('hatchback_dashboard', dashMass, dashPieces, { trim: 'plastic-black' }) + { title: 'Hatchback dashboard' };
+local dashboard = compound('hatchback_dashboard', dashMass, dashPieces, {
+  trim: 'plastic-black', surround: 'plastic-charcoal', face: 'plastic-grey',
+}) + { title: 'Hatchback dashboard' };
+
+// One board, relieved above the column. Its back is local x = 0: the 4 mm lattice
+// starts on the fascia, not at the car origin. Leave one face layer under the hands.
+local voxels = import 'models/voxel-grains.libsonnet';
+local instrumentGrain = 2 * voxels.detailGrain;
+local boardX = -0.048;
+local gauge(id, z) =
+  local y = 0.842;
+  local faceX = boardX - instrumentGrain;
+  local handX = faceX - instrumentGrain;
+  [
+    turned(id + '_bezel', 'bezel', 'x', annulus(0.0295, 0.0355, handX, boardX), [0, y, z]) + { sides: 24 },
+    turned(id, 'face', 'x', disc(0.0295, faceX, boardX), [0, y, z]) + { sides: 24 },
+    kit.xPrism(id + '_needle', 'pointer', [
+      [y - 0.016, z - 0.019], [y - 0.012, z - 0.022],
+      [y + 0.003, z - 0.002], [y - 0.003, z + 0.002],
+    ], [handX, faceX]),
+  ] + [
+    local markY = y + (if i == 0 then 0.024 else 0.016);
+    local markZ = z + i * 0.02;
+    box(id + '_tick_' + i, 'pointer', [handX, markY - 0.002, markZ - 0.002], [faceX, markY + 0.002, markZ + 0.002])
+    for i in [-1, 0, 1]
+  ];
+local instrumentPieces = [
+  box('board', 'board', [boardX, 0.828, 0.256], [0, 0.884, 0.484]),
+  box('speed_foot', 'board', [boardX, 0.816, 0.256], [0, 0.828, 0.328]),
+  box('revs_foot', 'board', [boardX, 0.816, 0.412], [0, 0.828, 0.484]),
+] + gauge('speed', 0.298) + gauge('revs', 0.442);
+// The rings, faces, hands and graduations are solid.
+local instrumentMass = kit.weigh(instrumentPieces, { board: controlStock, bezel: moulded, face: moulded, pointer: moulded });
+local instruments = compound('hatchback_instruments', instrumentMass, instrumentPieces, {
+  board: 'plastic-charcoal', bezel: 'plastic-black', face: 'plastic-grey', pointer: 'plastic-white',
+}) + { title: 'Hatchback instruments', voxelGrain: instrumentGrain };
 // Keep the full bench width ahead of the well returns and above their crowns. Only the
 // centre reaches back between the wells, with the cushion stepped onto the boot floor.
 local benchSide = 0.68;
@@ -787,6 +855,7 @@ local rows = [
   fuelTank,
   exhaust,
   dashboard,
+  instruments,
   rearSeat,
   parcelShelf,
   hoistFrameRail,

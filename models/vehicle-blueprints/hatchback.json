@@ -165,6 +165,18 @@
     },
     {
       "at": [
+        0.4375,
+        0,
+        0
+      ],
+      "id": "instruments",
+      "part": "hatchback_instruments",
+      "supportedBy": [
+        "dashboard"
+      ]
+    },
+    {
+      "at": [
         0.3,
         0.78,
         0.37
