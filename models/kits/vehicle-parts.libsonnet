@@ -93,7 +93,7 @@ local tail = {
 // A raised outer shoulder locates the loose cover; no attachment to the hatch.
 local shelf = {
   aft: -1.875, fore: -1.25, bottom: 0.89, seat: 0.9375,
-  inner: 0.53, shoulder: 0.625, half: 0.59,
+  inner: 0.53, shoulder: 0.625,
 };
 local shelfTrim = [
   box('shelf_ledge', 'trim', [shelf.aft, shelf.bottom, shelf.inner], [shelf.fore, shelf.seat, shelf.shoulder]),
@@ -463,8 +463,9 @@ local rearSeat = compound('hatchback_rear_seat', benchMass, benchPieces, { frame
 
 // Estimated sandwich: two 1 mm PP skins, 21 mm light cellular core and
 // 300 g/m² felt each side (allow 2 mm total loft); neglect edge binding.
+local boardHalfWidth = 0.59;
 local shelfPieces = [
-  box('board', 'felt', [-1.91, shelf.seat, -shelf.half], [-1.22, shelf.seat + 0.025, shelf.half]),
+  box('board', 'felt', [-1.91, shelf.seat, -boardHalfWidth], [-1.22, shelf.seat + 0.025, boardHalfWidth]),
 ];
 local shelfMass = kit.weigh(shelfPieces, { felt: { kgPerM2: 2 * 0.001 * 900 + 0.021 * 45 + 2 * 0.3 } });
 local parcelShelf = compound('hatchback_parcel_shelf', shelfMass, shelfPieces, { felt: 'felt-charcoal' }) + { title: 'Hatchback parcel shelf' };
