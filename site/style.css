@@ -381,13 +381,11 @@ dialog::backdrop {
 }
 .clip-group {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.clip-group:not(:last-child),
-.clips > .chip:has(+ .clip-group) {
-  margin-right: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
 }
 .clip-group-label {
   font-size: 11px;
