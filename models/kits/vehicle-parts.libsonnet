@@ -438,13 +438,24 @@ local strutMass = kit.weigh(strutPieces, {
 local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
                             { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
                             { hub: ['bearing', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
-local rearAxle = compound('hatchback_rear_axle', 30, [
-  box('beam', 'steel', [-1.1, 0.25, -0.56], [-1.02, 0.33, 0.56]),
+// Twist beam between two boxed arms, forward bushes and rear spring seats
+// against the raised boot floor. Stubs terminate on the brake backing plates.
+local axlePieces = [
+  box('beam', 'beam', [-1.125, 0.25, -0.46875], [-1.03125, 0.34375, 0.46875]),
 ] + bothSides([
-  box('trailing_arm', 'steel', [-1.3, 0.27, 0.56], [-0.96, 0.34, 0.6]),
-  box('stub', 'steel', [-1.31, 0.28, 0.6], [-1.23, 0.36, 0.645]),
-  turned('spring_seat', 'spring', 'y', disc(0.045, 0, 0.04), [-1.22, 0.34, 0.5]),
-]), { steel: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
+  box('trailing_arm', 'arm', [-1.34375, 0.25, 0.46875], [-1, 0.34375, 0.59375]),
+  box('pivot', 'bush', [-1.09375, 0.34375, 0.5], [-1, 0.38, 0.5625]),
+  box('stub', 'hub', [hb.rearAxle - 0.04, 0.276, 0.59375], [hb.rearAxle + 0.04, 0.356, 0.6875]),
+  turned('spring_seat', 'spring', 'y', disc(0.045, 0.34375, 0.38), [-1.25, 0, 0.53125]),
+]);
+// 3 mm open U beam, 2.5 mm boxed arms, rubber bushes, 55% steel hubs,
+// 30% steel spring/seat envelopes. No separate brake mass in the axle.
+local axleMass = kit.weigh(axlePieces, {
+  beam: { kgPerM: 3 * 0.09375 * steel(3).kgPerM2 }, arm: { closedKgPerM2: steel(2.5).kgPerM2 },
+  bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
+});
+local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
+  { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
 local engine = compound('hatchback_engine', 140, [
