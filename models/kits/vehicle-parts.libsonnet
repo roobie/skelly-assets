@@ -452,11 +452,12 @@ local axlePieces = [
   box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, 0.59375], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
   turned('spring_seat', 'spring', 'y', disc(0.045, 0.34375, 0.38), [-1.25, 0, 0.53125]),
 ]);
-// 3 mm open U beam, 2.5 mm boxed arms, the front's steel-sleeved rubber bush, 55% steel hubs,
+// 3 mm open U beam, 2.5 mm boxed arms, solid rubber bushes (unlike the front's sleeved bush: the rear
+// pivot is drawn too thin, 36.5 mm, for a sleeve), 55% steel hubs,
 // 30% steel spring/seat envelopes. No separate brake mass in the axle.
 local axleMass = kit.weigh(axlePieces, {
   beam: { kgPerM: 3 * beamSection * steel(3).kgPerM2 }, arm: { closedKgPerM2: steel(2.5).kgPerM2 },
-  bush: { kgPerM: pivotKgPerM }, hub: steelFill(0.55), spring: steelFill(0.30),
+  bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
 });
 local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
   { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
