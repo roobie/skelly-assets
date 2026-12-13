@@ -87,12 +87,24 @@ local tail = {
   lensFront: -1.96,
   lensTop: 0.88,
   returnEnd: -1.90,
+  trimIn: 0.7,
 };
+// Fixed moulded trim follows the step between the boot side and the wheel arch.
+// A raised outer shoulder locates the loose cover; no attachment to the hatch.
+local shelf = {
+  aft: -1.875, fore: -1.25, bottom: 0.89, seat: 0.9375,
+  inner: 0.53, shoulder: 0.625,
+};
+local shelfTrim = [
+  box('shelf_ledge', 'trim', [shelf.aft, shelf.bottom, shelf.inner], [shelf.fore, shelf.seat, shelf.shoulder]),
+  box('shelf_aft', 'trim', [shelf.aft, shelf.bottom, shelf.shoulder], [well.aft, hb.waist, tail.trimIn]),
+  box('shelf_fore', 'trim', [well.aft, shelf.bottom, shelf.shoulder], [shelf.fore, hb.waist, well.lip]),
+];
 local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
   box('boot_floor', 'pan', [tail.bumperFront, 0.38, well.inner], [well.aft, tail.floorTop, hb.skin]),
-  box('boot_side', 'trim', [tail.returnEnd, tail.floorTop, 0.7], [well.aft, hb.waist, hb.skin]),
+  box('boot_side', 'trim', [tail.returnEnd, tail.floorTop, tail.trimIn], [well.aft, hb.waist, hb.skin]),
   // Above the lens, step aft to meet the closed hatch edge without entering its sweep.
   box('lamp_seat', 'paint', [tail.lensFront, tail.threshold, hb.hatchSide], [tail.returnEnd, tail.lensTop, hb.skin]),
   box('lamp_return', 'paint', [hb.tailWaist, tail.lensTop, hb.hatchSide], [tail.returnEnd, hb.waist, hb.skin]),
@@ -102,7 +114,7 @@ local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, we
   box('quarter_lower', 'paint', [tail.bumperFront, hb.floor, hb.skin], [well.aft, tail.bumperTop, hb.side]),
   box('quarter_rear', 'paint', [tail.lensFront, tail.bumperTop, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
-] + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
+] + shelfTrim + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
   + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
 local screenTopBack = hb.cowl - hb.aLean;
 // Keep the inner jamb at the cowl. Set only the outer strip forward 4 mm for the hinge-side shut line.
@@ -221,6 +233,11 @@ local shellMass = kit.weigh(shellPieces, {
                         2 * hb.skin * (tail.bumperFront - tail.panelBack)),
   rear_return: foldedWeb(2 * hb.skin * (tail.threshold - tail.floorTop), tail.returnEnd - tail.bumperFront,
                          2 * hb.hatchSide * (tail.returnEnd - tail.bumperFront)),
+} + {
+  // Open against the existing cards. Two horizontal skins and only the exposed
+  // inboard returns; omit end caps, no double wall inside the step.
+  [p.id + side]: boxSheets(p, card, [0, 2, if p.id == 'shelf_ledge' then 1 else (hb.waist - shelf.seat) / (hb.waist - shelf.bottom)])
+  for p in shelfTrim for side in ['_near', '_far']
 } + {
   ['lamp_seat' + side]: lampWeb(tail.lensFront, tail.lensTop - tail.threshold) for side in ['_near', '_far']
 } + {
@@ -443,6 +460,15 @@ local benchMass = kit.weigh(benchPieces, {
   for p in benchPieces if std.startsWith(p.id, 'back')
 } + { cushion_rear: padding(0.55 - 0.48) });
 local rearSeat = compound('hatchback_rear_seat', benchMass, benchPieces, { frame: 'steel-grey', cloth: 'cloth-seat' }) + { title: 'Hatchback rear seat' };
+
+// Estimated sandwich: two 1 mm PP skins, 21 mm light cellular core and
+// 300 g/m² felt each side (allow 2 mm total loft); neglect edge binding.
+local boardHalfWidth = 0.59;
+local shelfPieces = [
+  box('board', 'felt', [-1.91, shelf.seat, -boardHalfWidth], [-1.22, shelf.seat + 0.025, boardHalfWidth]),
+];
+local shelfMass = kit.weigh(shelfPieces, { felt: { kgPerM2: 2 * 0.001 * 900 + 0.021 * 45 + 2 * 0.3 } });
+local parcelShelf = compound('hatchback_parcel_shelf', shelfMass, shelfPieces, { felt: 'felt-charcoal' }) + { title: 'Hatchback parcel shelf' };
 
 // Load bodies, authored where they sit on their host and fitted at its origin. Floor edges lie on the 0.1 m
 // inventory cell lattice, so cargo spaces can cover the whole floor.
@@ -762,6 +788,7 @@ local rows = [
   exhaust,
   dashboard,
   rearSeat,
+  parcelShelf,
   hoistFrameRail,
   hoistCrossmember,
   hoistWheel,

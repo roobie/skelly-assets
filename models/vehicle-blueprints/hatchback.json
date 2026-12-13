@@ -205,6 +205,18 @@
         0,
         0
       ],
+      "id": "parcel_shelf",
+      "part": "hatchback_parcel_shelf",
+      "supportedBy": [
+        "shell"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
       "id": "front_door_near",
       "part": "hatchback_front_door",
       "supportedBy": [
