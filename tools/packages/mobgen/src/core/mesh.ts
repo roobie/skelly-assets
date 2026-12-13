@@ -2,6 +2,11 @@
 // owned by a different bone — never smoothed across the joint — so a bent
 // joint shows a closed cut face rather than a hole into the body. Only faces of equal colour
 // merge.
+//
+// A body plan may also tag cells with a wear region, which a garment can hide (docs/decisions/0012-hidden-body.md).
+// Hiding one region must leave a closed surface, so where a cell of one region meets a hideable cell of another
+// region of the same bone, the face toward it is emitted as well, as a face toward another bone is. Such a face
+// reports its own bone as its neighbour, so it lies inside the body and a part's export leaves it out.
 
 import { cellIndex, type Voxels } from './voxelize.ts';
 
@@ -15,6 +20,9 @@ export interface BoneMesh {
    * empty space. Dismemberment's gore effect uses this: a face whose neighbour bone is severed, on a bone
    * that isn't, is a fresh cut and gets tinted (see packages/mobgen/src/mob/crowd.ts's fragment shader patch). */
   readonly neighbourBone: Int32Array;
+  /** The one-based wear region owning each vertex's face, 0 where a garment never hides it. Present only when the
+   * body plan tags regions (see MeshOptions.regions). */
+  readonly region?: Uint8Array;
   /** Present only for per-cell meshing; each quad belongs to one grid cell. */
   readonly cellIndex?: Uint32Array;
   readonly indices: Uint32Array;
@@ -34,6 +42,7 @@ interface Builder {
   normals: number[];
   colors: number[];
   neighbourBone: number[];
+  region: number[];
   cellIndex: number[];
   indices: number[];
 }
@@ -43,6 +52,7 @@ const newBuilder = (): Builder => ({
   normals: [],
   colors: [],
   neighbourBone: [],
+  region: [],
   cellIndex: [],
   indices: [],
 });
@@ -55,6 +65,8 @@ interface Quad {
   readonly color: number;
   /** -1 for a face exposed to empty space — see BoneMesh.neighbourBone. */
   readonly neighbourBone: number;
+  /** The wear region of the cell the face belongs to, 0 for none. */
+  readonly region: number;
   readonly cellIndex: number;
 }
 
@@ -65,6 +77,7 @@ const emitQuad = (b: Builder, quad: Quad): void => {
     b.normals.push(quad.normal[0], quad.normal[1], quad.normal[2]);
     b.colors.push(quad.color);
     b.neighbourBone.push(quad.neighbourBone);
+    b.region.push(quad.region);
     b.cellIndex.push(quad.cellIndex);
   }
   const tris = quad.reversed ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
@@ -156,19 +169,25 @@ const greedyMerge = (
 };
 
 /** Merge-key encoding shared by maskX/Y/Z: 0 means "not exposed" (greedyMerge's own sentinel), otherwise
- * `1 + color * neighbourSlots + neighbourSlot` — colour and the exposed face's neighbour bone both fold
- * into one key so greedy merging never joins two faces that differ in either (a cut's edge must stay its
- * own quad so its neighbourBone is uniform across it). `neighbourSlot` is 0 for an empty neighbour, or
- * `voxels.owner`'s own raw value (ownerBoneIndex + 1) for a bone neighbour; `neighbourSlots` is boneCount
- * + 1, one slot per possible owner value. */
-const encodeMaskValue = (color: number, neighbourSlot: number, neighbourSlots: number): number =>
-  1 + color * neighbourSlots + neighbourSlot;
+ * `1 + (color * neighbourSlots + neighbourSlot) * regionSlots + region` — colour, the exposed face's neighbour
+ * bone and its wear region all fold into one key so greedy merging never joins two faces that differ in any
+ * (a cut's edge must stay its own quad so its neighbourBone is uniform across it, and a hidden region's faces
+ * must not share a quad with another's). `neighbourSlot` is 0 for an empty neighbour, or `voxels.owner`'s own
+ * raw value (ownerBoneIndex + 1) for a bone neighbour; `neighbourSlots` is boneCount + 1, one slot per
+ * possible owner value; `region` is 0 for none, else the one-based wear region of `regionSlots` - 1. */
+const encodeMaskValue = (
+  face: { readonly color: number; readonly neighbourSlot: number; readonly region: number },
+  pass: Pick<AxisPass, 'neighbourSlots' | 'regionSlots'>,
+): number => 1 + (face.color * pass.neighbourSlots + face.neighbourSlot) * pass.regionSlots + face.region;
 
-const decodeColor = (value: number, neighbourSlots: number): number => Math.floor((value - 1) / neighbourSlots);
-
-const decodeNeighbourBone = (value: number, neighbourSlots: number): number => {
-  const slot = (value - 1) % neighbourSlots;
-  return slot === 0 ? -1 : slot - 1;
+const decodeMaskValue = (value: number, pass: Pick<AxisPass, 'neighbourSlots' | 'regionSlots'>) => {
+  const key = value - 1;
+  const slot = Math.floor(key / pass.regionSlots) % pass.neighbourSlots;
+  return {
+    color: Math.floor(key / (pass.regionSlots * pass.neighbourSlots)),
+    neighbourBone: slot === 0 ? -1 : slot - 1,
+    region: key % pass.regionSlots,
+  };
 };
 
 const owns = (voxels: Voxels, boneIndex: number, cell: Point): boolean => {
@@ -233,32 +252,46 @@ const boneBounds = (voxels: Voxels, boneCount: number): (Bounds | undefined)[] =
   return bounds;
 };
 
-/** One bone, one of its 6 face directions. `neighbourSlots` is boneCount + 1 — see encodeMaskValue. */
+/** One bone, one of its 6 face directions. `neighbourSlots` is boneCount + 1 and `regionSlots` the region count + 1
+ * (1 without regions) — see encodeMaskValue. */
 interface AxisPass {
   readonly boneIndex: number;
   readonly bounds: Bounds;
   readonly positive: boolean;
   readonly neighbourSlots: number;
+  readonly regionSlots: number;
+  /** The wear region of every cell, as voxels.owner indexes them. */
+  readonly regions: Uint8Array | undefined;
   readonly perCell: boolean;
 }
 
-/** Exposure mask for one X-slice: encodeMaskValue(colour, neighbourSlot) where this bone owns the cell and
- * its +/-X neighbour doesn't (empty, or a different bone — see the module doc comment). */
+/** The merge key of the face of `cell` toward `neighbour`, or 0 where there is none: the neighbour is empty or
+ * another bone's, or the same bone's in another region that a garment can hide, whose hiding would otherwise open a
+ * hole where this face's cell meets it. A region never hidden (0) needs no such face from its neighbours. */
+const faceValue = (voxels: Voxels, pass: AxisPass, cell: Point, neighbour: Point): number => {
+  const neighbourSlot = ownerSlotAt(voxels, neighbour);
+  const region = pass.regions?.[cellIndex(voxels.dims, ...cell)] ?? 0;
+  if (neighbourSlot === pass.boneIndex + 1) {
+    const beside = pass.regions?.[cellIndex(voxels.dims, ...neighbour)] ?? 0;
+    if (beside === 0 || beside === region) {
+      return 0;
+    }
+  }
+  return encodeMaskValue({ color: colorAt(voxels, cell), neighbourSlot, region }, pass);
+};
+
+/** Exposure mask for one X-slice: faceValue where this bone owns the cell (see the module doc comment). */
 const maskX = (voxels: Voxels, pass: AxisPass, i: number, dimU: number): Int32Array => {
-  const { bounds, boneIndex, positive, neighbourSlots } = pass;
+  const { bounds, boneIndex, positive } = pass;
   const mask = new Int32Array(dimU * (bounds.kMax - bounds.kMin + 1));
   for (let k = bounds.kMin; k <= bounds.kMax; k++) {
     for (let j = bounds.jMin; j <= bounds.jMax; j++) {
-      if (!owns(voxels, boneIndex, [i, j, k])) {
-        continue;
-      }
-      const ni = positive ? i + 1 : i - 1;
-      const neighbourSlot = ownerSlotAt(voxels, [ni, j, k]);
-      if (neighbourSlot !== boneIndex + 1) {
-        mask[j - bounds.jMin + (k - bounds.kMin) * dimU] = encodeMaskValue(
-          colorAt(voxels, [i, j, k]),
-          neighbourSlot,
-          neighbourSlots,
+      if (owns(voxels, boneIndex, [i, j, k])) {
+        mask[j - bounds.jMin + (k - bounds.kMin) * dimU] = faceValue(
+          voxels,
+          pass,
+          [i, j, k],
+          [positive ? i + 1 : i - 1, j, k],
         );
       }
     }
@@ -267,7 +300,7 @@ const maskX = (voxels: Voxels, pass: AxisPass, i: number, dimU: number): Int32Ar
 };
 
 const meshX = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
-  const { bounds, positive, neighbourSlots } = pass;
+  const { bounds, positive } = pass;
   const dimU = bounds.jMax - bounds.jMin + 1;
   const dimV = bounds.kMax - bounds.kMin + 1;
   for (let i = bounds.iMin; i <= bounds.iMax; i++) {
@@ -282,14 +315,11 @@ const meshX = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
         [x, edgeY(voxels, j0 + rect.su), edgeZ(voxels, k0 + rect.sv)],
         [x, edgeY(voxels, j0), edgeZ(voxels, k0 + rect.sv)],
       ];
-      const color = decodeColor(value, neighbourSlots);
-      const neighbourBone = decodeNeighbourBone(value, neighbourSlots);
       emitQuad(b, {
         corners,
         normal: [positive ? 1 : -1, 0, 0],
         reversed: !positive,
-        color,
-        neighbourBone,
+        ...decodeMaskValue(value, pass),
         cellIndex: cellIndex(voxels.dims, i, j0, k0),
       });
     });
@@ -298,20 +328,16 @@ const meshX = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
 
 /** mask axes: u = k (Z), v = i (X); u x v = +Y, matching meshY's winding convention. */
 const maskY = (voxels: Voxels, pass: AxisPass, j: number, dimU: number): Int32Array => {
-  const { bounds, boneIndex, positive, neighbourSlots } = pass;
+  const { bounds, boneIndex, positive } = pass;
   const mask = new Int32Array(dimU * (bounds.iMax - bounds.iMin + 1));
   for (let i = bounds.iMin; i <= bounds.iMax; i++) {
     for (let k = bounds.kMin; k <= bounds.kMax; k++) {
-      if (!owns(voxels, boneIndex, [i, j, k])) {
-        continue;
-      }
-      const nj = positive ? j + 1 : j - 1;
-      const neighbourSlot = ownerSlotAt(voxels, [i, nj, k]);
-      if (neighbourSlot !== boneIndex + 1) {
-        mask[k - bounds.kMin + (i - bounds.iMin) * dimU] = encodeMaskValue(
-          colorAt(voxels, [i, j, k]),
-          neighbourSlot,
-          neighbourSlots,
+      if (owns(voxels, boneIndex, [i, j, k])) {
+        mask[k - bounds.kMin + (i - bounds.iMin) * dimU] = faceValue(
+          voxels,
+          pass,
+          [i, j, k],
+          [i, positive ? j + 1 : j - 1, k],
         );
       }
     }
@@ -320,7 +346,7 @@ const maskY = (voxels: Voxels, pass: AxisPass, j: number, dimU: number): Int32Ar
 };
 
 const meshY = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
-  const { bounds, positive, neighbourSlots } = pass;
+  const { bounds, positive } = pass;
   const dimU = bounds.kMax - bounds.kMin + 1;
   const dimV = bounds.iMax - bounds.iMin + 1;
   for (let j = bounds.jMin; j <= bounds.jMax; j++) {
@@ -335,14 +361,11 @@ const meshY = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
         [edgeX(voxels, i0 + rect.sv), y, edgeZ(voxels, k0 + rect.su)],
         [edgeX(voxels, i0 + rect.sv), y, edgeZ(voxels, k0)],
       ];
-      const color = decodeColor(value, neighbourSlots);
-      const neighbourBone = decodeNeighbourBone(value, neighbourSlots);
       emitQuad(b, {
         corners,
         normal: [0, positive ? 1 : -1, 0],
         reversed: !positive,
-        color,
-        neighbourBone,
+        ...decodeMaskValue(value, pass),
         cellIndex: cellIndex(voxels.dims, i0, j, k0),
       });
     });
@@ -351,20 +374,16 @@ const meshY = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
 
 /** mask axes: u = i (X), v = j (Y); u x v = +Z, matching meshZ's winding convention. */
 const maskZ = (voxels: Voxels, pass: AxisPass, k: number, dimU: number): Int32Array => {
-  const { bounds, boneIndex, positive, neighbourSlots } = pass;
+  const { bounds, boneIndex, positive } = pass;
   const mask = new Int32Array(dimU * (bounds.jMax - bounds.jMin + 1));
   for (let j = bounds.jMin; j <= bounds.jMax; j++) {
     for (let i = bounds.iMin; i <= bounds.iMax; i++) {
-      if (!owns(voxels, boneIndex, [i, j, k])) {
-        continue;
-      }
-      const nk = positive ? k + 1 : k - 1;
-      const neighbourSlot = ownerSlotAt(voxels, [i, j, nk]);
-      if (neighbourSlot !== boneIndex + 1) {
-        mask[i - bounds.iMin + (j - bounds.jMin) * dimU] = encodeMaskValue(
-          colorAt(voxels, [i, j, k]),
-          neighbourSlot,
-          neighbourSlots,
+      if (owns(voxels, boneIndex, [i, j, k])) {
+        mask[i - bounds.iMin + (j - bounds.jMin) * dimU] = faceValue(
+          voxels,
+          pass,
+          [i, j, k],
+          [i, j, positive ? k + 1 : k - 1],
         );
       }
     }
@@ -373,7 +392,7 @@ const maskZ = (voxels: Voxels, pass: AxisPass, k: number, dimU: number): Int32Ar
 };
 
 const meshZ = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
-  const { bounds, positive, neighbourSlots } = pass;
+  const { bounds, positive } = pass;
   const dimU = bounds.iMax - bounds.iMin + 1;
   const dimV = bounds.jMax - bounds.jMin + 1;
   for (let k = bounds.kMin; k <= bounds.kMax; k++) {
@@ -388,14 +407,11 @@ const meshZ = (voxels: Voxels, pass: AxisPass, b: Builder): void => {
         [edgeX(voxels, i0 + rect.su), edgeY(voxels, j0 + rect.sv), z],
         [edgeX(voxels, i0), edgeY(voxels, j0 + rect.sv), z],
       ];
-      const color = decodeColor(value, neighbourSlots);
-      const neighbourBone = decodeNeighbourBone(value, neighbourSlots);
       emitQuad(b, {
         corners,
         normal: [0, 0, positive ? 1 : -1],
         reversed: !positive,
-        color,
-        neighbourBone,
+        ...decodeMaskValue(value, pass),
         cellIndex: cellIndex(voxels.dims, i0, j0, k),
       });
     });
@@ -406,12 +422,11 @@ const meshOneBone = (
   voxels: Voxels,
   boneIndex: number,
   bounds: Bounds,
-  neighbourSlots: number,
-  perCell: boolean,
+  slots: Pick<AxisPass, 'neighbourSlots' | 'regionSlots' | 'regions' | 'perCell'>,
 ): BoneMesh => {
   const b = newBuilder();
   for (const positive of [true, false]) {
-    const pass: AxisPass = { boneIndex, bounds, positive, neighbourSlots, perCell };
+    const pass: AxisPass = { boneIndex, bounds, positive, ...slots };
     meshX(voxels, pass, b);
     meshY(voxels, pass, b);
     meshZ(voxels, pass, b);
@@ -421,25 +436,35 @@ const meshOneBone = (
     normals: new Float32Array(b.normals),
     colors: new Uint8Array(b.colors),
     neighbourBone: new Int32Array(b.neighbourBone),
-    ...(perCell ? { cellIndex: new Uint32Array(b.cellIndex) } : {}),
+    ...(slots.regions ? { region: new Uint8Array(b.region) } : {}),
+    ...(slots.perCell ? { cellIndex: new Uint32Array(b.cellIndex) } : {}),
     indices: new Uint32Array(b.indices),
     triangles: b.indices.length / 3,
   };
 };
 
+export interface MeshOptions {
+  readonly perCell?: boolean;
+  /** The one-based wear region of every cell (voxels.owner's indexing), 0 for none, and how many regions there are:
+   * a region's faces never merge with another's, and each bone's cells beside a hideable region of the same bone
+   * get the face toward it (see the module doc comment). */
+  readonly regions?: { readonly cells: Uint8Array; readonly count: number };
+}
+
 /** Meshes every bone that owns at least one voxel; bones with none are left out. */
-export const meshBones = (
-  voxels: Voxels,
-  boneCount: number,
-  options: { readonly perCell?: boolean } = {},
-): Map<number, BoneMesh> => {
+export const meshBones = (voxels: Voxels, boneCount: number, options: MeshOptions = {}): Map<number, BoneMesh> => {
   const bounds = boneBounds(voxels, boneCount);
-  const neighbourSlots = boneCount + 1; // 0 = empty, else ownerBoneIndex + 1 — see encodeMaskValue
+  const slots = {
+    neighbourSlots: boneCount + 1, // 0 = empty, else ownerBoneIndex + 1 — see encodeMaskValue
+    regionSlots: (options.regions?.count ?? 0) + 1,
+    regions: options.regions?.cells,
+    perCell: options.perCell ?? false,
+  };
   const out = new Map<number, BoneMesh>();
   for (let boneIndex = 0; boneIndex < boneCount; boneIndex++) {
     const bb = bounds[boneIndex];
     if (bb) {
-      out.set(boneIndex, meshOneBone(voxels, boneIndex, bb, neighbourSlots, options.perCell ?? false));
+      out.set(boneIndex, meshOneBone(voxels, boneIndex, bb, slots));
     }
   }
   return out;

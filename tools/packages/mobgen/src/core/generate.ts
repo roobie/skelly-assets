@@ -51,6 +51,18 @@ export const sampleParams = (
   return out;
 };
 
+/** The surfaces of a body a garment may hide, finer than a bone where a bone spans more than one (a humanoid's
+ * shoulders share the chest bone, its toes the foot's). A plan lists only what a worn shell is declared to enclose
+ * (docs/decisions/0012-hidden-body.md), never the bodies' whole anatomy: hiding a region no shell encloses would open a
+ * hole. */
+export interface WearRegionDef {
+  /** Every region the plan can tag, in table order. */
+  readonly names: readonly string[];
+  /** Tags each occupied cell of the final voxels with the one-based index into `names` of the region it lies in, or 0
+   * for none; the array indexes cells as `voxels.owner` does. It changes no ownership, mass, hull, contact or hit box. */
+  readonly classify: (body: Body, voxels: Voxels) => Uint8Array;
+}
+
 export interface BodyPlanDef {
   readonly sample: (
     rng: Rng,
@@ -66,6 +78,8 @@ export interface BodyPlanDef {
   /** Bones forming each hit region, for plans a consumer resolves shots against; a bone missing from a
    * realized body adds nothing. Region membership is the plan's, because each skeleton names its own bones. */
   readonly regionBones?: Readonly<Record<BodyRegion, readonly string[]>>;
+  /** The regions a garment can hide on this plan's bodies, for plans that dress. */
+  readonly wearRegions?: WearRegionDef;
 }
 
 const BODY_PLANS = new Map<BodyPlan, BodyPlanDef>();
@@ -170,11 +184,31 @@ export const resolveSupportBones = (template: Template, body: Body, voxels: Voxe
   return supportBones;
 };
 
+/** The wear regions a realized body provides: only those with cells, in the plan's order, and each cell's index. */
+export interface RealizedWearRegions {
+  readonly names: readonly string[];
+  /** One-based index into `names` per cell, 0 for none; indexed as `voxels.owner` is. */
+  readonly cells: Uint8Array;
+}
+
+/** The plan's classification, less the regions this body has no cell of, so a table advertises only what the figure
+ * provides. */
+const realizeWearRegions = (def: WearRegionDef, body: Body, voxels: Voxels): RealizedWearRegions => {
+  const tagged = def.classify(body, voxels);
+  const used = new Set(tagged);
+  used.delete(0);
+  const kept = def.names.filter((_, index) => used.has(index + 1));
+  const renumbered = Uint8Array.from(tagged, (region) => (region === 0 ? 0 : kept.indexOf(def.names[region - 1]!) + 1));
+  return { names: kept, cells: renumbered };
+};
+
 export interface Realized {
   readonly profile: ValidationProfile;
   readonly supportBones: ReadonlySet<string>;
   readonly body: Body;
   readonly voxels: Voxels;
+  /** Present when the plan has wear regions and the body has any. */
+  readonly wearRegions?: RealizedWearRegions;
   readonly meshes: ReadonlyMap<number, BoneMesh>;
   readonly report: Report;
 }
@@ -197,7 +231,14 @@ export const realize = (genome: Genome, options: RealizeOptions = {}): Realized 
         voxelize(build({ ...genome, voxelSize: template.voxelSize }), template.voxelSize, genome.seed))
       : undefined;
   const voxels = voxelize(body, genome.voxelSize, genome.seed);
-  const meshes = meshBones(voxels, body.bones.length);
+  const regionDef = planOf(template.bodyPlan).wearRegions;
+  const tagged = regionDef === undefined ? undefined : realizeWearRegions(regionDef, body, voxels);
+  const wearRegions = tagged === undefined || tagged.names.length === 0 ? undefined : tagged;
+  const meshes = meshBones(
+    voxels,
+    body.bones.length,
+    wearRegions === undefined ? {} : { regions: { cells: wearRegions.cells, count: wearRegions.names.length } },
+  );
   const supportBones = resolveSupportBones(template, body, voxels);
   const scaledBudgets = budgetsForGenome(template, genome);
   // Silhouette LOD is a draw-cost contract: omit voxel/group budgets entirely. The recommended
@@ -228,7 +269,7 @@ export const realize = (genome: Genome, options: RealizeOptions = {}): Realized 
     supportBones,
     budgets,
   });
-  return { profile, supportBones, body, voxels, meshes, report };
+  return { profile, supportBones, body, voxels, ...(wearRegions === undefined ? {} : { wearRegions }), meshes, report };
 };
 
 export interface ValidGeneration {
