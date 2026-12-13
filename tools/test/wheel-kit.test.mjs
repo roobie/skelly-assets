@@ -12,7 +12,7 @@ import { shapes, touches } from './pieces.mjs';
 /** @typedef {Record<string, WheelPart> & { wheel: WheelPart }} BrakeSites Each site of a fitting and the part drawn at it. */
 /** @typedef {Record<'plate' | 'shoes' | 'cylinder', WheelPart>} DrumSalvage The rows a game yields from a drum's fused shoes. */
 /** @typedef {{ class: string; kind: string; sites: BrakeSites; salvage?: DrumSalvage }} WheelBrake A wheel fitted with one admitted (class, kind) brake; a drum has `salvage`. */
-/** @typedef {{ defaultClass: string; tyre: WheelPart; rim: WheelPart; unbraked: string[]; brakes: WheelBrake[] }} WheelCorner */
+/** @typedef {{ tyre: WheelPart; rim: WheelPart; unbraked: string[]; brakes: WheelBrake[] }} WheelCorner */
 
 // Each wheel fitted at one near-side spot with each admitted (class, kind) brake option, each part moved to where its
 // site puts it; the wheel's tyre and rim rows in the wheel's frame at that spot; and a drum brake's backing plate,
@@ -37,7 +37,6 @@ const { rowIds, wheels: fittings } = JSON.parse(
     rowIds: [row.id for row in wheel.rows],
     wheels: {
       [name]: {
-        defaultClass: wheels[name].class,
         tyre: drawn(wheels[name].tyre.id),
         rim: drawn(wheels[name].rim.id),
         unbraked: std.objectFields(fitted(name, null)),
@@ -194,8 +193,15 @@ test('every part of a wheel and its brake rests on another and cuts into none', 
   }
 });
 
-test('pair rejects too-small bore and wrong rim face, and allows brake=null for non-kit wheels', () => {
-  const probe = (/** @type {string} */ expr) =>
+test('pair rejects too-small bore, wrong rim face, and unmounted cross-class calls, and allows brake=null for non-kit wheels', () => {
+  /** @typedef {{ id: string; part: string; at: number[]; mirror?: boolean }} ProbeSite */
+  /** @typedef {{ class: string; kind: string }} BrakeOption */
+  /**
+   * @template T
+   * @param {string} expr
+   * @returns {T}
+   */
+  const probe = (expr) =>
     JSON.parse(
       evaluateJsonnet(`
         local k = import 'models/vehicles/kit.libsonnet';
@@ -207,52 +213,75 @@ test('pair rejects too-small bore and wrong rim face, and allows brake=null for 
               disc: classes.light.disc + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain } },
               drum: classes.light.drum + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain } },
             },
+            probe_oversize: {
+              disc: classes.heavy.disc + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain } },
+              drum: classes.medium.drum + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain } },
+            },
+            probe_face: {
+              disc: classes.light.disc + { mount: { datum: 'face', face: 0.030 } },
+            },
           },
         };
         ${expr}
       `),
     );
 
-  // Too-small bore: light 16-inch rim (bore 0.183 m) cannot take heavy disc (outer 0.25 m) or medium drum (outer 0.216 m).
+  // Too-small bore on a mount-declaring class: light 16-inch rim (bore 0.183 m, face 0.030 m) cannot take heavy disc
+  // (outer 0.25 m) or medium drum (outer 0.216 m).
   assert.throws(
-    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [0, 0, 0], 'disc', null, 'heavy')`),
-    /wheel_205_55r16's rim does not fit heavy disc brake/,
+    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [0, 0, 0], 'disc', null, 'probe_oversize')`),
+    /wheel_205_55r16's rim does not admit probe_oversize disc brake/,
   );
   assert.throws(
-    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [0, 0, 0], 'drum', null, 'medium')`),
-    /wheel_205_55r16's rim does not fit medium drum brake/,
+    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [0, 0, 0], 'drum', null, 'probe_oversize')`),
+    /wheel_205_55r16's rim does not admit probe_oversize drum brake/,
   );
 
-  // Wrong face: heavy 22.5-inch rim has face 0.04 m, which does not match centre datum's 0.030 m face.
+  // Unmounted cross-class call: light disc has no `mount`, so pair rejects fitting it on the drum-only medium wheel.
+  assert.throws(
+    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_8_25_20', [0, 0, 0], 'disc', null, 'light')`),
+    /wheel_8_25_20's rim does not admit light disc brake/,
+  );
+
+  // Unknown wheel in brakes(name, class) even when class is explicit.
+  assert.throws(() => probe(`wheel.brakes('unknown_wheel', 'light')`), /unknown wheel unknown_wheel/);
+
+  // Wrong face: heavy 22.5-inch rim has face 0.04 m, which does not match 0.030 m for either centre or face datum.
   assert.throws(
     () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_295_80r22_5', [0, 0, 0], 'disc', null, 'probe_centre')`),
-    /wheel_295_80r22_5's rim does not fit probe_centre disc brake/,
+    /wheel_295_80r22_5's rim does not admit probe_centre disc brake/,
   );
   assert.throws(
     () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_295_80r22_5', [0, 0, 0], 'drum', null, 'probe_centre')`),
-    /wheel_295_80r22_5's rim does not fit probe_centre drum brake/,
+    /wheel_295_80r22_5's rim does not admit probe_centre drum brake/,
+  );
+  assert.throws(
+    () => probe(`wheel.pair(site.kit, 'wheel', 'wheel_295_80r22_5', [0, 0, 0], 'disc', null, 'probe_face')`),
+    /wheel_295_80r22_5's rim does not admit probe_face disc brake/,
   );
 
   // Matching centre datum: sites sit at the wheel centre (dz = 0), and brakeOptions admits it only for matching rims.
   const at = [1, 0.35, 0.8];
+  /** @type {ProbeSite[]} */
   const discSites = probe(
     `wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [1, 0.35, 0.8], 'disc', null, 'probe_centre')`,
   );
-  const nearDiscSites = discSites.filter((/** @type {{ mirror?: boolean }} */ s) => !s.mirror);
+  const nearDiscSites = discSites.filter((s) => !s.mirror);
   assert.deepEqual(
-    nearDiscSites.map((/** @type {{ id: string; at: number[] }} */ s) => [s.id, s.at]),
+    nearDiscSites.map((s) => [s.id, s.at]),
     [
       ['wheel_near', at],
       ['wheel_brake_disc_near', at],
       ['wheel_caliper_near', at],
     ],
   );
+  /** @type {ProbeSite[]} */
   const drumSites = probe(
     `wheel.pair(site.kit, 'wheel', 'wheel_205_55r16', [1, 0.35, 0.8], 'drum', null, 'probe_centre')`,
   );
-  const nearDrumSites = drumSites.filter((/** @type {{ mirror?: boolean }} */ s) => !s.mirror);
+  const nearDrumSites = drumSites.filter((s) => !s.mirror);
   assert.deepEqual(
-    nearDrumSites.map((/** @type {{ id: string; at: number[] }} */ s) => [s.id, s.at]),
+    nearDrumSites.map((s) => [s.id, s.at]),
     [
       ['wheel_near', at],
       ['wheel_brake_drum_near', at],
@@ -260,27 +289,27 @@ test('pair rejects too-small bore and wrong rim face, and allows brake=null for 
     ],
   );
 
+  /** @type {BrakeOption[]} */
   const lightOpts = probe(`wheel.brakeOptions('wheel_205_55r16')`);
-  assert.ok(
-    lightOpts.some(
-      (/** @type {{ class: string; kind: string }} */ o) => o.class === 'probe_centre' && o.kind === 'disc',
-    ),
-  );
-  assert.ok(
-    lightOpts.some(
-      (/** @type {{ class: string; kind: string }} */ o) => o.class === 'probe_centre' && o.kind === 'drum',
-    ),
-  );
+  assert.ok(lightOpts.some((o) => o.class === 'probe_centre' && o.kind === 'disc'));
+  assert.ok(lightOpts.some((o) => o.class === 'probe_centre' && o.kind === 'drum'));
+  assert.ok(lightOpts.some((o) => o.class === 'probe_face' && o.kind === 'disc'));
+  assert.ok(!lightOpts.some((o) => o.class === 'probe_oversize'));
+  /** @type {BrakeOption[]} */
   const heavyOpts = probe(`wheel.brakeOptions('wheel_295_80r22_5')`);
-  assert.ok(!heavyOpts.some((/** @type {{ class: string }} */ o) => o.class === 'probe_centre'));
+  assert.ok(!heavyOpts.some((o) => o.class === 'probe_centre'));
+  assert.ok(!heavyOpts.some((o) => o.class === 'probe_face'));
 
   // Non-kit wheel with brake = null (as bus-body and truck-cab pass) must not fail fit or wheel lookup.
+  /** @type {ProbeSite[]} */
   const unbraked = probe(`wheel.pair(site.kit, 'wheel', 'wheel_8r19_5', [0, 0, 0], null, 'front_axle')`);
   assert.equal(unbraked.length, 2);
-  assert.equal(unbraked[0].part, 'wheel_8r19_5');
+  assert.equal(itemAt(unbraked, 0).part, 'wheel_8r19_5');
 });
 
 test('weighed brake specs flow through parts(b), shoeAssembly and brakeMass', () => {
+  /** @typedef {{ massKg: number; pieceMassKg: Record<string, number> }} WeighedPart */
+  /** @type {{ discMass: number; drumMass: number; disc: WeighedPart; caliper: WeighedPart; drum: WeighedPart; plate: WeighedPart; shoes: WeighedPart; cyl: WeighedPart; assembly: WeighedPart }} */
   const result = JSON.parse(
     evaluateJsonnet(`
       local classes = import 'models/vehicles/wheel-classes.libsonnet';

@@ -168,18 +168,20 @@ local partRow(p) = k.compound(p.id, p.mass, p.pieces, p.finish) + { title: p.tit
 local totalMass(parts) =
   local sum = std.sum([massValue(p.mass) for p in parts]);
   if std.any([std.isObject(p.mass) for p in parts]) then std.round(10 * sum) / 10 else sum;
-local combinePartMass(parts, fallback) =
-  local weighed = [std.isObject(p.mass) for p in parts];
+// Legacy flat specs preserve `(total - drum)` IEEE-754 order for sidecar hash stability until flat classes convert to
+// `weigh`.
+local shoeAssemblyMass(totalMass, drumMass, loose) =
+  local weighed = [std.isObject(p.mass) for p in loose];
   assert std.all(weighed) || !std.any(weighed) : 'a fused brake part mixes weighed and flat rows';
   if std.all(weighed) then {
-    massKg: std.round(10 * std.sum([massValue(p.mass) for p in parts])) / 10,
-    pieceMassKg: std.foldl(function(all, p) all + p.mass.pieceMassKg, parts, {}),
-  } else fallback;
+    massKg: std.round(10 * std.sum([massValue(p.mass) for p in loose])) / 10,
+    pieceMassKg: std.foldl(function(all, p) all + p.mass.pieceMassKg, loose, {}),
+  } else totalMass - drumMass;
 local mountDatum(b) =
   local datum = std.get(std.get(b, 'mount', {}), 'datum', 'face');
   assert datum == 'face' || datum == 'centre' : 'unknown brake mount datum: ' + datum;
   datum;
-local mountFits(b, r) = mountDatum(b) == 'face' || r.face == b.mount.face;
+local mountFits(b, r) = !std.objectHas(b, 'mount') || (mountDatum(b) != null && r.face == b.mount.face);
 
 // Each kind of brake: its atomic parts and their masses, whether it fits a rim, and its parts' sites about the wheel,
 // each as the suffix of the wheel's site, the part and where its origin sits along the axle in the wheel's frame. A
@@ -231,17 +233,19 @@ local kinds = {
       local ps = self.parts(b);
       local loose = ps[1:];
       local a = shoeAssembly(b);
-      local fallbackMass = self.mass(b) - massValue(ps[0].mass);
       local assembly = {
         id: b.shoeAssembly.id,
         title: b.shoeAssembly.title,
         pieces: a.pieces,
         finish: a.finish,
-        mass: combinePartMass(loose, fallbackMass),
+        mass: shoeAssemblyMass(totalMass(ps), massValue(ps[0].mass), loose),
       };
       [partRow(ps[0]), partRow(assembly)] + [partRow(p) for p in loose],
   },
 };
+local admits(w, classes, c, kind) =
+  (c == w.class || std.objectHas(classes[c][kind], 'mount')) && kinds[kind].fits(classes[c][kind], w.rim);
+
 local anchored = { hub: ['barrel', [0.5, 0.5, 0.5]] };
 
 // Weigh a rim (and its optional trim) from geometry when `rim.weigh` is given, keeping legacy flat `massKg` wheels
@@ -288,7 +292,7 @@ local wheelRows(wheels, classes, firstWheelForTyre, name) =
   local tyreOwner = firstWheelForTyre[w.tyre.id];
   local defaultClass = classes[w.class];
   local unfit = [kind for kind in std.objectFields(defaultClass) if !kinds[kind].fits(defaultClass[kind], w.rim)];
-  assert unfit == [] : name + "'s rim is too small for its class's " + std.join(' and ', unfit) + ' brake';
+  assert unfit == [] : name + "'s rim does not fit its class's " + std.join(' and ', unfit) + ' brake';
   assert std.abs(massValue(wheelMass) - expectedMass) < 1e-9 : name + ' fused mass differs from tyre + rim';
   assert w.tyre == wheels[tyreOwner].tyre && w.rim.radius == wheels[tyreOwner].rim.radius
          : name + ' shares tyre ' + w.tyre.id + ' with ' + tyreOwner + ' but disagrees on tyre spec or bead radius';
@@ -305,6 +309,7 @@ local wheelRows(wheels, classes, firstWheelForTyre, name) =
   wheels:: defaultWheels,
   // The kinds of brake wheel `name`'s class (or `class` when given) offers.
   brakes(name, class=null):
+    assert std.objectHas(self.wheels, name) : 'unknown wheel ' + name;
     local c = if class == null then self.wheels[name].class else class;
     assert std.objectHas(self.classes, c) : 'unknown brake class ' + c;
     std.objectFields(self.classes[c]),
@@ -312,13 +317,16 @@ local wheelRows(wheels, classes, firstWheelForTyre, name) =
   // kind declares a `mount` interface that fits its rim.
   brakeOptions(name):
     local w = self.wheels[name];
-    [{ class: w.class, kind: kind } for kind in std.objectFields(self.classes[w.class])]
-    + [
+    [
+      { class: w.class, kind: kind }
+      for kind in std.objectFields(self.classes[w.class])
+      if admits(w, self.classes, w.class, kind)
+    ] + [
       { class: c, kind: kind }
       for c in std.objectFields(self.classes)
       if c != w.class
       for kind in std.objectFields(self.classes[c])
-      if std.objectHas(self.classes[c][kind], 'mount') && kinds[kind].fits(self.classes[c][kind], w.rim)
+      if admits(w, self.classes, c, kind)
     ],
   // What one wheel's `kind` of brake of `class` weighs, all its parts together.
   brakeMass(class, kind): kinds[kind].mass(self.classes[class][kind]),
@@ -343,7 +351,7 @@ local wheelRows(wheels, classes, firstWheelForTyre, name) =
     local c = if class == null then self.wheels[name].class else class;
     assert brake == null || std.objectHas(self.classes, c) : 'unknown brake class ' + c;
     assert brake == null || std.member(self.brakes(name, class), brake) : name + "'s " + c + ' brake class offers no ' + brake + ' brake';
-    assert brake == null || kinds[brake].fits(self.classes[c][brake], self.wheels[name].rim) : name + "'s rim does not fit " + c + ' ' + brake + ' brake';
+    assert brake == null || admits(self.wheels[name], self.classes, c, brake) : name + "'s rim does not admit " + c + ' ' + brake + ' brake';
     kit.pair(id, name, at, supportedBy)
     + (if brake == null then [] else std.flattenArrays([
          kit.pair(id + s.suffix, s.part, [at[0], at[1], at[2] + s.dz], supportedBy)
