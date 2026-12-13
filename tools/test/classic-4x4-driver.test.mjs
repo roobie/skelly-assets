@@ -23,6 +23,15 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
  *   steeringMotion: { kind: string; pins: string[]; turns: number };
  *   column: Authored;
  *   pads: { left: Authored; right: Authored };
+ *   bonnet: Authored[];
+ *   dashboard: Authored[];
+ *   dials: Authored[];
+ *   grain: number;
+ *   seatBack: {
+ *     pieces: Authored[];
+ *     tip: [{ kind: string; pins: string[]; toward: string; open: number }];
+ *     slide: [{ kind: string; toward: string; travel: number }];
+ *   };
  * }}
  */
 const fit = JSON.parse(
@@ -35,6 +44,8 @@ local rows = { [row.id]: row for row in std.flattenArrays(std.objectValues(impor
 local sites = { [site.id]: site for site in (import 'models/vehicles/placements.libsonnet').classic_4x4.sites };
 local placed(site) = [k.moved(p, sites[site].at) for p in std.parseJson(rows[sites[site].part].parts[0].params.pieces)];
 local piece(site, id) = [p for p in placed(site) if p.id == id][0];
+// The driver's seat back, the twin on the driver's side, which rides its seat's cushion.
+local back = [site for site in std.objectValues(sites) if std.startsWith(site.id, 'front_seat_back_') && site.at[2] == driver.z][0];
 driver + {
   wheel: { hub: dash.wheel.hub, radius: dash.wheel.radius, rim: dash.wheel.rim, along: dash.wheel.along },
   speedometer: dash.speedometer,
@@ -45,6 +56,12 @@ driver + {
   steeringMotion: rows[sites.steering_wheel.part].motion.stages[0],
   column: piece('dashboard', 'column'),
   pads: { left: piece('dashboard', 'clutch_pad'), right: piece('dashboard', 'brake_pad') },
+  bonnet: placed('bonnet'),
+  dashboard: placed('dashboard'),
+  // The faces of the nacelle's two dials.
+  dials: [piece('instruments', id) for id in ['face_speedometer', 'face_gauges']],
+  grain: k.grain,
+  seatBack: { pieces: placed(back.id), tip: rows[back.part].motion.stages, slide: rows[sites[back.rides].part].motion.stages },
 }`),
 );
 assert.ok(
@@ -93,6 +110,34 @@ function distance(piece, p) {
   const gaps = across.map(([low, high]) => Math.max(low, high));
   const outside = gaps.filter((gap) => gap > 0);
   return outside.length > 0 ? Math.hypot(...outside) : Math.max(...gaps);
+}
+
+/**
+ * Points in the car's side view, (x, y), whose outline holds all of `piece` seen from the side: a box's corners, a z
+ * prism's profile, or the square round a pin turned along z.
+ * @param {Authored} piece
+ * @returns {Point[]}
+ */
+function sideCorners(piece) {
+  if (piece.kind === 'box')
+    return [
+      [piece.min[0], piece.min[1]],
+      [piece.min[0], piece.max[1]],
+      [piece.max[0], piece.min[1]],
+      [piece.max[0], piece.max[1]],
+    ];
+  if (piece.kind === 'prism' && piece.axis === 'z') return /** @type {Point[]} */ (piece.profile);
+  if (piece.kind === 'turned' && piece.axis === 'z' && piece.origin) {
+    const [x, y] = piece.origin;
+    const r = Math.max(...(/** @type {Point[]} */ (piece.profile)).map(([, radius]) => radius));
+    return [
+      [x - r, y - r],
+      [x - r, y + r],
+      [x + r, y - r],
+      [x + r, y + r],
+    ];
+  }
+  return assert.fail(`piece ${piece.id} is neither a box nor a prism or pin along z`);
 }
 
 /**
@@ -161,7 +206,16 @@ const steering = (() => {
   const span = Math.hypot(last[0] - first[0], last[1] - first[1], last[2] - first[2]);
   /** @type {Vec3} */
   const axis = [(last[0] - first[0]) / span, (last[1] - first[1]) / span, (last[2] - first[2]) / span];
-  return { on: first, axis, turns, pieces: fit.steering.filter((piece) => !pins.includes(piece.id)) };
+  const pieces = fit.steering.filter((piece) => !pins.includes(piece.id));
+  // Every point of a box lies between its corners, so the corners bound how far the turning wheel reaches.
+  const corners = pieces.flatMap((piece) => {
+    if (piece.kind !== 'box') return assert.fail(`the wheel's ${piece.id} is not a box`);
+    const [min, max] = [piece.min, piece.max];
+    return [min[0], max[0]].flatMap((x) =>
+      [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => /** @type {Vec3} */ ([x, y, z]))),
+    );
+  });
+  return { on: first, axis, turns, pieces, corners };
 })();
 
 const { doll, pose } = fit;
@@ -175,6 +229,9 @@ const limbs = [-1, 1].flatMap((side) => {
 });
 // The room a knee keeps under the wheel and its column, so a seated driver's legs move without brushing them.
 const KNEE_ROOM = 0.025;
+// The room the tipping seat back keeps from the wheel: a cell of the car's voxel grain, so the gap is not left to the
+// export's rounding of each part to its cells.
+const SEAT_BACK_ROOM = fit.grain;
 
 test('the classic 4x4 steering wheel turns about its column, through its hub', () => {
   const { hub, along } = fit.wheel;
@@ -196,15 +253,7 @@ test("the seated classic 4x4 driver's legs clear the wheel at every angle it tur
   // is taken off, as along the limb.
   const { on, axis } = steering;
   const reach = Math.max(
-    ...steering.pieces.flatMap((piece) => {
-      if (piece.kind !== 'box') return assert.fail(`the wheel's ${piece.id} is not a box`);
-      const [min, max] = [piece.min, piece.max];
-      return [min[0], max[0]].flatMap((x) =>
-        [min[1], max[1]].flatMap((y) =>
-          [min[2], max[2]].map((z) => Math.hypot(...cross(axis, [x - on[0], y - on[1], z - on[2]]))),
-        ),
-      );
-    }),
+    ...steering.corners.map(([x, y, z]) => Math.hypot(...cross(axis, [x - on[0], y - on[1], z - on[2]]))),
   );
   const between = (reach * span) / samples / 2;
   for (const limb of limbs) {
@@ -229,6 +278,77 @@ test("the seated classic 4x4 driver's legs clear the wheel at every angle it tur
     t.diagnostic(`${limb.name} to the column: ${(room * 1000).toFixed(0)} mm`);
     assert.ok(room >= KNEE_ROOM, `the ${limb.name} comes within ${(room * 1000).toFixed(0)} mm of the column`);
   }
+});
+
+// For the way into the rear the driver's seat back tips forward while its cushion slides forward, and the wheel may stand
+// turned anywhere meanwhile; nothing ties one motion to another, so every tip goes with every slide and every turn. A
+// plane square to the side view with all the back can reach on one side and all the wheel can reach on the other keeps
+// them apart however the motions combine. Along the plane's normal each bound is the farthest a corner gets through its
+// whole motion, worked out rather than sampled, so only the planes tried are sampled, and any one that separates is
+// proof.
+test("the classic 4x4 driver's seat back clears the wheel however far it tips and slides and the wheel turns", (t) => {
+  const { pieces, tip: tips, slide: slides } = fit.seatBack;
+  assert.equal(tips.length, 1, 'the seat back moves in one stage');
+  assert.equal(slides.length, 1, 'the seat moves in one stage');
+  const [tip, slide] = [tips[0], slides[0]];
+  // The car's fore is +x, and the back's hinge pins lie along z, so it tips in the side view.
+  assert.ok(tip.kind === 'hinge' && tip.toward === 'fore', 'the seat back tips forward');
+  assert.ok(slide.kind === 'slide' && slide.toward === 'fore', 'the seat slides forward');
+  const pins = pieces.filter((piece) => tip.pins.includes(piece.id));
+  assert.equal(pins.length, tip.pins.length, 'the seat back draws its hinge pins');
+  const ends = pins.map((pin) =>
+    pin.kind === 'turned' && pin.axis === 'z' && pin.origin
+      ? pin.origin
+      : assert.fail(`the seat back's ${pin.id} is not a pin along z`),
+  );
+  const hinge = /** @type {Vec3} */ (ends[0]);
+  assert.ok(
+    ends.every((end) => end[0] === hinge[0] && end[1] === hinge[1]),
+    'the seat back hinges about a line across the car',
+  );
+  // Each corner of the back's side view as its distance and bearing from the hinge; tipping turns it clockwise.
+  const arms = pieces.flatMap(sideCorners).map(([x, y]) => ({
+    r: Math.hypot(x - hinge[0], y - hinge[1]),
+    bearing: Math.atan2(y - hinge[1], x - hinge[0]),
+  }));
+  const open = (tip.open * Math.PI) / 180;
+  const { on, axis } = steering;
+  let best = { gap: -Infinity, normal: 0 };
+  for (let i = 0; i < 1440; i++) {
+    const normal = (2 * Math.PI * i) / 1440;
+    /** @type {Vec3} */
+    const d = [Math.cos(normal), Math.sin(normal), 0];
+    // A corner swept clockwise from `bearing` reaches farthest along `d` where it points along it if it passes there,
+    // otherwise at one end of its sweep; the slide adds the most at whichever end moves along `d`.
+    const back =
+      d[0] * hinge[0] +
+      d[1] * hinge[1] +
+      Math.max(0, d[0] * slide.travel) +
+      Math.max(
+        ...arms.map(({ r, bearing }) => {
+          const off = bearing - normal - 2 * Math.PI * Math.floor((bearing - normal) / (2 * Math.PI));
+          return off <= open ? r : r * Math.max(Math.cos(off), Math.cos(off - open));
+        }),
+      );
+    // A wheel corner turning a full turn keeps its offset along the axis and its distance out from it, so its least
+    // reach along `d` takes all that distance against the part of `d` square to the axis.
+    const square = Math.hypot(...cross(axis, d));
+    const wheel = Math.min(
+      ...steering.corners.map((corner) => {
+        /** @type {Vec3} */
+        const v = [corner[0] - on[0], corner[1] - on[1], corner[2] - on[2]];
+        const along = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2];
+        return d[0] * on[0] + d[1] * on[1] + along * (d[0] * axis[0] + d[1] * axis[1]) - Math.hypot(...cross(axis, v)) * square;
+      }),
+    );
+    if (wheel - back > best.gap) best = { gap: wheel - back, normal };
+  }
+  const degrees = ((best.normal * 180) / Math.PI).toFixed(2);
+  t.diagnostic(`seat back to the wheel: ${(best.gap * 1000).toFixed(1)} mm across a plane facing ${degrees} degrees`);
+  assert.ok(
+    best.gap >= SEAT_BACK_ROOM,
+    `no plane keeps the seat back ${(SEAT_BACK_ROOM * 1000).toFixed(0)} mm from the turning wheel; the best leaves ${(best.gap * 1000).toFixed(1)} mm`,
+  );
 });
 
 test("the seated classic 4x4 driver's heels rest on the carpet and the balls of the feet on the clutch and brake", (t) => {
@@ -284,10 +404,104 @@ test('the seated classic 4x4 driver sees the speedometer through the wheel', (t)
     `sight line crosses the wheel ${(crossing * 1000).toFixed(0)} mm from the hub, inside ${((radius - rim) * 1000).toFixed(0)} mm`,
   );
   assert.ok(crossing < radius - rim, 'the sight line passes outside the rim');
-  for (let i = 0; i <= 400; i++) {
-    const t = i / 400;
+  const met = blocking(eye, dial, steering.pieces);
+  assert.equal(met, undefined, `the sight line meets ${met?.id}`);
+});
+
+/**
+ * The first of `pieces` the sight line from `eye` to `target` meets, sampled along it.
+ * @param {Vec3} eye
+ * @param {Vec3} target
+ * @param {readonly Authored[]} pieces
+ */
+function blocking(eye, target, pieces) {
+  const steps = 400;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
     /** @type {Vec3} */
-    const p = [eye[0] + t * (dial[0] - eye[0]), eye[1] + t * (dial[1] - eye[1]), eye[2] + t * (dial[2] - eye[2])];
-    for (const piece of steering.pieces) assert.ok(distance(piece, p) > 0, `the sight line meets ${piece.id}`);
+    const p = [eye[0] + t * (target[0] - eye[0]), eye[1] + t * (target[1] - eye[1]), eye[2] + t * (target[2] - eye[2])];
+    const met = pieces.find((piece) => distance(piece, p) <= 0);
+    if (met) return met;
+  }
+  return undefined;
+}
+
+/**
+ * The outline of `piece` in the (x, y) plane across the car at `z`, as its corners; none where it does not reach `z`.
+ * A turned piece is a pin or a shaft inside the parts round it, so it has none either. A prism along y is a convex
+ * level plate, its profile in (z, x).
+ * @param {Authored} piece
+ * @param {number} z
+ * @returns {Point[]}
+ */
+function section(piece, z) {
+  if (piece.kind === 'turned') return [];
+  if (piece.kind === 'prism' && piece.axis === 'y') {
+    const profile = /** @type {Point[]} */ (piece.profile);
+    const xs = profile.flatMap(([bz, bx], i) => {
+      const [az, ax] = /** @type {Point} */ (profile.at(i - 1));
+      if (az === bz) return az === z ? [ax, bx] : [];
+      const t = (z - az) / (bz - az);
+      return t >= 0 && t <= 1 ? [ax + t * (bx - ax)] : [];
+    });
+    return xs.flatMap((x) => [
+      [x, piece.start],
+      [x, piece.end],
+    ]);
+  }
+  if (piece.kind === 'box')
+    return piece.min[2] <= z && z <= piece.max[2]
+      ? [
+          [piece.min[0], piece.min[1]],
+          [piece.min[0], piece.max[1]],
+          [piece.max[0], piece.min[1]],
+          [piece.max[0], piece.max[1]],
+        ]
+      : [];
+  if (piece.kind === 'prism' && piece.axis === 'z')
+    return piece.start <= z && z <= piece.end ? /** @type {Point[]} */ (piece.profile) : [];
+  return assert.fail(`piece ${piece.id} is neither a box, a prism along z nor turned`);
+}
+
+// Straight ahead, the seated eye's view of the road ends at the bonnet. The wheel at rest and the dash, which stand
+// nearer, must stay under that line, so neither hides road the bonnet does not.
+test('the seated classic 4x4 driver sees over the wheel and the dash as far down the road as over the bonnet', (t) => {
+  const [ex, ey] = pose.eye;
+  // The steepest rise from the eye to any point of `pieces` ahead of it, in the driver's upright plane.
+  const rise = (/** @type {readonly Authored[]} */ pieces) =>
+    Math.max(
+      ...pieces.flatMap((piece) => section(piece, fit.z).filter(([x]) => x > ex).map(([x, y]) => (y - ey) / (x - ex))),
+    );
+  const bonnet = rise(fit.bonnet);
+  assert.ok(Number.isFinite(bonnet), "the bonnet does not reach the driver's plane");
+  const degrees = (/** @type {number} */ slope) => ((Math.atan(slope) * 180) / Math.PI).toFixed(1);
+  for (const [name, pieces] of /** @type {const} */ ([
+    ['wheel', steering.pieces],
+    ['dash', fit.dashboard],
+  ])) {
+    const top = rise(pieces);
+    t.diagnostic(`${name}'s top ${degrees(top)} degrees, the bonnet's ${degrees(bonnet)} degrees from the eye`);
+    assert.ok(top <= bonnet, `the ${name} stands over the eye's line over the bonnet`);
+  }
+});
+
+// Sample each dial's edge past the wheel at rest and the dash. This does not test the bezels or legibility.
+test("the classic 4x4 wheel and dash leave the driver's sight lines to both dial edges clear on the straight", () => {
+  /** @type {Vec3} */
+  const eye = [pose.eye[0], pose.eye[1], fit.z];
+  const pieces = [...steering.pieces, ...fit.dashboard];
+  for (const face of fit.dials) {
+    if (face.kind !== 'turned' || face.axis !== 'x') return assert.fail(`the dial ${face.id} is not turned along x`);
+    assert.ok(face.origin, `the dial ${face.id} has no origin`);
+    const profile = /** @type {Point[]} */ (face.profile);
+    const front = Math.min(...profile.map(([x]) => x)) + face.origin[0];
+    const radius = Math.max(...profile.map(([, r]) => r));
+    for (let i = 0; i < 72; i++) {
+      const angle = (2 * Math.PI * i) / 72;
+      /** @type {Vec3} */
+      const edge = [front, face.origin[1] + radius * Math.cos(angle), face.origin[2] + radius * Math.sin(angle)];
+      const met = blocking(eye, edge, pieces);
+      assert.equal(met, undefined, `${met?.id} hides the ${face.id}'s edge at ${(angle * 180) / Math.PI} degrees`);
+    }
   }
 });

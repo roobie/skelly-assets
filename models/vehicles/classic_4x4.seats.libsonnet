@@ -31,8 +31,10 @@ local front = {
   thick: 0.12,
   lean: 0.08,
   slide: 0.1,
-  // The back tips forward as far as clears the steering wheel, which stands close over the driver's knees.
-  tip: 34,
+  // Both backs tip forward to one stop. On the driver's side, with the cushion slid all the way, the back keeps clear of
+  // the wheel turned to any angle (`tools/test/classic-4x4-driver.test.mjs`). The stop is chosen, not the furthest the
+  // back could tip, and it trades some of the way into the rear, most of it at chest height, for that clearance.
+  tip: 26,
 };
 // The rear bench: a pan and its cushion between the liners' walls, and the squab behind the cushion, standing on the
 // pan and hinged at the cushion's back top edge. It stands just inside the liners' walls, which stand too close for
