@@ -5,14 +5,34 @@
 // they stay on the hub when the wheel comes off, and a caliper or backing plate must not turn with the wheel. A drum
 // brake's backing plate is fitted with its shoes and wheel cylinder as one model, as a caliper carries its pads, since
 // they come off the hub together; they are rows of their own too, so a game can yield them from a salvaged one.
-// A wheel's frame is the hub's centre with the axle along z, +z outboard, x forward and y up at rest. The brake mounts
-// inboard of the rim's `face` (`z <= rim.face`) inside the barrel bore (`r < rim.radius - rim.wall`); an optional wheel
+//
+// A wheel's frame is the hub's centre with the axle along z, +z outboard, x forward and y up at rest. An optional wheel
 // trim sits outboard of `rim.face` and stays within the rim radius and tyre half-width (`z <= tyre.width / 2`).
+//
+// Two brake mounting datums are supported via a kind's optional `mount` interface:
+// - `face` (default when `mount` is omitted): brake sites sit at `rim.face` (and at the ring middle / drum open end),
+//   and each builder draws in its own local frame. Light, medium and heavy keep this legacy datum unchanged.
+// - `centre` (`mount: { datum: 'centre', face, axle, wheelClasses }`): every brake site sits at the wheel centre
+//   (`dz = 0`) and every builder draws in the wheel-centre frame so the brake shares the wheel's voxel lattice (at
+//   `k.grain`), avoiding the 1.25 mm lattice offset of a 30 mm face. A loose centre-datum caliper or backing plate
+//   therefore has its origin at the wheel centre, outside its own geometry (ADR 0005).
+//
+// Admission gates: a class without `mount` serves only wheels naming it as their default `class` and checks smooth bore
+// clearance (`< rim.radius - rim.wall`). A class with `mount` must declare `wheelClasses` (load-class gate in `admits`)
+// and match `rim.face == mount.face` (`fits`); centre-datum kinds additionally check drawn 24-gon smooth bore, voxel
+// lattice bore at `k.grain` (a cell-centre model of the exporter; CI's voxel test is the authority), and for discs that
+// `disc.hub <= rim.hub`. The offset between `mount.face` and the voxel lattice has no guard.
 local k = import 'kit.libsonnet';
 local defaultClasses = import 'wheel-classes.libsonnet';
 local defaultWheels = import 'wheels.libsonnet';
 // A turned row's eight default flats read as an octagon at the vehicle grain, so round parts take more.
-local round(piece) = piece + { sides: 24 };
+local roundSides = 24;
+local round(piece) = piece + { sides: roundSides };
+local turnedCorner(radius) = radius / std.cos(std.pi / roundSides);
+local mountDatum(b) =
+  local datum = std.get(std.get(b, 'mount', {}), 'datum', 'face');
+  assert datum == 'face' || datum == 'centre' : 'unknown brake mount datum: ' + datum;
+  datum;
 
 // Each part in its own frame, as its comment says, with the finish of each slot it draws.
 // The tyre in the wheel's frame, its bead on the rim's barrel. A tyre with a `tread` stands its lugs that deep proud of
@@ -94,64 +114,93 @@ local rim(w) = {
   pieces: self.steelPieces + self.trimPieces,
   finish: { rim: r.finish } + (if hasCap then { cap: 'paint-charcoal' } else {}) + trimPart.finish,
 };
-// The origin is the centre of the hat's face that bolts against the rim, and the disc stands inboard along -z.
+// Under the face datum, the origin is the centre of the hat's face that bolts against the rim, and the disc stands
+// inboard along -z. Under the centre datum, the origin is the wheel centre: the hat spans `[mount.axle, mount.face]`
+// (`disc.hat` is unused) and the ring spans `[mount.axle, mount.axle + disc.thickness]`.
 local disc(b) = {
   local d = b.disc,
-  pieces: [
+  local centre = mountDatum(b) == 'centre',
+  pieces: if centre then [
+    round(k.turned('hat', 'hat', 'z', k.disc(d.hub, b.mount.axle, b.mount.face))),
+    round(k.turned('ring', 'ring', 'z', k.annulus(d.hub, d.radius, b.mount.axle, b.mount.axle + d.thickness))),
+  ] else [
     round(k.turned('hat', 'hat', 'z', k.disc(d.hub, -d.hat, 0))),
     round(k.turned('ring', 'ring', 'z', k.annulus(d.hub, d.radius, -d.hat - d.thickness, -d.hat))),
   ],
   finish: d.finish,
 };
-// The origin is on the axis in the disc ring's middle plane. The caliper wraps the ring's edge behind the hub: the
-// housing inboard of the ring, the jaw outboard, and a bridge over the edge that clears the round ring.
+// Under the face datum, the origin is on the axis in the disc ring's middle plane; under the centre datum, the origin
+// is the wheel centre and the ring's middle plane sits at `mount.axle + disc.thickness / 2`. The caliper wraps the
+// ring's edge behind the hub: the housing inboard of the ring, the jaw outboard, and a bridge over the edge that clears
+// the round ring (with optional `ringClearance` beyond the 24-sided rotor's corners).
 local caliper(b) = {
   local p = b.caliper,
+  local centre = mountDatum(b) == 'centre',
   local half = b.disc.thickness / 2,
+  local z0 = if centre then b.mount.axle + half else 0,
+  local z(lo, hi) = if centre then [z0 + lo, z0 + hi] else [lo, hi],
   local from = 180 - p.span / 2,
   local to = 180 + p.span / 2,
   local steps = std.max(1, std.ceil(p.span / 15)),
-  local clear = b.disc.radius / std.cos(k.rad(p.span / steps / 2)),
-  pieces: k.arc('housing', 'body', 0, 0, p.inner, p.outer, from, to, steps, [-half - p.housing, -half])
-          + k.arc('jaw', 'body', 0, 0, p.inner, p.outer, from + p.span * 0.15, to - p.span * 0.15, steps, [half, half + p.jaw])
-          + k.arc('bridge', 'body', 0, 0, clear, p.outer, from, to, steps, [-half, half]),
+  local clearRadius = if std.objectHas(p, 'ringClearance') then turnedCorner(b.disc.radius) + p.ringClearance else b.disc.radius,
+  local clear = clearRadius / std.cos(k.rad(p.span / steps / 2)),
+  pieces: k.arc('housing', 'body', 0, 0, p.inner, p.outer, from, to, steps, z(-half - p.housing, -half))
+          + k.arc('jaw', 'body', 0, 0, p.inner, p.outer, from + p.span * 0.15, to - p.span * 0.15, steps, z(half, half + p.jaw))
+          + k.arc('bridge', 'body', 0, 0, clear, p.outer, from, to, steps, z(-half, half)),
   finish: { body: p.finish },
 };
-// The origin is the centre of the face that bolts against the rim, and the barrel runs inboard along -z.
+// Under the face datum, the origin is the centre of the face that bolts against the rim, and the barrel runs inboard
+// along -z. Under the centre datum, the origin is the wheel centre and the face bolts to `mount.face`. An optional
+// `bossRadius` adds a centre boss down to the barrel's inboard end (stopping at the backing plate's outboard face).
 local drum(b) = {
   local d = b.drum,
+  local centre = mountDatum(b) == 'centre',
+  local z0 = if centre then b.mount.face else 0,
   local outer = d.radius + d.wall,
   pieces: [
-    round(k.turned('face', 'drum', 'z', k.disc(outer, -d.face, 0))),
-    round(k.turned('barrel', 'drum', 'z', k.annulus(d.radius, outer, -d.depth, -d.face))),
-  ],
+    round(k.turned('face', 'drum', 'z', k.disc(outer, if centre then z0 - d.face else -d.face, if centre then z0 else 0))),
+    round(k.turned('barrel', 'drum', 'z', k.annulus(d.radius, outer, if centre then z0 - d.depth else -d.depth, if centre then z0 - d.face else -d.face))),
+  ] + (if std.objectHas(d, 'bossRadius') then [
+    round(k.turned('boss', 'drum', 'z', k.disc(d.bossRadius, if centre then z0 - d.depth else -d.depth, if centre then z0 - d.face else -d.face))),
+  ] else []),
   finish: { drum: d.finish },
 };
-// The rest of a drum brake, each in one frame: the centre of the backing plate's outboard face, where it closes the
-// drum's open end, with the shoes and wheel cylinder standing outboard of it inside the drum.
+// The rest of a drum brake, each in one frame: under the face datum, the centre of the backing plate's outboard face
+// where it closes the drum's open end; under the centre datum, the wheel centre with the plate's outboard face at
+// `mount.face - drum.depth`, and the shoes and wheel cylinder standing outboard of it inside the drum.
 local backingPlate(b) = {
   local p = b.backingPlate,
-  pieces: [round(k.turned('plate', 'plate', 'z', k.disc(b.drum.radius + b.drum.wall + p.lip, -p.thickness, 0)))],
+  local centre = mountDatum(b) == 'centre',
+  local z0 = if centre then b.mount.face - b.drum.depth else 0,
+  pieces: [round(k.turned('plate', 'plate', 'z', k.disc(b.drum.radius + b.drum.wall + p.lip, if centre then z0 - p.thickness else -p.thickness, if centre then z0 else 0)))],
   finish: { plate: p.finish },
 };
 // The shoes just clear the drum's bore: one either side, apart at the top where the cylinder spreads them and at the
-// bottom where they pivot.
+// bottom where they pivot. An optional `spring` adds a return-spring tie arc joining the two shoes below the hub.
 local shoeOuter(b) = b.drum.radius - 0.002;
 local shoes(b) = {
   local s = b.shoes,
+  local centre = mountDatum(b) == 'centre',
+  local z0 = if centre then b.mount.face - b.drum.depth else 0,
   local outer = shoeOuter(b),
   local span = 180 - s.gap,
   local steps = std.ceil(span / 15),
-  local shoe(id, from) = k.arc(id, 'shoe', 0, 0, outer - s.thickness, outer, from, from + span, steps, [0, s.width]),
-  pieces: shoe('leading', 90 + s.gap / 2) + shoe('trailing', 270 + s.gap / 2),
-  finish: { shoe: s.finish },
+  local shoe(id, from) = k.arc(id, 'shoe', 0, 0, outer - s.thickness, outer, from, from + span, steps, if centre then [z0, z0 + s.width] else [0, s.width]),
+  pieces: shoe('leading', 90 + s.gap / 2) + shoe('trailing', 270 + s.gap / 2)
+          + (if std.objectHas(s, 'spring') then
+               local sp = s.spring;
+               k.arc('spring', 'tie', 0, 0, sp.inner, sp.outer, 270 - s.gap / 2, 270 + s.gap / 2, sp.steps, if centre then [z0 + sp.z[0], z0 + sp.z[1]] else sp.z)
+             else []),
+  finish: { shoe: s.finish } + (if std.objectHas(s, 'spring') then { tie: s.spring.finish } else {}),
 };
 // Across the gap at the top, just inside the shoes so its corners never meet them.
 local wheelCylinder(b) = {
   local c = b.wheelCylinder,
+  local centre = mountDatum(b) == 'centre',
+  local z0 = if centre then b.mount.face - b.drum.depth else 0,
   local inside = shoeOuter(b) - b.shoes.thickness - 0.002,
   local at = std.sqrt(inside * inside - c.length * c.length / 4) - c.body / 2,
-  pieces: [k.bar('cylinder', 'cylinder', [-c.length / 2, at], [c.length / 2, at], c.body, [0, c.body])],
+  pieces: [k.bar('cylinder', 'cylinder', [-c.length / 2, at], [c.length / 2, at], c.body, if centre then [z0, z0 + c.body] else [0, c.body])],
   finish: { cylinder: c.finish },
 };
 local shoeAssembly(b) = {
@@ -177,16 +226,46 @@ local shoeAssemblyMass(totalMass, drumMass, loose) =
     massKg: std.round(10 * std.sum([massValue(p.mass) for p in loose])) / 10,
     pieceMassKg: std.foldl(function(all, p) all + p.mass.pieceMassKg, loose, {}),
   } else totalMass - drumMass;
-local mountDatum(b) =
-  local datum = std.get(std.get(b, 'mount', {}), 'datum', 'face');
-  assert datum == 'face' || datum == 'centre' : 'unknown brake mount datum: ' + datum;
-  datum;
 local mountFits(b, r) = !std.objectHas(b, 'mount') || (mountDatum(b) != null && r.face == b.mount.face);
+// Voxel lattice fit model at `k.grain` for centre-datum brakes, which share the wheel's voxel lattice. This is a model
+// of the exporter, not the exporter itself: it fills by cell centre, whereas `voxelize.ts` (`fillAlong`) also keeps
+// one voxel for a span too thin to hold a centre. `fits` therefore refuses what is sure to clash, and CI's voxel test
+// over every admitted centre-datum pair remains the authority.
+local latticeReach(radius, g=k.grain) =
+  local r = radius / g;
+  local r2 = r * r;
+  local maxIx = std.floor(r - 0.5);
+  if maxIx < 0 then 0
+  else std.foldl(
+    std.max,
+    [
+      local cx = ix + 0.5;
+      local iy = std.floor(std.sqrt(std.max(0, r2 - cx * cx)) - 0.5);
+      if iy < 0 then 0 else std.sqrt((ix + 1) * (ix + 1) + (iy + 1) * (iy + 1)) * g
+      for ix in std.range(0, maxIx)
+    ],
+    0,
+  );
+local latticeBore(bore, g=k.grain) =
+  local r = bore / g;
+  local r2 = r * r;
+  local maxIx = std.ceil(r);
+  std.foldl(
+    std.min,
+    [
+      local cx = ix + 0.5;
+      local iy = if cx >= r then 0 else std.max(0, std.ceil(std.sqrt(std.max(0, r2 - cx * cx)) - 0.5));
+      std.sqrt(ix * ix + iy * iy) * g
+      for ix in std.range(0, maxIx)
+    ],
+    1e9,
+  );
 
 // Each kind of brake: its atomic parts and their masses, whether it fits a rim, and its parts' sites about the wheel,
 // each as the suffix of the wheel's site, the part and where its origin sits along the axle in the wheel's frame. A
 // kind without `mount` keeps the legacy face datum (starting at `rim.face`); `mount.datum == 'centre'` places every
-// brake site at the wheel centre (`dz = 0`) and requires `rim.face == b.mount.face`.
+// brake site at the wheel centre (`dz = 0`) and checks face, drawn smooth bore, lattice bore and (for disc) hat within
+// the rim's hub disc.
 local kinds = {
   disc: {
     parts(b):
@@ -197,7 +276,13 @@ local kinds = {
         { id: b.caliper.id, title: b.caliper.title, pieces: p.pieces, finish: p.finish, mass: partMass(b.caliper, p.pieces) },
       ],
     mass(b): totalMass(self.parts(b)),
-    fits(b, r): b.caliper.outer < r.radius - r.wall && mountFits(b, r),
+    fits(b, r):
+      local bore = r.radius - r.wall;
+      if mountDatum(b) == 'centre' then
+        local reach = std.max(b.caliper.outer, turnedCorner(b.disc.radius));
+        reach < bore && latticeReach(reach) < latticeBore(bore) && b.disc.hub <= r.hub && mountFits(b, r)
+      else
+        b.caliper.outer < bore && mountFits(b, r),
     sites(b, r):
       if mountDatum(b) == 'centre' then [
         { suffix: '_brake_disc', part: b.disc.id, dz: 0 },
@@ -220,7 +305,13 @@ local kinds = {
         for part in [['backingPlate', backingPlate], ['shoes', shoes], ['wheelCylinder', wheelCylinder]]
       ],
     mass(b): totalMass(self.parts(b)),
-    fits(b, r): b.drum.radius + b.drum.wall + b.backingPlate.lip < r.radius - r.wall && mountFits(b, r),
+    fits(b, r):
+      local bore = r.radius - r.wall;
+      if mountDatum(b) == 'centre' then
+        local reach = turnedCorner(b.drum.radius + b.drum.wall + b.backingPlate.lip);
+        reach < bore && latticeReach(reach) < latticeBore(bore) && mountFits(b, r)
+      else
+        b.drum.radius + b.drum.wall + b.backingPlate.lip < bore && mountFits(b, r),
     sites(b, r):
       if mountDatum(b) == 'centre' then [
         { suffix: '_brake_drum', part: b.drum.id, dz: 0 },
@@ -244,7 +335,12 @@ local kinds = {
   },
 };
 local admits(w, classes, c, kind) =
-  (c == w.class || std.objectHas(classes[c][kind], 'mount')) && kinds[kind].fits(classes[c][kind], w.rim);
+  local b = classes[c][kind];
+  local hasMount = std.objectHas(b, 'mount');
+  assert !hasMount || (std.objectHas(b.mount, 'wheelClasses') && std.isArray(b.mount.wheelClasses))
+         : c + ' ' + kind + ' mount must declare wheelClasses';
+  (if hasMount then std.member(b.mount.wheelClasses, w.class) else c == w.class)
+  && kinds[kind].fits(b, w.rim);
 
 local anchored = { hub: ['barrel', [0.5, 0.5, 0.5]] };
 
