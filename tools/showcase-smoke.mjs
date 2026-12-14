@@ -4,9 +4,8 @@
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { ANALYTICS_URL } from '../site/analytics.mjs';
 import { launchBrowser, serveSite } from './reviewSite.mjs';
-
-const ANALYTICS_URL = 'https://scripts.simpleanalyticscdn.com/latest.js';
 
 const { values } = parseArgs({ options: { site: { type: 'string', default: '_site' } } });
 const site = resolve(values.site);
