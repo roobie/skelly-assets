@@ -1,3 +1,5 @@
+@AGENTS.local.md
+
 # Agent rules for skelly-assets
 
 Work here runs through dev-proc. These rules add to it and to `README.md`.
@@ -27,15 +29,16 @@ guess.
 
 ## Drive
 
-- host: what the host can carry and everything else that names it (parallelism, the review model, the resource
-  scope heavy commands run in, where build output goes) is set under `## Drive` in its untracked `CLAUDE.local.md`
-- roles: Opus subagents design and code. Every review (a unit's review, a verify pass, the check of a recommendation
-  before it reaches the owner, the overarching review) runs as an agent-herder launch of the `reviewer` role on agy
-  from the branch's worktree, with the review model `CLAUDE.local.md` sets, so a review is never the author's own
-  model reading its own work. The brief carries what git would say (the diff, the log, the files changed), names the
-  read-only tools the reviewer may use, since agy cannot enforce them and a review must not change what it reviews,
-  and names the output wanted: findings, a verdict per finding, or a verdict per recommendation. Its final message is
-  saved on the shelf beside the unit's other evidence
+- host: what the host can carry and everything else that names it (parallelism, the models per role, the review
+  tool, the resource scope heavy commands run in, where build output goes) is named under `## Drive` in its untracked
+  `AGENTS.local.md`
+- roles: each role (planner, coder, reviewer) runs the model the host assigns it. Every review (a unit's review, a
+  verify pass, the check of a recommendation before it reaches the owner, the overarching review) runs as the
+  `reviewer` role from the branch's worktree, so a review is never the author's own model reading its own work. The
+  brief carries what git would say (the diff, the log, the files changed), names the read-only tools the reviewer may
+  use, since not every runtime enforces them and a review must not change what it reviews, and names the output
+  wanted: findings, a verdict per finding, or a verdict per recommendation. Its final message is saved on the shelf
+  beside the unit's other evidence
 - load: builds, renders, tests and sweeps run in the host's resource scope, because the host is shared and parallel
   cold builds once starved it; plain git stays outside the scope
 - build output: outside the checkout, where the host keeps regenerable bulk, so worktrees do not fill the disk
