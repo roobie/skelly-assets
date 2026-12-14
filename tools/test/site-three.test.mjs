@@ -1,39 +1,26 @@
 // The showcase serves three.js from its own built tree rather than a third-party CDN, and every page that imports
 // mapped modules carries the same build-generated import map.
 import assert from 'node:assert/strict';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { after, before, test } from 'node:test';
-import { IMPORT_MAP_MARK, SITE_FILES, TOOLS_FILES } from '../../site/tools.mjs';
+import { IMPORT_MAP_MARK, shippedModules } from '../../site/tools.mjs';
 import {
   findThreePackage,
+  IMPORT_MAP_SCRIPT,
   injectImportMap,
+  pageImports,
   pageUsesMappedImport,
-  resolveMappedSpecifier,
   validateShippedImports,
 } from '../../site/vendorThree.mjs';
 import { makeBuildDir } from '../buildDir.mjs';
-import { specifiersOf } from '../importClosure.mjs';
 import { buildManifest, MANIFEST, manifestJson, readCredits } from '../manifest.mjs';
 import { buildSite } from '../reviewSite.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const MAPPED_PAGES = ['index.html', 'look.html', 'pose.html'];
 const CDN_PATTERN = /\b(?:cdn\.jsdelivr\.net|unpkg\.com|esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io)\b|three@/;
-const IMPORT_MAP_TAG = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>([\s\S]*?)<\/script>/i;
-const MODULE_SCRIPT =
-  /<script\b([^>]*\stype\s*=\s*(?:"module"|'module'|module(?=\s|\/|>))[^>]*)>([\s\S]*?)<\/script>/gi;
-const SRC_ATTR = /(?:^|\s)src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i;
 
 /** @type {string | undefined} */
 let dir;
@@ -68,55 +55,24 @@ function walkFiles(rootDir) {
 
 /** @param {string} html */
 function parseImportMap(html) {
-  const match = IMPORT_MAP_TAG.exec(html);
+  const match = IMPORT_MAP_SCRIPT.exec(html);
   if (!match?.[1]) return undefined;
   return /** @type {{ imports: Record<string, string> }} */ (JSON.parse(match[1]));
 }
 
 /**
- * Walks all local and mapped module imports reachable from the built root HTML pages.
+ * Every module the built root pages reach, through the map or by relative path.
  * @param {string} outRoot
  * @param {Readonly<Record<string, string>>} imports
  */
 function reachableModulesFromPages(outRoot, imports) {
   /** @type {Set<string>} */
-  const visited = new Set();
-  /** @type {string[]} */
-  const queue = [];
-
+  const reached = new Set();
   for (const page of readdirSync(outRoot).filter((f) => f.endsWith('.html'))) {
     const html = readFileSync(join(outRoot, page), 'utf8');
-    for (const [, attrs = '', body = ''] of html.matchAll(MODULE_SCRIPT)) {
-      const srcMatch = SRC_ATTR.exec(attrs);
-      const src = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
-      if (src !== undefined) {
-        queue.push(resolveMappedSpecifier(outRoot, imports, src) ?? resolve(outRoot, src));
-      } else {
-        for (const specifier of specifiersOf('<inline>', body)) {
-          const target =
-            resolveMappedSpecifier(outRoot, imports, specifier) ??
-            (specifier.startsWith('./') || specifier.startsWith('../') ? resolve(outRoot, specifier) : undefined);
-          if (target !== undefined) queue.push(target);
-        }
-      }
-    }
+    for (const { target } of pageImports(outRoot, html, imports, page)) reached.add(target);
   }
-
-  while (queue.length > 0) {
-    const file = queue.pop();
-    if (file === undefined || visited.has(file)) continue;
-    assert.ok(existsSync(file) && statSync(file).isFile(), `reachable module exists: ${relative(outRoot, file)}`);
-    visited.add(file);
-    for (const specifier of specifiersOf(file, readFileSync(file, 'utf8'))) {
-      /** @type {string | undefined} */
-      const target =
-        resolveMappedSpecifier(outRoot, imports, specifier) ??
-        (specifier.startsWith('./') || specifier.startsWith('../') ? resolve(dirname(file), specifier) : undefined);
-      assert.ok(target !== undefined, `${relative(outRoot, file)}: unresolvable specifier ${specifier}`);
-      if (!visited.has(target)) queue.push(target);
-    }
-  }
-  return visited;
+  return reached;
 }
 
 test('index, look and pose carry the same built import map, sounds carries none, and no marker remains', () => {
@@ -144,7 +100,7 @@ test('no source page in site/ holds an import map of its own', () => {
   const siteSrc = join(repo, 'site');
   for (const page of readdirSync(siteSrc).filter((f) => f.endsWith('.html'))) {
     const html = readFileSync(join(siteSrc, page), 'utf8');
-    assert.ok(!IMPORT_MAP_TAG.test(html), `site/${page} must not hardcode an import map`);
+    assert.ok(!IMPORT_MAP_SCRIPT.test(html), `site/${page} must not hardcode an import map`);
   }
 });
 
@@ -166,13 +122,10 @@ test('vendored three files and LICENSE match tools/node_modules/three and every 
     assert.ok(readFileSync(copied).equals(readFileSync(original)), `${rel} is byte-equal to tools/node_modules/three`);
   }
 
-  const shippedModules = [
-    ...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)).map((f) => join(site, f)),
-    ...TOOLS_FILES.map((f) => join(site, f)),
-    join(site, 'motion.mjs'),
+  validateShippedImports(site, map.imports, [
+    ...shippedModules(site),
     ...vendoredFiles.filter((f) => /\.(?:mjs|js)$/.test(f)),
-  ];
-  validateShippedImports(site, map.imports, shippedModules);
+  ]);
   const reachable = reachableModulesFromPages(site, map.imports);
   const expectedVendored = [...reachable]
     .filter((file) => file.startsWith(`${threeRoot}${sep}`))
@@ -204,30 +157,35 @@ test('validateShippedImports rejects unmapped bare subpaths and https imports', 
     };
     mkdirSync(join(scratch, 'three/0.186.1/build'), { recursive: true });
     writeFileSync(join(scratch, 'three/0.186.1/build/three.module.js'), 'export const REVISION = "186";\n');
-    for (const bad of [
-      "import * as tsl from 'three/tsl';\n",
-      "import * as gpu from 'three/webgpu';\n",
-      "import { Nope } from 'three/addons/nope/Nope.js';\n",
-      "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js';\n",
-    ]) {
+    /** @type {[string, RegExp][]} */
+    const probes = [
+      ["import * as tsl from 'three/tsl';\n", /unmapped or disallowed/],
+      ["import * as gpu from 'three/webgpu';\n", /unmapped or disallowed/],
+      ["import { Nope } from 'three/addons/nope/Nope.js';\n", /missing file/],
+      [
+        "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js';\n",
+        /unmapped or disallowed/,
+      ],
+    ];
+    for (const [bad, refusal] of probes) {
       const probe = join(scratch, 'probe.mjs');
       writeFileSync(probe, bad);
-      assert.throws(() => validateShippedImports(scratch, imports, [probe]));
+      assert.throws(() => validateShippedImports(scratch, imports, [probe]), refusal, bad);
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 });
 
-test('pageUsesMappedImport detects direct, inline, transitive, and unquoted mapped imports and rejects missing src', () => {
+test('pageUsesMappedImport finds inline, transitive and unquoted mapped imports and refuses missing modules', () => {
   const map = parseImportMap(readFileSync(join(site, 'index.html'), 'utf8'));
   assert.ok(map);
   for (const page of MAPPED_PAGES) {
     const html = readFileSync(join(site, page), 'utf8');
-    assert.equal(pageUsesMappedImport(site, html, map.imports), true, `${page} uses mapped imports`);
+    assert.equal(pageUsesMappedImport(site, html, map.imports, page), true, `${page} uses mapped imports`);
   }
   assert.equal(
-    pageUsesMappedImport(site, readFileSync(join(site, 'sounds.html'), 'utf8'), map.imports),
+    pageUsesMappedImport(site, readFileSync(join(site, 'sounds.html'), 'utf8'), map.imports, 'sounds.html'),
     false,
     'sounds.html uses no mapped imports',
   );
@@ -238,6 +196,13 @@ test('pageUsesMappedImport detects direct, inline, transitive, and unquoted mapp
       three: './three/0.186.1/build/three.module.js',
       'three/addons/': './three/0.186.1/examples/jsm/',
     };
+    mkdirSync(join(scratch, 'three/0.186.1/build'), { recursive: true });
+    mkdirSync(join(scratch, 'three/0.186.1/examples/jsm/controls'), { recursive: true });
+    writeFileSync(join(scratch, 'three/0.186.1/build/three.module.js'), 'export const REVISION = "186";\n');
+    writeFileSync(
+      join(scratch, 'three/0.186.1/examples/jsm/controls/OrbitControls.js'),
+      'export class OrbitControls {}\n',
+    );
     writeFileSync(
       join(scratch, 'leaf.mjs'),
       "import { OrbitControls } from 'three/addons/controls/OrbitControls.js';\nexport { OrbitControls };\n",
@@ -248,30 +213,38 @@ test('pageUsesMappedImport detects direct, inline, transitive, and unquoted mapp
     );
     writeFileSync(join(scratch, 'plain.mjs'), 'export const x = 1;\n');
 
+    /** @param {string} html */
+    const usesMap = (html) => pageUsesMappedImport(scratch, html, imports, 'p.html');
     assert.equal(
-      pageUsesMappedImport(scratch, '<script type="module">import * as THREE from "three";</script>', imports),
+      usesMap('<script type="module">import * as THREE from "three";</script>'),
       true,
       'inline module script importing three',
     );
     assert.equal(
-      pageUsesMappedImport(scratch, '<script type="module" src="entry.mjs"></script>', imports),
+      usesMap('<script type="module" src="entry.mjs"></script>'),
       true,
       'transitive mapped import through local modules',
     );
     assert.equal(
-      pageUsesMappedImport(scratch, '<script type=module src=entry.mjs></script>', imports),
+      usesMap('<script type=module src=entry.mjs></script>'),
       true,
       'unquoted type=module and src attributes',
     );
-    assert.equal(
-      pageUsesMappedImport(scratch, '<script type=module src=plain.mjs></script>', imports),
-      false,
-      'local module with no mapped imports',
+    assert.equal(usesMap('<script type=module src=plain.mjs></script>'), false, 'local module with no mapped imports');
+    assert.throws(
+      () => usesMap('<script type="module" src="missing.mjs"></script>'),
+      /^Error: p\.html: .*missing file "missing\.mjs"/,
+      'missing local src throws, naming the page',
     );
     assert.throws(
-      () => pageUsesMappedImport(scratch, '<script type="module" src="missing.mjs"></script>', imports),
-      /does not exist/,
-      'missing local src throws',
+      () => usesMap('<script type="module">import "./missing.mjs";</script>'),
+      /^Error: p\.html: .*missing file "missing\.mjs"/,
+      'missing inline import target throws like a missing src',
+    );
+    assert.throws(
+      () => usesMap('<script type="module" src="three"></script>'),
+      /missing file "three"/,
+      'a module script src is a URL, which the import map does not resolve',
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -337,6 +310,7 @@ test('injectImportMap rejects duplicate, unused, missing, inline, and post-modul
 });
 
 test('findThreePackage throws a clear error when tools/node_modules lacks three', () => {
+  // Outside the checkout, since a package lookup under tools/.build walks up to tools/node_modules and finds three.
   const scratch = mkdtempSync(join(tmpdir(), 'site-three-missing-pkg-'));
   try {
     mkdirSync(join(scratch, 'tools'), { recursive: true });

@@ -1,10 +1,11 @@
 // The visit counter of the Pages deploy: Simple Analytics, which needs no configuration, and the site footer that
-// carries its badge and the rendered version. They are added to the assembled site rather than to each page's source or each viewer's build, so no page that is published can
-// miss the script.
+// carries its badge and the rendered version. They are added to the assembled site rather than to each page's source
+// or each viewer's build, so no page that is published can miss the script.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const ANALYTICS_SCRIPT = '<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>';
+export const ANALYTICS_URL = 'https://scripts.simpleanalyticscdn.com/latest.js';
+export const ANALYTICS_SCRIPT = `<script async src="${ANALYTICS_URL}"></script>`;
 // The badge art is white and pale teal, so the footer is dark to work on every page theme. It also names the version
 // the page renders, since it is the one footer every document page shares.
 const FOOTER_TEMPLATE = readFileSync(new URL('./footer.html', import.meta.url), 'utf8').trimEnd();

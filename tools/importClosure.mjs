@@ -6,10 +6,11 @@
 // module names what it runs. A match the runtime would never import, such as one in a string, at most widens a
 // closure. An import whose specifier is computed cannot be traced, so it is refused, as is a relative import of a file
 // that is not there: a closure that left either out would key an entry by less than made it.
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire, findPackageJSON, isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isFile } from './isFile.mjs';
 import { codeFingerprint } from './packages/thing-export/src/cache.ts';
 
 // Files are named by their real paths, so one reached through a link is one file.
@@ -73,7 +74,7 @@ const packageFolder = (importer, specifier) => {
 const resolveImport = (importer, specifier) => {
   if (specifier.startsWith('.')) {
     const path = resolve(dirname(importer), specifier);
-    if (!existsSync(path) || !statSync(path).isFile())
+    if (!isFile(path))
       throw new Error(`${importer}: imports ${specifier}, which is no file, so its closure cannot be keyed`);
     return { local: realpathSync(path) };
   }

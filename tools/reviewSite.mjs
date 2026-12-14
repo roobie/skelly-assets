@@ -5,10 +5,11 @@
 /** @import { AddressInfo } from 'node:net' */
 /** @import { Browser, Page, ViewportSize } from 'playwright' */
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import process from 'node:process';
+import { isFile } from './isFile.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 /** @type {Readonly<Record<string, string>>} */
@@ -20,8 +21,6 @@ const TYPES = {
   '.json': 'application/json',
   '.glb': 'model/gltf-binary',
 };
-/** @param {string} path */
-const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
 /**
  * Builds the showcase from the tree at `built` into `site`, leaving the tree's unchanged files to the server.
@@ -128,15 +127,22 @@ export async function openPage(browser, origin, file, api, { viewport } = {}) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${origin}/${file}`);
-  await page
-    .waitForFunction((name) => typeof Object.getOwnPropertyDescriptor(window, name)?.value === 'function', api, {
-      timeout: 30_000,
-    })
-    .catch(() => {
-      throw new Error(`${file} did not start: ${errors.join('; ') || 'no error reported'}`);
-    });
+  await waitForApi(page, api).catch(() => {
+    throw new Error(`${file} did not start: ${errors.join('; ') || 'no error reported'}`);
+  });
   return { page, errors };
 }
+
+/**
+ * Waits until `page` puts the function `api` on `window`, which a page of the site does once it has started.
+ * @param {Page} page
+ * @param {string} api
+ * @param {number} [timeout]
+ */
+export const waitForApi = (page, api, timeout = 30_000) =>
+  page.waitForFunction((name) => typeof Object.getOwnPropertyDescriptor(window, name)?.value === 'function', api, {
+    timeout,
+  });
 
 /**
  * The first line of what a driven page threw, for the one line a sheet reports it on: playwright's messages go on into
