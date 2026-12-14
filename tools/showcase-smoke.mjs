@@ -22,11 +22,25 @@ try {
   /** @type {string[]} */
   const offOrigin = [];
 
-  page.on('pageerror', (error) => pageErrors.push(error.message));
+  /** @type {(error: Error) => void} */
+  let triggerFail = () => {};
+  /** @type {Promise<never>} */
+  const failFast = new Promise((_, reject) => {
+    triggerFail = reject;
+  });
+  failFast.catch(() => {});
+
+  page.on('pageerror', (error) => {
+    pageErrors.push(error.message);
+    triggerFail(new Error(`page error: ${error.message}`));
+  });
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
-    if (message.location().url === ANALYTICS_URL) return;
-    consoleErrors.push(message.text());
+    const loc = message.location().url;
+    if (loc === ANALYTICS_URL) return;
+    const detail = loc ? `${message.text()} (${loc})` : message.text();
+    consoleErrors.push(detail);
+    triggerFail(new Error(`console error: ${detail}`));
   });
   await page.route('**/*', (route) => {
     const url = route.request().url();
@@ -39,20 +53,27 @@ try {
       return route.continue();
     if (url === ANALYTICS_URL) return route.abort();
     offOrigin.push(url);
-    return route.abort();
+    triggerFail(new Error(`off-origin request: ${url}`));
+    return route.abort().catch(() => {});
   });
 
-  await page.goto(`${server.origin}/index.html`);
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.card.broken') !== null ||
-      Array.from(document.querySelectorAll('.card canvas.thumb')).some(
-        (canvas) => canvas instanceof HTMLCanvasElement && canvas.width > 1,
-      ),
-    undefined,
-    { timeout: 60_000 },
-  );
+  const ready = (async () => {
+    await page.goto(`${server.origin}/index.html`);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.notice') !== null ||
+        document.querySelector('.card.broken') !== null ||
+        Array.from(document.querySelectorAll('.card canvas.thumb')).some(
+          (canvas) => canvas instanceof HTMLCanvasElement && canvas.width > 1,
+        ),
+      undefined,
+      { timeout: 60_000 },
+    );
+  })();
+  ready.catch(() => {});
+  await Promise.race([ready, failFast]);
 
+  const notice = await page.evaluate(() => document.querySelector('.notice')?.textContent?.trim() ?? '');
   const broken = await page.locator('.card.broken').count();
   const rendered = await page.evaluate(
     () =>
@@ -65,6 +86,7 @@ try {
   assert.deepEqual(offOrigin, [], `off-origin requests: ${offOrigin.join(', ')}`);
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join('; ')}`);
+  assert.equal(notice, '', `showcase notice: ${notice}`);
   assert.equal(broken, 0, `${broken} card(s) failed to render`);
   assert.ok(rendered > 0, 'at least one card thumbnail rendered');
   console.log(
