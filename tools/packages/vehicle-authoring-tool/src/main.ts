@@ -16,7 +16,7 @@ import {
   type Vec3,
 } from './editor.ts';
 import type { VehicleBlueprintInput } from './export.ts';
-import { mountVehicles } from './vehiclesView.ts';
+import { vehiclesView } from './vehiclesView.ts';
 
 const select = document.querySelector<HTMLSelectElement>('#blueprint')!;
 const table = document.querySelector<HTMLTableSectionElement>('#fittings')!;
@@ -297,16 +297,13 @@ const views = {
     section: document.querySelector<HTMLElement>('#vehicles-view')!,
   },
 };
-let vehiclesMounted = false;
+const showVehicles = vehiclesView(views.vehicles.section);
 const showView = (name: keyof typeof views) => {
   for (const [key, { button, section }] of Object.entries(views)) {
     section.hidden = key !== name;
     button.setAttribute('aria-pressed', String(key === name));
   }
-  if (name === 'vehicles' && !vehiclesMounted) {
-    vehiclesMounted = true;
-    void mountVehicles(views.vehicles.section);
-  }
+  if (name === 'vehicles') showVehicles();
 };
 for (const [name, { button }] of Object.entries(views)) {
   button.addEventListener('click', () => showView(name as keyof typeof views));

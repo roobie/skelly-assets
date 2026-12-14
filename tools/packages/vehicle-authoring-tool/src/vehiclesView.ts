@@ -1,6 +1,8 @@
+import { retryableMemo } from './retryableMemo.mjs';
 import {
   describeProposal,
   describeSwing,
+  fetchVerdicts,
   orderedVehicles,
   type Proposal,
   type SiteVerdict,
@@ -23,23 +25,24 @@ const downloadJson = (value: unknown, name: string) => {
   URL.revokeObjectURL(url);
 };
 
-/** Fills `section` with every placement vehicle's swing verdicts and a Solve button on each failing site. */
-export async function mountVehicles(section: HTMLElement): Promise<void> {
+/** Share a pending request and keep the mounted table. Selecting Vehicles after a failure tries again. */
+export function vehiclesView(section: HTMLElement): () => void {
   const status = section.querySelector<HTMLParagraphElement>('.vehicles-status')!;
+  const mount = retryableMemo(async () => {
+    status.textContent = 'Reading the vehicles. The first request evaluates them all and can take a minute.';
+    const verdicts = await fetchVerdicts(fetch);
+    renderVehicles(section, status, verdicts);
+  });
+  return () => {
+    void mount.get().catch((error: unknown) => {
+      status.textContent = error instanceof Error ? error.message : String(error);
+    });
+  };
+}
+
+function renderVehicles(section: HTMLElement, status: HTMLParagraphElement, verdicts: VehicleVerdicts): void {
   const table = section.querySelector<HTMLTableSectionElement>('.vehicles-sites')!;
   const proposalBox = section.querySelector<HTMLPreElement>('.vehicles-proposal')!;
-  status.textContent = 'Reading the vehicles; the first request evaluates them all and can take a minute.';
-  let verdicts: VehicleVerdicts;
-  try {
-    const response = await fetch('./api/vehicles');
-    if (!response.ok) throw new Error(await response.text());
-    verdicts = (await response.json()) as VehicleVerdicts;
-  } catch {
-    status.textContent =
-      'Vehicle verdicts come from the local dev server (npm run dev in this package); a published tool has none.';
-    return;
-  }
-  status.textContent = '';
 
   const propose = async (vehicle: string, site: string) => {
     proposalBox.textContent = `Solving ${vehicle} ${site}…`;

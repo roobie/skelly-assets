@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { describeProposal, type Proposal } from '../src/vehicles.ts';
+import { describeProposal, fetchVerdicts, type Proposal } from '../src/vehicles.ts';
+
+describe('fetchVerdicts', () => {
+  const answering = (body: string, status: number) => async () => new Response(body, { status });
+
+  it('shows the reason the dev server gives for failing', async () => {
+    await expect(fetchVerdicts(answering('RUNTIME ERROR: no such field\n', 400))).rejects.toThrow(
+      'could not evaluate the vehicles.\nRUNTIME ERROR: no such field\nSelect Vehicles again',
+    );
+  });
+
+  it.each([
+    ['a static host without the endpoint', answering('<h1>Not found</h1>', 404)],
+    ['a static host answering with a page', answering('<!doctype html>', 200)],
+    ['a 400 without a reason', answering('', 400)],
+    ['no network', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('says where verdicts come from on %s', async (_case, request) => {
+    await expect(fetchVerdicts(request)).rejects.toThrow(/^Vehicle verdicts come from the local dev server/);
+  });
+
+  it('reads the verdicts of a good answer', async () => {
+    await expect(fetchVerdicts(answering('{"vehicles":{}}', 200))).resolves.toEqual({ vehicles: {} });
+  });
+});
 
 describe('describeProposal', () => {
   const shortened = (kind: 'hinge' | 'slide' | 'turn', unit: string): Proposal => ({
