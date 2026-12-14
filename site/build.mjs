@@ -53,7 +53,7 @@ import {
   unlinkedTools,
   viewerDist,
 } from './tools.mjs';
-import { pageUsesMappedImport, validateShippedImports, vendorThree } from './vendorThree.mjs';
+import { injectImportMap, pageUsesMappedImport, validateShippedImports, vendorThree } from './vendorThree.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -513,15 +513,11 @@ const vendoredThree = vendorThree(root, out, shippedModules);
 const importMap = { imports: { ...vendoredThree.imports, ...SOURCE_COPIES } };
 validateShippedImports(out, importMap.imports, [...shippedModules, ...vendoredThree.files]);
 const importMapTag = `<script type="importmap">\n${JSON.stringify(importMap, null, 2)}\n  </script>`;
-const INLINE_IMPORT_MAP = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?/i;
 for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');
-  if (INLINE_IMPORT_MAP.test(html))
-    throw new Error(`site/${page} already holds an import map; use ${IMPORT_MAP_MARK} instead`);
   const needsMap = pageUsesMappedImport(out, html, importMap.imports);
-  const hasMark = html.includes(IMPORT_MAP_MARK);
-  if (needsMap && !hasMark) throw new Error(`site/${page} imports mapped modules but has no ${IMPORT_MAP_MARK}`);
-  if (hasMark) writeFileSync(join(out, page), html.replaceAll(IMPORT_MAP_MARK, importMapTag));
+  const updated = injectImportMap(html, IMPORT_MAP_MARK, importMapTag, needsMap, `site/${page}`);
+  if (updated !== html) writeFileSync(join(out, page), updated);
 }
 const unlinked = unlinkedTools(out, tools);
 if (unlinked.length > 0)

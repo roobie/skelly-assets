@@ -8,7 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { importClosure, specifiersOf } from '../tools/importClosure.mjs';
 
 const THREE_ADDONS_PREFIX = 'three/addons/';
-const MODULE_SCRIPT = /<script\b([^>]*\stype\s*=\s*(?:"module"|'module'|module(?=\s|\/|>))[^>]*)>([\s\S]*?)<\/script>/gi;
+const INLINE_IMPORT_MAP = /<script\b[^>]*\stype\s*=\s*(?:"importmap"|'importmap'|importmap(?=\s|\/|>))/i;
+const MODULE_SCRIPT =
+  /<script\b([^>]*\stype\s*=\s*(?:"module"|'module'|module(?=\s|\/|>))[^>]*)>([\s\S]*?)<\/script>/gi;
 const SRC_ATTR = /(?:^|\s)src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i;
 const EXTERNAL_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
@@ -200,4 +202,27 @@ export function pageUsesMappedImport(out, html, imports) {
     }
   }
   return false;
+}
+
+/**
+ * Validates and replaces the single import-map marker in an HTML page, rejecting hardcoded maps, duplicate markers,
+ * markers on pages that need no map, missing markers on pages that do, and markers placed after a module script.
+ * @param {string} html
+ * @param {string} mark
+ * @param {string} importMapTag
+ * @param {boolean} needsMap
+ * @param {string} label
+ */
+export function injectImportMap(html, mark, importMapTag, needsMap, label) {
+  if (INLINE_IMPORT_MAP.test(html)) throw new Error(`${label} already holds an import map; use ${mark} instead`);
+  const firstMark = html.indexOf(mark);
+  const hasMark = firstMark !== -1;
+  if (hasMark && html.indexOf(mark, firstMark + mark.length) !== -1)
+    throw new Error(`${label} has more than one ${mark}`);
+  if (needsMap && !hasMark) throw new Error(`${label} imports mapped modules but has no ${mark}`);
+  if (!needsMap && hasMark) throw new Error(`${label} has ${mark} but imports no mapped modules`);
+  if (!hasMark) return html;
+  const firstModule = html.search(MODULE_SCRIPT);
+  if (firstModule !== -1 && firstMark > firstModule) throw new Error(`${label} places ${mark} after a module script`);
+  return html.replace(mark, () => importMapTag);
 }
