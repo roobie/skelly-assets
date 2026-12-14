@@ -441,13 +441,17 @@ local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
 local rearPaneBack = hb.cWaist + rearPaneClear;
 assert kit.swingStandOff(hb.bRear - rearPaneBack, hb.side - channelIn) <= rearPaneClear : 'rear belt must swing clear of door_rebate';
 local rearBelt = box('belt', 'trim', [rearPaneBack, hb.waist - kit.grain, channelIn], [hb.bRear, hb.waist, hb.skin]);
+// The rear pane stops short of the B-pillar by the front channel's width, and a channel like the front's frames it
+// there. At the hinge, the door's inboard side swings away from the pillar, so the channel stands flush against it.
+local rearPaneFront = hb.bRear - (paneBack - hb.bFront);
+local rearChannel = box('channel', 'trim', [rearPaneFront, hb.waist, channelIn], [hb.bRear, doorWindowTop, postFace]);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
                       rearLayer('skin', 'paint', [hb.skin, hb.side], 0, hb.waist)
-                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain) + [rearBelt],
-                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
+                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain) + [rearBelt, rearChannel],
+                      [[rearPaneBack, hb.waist], [rearPaneFront, hb.waist], [rearPaneFront, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
                       pullInset=3 * kit.grain, byPiece={
                         // Count the belt by its top, as on the front door.
-                        belt: face(card, kit.grain),
+                        belt: face(card, kit.grain), channel: boxSheets(rearChannel, card, [1, 0, 1]),
                       }) + { title: 'Hatchback rear door' };
 
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
