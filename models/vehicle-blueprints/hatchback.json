@@ -469,6 +469,56 @@
     },
     {
       "at": [
+        1.24,
+        0.316,
+        0.75
+      ],
+      "id": "front_wheel_brake_disc_near",
+      "part": "brake_disc_compact",
+      "supportedBy": [
+        "front_strut_near"
+      ]
+    },
+    {
+      "at": [
+        1.24,
+        0.316,
+        -0.75
+      ],
+      "id": "front_wheel_brake_disc_far",
+      "mirror": true,
+      "part": "brake_disc_compact",
+      "supportedBy": [
+        "front_strut_far"
+      ]
+    },
+    {
+      "at": [
+        1.24,
+        0.316,
+        0.75
+      ],
+      "id": "front_wheel_caliper_near",
+      "part": "brake_caliper_compact",
+      "supportedBy": [
+        "front_strut_near"
+      ]
+    },
+    {
+      "at": [
+        1.24,
+        0.316,
+        -0.75
+      ],
+      "id": "front_wheel_caliper_far",
+      "mirror": true,
+      "part": "brake_caliper_compact",
+      "supportedBy": [
+        "front_strut_far"
+      ]
+    },
+    {
+      "at": [
         -1.27,
         0.316,
         0.75
@@ -504,6 +554,56 @@
           "wrenching": 1
         }
       },
+      "supportedBy": [
+        "rear_axle"
+      ]
+    },
+    {
+      "at": [
+        -1.27,
+        0.316,
+        0.75
+      ],
+      "id": "rear_wheel_brake_drum_near",
+      "part": "brake_drum_compact",
+      "supportedBy": [
+        "rear_axle"
+      ]
+    },
+    {
+      "at": [
+        -1.27,
+        0.316,
+        -0.75
+      ],
+      "id": "rear_wheel_brake_drum_far",
+      "mirror": true,
+      "part": "brake_drum_compact",
+      "supportedBy": [
+        "rear_axle"
+      ]
+    },
+    {
+      "at": [
+        -1.27,
+        0.316,
+        0.75
+      ],
+      "id": "rear_wheel_brake_shoes_near",
+      "part": "brake_shoe_assembly_compact",
+      "supportedBy": [
+        "rear_axle"
+      ]
+    },
+    {
+      "at": [
+        -1.27,
+        0.316,
+        -0.75
+      ],
+      "id": "rear_wheel_brake_shoes_far",
+      "mirror": true,
+      "part": "brake_shoe_assembly_compact",
       "supportedBy": [
         "rear_axle"
       ]
