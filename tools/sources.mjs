@@ -16,7 +16,7 @@ import { parseArgs } from 'node:util';
 import { BUILD_ROOT, makeBuildDir } from './buildDir.mjs';
 import { catalogueIsCurrent, writeCatalogueRows } from './catalogue-rows.mjs';
 import { entryFolder } from './entryFolder.mjs';
-import { jsonText, replaceFile, replaceFileIfChanged } from './generated-json.mjs';
+import { jsonText, readGenerated, replaceFile, replaceFileIfChanged } from './generated-json.mjs';
 import { evaluateJsonnetAsync, libraryPaths } from './jsonnet/index.mjs';
 import { HEADS, INDEX, ROW_DIRS } from './row-index.mjs';
 
@@ -31,7 +31,8 @@ import { HEADS, INDEX, ROW_DIRS } from './row-index.mjs';
 /** @typedef {KeyOptions & { rowIndexes: readonly string[], heads?: string | undefined }} PlanOptions */
 /** @typedef {PlanOptions & { folders: StoreFolders }} CompileOptions */
 /** @typedef {[key: string, fragment: string, heads: string]} StampedRow A row file's key and the digests of its output. */
-/** @typedef {{ rows: Record<string, StampedRow>, twins: Record<string, string> }} Stamp */
+/** @typedef {[key: string, digest: string]} StampedTwin A twin's input key and the digest of its generated JSON. */
+/** @typedef {{ rows: Record<string, StampedRow>, twins: Record<string, StampedTwin> }} Stamp */
 /**
  * @typedef {object} RefreshOptions
  * @property {string} root
@@ -516,12 +517,11 @@ const headsDigest = (root, digests) =>
     ),
   );
 
-// The stamp maps each row file to its key and the digests of its fragment and heads, and each twin to its key, so a
-// refresh with nothing changed reads no store and still sees every row file added or deleted. A row file edited without
-// changing its fragment recompiles one fragment and no twin. Twins whose keys the store lacks compile in parallel
-// processes. A twin whose files changed during its compile is left unstamped, so the next refresh compiles it from what
-// they are then, and so is a row file that changed during its. A twin left unwritten because its bytes are unchanged
-// is stamped like any other: its key is current.
+// The stamp maps each row file to its key and the digests of its fragment and heads, and each twin to its key and
+// output digest. A refresh with nothing changed reads no store and still sees every row file added or deleted.
+// A row file edited without changing its fragment recompiles one fragment and no twin. Twins whose keys the store
+// lacks compile in parallel processes. A twin or row file edited during its compile is left unstamped, so the next
+// refresh compiles it again. A twin left unwritten because its bytes are unchanged is stamped like any other.
 /**
  * @param {readonly string[]} sources
  * @param {RefreshOptions} options
@@ -591,9 +591,14 @@ export async function refreshJsonnetTwins(
     return digest;
   };
   const twins = scans.map((scan) => plan.twin(scan, digestOfStandIn));
-  const stale = twins.filter(
-    ({ path, key }) => stamped.twins[relative(root, path)] !== key || !existsSync(twinOf(path)),
-  );
+  // Another refresh can replace a twin and fail before stamping it, or finish between two of our writes.
+  // Check the installed bytes against the intended output. Older stamps hold only the input key.
+  const stale = twins.filter(({ path, key }) => {
+    const previous = stamped.twins[relative(root, path)];
+    if (!Array.isArray(previous) || previous[0] !== key) return true;
+    const json = readGenerated(twinOf(path));
+    return json === undefined || digestOf(json) !== previous[1];
+  });
 
   /** @type {Map<Twin, string | Uint8Array>} */
   const stored = new Map();
@@ -657,7 +662,15 @@ export async function refreshJsonnetTwins(
           [row.key, digestOfStandIn(row.path), /** @type {string} */ (headsDigests.get(row))],
         ]),
     ),
-    twins: Object.fromEntries(current.map(({ path, key }) => [relative(root, path), key])),
+    twins: Object.fromEntries(
+      current.map((twin) => {
+        const path = relative(root, twin.path);
+        const json = stored.get(twin) ?? compiled.get(twin);
+        const digest = json === undefined ? stamped.twins[path]?.[1] : digestOf(json);
+        if (digest === undefined) throw new Error(`${path}: no digest for the generated twin`);
+        return [path, [twin.key, digest]];
+      }),
+    ),
   };
   const text = JSON.stringify(next);
   if (stale.length === 0 && existsSync(stamp) && readFileSync(stamp, 'utf8') === text) return;

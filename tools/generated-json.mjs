@@ -25,6 +25,16 @@ export const replaceFile = (path, contents) => {
   renameSync(partial, path);
 };
 
+/** @param {string} path */
+export const readGenerated = (path) => {
+  try {
+    return readFileSync(path);
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return undefined;
+    throw error;
+  }
+};
+
 // A file whose bytes are already on disk is left alone, mtime included: a dev server watching the files reloads on
 // every write, and an edit reaches many files that come out as they were.
 /**
@@ -32,10 +42,6 @@ export const replaceFile = (path, contents) => {
  * @param {string | Uint8Array} contents
  */
 export const replaceFileIfChanged = (path, contents) => {
-  try {
-    if (readFileSync(path).equals(typeof contents === 'string' ? Buffer.from(contents) : contents)) return;
-  } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error;
-  }
+  if (readGenerated(path)?.equals(typeof contents === 'string' ? Buffer.from(contents) : contents)) return;
   replaceFile(path, contents);
 };

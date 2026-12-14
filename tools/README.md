@@ -45,7 +45,10 @@ name it and no other kit; see `sources.mjs`, `compileFragments`. The stale twins
 processes over an overlay that puts the fragments in place of the row files: an edited row file costs its fragment and
 the twins over it, not every row again, and a twin over the heads evaluates no row. A twin is written only
 when its bytes differ from the file on disk, so an edit that leaves a recipe's output as it was leaves the file and its
-mtime alone, so a watcher of the twins sees only what changed. CI
+mtime alone, so a watcher of the twins sees only what changed. A refresh checks each installed twin against the
+output digest saved with its input key. It checks each group of row files against the digest of their original
+fragment by hashing them in manifest order as a JSON array. This reads the generated files on an unchanged refresh
+and lets a retry repair a mix of old and new files left by overlapping or interrupted writers. CI
 jobs start from fresh checkouts, so they share compiled units through a content-addressed twin store restored from the
 latest run.
 A fresh worktree is a fresh checkout too, so worktrees and users on one host can share a store the way they share the
