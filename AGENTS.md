@@ -30,16 +30,16 @@ guess.
 - host: what the host can carry and everything else that names it (parallelism, the review model, the resource
   scope heavy commands run in, where build output goes) is set under `## Drive` in its untracked `CLAUDE.local.md`
 - roles: Opus subagents design and code. Every review (a unit's review, a verify pass, the check of a recommendation
-  before it reaches the owner, the overarching review) runs through
-  `pi -p --no-session --model <review-model> --tools read,grep,find,ls @<brief>` from the branch's worktree, with the
-  review model `CLAUDE.local.md` sets. Those tools cannot run git, so the brief carries what git would say (the diff,
-  the log, the files changed) and names the output wanted: findings, a verdict per finding, or a verdict per
-  recommendation. Its stdout is saved on the shelf beside the unit's other evidence. Its stdin is closed
-  (`< /dev/null`): from a non-interactive shell it otherwise waits on stdin forever
+  before it reaches the owner, the overarching review) runs as an agent-herder launch of the `reviewer` role on agy
+  from the branch's worktree, with the review model `CLAUDE.local.md` sets, so a review is never the author's own
+  model reading its own work. The brief carries what git would say (the diff, the log, the files changed), names the
+  read-only tools the reviewer may use, since agy cannot enforce them and a review must not change what it reviews,
+  and names the output wanted: findings, a verdict per finding, or a verdict per recommendation. Its final message is
+  saved on the shelf beside the unit's other evidence
 - load: builds, renders, tests and sweeps run in the host's resource scope, because the host is shared and parallel
   cold builds once starved it; plain git stays outside the scope
 - build output: outside the checkout, where the host keeps regenerable bulk, so worktrees do not fill the disk
-- integrate: a PR merges once CI is green on current main and its pi review is addressed; then the branch, its
+- integrate: a PR merges once CI is green on current main and its review is addressed; then the branch, its
   worktree and its build output are pruned
 - owner-only: looks judged by eye, which reference a model follows, scope, and anything sent to another project. A
   pass's calls go on one dert review sheet, never a blocking question, and work that does not wait on them goes on

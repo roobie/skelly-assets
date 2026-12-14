@@ -1,7 +1,7 @@
 ---
 read_if:
   - you edit or save a vehicle blueprint in the vehicle authoring tool
-  - you set or review supportedBy, or meet a service entry, on a fitting in models/vehicle-blueprints/
+  - you set or review supportedBy on a fitting in models/vehicle-blueprints/, or wonder why a fitting's service key is refused
   - you change what the tool checks before export
   - you read a vehicle's swing verdicts or use Solve in the Vehicles view
 ---
@@ -34,8 +34,8 @@ backing plate it meets. Contact is a fact of the geometry, checked on the placed
 solids; recording it as support would misstate what carries the part and go stale
 whenever geometry moves. A fitting comes off only once every fitting naming it is
 off. Which other neighbours must leave first to clear its way out is also geometry,
-screened on the placed solids, so it is not recorded either; a field for it would
-change the game-owned schema.
+screened on the placed solids, so it is not recorded either; a removal-order field
+would be gameplay, which ADR 0001 leaves to the consuming game.
 
 In `hatchback.json` the half shafts are a stated simplification: each names only
 `gearbox`, though its outer joint also bears on the strut's knuckle. The shaft sits
