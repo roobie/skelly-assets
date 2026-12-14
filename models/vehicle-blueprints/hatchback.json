@@ -586,11 +586,11 @@
     {
       "at": [
         1.54,
-        0.55,
+        0.53125,
         0.42
       ],
       "id": "battery_tray",
-      "part": "battery_tray",
+      "part": "hatchback_battery_platform",
       "supportedBy": [
         "shell"
       ]
@@ -598,7 +598,7 @@
     {
       "at": [
         1.54,
-        0.5800000000000001,
+        0.5625,
         0.42
       ],
       "id": "battery",
