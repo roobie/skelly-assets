@@ -157,15 +157,20 @@ test('validateShippedImports rejects unmapped bare subpaths and https imports', 
     };
     mkdirSync(join(scratch, 'three/0.186.1/build'), { recursive: true });
     writeFileSync(join(scratch, 'three/0.186.1/build/three.module.js'), 'export const REVISION = "186";\n');
-    for (const bad of [
-      "import * as tsl from 'three/tsl';\n",
-      "import * as gpu from 'three/webgpu';\n",
-      "import { Nope } from 'three/addons/nope/Nope.js';\n",
-      "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js';\n",
-    ]) {
+    /** @type {[string, RegExp][]} */
+    const probes = [
+      ["import * as tsl from 'three/tsl';\n", /unmapped or disallowed/],
+      ["import * as gpu from 'three/webgpu';\n", /unmapped or disallowed/],
+      ["import { Nope } from 'three/addons/nope/Nope.js';\n", /missing file/],
+      [
+        "import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js';\n",
+        /unmapped or disallowed/,
+      ],
+    ];
+    for (const [bad, refusal] of probes) {
       const probe = join(scratch, 'probe.mjs');
       writeFileSync(probe, bad);
-      assert.throws(() => validateShippedImports(scratch, imports, [probe]));
+      assert.throws(() => validateShippedImports(scratch, imports, [probe]), refusal, bad);
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -305,6 +310,7 @@ test('injectImportMap rejects duplicate, unused, missing, inline, and post-modul
 });
 
 test('findThreePackage throws a clear error when tools/node_modules lacks three', () => {
+  // Outside the checkout, since a package lookup under tools/.build walks up to tools/node_modules and finds three.
   const scratch = mkdtempSync(join(tmpdir(), 'site-three-missing-pkg-'));
   try {
     mkdirSync(join(scratch, 'tools'), { recursive: true });
