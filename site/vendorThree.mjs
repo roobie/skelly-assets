@@ -1,11 +1,12 @@
 // Copies the three.js runtime closure the showcase pages import from tools/node_modules into three/<version>/ inside
 // the built site, validates every shipped module's import specifiers against the built site and its import map, and
 // detects which root HTML pages require the import map.
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { findPackageJSON } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { importClosure, specifiersOf } from '../tools/importClosure.mjs';
+import { isFile } from '../tools/isFile.mjs';
 
 const THREE_ADDONS_PREFIX = 'three/addons/';
 const INLINE_IMPORT_MAP = /<script\b[^>]*\stype\s*=\s*(?:"importmap"|'importmap'|importmap(?=\s|\/|>))/i;
@@ -13,9 +14,6 @@ const MODULE_SCRIPT =
   /<script\b([^>]*\stype\s*=\s*(?:"module"|'module'|module(?=\s|\/|>))[^>]*)>([\s\S]*?)<\/script>/gi;
 const SRC_ATTR = /(?:^|\s)src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i;
 const EXTERNAL_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
-
-/** @param {string} path */
-const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
 /**
  * Locates the installed `three` package under `tools/node_modules` and reads its version.
