@@ -16,6 +16,10 @@ would. Notes generated from PR titles or commits would say how the code changed,
 Name the file `changes/<short-slug>.md`. Its front matter holds only a `type`: `breaking`, `added`, `changed`,
 `fixed` or `removed`. The body is one or two lines for a consumer: what changed for them.
 
+A note on a curated model may follow those lines with a paragraph of its figures and where each comes from, since
+the curation rule in `AGENTS.md` cites every reference figure in the note; a reader then tells a sourced value from a
+guess where the change is reviewed and released, while the lines above stay what a consumer reads first.
+
 A breaking note also says what a consumer must do, after a line `Upgrade:`. A consumer moves its pin over one or
 more releases in a single commit, with the changes the new assets need, so each release gathers its notes' steps
 into one "Upgrading from" list rather than leaving them to be dug out of the changes. A renamed id needs no step of
