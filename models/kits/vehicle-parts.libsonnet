@@ -147,16 +147,25 @@ local carpetTop = hb.floor + 0.01;
 local tunnelTop = 0.45;
 local tunnelSide = 0.1;
 local tunnel = box('tunnel', 'carpet', [benchFront + 0.02, carpetTop, -tunnelSide], [hb.cowl, tunnelTop, tunnelSide]);
-// Outboard hat sections close against the tower web. They bring the power unit
-// mounts and the aft restraint down to the boxed rails without obstructing the
+// Short channels off the chassis legs for the radiator feet, and two longer
+// ones off the near tower to carry the removable battery tray over the mount.
+local auxiliarySeats = bothSides([
+  box('radiator_seat', 'pan', [1.75, 0.3125, 0.4375], [1.875, 0.375, 0.55]),
+]) + [
+  box('tray_seat_aft', 'pan', [1.4375, 0.5, 0.3125], [1.5, 0.53125, 0.55]),
+  box('tray_seat_fore', 'pan', [1.59375, 0.5, 0.3125], [1.65625, 0.53125, 0.55]),
+];
+// Outboard hat sections close against the tower web. They bring the tray, power
+// unit mounts and aft restraint down to the boxed rails without obstructing the
 // removable fittings on the other side of the web.
 local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, 0.6], [x + 2 * kit.grain, top, 0.625]);
 local braces = [
-  towerBrace('engine_brace', 1.4375, 0.46875),
+  towerBrace('tray_aft_brace_near', 1.4375, 0.53125),
+  towerBrace('tray_fore_brace_near', 1.59375, 0.53125),
   reflect(towerBrace('gearbox_brace', 1.4375, 0.46875)),
   reflect(towerBrace('stay_brace', 1, 0.5)),
 ];
-local shellPieces = braces + [
+local shellPieces = auxiliarySeats + braces + [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
   box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]),
@@ -208,7 +217,10 @@ local shellPieces = braces + [
 // Estimated gauges, not a kerb-weight allowance. Count the drawn faces of the pressings,
 // including the inner skin on doors and quarters. A corner fan's narrow triangles weigh
 // by their profile area, not their longest edge times the drawn extrusion.
-local steel(mm) = { kgPerM2: 7850 * mm / 1000 };
+local steelDensity = 7850;
+local alloyDensity = 2700;
+local steel(mm) = { kgPerM2: steelDensity * mm / 1000 };
+local alloyFill(fraction) = { kgPerM3: alloyDensity * fraction };
 local card = { kgPerM2: 1200 * 0.003 };
 local carpet = { kgPerM2: 1200 * 0.004 };
 // A hollow box: count only the sheets normal to each axis, each with area volume / depth.
@@ -232,6 +244,8 @@ local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: carpet, headliner: { kgPerM2: 0.8 },
 }, {
+  [p.id]: boxSheets(p, steel(1.5), [2, 1, 0]) for p in auxiliarySeats
+} + {
   [p.id]: boxSheets(p, steel(1.5), [2, 0, 1]) for p in braces
 } + {
   // Floor carpet already counts the crown in plan. Add the rear end and both rises.
@@ -546,9 +560,22 @@ local torqueStay = powerMount('torque_stay', 'rear torque stay',
   box('pad', 'pad', [1, 0.4375, -0.55], [1.0625, 0.5, -0.5]), [
     box('stay', 'bracket', [1, 0.4375, -0.5], [caseTop.min[0], 0.5, -0.4375]),
   ]);
-local radiator = compound('hatchback_radiator', 6, [
-  box('core', 'core', [1.86, 0.38, -0.5], [1.92, 0.78, 0.5]),
-], { core: 'paint-charcoal' }) + { title: 'Hatchback radiator' };
+// Leave a lifting slot behind the lamp ledge. Estimate tubes and fins as
+// 8% aluminium by volume, with no allowance for coolant.
+local radiatorPieces = [box('core', 'core', [1.78125, 0.375, -0.5], [1.84375, 0.75, 0.5])];
+local radiatorMass = kit.weigh(radiatorPieces, { core: alloyFill(0.08) });
+local radiator = compound('hatchback_radiator', radiatorMass, radiatorPieces,
+                          { core: 'paint-charcoal' }) + { title: 'Hatchback radiator' };
+// Local alternative for the existing battery_tray site at [1.54, 0.53125, 0.42].
+// One grain from underside to seat: car_battery stays at [1.54, 0.5625, 0.42].
+// 1.5 mm steel deck turned down on all four sides, not a solid billet.
+local batteryDeck = box('deck', 'steel', [-0.14, 0, -0.105], [0.14, kit.grain, 0.105]);
+local batteryPlatformMass = kit.weigh([batteryDeck], {
+  steel: boxSheets(batteryDeck, steel(1.5), [2, 1, 2]),
+});
+local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMass, [batteryDeck],
+                                 { steel: 'steel-grey' }, { seat: ['deck', [0.5, 1, 0.5]] })
+                        + { title: 'Hatchback battery platform' };
 local fuelTank = compound('hatchback_fuel_tank', 8, [
   box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
 ], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
@@ -1001,6 +1028,7 @@ local rows = [
   nearShaft,
   farShaft,
   radiator,
+  batteryPlatform,
   fuelTank,
   exhaust,
   dashboard,
