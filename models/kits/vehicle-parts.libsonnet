@@ -359,25 +359,28 @@ local door(id, front, back, body, glass, pullInset, byPiece={}) =
   compound(id, mass, pieces, paintFinish + { pull: 'plastic-charcoal' }, motion=kit.motion.hinge(pins, 'near', opens.door));
 local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
 // Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
-// Relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
+// Below the waist relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
+// Above it the greenhouse steps in, so the channel goes no further out than the B-pillar's face and, being inside it,
+// stands off the pillar by its swing.
 local paneFront = 0.66;  // a_pillar at the waist
 local postFace = hb.glassOut + 0.02;  // b_pillar
 local channelIn = well.lip - 0.01;  // catch the pane's inner voxel column
 local rebate = hb.bFront + kit.grain;
 local paneBack = rebate + kit.grain;
+local channel = box('channel', 'trim', [hb.bFront + kit.swingStandOff(hb.cowl - hb.bFront, hb.side - channelIn), hb.waist, channelIn],
+                    [paneBack, doorWindowTop, postFace]);
 local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   box('skin', 'paint', [rebate, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
   box('lip', 'paint', [hb.bFront, hb.floor, postFace], [rebate, hb.waist, hb.side]),
   box('trim', 'trim', [rebate, hb.floor + 0.02, well.lip], [hb.cowl - 0.02, hb.waist - kit.grain, hb.skin]),
   box('belt', 'trim', [rebate, hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
-  box('channel', 'trim', [rebate, hb.waist, channelIn], [paneBack, doorWindowTop, hb.side]),
-  box('seal', 'trim', [hb.bFront, hb.waist, postFace], [rebate, doorWindowTop, hb.side]),
+  channel,
 ], [
   [paneBack, hb.waist], [paneFront, hb.waist], [paneFront - atRail * hb.aLean, doorWindowTop], [paneBack, doorWindowTop],
 ], pullInset=4 * kit.grain, byPiece={
-  // Count the lip and seal by their side faces, the belt by its top and the channel by its return across the door.
-  lip: face(doubleSkin, hb.side - postFace), seal: face(card, hb.side - postFace),
-  belt: face(card, kit.grain), channel: face(card, paneBack - rebate),
+  // Count the lip by its side face, the belt by its top and the channel by its side face and its return across the door.
+  lip: face(doubleSkin, hb.side - postFace),
+  belt: face(card, kit.grain), channel: boxSheets(channel, card, [1, 0, 1]),
 }) + { title: 'Hatchback front door' };
 // Inside the C-pillar's outer face the rear pane cannot lap it, so its free edge stands off the pillar by the swing of
 // its inner corner, taken at the top of the glass, where the leaning pillar comes nearest the pins.
