@@ -8,8 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { importClosure, specifiersOf } from '../tools/importClosure.mjs';
 
 const THREE_ADDONS_PREFIX = 'three/addons/';
-const MODULE_SCRIPT = /<script\b([^>]*\btype\s*=\s*["']module["'][^>]*)>([\s\S]*?)<\/script>/gi;
-const SRC_ATTR = /\bsrc\s*=\s*["']([^"']+)["']/i;
+const MODULE_SCRIPT = /<script\b([^>]*\stype\s*=\s*(?:"module"|'module'|module(?=\s|\/|>))[^>]*)>([\s\S]*?)<\/script>/gi;
+const SRC_ATTR = /(?:^|\s)src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'=<>`]+))/i;
+const EXTERNAL_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
 
 /** @param {string} path */
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
@@ -19,7 +20,13 @@ const isFile = (path) => existsSync(path) && statSync(path).isFile();
  * @param {string} root
  */
 export function findThreePackage(root) {
-  const manifest = findPackageJSON('three', pathToFileURL(join(root, 'tools/package.json')));
+  /** @type {string | undefined} */
+  let manifest;
+  try {
+    manifest = findPackageJSON('three', pathToFileURL(join(root, 'tools/package.json')));
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ERR_MODULE_NOT_FOUND') throw error;
+  }
   if (manifest === undefined) throw new Error('tools/node_modules holds no three package (npm ci --prefix tools)');
   const { version } = /** @type {{ version?: unknown }} */ (JSON.parse(readFileSync(manifest, 'utf8')));
   if (typeof version !== 'string' || version.length === 0) throw new Error(`${manifest}: missing three version`);
@@ -160,11 +167,15 @@ export function pageUsesMappedImport(out, html, imports) {
   const queue = [];
 
   for (const [, attrs = '', body = ''] of html.matchAll(MODULE_SCRIPT)) {
-    const src = SRC_ATTR.exec(attrs)?.[1];
+    const srcMatch = SRC_ATTR.exec(attrs);
+    const src = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
     if (src !== undefined) {
       if (resolveMappedSpecifier(outRoot, imports, src) !== undefined) return true;
+      if (EXTERNAL_URL.test(src)) continue;
       const entry = resolve(outRoot, src);
-      if (entry.startsWith(outRoot + sep) && isFile(entry)) queue.push(entry);
+      if (!entry.startsWith(outRoot + sep) || !isFile(entry))
+        throw new Error(`module script src "${src}" does not exist in ${outRoot}`);
+      queue.push(entry);
     } else {
       for (const specifier of specifiersOf('<inline>', body)) {
         if (resolveMappedSpecifier(outRoot, imports, specifier) !== undefined) return true;
