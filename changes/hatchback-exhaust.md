@@ -1,6 +1,28 @@
 ---
 type: changed
 ---
-The intact hatchback’s `hatchback_exhaust` in `models/kits/vehicle-parts.libsonnet` is routed from a collector seated flush on the front face of `hatchback_engine`’s head (`17,915.6 mm²` smooth / `17,578.1 mm²` voxel), down ahead of the sump (`downpipe`), beneath both front half shafts and the rear twist beam (`pipe`, bottom at `y = 0.12 m` smooth / `0.125 m` voxel, no lower than the fuel tank), into the rear `silencer` and `tailpipe`, with three hanger straps bearing on the shell floor (`pipe_hanger` on `floor_pan`, `2,875.0 / 1,953.1 mm²`; `silencer_hanger_near` and `silencer_hanger_far` on `rear_floor`, `3,906.25 / 3,906.25 mm²` each; total `10,687.5 / 9,765.6 mm²`). The route clears `half_shaft_near` by `126.0 / 125.0 mm`, `half_shaft_far` by `504.6 / 515.4 mm`, `rear_axle` (and its beam) by `84.0 / 93.75 mm`, and `fuel_tank` by `205.0 / 218.75 mm`, with zero new `siteOverlaps`. In both exports, the screened travel segments of `31.25 mm` forward (`+x`) followed by `1,000 mm` downward (`-y`) clear every neighbouring site with zero interior overlap.
+The intact hatchback's exhaust (`hatchback_exhaust`) now hangs from the car instead of floating under it. The old model was three boxes weighing a flat `12.0 kg`. It stopped about `122 mm` short of the engine and hung `20 mm` below the floor pan, so it touched neither the engine nor the body it is declared to rest on.
 
-Inherited figures kept unchanged are the `hatchback_engine` head front face (`x = 1.62 m`, `y ∈ [0.72, 0.78125]`), floor-pan underside (`y = 0.20 m`), boot-floor underside (`y = 0.38 m`), silencer plan footprint (`x ∈ [-1.85, -1.4]`, `z ∈ [-0.3, 0.3]`), tailpipe longitudinal span (`x ∈ [-2.1, -1.85]`), fuel-tank bottom height (`y = 0.12 m`), and the `31.25 mm` voxel grain. Unsourced estimates from recollection are the collector, downpipe, underbody pipe, lowered silencer bottom (`y = 0.14 m`), tailpipe cross-section, and three hanger-strap envelopes, together with the geometry-derived mass (`kit.weigh`: `46 mm` round steel pipe with `1.5 mm` wall inside the square drawn envelope, `25%` steel-fill hollow cast collector, closed `1 mm` steel silencer can, and paired `2 mm` steel hanger straps; `scrap-rusted` on `steel`, `steel-grey` on `hanger`) replacing the inherited `12.0 kg` constant, taking `hatchback_exhaust` from `12.0 kg` to `16.8 kg` (`+4.8 kg`; interim hatchback `671.8 → 676.6 kg`, front axle `395.3 → 401.8 kg`, rear axle `276.5 → 274.8 kg`).
+It now runs from a collector seated on the front face of the engine's head, down ahead of the sump and back beneath both front half shafts and the rear beam, to the silencer and tailpipe. Three hanger straps bear on the floor.
+
+Clearances, smooth / voxel:
+
+- near half shaft `126 / 125 mm`;
+- far half shaft `505 / 515 mm`;
+- rear axle and beam `84 / 93.75 mm`;
+- fuel tank `205 / 219 mm`.
+
+It comes off by sliding `31.25 mm` forward and then dropping, clear of every neighbour in both exports.
+
+The exhaust is now weighed from its drawn shape:
+
+- a `46 mm` steel pipe with a `1.5 mm` wall;
+- a hollow cast collector;
+- a closed `1 mm` silencer can;
+- `2 mm` straps.
+
+That takes it from `12.0` to `16.8 kg`. Its centre of mass moves forward from `x = -1.323` to `-0.342 m`, behind the rear axle before and between the axles now. The car goes from `672.1` to `676.9 kg`, the front axle from `395.3` to `401.9 kg`, and the rear from `276.7` to `275.0 kg`.
+
+The silencer's bottom is lowered to `y = 0.14 m`, and the tailpipe drops `30 mm` to `y = 0.17–0.216 m` with a `46 × 46 mm` section. The placement and supports are unchanged.
+
+The route, collector, pipe, straps and silencer depth are estimates from recollection. The silencer's footprint, the tailpipe's length and the body they fit to are inherited.

@@ -594,8 +594,9 @@ local exhaustPieces = [
 ]);
 // 46 mm round pipe, 1.5 mm wall inside the square drawn envelope. Estimate
 // a hollow cast collector, paired 2 mm hanger straps and a closed 1 mm can.
+local pipeDiameter = 0.046, pipeWall = 0.0015;
 local exhaustMass = kit.weigh(exhaustPieces, {
-  steel: { kgPerM: 7850 * std.pi * (0.023 * 0.023 - 0.0215 * 0.0215) },
+  steel: { kgPerM: 7850 * ringArea(pipeDiameter - 2 * pipeWall, pipeDiameter) },
 }, {
   collector: steelFill(0.25),
   silencer: boxSheets(silencer, steel(1), [2, 2, 2]),
