@@ -256,6 +256,10 @@ jobs:
       - name: Smoke the shader lab on the site
         timeout-minutes: 5
         run: node tools/packages/shader-lab/test/browser/lab-smoke.mjs --site _site
+      # The showcase loads three.js from the site itself and renders thumbnails with no off-origin dependency.
+      - name: Smoke the showcase on the site
+        timeout-minutes: 5
+        run: node tools/showcase-smoke.mjs --site _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

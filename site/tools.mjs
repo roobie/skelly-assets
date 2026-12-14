@@ -8,6 +8,8 @@ export const TOOLS = 'site/tools.json';
 const PACKAGES = 'tools/packages';
 // Where site/build.mjs writes the tool links into the index's header.
 export const NAV_MARK = '<!-- tools -->';
+// Where site/build.mjs writes the import map into each page that loads mapped modules.
+export const IMPORT_MAP_MARK = '<!-- importmap -->';
 
 // The showcase's own files in site/, which site/build.mjs copies to the served site: its pages and every module they load.
 export const SITE_FILES = [

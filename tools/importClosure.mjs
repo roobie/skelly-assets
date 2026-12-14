@@ -32,7 +32,7 @@ const NAMED_BY_THEIR_POOL = new Set([join(here, 'poolWorker.mjs')]);
  * @param {string} file
  * @param {string} text
  */
-const specifiersOf = (file, text) => {
+export const specifiersOf = (file, text) => {
   /** @type {string[]} */
   const found = [];
   for (const [, typeOnly, , specifier] of text.matchAll(STATIC)) {

@@ -7,8 +7,8 @@
 // leaves the tree's unchanged files out, for a local server that reads them from the tree itself (tools/model-sheet.mjs).
 // --require-viewers fails on an unbuilt viewer, so a deploy never drops one. --analytics adds the visit counter to every
 // page the site serves, viewers included (site/analytics.mjs), for the Pages deploy only; the footer it adds names the
-// version the build renders (site/version.mjs). No dependencies; the page loads
-// three.js from a CDN. The models are the GLB models the tree's manifest.json names (tools/manifest.mjs), at their
+// version the build renders (site/version.mjs). Copies three.js from tools/node_modules into three/<version>/ and
+// writes each page's import map. The models are the GLB models the tree's manifest.json names (tools/manifest.mjs), at their
 // pack paths. --history names the latest release's model-history.json (tools/model-history.mjs), against which each model
 // shows the release that introduced it, the one that last changed it and whether this build differs; without it the
 // models show no versions.
@@ -43,7 +43,17 @@ import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
 import { lookup } from './lookup.mjs';
 import { stowedSites } from './stowed.mjs';
-import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
+import {
+  IMPORT_MAP_MARK,
+  NAV_MARK,
+  readTools,
+  SITE_FILES,
+  TOOLS_FILES,
+  toolLinks,
+  unlinkedTools,
+  viewerDist,
+} from './tools.mjs';
+import { injectImportMap, pageUsesMappedImport, validateShippedImports, vendorThree } from './vendorThree.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -496,17 +506,18 @@ for (const tool of tools) {
 const index = readFileSync(join(out, 'index.html'), 'utf8');
 if (!index.includes(NAV_MARK)) throw new Error(`site/index.html has no ${NAV_MARK} for the tool links`);
 writeFileSync(join(out, 'index.html'), index.replace(NAV_MARK, toolLinks(tools)));
+const shippedModules = [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...TOOLS_FILES, 'motion.mjs'].map((f) =>
+  join(out, f),
+);
+const vendoredThree = vendorThree(root, out, shippedModules);
+const importMap = { imports: { ...vendoredThree.imports, ...SOURCE_COPIES } };
+validateShippedImports(out, importMap.imports, [...shippedModules, ...vendoredThree.files]);
+const importMapTag = `<script type="importmap">\n${JSON.stringify(importMap, null, 2)}\n  </script>`;
 for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');
-  writeFileSync(
-    join(out, page),
-    html.replace(
-      '"imports": {',
-      `"imports": {\n${Object.entries(SOURCE_COPIES)
-        .map(([source, copy]) => `        "${source}": "${copy}",`)
-        .join('\n')}`,
-    ),
-  );
+  const needsMap = pageUsesMappedImport(out, html, importMap.imports);
+  const updated = injectImportMap(html, IMPORT_MAP_MARK, importMapTag, needsMap, `site/${page}`);
+  if (updated !== html) writeFileSync(join(out, page), updated);
 }
 const unlinked = unlinkedTools(out, tools);
 if (unlinked.length > 0)

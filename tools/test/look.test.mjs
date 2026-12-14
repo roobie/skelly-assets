@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { landingModels } from '../../site/filter.mjs';
 import { idSuggestions, keepSites, LOOK_LANDING_COUNT, lookedIds, viewSet } from '../../site/lookOptions.mjs';
@@ -11,7 +11,6 @@ import { FORWARD, REVIEW_VIEWS, RIGHT, UNDERSIDE_VIEWS, UP } from '../../site/mo
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import { lookDigest, lookIds, lookName, mergeRows, staleIds } from '../look.mjs';
 
-const repo = resolve(import.meta.dirname, '../..');
 /** @typedef {{ site: string; model: string; at: number[] }} FixtureSite */
 /**
  * A manifest as the fixtures write it: the entries `look.mjs` reads, with the extras that steer a picture.
@@ -277,17 +276,6 @@ test('a render is stale when its model changed or left the tree, never when it f
     staleIds(rows, (id) => now[id]),
     ['changed', 'gone'],
   );
-});
-
-// The review page must draw with the very three.js the showcase draws with, or a review would judge another renderer.
-test('the review page loads the same three.js as the showcase', () => {
-  /** @param {string} page */
-  const importMap = (page) => {
-    const match = /<script type="importmap">([\s\S]*?)<\/script>/.exec(readFileSync(join(repo, 'site', page), 'utf8'));
-    assert.ok(match?.[1]);
-    return JSON.parse(match[1]);
-  };
-  assert.deepEqual(importMap('look.html'), importMap('index.html'));
 });
 
 // Every model file faces glTF's +z with +y up, so the review page must find a model's front there rather than guess it
