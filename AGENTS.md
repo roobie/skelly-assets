@@ -30,7 +30,7 @@ guess.
 ## Drive
 
 - host: what the host can carry and everything else that names it (parallelism, the models per role, the review
-  tool, the resource scope heavy commands run in, where build output goes) is set under `## Drive` in its untracked
+  tool, the resource scope heavy commands run in, where build output goes) is named under `## Drive` in its untracked
   `AGENTS.local.md`
 - roles: each role (planner, coder, reviewer) runs the model the host assigns it. Every review (a unit's review, a
   verify pass, the check of a recommendation before it reaches the owner, the overarching review) runs as the
