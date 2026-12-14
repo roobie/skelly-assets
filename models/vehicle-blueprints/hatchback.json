@@ -404,6 +404,30 @@
     },
     {
       "at": [
+        0,
+        0,
+        0
+      ],
+      "id": "half_shaft_near",
+      "part": "hatchback_half_shaft_near",
+      "supportedBy": [
+        "gearbox"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "id": "half_shaft_far",
+      "part": "hatchback_half_shaft_far",
+      "supportedBy": [
+        "gearbox"
+      ]
+    },
+    {
+      "at": [
         1.24,
         0.316,
         0.75

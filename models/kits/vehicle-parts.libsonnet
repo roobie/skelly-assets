@@ -515,6 +515,20 @@ local gearMass = kit.weigh(gearPieces, {}, {
 });
 local gearbox = compound('hatchback_gearbox', gearMass, gearPieces, { casting: 'alu-bare' }) + { title: 'Hatchback gearbox' };
 
+// A 4 mm wall inside the 48 mm shaft envelope; joint bands roughly 60% steel.
+local halfShaft(side, inner, start, outer, end) =
+  local radius = 0.024, wall = 0.004;
+  local pieces = [
+    drive('inner_joint', 'joint', 0.04, std.min(inner, start), std.max(inner, start)),
+    drive('shaft', 'tube', radius, std.min(start, outer), std.max(start, outer)),
+    drive('outer_joint', 'joint', 0.04, std.min(outer, end), std.max(outer, end)),
+  ];
+  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: steelFill(1 - std.pow((radius - wall) / radius, 2)) });
+  compound('hatchback_half_shaft_' + side, mass, pieces, { joint: 'steel-grey', tube: 'paint-charcoal' })
+  + { title: 'Hatchback ' + side + ' half shaft' };
+local nearShaft = halfShaft('near', finalDrive.max[2], -0.25, 0.53125, 0.5625);
+local farShaft = halfShaft('far', finalDrive.min[2], -0.46875, -0.53125, -0.5625);
+
 // Captive elastomer pads (solid, 1.1 g/cc); 3 mm boxed steel extensions
 // where the power unit stands farther off the rail than one pad.
 local powerMount(id, title, pad, arm=[]) =
@@ -984,6 +998,8 @@ local rows = [
   engineMount,
   gearboxMount,
   torqueStay,
+  nearShaft,
+  farShaft,
   radiator,
   fuelTank,
   exhaust,
