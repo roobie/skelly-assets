@@ -372,19 +372,20 @@
       "idle": "slack",
       "step_timing": "distance",
       "run": {
-        "speed": 2.8,
+        "speed": 1.6,
         "params": {
-          "armSwing": 16,
+          "armSwing": 5,
           "armRaise": 35,
           "limp": 0,
-          "pelvisSway": 10,
-          "spineTwist": 6,
-          "headLoll": 16,
-          "footLift": 0.04,
-          "lurch": 24,
-          "headSway": 18,
-          "waddle": 0.2,
-          "sink": 0.08
+          "strideFactor": 0.7,
+          "pelvisSway": 4,
+          "spineTwist": 3,
+          "headLoll": 6,
+          "footLift": 0.015,
+          "lurch": 10,
+          "headSway": 6,
+          "waddle": 0.1,
+          "sink": 0.03
         }
       },
       "clip_paths": {
