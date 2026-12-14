@@ -368,7 +368,7 @@ local door(id, front, back, body, glass, pullInset, byPiece={}) =
 // Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
 // Below the waist relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
 // Above it the greenhouse steps in, so the channel goes no further out than the B-pillar's face and, being inside it,
-// stands off the pillar by its swing.
+// stands off the pillar by its swing. The belt runs back with the channel so that the channel sits on it.
 local paneFront = 0.66;  // a_pillar at the waist
 local postFace = hb.glassOut + 0.02;  // b_pillar
 local channelIn = well.lip - 0.01;  // catch the pane's inner voxel column
@@ -380,7 +380,7 @@ local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   box('skin', 'paint', [rebate, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
   box('lip', 'paint', [hb.bFront, hb.floor, postFace], [rebate, hb.waist, hb.side]),
   box('trim', 'trim', [rebate, hb.floor + 0.02, well.lip], [hb.cowl - 0.02, hb.waist - kit.grain, hb.skin]),
-  box('belt', 'trim', [rebate, hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
+  box('belt', 'trim', [channel.min[0], hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
   channel,
 ], [
   [paneBack, hb.waist], [paneFront, hb.waist], [paneFront - atRail * hb.aLean, doorWindowTop], [paneBack, doorWindowTop],
