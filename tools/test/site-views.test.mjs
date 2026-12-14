@@ -197,16 +197,52 @@ test('the viewer offers a button for a clip and for each playable clip of a grou
   const set = {
     idle: { slack: { base: {}, motion: [] } },
     move: { trudge: posed, shamble: posed },
+    perceive: { unaware: posed, alerted: posed },
     attack: { 'lunge-grab': { kind: 'overlay' }, 'two-hand-swing': posed },
+    jump: posed,
+    flinch: { light: { kind: 'overlay' }, heavy: posed },
+    death: { forward: posed },
+    hit: posed,
+    spitDraw: posed,
     walk: posed,
   };
   assert.deepEqual(
-    viewerClips(set).map(({ path, label }) => [path, label]),
+    viewerClips(set).map(({ path, label, group }) => [path, label, group]),
     [
-      ['walk', 'Walk'],
-      ['move/trudge', 'Trudge'],
-      ['move/shamble', 'Shamble'],
-      ['attack/two-hand-swing', 'Two hand swing'],
+      ['walk', 'Walk', undefined],
+      ['move/trudge', 'Trudge', 'Move'],
+      ['move/shamble', 'Shamble', 'Move'],
+      ['perceive/unaware', 'Unaware', 'Perceive'],
+      ['perceive/alerted', 'Alerted', 'Perceive'],
+      ['attack/two-hand-swing', 'Two hand swing', 'Attack'],
+      ['jump', 'Jump', undefined],
+      ['flinch/heavy', 'Heavy', 'Flinch'],
+    ],
+  );
+});
+
+test('a set holding every viewer key lists them in CLIP_BUTTONS order', () => {
+  const set = {
+    idle: posed,
+    flinch: posed,
+    jump: posed,
+    pounce: posed,
+    attack: posed,
+    perceive: posed,
+    move: posed,
+    walk: posed,
+  };
+  assert.deepEqual(
+    viewerClips(set).map(({ path, label, group }) => [path, label, group]),
+    [
+      ['walk', 'Walk', undefined],
+      ['move', 'Move', undefined],
+      ['perceive', 'Perceive', undefined],
+      ['attack', 'Attack', undefined],
+      ['pounce', 'Pounce', undefined],
+      ['jump', 'Jump', undefined],
+      ['flinch', 'Flinch', undefined],
+      ['idle', 'Idle', undefined],
     ],
   );
 });

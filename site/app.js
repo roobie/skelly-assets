@@ -805,17 +805,43 @@ async function openViewer(model, restored = null) {
       for (const b of $('v-clips').querySelectorAll('button'))
         b.setAttribute('aria-pressed', String(b.dataset.clip === name));
     };
-    $('v-clips').replaceChildren(
-      ...buttons.map(({ path, label }) => {
-        const b = document.createElement('button');
-        b.className = 'chip';
-        b.type = 'button';
-        b.dataset.clip = path;
-        b.textContent = label;
-        b.onclick = () => pick(path);
-        return b;
-      }),
-    );
+    /** @type {HTMLElement[]} */
+    const children = [];
+    /** @type {string | undefined} */
+    let groupName;
+    /** @type {HTMLDivElement | undefined} */
+    let groupEl;
+    let groupIndex = 0;
+    for (const { path, label, group } of buttons) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.dataset.clip = path;
+      b.textContent = label;
+      b.onclick = () => pick(path);
+      if (group === undefined) {
+        groupName = undefined;
+        groupEl = undefined;
+        children.push(b);
+      } else {
+        if (group !== groupName || !groupEl) {
+          groupName = group;
+          const captionId = `v-clip-group-${++groupIndex}`;
+          groupEl = document.createElement('div');
+          groupEl.className = 'clip-group';
+          groupEl.setAttribute('role', 'group');
+          groupEl.setAttribute('aria-labelledby', captionId);
+          const caption = document.createElement('span');
+          caption.id = captionId;
+          caption.className = 'clip-group-label';
+          caption.textContent = group;
+          groupEl.append(caption);
+          children.push(groupEl);
+        }
+        groupEl.append(b);
+      }
+    }
+    $('v-clips').replaceChildren(...children);
     const first = names.find((name) => name === restored?.view) ?? names[0];
     if (first !== undefined) pick(first);
   }

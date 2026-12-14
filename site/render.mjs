@@ -583,14 +583,23 @@ export const clipSet = (clips) => clips?.standing ?? clips?.crawling ?? clips;
 export const playable = (clip) => typeof clip === 'object' && clip !== null && 'kind' in clip && clip.kind === 'pose';
 
 // The viewer's buttons: a clip or group of a stance's set by its key, in the order they show.
-const CLIP_BUTTONS = { walk: 'Walk', move: 'Move', attack: 'Attack', pounce: 'Pounce', idle: 'Idle' };
+const CLIP_BUTTONS = {
+  walk: 'Walk',
+  move: 'Move',
+  perceive: 'Perceive',
+  attack: 'Attack',
+  pounce: 'Pounce',
+  jump: 'Jump',
+  flinch: 'Flinch',
+  idle: 'Idle',
+};
 
 /**
  * One button for each playable clip the set holds under a key of CLIP_BUTTONS: that clip, or each of a group's, since
  * a group's clips are the choices a game plays apart, a trudge or a run. A grouped clip's button is labelled by its own
  * name, its hyphens read as spaces, so a new clip in a group needs no change here.
  * @param {ClipTree} set
- * @returns {{ path: string, label: string, clip: ClipTree }[]} `path` is the clip's keys joined by `/`
+ * @returns {{ path: string, label: string, group: string | undefined, clip: ClipTree }[]} `path` is the clip's keys joined by `/`
  */
 export function viewerClips(set) {
   return Object.entries(CLIP_BUTTONS).flatMap(([key, name]) =>
@@ -602,6 +611,7 @@ export function viewerClips(set) {
         return {
           path: path.join('/'),
           label: path.length === 1 ? name : (leaf.charAt(0).toUpperCase() + leaf.slice(1)).replaceAll('-', ' '),
+          group: path.length === 1 ? undefined : name,
           clip,
         };
       }),
