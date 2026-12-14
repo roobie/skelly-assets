@@ -167,6 +167,13 @@ local braces = [
   reflect(towerBrace('gearbox_brace', 1.4375, 0.46875)),
   reflect(towerBrace('stay_brace', 1, 0.5)),
 ];
+// The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
+// of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
+local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
+local bonnetAxis = [cowlFace, hb.hood(hb.aPost)];
+// Stop the bulkhead on the last grain line under the bonnet pins, drawn a grain in radius about that axis, so they
+// turn clear of it and share no voxel cell with it; the cowl comes down to meet it and keeps the bay closed.
+local bulkheadTop = std.floor((bonnetAxis[1] - kit.grain) / kit.grain) * kit.grain;
 local shellPieces = auxiliarySeats + braces + [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
@@ -176,9 +183,9 @@ local shellPieces = auxiliarySeats + braces + [
   box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
   tunnel,
   box('rear_floor', 'pan', [tail.bumperFront, 0.38, -well.inner], [-0.95, tail.floorTop, well.inner]),
-  box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, 0.93, 0.78]),
-  // Close the 40 mm cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
-  box('cowl', 'paint', [hb.cowl, 0.93, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
+  box('bulkhead', 'paint', [hb.cowl, hb.floor, -0.78], [hb.aPost, bulkheadTop, 0.78]),
+  // Close the cowl opening flush with the windscreen foot while staying clear of the swept bonnet pins.
+  box('cowl', 'paint', [hb.cowl, bulkheadTop, -0.78], [hb.cowl + 0.06, hb.waist, 0.78]),
   // Carry both lamps on the fixed panel above the bumper ends, between the wings.
   box('slam_panel', 'paint', [nose.legEnd, 0.35, -nose.panelSide], [nose.front, nose.barTop, nose.panelSide]),
   box('lamp_ledge', 'paint', [nose.back, nose.barTop, -hb.skin], [nose.front, nose.seat, hb.skin]),
@@ -397,13 +404,10 @@ local windscreenMass = kit.weigh(windscreenPieces, {
   glass: { kgPerM2: 2500 * 0.0042 + 1070 * 0.00076, edgeKgPerM: 150e-6 * 1200 },
 });
 local windscreen = compound('hatchback_windscreen', windscreenMass, windscreenPieces, { glass: 'glass-clear' }) + { title: 'Hatchback windscreen' };
-// The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
-// of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
 // Full `hb.skin` half-width meets both wings. With a 6 mm drawn section the nose underside reaches 0.808 m
 // smooth and 0.8125 m voxel, clearing the headlamps in both exports.
-local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
 local bonnetThick = 0.006;
-local bonnetPins = kit.hingePins('hinge', 'z', [cowlFace, hb.hood(hb.aPost), 0.7 * hb.glassIn], [cowlFace, hb.hood(hb.aPost), -0.7 * hb.glassIn]);
+local bonnetPins = kit.hingePins('hinge', 'z', bonnetAxis + [0.7 * hb.glassIn], bonnetAxis + [-0.7 * hb.glassIn]);
 local bonnetPieces = [
   prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - bonnetThick], [2.0, hb.hood(2.0) - bonnetThick], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-hb.skin, hb.skin]),
 ] + bonnetPins;
