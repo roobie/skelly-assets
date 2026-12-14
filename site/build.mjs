@@ -43,7 +43,17 @@ import { readWields, wieldSequences } from '../tools/wields.mjs';
 import { addAnalytics } from './analytics.mjs';
 import { lookup } from './lookup.mjs';
 import { stowedSites } from './stowed.mjs';
-import { NAV_MARK, readTools, SITE_FILES, TOOLS_FILES, toolLinks, unlinkedTools, viewerDist } from './tools.mjs';
+import {
+  IMPORT_MAP_MARK,
+  NAV_MARK,
+  readTools,
+  SITE_FILES,
+  TOOLS_FILES,
+  toolLinks,
+  unlinkedTools,
+  viewerDist,
+} from './tools.mjs';
+import { pageUsesMappedImport, validateShippedImports, vendorThree } from './vendorThree.mjs';
 import { REPOSITORY, readVersion, versionHtml } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -496,17 +506,22 @@ for (const tool of tools) {
 const index = readFileSync(join(out, 'index.html'), 'utf8');
 if (!index.includes(NAV_MARK)) throw new Error(`site/index.html has no ${NAV_MARK} for the tool links`);
 writeFileSync(join(out, 'index.html'), index.replace(NAV_MARK, toolLinks(tools)));
+const shippedModules = [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...TOOLS_FILES, 'motion.mjs'].map((f) =>
+  join(out, f),
+);
+const vendoredThree = vendorThree(root, out, shippedModules);
+const importMap = { imports: { ...vendoredThree.imports, ...SOURCE_COPIES } };
+validateShippedImports(out, importMap.imports, [...shippedModules, ...vendoredThree.files]);
+const importMapTag = `<script type="importmap">\n${JSON.stringify(importMap, null, 2)}\n  </script>`;
+const INLINE_IMPORT_MAP = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?/i;
 for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');
-  writeFileSync(
-    join(out, page),
-    html.replace(
-      '"imports": {',
-      `"imports": {\n${Object.entries(SOURCE_COPIES)
-        .map(([source, copy]) => `        "${source}": "${copy}",`)
-        .join('\n')}`,
-    ),
-  );
+  if (INLINE_IMPORT_MAP.test(html))
+    throw new Error(`site/${page} already holds an import map; use ${IMPORT_MAP_MARK} instead`);
+  const needsMap = pageUsesMappedImport(out, html, importMap.imports);
+  const hasMark = html.includes(IMPORT_MAP_MARK);
+  if (needsMap && !hasMark) throw new Error(`site/${page} imports mapped modules but has no ${IMPORT_MAP_MARK}`);
+  if (hasMark) writeFileSync(join(out, page), html.replaceAll(IMPORT_MAP_MARK, importMapTag));
 }
 const unlinked = unlinkedTools(out, tools);
 if (unlinked.length > 0)

@@ -83,6 +83,7 @@
         "site/build.mjs",
         "site/build-viewers.mjs",
         "site/tools.mjs",
+        "site/vendorThree.mjs",
         "site/version.mjs"
       ],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
