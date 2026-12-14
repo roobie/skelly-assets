@@ -515,8 +515,9 @@ validateShippedImports(out, importMap.imports, [...shippedModules, ...vendoredTh
 const importMapTag = `<script type="importmap">\n${JSON.stringify(importMap, null, 2)}\n  </script>`;
 for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');
-  const needsMap = pageUsesMappedImport(out, html, importMap.imports);
-  const updated = injectImportMap(html, IMPORT_MAP_MARK, importMapTag, needsMap, `site/${page}`);
+  const label = `site/${page}`;
+  const needsMap = pageUsesMappedImport(out, html, importMap.imports, label);
+  const updated = injectImportMap(html, IMPORT_MAP_MARK, importMapTag, needsMap, label);
   if (updated !== html) writeFileSync(join(out, page), updated);
 }
 const unlinked = unlinkedTools(out, tools);
