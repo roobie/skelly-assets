@@ -82,6 +82,11 @@ local well = {
   bottom: hb.archTop - rearShape.chamfer,
   quarterEnd: rearDoorBack - kit.swingStandOff(hb.bRear - rearDoorBack, hb.side - self.lip),
 };
+local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
+// Inside the C-pillar's outer face the rear pane cannot lap it, so its free edge stands off the pillar by the swing of
+// its inner corner, taken at the top of the glass, where the leaning pillar comes nearest the pins.
+local cPillarTop = hb.cWaist + atRail * hb.cLean;
+local rearPaneClear = kit.swingStandOff(hb.bRear - cPillarTop, hb.side - well.lip);
 local tail = {
   panelBack: -2.06,
   bumperFront: -1.95,
@@ -222,6 +227,9 @@ local shellPieces = auxiliarySeats + braces + [
   box('cant_rail_fore', 'paint', [screenTopBack, hb.roof - 0.04, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
   box('cant_rail_cap', 'paint', [screenTopBack, hb.roof, 0.7], [hb.roofFront, hb.roof + 0.02, hb.glassIn - 0.02]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
+  // The leaning pillar edge crosses cells, so its gap to the rear pane would let daylight through. Back that gap, as
+  // door_rebate backs the shut line below, with a jamb in the pane's cell that stops at the glass's inner face.
+  prism('c_rebate', 'paint', [[hb.cWaist, hb.waist], [hb.cWaist + rearPaneClear, hb.waist], [cPillarTop + rearPaneClear, doorWindowTop], [cPillarTop, doorWindowTop]], [hb.glassIn, well.lip]),
   prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [tail.returnEnd, hb.waist], [tail.returnEnd + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
 ]);
 
@@ -357,7 +365,6 @@ local door(id, front, back, body, glass, pullInset, byPiece={}) =
   ] + pins + pull.pieces;
   local mass = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin), byPiece + pull.byPiece);
   compound(id, mass, pieces, paintFinish + { pull: 'plastic-charcoal' }, motion=kit.motion.hinge(pins, 'near', opens.door));
-local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
 // Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
 // Below the waist relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
 // Above it the greenhouse steps in, so the channel goes no further out than the B-pillar's face and, being inside it,
@@ -382,10 +389,6 @@ local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   lip: face(doubleSkin, hb.side - postFace),
   belt: face(card, kit.grain), channel: boxSheets(channel, card, [1, 0, 1]),
 }) + { title: 'Hatchback front door' };
-// Inside the C-pillar's outer face the rear pane cannot lap it, so its free edge stands off the pillar by the swing of
-// its inner corner, taken at the top of the glass, where the leaning pillar comes nearest the pins.
-local cPillarTop = hb.cWaist + atRail * hb.cLean;
-local rearPaneClear = kit.swingStandOff(hb.bRear - cPillarTop, hb.side - well.lip);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
                       rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
                       [[hb.cWaist + rearPaneClear, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
