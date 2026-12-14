@@ -811,6 +811,7 @@ async function openViewer(model, restored = null) {
     let groupName;
     /** @type {HTMLDivElement | undefined} */
     let groupEl;
+    let groupIndex = 0;
     for (const { path, label, group } of buttons) {
       const b = document.createElement('button');
       b.className = 'chip';
@@ -825,9 +826,13 @@ async function openViewer(model, restored = null) {
       } else {
         if (group !== groupName || !groupEl) {
           groupName = group;
+          const captionId = `v-clip-group-${++groupIndex}`;
           groupEl = document.createElement('div');
           groupEl.className = 'clip-group';
+          groupEl.setAttribute('role', 'group');
+          groupEl.setAttribute('aria-labelledby', captionId);
           const caption = document.createElement('span');
+          caption.id = captionId;
           caption.className = 'clip-group-label';
           caption.textContent = group;
           groupEl.append(caption);
