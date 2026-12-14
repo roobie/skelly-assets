@@ -25,6 +25,24 @@ a `.json` file in `models/vehicle-blueprints/`.
 parameterised schema. The consuming game owns part references, support, placement
 and metadata checks; a schema-valid export is not a promise of game admission.
 
+What this repo's blueprints do settle is what `supportedBy` means. A fitting names
+the fittings it is fastened to and carried by, toward the shell, never what it
+merely touches: a drum names the axle, not the shoes it covers. Contact is already
+proven by the contact checks, so recording it as support would duplicate that
+evidence and go stale whenever geometry moves. A fitting comes off only after every
+fitting that names it; whether it can be reached is proven by removal screens and
+is not recorded.
+
+The half shaft is a stated simplification: it names only the gearbox, and the hub
+that locates its outer end is shown by contact evidence instead. The shaft cannot
+leave with its strut fitted, so naming the strut would demand an order the solids
+forbid; the data says so rather than reshaping approved solids to allow it.
+
+This is a blueprint convention, not a placement field.
+[ADR 0001](../../../docs/decisions/0001-vehicle-placements.md) keeps supports out of
+placements, as gameplay the game owns, so `site.libsonnet`'s `kit` drops
+`supportedBy`.
+
 ## Pair choices are the author's
 
 Nothing in a fitting identifies which supports or dependents change sides.
