@@ -38,3 +38,9 @@ A consumer learns the new sites to offer the parts as loot; a vehicle fitted fus
 holds every exhaust to the same mass and drawn pieces either way and its parts to meeting end to end along its run
 without cutting into each other; see `tools/test/exhaust-kit.test.mjs`. A vehicle that loses its engine loses its
 exhaust sites too; see `models/vehicles/powertrain.libsonnet`.
+
+The class parts' masses here are flat figures, not weighed from what they draw, and a part drawn or redrawn now is
+weighed from its geometry, density and hollowness, never from a reference figure. So a vehicle that weighs its exhaust
+from geometry draws it from the kit's pieces as one part of its own (`models/vehicles/exhaust-kit.libsonnet`, `fused`)
+and weighs it, as the hatchback does (`models/kits/vehicle-parts.libsonnet`). Such an exhaust has no parts to salvage
+until the class parts are weighed too, which would change every exhaust here.
