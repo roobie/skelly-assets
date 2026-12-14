@@ -457,6 +457,8 @@ local strutPieces = [
 // Each pivot fits below its rail: 14/20 and 42/46 mm steel sleeves, rubber
 // between them. The 50 mm high boxes bound the bushes, not solid steel feet.
 local steelFill(fraction) = { kgPerM3: 7850 * fraction };
+// A steel tube of `wall` drawn as the solid rod of `radius` it wraps.
+local pipeFill(radius, wall) = steelFill(1 - std.pow((radius - wall) / radius, 2));
 local ringArea(inner, outer) = std.pi * (outer * outer - inner * inner) / 4;
 local pivotKgPerM = 7850 * (ringArea(0.014, 0.020) + ringArea(0.042, 0.046)) + 1100 * ringArea(0.020, 0.042);
 local strutMass = kit.weigh(strutPieces, {
@@ -539,7 +541,7 @@ local halfShaft(side, inner, start, outer, end) =
     drive('shaft', 'tube', radius, std.min(start, outer), std.max(start, outer)),
     drive('outer_joint', 'joint', 0.04, std.min(outer, end), std.max(outer, end)),
   ];
-  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: steelFill(1 - std.pow((radius - wall) / radius, 2)) });
+  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: pipeFill(radius, wall) });
   compound('hatchback_half_shaft_' + side, mass, pieces, { joint: 'steel-grey', tube: 'paint-charcoal' })
   + { title: 'Hatchback ' + side + ' half shaft' };
 local nearShaft = halfShaft('near', finalDrive.max[2], -0.25, 0.53125, 0.5625);
@@ -586,28 +588,29 @@ local fuelTank = compound('hatchback_fuel_tank', 8, [
 // converter hangs ahead of the floor pan, where the run sits higher, and the run steps down under the pan and up
 // behind the beam to the muffler and the tail under the bumper. Straps welded to the pipe bear on the floor pan and
 // the boot floor. It stays one part, weighed by what it draws rather than by the kit's flat masses.
+local exhaustRun = { z: 0.075, downpipeX: 1.672, bayY: 0.185, panFrontX: 0.75, panY: 0.15, beamX: -1.2, bootY: 0.19, tailX: -2.1 };
 local exhaustRoute = [
-  [1.672, 0.72, 0.075],
-  [1.672, 0.185, 0.075],
-  [0.75, 0.185, 0.075],
-  [0.75, 0.15, 0.075],
-  [-1.2, 0.15, 0.075],
-  [-1.2, 0.19, 0.075],
-  [-2.1, 0.19, 0.075],
+  [exhaustRun.downpipeX, 0.72, exhaustRun.z],
+  [exhaustRun.downpipeX, exhaustRun.bayY, exhaustRun.z],
+  [exhaustRun.panFrontX, exhaustRun.bayY, exhaustRun.z],
+  [exhaustRun.panFrontX, exhaustRun.panY, exhaustRun.z],
+  [exhaustRun.beamX, exhaustRun.panY, exhaustRun.z],
+  [exhaustRun.beamX, exhaustRun.bootY, exhaustRun.z],
+  [exhaustRun.tailX, exhaustRun.bootY, exhaustRun.z],
 ];
 // A strap two grains long from the middle of the pipe, at `pipeY`, up to the floor above it at `floorY`.
 local exhaustStrap(x, pipeY, floorY) = { min: [x, pipeY, 0.05], max: [x + 2 * kit.grain, floorY, 0.1] };
 local exhaustClass = 'light';
+local exhaustBack(point) = exhaustKit.backFromTail('hatchback_exhaust', exhaustRoute, point);
 local exhaustDrawn = exhaustKit.fused('hatchback_exhaust', {
   class: exhaustClass,
   route: exhaustRoute,
-  // Centred at x = 1.0 and x = -1.6, measured back along the run from the tail.
-  cat: 3.175,
-  muffler: 0.5,
+  cat: exhaustBack([1.0, exhaustRun.bayY, exhaustRun.z]),
+  muffler: exhaustBack([-1.6, exhaustRun.bootY, exhaustRun.z]),
   brackets: [
-    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, 0.15, 0.2),
-    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, 0.19, 0.38),
-    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, 0.19, 0.38),
+    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, exhaustRun.panY, 0.2),
+    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, exhaustRun.bootY, 0.38),
+    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, exhaustRun.bootY, 0.38),
   ],
 });
 local exhaustPieces = exhaustDrawn.pieces + [
@@ -619,7 +622,6 @@ local exhaustPiece(slot) = local found = [p for p in exhaustPieces if p.slot == 
 // 50 mm across through its length with half its sheet punched away, as the classic 4x4 weighs the same muffler; the
 // converter a 1.5 mm shell round its can, holding a coated ceramic brick of about 500 kg/m³ through its straight
 // length; the collector a hollow casting; and the straps 2 mm (all estimates).
-local pipeFill(radius, wallMm) = steelFill(1 - std.pow(1 - wallMm / 1000 / radius, 2));
 local exhaustMuffler =
   local can = exhaustPiece('muffler');
   local profile = can.profile;
@@ -636,17 +638,19 @@ local exhaustMuffler =
 local exhaustConverter =
   local can = exhaustPiece('converter');
   local edges = [[can.profile[i], can.profile[i + 1]] for i in std.range(0, std.length(can.profile) - 2)];
-  // The can's skin, by Pappus: each edge of its profile swept round the axis at its middle's radius.
+  // The can's skin, by Pappus: each edge of its profile swept round the axis at its middle's radius. Only the edges
+  // off the axis are skin; those that reach it close the profile across the open bores the pipe runs into.
   local skin = std.sum([
     2 * std.pi * (e[0][1] + e[1][1]) / 2 * std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2))
     for e in edges
+    if e[0][1] > 0 && e[1][1] > 0
   ]);
   local cat = exhaustClasses[exhaustClass].cat;
   local brick = std.pi * std.pow(cat.radius - 0.0015, 2) * (cat.length - 2 * cat.taper);
   steelFill(skin * 0.0015 / kit.measure(can).volume) + { itemsKg: brick * 500 };
 local exhaustMass = kit.weigh(exhaustPieces, {
-  pipe: pipeFill(exhaustClasses[exhaustClass].pipe.radius, 1.5),
-  tip: pipeFill(exhaustClasses[exhaustClass].tip.radius, 1.5),
+  pipe: pipeFill(exhaustClasses[exhaustClass].pipe.radius, 0.0015),
+  tip: pipeFill(exhaustClasses[exhaustClass].tip.radius, 0.0015),
   muffler: exhaustMuffler,
   converter: exhaustConverter,
   collector: steelFill(0.25),
