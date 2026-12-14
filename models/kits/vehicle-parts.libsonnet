@@ -319,9 +319,9 @@ local opens = { door: 65, bonnet: 55, tailgate: 85 };
 // Trim the moving arch and corner to the door's free edge. The arch box weighs at its new width;
 // kit.weigh uses the uncut corner profiles, counting the tiny sliver clipped off at the tangent.
 local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearDoorBack, 0, 1], [well.fore, 0, 0]);
-local rearLayer(id, slot, z, inset) = [
-  box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
-  box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
+local rearLayer(id, slot, z, inset, top) = [
+  box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, top, z[1]]),
+  box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, top, z[1]]),
 ] + [kit.clipped(p, [rearDoorCut]) for p in rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
 local glazedDoorMass(pieces, paint, byPiece={}) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
@@ -389,10 +389,19 @@ local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   lip: face(doubleSkin, hb.side - postFace),
   belt: face(card, kit.grain), channel: boxSheets(channel, card, [1, 0, 1]),
 }) + { title: 'Hatchback front door' };
+// Seat the rear pane on a belt like the front's, ending with the pane. The belt's inner corner sits deeper than the
+// pane's but further from the pins, so the pane's stand-off also clears it from door_rebate.
+local rearPaneBack = hb.cWaist + rearPaneClear;
+assert kit.swingStandOff(hb.bRear - rearPaneBack, hb.side - channelIn) <= rearPaneClear : 'rear belt must swing clear of door_rebate';
+local rearBelt = box('belt', 'trim', [rearPaneBack, hb.waist - kit.grain, channelIn], [hb.bRear, hb.waist, hb.skin]);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
-                      rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
-                      [[hb.cWaist + rearPaneClear, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
-                      pullInset=3 * kit.grain) + { title: 'Hatchback rear door' };
+                      rearLayer('skin', 'paint', [hb.skin, hb.side], 0, hb.waist)
+                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain) + [rearBelt],
+                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
+                      pullInset=3 * kit.grain, byPiece={
+                        // Count the belt by its top, as on the front door.
+                        belt: face(card, kit.grain),
+                      }) + { title: 'Hatchback rear door' };
 
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
