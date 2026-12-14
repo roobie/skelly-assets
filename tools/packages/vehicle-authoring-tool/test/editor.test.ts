@@ -204,7 +204,7 @@ describe('schema boundary', () => {
 describe('hand-merge against the authored Jsonnet source', () => {
   const library = 'packages/vehicle-authoring-tool/test/fixtures/authored-blueprint.libsonnet';
 
-  /** Compiles a throwaway source that applies the tracked library to `height` and `duration`. */
+  /** Compiles a throwaway source that applies the tracked library to `height`. */
   const compileAuthored = (height: number): VehicleBlueprintInput => {
     const directory = mkdtempSync(join(tmpdir(), 'vat-authored-'));
     try {
