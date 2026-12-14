@@ -1,6 +1,8 @@
 local frame = import 'models/vehicles/frame.libsonnet';
 // Vehicle parts in the vehicle frame, models/vehicles/frame.libsonnet.
 local kit = import 'models/vehicles/kit.libsonnet';
+local exhaustKit = import 'models/vehicles/exhaust-kit.libsonnet';
+local exhaustClasses = import 'models/vehicles/exhaust-classes.libsonnet';
 local part = kit.part;
 local tray(id, massKg, width, height, depth, exportMass) = part(id, 'block', massKg, { width: width, height: height, depth: depth }, { body: 'steel-grey' }, {
   seat: ['body', [0.5, 1, 0.5]],
@@ -579,32 +581,80 @@ local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMa
 local fuelTank = compound('hatchback_fuel_tank', 8, [
   box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
 ], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
-// Collect on the front face of the head. Drop ahead of the sump, pass
-// below both shafts and beam, and carry the silencer off the boot floor.
-local silencer = box('silencer', 'steel', [-1.85, 0.14, -0.3], [-1.4, 0.32, 0.3]);
-local exhaustPieces = [
-  box('collector', 'steel', [1.62, 0.72, -0.1875], [1.70225, 0.78125, 0.105]),
-  box('downpipe', 'steel', [1.65625, 0.166, 0.055], [1.70225, 0.72, 0.101]),
-  box('pipe', 'steel', [-1.4, 0.12, 0.055], [1.70225, 0.166, 0.101]),
-  box('pipe_hanger', 'hanger', [-0.25, 0.166, 0.055], [-0.1875, 0.2, 0.101]),
-  silencer,
-  box('tailpipe', 'steel', [-2.1, 0.17, 0.2], [-1.85, 0.216, 0.246]),
-] + bothSides([
-  box('silencer_hanger', 'hanger', [-1.6875, 0.32, 0.1875], [-1.625, 0.38, 0.25]),
-]);
-// 46 mm round pipe, 1.5 mm wall inside the square drawn envelope. Estimate
-// a hollow cast collector, paired 2 mm hanger straps and a closed 1 mm can.
-local pipeDiameter = 0.046, pipeWall = 0.0015;
+// The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet), run from a collector on the
+// front face of the head, down ahead of the sump and back under both shafts, the floor pan and the beam. The
+// converter hangs ahead of the floor pan, where the run sits higher, and the run steps down under the pan and up
+// behind the beam to the muffler and the tail under the bumper. Straps welded to the pipe bear on the floor pan and
+// the boot floor. It stays one part, weighed by what it draws rather than by the kit's flat masses.
+local exhaustRoute = [
+  [1.672, 0.72, 0.075],
+  [1.672, 0.185, 0.075],
+  [0.75, 0.185, 0.075],
+  [0.75, 0.15, 0.075],
+  [-1.2, 0.15, 0.075],
+  [-1.2, 0.19, 0.075],
+  [-2.1, 0.19, 0.075],
+];
+// A strap two grains long from the middle of the pipe, at `pipeY`, up to the floor above it at `floorY`.
+local exhaustStrap(x, pipeY, floorY) = { min: [x, pipeY, 0.05], max: [x + 2 * kit.grain, floorY, 0.1] };
+local exhaustClass = 'light';
+local exhaustDrawn = exhaustKit.fused('hatchback_exhaust', {
+  class: exhaustClass,
+  route: exhaustRoute,
+  // Centred at x = 1.0 and x = -1.6, measured back along the run from the tail.
+  cat: 3.175,
+  muffler: 0.5,
+  brackets: [
+    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, 0.15, 0.2),
+    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, 0.19, 0.38),
+    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, 0.19, 0.38),
+  ],
+});
+local exhaustPieces = exhaustDrawn.pieces + [
+  box('collector', 'collector', [1.62, 0.72, -0.1875], [1.70225, 0.78125, 0.105]),
+];
+local exhaustPiece(slot) = local found = [p for p in exhaustPieces if p.slot == slot]; assert std.length(found) == 1 : 'the exhaust draws one ' + slot; found[0];
+// Every metal part of it is steel sheet or tube: the pipe and its tip 1.5 mm, drawn as the solid rods they wrap; the
+// muffler a 1.2 mm shell round its oval, closed at both ends, holding two baffles of its section and a perforated pipe
+// 50 mm across through its length with half its sheet punched away, as the classic 4x4 weighs the same muffler; the
+// converter a 1.5 mm shell round its can, holding a coated ceramic brick of about 500 kg/m³ through its straight
+// length; the collector a hollow casting; and the straps 2 mm (all estimates).
+local pipeFill(radius, wallMm) = steelFill(1 - std.pow(1 - wallMm / 1000 / radius, 2));
+local exhaustMuffler =
+  local can = exhaustPiece('muffler');
+  local profile = can.profile;
+  local perimeter = std.sum([
+    local a = profile[i];
+    local b = profile[(i + 1) % std.length(profile)];
+    std.sqrt(std.pow(b[0] - a[0], 2) + std.pow(b[1] - a[1], 2))
+    for i in std.range(0, std.length(profile) - 1)
+  ]);
+  local length = can['end'] - can.start;
+  local volume = kit.measure(can).volume;
+  steelFill((perimeter * length + 4 * volume / length) * 0.0012 / volume)
+  + { itemsKg: 0.5 * std.pi * 0.05 * length * 0.0012 * steelDensity };
+local exhaustConverter =
+  local can = exhaustPiece('converter');
+  local edges = [[can.profile[i], can.profile[i + 1]] for i in std.range(0, std.length(can.profile) - 2)];
+  // The can's skin, by Pappus: each edge of its profile swept round the axis at its middle's radius.
+  local skin = std.sum([
+    2 * std.pi * (e[0][1] + e[1][1]) / 2 * std.sqrt(std.pow(e[1][0] - e[0][0], 2) + std.pow(e[1][1] - e[0][1], 2))
+    for e in edges
+  ]);
+  local cat = exhaustClasses[exhaustClass].cat;
+  local brick = std.pi * std.pow(cat.radius - 0.0015, 2) * (cat.length - 2 * cat.taper);
+  steelFill(skin * 0.0015 / kit.measure(can).volume) + { itemsKg: brick * 500 };
 local exhaustMass = kit.weigh(exhaustPieces, {
-  steel: { kgPerM: 7850 * ringArea(pipeDiameter - 2 * pipeWall, pipeDiameter) },
-}, {
+  pipe: pipeFill(exhaustClasses[exhaustClass].pipe.radius, 1.5),
+  tip: pipeFill(exhaustClasses[exhaustClass].tip.radius, 1.5),
+  muffler: exhaustMuffler,
+  converter: exhaustConverter,
   collector: steelFill(0.25),
-  silencer: boxSheets(silencer, steel(1), [2, 2, 2]),
-} + {
-  [p.id]: boxSheets(p, steel(2), [2, 0, 0]) for p in exhaustPieces if p.slot == 'hanger'
+}, {
+  [p.id]: boxSheets(p, steel(2), [2, 0, 0]) for p in exhaustPieces if p.slot == 'bracket'
 });
 local exhaust = compound('hatchback_exhaust', exhaustMass, exhaustPieces,
-                         { steel: 'scrap-rusted', hanger: 'steel-grey' }) + { title: 'Hatchback exhaust' };
+                         exhaustDrawn.finish + { collector: 'steel-heat-tint' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
 local dashLowerX = 0.55;
