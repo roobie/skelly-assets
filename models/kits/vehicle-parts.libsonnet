@@ -579,11 +579,31 @@ local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMa
 local fuelTank = compound('hatchback_fuel_tank', 8, [
   box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
 ], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
-local exhaust = compound('hatchback_exhaust', 12, [
-  box('pipe', 'steel', [-1.4, 0.13, 0.05], [1.3, 0.18, 0.11]),
-  box('silencer', 'steel', [-1.85, 0.16, -0.3], [-1.4, 0.32, 0.3]),
-  box('tailpipe', 'steel', [-2.1, 0.2, 0.2], [-1.85, 0.25, 0.26]),
-], { steel: 'scrap-rusted' }) + { title: 'Hatchback exhaust' };
+// Collect on the front face of the head. Drop ahead of the sump, pass
+// below both shafts and beam, and carry the silencer off the boot floor.
+local silencer = box('silencer', 'steel', [-1.85, 0.14, -0.3], [-1.4, 0.32, 0.3]);
+local exhaustPieces = [
+  box('collector', 'steel', [1.62, 0.72, -0.1875], [1.70225, 0.78125, 0.105]),
+  box('downpipe', 'steel', [1.65625, 0.166, 0.055], [1.70225, 0.72, 0.101]),
+  box('pipe', 'steel', [-1.4, 0.12, 0.055], [1.70225, 0.166, 0.101]),
+  box('pipe_hanger', 'hanger', [-0.25, 0.166, 0.055], [-0.1875, 0.2, 0.101]),
+  silencer,
+  box('tailpipe', 'steel', [-2.1, 0.17, 0.2], [-1.85, 0.216, 0.246]),
+] + bothSides([
+  box('silencer_hanger', 'hanger', [-1.6875, 0.32, 0.1875], [-1.625, 0.38, 0.25]),
+]);
+// 46 mm round pipe, 1.5 mm wall inside the square drawn envelope. Estimate
+// a hollow cast collector, paired 2 mm hanger straps and a closed 1 mm can.
+local exhaustMass = kit.weigh(exhaustPieces, {
+  steel: { kgPerM: 7850 * std.pi * (0.023 * 0.023 - 0.0215 * 0.0215) },
+}, {
+  collector: steelFill(0.25),
+  silencer: boxSheets(silencer, steel(1), [2, 2, 2]),
+} + {
+  [p.id]: boxSheets(p, steel(2), [2, 0, 0]) for p in exhaustPieces if p.slot == 'hanger'
+});
+local exhaust = compound('hatchback_exhaust', exhaustMass, exhaustPieces,
+                         { steel: 'scrap-rusted', hanger: 'steel-grey' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
 local dashLowerX = 0.55;
