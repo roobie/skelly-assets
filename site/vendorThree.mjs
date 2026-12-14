@@ -9,7 +9,6 @@ import { importClosure, specifiersOf } from '../tools/importClosure.mjs';
 import { isFile } from '../tools/isFile.mjs';
 
 const THREE_ADDONS_PREFIX = 'three/addons/';
-// An import map, its JSON captured.
 export const IMPORT_MAP_SCRIPT =
   /<script\b[^>]*\stype\s*=\s*(?:"importmap"|'importmap'|importmap(?=\s|\/|>))[^>]*>([\s\S]*?)<\/script>/i;
 const MODULE_SCRIPT =
@@ -42,7 +41,7 @@ export function findThreePackage(root) {
  * @param {string} specifier
  * @returns {string | undefined}
  */
-export function resolveMappedSpecifier(outRoot, imports, specifier) {
+function resolveMappedSpecifier(outRoot, imports, specifier) {
   const exact = Object.hasOwn(imports, specifier) ? imports[specifier] : undefined;
   if (exact !== undefined) return resolve(outRoot, exact);
   let bestPrefix = '';
@@ -105,34 +104,47 @@ export function vendorThree(root, out, modules) {
 }
 
 /**
- * Validates every runtime import specifier across `files` against the import map and the files present in `out`.
- * Rejects unmapped bare specifiers (such as `three/tsl` or `three/webgpu`), external URLs, and missing targets.
+ * `target`, when it is a file of the built site at `outRoot`; otherwise throws, with `reaching` naming what led there.
+ * @param {string} outRoot
+ * @param {string} reaching
+ * @param {string} target
+ */
+function siteFile(outRoot, reaching, target) {
+  if (!target.startsWith(outRoot + sep) || !isFile(target))
+    throw new Error(`${reaching}, which resolves to missing file "${relative(outRoot, target)}"`);
+  return target;
+}
+
+/**
+ * The imports of the module `from`, whose source is `text`, each with the file of the built site at `outRoot` it
+ * reaches and whether `imports` resolved it; a relative import resolves against `base`. Throws on a specifier neither
+ * the map nor a relative path resolves, such as `three/tsl` or an external URL, and on one that reaches no file.
+ * @param {string} outRoot
+ * @param {Readonly<Record<string, string>>} imports
+ * @param {string} from
+ * @param {string} base
+ * @param {string} text
+ */
+function moduleImports(outRoot, imports, from, base, text) {
+  return specifiersOf(from, text).map((specifier) => {
+    const mapped = resolveMappedSpecifier(outRoot, imports, specifier);
+    if (mapped === undefined && !specifier.startsWith('./') && !specifier.startsWith('../'))
+      throw new Error(`${from} has unmapped or disallowed import specifier "${specifier}"`);
+    const target = siteFile(outRoot, `${from} imports "${specifier}"`, mapped ?? resolve(base, specifier));
+    return { target, mapped: mapped !== undefined };
+  });
+}
+
+/**
+ * Refuses any import across `files` that the built site at `out` and its import map cannot serve (moduleImports).
  * @param {string} out
  * @param {Readonly<Record<string, string>>} imports
  * @param {readonly string[]} files
  */
 export function validateShippedImports(out, imports, files) {
   const outRoot = resolve(out);
-  for (const file of files) {
-    const relFile = relative(outRoot, file);
-    for (const specifier of specifiersOf(file, readFileSync(file, 'utf8'))) {
-      const mapped = resolveMappedSpecifier(outRoot, imports, specifier);
-      if (mapped !== undefined) {
-        if (!mapped.startsWith(outRoot + sep) || !isFile(mapped))
-          throw new Error(
-            `${relFile}: mapped specifier "${specifier}" resolves to missing file "${relative(outRoot, mapped)}"`,
-          );
-        continue;
-      }
-      if (specifier.startsWith('./') || specifier.startsWith('../')) {
-        const target = resolve(dirname(file), specifier);
-        if (!target.startsWith(outRoot + sep) || !isFile(target))
-          throw new Error(`${relFile}: relative import "${specifier}" does not exist in built site`);
-        continue;
-      }
-      throw new Error(`${relFile}: unmapped or disallowed import specifier "${specifier}"`);
-    }
-  }
+  for (const file of files)
+    moduleImports(outRoot, imports, relative(outRoot, file), dirname(file), readFileSync(file, 'utf8'));
 }
 
 /**
@@ -151,41 +163,30 @@ export function* pageImports(out, html, imports, label) {
   const outRoot = resolve(out);
   /** @type {Set<string>} */
   const reached = new Set();
-  /**
-   * @param {string} from
-   * @param {string} what
-   * @param {string} target
-   */
-  const reach = (from, what, target) => {
-    if (!target.startsWith(outRoot + sep) || !isFile(target))
-      throw new Error(`${label}: ${from} ${what}, which resolves to missing file "${relative(outRoot, target)}"`);
-    reached.add(target);
-    return target;
-  };
-  /**
-   * @param {string} from
-   * @param {string} base
-   * @param {string} text
-   */
-  function* importsOf(from, base, text) {
-    for (const specifier of specifiersOf(from, text)) {
-      const mapped = resolveMappedSpecifier(outRoot, imports, specifier);
-      if (mapped === undefined && !specifier.startsWith('./') && !specifier.startsWith('../'))
-        throw new Error(`${label}: ${from} has unmapped or disallowed import specifier "${specifier}"`);
-      const target = reach(from, `imports "${specifier}"`, mapped ?? resolve(base, specifier));
-      yield { target, mapped: mapped !== undefined };
+  /** @param {{ target: string; mapped: boolean }[]} found */
+  function* reach(found) {
+    for (const edge of found) {
+      reached.add(edge.target);
+      yield edge;
     }
   }
 
   for (const [, attrs = '', body = ''] of html.matchAll(MODULE_SCRIPT)) {
     const srcMatch = SRC_ATTR.exec(attrs);
     const src = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
-    if (src === undefined) yield* importsOf('an inline module script', outRoot, body);
+    if (src === undefined)
+      yield* reach(moduleImports(outRoot, imports, `${label}: an inline module script`, outRoot, body));
     else if (EXTERNAL_URL.test(src)) throw new Error(`${label}: module script src "${src}" is off the built site`);
-    else yield { target: reach('a module script', `loads "${src}"`, resolve(outRoot, src)), mapped: false };
+    else {
+      const loaded = `${label}: a module script loads "${src}"`;
+      yield* reach([{ target: siteFile(outRoot, loaded, resolve(outRoot, src)), mapped: false }]);
+    }
   }
   // A set's iteration takes in what is added during it, so this reads every module reached, each once.
-  for (const file of reached) yield* importsOf(relative(outRoot, file), dirname(file), readFileSync(file, 'utf8'));
+  for (const file of reached) {
+    const from = `${label}: ${relative(outRoot, file)}`;
+    yield* reach(moduleImports(outRoot, imports, from, dirname(file), readFileSync(file, 'utf8')));
+  }
 }
 
 /**
