@@ -147,7 +147,16 @@ local carpetTop = hb.floor + 0.01;
 local tunnelTop = 0.45;
 local tunnelSide = 0.1;
 local tunnel = box('tunnel', 'carpet', [benchFront + 0.02, carpetTop, -tunnelSide], [hb.cowl, tunnelTop, tunnelSide]);
-local shellPieces = [
+// Outboard hat sections close against the tower web. They bring the power unit
+// mounts and the aft restraint down to the boxed rails without obstructing the
+// removable fittings on the other side of the web.
+local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, 0.6], [x + 2 * kit.grain, top, 0.625]);
+local braces = [
+  towerBrace('engine_brace', 1.4375, 0.46875),
+  reflect(towerBrace('gearbox_brace', 1.4375, 0.46875)),
+  reflect(towerBrace('stay_brace', 1, 0.5)),
+];
+local shellPieces = braces + [
   box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
   box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]),
@@ -223,6 +232,8 @@ local shellMass = kit.weigh(shellPieces, {
   pan: steel(1.2), paint: steel(0.8), trim: card,
   carpet: carpet, headliner: { kgPerM2: 0.8 },
 }, {
+  [p.id]: boxSheets(p, steel(1.5), [2, 0, 1]) for p in braces
+} + {
   // Floor carpet already counts the crown in plan. Add the rear end and both rises.
   tunnel: boxSheets(tunnel, carpet, [1, 0, 2]),
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
@@ -463,16 +474,64 @@ local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
   { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
-local engine = compound('hatchback_engine', 140, [
+local enginePieces = [
   box('sump', 'casting', [1.32, hb.floor, -0.25], [1.58, 0.38, 0.2]),
   box('block', 'casting', [1.3, 0.38, -0.3], [1.62, 0.72, 0.25]),
-  box('head', 'casting', [1.33, 0.72, -0.28], [1.6, 0.8, 0.23]),
-  box('cam_cover', 'cover', [1.35, 0.8, -0.26], [1.55, 0.83, 0.21]),
+  box('head', 'casting', [1.33, 0.72, -0.28], [1.62, 0.78125, 0.23]),
+  box('cam_cover', 'cover', [1.35, 0.78125, -0.26], [1.55, 0.8125, 0.21]),
   box('intake', 'casting', [1.24, 0.55, -0.25], [1.3, 0.75, 0.2]),
-], { casting: 'steel-grey', cover: 'paint-charcoal' }) + { title: 'Hatchback engine' };
-local gearbox = compound('hatchback_gearbox', 35, [
-  box('case', 'casting', [1.22, 0.33, -0.52], [1.5, 0.62, -0.3]),
-], { casting: 'steel-grey' }) + { title: 'Hatchback gearbox' };
+];
+// Dry assembly: estimate alloy castings and steel internals as fractions of
+// each envelope, the balance void. Open pressed sump and cast covers/duct.
+local alloyShell = { kgPerM2: 2700 * 0.003 };
+local engineMass = kit.weigh(enginePieces, {}, {
+  block: { kgPerM3: 2700 * 0.22 + 7850 * 0.12 },
+  head: { kgPerM3: 2700 * 0.4 + 7850 * 0.06 },
+} + {
+  [p.id]: boxSheets(p, if p.id == 'sump' then steel(1.2) else alloyShell,
+                    if p.id == 'intake' then [1, 2, 2] else [2, 1, 2])
+  for p in enginePieces if std.member(['sump', 'cam_cover', 'intake'], p.id)
+});
+local engine = compound('hatchback_engine', engineMass, enginePieces,
+                        { casting: 'steel-grey', cover: 'paint-charcoal' }) + { title: 'Hatchback engine' };
+// Step the bottom of the case forward for the final drive, which hangs from
+// its aft edge; its transverse output line runs through both wheel axes.
+local caseTop = box('case', 'casting', [1.22, 0.40625, -0.52], [1.5, 0.62, -0.3]);
+local caseToe = box('lower_case', 'casting', [1.3125, 0.33, -0.52], [1.5, 0.40625, -0.3]);
+local finalDrive = box('differential', 'casting', [1.15625, 0.21875, -0.4375], [1.28125, 0.40625, -0.3125]);
+local gearPieces = [caseTop, caseToe, finalDrive];
+// Estimate 5 mm alloy walls on exposed faces only. Gears and shafts fill
+// 18% of the remaining envelope with steel, the rest void (dry assembly).
+local caseMass(p, openings) =
+  local d = [p.max[a] - p.min[a] for a in [0, 1, 2]];
+  local surface = 2 * (d[0] * d[1] + d[0] * d[2] + d[1] * d[2]) - openings;
+  local wall = 0.005 * surface / kit.measure(p).volume;
+  { kgPerM3: 2700 * wall + 7850 * 0.18 * (1 - wall) };
+local caseOpening(p) = (p.max[0] - std.max(p.min[0], caseTop.min[0])) * (p.max[2] - p.min[2]);
+local gearMass = kit.weigh(gearPieces, {}, {
+  case: caseMass(caseTop, caseOpening(caseToe) + caseOpening(finalDrive)),
+  lower_case: caseMass(caseToe, caseOpening(caseToe)),
+  differential: caseMass(finalDrive, caseOpening(finalDrive)),
+});
+local gearbox = compound('hatchback_gearbox', gearMass, gearPieces, { casting: 'alu-bare' }) + { title: 'Hatchback gearbox' };
+
+// Captive elastomer pads (solid, 1.1 g/cc); 3 mm boxed steel extensions
+// where the power unit stands farther off the rail than one pad.
+local powerMount(id, title, pad, arm=[]) =
+  local pieces = [pad] + arm;
+  local mass = kit.weigh(pieces, { pad: { kgPerM3: 1100 }, bracket: { closedKgPerM2: steel(3).kgPerM2 } });
+  compound('hatchback_' + id, mass, pieces, { pad: 'rubber-black' } + (if arm == [] then {} else { bracket: 'steel-grey' }))
+  + { title: 'Hatchback ' + title };
+local engineMount = powerMount('engine_mount', 'engine mount',
+  box('pad', 'pad', [1.4375, 0.38, 0.5], [1.5, 0.46875, 0.55]), [
+    box('arm', 'bracket', [1.4375, 0.38, 0.25], [1.5, 0.46875, 0.5]),
+  ]);
+local gearboxMount = powerMount('gearbox_mount', 'gearbox mount',
+  box('pad', 'pad', [1.4375, 0.38, -0.55], [1.5, 0.46875, caseTop.min[2]]));
+local torqueStay = powerMount('torque_stay', 'rear torque stay',
+  box('pad', 'pad', [1, 0.4375, -0.55], [1.0625, 0.5, -0.5]), [
+    box('stay', 'bracket', [1, 0.4375, -0.5], [caseTop.min[0], 0.5, -0.4375]),
+  ]);
 local radiator = compound('hatchback_radiator', 6, [
   box('core', 'core', [1.86, 0.38, -0.5], [1.92, 0.78, 0.5]),
 ], { core: 'paint-charcoal' }) + { title: 'Hatchback radiator' };
@@ -922,6 +981,9 @@ local rows = [
   rearAxle,
   engine,
   gearbox,
+  engineMount,
+  gearboxMount,
+  torqueStay,
   radiator,
   fuelTank,
   exhaust,

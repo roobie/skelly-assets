@@ -96,10 +96,46 @@
         0,
         0
       ],
+      "id": "engine_mount",
+      "part": "hatchback_engine_mount",
+      "supportedBy": [
+        "shell"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "id": "gearbox_mount",
+      "part": "hatchback_gearbox_mount",
+      "supportedBy": [
+        "shell"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "id": "torque_stay",
+      "part": "hatchback_torque_stay",
+      "supportedBy": [
+        "shell"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
       "id": "engine",
       "part": "hatchback_engine",
       "supportedBy": [
-        "shell"
+        "engine_mount"
       ]
     },
     {
@@ -111,7 +147,9 @@
       "id": "gearbox",
       "part": "hatchback_gearbox",
       "supportedBy": [
-        "engine"
+        "engine",
+        "gearbox_mount",
+        "torque_stay"
       ]
     },
     {
