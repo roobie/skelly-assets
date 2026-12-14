@@ -46,6 +46,20 @@ export const SITE_FILES = [
 // reads the metadata it fetches with the `isObject` of facetTerms.mjs, the one the taxonomy checks tell an object by,
 // rather than restating it.
 export const TOOLS_FILES = ['fabric.mjs', 'facetTerms.mjs'];
+// The motion package is TypeScript, which a browser cannot load, so it ships as a copy with its types stripped, and
+// each page's import map points the source path the modules import it by (which node and tsc resolve) at that copy.
+export const MOTION = { source: '../tools/packages/motion/src/motion.ts', copy: './motion.mjs' };
+// Each module the site ships from outside site/, by the path its importers name it by, and the copy the import maps
+// point that path at. The modules of TOOLS_FILES ship the same way, by the path under tools/.
+export const SOURCE_COPIES = {
+  [MOTION.source]: MOTION.copy,
+  ...Object.fromEntries(TOOLS_FILES.map((file) => [`../tools/${file}`, `./${file}`])),
+};
+// Every module the built site at `out` ships of its own, which the build vendors three.js for and checks the imports
+// of.
+/** @param {string} out */
+export const shippedModules = (out) =>
+  [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...Object.values(SOURCE_COPIES)].map((f) => join(out, f));
 
 /**
  * A tool of site/tools.json: its link's label and the page or the viewer it opens.

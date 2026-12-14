@@ -45,9 +45,12 @@ import { lookup } from './lookup.mjs';
 import { stowedSites } from './stowed.mjs';
 import {
   IMPORT_MAP_MARK,
+  MOTION,
   NAV_MARK,
   readTools,
   SITE_FILES,
+  SOURCE_COPIES,
+  shippedModules,
   TOOLS_FILES,
   toolLinks,
   unlinkedTools,
@@ -389,15 +392,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const f of SITE_FILES) cpSync(join(here, f), join(out, f));
 for (const f of TOOLS_FILES) cpSync(join(root, 'tools', f), join(out, f));
-// The motion package is TypeScript, which a browser cannot load, so it ships as a copy with its types stripped, and
-// each page's import map points the source path the modules import it by (which node and tsc resolve) at that copy.
-// The modules of TOOLS_FILES ship the same way, by the path under tools/ the site's modules import them by.
-const MOTION_SOURCE = '../tools/packages/motion/src/motion.ts';
-const SOURCE_COPIES = {
-  [MOTION_SOURCE]: './motion.mjs',
-  ...Object.fromEntries(TOOLS_FILES.map((file) => [`../tools/${file}`, `./${file}`])),
-};
-writeFileSync(join(out, 'motion.mjs'), strippedTypes(readFileSync(join(root, MOTION_SOURCE.slice(3)), 'utf8')));
+writeFileSync(join(out, MOTION.copy), strippedTypes(readFileSync(join(here, MOTION.source), 'utf8')));
 // The doll's rig and the shared poses, for the pose page (site/pose.mjs) and the pose sheets (tools/pose-sheet.mjs).
 if (doll) {
   const poses = readdirSync(join(root, POSES))
@@ -506,12 +501,10 @@ for (const tool of tools) {
 const index = readFileSync(join(out, 'index.html'), 'utf8');
 if (!index.includes(NAV_MARK)) throw new Error(`site/index.html has no ${NAV_MARK} for the tool links`);
 writeFileSync(join(out, 'index.html'), index.replace(NAV_MARK, toolLinks(tools)));
-const shippedModules = [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...TOOLS_FILES, 'motion.mjs'].map((f) =>
-  join(out, f),
-);
-const vendoredThree = vendorThree(root, out, shippedModules);
+const ownModules = shippedModules(out);
+const vendoredThree = vendorThree(root, out, ownModules);
 const importMap = { imports: { ...vendoredThree.imports, ...SOURCE_COPIES } };
-validateShippedImports(out, importMap.imports, [...shippedModules, ...vendoredThree.files]);
+validateShippedImports(out, importMap.imports, [...ownModules, ...vendoredThree.files]);
 const importMapTag = `<script type="importmap">\n${JSON.stringify(importMap, null, 2)}\n  </script>`;
 for (const page of readdirSync(out).filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(join(out, page), 'utf8');

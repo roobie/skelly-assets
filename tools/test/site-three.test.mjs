@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { after, before, test } from 'node:test';
-import { IMPORT_MAP_MARK, SITE_FILES, TOOLS_FILES } from '../../site/tools.mjs';
+import { IMPORT_MAP_MARK, shippedModules } from '../../site/tools.mjs';
 import {
   findThreePackage,
   IMPORT_MAP_SCRIPT,
@@ -122,13 +122,10 @@ test('vendored three files and LICENSE match tools/node_modules/three and every 
     assert.ok(readFileSync(copied).equals(readFileSync(original)), `${rel} is byte-equal to tools/node_modules/three`);
   }
 
-  const shippedModules = [
-    ...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)).map((f) => join(site, f)),
-    ...TOOLS_FILES.map((f) => join(site, f)),
-    join(site, 'motion.mjs'),
+  validateShippedImports(site, map.imports, [
+    ...shippedModules(site),
     ...vendoredFiles.filter((f) => /\.(?:mjs|js)$/.test(f)),
-  ];
-  validateShippedImports(site, map.imports, shippedModules);
+  ]);
   const reachable = reachableModulesFromPages(site, map.imports);
   const expectedVendored = [...reachable]
     .filter((file) => file.startsWith(`${threeRoot}${sep}`))
