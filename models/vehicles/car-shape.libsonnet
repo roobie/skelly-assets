@@ -170,8 +170,9 @@ function(s) {
   aftCorner(id, slot, axle, z, top=s.archTop): cornerFill(id, slot, axle - s.arch, 1, top, z),
   foreCorner(id, slot, axle, z, top=s.archTop): cornerFill(id, slot, axle + s.arch, -1, top, z),
   // The arch's inner roof and wall, cut to the same shape as the opening, so no square hole shows behind the panel.
-  // `thick` is measured up from the opening. A null `zWall` leaves the wall to the caller.
-  liner(id, slot, axle, low, zRoof, zWall, thick=0.0625, top=s.archTop):
+  // `thick` is measured up from the opening. A null `zWall` leaves the wall to the caller; a `gap` [x0, x1] under the
+  // flat of the roof splits the wall round something passing through it.
+  liner(id, slot, axle, low, zRoof, zWall, thick=0.0625, top=s.archTop, gap=null):
     local x0 = axle - s.arch;
     local x1 = axle + s.arch;
     local up(p) = [p[0], p[1] + thick];
@@ -185,9 +186,21 @@ function(s) {
     local fore = corner(x1, -1, top);
     [
       k.box(id + '_top', slot, [x0 + c, top, zRoof[0]], [x1 - c, top + thick, zRoof[1]]),
-    ] + roofOver('_top_aft', aft) + roofOver('_top_fore', fore) + (if zWall == null then [] else [
-      k.prism(id + '_wall', slot, [[x0, low], [x1, low]] + [up(p) for p in fore] + [up(p) for p in std.reverse(aft)], zWall),
-    ]),
+    ] + roofOver('_top_aft', aft) + roofOver('_top_fore', fore) + (
+      // A wall standing higher than the corners' feet is cut level at `low`.
+      local base = std.min(low, top - c + thick);
+      local wall(suffix, profile) = k.prism(id + suffix, slot, tidy(clipY(profile, low, true)), zWall);
+      if zWall == null then []
+      else if gap == null then [
+        wall('_wall', [[x0, base], [x1, base]] + [up(p) for p in fore] + [up(p) for p in std.reverse(aft)]),
+      ]
+      else
+        assert x0 + c < gap[0] && gap[0] < gap[1] && gap[1] < x1 - c : id + ' wall gap must lie under the flat of the roof';
+        [
+          wall('_wall_aft', [[x0, base], [gap[0], base], [gap[0], top + thick]] + [up(p) for p in std.reverse(aft)]),
+          wall('_wall_fore', [[gap[1], base], [x1, base]] + [up(p) for p in fore] + [[gap[1], top + thick]]),
+        ]
+    ),
   // A moulded lip round the opening, `out` past it and `over` into it, from `low` up.
   flare(id, slot, axle, low, z, out, over, half=0.03):
     local halves = outer.flareHalves(id, slot, axle, low, z, out, over, half=half);

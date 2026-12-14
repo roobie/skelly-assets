@@ -66,7 +66,7 @@ local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
 // The front tangent of the flat crown (hb.rearDoor) locates the well. Both door layers follow the same arch profile.
-local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
+local bodyShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
 // The rear door's free edge lies on the last grain line behind the C-pillar's foot, under the window, and the fixed
 // quarter stands off it by less than half a grain: the shut gap then holds no cell centre, so no column falls open.
 local rearDoorBack = std.floor(hb.cWaist / kit.grain) * kit.grain;
@@ -79,7 +79,7 @@ local well = {
   wall: 0.625,  // inside the tyre's inboard face at 0.6475
   lip: hb.skin - cardDepth,
   rise: 2 * kit.grain,
-  bottom: hb.archTop - rearShape.chamfer,
+  bottom: hb.archTop - bodyShape.chamfer,
   quarterEnd: rearDoorBack - kit.swingStandOff(hb.bRear - rearDoorBack, hb.side - self.lip),
 };
 local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
@@ -109,7 +109,7 @@ local shelfTrim = [
   box('shelf_aft', 'trim', [shelf.aft, shelf.bottom, shelf.shoulder], [well.aft, hb.waist, tail.trimIn]),
   box('shelf_fore', 'trim', [well.aft, shelf.bottom, shelf.shoulder], [shelf.fore, hb.waist, well.lip]),
 ];
-local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
+local housing = bodyShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
   box('boot_floor', 'pan', [tail.bumperFront, 0.38, well.inner], [well.aft, tail.floorTop, hb.skin]),
@@ -123,8 +123,8 @@ local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, we
   box('quarter_lower', 'paint', [tail.bumperFront, hb.floor, hb.skin], [well.aft, tail.bumperTop, hb.side]),
   box('quarter_rear', 'paint', [tail.lensFront, tail.bumperTop, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
-] + shelfTrim + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
-  + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
+] + shelfTrim + bodyShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
+  + bodyShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
 local screenTopBack = hb.cowl - hb.aLean;
 // Keep the inner jamb at the cowl. Set only the outer strip forward 4 mm for the hinge-side shut line.
 local aPostInnerZ = hb.skin - 0.02;
@@ -167,13 +167,22 @@ local auxiliarySeats = bothSides([
 // Outboard hat sections close against the tower web. They bring the tray, power
 // unit mounts and aft restraint down to the boxed rails without obstructing the
 // removable fittings on the other side of the web.
-local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, 0.6], [x + 2 * kit.grain, top, 0.625]);
+local towerFace = 0.6;
+local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, towerFace], [x + 2 * kit.grain, top, 0.625]);
 local braces = [
   towerBrace('tray_aft_brace_near', 1.4375, 0.53125),
   towerBrace('tray_fore_brace_near', 1.59375, 0.53125),
   reflect(towerBrace('gearbox_brace', 1.4375, 0.46875)),
   reflect(towerBrace('stay_brace', 1, 0.5)),
 ];
+// The front wheelhouse is lined as the rear well is, round the same rounded arch: a roof over the tyre out to the wing,
+// inboard of which the damper rises, and a wall on the tower web, split round the damper passing through it. The wall
+// stands on the braces; below them the web stays open round the drive line and the knuckle's travel.
+local damper = { radius: 0.035, z: 0.59 };
+local damperFace = damper.z + damper.radius;
+local frontLiner = bodyShape.liner('front_liner', 'pan', hb.frontAxle, std.foldl(std.max, [b.max[1] for b in braces], 0),
+                                   [damperFace, hb.skin], [towerFace, damperFace], thick=well.rise,
+                                   gap=[hb.frontAxle - damper.radius, hb.frontAxle + damper.radius]);
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
 local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
@@ -211,10 +220,11 @@ local shellPieces = auxiliarySeats + braces + [
   // on one continuous crown over the damper; its turned-out seat bears on the cap.
   box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [1.09375, 0.42, 0.62]),
   box('chassis_leg_fore', 'pan', [1.375, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
-  box('tower_aft', 'paint', [0.85, 0.42, 0.55], [1.09375, 0.75, 0.6]),
-  box('tower_fore', 'paint', [1.375, 0.42, 0.55], [1.7, 0.75, 0.6]),
-  prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
-  box('strut_seat', 'paint', [1.15625, 0.75, 0.6], [1.3125, 0.8125, 0.625]),
+  box('tower_aft', 'paint', [0.85, 0.42, 0.55], [1.09375, 0.75, towerFace]),
+  box('tower_fore', 'paint', [1.375, 0.42, 0.55], [1.7, 0.75, towerFace]),
+  prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, towerFace]),
+  box('strut_seat', 'paint', [1.15625, 0.75, towerFace], [1.3125, 0.8125, damperFace]),
+] + frontLiner + [
   box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
   box('a_post_outer', 'paint', [aPostOuterX, hb.floor, aPostStepZ], [hb.aPost, hb.waist, hb.side]),
   prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
@@ -322,7 +332,7 @@ local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearD
 local rearLayer(id, slot, z, inset, top) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, top, z[1]]),
   box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, top, z[1]]),
-] + [kit.clipped(p, [rearDoorCut]) for p in rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
+] + [kit.clipped(p, [rearDoorCut]) for p in bodyShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
 local glazedDoorMass(pieces, paint, byPiece={}) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
   local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
@@ -439,7 +449,8 @@ local frontWingPieces = [
   prism('arch', 'paint', [[hb.frontAxle - hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)], [hb.frontAxle - hb.arch, hb.hood(hb.frontAxle - hb.arch)]], [hb.skin, hb.side]),
   box('nose_lower', 'paint', [hb.frontAxle + hb.arch, 0.35, hb.skin], [1.95, 0.55, hb.side]),
   prism('nose_upper', 'paint', [[hb.frontAxle + hb.arch, 0.55], [2.0, 0.55], [2.0, hb.hood(2.0)], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)]], [hb.skin, hb.side]),
-];
+] + bodyShape.aftCorner('corner_aft', 'paint', hb.frontAxle, [hb.skin, hb.side])
+  + bodyShape.foreCorner('corner_fore', 'paint', hb.frontAxle, [hb.skin, hb.side]);
 // Single-skin 0.8 mm bolt-on outer steel pressing weighed by its drawn side face.
 local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
 local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
@@ -471,7 +482,7 @@ local strutPieces = [
   box('knuckle', 'steel', [1.1875, 0.25, 0.5625], [1.28125, 0.40625, 0.65625]),
   box('caliper_lug', 'steel', [1.125, 0.28125, 0.59375], [1.1875, 0.34375, 0.65625]),
   drive('bearing', 'steel', 0.04, 0.65625, 0.6875),
-  turned('damper', 'spring', 'y', disc(0.035, 0.40625, 0.75), [hb.frontAxle, 0, 0.59]),
+  turned('damper', 'spring', 'y', disc(damper.radius, 0.40625, 0.75), [hb.frontAxle, 0, damper.z]),
 ];
 // Estimated steel fractions: ribbed carrier and lug 40%, bearing races and hub 65%,
 // damper (tube, rod and spring together) 30%. One 2 mm arm section, open at x ends.
