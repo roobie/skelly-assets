@@ -5,7 +5,7 @@ The intact hatchback's exhaust (`hatchback_exhaust`) now hangs from the car, dra
 
 It runs from a collector seated on the front face of the engine's head, down ahead of the sump to the converter, which hangs ahead of the floor pan, then back beneath both front half shafts, the floor pan and the rear beam to the muffler, and out under the rear bumper to the tip. Three straps welded to the pipe bear on the floor pan and the boot floor. It stays one part.
 
-The collector seats on the head and the straps bear on the floors in both exports. It still hangs `120 mm` above the ground. Clearances, smooth / voxel:
+The collector seats on the head and the straps bear on the floors in both exports. It hangs `120 mm` above the ground, `10 mm` lower than the old boxes. The tail now leaves near the car's centreline (`z = 0.075 m`) rather than on the near side (`z = 0.20–0.26 m`), and clears the rear bumper, which the old tailpipe touched. Clearances, smooth / voxel:
 
 - near half shaft `77 / 62.5 mm`;
 - far half shaft `465 / 446 mm`;
@@ -13,7 +13,9 @@ The collector seats on the head and the straps bear on the floors in both export
 - fuel tank `195 / 187.5 mm`;
 - rear bumper `20 / 31.25 mm`.
 
-The wider pipe, converter and muffler bring these closer than the old boxes did. It still comes off by sliding `31.25 mm` forward and then dropping, clear of every neighbour in both exports.
+It comes off by sliding `31.25 mm` forward and then dropping, clear of every neighbour in both exports.
+
+It is no longer all rusted scrap: the pipe and muffler are black, the converter and tip stainless, the collector heat-tinted and the straps grey.
 
 The exhaust is weighed from its drawn shape:
 
@@ -23,6 +25,6 @@ The exhaust is weighed from its drawn shape:
 - a hollow cast collector;
 - `2 mm` straps.
 
-That takes it from `12.0` to `19.6 kg`. Its centre of mass moves forward from `x = -1.323` to `0.053 m`, from behind the rear axle to between the axles, since the converter and the heavier pipe add weight ahead of it. The car goes from `672.1` to `679.7 kg`, the front axle from `395.4` to `406.0 kg` (`59.7 %`), and the rear from `276.7` to `273.7 kg`.
+That takes it from `12.0` to `19.5 kg`. Its centre of mass moves forward from `x = -1.323` to `0.050 m`, from behind the rear axle to between the axles, since the converter and the heavier pipe add weight ahead of it. The car goes from `672.1` to `679.6 kg`, the front axle from `395.4` to `405.9 kg` (`59.7 %`), and the rear from `276.7` to `273.7 kg`.
 
-The pipe, tip, converter (`130 mm` across, `360 mm` long) and muffler (`300 × 140 mm` oval, `420 mm` long) shapes are inherited from the other cars' exhausts; the collector and the floors the straps bear on are inherited from the old hatchback exhaust. The route, the converter's and muffler's places along it, the collector, every wall gauge, the brick's density and the straps are estimates from recollection, and so is the mass weighed from them.
+The pipe, tip, converter (`130 mm` across, `360 mm` long) and muffler (`300 × 140 mm` oval, `420 mm` long) shapes are inherited from the other cars' exhausts. The tail's place at `x = -2.1 m`, the pipe's line along the car, the head and floors it fits to, its placement and its supports are inherited from the old hatchback exhaust. The route between them, the converter's and muffler's places along it, the collector, every wall gauge, the brick's density and the straps are estimates from recollection, and so is the mass weighed from them.
