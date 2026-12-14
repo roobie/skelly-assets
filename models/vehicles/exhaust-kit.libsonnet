@@ -2,7 +2,8 @@
 // ways a vehicle fits it: one fused model, or each part at its own site, so each is its own loot. Both are drawn from
 // the same pieces and weigh the same. The pipes are cut where the converter and the muffler sit in the run: the front
 // pipe up to the converter, the mid pipe between it and the muffler, and the tailpipe behind the muffler with its tip.
-// An exhaust's frame is its `route`'s, `exhausts.libsonnet`.
+// An exhaust's frame is its `route`'s, `exhausts.libsonnet`. A vehicle that weighs its exhaust by what it draws, rather
+// than by the flat masses here, draws its own run from the same pieces with `fused` and weighs them itself.
 local k = import 'kit.libsonnet';
 local site = import 'site.libsonnet';
 local classes = import 'exhaust-classes.libsonnet';
@@ -104,14 +105,13 @@ local muffler(c) = {
 
 local fusedId(name) = name;
 local pipeId(name, role) = name + '_' + role;
-local classOf(name) = classes[exhausts[name].class];
-local hasCat(name) = std.objectHas(classOf(name), 'cat');
+local classOf(e) = classes[e.class];
+local hasCat(e) = std.objectHas(classOf(e), 'cat');
 
-// Where each part sits along the run: its centre in the exhaust's frame and the stretch of the run it fills. The
-// pipes fill the stretches between, the tailpipe's last `tip.length` being its tip.
-local layout(name) =
-  local e = exhausts[name];
-  local c = classOf(name);
+// Where each part of the exhaust `e`, named `name`, sits along its run: its centre in the exhaust's frame and the
+// stretch of the run it fills. The pipes fill the stretches between, the tailpipe's last `tip.length` being its tip.
+local layout(name, e) =
+  local c = classOf(e);
   local run = legs(name, e.route);
   local total = runLength(run);
   local placed(key) =
@@ -121,9 +121,9 @@ local layout(name) =
     assert axes[leg.axis] == c[key].axis : name + "'s " + key + ' lies along ' + axes[leg.axis] + ', not its class axis ' + c[key].axis;
     { from: d - half, to: d + half, centre: pointOn(leg, d) };
   local m = placed('muffler');
-  local parts = (if hasCat(name) then [{ role: 'cat' } + placed('cat')] else []) + [{ role: 'muffler' } + m];
+  local parts = (if hasCat(e) then [{ role: 'cat' } + placed('cat')] else []) + [{ role: 'muffler' } + m];
   local cuts = [0] + std.flattenArrays([[p.from, p.to] for p in parts]) + [total];
-  local roles = if hasCat(name) then ['front_pipe', 'mid_pipe', 'tailpipe'] else ['front_pipe', 'tailpipe'];
+  local roles = if hasCat(e) then ['front_pipe', 'mid_pipe', 'tailpipe'] else ['front_pipe', 'tailpipe'];
   assert std.all([cuts[i] < cuts[i + 1] for i in std.range(0, std.length(cuts) - 2)]) : name + "'s parts overlap or run off its route";
   assert total - m.to > c.tip.length : name + "'s tailpipe is shorter than its tip";
   {
@@ -132,11 +132,10 @@ local layout(name) =
     pipes: [{ role: roles[i], from: cuts[2 * i], to: cuts[2 * i + 1], start: pointAt(run, cuts[2 * i]) } for i in std.range(0, std.length(roles) - 1)],
   };
 
-// One pipe's pieces in the exhaust's frame: its tubes, the tip on the tailpipe and the brackets welded to it.
-local pipePieces(name, p) =
-  local e = exhausts[name];
-  local c = classOf(name);
-  local l = layout(name);
+// One pipe's pieces in the frame of the exhaust `e`, laid out as `l`: its tubes, the tip on the tailpipe and the
+// brackets welded to it.
+local pipePieces(e, l, p) =
+  local c = classOf(e);
   local isTail = p.role == 'tailpipe';
   local body = pipe(l.legs, p.from, if isTail then p.to - c.tip.length else p.to, c.pipe.radius, 'pipe');
   local tip = if isTail then pipe(l.legs, p.to - c.tip.length, p.to, c.tip.radius, 'tip') else [];
@@ -147,24 +146,33 @@ local drawn(c, role) = if role == 'cat' then cat(c) else muffler(c);
 
 local pipeLabels = { front_pipe: 'front pipe', mid_pipe: 'middle pipe', tailpipe: 'tailpipe' };
 
+// The exhaust `e`, named `name`, drawn as one part: every pipe's and part's pieces in the exhaust's frame, each piece's
+// id led by its pipe's or part's role, and the finish of each slot they draw.
+local fused(name, e) =
+  local c = classOf(e);
+  local l = layout(name, e);
+  local renamed(role, pieces) = [piece { id: role + '_' + piece.id } for piece in pieces];
+  {
+    pieces: std.flattenArrays([renamed(p.role, pipePieces(e, l, p)) for p in l.pipes])
+            + std.flattenArrays([renamed(p.role, [k.moved(piece, p.centre) for piece in drawn(c, p.role).pieces]) for p in l.parts]),
+    finish: std.foldl(function(all, p) all + drawn(c, p.role).finish, l.parts, pipeFinish(c)),
+  };
+
 local exhaustRows(name) =
   local e = exhausts[name];
-  local c = classOf(name);
-  local l = layout(name);
+  local c = classOf(e);
+  local l = layout(name, e);
   local partMass = std.sum([c[p.role].massKg for p in l.parts]);
   local pipeLength = std.sum([p.to - p.from for p in l.pipes]);
   assert partMass < e.massKg : name + "'s converter and muffler outweigh the whole exhaust";
-  local pipes = [p { pieces: pipePieces(name, p), massKg: (e.massKg - partMass) * (p.to - p.from) / pipeLength } for p in l.pipes];
-  local renamed(role, pieces) = [piece { id: role + '_' + piece.id } for piece in pieces];
+  local whole = fused(name, e);
   [
-    k.compound(pipeId(name, p.role), p.massKg, [k.moved(piece, minus([0, 0, 0], p.start)) for piece in p.pieces], pipeFinish(c))
+    k.compound(pipeId(name, p.role), (e.massKg - partMass) * (p.to - p.from) / pipeLength,
+               [k.moved(piece, minus([0, 0, 0], p.start)) for piece in pipePieces(e, l, p)], pipeFinish(c))
     + { title: e.title + ' ' + pipeLabels[p.role] }
-    for p in pipes
+    for p in l.pipes
   ] + [
-    k.compound(fusedId(name), e.massKg,
-               std.flattenArrays([renamed(p.role, p.pieces) for p in pipes])
-               + std.flattenArrays([renamed(p.role, [k.moved(piece, p.centre) for piece in drawn(c, p.role).pieces]) for p in l.parts]),
-               std.foldl(function(all, p) all + drawn(c, p.role).finish, l.parts, pipeFinish(c))) + { title: e.title },
+    k.compound(fusedId(name), e.massKg, whole.pieces, whole.finish) + { title: e.title },
   ];
 
 local partRows(c) = [
@@ -195,7 +203,13 @@ local siteIds = { front_pipe: 'exhaust_front_pipe', cat: 'catalytic_converter', 
       if paired then kit.pair(id, part, plus(at, offset), supportedBy) else [kit.fitting(id, part, plus(at, offset), supportedBy)];
     if detail == 'fused' then fit('exhaust', fusedId(name), [0, 0, 0])
     else
-      local l = layout(name);
+      local e = exhausts[name];
+      local l = layout(name, e);
       std.flattenArrays([fit(siteIds[p.role], pipeId(name, p.role), p.start) for p in l.pipes]
-                        + [fit(siteIds[p.role], classOf(name)[p.role].id, p.centre) for p in l.parts]),
+                        + [fit(siteIds[p.role], classOf(e)[p.role].id, p.centre) for p in l.parts]),
+  // A vehicle's own exhaust drawn from the kit as one part, for a vehicle that weighs its exhaust by what it draws
+  // rather than by an `exhausts.libsonnet` entry's `massKg`. `spec` lays it out as an entry there does, less its
+  // `massKg` and `title`, and `name` names it in a failure. Gives its pieces in its route's frame, each piece's id led by
+  // its pipe's or part's role, and the finish of each slot they draw; the vehicle weighs them and makes its row.
+  fused(name, spec): fused(name, spec),
 }
