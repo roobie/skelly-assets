@@ -65,9 +65,11 @@ local hb = {
 local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
-// The front tangent of the flat crown (hb.rearDoor) locates the fixed quarter and well.
-// Both door layers follow the same arch profile, trimmed forward to the glass foot below.
+// The front tangent of the flat crown (hb.rearDoor) locates the well. Both door layers follow the same arch profile.
 local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
+// The rear door's free edge lies on the last grain line behind the C-pillar's foot, under the window, and the fixed
+// quarter stands off it by less than half a grain: the shut gap then holds no cell centre, so no column falls open.
+local rearDoorBack = std.floor(hb.cWaist / kit.grain) * kit.grain;
 local cardDepth = 0.03;
 local well = {
   aft: hb.rearAxle - hb.arch,
@@ -78,7 +80,7 @@ local well = {
   lip: hb.skin - cardDepth,
   rise: 2 * kit.grain,
   bottom: hb.archTop - rearShape.chamfer,
-  quarterEnd: hb.rearDoor - kit.swingStandOff(hb.bRear - hb.rearDoor, hb.side - self.lip),
+  quarterEnd: rearDoorBack - kit.swingStandOff(hb.bRear - rearDoorBack, hb.side - self.lip),
 };
 local tail = {
   panelBack: -2.06,
@@ -306,9 +308,8 @@ local shell = compound('hatchback_shell', shellMass, shellPieces, {
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
-// Trim the moving arch and corner to the glass foot. The arch box weighs at its new width;
+// Trim the moving arch and corner to the door's free edge. The arch box weighs at its new width;
 // kit.weigh uses the uncut corner profiles, counting the tiny sliver clipped off at the tangent.
-local rearDoorBack = hb.cWaist - kit.grain;
 local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearDoorBack, 0, 1], [well.fore, 0, 0]);
 local rearLayer(id, slot, z, inset) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
