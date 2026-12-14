@@ -1,13 +1,14 @@
-// Smokes the built showcase in headless Chromium: index.html renders model thumbnails, and look.html and pose.html
-// start, with no off-origin requests (beyond Simple Analytics, which is aborted as a blocker would) and no page or
-// console errors. The three pages load three.js through the import map the build writes, so each is opened.
+// Smokes the built showcase in headless Chromium: index.html renders model thumbnails, look.html draws its landing
+// tiles and pose.html starts, with no off-origin requests (beyond Simple Analytics, which is aborted as a blocker
+// would) and no page or console errors. The three pages load three.js through the import map the build writes, so
+// each is opened, and each finishes starting before the browser closes.
 // Usage: node tools/showcase-smoke.mjs --site <dir>
 /** @import { Page } from 'playwright' */
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ANALYTICS_URL } from '../site/analytics.mjs';
-import { launchBrowser, serveSite } from './reviewSite.mjs';
+import { launchBrowser, serveSite, waitForApi } from './reviewSite.mjs';
 
 const TIMEOUT = 60_000;
 
@@ -69,16 +70,6 @@ async function openGuarded(file, ready) {
   return { page, problems };
 }
 
-/**
- * Waits until the page's module has evaluated, which it shows by putting its entry point `api` on `window`.
- * @param {string} api
- * @returns {(page: Page) => Promise<unknown>}
- */
-const started = (api) => (page) =>
-  page.waitForFunction((name) => typeof Object.getOwnPropertyDescriptor(window, name)?.value === 'function', api, {
-    timeout: TIMEOUT,
-  });
-
 try {
   const index = await openGuarded('index.html', (page) =>
     page.waitForFunction(
@@ -101,17 +92,39 @@ try {
       ).length,
   );
   const revision = await index.page.evaluate(async () => (await import('three')).REVISION);
-  const look = await openGuarded('look.html', started('look'));
-  const pose = await openGuarded('pose.html', started('posed'));
+  // The look page has started once its picker is up and each landing tile is drawn or captioned with why it is not.
+  const look = await openGuarded('look.html', (page) =>
+    page.waitForFunction(
+      () => {
+        const figures = Array.from(document.querySelectorAll('#content figure'));
+        return (
+          document.querySelector('#content .combo') !== null &&
+          figures.length > 0 &&
+          figures.every((figure) => figure.querySelector('img') !== null || figure.textContent?.includes(': '))
+        );
+      },
+      undefined,
+      { timeout: TIMEOUT },
+    ),
+  );
+  const undrawn = await look.page.evaluate(() =>
+    Array.from(document.querySelectorAll('#content figure'))
+      .filter((figure) => figure.querySelector('img') === null)
+      .map((figure) => figure.textContent ?? ''),
+  );
+  const drawn = await look.page.locator('#content figure img').count();
+  // The pose page has started once startPage has posed the doll and published showPose (tools/pose-sheet.mjs).
+  const pose = await openGuarded('pose.html', (page) => waitForApi(page, 'showPose', TIMEOUT));
 
   for (const [file, { problems }] of Object.entries({ 'index.html': index, 'look.html': look, 'pose.html': pose }))
     assert.deepEqual(problems, [], `${file}: ${problems.join('; ')}`);
   assert.equal(notice, '', `showcase notice: ${notice}`);
   assert.equal(broken, 0, `${broken} card(s) failed to render`);
   assert.ok(rendered > 0, 'at least one card thumbnail rendered');
+  assert.deepEqual(undrawn, [], `look.html tiles not drawn: ${undrawn.join('; ')}`);
   console.log(
-    `showcase smoke: ${rendered} thumbnail(s) rendered with three r${revision}, look.html and pose.html started, ` +
-      'no off-origin requests or errors',
+    `showcase smoke: ${rendered} thumbnail(s) rendered with three r${revision}, ${drawn} look tile(s) drawn, ` +
+      'pose.html started, no off-origin requests or errors',
   );
 } finally {
   await browser.close();
