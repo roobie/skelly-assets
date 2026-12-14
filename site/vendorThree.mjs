@@ -56,7 +56,7 @@ export function resolveMappedSpecifier(outRoot, imports, specifier) {
 
 /**
  * Copies the three.js entry module, every `three/addons/*` module imported by `modules`, their transitive imports, and
- * `LICENSE` into `<out>/three/<version>/`. Returns the version, import-map entries, and copied module paths in `out`.
+ * `LICENSE` into `<out>/three/<version>/`. Returns the import-map entries and the copied module paths in `out`.
  * @param {string} root
  * @param {string} out
  * @param {readonly string[]} modules
@@ -67,40 +67,22 @@ export function vendorThree(root, out, modules) {
 
   /** @type {Set<string>} */
   const entries = new Set([join(pkg.dir, 'build/three.module.js')]);
-  /** @param {string} file */
-  const addAddonEntries = (file) => {
-    let added = false;
+  for (const file of modules) {
     for (const specifier of specifiersOf(file, readFileSync(file, 'utf8'))) {
       if (!specifier.startsWith(THREE_ADDONS_PREFIX)) continue;
-      const subpath = specifier.slice(THREE_ADDONS_PREFIX.length);
-      const addonPath = resolve(jsmRoot, subpath);
+      const addonPath = resolve(jsmRoot, specifier.slice(THREE_ADDONS_PREFIX.length));
       if (!addonPath.startsWith(jsmRoot + sep) || !isFile(addonPath))
         throw new Error(`${file}: imports ${specifier}, which is not in ${jsmRoot}`);
-      const real = realpathSync(addonPath);
-      if (!entries.has(real)) {
-        entries.add(real);
-        added = true;
-      }
+      entries.add(realpathSync(addonPath));
     }
-    return added;
-  };
-
-  for (const file of modules) addAddonEntries(file);
-
-  // importClosure follows relative imports but skips bare `three/addons/*` subpaths; expand until fixed point.
-  /** @type {string[]} */
-  let closure = [];
-  for (;;) {
-    closure = importClosure([...entries]);
-    let expanded = false;
-    for (const file of closure) if (addAddonEntries(file)) expanded = true;
-    if (!expanded) break;
   }
 
+  // three's addons import each other by relative path, which the closure follows. One that named another by
+  // `three/addons/` would leave it out, and validateShippedImports would then refuse the import of a file not copied.
   const destRoot = join(out, 'three', pkg.version);
   /** @type {string[]} */
   const copiedFiles = [];
-  for (const file of closure) {
+  for (const file of importClosure([...entries])) {
     if (!file.startsWith(pkg.dir + sep)) throw new Error(`${file}: outside three package ${pkg.dir}`);
     const rel = relative(pkg.dir, file);
     const dest = join(destRoot, rel);
@@ -114,7 +96,6 @@ export function vendorThree(root, out, modules) {
   cpSync(license, join(destRoot, 'LICENSE'));
 
   return {
-    version: pkg.version,
     imports: {
       three: `./three/${pkg.version}/build/three.module.js`,
       [THREE_ADDONS_PREFIX]: `./three/${pkg.version}/examples/jsm/`,
