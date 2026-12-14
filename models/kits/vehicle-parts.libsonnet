@@ -65,9 +65,11 @@ local hb = {
 local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
-// The front tangent of the flat crown (hb.rearDoor) locates the fixed quarter and well.
-// Both door layers follow the same arch profile, trimmed forward to the glass foot below.
+// The front tangent of the flat crown (hb.rearDoor) locates the well. Both door layers follow the same arch profile.
 local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
+// The rear door's free edge lies on the last grain line behind the C-pillar's foot, under the window, and the fixed
+// quarter stands off it by less than half a grain: the shut gap then holds no cell centre, so no column falls open.
+local rearDoorBack = std.floor(hb.cWaist / kit.grain) * kit.grain;
 local cardDepth = 0.03;
 local well = {
   aft: hb.rearAxle - hb.arch,
@@ -78,8 +80,13 @@ local well = {
   lip: hb.skin - cardDepth,
   rise: 2 * kit.grain,
   bottom: hb.archTop - rearShape.chamfer,
-  quarterEnd: hb.rearDoor - kit.swingStandOff(hb.bRear - hb.rearDoor, hb.side - self.lip),
+  quarterEnd: rearDoorBack - kit.swingStandOff(hb.bRear - rearDoorBack, hb.side - self.lip),
 };
+local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
+// Inside the C-pillar's outer face the rear pane cannot lap it, so its free edge stands off the pillar by the swing of
+// its inner corner, taken at the top of the glass, where the leaning pillar comes nearest the pins.
+local cPillarTop = hb.cWaist + atRail * hb.cLean;
+local rearPaneClear = kit.swingStandOff(hb.bRear - cPillarTop, hb.side - well.lip);
 local tail = {
   panelBack: -2.06,
   bumperFront: -1.95,
@@ -220,6 +227,9 @@ local shellPieces = auxiliarySeats + braces + [
   box('cant_rail_fore', 'paint', [screenTopBack, hb.roof - 0.04, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
   box('cant_rail_cap', 'paint', [screenTopBack, hb.roof, 0.7], [hb.roofFront, hb.roof + 0.02, hb.glassIn - 0.02]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
+  // The leaning pillar edge crosses cells, so its gap to the rear pane would let daylight through. Back that gap, as
+  // door_rebate backs the shut line below, with a jamb in the pane's cell that stops at the glass's inner face.
+  prism('c_rebate', 'paint', [[hb.cWaist, hb.waist], [hb.cWaist + rearPaneClear, hb.waist], [cPillarTop + rearPaneClear, doorWindowTop], [cPillarTop, doorWindowTop]], [hb.glassIn, well.lip]),
   prism('d_pillar', 'paint', [[hb.tailWaist, hb.waist], [tail.returnEnd, hb.waist], [tail.returnEnd + hb.dLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.hatchSide, hb.glassIn]),
 ]);
 
@@ -306,13 +316,12 @@ local shell = compound('hatchback_shell', shellMass, shellPieces, {
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
-// Trim the moving arch and corner to the glass foot. The arch box weighs at its new width;
+// Trim the moving arch and corner to the door's free edge. The arch box weighs at its new width;
 // kit.weigh uses the uncut corner profiles, counting the tiny sliver clipped off at the tangent.
-local rearDoorBack = hb.cWaist - kit.grain;
 local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearDoorBack, 0, 1], [well.fore, 0, 0]);
-local rearLayer(id, slot, z, inset) = [
-  box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, hb.waist - inset, z[1]]),
-  box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, hb.waist - inset, z[1]]),
+local rearLayer(id, slot, z, inset, top) = [
+  box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, top, z[1]]),
+  box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, top, z[1]]),
 ] + [kit.clipped(p, [rearDoorCut]) for p in rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
 local glazedDoorMass(pieces, paint, byPiece={}) =
   // Pins drawn a grain in radius stand for 10 mm steel pins.
@@ -343,48 +352,56 @@ local doorPull(trim, inset) =
       pull_front_foot: boxSheets(frontFoot, card, [2, 2, 0]),
     },
   };
-// Locate pins and handles from the pressing, independently of the pane's swing clearance.
-local door(id, front, back, body, glass, inside, pullInset, byPiece={}) =
+// Locate pins and handles from the pressing, independently of the pane's swing clearance. Both doors glaze in one
+// plane, on the card's inner face: inside the greenhouse, so each pane passes under the rail and inside the pillars.
+local door(id, front, back, body, glass, pullInset, byPiece={}) =
   local pins = kit.hingePins('hinge', 'y', [front, hb.floor + 0.2 * (hb.waist - hb.floor), hb.side], [front, hb.floor + 0.8 * (hb.waist - hb.floor), hb.side]);
   local trims = [p for p in body if p.id == 'trim'];
   assert std.length(trims) == 1 : id + ' needs one main trim piece to mount its inner pull';
   local pull = doorPull(trims[0], pullInset);
   local pieces = body + [
-    prism('glass', 'glass', glass, [inside, inside + 0.01]),
+    prism('glass', 'glass', glass, [well.lip, well.lip + 0.01]),
     box('handle', 'trim', [back + 0.08, 0.86, hb.side], [back + 0.2, 0.89, hb.side + 0.015]),
   ] + pins + pull.pieces;
   local mass = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin), byPiece + pull.byPiece);
   compound(id, mass, pieces, paintFinish + { pull: 'plastic-charcoal' }, motion=kit.motion.hinge(pins, 'near', opens.door));
-local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
 // Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
-// Relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
+// Below the waist relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
+// Above it the greenhouse steps in, so the channel goes no further out than the B-pillar's face and, being inside it,
+// stands off the pillar by its swing. The belt runs back with the channel so that the channel sits on it.
 local paneFront = 0.66;  // a_pillar at the waist
 local postFace = hb.glassOut + 0.02;  // b_pillar
 local channelIn = well.lip - 0.01;  // catch the pane's inner voxel column
 local rebate = hb.bFront + kit.grain;
 local paneBack = rebate + kit.grain;
+local channel = box('channel', 'trim', [hb.bFront + kit.swingStandOff(hb.cowl - hb.bFront, hb.side - channelIn), hb.waist, channelIn],
+                    [paneBack, doorWindowTop, postFace]);
 local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   box('skin', 'paint', [rebate, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
   box('lip', 'paint', [hb.bFront, hb.floor, postFace], [rebate, hb.waist, hb.side]),
   box('trim', 'trim', [rebate, hb.floor + 0.02, well.lip], [hb.cowl - 0.02, hb.waist - kit.grain, hb.skin]),
-  box('belt', 'trim', [rebate, hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
-  box('channel', 'trim', [rebate, hb.waist, channelIn], [paneBack, doorWindowTop, hb.side]),
-  box('seal', 'trim', [hb.bFront, hb.waist, postFace], [rebate, doorWindowTop, hb.side]),
+  box('belt', 'trim', [channel.min[0], hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
+  channel,
 ], [
   [paneBack, hb.waist], [paneFront, hb.waist], [paneFront - atRail * hb.aLean, doorWindowTop], [paneBack, doorWindowTop],
-], well.lip, pullInset=4 * kit.grain, byPiece={
-  // Count the lip and seal by their side faces, the belt by its top and the channel by its return across the door.
-  lip: face(doubleSkin, hb.side - postFace), seal: face(card, hb.side - postFace),
-  belt: face(card, kit.grain), channel: face(card, paneBack - rebate),
+], pullInset=4 * kit.grain, byPiece={
+  // Count the lip by its side face, the belt by its top and the channel by its side face and its return across the door.
+  lip: face(doubleSkin, hb.side - postFace),
+  belt: face(card, kit.grain), channel: boxSheets(channel, card, [1, 0, 1]),
 }) + { title: 'Hatchback front door' };
-// Lap the rear pane over the C-pillar and rail by a cell so it seats against both and swings out clear.
-local rearPaneBack = rearDoorBack;
-local rearPaneTop = doorWindowTop + kit.grain;
-local rearPaneLean = (rearPaneTop - hb.waist) * hb.cLean / (hb.roof - hb.waist);
+// Seat the rear pane on a belt like the front's, ending with the pane. The belt's inner corner sits deeper than the
+// pane's but further from the pins, so the pane's stand-off also clears it from door_rebate.
+local rearPaneBack = hb.cWaist + rearPaneClear;
+assert kit.swingStandOff(hb.bRear - rearPaneBack, hb.side - channelIn) <= rearPaneClear : 'rear belt must swing clear of door_rebate';
+local rearBelt = box('belt', 'trim', [rearPaneBack, hb.waist - kit.grain, channelIn], [hb.bRear, hb.waist, hb.skin]);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
-                      rearLayer('skin', 'paint', [hb.skin, hb.side], 0) + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02),
-                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, rearPaneTop], [rearPaneBack + rearPaneLean, rearPaneTop]],
-                      hb.glassOut, pullInset=3 * kit.grain) + { title: 'Hatchback rear door' };
+                      rearLayer('skin', 'paint', [hb.skin, hb.side], 0, hb.waist)
+                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain) + [rearBelt],
+                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
+                      pullInset=3 * kit.grain, byPiece={
+                        // Count the belt by its top, as on the front door.
+                        belt: face(card, kit.grain),
+                      }) + { title: 'Hatchback rear door' };
 
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
