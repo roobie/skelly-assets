@@ -1,7 +1,6 @@
 // Voxel fit, face-contact and wheel-only full-turn clearance tests for centre-datum wheel-kit brakes.
 // Face-datum pairs (light, medium, heavy) and face-datum probes stay out: light's parts sit 1.25 mm off the rim's
 // lattice and share voxels on main (B-6GRY2CNLVT7SEB6W).
-/** @import { Piece } from '../pieceSolid.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lookup } from '../../site/lookup.mjs';
@@ -11,34 +10,19 @@ import { compound } from '../packages/thing-authoring-tool/src/families/compound
 import { fillVoxels, voxelize } from '../packages/thing-export/src/voxelize.ts';
 
 /** @typedef {readonly [number, number, number]} Cell */
-/** @typedef {{ readonly cells: readonly Cell[]; readonly keys: ReadonlySet<string> }} VoxelSet */
-/** @typedef {{ readonly wheel: string; readonly rim: string; readonly class: string; readonly kind: 'disc' | 'drum'; readonly parts: readonly string[]; readonly salvage?: { readonly plate: string; readonly shoes: string; readonly cylinder: string } }} CentrePair */
-/** @typedef {{ readonly grain: number; readonly paramsById: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly admitted: readonly CentrePair[]; readonly probes: readonly CentrePair[]; readonly clashes: readonly CentrePair[] }} VoxelData */
+/** @typedef {{ readonly cells: readonly Cell[]; readonly keys: ReadonlySet<string>; readonly pieces: readonly string[] }} VoxelSet */
+/** @typedef {{ readonly wheel: string; readonly class: string; readonly kind: 'disc' | 'drum'; readonly parts: readonly string[]; readonly salvage?: { readonly plate: string; readonly shoes: string; readonly cylinder: string } }} CentrePair */
+/** @typedef {{ readonly grain: number; readonly turnedSides: number; readonly facets: number; readonly paramsById: Readonly<Record<string, Readonly<Record<string, string>>>>; readonly admitted: readonly CentrePair[]; readonly probes: readonly CentrePair[]; readonly clashes: readonly CentrePair[] }} VoxelData */
 
 /** @type {VoxelData} */
 const data = JSON.parse(
   evaluateJsonnet(`
-    local k = import 'models/vehicles/kit.libsonnet';
     local grains = import 'models/voxel-grains.libsonnet';
-    local classes = import 'models/vehicles/wheel-classes.libsonnet';
+    local settings = import 'models/item-settings.libsonnet';
     local wheels = import 'models/vehicles/wheels.libsonnet';
     local wheel = (import 'models/vehicles/wheel-kit.libsonnet') + {
       classes+:: {
-        probe_centre: {
-          disc: classes.light.disc + {
-            mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] },
-            disc+: { id: 'probe_centre_disc', radius: 0.115 },
-            caliper+: { id: 'probe_centre_caliper', outer: 0.145 },
-          },
-          drum: classes.light.drum + {
-            mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] },
-            drum+: { id: 'probe_centre_drum' },
-            backingPlate+: { id: 'probe_centre_plate' },
-            shoes+: { id: 'probe_centre_shoes' },
-            wheelCylinder+: { id: 'probe_centre_cyl' },
-            shoeAssembly+: { id: 'probe_centre_shoe_assembly' },
-          },
-        },
+        probe_centre: import 'tools/test/fixtures/probe-centre.libsonnet',
       },
     };
     local base = import 'models/vehicles/wheel-kit.libsonnet';
@@ -49,7 +33,6 @@ const data = JSON.parse(
       local b = wheel.classes[cls][kind];
       {
         wheel: wName,
-        rim: wheels[wName].rim.id,
         class: cls,
         kind: kind,
         parts: if kind == 'disc' then [b.disc.id, b.caliper.id] else [b.drum.id, b.shoeAssembly.id],
@@ -58,6 +41,8 @@ const data = JSON.parse(
       } else {});
     {
       grain: grains.classes.vehicle.grain,
+      turnedSides: settings.turnedSides,
+      facets: settings.facets,
       paramsById: { [row.id]: row.parts[0].params for row in wheel.rows },
       admitted: [
         pairEntry(wName, opt.class, opt.kind)
@@ -79,6 +64,8 @@ const data = JSON.parse(
 );
 
 const GRAIN = data.grain;
+const TURNED_SIDES = data.turnedSides;
+const FACETS = data.facets;
 const FACE_AREA_MM2 = GRAIN * GRAIN * 1e6;
 /** @type {readonly Cell[]} */
 const NEIGHBOURS = [
@@ -94,58 +81,73 @@ const NEIGHBOURS = [
 const cache = new Map();
 
 /**
- * Voxelize a compound part's pieces at `GRAIN` about `[0, 0, 0]` using `thing-export`.
+ * Voxelize a compound part's pieces at `GRAIN` about `[0, 0, 0]` using `thing-export` with catalogue defaults
+ * (`turnedSides` and `facets`), verifying that bridging does not change the voxel count.
  * @param {Readonly<Record<string, string>>} params
  * @param {string} label
- * @param {boolean} [checkNoBridge]
  * @returns {VoxelSet}
  */
-function voxelizeParams(params, label, checkNoBridge = true) {
-  const solids = compound(params);
-  const sources = solids.map((s) => meshForSolid(s, 0));
+function voxelizeParams(params, label) {
+  const solids = compound(params, TURNED_SIDES);
+  const sources = solids.map((s) => meshForSolid(s, 0, FACETS));
   const fill = fillVoxels(sources, GRAIN, [0, 0, 0]);
-  if (checkNoBridge) {
-    const meshed = voxelize(fill);
-    assert.equal(meshed.stats.voxels, fill.cells.size, `${label}: bridging changed voxel count`);
-  }
+  const meshed = voxelize(fill);
+  assert.equal(meshed.stats.voxels, fill.cells.size, `${label}: bridging changed voxel count`);
   /** @type {Cell[]} */
   const cells = [];
   /** @type {Set<string>} */
   const keys = new Set();
+  /** @type {string[]} */
+  const pieces = [];
   for (const key of fill.cells.keys()) {
     const cell = fill.cells.voxelOf(key);
+    const sourceIndex = fill.cells.get(key);
+    const solid = sourceIndex === undefined ? undefined : solids[sourceIndex];
+    assert.ok(solid !== undefined, `${label}: missing owning solid for cell ${cell.join(',')}`);
     cells.push(cell);
     keys.add(`${cell[0]},${cell[1]},${cell[2]}`);
+    pieces.push(solid.id);
   }
-  return { cells, keys };
+  return { cells, keys, pieces };
 }
 
 /**
  * @param {string} id
- * @param {boolean} [checkNoBridge]
  * @returns {VoxelSet}
  */
-function voxelsOf(id, checkNoBridge = true) {
+function voxelsOf(id) {
   let found = cache.get(id);
   if (found === undefined) {
-    found = voxelizeParams(lookup(data.paramsById, id, 'model params'), id, checkNoBridge);
+    found = voxelizeParams(lookup(data.paramsById, id, 'model params'), id);
     cache.set(id, found);
   }
   return found;
 }
 
 /**
- * Voxelize a subset of pieces of a compound model (e.g. a rim's `hub` or a disc's `hat`).
- * @param {string} id
- * @param {(piece: Piece) => boolean} predicate
+ * Partition an already-bridged voxel set by owning solid id (e.g. a wheel's `hub` or non-tyre rim, or a disc's `hat`).
+ * @param {VoxelSet} voxels
+ * @param {(pieceId: string) => boolean} predicate
+ * @param {string} label
  * @returns {VoxelSet}
  */
-function subsetVoxelsOf(id, predicate) {
-  const raw = lookup(data.paramsById, id, 'model params');
-  /** @type {Piece[]} */
-  const pieces = JSON.parse(lookup(raw, 'pieces', 'pieces param')).filter(predicate);
-  assert.ok(pieces.length > 0, `${id}: piece subset is empty`);
-  return voxelizeParams({ pieces: JSON.stringify(pieces) }, `${id}:subset`, false);
+function partitionVoxels(voxels, predicate, label) {
+  /** @type {Cell[]} */
+  const cells = [];
+  /** @type {Set<string>} */
+  const keys = new Set();
+  /** @type {string[]} */
+  const pieces = [];
+  for (let i = 0; i < voxels.cells.length; i += 1) {
+    const pieceId = voxels.pieces[i];
+    const cell = voxels.cells[i];
+    if (pieceId === undefined || cell === undefined || !predicate(pieceId)) continue;
+    cells.push(cell);
+    keys.add(`${cell[0]},${cell[1]},${cell[2]}`);
+    pieces.push(pieceId);
+  }
+  assert.ok(cells.length > 0, `${label}: voxel partition is empty`);
+  return { cells, keys, pieces };
 }
 
 /**
@@ -245,12 +247,12 @@ test('admitted centre-datum pairs share no voxels, meet at every required face a
     );
 
     if (pair.kind === 'disc') {
-      const rimHub = subsetVoxelsOf(pair.rim, (p) => p.id === 'hub');
-      const discHat = subsetVoxelsOf(pair.parts[0] ?? '', (p) => p.id === 'hat');
+      const rimHub = partitionVoxels(wheel, (p) => p === 'hub', `${label}:hub`);
+      const discHat = partitionVoxels(primary, (p) => p === 'hat', `${label}:hat`);
       assert.ok(contactFaces(rimHub, discHat) > 0, `${label}: disc hat has no voxel contact with rim hub`);
     } else {
-      const rim = voxelsOf(pair.rim, false);
-      const drumFace = subsetVoxelsOf(pair.parts[0] ?? '', (p) => p.id === 'face');
+      const rim = partitionVoxels(wheel, (p) => p !== 'tyre', `${label}:rim`);
+      const drumFace = partitionVoxels(primary, (p) => p === 'face', `${label}:face`);
       assert.ok(contactFaces(rim, drumFace) > 0, `${label}: drum face has no voxel contact with rim`);
 
       // Drum salvage parts: disjoint from each other, from drum and from wheel; face contacts hold; union matches fused.
@@ -287,11 +289,11 @@ test('admitted centre-datum pairs share no voxels, meet at every required face a
   }
 });
 
-// `probe_centre` keeps light's sub-grain axial thicknesses (25 mm ring, 55 mm drum depth) and 60° caliper span under
-// the centre datum: its wheel-to-brake interface shares no voxels and meets at the bearing face, while its internal
-// brake-to-brake faces fall mid-grain (sharing 4 cells disc/caliper and 20 cells drum/shoes) and `fillAlong` fills a
-// 60° caliper cell touching the 16-inch lattice bore at 0.000 mm clearance.
-test('probe_centre shares no voxels with the 16-inch wheels, bears on the rim face and does not clash in a turn', () => {
+// `probe_centre` keeps light's non-grain axial thicknesses (25 mm disc ring, 55 mm drum depth) under the centre datum,
+// so its internal brake-to-brake mating planes sit mid-voxel by construction (sharing cells between disc/caliper and
+// drum/shoes). Internal brake-to-brake disjointness is relaxed for `probe_centre` only; wheel-to-brake disjointness,
+// bearing-face contact and strict full-turn clearance (`> 0`) all hold.
+test('probe_centre shares no voxels with the 16-inch wheels, bears on the rim face and clears a full turn', () => {
   assert.equal(data.probes.length, 4);
   for (const pair of data.probes) {
     const label = `${pair.wheel} ${pair.class} ${pair.kind}`;
@@ -307,19 +309,16 @@ test('probe_centre shares no voxels with the 16-inch wheels, bears on the rim fa
       `${label}: no voxel bearing contact between wheel and ${pair.parts[0]}`,
     );
     if (pair.kind === 'disc') {
-      const rimHub = subsetVoxelsOf(pair.rim, (p) => p.id === 'hub');
-      const discHat = subsetVoxelsOf(pair.parts[0] ?? '', (p) => p.id === 'hat');
+      const rimHub = partitionVoxels(wheel, (p) => p === 'hub', `${label}:hub`);
+      const discHat = partitionVoxels(primary, (p) => p === 'hat', `${label}:hat`);
       assert.ok(contactFaces(rimHub, discHat) > 0, `${label}: disc hat has no voxel contact with rim hub`);
     } else {
-      const rim = voxelsOf(pair.rim, false);
-      const drumFace = subsetVoxelsOf(pair.parts[0] ?? '', (p) => p.id === 'face');
+      const rim = partitionVoxels(wheel, (p) => p !== 'tyre', `${label}:rim`);
+      const drumFace = partitionVoxels(primary, (p) => p === 'face', `${label}:face`);
       assert.ok(contactFaces(rim, drumFace) > 0, `${label}: drum face has no voxel contact with rim`);
     }
     const clearance = fullTurnClearance(wheel, brakeParts);
-    assert.ok(
-      pair.kind === 'drum' ? clearance > 0 : clearance >= 0,
-      `${label}: unexpected negative clearance ${(clearance * 1000).toFixed(3)} mm`,
-    );
+    assert.ok(clearance > 0, `${label}: wheel turn clashes by ${(-clearance * 1000).toFixed(3)} mm`);
   }
 });
 

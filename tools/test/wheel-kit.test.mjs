@@ -250,21 +250,7 @@ test('every part of a wheel and its brake rests on another and cuts into none', 
       local wheels = import 'models/vehicles/wheels.libsonnet';
       local wheel = (import 'models/vehicles/wheel-kit.libsonnet') + {
         classes+:: {
-          probe_centre: {
-            disc: classes.light.disc + {
-              mount: { datum: 'centre', face: 0.030, axle: -2 * kit.grain, wheelClasses: ['light'] },
-              disc+: { id: 'probe_centre_disc', radius: 0.115 },
-              caliper+: { id: 'probe_centre_caliper', outer: 0.145 },
-            },
-            drum: classes.light.drum + {
-              mount: { datum: 'centre', face: 0.030, axle: -2 * kit.grain, wheelClasses: ['light'] },
-              drum+: { id: 'probe_centre_drum' },
-              backingPlate+: { id: 'probe_centre_plate' },
-              shoes+: { id: 'probe_centre_shoes' },
-              wheelCylinder+: { id: 'probe_centre_cyl' },
-              shoeAssembly+: { id: 'probe_centre_shoe_assembly' },
-            },
-          },
+          probe_centre: import 'tools/test/fixtures/probe-centre.libsonnet',
           probe_face: {
             disc: classes.light.disc + {
               mount: { datum: 'face', face: 0.030, wheelClasses: ['light'] },
@@ -341,25 +327,9 @@ test('centre-datum brakes draw within their axial datum bounds', () => {
   /** @type {AxialCase[]} */
   const cases = JSON.parse(
     evaluateJsonnet(`
-      local kit = import 'models/vehicles/kit.libsonnet';
-      local classes = import 'models/vehicles/wheel-classes.libsonnet';
       local wheel = (import 'models/vehicles/wheel-kit.libsonnet') + {
         classes+:: {
-          probe_centre: {
-            disc: classes.light.disc + {
-              mount: { datum: 'centre', face: 0.030, axle: -2 * kit.grain, wheelClasses: ['light'] },
-              disc+: { id: 'probe_centre_disc', radius: 0.115 },
-              caliper+: { id: 'probe_centre_caliper', outer: 0.145 },
-            },
-            drum: classes.light.drum + {
-              mount: { datum: 'centre', face: 0.030, axle: -2 * kit.grain, wheelClasses: ['light'] },
-              drum+: { id: 'probe_centre_drum' },
-              backingPlate+: { id: 'probe_centre_plate' },
-              shoes+: { id: 'probe_centre_shoes' },
-              wheelCylinder+: { id: 'probe_centre_cyl' },
-              shoeAssembly+: { id: 'probe_centre_shoe_assembly' },
-            },
-          },
+          probe_centre: import 'tools/test/fixtures/probe-centre.libsonnet',
         },
       };
       local byId = { [row.id]: std.parseJson(row.parts[0].params.pieces) for row in wheel.rows };
@@ -432,16 +402,7 @@ test('pair rejects too-small bore, wrong rim face, load-class mismatch, lattice 
         local wheels = import 'models/vehicles/wheels.libsonnet';
         local wheel = (import 'models/vehicles/wheel-kit.libsonnet') + {
           classes+:: {
-            probe_centre: {
-              disc: classes.light.disc + {
-                mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] },
-                disc+: { radius: 0.115 },
-                caliper+: { outer: 0.145 },
-              },
-              drum: classes.light.drum + {
-                mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] },
-              },
-            },
+            probe_centre: import 'tools/test/fixtures/probe-centre.libsonnet',
             probe_oversize: {
               disc: classes.heavy.disc + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] } },
               drum: classes.medium.drum + { mount: { datum: 'centre', face: 0.030, axle: -2 * k.grain, wheelClasses: ['light'] } },
