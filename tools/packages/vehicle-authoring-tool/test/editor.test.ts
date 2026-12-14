@@ -189,17 +189,15 @@ describe('schema boundary', () => {
     expect(() => checkedExport(empty)).toThrow('needs at least one fitting');
   });
 
-  it('refuses a fitting that carries service metadata, which stays the game', () => {
+  it("refuses a fitting that carries service metadata, which stays the game's", () => {
     const service = { name: 'Wheel', mount: 'wheel', durationSimSeconds: 30, qualities: { wrenching: 1 } };
     const edited = {
       ...host,
       fittings: host.fittings.map((fitting) => (fitting.id === 'wheel' ? { ...fitting, service } : fitting)),
     };
 
-    expect(blueprintIssues(edited)).toEqual([
-      `fittings.${host.fittings.findIndex(({ id }) => id === 'wheel')}.service: blueprints carry no service metadata`,
-    ]);
-    expect(() => checkedExport(edited)).toThrow('no service metadata');
+    expect(blueprintIssues(edited).join('\n')).toContain('service');
+    expect(() => checkedExport(edited)).toThrow('service');
   });
 });
 

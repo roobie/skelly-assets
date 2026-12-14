@@ -55,8 +55,8 @@ headlamps name nothing, and the hoist's `boom_extension` names the cradle it
 merely rests on.
 
 Blueprints here carry no `service` metadata. Service is gameplay that ADR 0001
-leaves to the consuming game, which the shared schema still lets it admit, so the
-editor has no service field and refuses a blueprint that carries one.
+leaves to the consuming game, so the schema has no `service` key and the editor
+refuses a blueprint that carries one.
 
 ## Pair choices are the author's
 

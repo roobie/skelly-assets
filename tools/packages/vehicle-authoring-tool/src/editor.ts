@@ -1,5 +1,5 @@
 import { Id, Name, vehicleBlueprintSchema } from '@skelly/thing-core/schema';
-import { check, finite, integer, maxValue, minValue, number, pipe, safeParse } from 'valibot';
+import { integer, minValue, number, pipe, safeParse } from 'valibot';
 import {
   blueprintRow,
   exportVehicleBlueprint,
@@ -204,28 +204,16 @@ export const loadSavedBlueprint = (text: string): VehicleBlueprintInput => JSON.
 const schema = vehicleBlueprintSchema({
   id: Id,
   name: Name,
-  positiveSimSeconds: pipe(
-    number(),
-    finite(),
-    check((value) => value > 0, 'must be more than 0'),
-  ),
-  qualityLevel: pipe(number(), integer(), minValue(1), maxValue(5)),
   cells: pipe(number(), integer(), minValue(1, 'must be at least 1')),
 });
 
-/**
- * Schema issues only; part metadata and placement belong to consumer admission. The shared schema still admits a
- * fitting's `service`, which is gameplay that stays the game's, so a blueprint here is refused for carrying one.
- */
+/** Schema issues only; part metadata and placement belong to consumer admission. */
 export const blueprintIssues = (blueprint: VehicleBlueprintInput): string[] => {
-  const row = blueprintRow(blueprint);
-  const schemaIssues = (safeParse(schema, row).issues ?? []).map(
-    ({ path, message }) => `${path?.map(({ key }) => String(key)).join('.') ?? ''}: ${message}`,
+  const result = safeParse(schema, blueprintRow(blueprint));
+  return (
+    result.issues?.map(({ path, message }) => `${path?.map(({ key }) => String(key)).join('.') ?? ''}: ${message}`) ??
+    []
   );
-  const serviceIssues = row.fittings.flatMap((fitting, index) =>
-    'service' in fitting ? [`fittings.${index}.service: blueprints carry no service metadata`] : [],
-  );
-  return [...schemaIssues, ...serviceIssues];
 };
 
 /** Export is refused while the blueprint has schema issues. */
