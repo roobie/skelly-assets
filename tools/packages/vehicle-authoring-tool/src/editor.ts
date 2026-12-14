@@ -10,7 +10,6 @@ import {
 
 export type Fitting = VehicleFittingExport;
 export type Vec3 = Fitting['at'];
-export type Service = NonNullable<Fitting['service']>;
 
 /** Which side's fitting a reference to a replaced fitting moves to. */
 type Side = 'near' | 'far' | 'both';
@@ -24,8 +23,6 @@ export interface PairChoices {
   readonly supports: Readonly<Record<string, PairSupport>>;
   /** One entry for each other fitting that rests on the original. */
   readonly outside: Readonly<Record<string, Side>>;
-  /** Required exactly when the original has a `service`. */
-  readonly serviceNames?: { readonly near: string; readonly far: string };
 }
 
 const indexOf = (blueprint: VehicleBlueprintInput, id: string): number => {
@@ -92,16 +89,6 @@ export const setCargo = (
 ): VehicleBlueprintInput =>
   replaceOne(blueprint, id, ({ cargo: _old, ...fitting }) => (cargo === undefined ? fitting : { ...fitting, cargo }));
 
-/** `undefined` clears the key. */
-export const setService = (
-  blueprint: VehicleBlueprintInput,
-  id: string,
-  service: Service | undefined,
-): VehicleBlueprintInput =>
-  replaceOne(blueprint, id, ({ service: _old, ...fitting }) =>
-    service === undefined ? fitting : { ...fitting, service },
-  );
-
 export const renameFitting = (blueprint: VehicleBlueprintInput, id: string, to: string): VehicleBlueprintInput => {
   indexOf(blueprint, id);
   if (to === '') {
@@ -128,7 +115,7 @@ export const renameFitting = (blueprint: VehicleBlueprintInput, id: string, to: 
 export const createMirroredPair = (
   blueprint: VehicleBlueprintInput,
   id: string,
-  { base, supports, outside, serviceNames }: PairChoices,
+  { base, supports, outside }: PairChoices,
 ): VehicleBlueprintInput => {
   const original = blueprint.fittings[indexOf(blueprint, id)]!;
   if (original.mirror) {
@@ -150,25 +137,18 @@ export const createMirroredPair = (
       throw new Error(`Choose a side for "${other}", which rests on "${id}"`);
     }
   }
-  if (original.service && !(serviceNames?.near && serviceNames.far)) {
-    throw new Error('Name the service on each side');
-  }
 
-  const side = (which: 'near' | 'far'): Fitting => {
-    const { service, ...rest } = original;
-    return {
-      ...rest,
-      id: which === 'near' ? nearId : farId,
-      // `0 - z`, not `-z`: a centred twin stays 0, because -0 doesn't survive a JSON round trip.
-      at: which === 'near' ? original.at : [original.at[0], original.at[1], 0 - original.at[2]],
-      supportedBy: original.supportedBy.map((support) => {
-        const choice = supports[support]!;
-        return which === 'far' && choice.kind === 'paired' ? choice.far : support;
-      }),
-      ...(service ? { service: { ...service, name: serviceNames![which] } } : {}),
-      ...(which === 'far' ? { mirror: true as const } : {}),
-    };
-  };
+  const side = (which: 'near' | 'far'): Fitting => ({
+    ...original,
+    id: which === 'near' ? nearId : farId,
+    // `0 - z`, not `-z`: a centred twin stays 0, because -0 doesn't survive a JSON round trip.
+    at: which === 'near' ? original.at : [original.at[0], original.at[1], 0 - original.at[2]],
+    supportedBy: original.supportedBy.map((support) => {
+      const choice = supports[support]!;
+      return which === 'far' && choice.kind === 'paired' ? choice.far : support;
+    }),
+    ...(which === 'far' ? { mirror: true as const } : {}),
+  });
 
   const twins = [side('near'), side('far')];
   const retarget = (fitting: Fitting): Fitting => {
@@ -190,13 +170,12 @@ export interface PairForm {
   readonly base: string;
   readonly supports: readonly { readonly support: string; readonly kind: string; readonly far: string }[];
   readonly outside: readonly { readonly id: string; readonly side: string }[];
-  readonly serviceNames?: { readonly near: string; readonly far: string };
 }
 
 const SIDES: readonly string[] = ['near', 'far', 'both'];
 
 /** Maps the dialog to choices, refusing any control left unset: nothing here is defaulted. */
-export const pairChoicesFromForm = ({ base, supports, outside, serviceNames }: PairForm): PairChoices => {
+export const pairChoicesFromForm = ({ base, supports, outside }: PairForm): PairChoices => {
   const choices: [string, PairSupport][] = supports.map(({ support, kind, far }) => {
     if (kind === 'shared') {
       return [support, { kind: 'shared' }];
@@ -214,12 +193,7 @@ export const pairChoicesFromForm = ({ base, supports, outside, serviceNames }: P
     }
     return [id, side as Side];
   });
-  return {
-    base,
-    supports: Object.fromEntries(choices),
-    outside: Object.fromEntries(sides),
-    ...(serviceNames ? { serviceNames } : {}),
-  };
+  return { base, supports: Object.fromEntries(choices), outside: Object.fromEntries(sides) };
 };
 
 /** The form Save downloads for the author to hand-merge into the Jsonnet source. */
@@ -239,13 +213,19 @@ const schema = vehicleBlueprintSchema({
   cells: pipe(number(), integer(), minValue(1, 'must be at least 1')),
 });
 
-/** Schema issues only; part metadata and placement belong to consumer admission. */
+/**
+ * Schema issues only; part metadata and placement belong to consumer admission. The shared schema still admits a
+ * fitting's `service`, which is gameplay that stays the game's, so a blueprint here is refused for carrying one.
+ */
 export const blueprintIssues = (blueprint: VehicleBlueprintInput): string[] => {
-  const result = safeParse(schema, blueprintRow(blueprint));
-  return (
-    result.issues?.map(({ path, message }) => `${path?.map(({ key }) => String(key)).join('.') ?? ''}: ${message}`) ??
-    []
+  const row = blueprintRow(blueprint);
+  const schemaIssues = (safeParse(schema, row).issues ?? []).map(
+    ({ path, message }) => `${path?.map(({ key }) => String(key)).join('.') ?? ''}: ${message}`,
   );
+  const serviceIssues = row.fittings.flatMap((fitting, index) =>
+    'service' in fitting ? [`fittings.${index}.service: blueprints carry no service metadata`] : [],
+  );
+  return [...schemaIssues, ...serviceIssues];
 };
 
 /** Export is refused while the blueprint has schema issues. */

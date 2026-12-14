@@ -4,13 +4,6 @@ const FRAME = 'vat_fx_frame';
 export const PANEL = 'vat_fx_panel';
 const FLOOR = 'vat_fx_floor';
 const CARGO = 'vat_fx_cargo';
-const MOUNT = 'vat_fx_mount';
-export const serviceFor = (name: string, durationSimSeconds = 30) => ({
-  name,
-  mount: MOUNT,
-  durationSimSeconds,
-  qualities: { wrenching: 1 },
-});
 
 /** A host with a floor and cargo space, a panel off the centre plane, and a wheel pair-to-be. */
 export const host: VehicleBlueprintInput = {
@@ -24,13 +17,7 @@ export const host: VehicleBlueprintInput = {
     { id: 'bolt', part: PANEL, at: [0.5, 0.5, 0], supportedBy: ['panel'] },
     { id: 'strut_near', part: PANEL, at: [1.2, 0.5, 0.7], supportedBy: ['frame'] },
     { id: 'strut_far', part: PANEL, at: [1.2, 0.5, -0.7], mirror: true, supportedBy: ['frame'] },
-    {
-      id: 'wheel',
-      part: PANEL,
-      at: [1.2, 0.3, 0.7],
-      supportedBy: ['frame', 'strut_near'],
-      service: serviceFor('Wheel'),
-    },
+    { id: 'wheel', part: PANEL, at: [1.2, 0.3, 0.7], supportedBy: ['frame', 'strut_near'] },
     { id: 'cap', part: PANEL, at: [1.2, 0.4, 0.7], supportedBy: ['wheel'] },
     { id: 'reflector', part: PANEL, at: [1.2, 0.45, 0.7], supportedBy: ['wheel', 'frame'] },
   ],
