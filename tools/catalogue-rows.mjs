@@ -6,10 +6,11 @@
 // The manifest lists the ids under the row file that holds them, so a reader that evaluates one row's Jsonnet can
 // evaluate its file alone. It also records the fragment each row file's rows were written from, since the twins' stamp
 // records twins and a checkout on another branch moves it without touching this folder.
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
-import { jsonText, replaceFileIfChanged } from './generated-json.mjs';
+import { jsonText, readGenerated, replaceFileIfChanged } from './generated-json.mjs';
 import { ID_PATTERN } from './packages/thing-core/src/schema.ts';
 
 /** @typedef {{ folder: string, manifest: string }} CatalogueOutput Where the rows go, and the manifest that lists them. */
@@ -38,7 +39,12 @@ export const readManifest = (/** @type {string} */ path) => {
     return typeof shards === 'object' &&
       shards !== null &&
       !Array.isArray(shards) &&
-      Object.values(shards).every((shard) => typeof shard?.digest === 'string' && Array.isArray(shard.ids))
+      Object.values(shards).every(
+        (shard) =>
+          typeof shard?.digest === 'string' &&
+          Array.isArray(shard.ids) &&
+          shard.ids.every((/** @type {unknown} */ id) => typeof id === 'string' && ID_PATTERN.test(id)),
+      )
       ? manifest
       : undefined;
   } catch (error) {
@@ -60,6 +66,24 @@ const namesIn = (/** @type {string} */ folder) => {
 
 const fileOf = (/** @type {string} */ id) => `${id}${ROW_SUFFIX}`;
 
+// Each fragment is jsonText of the array of rows. Hash that array from the installed bytes, without parsing them
+// or reading the store. A sibling refresh may have replaced just one row under the same id.
+/**
+ * @param {string} folder
+ * @param {readonly string[]} ids
+ * @param {string} digest
+ */
+const matchesFragment = (folder, ids, digest) => {
+  const hash = createHash('sha256').update('[');
+  for (const [index, id] of ids.entries()) {
+    const row = readGenerated(join(folder, fileOf(id)));
+    if (row === undefined) return false;
+    if (index > 0) hash.update(',');
+    hash.update(row);
+  }
+  return hash.update(']').digest('hex') === digest;
+};
+
 /**
  * @param {CatalogueOutput} output
  * @param {Readonly<Record<string, string>>} digests Each row file's fragment digest, in catalogue order.
@@ -71,8 +95,13 @@ export const catalogueIsCurrent = ({ folder, manifest }, digests) => {
   const shards = Object.entries(written.shards);
   const writtenDigests = shards.map(([path, { digest }]) => [path, digest]);
   if (JSON.stringify(writtenDigests) !== JSON.stringify(Object.entries(digests))) return false;
-  const present = namesIn(folder);
-  return shards.every(([, { ids }]) => ids.every((id) => present.has(fileOf(id))));
+  const unlisted = namesIn(folder);
+  for (const [, { ids, digest }] of shards) {
+    if (!matchesFragment(folder, ids, digest)) return false;
+    for (const id of ids) unlisted.delete(fileOf(id));
+  }
+  // A refresh may have stopped between the manifest and the sweep.
+  return ![...unlisted].some((name) => name.endsWith(ROW_SUFFIX) || isAbandoned(join(folder, name)));
 };
 
 /**
@@ -117,8 +146,8 @@ const isAbandoned = (path) => {
   }
 };
 
-// Rows first, then the manifest, then the sweep: whatever the manifest lists exists, whenever a reader reads it, and a
-// failure before the manifest leaves the catalogue as it was but for rows no manifest lists yet.
+// Rows first, then the manifest, then the sweep. A failure before the manifest can leave new rows and replacements
+// under old ids. Even a shard whose digest still matches the manifest must prove its bytes before reuse.
 /**
  * @param {CatalogueOutput} output
  * @param {readonly Shard[]} shards In catalogue order.
@@ -127,9 +156,8 @@ export const writeCatalogueRows = ({ folder, manifest }, shards) => {
   const ids = idsOf(shards);
   mkdirSync(folder, { recursive: true });
   const before = readManifest(manifest)?.shards;
-  const present = namesIn(folder);
   for (const { path, digest, ids: own, rows } of shards) {
-    if (before?.[path]?.digest === digest && own.every((id) => present.has(fileOf(id)))) continue;
+    if (before?.[path]?.digest === digest && matchesFragment(folder, own, digest)) continue;
     for (const row of /** @type {{ id: string }[]} */ (JSON.parse(rows())))
       replaceFileIfChanged(join(folder, fileOf(row.id)), jsonText(row));
   }

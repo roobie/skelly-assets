@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import {
+import fs, {
   chmodSync,
   existsSync,
   mkdirSync,
@@ -12,10 +12,11 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -137,7 +138,8 @@ const twinFixture = (root, store) => {
   /** @param {readonly string[]} [code] */
   const refresh = (code = []) => refreshJsonnetTwins(sources, options(code));
   const catalogue = { folder: join(root, 'catalogue'), manifest: join(root, 'catalogue.ids.json') };
-  const refreshRows = () => refreshJsonnetTwins(sources, { ...options([]), catalogue });
+  const rowOptions = { ...options([]), catalogue };
+  const refreshRows = () => refreshJsonnetTwins(sources, rowOptions);
   /** @param {string} id */
   const rowFile = (id) => join(catalogue.folder, `${id}.json`);
   const refreshElsewhere = () =>
@@ -167,8 +169,21 @@ const twinFixture = (root, store) => {
    * @returns {unknown}
    */
   const value = (name) => JSON.parse(twin(name));
-  /** @param {string} name */
-  const keep = (name) => writeFileSync(join(root, `${name}.json`), 'kept');
+  // Remove the stored copies. A refresh that misses an installed twin must now compile and store it again.
+  /** @param {...string} names */
+  const refreshReusing = async (...names) => {
+    const entries = () => {
+      /** @type {Stamp} */
+      const { twins } = JSON.parse(readFileSync(stamp, 'utf8'));
+      return names.map((name) => {
+        const [key] = lookup(twins, `${name}.jsonnet`, 'stamped twin');
+        return join(store, 'twins', `${key}.json`);
+      });
+    };
+    for (const path of entries()) rmSync(path);
+    await refresh();
+    for (const path of entries()) assert.ok(!existsSync(path), `${path} was recompiled`);
+  };
   // The stored entry, of `kind` rows or twins, whose JSON value `matches`, if there is one.
   /**
    * @param {keyof StoreFolders} kind
@@ -199,13 +214,14 @@ const twinFixture = (root, store) => {
     stamp,
     refresh,
     catalogue,
+    rowOptions,
     refreshRows,
     rowFile,
     refreshElsewhere,
     refreshEditedMidway,
     twin,
     value,
-    keep,
+    refreshReusing,
     entry,
     storedEntry,
   };
@@ -258,21 +274,17 @@ const lastOf = (rows) => {
   return rows.at(-1);
 };
 
-fixtureTest('unchanged inputs reuse the existing twins without recompiling', async ({ refresh, twin, keep }) => {
-  keep('source');
-  await refresh();
-  assert.equal(twin('source'), 'kept');
-});
+fixtureTest('unchanged inputs reuse the existing twins without recompiling', ({ refreshReusing }) =>
+  refreshReusing('source'),
+);
 
 fixtureTest(
   'an edited library recompiles the twins that import it and no other',
-  async ({ write, refresh, value, twin, keep }) => {
-    keep('other');
+  async ({ write, refreshReusing, value }) => {
     write('lib/value.libsonnet', '{ value: 2 }');
-    await refresh();
+    await refreshReusing('other');
     assert.deepEqual(value('source'), { value: 2 });
     assert.deepEqual(value('pkg/nested'), { value: 2 });
-    assert.equal(twin('other'), 'kept');
   },
 );
 
@@ -492,14 +504,15 @@ test('checkouts refreshing into one shared store at once each get whole twins fr
     ),
   ));
 
-fixtureTest('a changed compiler file recompiles the twins', async ({ root, refresh, value, keep }) => {
+fixtureTest('a changed compiler file recompiles the twins', async ({ root, refresh, storedEntry }) => {
   const compiler = join(root, 'compile.mjs');
   writeFileSync(compiler, '// one compiler');
   await refresh([compiler]);
-  keep('source');
+  const before = storedEntry('twins', twinOf(1));
   writeFileSync(compiler, '// another compiler');
   await refresh([compiler]);
-  assert.deepEqual(value('source'), { value: 1 });
+  assert.ok(!existsSync(before));
+  assert.notEqual(storedEntry('twins', twinOf(1)), before);
 });
 
 fixtureTest('an import of a text block fails rather than going untraced', async ({ write, refresh }) => {
@@ -523,7 +536,7 @@ const mtimeOf = (path) => statSync(path).mtimeMs;
 
 fixtureTest(
   'a twin whose bytes come out as they were keeps its mtime',
-  async ({ root, write, refresh, value, twin, keep }) => {
+  async ({ root, write, refresh, value, refreshReusing }) => {
     /** @param {string} name */
     const mtime = (name) => mtimeOf(join(root, `${name}.json`));
     const past = new Date(mtime('source') - 60_000);
@@ -536,9 +549,7 @@ fixtureTest(
     assert.ok(mtime('source') > past.getTime(), 'a changed twin is written');
     assert.equal(mtime('other'), past.getTime(), 'an identical twin is not');
     // The identical twin counts as fresh, so the next refresh leaves it alone.
-    keep('other');
-    await refresh();
-    assert.equal(twin('other'), 'kept');
+    await refreshReusing('other');
   },
 );
 
@@ -546,46 +557,56 @@ fixtureTest(
 // was reaches no twin, and one that leaves the heads as they were reaches no twin that reads only them.
 fixtureTest(
   'an edit that changes a row but no head recompiles the twins over the row and not those over the heads',
-  async ({ write, refresh, value, twin, keep }) => {
-    keep('pkg/reader');
+  async ({ write, refreshReusing, value }) => {
     write('rows/a.libsonnet', "[{ id: 'a', value: 2 }]");
-    await refresh();
+    await refreshReusing('pkg/reader');
     assert.deepEqual(value('catalogue'), [{ id: 'a', value: 2 }, { id: 'b' }]);
-    assert.equal(twin('pkg/reader'), 'kept');
   },
 );
 
 fixtureTest(
   'an edit that changes a head recompiles the twins over the heads',
-  async ({ write, refresh, value, twin, keep }) => {
-    keep('catalogue');
+  async ({ write, refresh, value, refreshReusing }) => {
     write('rows/a.libsonnet', "[{ id: 'a2', value: 1 }]");
     await refresh();
     assert.deepEqual(value('pkg/reader'), [{ id: 'a2' }, { id: 'b' }]);
     assert.deepEqual(value('catalogue'), [{ id: 'a2', value: 1 }, { id: 'b' }]);
-    keep('pkg/reader');
-    await refresh();
-    assert.equal(twin('pkg/reader'), 'kept');
+    await refreshReusing('pkg/reader');
   },
 );
 
 fixtureTest(
   'an edit that leaves every fragment as it was recompiles the row file and no twin',
-  async ({ write, refresh, keep, twin }) => {
-    keep('catalogue');
-    keep('pkg/reader');
+  async ({ write, refreshReusing }) => {
     write('rows/a.libsonnet', "[{ id: 'a', value: 1 }] // reworded");
-    await refresh();
-    assert.equal(twin('catalogue'), 'kept');
-    assert.equal(twin('pkg/reader'), 'kept');
+    await refreshReusing('catalogue', 'pkg/reader');
   },
 );
 
-fixtureTest('an unchanged tree reads no store entry', async ({ store, refresh, keep, twin }) => {
-  keep('catalogue');
-  for (const kind of ['rows', 'twins']) rmSync(join(store, kind), { recursive: true });
-  await refresh();
-  assert.equal(twin('catalogue'), 'kept');
+// Named ESM imports see the built-in's mock only after syncBuiltinESMExports, and need the same on restore.
+/**
+ * @param {() => Promise<void>} refresh
+ * @param {{ mock: { restore: () => void } }} method
+ */
+const withFsMock = async (refresh, method) => {
+  syncBuiltinESMExports();
+  try {
+    await refresh();
+  } finally {
+    method.mock.restore();
+    syncBuiltinESMExports();
+  }
+};
+
+fixtureTest('an unchanged tree reads no store entry and keeps every mtime', async (fixture) => {
+  await fixture.refreshRows();
+  const paths = generatedFiles(fixture);
+  const past = new Date(Date.now() - 60_000);
+  for (const path of paths) utimesSync(path, past, past);
+  const read = mock.method(fs, 'readFileSync');
+  await withFsMock(fixture.refreshRows, read);
+  for (const call of read.mock.calls) assert.ok(!String(call.arguments[0]).startsWith(fixture.store));
+  for (const path of paths) assert.equal(mtimeOf(path), past.getTime(), path);
 });
 
 fixtureTest(
@@ -769,13 +790,136 @@ fixtureTest(
   },
 );
 
-fixtureTest('an id in two row files fails naming both and leaves the catalogue as it was', async (fixture) => {
+/** @param {Fixture} fixture */
+const twinFiles = ({ sources }) => sources.map((path) => path.replace(/\.jsonnet$/, '.json'));
+
+/** @param {Fixture} fixture */
+const generatedFiles = (fixture) => [
+  ...twinFiles(fixture),
+  fixture.stamp,
+  fixture.catalogue.manifest,
+  ...readdirSync(fixture.catalogue.folder).map((name) => join(fixture.catalogue.folder, name)),
+];
+
+/** @param {Fixture} fixture */
+const generated = (fixture) =>
+  Object.fromEntries(generatedFiles(fixture).map((path) => [relative(fixture.root, path), readFileSync(path, 'utf8')]));
+
+/**
+ * @param {Fixture} fixture
+ * @param {ReturnType<typeof generated>} clean
+ */
+const checkRetries = async (fixture, clean) => {
+  for (const attempt of [1, 2]) {
+    await fixture.refreshRows();
+    assert.deepEqual(generated(fixture), clean, `retry ${attempt}`);
+  }
+};
+
+fixtureTest('a duplicate id names both row files and reverting it restores every output', async (fixture) => {
   await fixture.refreshRows();
+  const clean = generated(fixture);
   fixture.write('rows/b.libsonnet', "[{ id: 'a', other: true }]");
   await assert.rejects(fixture.refreshRows(), /rows\/b\.libsonnet: row a is also a row of rows\/a\.libsonnet/);
   assert.deepEqual(JSON.parse(readFileSync(fixture.rowFile('a'), 'utf8')), { id: 'a', value: 1 });
   assert.deepEqual(manifestOf(fixture), ['a', 'b']);
+  fixture.write('rows/b.libsonnet', "[{ id: 'b' }]");
+  await checkRetries(fixture, clean);
 });
+
+fixtureTest('a retry finishes the sweep even with a current manifest', async (fixture) => {
+  await fixture.refreshRows();
+  const clean = generated(fixture);
+  writeFileSync(fixture.rowFile('c'), '{"id":"c"}');
+  await checkRetries(fixture, clean);
+});
+
+// Two generations replace the same files, including two rows with stable ids. Intervene at the first actual
+// rename in each group, whichever twin the parallel compiler finished first.
+/**
+ * @param {Fixture} fixture
+ * @param {number} a
+ * @param {number} b
+ */
+const editGeneration = ({ write }, a, b) => {
+  write('lib/value.libsonnet', `{ value: ${a} }`);
+  write('rows/a.libsonnet', `[{ id: 'a', value: ${a} }]`);
+  write('rows/b.libsonnet', `[{ id: 'b', value: ${b} }]`);
+};
+
+/**
+ * @param {Fixture} fixture
+ * @param {'twin' | 'row'} group
+ * @param {() => void} intervene
+ */
+const afterFirstRename = async (fixture, group, intervene) => {
+  const targets = group === 'twin' ? twinFiles(fixture) : ['a', 'b'].map(fixture.rowFile);
+  let reached = false;
+  const rename = fs.renameSync;
+  /** @type {typeof fs.renameSync} */
+  const publish = (from, to) => {
+    rename(from, to);
+    if (!reached && targets.includes(String(to))) {
+      reached = true;
+      intervene();
+    }
+  };
+  await withFsMock(fixture.refreshRows, mock.method(fs, 'renameSync', publish));
+  assert.ok(reached, `no ${group} replaced`);
+};
+
+/**
+ * @param {Fixture} fixture
+ * @param {number} a
+ * @param {number} b
+ */
+const compareWithFresh = (fixture, a, b) =>
+  withTwinFixture(async (fresh) => {
+    editGeneration(fresh, a, b);
+    await fresh.refreshRows();
+    editGeneration(fixture, a, b);
+    await checkRetries(fixture, generated(fresh));
+  });
+
+for (const group of /** @type {const} */ (['twin', 'row'])) {
+  test(`reverting after the first ${group} replacement restores the clean generation`, () =>
+    withTwinFixture(async (fixture) => {
+      editGeneration(fixture, 1, 1);
+      await fixture.refreshRows();
+      editGeneration(fixture, 2, 2);
+      await assert.rejects(
+        afterFirstRename(fixture, group, () => {
+          throw new Error('interrupted');
+        }),
+        /interrupted/,
+      );
+      await compareWithFresh(fixture, 1, 1);
+    }));
+
+  test(`a competing refresh after the first ${group} replacement cannot fool the next refresh`, () =>
+    withTwinFixture(async (fixture) => {
+      editGeneration(fixture, 1, 1);
+      await fixture.refreshRows();
+      editGeneration(fixture, 2, 2);
+      await afterFirstRename(fixture, group, () => {
+        editGeneration(fixture, 3, 3);
+        const options = JSON.stringify({ sources: fixture.sources, ...fixture.rowOptions });
+        const child = spawnSync(process.execPath, ['--input-type=module', '-e', REFRESH_ELSEWHERE, options]);
+        assert.equal(child.status, 0, String(child.stderr));
+        editGeneration(fixture, 2, 2);
+      });
+      await compareWithFresh(fixture, 2, 2);
+    }));
+}
+
+test('a partial revert repairs one shard while updating another', () =>
+  withTwinFixture(async (fixture) => {
+    editGeneration(fixture, 1, 1);
+    await fixture.refreshRows();
+    // The first row landed but neither the second row nor the manifest did.
+    writeFileSync(fixture.rowFile('a'), '{"id":"a","value":2}');
+    await compareWithFresh(fixture, 1, 2);
+  }));
 
 fixtureTest('a row keeps the sign of its zeros', async (fixture) => {
   fixture.write('rows/b.libsonnet', "[{ id: 'b', at: [-0, 0] }]");
