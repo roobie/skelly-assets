@@ -1,7 +1,7 @@
 // The camera skin check (site/skin.mjs) drawn in headless Chromium, so it runs only on demand: ASSETS_SWEEPS=1, as the
 // manual slow-tests workflow sets it. The page is the site's own modules served as built, since the build is what puts
 // the modules from tools/ beside them and makes the TypeScript they import loadable; the tree they are built over is
-// empty, as the page draws only boxes of its own. three.js comes from the CDN the site's import maps name.
+// empty, as the page draws only boxes of its own. three.js comes from the built site's vendored copy through its import map.
 /** @import { Browser, Page } from 'playwright' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 import assert from 'node:assert/strict';

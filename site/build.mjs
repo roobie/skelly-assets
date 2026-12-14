@@ -7,8 +7,8 @@
 // leaves the tree's unchanged files out, for a local server that reads them from the tree itself (tools/model-sheet.mjs).
 // --require-viewers fails on an unbuilt viewer, so a deploy never drops one. --analytics adds the visit counter to every
 // page the site serves, viewers included (site/analytics.mjs), for the Pages deploy only; the footer it adds names the
-// version the build renders (site/version.mjs). No dependencies; the page loads
-// three.js from a CDN. The models are the GLB models the tree's manifest.json names (tools/manifest.mjs), at their
+// version the build renders (site/version.mjs). Copies three.js from tools/node_modules into three/<version>/ and
+// writes each page's import map. The models are the GLB models the tree's manifest.json names (tools/manifest.mjs), at their
 // pack paths. --history names the latest release's model-history.json (tools/model-history.mjs), against which each model
 // shows the release that introduced it, the one that last changed it and whether this build differs; without it the
 // models show no versions.

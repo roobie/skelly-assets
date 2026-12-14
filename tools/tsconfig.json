@@ -6,7 +6,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "checkJs": true,
-    // The showcase loads three from its CDN by import map; the lockfile's three types it.
+    // The showcase loads three from its self-hosted copy by import map; the lockfile's three types it.
     "paths": {
       "three": ["./node_modules/@types/three"],
       "three/addons/*": ["./node_modules/@types/three/examples/jsm/*"]

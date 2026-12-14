@@ -89,8 +89,8 @@
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     },
     {
-      // The showcase pages take three.js from a CDN through their import map, so no package.json declares it and
-      // nothing on disk resolves it; Biome's rule takes no list of specifiers to accept.
+      // The showcase pages take three.js through their built import map, so no package.json under site/ declares it
+      // and nothing on disk resolves it; Biome's rule takes no list of specifiers to accept.
       "includes": ["site/**"],
       "linter": {
         "rules": { "correctness": { "noUndeclaredDependencies": "off", "noUnresolvedImports": "off" } }
