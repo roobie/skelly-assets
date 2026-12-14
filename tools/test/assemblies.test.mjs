@@ -22,7 +22,9 @@ test('each assembly is a core at its own origin with at least one part fitted to
 
 // An assembly drawn on its own must look as its kit fits it to a vehicle, or its review would judge another layout. A
 // vehicle fits a fitting at the site named as the kit names it about the core's site, so a part fitted elsewhere, such
-// as the front wheels' brake on a car whose rear wheels have drums, is not taken for the core's own.
+// as the front wheels' brake on a car whose rear wheels have drums, is not taken for the core's own. A wheel may admit
+// more than one brake class (e.g. `light` and `compact`), so a vehicle is matched to an assembly only when every
+// fitting's site carries that assembly's part; positions are still checked whenever they match.
 test('an assembly lays its parts out about its core as every vehicle that fits it whole does', () => {
   const vehicles = Object.values(readPlacements()).map(
     ({ forward, sites }) => new Map(sites.map((site) => [site.id, { ...site, at: toModelFrame(forward, site.at) }])),
@@ -50,8 +52,8 @@ test('an assembly lays its parts out about its core as every vehicle that fits i
           return site ? [{ fitting, site }] : [];
         });
         if (laid.length < fitted.length) continue;
+        if (!laid.every(({ fitting, site }) => site.part === fitting.part)) continue;
         for (const { fitting, site } of laid) {
-          assert.equal(site.part, fitting.part, `${id}: ${site.id}`);
           assert.ok(close(site.at, add(placed.at, fitting.at)), `${id} is laid out unlike ${placed.id}`);
         }
         checked += 1;
