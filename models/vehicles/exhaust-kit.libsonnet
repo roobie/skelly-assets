@@ -40,10 +40,12 @@ local backFromTail(name, legs, point) =
     local b = leg.to[leg.axis];
     std.all([j == leg.axis || point[j] == leg.from[j] for j in [0, 1, 2]])
     && std.min(a, b) <= point[leg.axis] && point[leg.axis] <= std.max(a, b);
-  local holding = [leg for leg in legs if on(leg)];
-  assert std.length(holding) > 0 : name + "'s run does not pass through " + std.toString(point);
-  local leg = holding[0];
-  runLength(legs) - leg.start - std.abs(point[leg.axis] - leg.from[leg.axis]);
+  // A bend's corner lies on both its legs at one distance; a run that doubles back or crosses itself passes a point
+  // at two, and which one a spec meant cannot be told.
+  local distances = [runLength(legs) - leg.start - std.abs(point[leg.axis] - leg.from[leg.axis]) for leg in legs if on(leg)];
+  assert std.length(distances) > 0 : name + "'s run does not pass through " + std.toString(point);
+  assert std.all([std.abs(d - distances[0]) < 1e-9 for d in distances]) : name + "'s run passes through " + std.toString(point) + ' more than once';
+  distances[0];
 local legHolding(name, legs, d, half, part) =
   local holding = [leg for leg in legs if leg.start <= d - half && d + half <= leg.start + leg.length];
   assert std.length(holding) == 1 : name + "'s " + part + ' does not sit on one straight leg';
