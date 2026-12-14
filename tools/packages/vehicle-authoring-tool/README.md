@@ -1,6 +1,7 @@
 ---
 read_if:
   - you edit or save a vehicle blueprint in the vehicle authoring tool
+  - you set or review supportedBy on a fitting in models/vehicle-blueprints/
   - you change what the tool checks before export
   - you read a vehicle's swing verdicts or use Solve in the Vehicles view
 ---
@@ -24,6 +25,29 @@ a `.json` file in `models/vehicle-blueprints/`.
 `src/editor.ts`, `checkedExport`, checks the blueprint row against thing-core's
 parameterised schema. The consuming game owns part references, support, placement
 and metadata checks; a schema-valid export is not a promise of game admission.
+
+What this repo's blueprints do settle is what `supportedBy` means. A fitting names
+the fittings it is fastened to and carried by, down to the blueprint's root
+structure (a shell, frame rails or a floor, whose own `supportedBy` is empty), never
+what it merely touches: a brake drum names the axle, not the shoe assembly whose
+backing plate it meets. Contact is a fact of the geometry, checked on the placed
+solids; recording it as support would misstate what carries the part and go stale
+whenever geometry moves. A fitting comes off only once every fitting naming it is
+off. Which other neighbours must leave first to clear its way out is also geometry,
+screened on the placed solids, so it is not recorded either; a field for it would
+change the game-owned schema.
+
+In `hatchback.json` the half shafts are a stated simplification: each names only
+`gearbox`, though its outer joint also bears on the strut's knuckle. The shaft sits
+with no axial play and is boxed in radially, so it cannot leave while the strut is
+fitted. Naming the strut would demand the shaft come off first, which the solids
+forbid, so the blueprint omits the strut rather than reshape approved solids.
+
+This is a blueprint convention, not a placement field.
+[ADR 0001](../../../docs/decisions/0001-vehicle-placements.md) keeps supports out of
+placements as gameplay the consuming game owns. Shared kits accept `supportedBy` so
+one fitting list can feed both a blueprint and this repo's placements, and
+`site.libsonnet`'s `kit` drops it from placements.
 
 ## Pair choices are the author's
 
