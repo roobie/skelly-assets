@@ -603,10 +603,11 @@ fixtureTest('an unchanged tree reads no store entry and keeps every mtime', asyn
   const paths = generatedFiles(fixture);
   const past = new Date(Date.now() - 60_000);
   for (const path of paths) utimesSync(path, past, past);
+  const before = paths.map(mtimeOf);
   const read = mock.method(fs, 'readFileSync');
   await withFsMock(fixture.refreshRows, read);
   for (const call of read.mock.calls) assert.ok(!String(call.arguments[0]).startsWith(fixture.store));
-  for (const path of paths) assert.equal(mtimeOf(path), past.getTime(), path);
+  assert.deepEqual(paths.map(mtimeOf), before);
 });
 
 fixtureTest(
