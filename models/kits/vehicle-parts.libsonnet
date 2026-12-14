@@ -90,6 +90,7 @@ local rearPaneClear = kit.swingStandOff(hb.bRear - cPillarTop, hb.side - well.li
 local tail = {
   panelBack: -2.06,
   bumperFront: -1.95,
+  bumperBottom: 0.25,
   bumperTop: 0.55,
   floorTop: 0.48,
   threshold: 0.62,
@@ -190,10 +191,40 @@ local bonnetAxis = [cowlFace, hb.hood(hb.aPost)];
 // Stop the bulkhead on the last grain line under the bonnet pins, drawn a grain in radius about that axis, so they
 // turn clear of it and share no voxel cell with it; the cowl comes down to meet it and keeps the bay closed.
 local bulkheadTop = std.floor((bonnetAxis[1] - kit.grain) / kit.grain) * kit.grain;
-local shellPieces = auxiliarySeats + braces + [
-  box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
+// The exhaust's run, laid out here because the floor is pressed up round it. It reaches no lower towards either end of
+// the car than the car itself does: in the bay it tucks up under the near half shaft, a grain clear of it; under the
+// floor and the rear beam it lies on the sills' line, in a tunnel in the floor; behind the beam it rises to leave
+// through the rear bumper at the bumper's foot.
+local wheelAxisY = 0.316;
+local halfShaftRadius = 0.024;
+local exhaustClass = 'light';
+local exhaustPipe = exhaustClasses[exhaustClass].pipe;
+local exhaustTip = exhaustClasses[exhaustClass].tip;
+local exhaustRun = {
+  z: 0.075,
+  downpipeX: 1.672,
+  bayY: wheelAxisY - halfShaftRadius - kit.grain - exhaustPipe.radius,
+  panFrontX: 0.75,
+  panY: hb.sill + exhaustPipe.radius,
+  beamX: -1.2,
+  tailY: tail.bumperBottom + exhaustTip.radius,
+  tailX: hb.rear,
+};
+// A box notched along x from its foot up to `top`, between `z`: the box either side of the notch, and over it.
+local notched(p, z, top) = [
+  p + { id: p.id + '_far', max: [p.max[0], p.max[1], z[0]] },
+  p + { id: p.id + '_near', min: [p.min[0], p.min[1], z[1]] },
+  p + { id: p.id + '_over', min: [p.min[0], top, z[0]], max: [p.max[0], p.max[1], z[1]] },
+];
+// The floor's tunnel and the bumper's notch stand a grain clear of the pipe and the tip.
+local floorTunnel = {
+  z: [exhaustRun.z - exhaustPipe.radius - kit.grain, exhaustRun.z + exhaustPipe.radius + kit.grain],
+  roof: exhaustRun.panY + exhaustPipe.radius + kit.grain,
+};
+local floorPan = notched(box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]), floorTunnel.z, floorTunnel.roof);
+local floorStep = notched(box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]), floorTunnel.z, floorTunnel.roof);
+local shellPieces = auxiliarySeats + braces + floorPan + floorStep + [
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
-  box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]),
   box('step_carpet', 'carpet', [-0.95, hb.floor, -well.inner], [well.fore, carpetTop, well.inner]),
   // Between the trailing arm's forward end and the seat base.
   box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
@@ -279,8 +310,14 @@ local shellMass = kit.weigh(shellPieces, {
 } + {
   // Floor carpet already counts the crown in plan. Add the rear end and both rises.
   tunnel: boxSheets(tunnel, carpet, [1, 0, 2]),
+} + {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
-  floor_step: face(steel(1.2), hb.floor - 0.2),
+  [p.id]: face(steel(1.2), p.max[1] - p.min[1]) for p in floorStep[:2]
+} + {
+  // A tunnel's crown weighs with its two sides, from the floor's underside up to it.
+  [floor[2].id]: boxSheets(floor[2], steel(1.2), [0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
+  for floor in [floorPan, floorStep]
+} + {
   // Two lamp seats, then the sides and top of the grille support.
   lamp_ledge: noseWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
   slam_upper: noseWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
@@ -465,15 +502,19 @@ local frontBumperPieces =
   ]);
 local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: card });
 local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
-local rearBumper = compound('hatchback_rear_bumper', 5, [
-  box('bar', 'paint', [hb.rear, 0.25, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
-], paintFinish) + { title: 'Hatchback rear bumper' };
+// The bar is notched at its foot for the exhaust's tip, which leaves through it.
+local rearBumperPieces = notched(
+  box('bar', 'paint', [hb.rear, tail.bumperBottom, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
+  [exhaustRun.z - exhaustTip.radius - kit.grain, exhaustRun.z + exhaustTip.radius + kit.grain],
+  exhaustRun.tailY + exhaustTip.radius + kit.grain,
+);
+local rearBumperMass = kit.weigh(rearBumperPieces, { paint: steel(1.2) });
+local rearBumper = compound('hatchback_rear_bumper', rearBumperMass, rearBumperPieces, paintFinish) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
-local wheelAxisY = 0.316;
 local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, wheelAxisY, 0]);
 local strutPieces = [
   box('lower_arm', 'arm', [1, 0.1875, 0.53125], [1.46875, 0.25, 0.625]),
@@ -567,13 +608,13 @@ local gearbox = compound('hatchback_gearbox', gearMass, gearPieces, { casting: '
 
 // A 4 mm wall inside the 48 mm shaft envelope; joint bands roughly 60% steel.
 local halfShaft(side, inner, start, outer, end) =
-  local radius = 0.024, wall = 0.004;
+  local wall = 0.004;
   local pieces = [
     drive('inner_joint', 'joint', 0.04, std.min(inner, start), std.max(inner, start)),
-    drive('shaft', 'tube', radius, std.min(start, outer), std.max(start, outer)),
+    drive('shaft', 'tube', halfShaftRadius, std.min(start, outer), std.max(start, outer)),
     drive('outer_joint', 'joint', 0.04, std.min(outer, end), std.max(outer, end)),
   ];
-  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: pipeFill(radius, wall) });
+  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: pipeFill(halfShaftRadius, wall) });
   compound('hatchback_half_shaft_' + side, mass, pieces, { joint: 'steel-grey', tube: 'paint-charcoal' })
   + { title: 'Hatchback ' + side + ' half shaft' };
 local nearShaft = halfShaft('near', finalDrive.max[2], -0.25, 0.53125, 0.5625);
@@ -615,34 +656,30 @@ local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMa
 local fuelTank = compound('hatchback_fuel_tank', 8, [
   box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
 ], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
-// The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet), run from a collector on the
-// front face of the head, down ahead of the sump and back under both shafts, the floor pan and the beam. The
-// converter hangs ahead of the floor pan, where the run sits higher, and the run steps down under the pan and up
-// behind the beam to the muffler and the tail under the bumper. Straps welded to the pipe bear on the floor pan and
-// the boot floor. It stays one part, weighed by what it draws rather than by the kit's flat masses.
-local exhaustRun = { z: 0.075, downpipeX: 1.672, bayY: 0.185, panFrontX: 0.75, panY: 0.15, beamX: -1.2, bootY: 0.19, tailX: -2.1 };
+// The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet) on the run laid out with the
+// floor, from a collector on the head. The converter hangs behind the front wheels, where the bay leaves it room. It
+// stays one part, weighed by what it draws rather than by the kit's flat masses.
 local exhaustRoute = [
   [exhaustRun.downpipeX, 0.72, exhaustRun.z],
   [exhaustRun.downpipeX, exhaustRun.bayY, exhaustRun.z],
   [exhaustRun.panFrontX, exhaustRun.bayY, exhaustRun.z],
   [exhaustRun.panFrontX, exhaustRun.panY, exhaustRun.z],
   [exhaustRun.beamX, exhaustRun.panY, exhaustRun.z],
-  [exhaustRun.beamX, exhaustRun.bootY, exhaustRun.z],
-  [exhaustRun.tailX, exhaustRun.bootY, exhaustRun.z],
+  [exhaustRun.beamX, exhaustRun.tailY, exhaustRun.z],
+  [exhaustRun.tailX, exhaustRun.tailY, exhaustRun.z],
 ];
 // A strap two grains long from the middle of the pipe, at `pipeY`, up to the floor above it at `floorY`.
 local exhaustStrap(x, pipeY, floorY) = { min: [x, pipeY, 0.05], max: [x + 2 * kit.grain, floorY, 0.1] };
-local exhaustClass = 'light';
 local exhaustBack(point) = exhaustKit.backFromTail('hatchback_exhaust', exhaustRoute, point);
 local exhaustDrawn = exhaustKit.fused('hatchback_exhaust', {
   class: exhaustClass,
   route: exhaustRoute,
   cat: exhaustBack([1.0, exhaustRun.bayY, exhaustRun.z]),
-  muffler: exhaustBack([-1.6, exhaustRun.bootY, exhaustRun.z]),
+  muffler: exhaustBack([-1.6, exhaustRun.tailY, exhaustRun.z]),
   brackets: [
-    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, exhaustRun.panY, 0.2),
-    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, exhaustRun.bootY, 0.38),
-    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, exhaustRun.bootY, 0.38),
+    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, exhaustRun.panY, floorTunnel.roof),
+    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, exhaustRun.tailY, 0.38),
+    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, exhaustRun.tailY, 0.38),
   ],
 });
 local exhaustPieces = exhaustDrawn.pieces + [
@@ -681,8 +718,8 @@ local exhaustConverter =
   local brick = std.pi * std.pow(cat.radius - 0.0015, 2) * (cat.length - 2 * cat.taper);
   steelFill(skin * 0.0015 / kit.measure(can).volume) + { itemsKg: brick * 500 };
 local exhaustMass = kit.weigh(exhaustPieces, {
-  pipe: pipeFill(exhaustClasses[exhaustClass].pipe.radius, 0.0015),
-  tip: pipeFill(exhaustClasses[exhaustClass].tip.radius, 0.0015),
+  pipe: pipeFill(exhaustPipe.radius, 0.0015),
+  tip: pipeFill(exhaustTip.radius, 0.0015),
   muffler: exhaustMuffler,
   converter: exhaustConverter,
   collector: steelFill(0.25),
