@@ -4,6 +4,7 @@ read_if:
   - choosing whether a vehicle's wheels carry disc or drum brakes
   - consuming a vehicle's wheel or brake sites, such as a game that spins wheels or loots them
   - adding a brake size class
+  - choosing a non-default brake class
 ---
 
 # 5. A wheel turns whole at its site, with a disc or drum brake in size classes on the hub
@@ -24,11 +25,24 @@ tyre and the rim are rows of their own as well, drawn from the same pieces and t
 so a game can yield them from a salvaged wheel. See `models/vehicles/wheels.libsonnet` and
 `models/vehicles/wheel-kit.libsonnet`, `pair`.
 
-A wheel's brake belongs to a size class, as an engine's accessories do, so a disc salvaged from one car fits another
-of its size. See `models/vehicles/wheel-classes.libsonnet`. A class offers a disc brake, a drum brake or both, and each
-vehicle chooses one per axle, because the same wheel is braked either way on different vehicles: a small car's rear
-axle, a school bus, a trailer or a wartime truck runs drums where a modern saloon or coach runs discs. A class leaves
-out a kind its wheels are not built for, so no disc is claimed to fit a wheel made only for drums.
+A wheel's brake belongs to a brake class: a family of parts built to one mounting interface, as an engine's accessories
+are, so a part salvaged from one vehicle fits another of the same class (parts interchange only within a class). See
+`models/vehicles/wheel-classes.libsonnet`. Each wheel names its default class, and a vehicle may choose another class
+whose mounting interface the rim admits. A class offers a disc brake, a drum brake or both, and each vehicle chooses one
+per axle, because the same wheel is braked either way on different vehicles: a small car's rear axle, a school bus, a
+trailer or a wartime truck runs drums where a modern saloon or coach runs discs. A class leaves out a kind its wheels
+are not built for, so no disc is claimed to fit a wheel made only for drums.
+
+A brake kind's mount datum is either the rim face (the legacy default when `mount` is omitted) or the hub centre
+(`mount.datum == 'centre'`), and both its sites and its drawn parts stand in that frame. The centre datum exists because
+a part's voxel grid is relative to its own origin: placing brake parts at the wheel centre makes them share the wheel's
+voxel lattice at the 31.25 mm vehicle grain, avoiding the 1.25 mm lattice offset of a 30 mm rim face. A loose
+centre-datum caliper or backing plate therefore has its origin at the wheel centre, outside its own geometry.
+
+A class declaring a `mount` interface is admitted to a wheel by interface rather than by an explicit wheel list: exact
+brake face (`rim.face == mount.face`), bore clearance in smooth and (for centre-datum kinds) on the voxel lattice at the
+vehicle grain, hat within the rim's hub disc (`disc.hub <= rim.hub` for centre-datum discs), and load class
+(`wheelClasses` in `admits`), each enforced by the kit and proven in both exports by CI.
 
 Either kind is two parts at sites of their own, because a caliper or a backing plate turned with the wheel reads as
 broken, and the brake stays on the hub when the wheel comes off. A drum brake's backing plate is fitted with its shoes
@@ -41,8 +55,10 @@ ones.
 
 ## Consequences
 
-A consumer keeps turning only the wheel site, and learns the brake's two sites to offer them as loot. A vehicle moved
-from drawn drums to the kit's discs changes mass by the difference between the two. A test holds every fused part to
-the rows a game yields from it, by mass and drawn pieces, each kind of brake to sites apart from the wheel's, and each
-part of a corner to resting on another without cutting into any, since a part that floats or clips reads as broken;
-see `tools/test/wheel-kit.test.mjs`.
+A consumer keeps turning only the wheel site, and learns the brake's two sites to offer them as loot; a consumer
+dropping a loose centre-datum caliper or backing plate sees its origin at the wheel centre, outside its own shape. A
+vehicle moved from drawn drums to the kit's discs changes mass by the difference between the two. Tests hold every fused
+part to the rows a game yields from it, by mass and drawn pieces, each kind of brake to sites apart from the wheel's,
+each part of a corner to resting on another without cutting into any in smooth (`tools/test/wheel-kit.test.mjs`), and
+every admitted centre-datum pair to disjoint voxels, required face contacts and positive wheel-only full-turn radial
+clearance per axial cell layer (`tools/test/wheel-kit-voxel.test.mjs`).
