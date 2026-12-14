@@ -83,3 +83,27 @@ test("an assembled exhaust's parts meet end to end along its run and cut into no
     }
   }
 });
+
+/** @param {string} body */
+const withKit = (body) => evaluateJsonnet(`local exhaust = import 'models/vehicles/exhaust-kit.libsonnet'; ${body}`);
+
+test('a point on a run lies back from its tail by the run between them, round its bends', () => {
+  const route = '[[0, 0, 0], [-2, 0, 0], [-2, 0.1, 0], [-3, 0.1, 0]]';
+  /** @type {number[]} */
+  const back = JSON.parse(
+    withKit(`[exhaust.backFromTail('run', ${route}, p) for p in [[-1, 0, 0], [-2, 0.05, 0], [-3, 0.1, 0]]]`),
+  );
+  assert.deepEqual(
+    back.map((d) => Math.round(d * 1e9) / 1e9),
+    [2.1, 1.05, 0],
+  );
+  assert.throws(() => withKit(`exhaust.backFromTail('run', ${route}, [-1, 0.1, 0])`), /run does not pass through/);
+});
+
+test("a fused exhaust's bracket must name a pipe of its run", () => {
+  /** @param {string} pipe */
+  const spec = (pipe) =>
+    `{ class: 'light', route: [[3, 0, 0], [-1, 0, 0]], cat: 2.5, muffler: 0.5, brackets: [{ pipe: '${pipe}', min: [0, 0.03, 0], max: [0.0625, 0.1, 0.03] }] }`;
+  assert.doesNotThrow(() => withKit(`exhaust.fused('bracketed', ${spec('mid_pipe')})`));
+  assert.throws(() => withKit(`exhaust.fused('bracketed', ${spec('mid')})`), /bracket names no pipe of its run/);
+});

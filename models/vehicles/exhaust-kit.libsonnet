@@ -33,6 +33,17 @@ local pointOn(leg, d) =
 local pointAt(legs, d) =
   local reached = [leg for leg in legs if leg.start <= d];
   pointOn(reached[std.length(reached) - 1], d);
+// How far `point`, on the run, lies back from its tail, the distance a part's place along the run is given as.
+local backFromTail(name, legs, point) =
+  local on(leg) =
+    local a = leg.from[leg.axis];
+    local b = leg.to[leg.axis];
+    std.all([j == leg.axis || point[j] == leg.from[j] for j in [0, 1, 2]])
+    && std.min(a, b) <= point[leg.axis] && point[leg.axis] <= std.max(a, b);
+  local holding = [leg for leg in legs if on(leg)];
+  assert std.length(holding) > 0 : name + "'s run does not pass through " + std.toString(point);
+  local leg = holding[0];
+  runLength(legs) - leg.start - std.abs(point[leg.axis] - leg.from[leg.axis]);
 local legHolding(name, legs, d, half, part) =
   local holding = [leg for leg in legs if leg.start <= d - half && d + half <= leg.start + leg.length];
   assert std.length(holding) == 1 : name + "'s " + part + ' does not sit on one straight leg';
@@ -126,6 +137,7 @@ local layout(name, e) =
   local roles = if hasCat(e) then ['front_pipe', 'mid_pipe', 'tailpipe'] else ['front_pipe', 'tailpipe'];
   assert std.all([cuts[i] < cuts[i + 1] for i in std.range(0, std.length(cuts) - 2)]) : name + "'s parts overlap or run off its route";
   assert total - m.to > c.tip.length : name + "'s tailpipe is shorter than its tip";
+  assert std.all([std.member(roles, b.pipe) for b in std.get(e, 'brackets', [])]) : name + "'s bracket names no pipe of its run";
   {
     legs: run,
     parts: parts,
@@ -146,8 +158,7 @@ local drawn(c, role) = if role == 'cat' then cat(c) else muffler(c);
 
 local pipeLabels = { front_pipe: 'front pipe', mid_pipe: 'middle pipe', tailpipe: 'tailpipe' };
 
-// The exhaust `e`, named `name`, drawn as one part: every pipe's and part's pieces in the exhaust's frame, each piece's
-// id led by its pipe's or part's role, and the finish of each slot they draw.
+// The exhaust `e` drawn as one part, as the export `fused` below gives it.
 local fused(name, e) =
   local c = classOf(e);
   local l = layout(name, e);
@@ -212,4 +223,7 @@ local siteIds = { front_pipe: 'exhaust_front_pipe', cat: 'catalytic_converter', 
   // `massKg` and `title`, and `name` names it in a failure. Gives its pieces in its route's frame, each piece's id led by
   // its pipe's or part's role, and the finish of each slot they draw; the vehicle weighs them and makes its row.
   fused(name, spec): fused(name, spec),
+  // How far `point` lies back along `route` from its tail, so a spec can place its converter and muffler at points of
+  // its run rather than at distances that shift whenever a leg does. `name` names the route in a failure.
+  backFromTail(name, route, point): backFromTail(name, legs(name, route), point),
 }
