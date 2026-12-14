@@ -13,4 +13,4 @@ The seats, braces, deck and radiator core are estimates from recollection, not f
 - the vehicle goes from `671.8` to `672.1 kg`;
 - the front axle goes from `395.3` to `395.4 kg`, and the rear from `276.5` to `276.7 kg`.
 
-The radiator span, the battery's footprint, position and inherited `14.0 kg`, and the rail and tower web planes are unchanged.
+The radiator span, the battery's footprint, plan position and inherited `14.0 kg`, and the rail and tower web planes are unchanged.
