@@ -1,17 +1,18 @@
 // Builds the showcase site into _site/: the page, the models of a built tree and a models.json that lists them with
-// their category, tags, keywords, printed label, sidecar, mass and smooth copy, and the components a model comes apart into
-// (tools/components.mjs), the vehicles the tree places with their mass and the assemblies the kits build with the model
-// at each of their sites, the sites that dress each wearable on the doll, and the vocabulary's meanings for the page's
-// labels (models/taxonomy.json), and a sounds.json of the tree's sound rows with each take's file. It serves the tool pages site/tools.json lists and links them from the index.
-// Usage: node site/build.mjs [--built dir] [--no-tree] [--require-viewers] [--analytics] [--history file] [outDir]; the tree defaults to built/. --no-tree
-// leaves the tree's unchanged files out, for a local server that reads them from the tree itself (tools/model-sheet.mjs).
-// --require-viewers fails on an unbuilt viewer, so a deploy never drops one. --analytics adds the visit counter to every
-// page the site serves, viewers included (site/analytics.mjs), for the Pages deploy only; the footer it adds names the
-// version the build renders (site/version.mjs). Copies three.js from tools/node_modules into three/<version>/ and
-// writes each page's import map. The models are the GLB models the tree's manifest.json names (tools/manifest.mjs), at their
-// pack paths. --history names the latest release's model-history.json (tools/model-history.mjs), against which each model
-// shows the release that introduced it, the one that last changed it and whether this build differs; without it the
-// models show no versions.
+// their category, tags, keywords, printed label, sidecar, mass and smooth copy, and the components a model comes apart
+// into (tools/components.mjs), the vehicles the tree places with their mass and the assemblies the kits build with the
+// model at each of their sites, the sites that dress each wearable on the doll, and the vocabulary's meanings for the
+// page's labels (models/taxonomy.json), and a sounds.json of the tree's sound rows with each take's file. It serves the
+// tool pages site/tools.json lists and links them from the index.
+// Usage: node site/build.mjs [--built dir] [--no-tree] [--require-viewers] [--analytics] [--history file] [outDir];
+// the tree defaults to built/. --no-tree leaves the tree's unchanged files out, for a local server that reads them from
+// the tree itself (tools/model-sheet.mjs). --require-viewers fails on an unbuilt viewer, so a deploy never drops one.
+// --analytics adds the visit counter to every page the site serves, viewers included (site/analytics.mjs), for the
+// Pages deploy only; the footer it adds names the version the build renders (site/version.mjs). Copies three.js from
+// tools/node_modules into three/<version>/ and writes each page's import map. The models are the GLB models the tree's
+// manifest.json names (tools/manifest.mjs), at their pack paths. --history names the latest release's
+// model-history.json (tools/model-history.mjs), against which each model shows the release that introduced it, the one
+// that last changed it and whether this build differs; without it the models show no versions.
 /** @import { Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @import { PlacementSite, VehiclePlacements } from '../tools/placements.mjs' */
 /** @import { SeededBody } from '../tools/actorCompose.mjs' */
