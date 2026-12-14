@@ -41,17 +41,8 @@ export { type FirearmPrimitives, firearmModelSchema } from './firearmModelSchema
 export interface VehiclePrimitives {
   readonly id: BaseSchema<string, string, BaseIssue<unknown>>;
   readonly name: BaseSchema<string, string, BaseIssue<unknown>>;
-  readonly positiveSimSeconds: BaseSchema<unknown, number, BaseIssue<unknown>>;
-  readonly qualityLevel: BaseSchema<unknown, number, BaseIssue<unknown>>;
   readonly cells: BaseSchema<unknown, number, BaseIssue<unknown>>;
 }
-
-export const vehicleServiceFields = <const P extends VehiclePrimitives>(primitives: P) => {
-  const id: P['id'] = primitives.id;
-  const duration: P['positiveSimSeconds'] = primitives.positiveSimSeconds;
-  const quality: P['qualityLevel'] = primitives.qualityLevel;
-  return { mount: id, durationSimSeconds: duration, qualities: record(id, quality) };
-};
 
 export const vehicleBlueprintSchema = <const P extends VehiclePrimitives>(primitives: P) => {
   const id: P['id'] = primitives.id;
@@ -64,7 +55,6 @@ export const vehicleBlueprintSchema = <const P extends VehiclePrimitives>(primit
     mirror: optional(literal(true)),
     supportedBy: array(id),
     cargo: optional(tuple([cells, cells, cells])),
-    service: optional(strictObject({ name, ...vehicleServiceFields(primitives) })),
   });
   return strictObject({
     id,

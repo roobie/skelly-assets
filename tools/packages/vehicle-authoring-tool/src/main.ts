@@ -8,11 +8,9 @@ import {
   pairChoicesFromForm,
   removeFitting,
   renameFitting,
-  type Service,
   saveBlueprint,
   setAt,
   setCargo,
-  setService,
   setSupportedBy,
   toggleMirror,
   type Vec3,
@@ -115,20 +113,6 @@ const cargoInput = (fitting: Fitting): HTMLInputElement =>
     }),
   );
 
-const serviceInput = (fitting: Fitting): HTMLInputElement =>
-  textInput(fitting.service ? JSON.stringify(fitting.service) : '', (value) =>
-    apply((blueprint) => {
-      if (value.trim() === '') {
-        return setService(blueprint, fitting.id, undefined);
-      }
-      try {
-        return setService(blueprint, fitting.id, JSON.parse(value) as Service);
-      } catch (error) {
-        throw new Error('Service is JSON: name, mount, durationSimSeconds, qualities', { cause: error });
-      }
-    }),
-  );
-
 const mirrorInput = (fitting: Fitting): HTMLInputElement => {
   const input = document.createElement('input');
   input.type = 'checkbox';
@@ -153,7 +137,6 @@ const row = (fitting: Fitting): HTMLTableRowElement => {
     ),
   );
   addCell(tr, cargoInput(fitting));
-  addCell(tr, serviceInput(fitting));
   const actions = tr.insertCell();
   actions.append(
     button('Remove', () => apply((blueprint) => removeFitting(blueprint, fitting.id))),
@@ -201,9 +184,6 @@ const openPair = (fitting: Fitting) => {
     ({ id, supportedBy }) => id !== fitting.id && supportedBy.includes(fitting.id),
   );
   const outside = resting.map(({ id }) => ({ id, side: choice(['near', 'far', 'both']) }));
-  const names = fitting.service
-    ? { near: textInput('', () => undefined), far: textInput('', () => undefined) }
-    : undefined;
   const form = document.createElement('form');
   form.method = 'dialog';
   form.append(
@@ -214,7 +194,6 @@ const openPair = (fitting: Fitting) => {
       return label;
     }),
     ...outside.map(({ id, side }) => labelled(`${id} rests on the original: moves to`, side)),
-    ...(names ? [labelled('Near service name', names.near), labelled('Far service name', names.far)] : []),
   );
   const pairMessage = document.createElement('p');
   pairMessage.setAttribute('role', 'status');
@@ -226,7 +205,6 @@ const openPair = (fitting: Fitting) => {
         base: base.value,
         supports: supports.map(({ support, kind, far }) => ({ support, kind: kind.value, far: far.value })),
         outside: outside.map(({ id, side }) => ({ id, side: side.value })),
-        ...(names ? { serviceNames: { near: names.near.value, far: names.far.value } } : {}),
       });
       apply((current) => createMirroredPair(current, fitting.id, choices));
       pairDialog.close();

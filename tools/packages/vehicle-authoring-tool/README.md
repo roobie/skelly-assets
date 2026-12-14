@@ -1,7 +1,7 @@
 ---
 read_if:
   - you edit or save a vehicle blueprint in the vehicle authoring tool
-  - you set or review supportedBy, or add or remove service, on a fitting in models/vehicle-blueprints/
+  - you set or review supportedBy, or meet a service entry, on a fitting in models/vehicle-blueprints/
   - you change what the tool checks before export
   - you read a vehicle's swing verdicts or use Solve in the Vehicles view
 ---
@@ -54,11 +54,9 @@ throughout yet: the partial pickup has no host body, so its battery tray and
 headlamps name nothing, and the hoist's `boom_extension` names the cradle it
 merely rests on.
 
-This repo curates no `service` metadata, and no new fitting carries it. Service
-is gameplay that ADR 0001 leaves to the consuming game. The entries in
-`hatchback.json` were copied in when vehicle authoring moved here, and nothing in
-the game reads them. Whether they leave is still open, and the schema and the editor
-still accept the optional field.
+Blueprints here carry no `service` metadata. Service is gameplay that ADR 0001
+leaves to the consuming game, so the schema has no `service` key and the editor
+refuses a blueprint that carries one.
 
 ## Pair choices are the author's
 
