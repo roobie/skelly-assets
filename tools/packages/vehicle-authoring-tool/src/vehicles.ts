@@ -40,6 +40,25 @@ export interface Proposal {
   };
 }
 
+const UNAVAILABLE =
+  'Vehicle verdicts come from the local dev server (npm run dev in this package). The published tool has no verdict endpoint.';
+
+/**
+ * The local verdict endpoint sends compilation failures as HTTP 400 with a plain-text diagnostic.
+ */
+export const fetchVerdicts = async (request: typeof fetch): Promise<VehicleVerdicts> => {
+  let reason = '';
+  try {
+    const response = await request('./api/vehicles');
+    if (response.ok) return (await response.json()) as VehicleVerdicts;
+    if (response.status === 400) reason = (await response.text()).trim();
+  } catch {
+    // Unreachable, or answered by a static host with something that is not JSON.
+  }
+  const shown = reason ? `The dev server could not evaluate the vehicles.\n${reason}` : UNAVAILABLE;
+  throw new Error(`${shown}\nSelect Vehicles again to retry.`);
+};
+
 const metres = (value: number): string => `${Math.round(value * 1000)} mm`;
 
 /** The failing vehicles first, then the rest by name, so what needs fixing is on top. */

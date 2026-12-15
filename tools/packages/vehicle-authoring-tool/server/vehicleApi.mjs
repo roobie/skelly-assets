@@ -13,6 +13,7 @@ import { readSitePieces } from '../../../siteOverlap.mjs';
 import { refreshJsonnetSources } from '../../../sources.mjs';
 import { swingReport, swingResults } from '../../../swingClearance.mjs';
 import { workerPool } from '../../../workerPool.mjs';
+import { retryableMemo } from '../src/retryableMemo.mjs';
 
 /** @typedef {{ pieces: SitePieces; report: SwingReport }} Swept Every vehicle's pieces and what the swing checker finds in them. */
 
@@ -36,25 +37,19 @@ export function familySlice(pieces, vehicle) {
 export function vehicleApi({ root, cache = DEFAULT_CACHE }) {
   // The first request pays for evaluating every vehicle and sweeping the ones the cache lacks; later ones reuse it until
   // `invalidate`, which the dev server calls when the models change, so a verdict is never about content since edited.
-  /** @type {Promise<Swept> | undefined} */
-  let loaded;
-  /** @returns {Promise<Swept>} */
-  const load = () => {
-    loaded ??= (async () => {
-      await refreshJsonnetSources();
-      const pieces = readSitePieces(root);
-      const { results } = await swingResults(pieces, { cache });
-      return { pieces, report: swingReport(pieces, results) };
-    })();
-    return loaded;
-  };
+  const swept = retryableMemo(async () => {
+    await refreshJsonnetSources();
+    const pieces = readSitePieces(root);
+    const { results } = await swingResults(pieces, { cache });
+    return /** @type {Swept} */ ({ pieces, report: swingReport(pieces, results) });
+  });
   return {
     invalidate() {
-      loaded = undefined;
+      swept.clear();
     },
     // Every placement vehicle as { sites: { site: verdict } }, vehicles with nothing that moves having no sites.
     async verdicts() {
-      const { pieces, report } = await load();
+      const { pieces, report } = await swept.get();
       return {
         vehicles: Object.fromEntries(
           Object.keys(pieces.vehicles)
@@ -69,7 +64,7 @@ export function vehicleApi({ root, cache = DEFAULT_CACHE }) {
      * @param {string} site
      */
     async solve(vehicle, site) {
-      const { pieces, report } = await load();
+      const { pieces, report } = await swept.get();
       const verdict = report.verdicts[vehicle]?.[site];
       if (!verdict) throw new Error(`${vehicle} has no moving site ${site}`);
       const task = { pieces: familySlice(pieces, vehicle), vehicle, site };
