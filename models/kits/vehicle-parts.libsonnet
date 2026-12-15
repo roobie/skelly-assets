@@ -847,7 +847,14 @@ local dashBeam = compound('hatchback_dash_beam', dashBeamMass, dashBeamPieces, {
 local dashLowerX = 0.55;
 local dashSide = 0.74;
 local dashLower = box('lower', 'trim', [dashLowerX, tunnelTop, -dashSide], [hb.cowl, dashTube.min[1], dashSide]);
-local dashBand = box('band', 'trim', [dashLowerX, dashTube.min[1], dashTube.min[2]], [dashTube.min[0], dashTube.max[1], dashTube.max[2]]);
+// The steering column's two bracket cheeks reach the beam through a slot each in the band, with the cell between them
+// left as trim. The cheek on the positive z side straddles two dash cells. Ids name the side of the car by the sign of z.
+local bandPiece(id, cells) = box(id, 'trim', [dashLowerX, dashTube.min[1], cells[0] * kit.grain], [dashTube.min[0], dashTube.max[1], cells[1] * kit.grain]);
+local dashBands = [
+  bandPiece('band_minus_z', [-22, 10]),
+  bandPiece('band_between_slots', [11, 12]),
+  bandPiece('band_plus_z', [14, 22]),
+];
 local dashEnds = bothSides([
   box('end', 'trim', [dashLowerX, dashTube.min[1], dashTube.max[2]], [hb.cowl, dashTube.max[1], dashSide]),
 ]);
@@ -865,9 +872,8 @@ local vent(id, z) = [
   box(id + '_bar', 'trim', [detailX, 0.85, z - 0.05], [panelX, 0.87, z + 0.05]),
 ];
 local console = box('console', 'trim', [0.1, tunnelTop, -tunnelSide], [dashLowerX, 0.55, tunnelSide]);
-local dashPieces = [dashLower, dashBand, dashUpper] + dashEnds + [
+local dashPieces = [dashLower, dashUpper] + dashBands + dashEnds + [
   dashTop, console,
-  box('column', 'trim', [0.33, 0.74, 0.33], [dashLowerX, 0.82, 0.41]),
   hood, stack,
   box('radio', 'trim', [panelX, 0.71, -0.117], [fasciaX, 0.787, 0.117]),
   box('display', 'face', [detailX, 0.73, -0.038], [panelX, 0.76, 0.038]),
@@ -880,7 +886,7 @@ local dashPieces = [dashLower, dashBand, dashUpper] + dashEnds + [
   + vent('driver_vent', 0.64) + vent('passenger_vent', -0.64);
 // Estimate door-card stock, open against the bulkhead. Only the overhang has a soffit.
 // The lower fascia backs the console and its underside rests on the shell's carpet.
-// The console has no bottom or forward wall. The column shroud wraps its length.
+// The console has no bottom or forward wall.
 local overhangFraction = (dashLowerX - dashTop.min[0]) / (hb.cowl - dashTop.min[0]);
 // The hood's two smallest faces are its ends. Add them back to the wrap, then
 // subtract only the base resting on the dash: the lip aft of fasciaX keeps its underside.
@@ -893,16 +899,15 @@ local hoodSkin = hoodSection.round + 2 * hoodSection.volume / hoodSpan - (hood.p
 local moulded = { kgPerM3: 1200 };
 local controlStock = { kgPerM3: moulded.kgPerM3 * 0.2 };
 local dashMass = kit.weigh(dashPieces, { trim: controlStock, surround: controlStock, face: controlStock }, {
-  column: { closedKgPerM2: card.kgPerM2 },
   hood: { kgPerM3: card.kgPerM2 * hoodSkin / hoodSection.volume },
   stack: boxSheets(stack, card, [1, 1, 2]),
   // The split adds no partitions. Count the cabin face and outer ends throughout, the bottom only once.
   lower: boxSheets(dashLower, card, [1, 1, 2]),
-  band: boxSheets(dashBand, card, [1, 0, 0]),
   upper: boxSheets(dashUpper, card, [1, 0, 2]),
   top: boxSheets(dashTop, card, [1, 1 + overhangFraction, 2]),
   console: boxSheets(console, card, [1, 1, 2]),
-} + { [p.id]: boxSheets(p, card, [1, 0, 1]) for p in dashEnds });
+} + { [p.id]: boxSheets(p, card, [1, 0, 1]) for p in dashEnds }
+  + { [p.id]: boxSheets(p, card, [1, 0, 0]) for p in dashBands });
 local dashboard = compound('hatchback_dashboard', dashMass, dashPieces, {
   trim: 'plastic-black', surround: 'plastic-charcoal', face: 'plastic-grey',
 }) + { title: 'Hatchback dashboard' };
@@ -939,6 +944,76 @@ local instrumentMass = kit.weigh(instrumentPieces, { board: controlStock, bezel:
 local instruments = compound('hatchback_instruments', instrumentMass, instrumentPieces, {
   board: 'plastic-charcoal', bezel: 'plastic-black', face: 'plastic-grey', pointer: 'plastic-white',
 }) + { title: 'Hatchback instruments', voxelGrain: instrumentGrain };
+// The upper column uses a 10 mm grain. Its axis lies on the y and z lattice lines and the bracket meets
+// the beam on an x boundary. The shaft starts at the smooth hub face and the shroud clears the baked hub.
+// The cheeks leave 60 mm for a joint just ahead of the bearing. A later lower shaft will need relief in
+// the middle trim tab, the band between the slots and the lower fascia.
+local columnGrain = 5 * voxels.detailGrain;
+local columnAxisY = 0.78;
+local wheelHubEndX = 0.3 + 0.05; // the steering wheel's site and its hub's length
+local columnX = dashTube.min[0] - 24 * columnGrain;
+local columnShaftRadius = 0.0125;
+local columnBearingRadius = 3 * columnGrain;
+local columnSeatX = wheelHubEndX - columnX;
+local columnBeamX = dashTube.min[0] - columnX;
+local columnFasciaX = fasciaX - columnX;
+// Convex: it falls from the shroud's top to clear the dash top and then the upper's underside, ending against the beam.
+local columnDashRise = dashTop.min[1] - columnAxisY;
+local columnUpperRise = dashTube.max[1] - columnAxisY;
+// Split the sloping cheeks where they meet the underside of the upper fascia. This keeps the broad
+// collision box at the wheel end from extending into the fascia at the beam end.
+local columnSplitX = dashLowerX - columnX;
+local columnSlope = (columnUpperRise - columnDashRise) / (columnSplitX - columnFasciaX);
+local columnCheekTop(x) = columnDashRise + columnSlope * (x - columnFasciaX);
+local columnCheekBottomAft = -4 * columnGrain;
+local columnCheekBottomFore = -8 * columnGrain;
+local columnCheekBottom(x) = columnCheekBottomAft
+                             + (columnCheekBottomFore - columnCheekBottomAft) * (x - 2 * columnGrain) / (columnBeamX - 2 * columnGrain);
+local columnCheek(id, z) = [
+  prism(id + '_wheel_side', 'steel', [
+    [2 * columnGrain, columnCheekBottomAft],
+    [columnSplitX, columnCheekBottom(columnSplitX)],
+    [columnSplitX, columnCheekTop(columnSplitX)],
+    [columnFasciaX, columnDashRise],
+    [2 * columnGrain, columnBearingRadius],
+  ], z),
+  prism(id + '_beam_side', 'steel', [
+    [columnSplitX, columnCheekBottom(columnSplitX)],
+    [columnBeamX, columnCheekBottomFore],
+    [columnBeamX, columnCheekTop(columnBeamX)],
+    [columnSplitX, columnCheekTop(columnSplitX)],
+  ], z),
+];
+// A trim tab on the cabin side of the band hides the beam showing through its slots beside the cheeks. Its sides, in
+// grains across the column, touch the cheek plates: the outer tabs their outer faces, the middle one their inner faces.
+local columnTab(id, low, high) =
+  box(id, 'trim', [columnSplitX - columnGrain, -9 * columnGrain, low * columnGrain], [columnSplitX, -3 * columnGrain, high * columnGrain]);
+local columnPieces = [
+  turned('shaft', 'steel', 'x', disc(columnShaftRadius, columnSeatX, 4 * columnGrain)) + { sides: 24 },
+  turned('bearing', 'steel', 'x', annulus(columnShaftRadius, columnBearingRadius, 2 * columnGrain, 4 * columnGrain)) + { sides: 24 },
+  box('seat', 'steel', [2 * columnGrain, -4 * columnGrain, -columnBearingRadius], [4 * columnGrain, -columnBearingRadius, columnBearingRadius]),
+]
++ columnCheek('cheek_plus_z', [columnBearingRadius, 4 * columnGrain])
++ columnCheek('cheek_minus_z', [-4 * columnGrain, -columnBearingRadius])
++ [
+  columnTab('tab_outside_minus_z', -6, -4),
+  columnTab('tab_between_cheeks', -3, 3),
+  columnTab('tab_outside_plus_z', 4, 7),
+]
++ [
+  box('shroud_top', 'trim', [columnGrain, columnBearingRadius, -4 * columnGrain], [8 * columnGrain, 4 * columnGrain, 4 * columnGrain]),
+  box('shroud_plus_z', 'trim', [columnGrain, -columnBearingRadius, columnBearingRadius], [2 * columnGrain, columnBearingRadius, 4 * columnGrain]),
+  box('shroud_minus_z', 'trim', [columnGrain, -columnBearingRadius, -4 * columnGrain], [2 * columnGrain, columnBearingRadius, -columnBearingRadius]),
+];
+// Estimated: the shaft and bearing sleeve solid steel, the bracket 2 mm pressed steel, the shroud 3 mm card.
+local columnMass = kit.weigh(columnPieces, {
+  steel: face(steel(2), columnGrain),
+  trim: face(card, columnGrain),
+}, { shaft: steelFill(1), bearing: steelFill(1) });
+local steeringColumn = compound('hatchback_steering_column', columnMass, columnPieces, {
+  steel: 'steel-grey', trim: 'plastic-black',
+}, { wheel: ['shaft', [0, 0.5, 0.5]], output: ['shaft', [1, 0.5, 0.5]] })
+                        + { title: 'Hatchback steering column', voxelGrain: columnGrain };
 // Keep the full bench width ahead of the well returns and above their crowns. Only the
 // centre reaches back between the wells, with the cushion stepped onto the boot floor.
 local benchSide = 0.68;
@@ -1305,6 +1380,7 @@ local rows = [
   dashBeam,
   dashboard,
   instruments,
+  steeringColumn,
   rearSeat,
   parcelShelf,
   hoistFrameRail,
