@@ -62,11 +62,15 @@ local hb = {
   roofRear:: self.tailWaist + self.dLean,
   roofFront:: self.aPost - self.aLean,
 };
-local doorWindowTop = hb.roof - 0.04;  // underside of the cant rail
+// The greenhouse's edges that the door glass closes up to: the cant rail's underside, the A-pillar's back edge at the
+// waist and the B-pillar's outer face.
+local doorWindowTop = hb.roof - 0.04;
+local paneFront = 0.66;
+local postFace = hb.glassOut + 0.02;
 local paintFinish = { paint: 'paint-oxblood', trim: 'plastic-black', glass: 'glass-clear' };
 
 // The front tangent of the flat crown (hb.rearDoor) locates the well. Both door layers follow the same arch profile.
-local rearShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
+local bodyShape = (import 'models/vehicles/car-shape.libsonnet')(hb);
 // The rear door's free edge lies on the last grain line behind the C-pillar's foot, under the window, and the fixed
 // quarter stands off it by less than half a grain: the shut gap then holds no cell centre, so no column falls open.
 local rearDoorBack = std.floor(hb.cWaist / kit.grain) * kit.grain;
@@ -79,7 +83,7 @@ local well = {
   wall: 0.625,  // inside the tyre's inboard face at 0.6475
   lip: hb.skin - cardDepth,
   rise: 2 * kit.grain,
-  bottom: hb.archTop - rearShape.chamfer,
+  bottom: hb.archTop - bodyShape.chamfer,
   quarterEnd: rearDoorBack - kit.swingStandOff(hb.bRear - rearDoorBack, hb.side - self.lip),
 };
 local atRail = (doorWindowTop - hb.waist) / (hb.roof - hb.waist);
@@ -90,6 +94,7 @@ local rearPaneClear = kit.swingStandOff(hb.bRear - cPillarTop, hb.side - well.li
 local tail = {
   panelBack: -2.06,
   bumperFront: -1.95,
+  bumperBottom: 0.25,
   bumperTop: 0.55,
   floorTop: 0.48,
   threshold: 0.62,
@@ -109,7 +114,7 @@ local shelfTrim = [
   box('shelf_aft', 'trim', [shelf.aft, shelf.bottom, shelf.shoulder], [well.aft, hb.waist, tail.trimIn]),
   box('shelf_fore', 'trim', [well.aft, shelf.bottom, shelf.shoulder], [shelf.fore, hb.waist, well.lip]),
 ];
-local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
+local housing = bodyShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, well.lip], [well.inner, well.wall], thick=well.rise) + [
   box('well_aft', 'pan', [well.aft - 0.04, hb.floor, well.inner], [well.aft, 0.38, hb.skin]),
   box('well_fore', 'pan', [well.fore, hb.floor, well.inner], [well.returnEnd, well.bottom + well.rise, well.lip]),
   box('boot_floor', 'pan', [tail.bumperFront, 0.38, well.inner], [well.aft, tail.floorTop, hb.skin]),
@@ -118,13 +123,14 @@ local housing = rearShape.liner('well', 'pan', hb.rearAxle, 0.38, [well.wall, we
   box('lamp_seat', 'paint', [tail.lensFront, tail.threshold, hb.hatchSide], [tail.returnEnd, tail.lensTop, hb.skin]),
   box('lamp_return', 'paint', [hb.tailWaist, tail.lensTop, hb.hatchSide], [tail.returnEnd, hb.waist, hb.skin]),
   box('boot_arch', 'trim', [well.aft, hb.archTop, well.lip], [well.quarterEnd, hb.waist, hb.skin]),
-  // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card.
-  box('door_rebate', 'paint', [hb.rearDoor - 0.04, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
+  // Above the dark well liner, back the shut gap with a painted return flush with the inside of the door card. It runs
+  // from two cells behind the door's free edge, so its cells back the quarter's end as well as the gap.
+  box('door_rebate', 'paint', [rearDoorBack - 2 * kit.grain, hb.archTop + well.rise, well.lip - 0.04], [hb.cWaist, hb.waist, well.lip]),
   box('quarter_lower', 'paint', [tail.bumperFront, hb.floor, hb.skin], [well.aft, tail.bumperTop, hb.side]),
   box('quarter_rear', 'paint', [tail.lensFront, tail.bumperTop, hb.skin], [well.aft, hb.waist, hb.side]),
   box('quarter_arch', 'paint', [well.aft, hb.archTop, hb.skin], [well.quarterEnd, hb.waist, hb.side]),
-] + shelfTrim + rearShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
-  + rearShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
+] + shelfTrim + bodyShape.aftCorner('quarter_curve', 'paint', hb.rearAxle, [hb.skin, hb.side])
+  + bodyShape.aftCorner('boot_curve', 'trim', hb.rearAxle, [well.lip, hb.skin]);
 local screenTopBack = hb.cowl - hb.aLean;
 // Keep the inner jamb at the cowl. Set only the outer strip forward 4 mm for the hinge-side shut line.
 local aPostInnerZ = hb.skin - 0.02;
@@ -167,12 +173,30 @@ local auxiliarySeats = bothSides([
 // Outboard hat sections close against the tower web. They bring the tray, power
 // unit mounts and aft restraint down to the boxed rails without obstructing the
 // removable fittings on the other side of the web.
-local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, 0.6], [x + 2 * kit.grain, top, 0.625]);
+local towerFace = 0.6;
+local towerFoot = 0.42;
+// The drive line and the knuckle's travel pass through the web between these.
+local towerGap = [1.09375, 1.375];
+local towerBrace(id, x, top) = box(id, 'pan', [x, towerFoot, towerFace], [x + 2 * kit.grain, top, 0.625]);
 local braces = [
   towerBrace('tray_aft_brace_near', 1.4375, 0.53125),
   towerBrace('tray_fore_brace_near', 1.59375, 0.53125),
   reflect(towerBrace('gearbox_brace', 1.4375, 0.46875)),
   reflect(towerBrace('stay_brace', 1, 0.5)),
+];
+// The front wheelhouse is lined as the rear well is, round the same rounded arch: a roof over the tyre out to the wing,
+// inboard of which the damper rises, and a wall on the tower web, split round the damper passing through it. The wall
+// stands on the braces; below them the web stays open round the drive line and the knuckle's travel, and the web
+// itself is painted the liner's charcoal up to the wall, since a lining there would stand into the tyre's lock.
+local damper = { radius: 0.035, z: 0.59 };
+local damperFace = damper.z + damper.radius;
+local linerLow = std.foldl(std.max, [b.max[1] for b in braces], 0);
+local frontLiner = bodyShape.liner('front_liner', 'pan', hb.frontAxle, linerLow,
+                                   [damperFace, hb.skin], [towerFace, damperFace], thick=well.rise,
+                                   gap=[hb.frontAxle - damper.radius, hb.frontAxle + damper.radius]);
+local towerWeb(id, x0, x1) = [
+  box(id + '_low', 'web', [x0, towerFoot, 0.55], [x1, linerLow, towerFace]),
+  box(id, 'paint', [x0, linerLow, 0.55], [x1, 0.75, towerFace]),
 ];
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
@@ -181,10 +205,44 @@ local bonnetAxis = [cowlFace, hb.hood(hb.aPost)];
 // Stop the bulkhead on the last grain line under the bonnet pins, drawn a grain in radius about that axis, so they
 // turn clear of it and share no voxel cell with it; the cowl comes down to meet it and keeps the bay closed.
 local bulkheadTop = std.floor((bonnetAxis[1] - kit.grain) / kit.grain) * kit.grain;
-local shellPieces = auxiliarySeats + braces + [
-  box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]),
+// The exhaust's run, laid out here because the floor is pressed up round it. It reaches no lower towards either end of
+// the car than the car itself does: in the bay it tucks up under the near half shaft, a grain clear of it; under the
+// floor and the rear beam it lies on the sills' line, in a tunnel in the floor; behind the beam it rises to leave
+// through the rear bumper at the bumper's foot.
+local wheelAxisY = 0.316;
+local halfShaftRadius = 0.024;
+local exhaustClass = 'light';
+local exhaustPipe = exhaustClasses[exhaustClass].pipe;
+local exhaustTip = exhaustClasses[exhaustClass].tip;
+// The pipe and its tip lie along a cell's centre, so the voxel export draws them, and the cuts round them, symmetric.
+local cellCentre(v) = (std.floor(v / kit.grain) + 0.5) * kit.grain;
+local exhaustRun = {
+  z: 2.5 * kit.grain,
+  downpipeX: 1.672,
+  bayY: wheelAxisY - halfShaftRadius - kit.grain - exhaustPipe.radius,
+  panFrontX: 0.75,
+  panY: hb.sill + exhaustPipe.radius,
+  beamX: -1.2,
+  tailY: cellCentre(tail.bumperBottom + exhaustTip.radius),
+  tailX: hb.rear,
+};
+// A box notched along x from its foot up to `top`, between `z`: the box either side of the notch, and over it.
+local notched(p, z, top) = [
+  p + { id: p.id + '_far', max: [p.max[0], p.max[1], z[0]] },
+  p + { id: p.id + '_near', min: [p.min[0], p.min[1], z[1]] },
+  p + { id: p.id + '_over', min: [p.min[0], top, z[0]], max: [p.max[0], p.max[1], z[1]] },
+];
+// The floor's tunnel and the bumper's notch stand across on the cell lines just outside the pipe and the tip, so that
+// they open the voxel export only by the cells the pipe and tip enter. The tunnel's roof stands a grain clear of the pipe.
+local cellLinesRound(centre, radius) = [std.floor((centre - radius) / kit.grain) * kit.grain, std.ceil((centre + radius) / kit.grain) * kit.grain];
+local floorTunnel = {
+  z: cellLinesRound(exhaustRun.z, exhaustPipe.radius),
+  roof: exhaustRun.panY + exhaustPipe.radius + kit.grain,
+};
+local floorPan = notched(box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]), floorTunnel.z, floorTunnel.roof);
+local floorStep = notched(box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]), floorTunnel.z, floorTunnel.roof);
+local shellPieces = auxiliarySeats + braces + floorPan + floorStep + [
   box('carpet', 'carpet', [well.fore, hb.floor, -0.76], [hb.cowl, carpetTop, 0.76]),
-  box('floor_step', 'pan', [-0.95, 0.2, -well.inner], [well.fore, hb.floor, well.inner]),
   box('step_carpet', 'carpet', [-0.95, hb.floor, -well.inner], [well.fore, carpetTop, well.inner]),
   // Between the trailing arm's forward end and the seat base.
   box('riser', 'pan', [-0.96, hb.floor, -well.inner], [-0.95, 0.38, well.inner]),
@@ -209,22 +267,22 @@ local shellPieces = auxiliarySeats + braces + [
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
   // Open the rails and apron round the drive line. Carry the original bonnet slope
   // on one continuous crown over the damper; its turned-out seat bears on the cap.
-  box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [1.09375, 0.42, 0.62]),
-  box('chassis_leg_fore', 'pan', [1.375, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
-  box('tower_aft', 'paint', [0.85, 0.42, 0.55], [1.09375, 0.75, 0.6]),
-  box('tower_fore', 'paint', [1.375, 0.42, 0.55], [1.7, 0.75, 0.6]),
-  prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, 0.6]),
-  box('strut_seat', 'paint', [1.15625, 0.75, 0.6], [1.3125, 0.8125, 0.625]),
+  box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [towerGap[0], towerFoot, 0.62]),
+  box('chassis_leg_fore', 'pan', [towerGap[1], hb.floor, 0.55], [nose.legEnd, towerFoot, 0.62]),
+] + towerWeb('tower_aft', 0.85, towerGap[0]) + towerWeb('tower_fore', towerGap[1], 1.7) + [
+  prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, towerFace]),
+  box('strut_seat', 'paint', [1.15625, 0.75, towerFace], [1.3125, 0.8125, damperFace]),
+] + frontLiner + [
   box('a_post', 'paint', [hb.cowl, hb.floor, aPostInnerZ], [hb.aPost, hb.waist, aPostStepZ]),
   box('a_post_outer', 'paint', [aPostOuterX, hb.floor, aPostStepZ], [hb.aPost, hb.waist, hb.side]),
-  prism('a_pillar', 'paint', [[0.66, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [0.66 - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
+  prism('a_pillar', 'paint', [[paneFront, hb.waist], [hb.aPost, hb.waist], [hb.aPost - hb.aLean, hb.roof], [paneFront - hb.aLean, hb.roof]], [hb.glassIn - 0.02, hb.glassOut]),
   // Fixed mirror foot. Clip the top forward corner to stay on the sloping pillar;
   // the blueprint seats the shared arm on the 27-grain outboard face.
   prism('mirror_foot', 'trim', [[0.625, 1], [0.6875, 1], [0.6875, 1.042], [0.675, 1.05], [0.625, 1.05]], [hb.glassOut, 27 * kit.grain]),
-  box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, hb.glassOut + 0.02]),
+  box('b_pillar', 'paint', [hb.bRear, hb.floor, hb.skin - 0.02], [hb.bFront, hb.roof - 0.02, postFace]),
   // Relieve only the inner front corner of the cant rail behind the fixed screen, preserving the outer door rail and upper flange.
-  box('cant_rail', 'paint', [hb.roofRear, hb.roof - 0.04, 0.66], [screenTopBack, hb.roof + 0.02, hb.glassOut]),
-  box('cant_rail_fore', 'paint', [screenTopBack, hb.roof - 0.04, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
+  box('cant_rail', 'paint', [hb.roofRear, doorWindowTop, 0.66], [screenTopBack, hb.roof + 0.02, hb.glassOut]),
+  box('cant_rail_fore', 'paint', [screenTopBack, doorWindowTop, hb.glassIn - 0.02], [hb.roofFront, hb.roof + 0.02, hb.glassOut]),
   box('cant_rail_cap', 'paint', [screenTopBack, hb.roof, 0.7], [hb.roofFront, hb.roof + 0.02, hb.glassIn - 0.02]),
   prism('c_pillar', 'paint', [[hb.tailWaist, hb.waist], [hb.cWaist, hb.waist], [hb.cWaist + hb.cLean, hb.roof], [hb.tailWaist + hb.dLean, hb.roof]], [hb.glassIn, hb.glassOut]),
   // The leaning pillar edge crosses cells, so its gap to the rear pane would let daylight through. Back that gap, as
@@ -260,7 +318,7 @@ local lampWeb(back, height, step=0) =
   // The hatch jamb turns in to the boot; the quarter edge is a seam, not a second jamb.
   foldedWeb(width * height, depth, height * depth + width * step);
 local shellMass = kit.weigh(shellPieces, {
-  pan: steel(1.2), paint: steel(0.8), trim: card,
+  pan: steel(1.2), paint: steel(0.8), web: steel(0.8), trim: card,
   carpet: carpet, headliner: { kgPerM2: 0.8 },
 }, {
   [p.id]: boxSheets(p, steel(1.5), [2, 1, 0]) for p in auxiliarySeats
@@ -269,8 +327,14 @@ local shellMass = kit.weigh(shellPieces, {
 } + {
   // Floor carpet already counts the crown in plan. Add the rear end and both rises.
   tunnel: boxSheets(tunnel, carpet, [1, 0, 2]),
+} + {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
-  floor_step: face(steel(1.2), hb.floor - 0.2),
+  [p.id]: face(steel(1.2), p.max[1] - p.min[1]) for p in floorStep[:2]
+} + {
+  // A tunnel's crown weighs with its two sides, from the floor's underside up to it.
+  [floor[2].id]: boxSheets(floor[2], steel(1.2), [0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
+  for floor in [floorPan, floorStep]
+} + {
   // Two lamp seats, then the sides and top of the grille support.
   lamp_ledge: noseWeb(2 * hb.skin * (nose.seat - nose.barTop), 2 * (hb.skin - nose.inner)),
   slam_upper: noseWeb(2 * nose.inner * nose.upperHeight, 2 * (nose.upperHeight + nose.inner)),
@@ -311,7 +375,7 @@ local shellMass = kit.weigh(shellPieces, {
   for side in ['_near', '_far']
 });
 local shell = compound('hatchback_shell', shellMass, shellPieces, {
-  pan: 'paint-charcoal', paint: 'paint-oxblood', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
+  pan: 'paint-charcoal', paint: 'paint-oxblood', web: 'paint-charcoal', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
 }) + { title: 'Hatchback shell' };
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
@@ -322,13 +386,13 @@ local rearDoorCut = kit.plate([rearDoorBack, 0, 0], [rearDoorBack, 1, 0], [rearD
 local rearLayer(id, slot, z, inset, top) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, top, z[1]]),
   box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, top, z[1]]),
-] + [kit.clipped(p, [rearDoorCut]) for p in rearShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
+] + [kit.clipped(p, [rearDoorCut]) for p in bodyShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
+// Hinge pins drawn a grain in radius stand for 10 mm steel pins.
+local pinMass = { kgPerM3: steelDensity * std.pow(0.005 / kit.grain, 2) };
 local glazedDoorMass(pieces, paint, byPiece={}) =
-  // Pins drawn a grain in radius stand for 10 mm steel pins.
-  local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
   kit.weigh(pieces, {
     paint: paint, trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
-  }, byPiece + { hinge_a: pin, hinge_b: pin, handle: { kgPerM3: 1200 * 0.5 } });
+  }, byPiece + { hinge_a: pinMass, hinge_b: pinMass, handle: { kgPerM3: 1200 * 0.5 } });
 // Set the bridge pull forward from the back edge of the flat card, not the rear door's arch extension.
 // Start at the lower edge of the first cell whose centre falls inside the card. The feet end on the smooth face.
 local doorPull(trim, inset) =
@@ -352,56 +416,66 @@ local doorPull(trim, inset) =
       pull_front_foot: boxSheets(frontFoot, card, [2, 2, 0]),
     },
   };
+// The black trim round each door window reaches in to catch the pane's inner voxel column.
+local channelIn = well.lip - 0.01;
 // Locate pins and handles from the pressing, independently of the pane's swing clearance. Both doors glaze in one
 // plane, on the card's inner face: inside the greenhouse, so each pane passes under the rail and inside the pillars.
-local door(id, front, back, body, glass, pullInset, byPiece={}) =
+// Each pane is framed at the B-pillar by a black `channel` up its edge and sits on a black belt along the waist that
+// runs under the pane and the channel both, so the channel stands on it.
+local door(id, front, back, body, glass, channel, pullInset, byPiece={}) =
   local pins = kit.hingePins('hinge', 'y', [front, hb.floor + 0.2 * (hb.waist - hb.floor), hb.side], [front, hb.floor + 0.8 * (hb.waist - hb.floor), hb.side]);
   local trims = [p for p in body if p.id == 'trim'];
   assert std.length(trims) == 1 : id + ' needs one main trim piece to mount its inner pull';
   local pull = doorPull(trims[0], pullInset);
+  local beltEnds = [p[0] for p in glass if p[1] == hb.waist] + [channel.min[0], channel.max[0]];
+  local belt = box('belt', 'trim', [std.foldl(std.min, beltEnds, beltEnds[0]), hb.waist - kit.grain, channelIn],
+                   [std.foldl(std.max, beltEnds, beltEnds[0]), hb.waist, hb.skin]);
   local pieces = body + [
+    belt,
+    channel,
     prism('glass', 'glass', glass, [well.lip, well.lip + 0.01]),
     box('handle', 'trim', [back + 0.08, 0.86, hb.side], [back + 0.2, 0.89, hb.side + 0.015]),
   ] + pins + pull.pieces;
-  local mass = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin), byPiece + pull.byPiece);
+  local mass = glazedDoorMass(pieces, face(doubleSkin, hb.side - hb.skin), byPiece + pull.byPiece + {
+    // Count the belt by its top and the channel by its side face and its return across the door.
+    belt: face(card, kit.grain),
+    channel: boxSheets(channel, card, [1, 0, 1]),
+  });
   compound(id, mass, pieces, paintFinish + { pull: 'plastic-charcoal' }, motion=kit.motion.hinge(pins, 'near', opens.door));
 // Seat the front pane against the rear edge of the A-pillar, far enough inboard to swing past the fixed mirror.
 // Below the waist relieve the free inner corner by a whole cell; only the outer lip passes over the B-pillar.
 // Above it the greenhouse steps in, so the channel goes no further out than the B-pillar's face and, being inside it,
-// stands off the pillar by its swing. The belt runs back with the channel so that the channel sits on it.
-local paneFront = 0.66;  // a_pillar at the waist
-local postFace = hb.glassOut + 0.02;  // b_pillar
-local channelIn = well.lip - 0.01;  // catch the pane's inner voxel column
+// stands off the pillar by its swing. The B-pillar's face is off the grain, so the stand-off is checked to hold no
+// cell centre, which would open a slot between them.
 local rebate = hb.bFront + kit.grain;
 local paneBack = rebate + kit.grain;
-local channel = box('channel', 'trim', [hb.bFront + kit.swingStandOff(hb.cowl - hb.bFront, hb.side - channelIn), hb.waist, channelIn],
-                    [paneBack, doorWindowTop, postFace]);
+local frontChannel = box('channel', 'trim', [hb.bFront + kit.swingStandOff(hb.cowl - hb.bFront, hb.side - channelIn), hb.waist, channelIn],
+                         [paneBack, doorWindowTop, postFace]);
+assert std.ceil(hb.bFront / kit.grain - 0.5) > std.floor(frontChannel.min[0] / kit.grain - 0.5)
+       : "the front door channel's stand-off from the B-pillar holds a cell centre";
 local frontDoor = door('hatchback_front_door', hb.cowl, hb.bFront, [
   box('skin', 'paint', [rebate, hb.floor, hb.skin], [hb.cowl, hb.waist, hb.side]),
   box('lip', 'paint', [hb.bFront, hb.floor, postFace], [rebate, hb.waist, hb.side]),
   box('trim', 'trim', [rebate, hb.floor + 0.02, well.lip], [hb.cowl - 0.02, hb.waist - kit.grain, hb.skin]),
-  box('belt', 'trim', [channel.min[0], hb.waist - kit.grain, channelIn], [paneFront, hb.waist, hb.skin]),
-  channel,
 ], [
   [paneBack, hb.waist], [paneFront, hb.waist], [paneFront - atRail * hb.aLean, doorWindowTop], [paneBack, doorWindowTop],
-], pullInset=4 * kit.grain, byPiece={
-  // Count the lip by its side face, the belt by its top and the channel by its side face and its return across the door.
+], frontChannel, pullInset=4 * kit.grain, byPiece={
+  // Count the lip by its side face.
   lip: face(doubleSkin, hb.side - postFace),
-  belt: face(card, kit.grain), channel: boxSheets(channel, card, [1, 0, 1]),
 }) + { title: 'Hatchback front door' };
-// Seat the rear pane on a belt like the front's, ending with the pane. The belt's inner corner sits deeper than the
+// The rear pane's back edge stands off the C-pillar by its swing. The belt's inner corner there sits deeper than the
 // pane's but further from the pins, so the pane's stand-off also clears it from door_rebate.
 local rearPaneBack = hb.cWaist + rearPaneClear;
 assert kit.swingStandOff(hb.bRear - rearPaneBack, hb.side - channelIn) <= rearPaneClear : 'rear belt must swing clear of door_rebate';
-local rearBelt = box('belt', 'trim', [rearPaneBack, hb.waist - kit.grain, channelIn], [hb.bRear, hb.waist, hb.skin]);
+// The rear pane stops short of the B-pillar by the front channel's width, and its channel fills that. At the hinge,
+// the door's inboard side swings away from the pillar, so the channel stands flush against it.
+local rearPaneFront = hb.bRear - (paneBack - hb.bFront);
 local rearDoor = door('hatchback_rear_door', hb.bRear, hb.cWaist,
                       rearLayer('skin', 'paint', [hb.skin, hb.side], 0, hb.waist)
-                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain) + [rearBelt],
-                      [[rearPaneBack, hb.waist], [hb.bRear, hb.waist], [hb.bRear, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
-                      pullInset=3 * kit.grain, byPiece={
-                        // Count the belt by its top, as on the front door.
-                        belt: face(card, kit.grain),
-                      }) + { title: 'Hatchback rear door' };
+                      + rearLayer('trim', 'trim', [well.lip, hb.skin], 0.02, hb.waist - kit.grain),
+                      [[rearPaneBack, hb.waist], [rearPaneFront, hb.waist], [rearPaneFront, doorWindowTop], [cPillarTop + rearPaneClear, doorWindowTop]],
+                      box('channel', 'trim', [rearPaneFront, hb.waist, channelIn], [hb.bRear, doorWindowTop, postFace]),
+                      pullInset=3 * kit.grain) + { title: 'Hatchback rear door' };
 
 // Pivot at the roof's lower rear corner: the glass under the roof swings down as the exposed edge lifts.
 local tailgatePins = kit.hingePins('hinge', 'z', [hb.roofRear, hb.roof, 0.7 * hb.hatchSide], [hb.roofRear, hb.roof, -0.7 * hb.hatchSide]);
@@ -429,9 +503,7 @@ local bonnetPieces = [
   prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - bonnetThick], [2.0, hb.hood(2.0) - bonnetThick], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-hb.skin, hb.skin]),
 ] + bonnetPins;
 // Estimated 0.8 mm outer steel skin plus ~50% skeletal inner reinforcement frame (1.2 mm effective gauge) and 10 mm steel pins.
-local bonnetMass =
-  local pin = { kgPerM3: 7850 * std.pow(0.005 / kit.grain, 2) };
-  kit.weigh(bonnetPieces, { paint: steel(1.2) }, { hinge_a: pin, hinge_b: pin });
+local bonnetMass = kit.weigh(bonnetPieces, { paint: steel(1.2) }, { hinge_a: pinMass, hinge_b: pinMass });
 local bonnet = compound('hatchback_bonnet', bonnetMass, bonnetPieces, { paint: 'paint-oxblood' }, motion=kit.motion.hinge(bonnetPins, 'up', opens.bonnet)) + { title: 'Hatchback bonnet' };
 // Follow `hb.hood(x)` continuously from the A-post to the nose, and cut out the front bumper bar (x >= 1.95, y <= 0.55).
 local frontWingPieces = [
@@ -439,7 +511,8 @@ local frontWingPieces = [
   prism('arch', 'paint', [[hb.frontAxle - hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.archTop], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)], [hb.frontAxle - hb.arch, hb.hood(hb.frontAxle - hb.arch)]], [hb.skin, hb.side]),
   box('nose_lower', 'paint', [hb.frontAxle + hb.arch, 0.35, hb.skin], [1.95, 0.55, hb.side]),
   prism('nose_upper', 'paint', [[hb.frontAxle + hb.arch, 0.55], [2.0, 0.55], [2.0, hb.hood(2.0)], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)]], [hb.skin, hb.side]),
-];
+] + bodyShape.aftCorner('corner_aft', 'paint', hb.frontAxle, [hb.skin, hb.side])
+  + bodyShape.foreCorner('corner_fore', 'paint', hb.frontAxle, [hb.skin, hb.side]);
 // Single-skin 0.8 mm bolt-on outer steel pressing weighed by its drawn side face.
 local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
 local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
@@ -454,15 +527,20 @@ local frontBumperPieces =
   ]);
 local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: card });
 local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
-local rearBumper = compound('hatchback_rear_bumper', 5, [
-  box('bar', 'paint', [hb.rear, 0.25, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
-], paintFinish) + { title: 'Hatchback rear bumper' };
+// The bar is notched at its foot for the exhaust's tip, which leaves through it.
+local rearBumperPieces = notched(
+  box('bar', 'paint', [hb.rear, tail.bumperBottom, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
+  cellLinesRound(exhaustRun.z, exhaustTip.radius),
+  cellLinesRound(exhaustRun.tailY, exhaustTip.radius)[1],
+);
+// Weigh every piece by its bar face: a narrow notch leaves pieces thinner across than the bar is deep.
+local rearBumperMass = kit.weigh(rearBumperPieces, { paint: face(steel(1.2), tail.bumperFront - hb.rear) });
+local rearBumper = compound('hatchback_rear_bumper', rearBumperMass, rearBumperPieces, paintFinish) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
-local wheelAxisY = 0.316;
 local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, wheelAxisY, 0]);
 local strutPieces = [
   box('lower_arm', 'arm', [1, 0.1875, 0.53125], [1.46875, 0.25, 0.625]),
@@ -471,7 +549,7 @@ local strutPieces = [
   box('knuckle', 'steel', [1.1875, 0.25, 0.5625], [1.28125, 0.40625, 0.65625]),
   box('caliper_lug', 'steel', [1.125, 0.28125, 0.59375], [1.1875, 0.34375, 0.65625]),
   drive('bearing', 'steel', 0.04, 0.65625, 0.6875),
-  turned('damper', 'spring', 'y', disc(0.035, 0.40625, 0.75), [hb.frontAxle, 0, 0.59]),
+  turned('damper', 'spring', 'y', disc(damper.radius, 0.40625, 0.75), [hb.frontAxle, 0, damper.z]),
 ];
 // Estimated steel fractions: ribbed carrier and lug 40%, bearing races and hub 65%,
 // damper (tube, rod and spring together) 30%. One 2 mm arm section, open at x ends.
@@ -556,13 +634,13 @@ local gearbox = compound('hatchback_gearbox', gearMass, gearPieces, { casting: '
 
 // A 4 mm wall inside the 48 mm shaft envelope; joint bands roughly 60% steel.
 local halfShaft(side, inner, start, outer, end) =
-  local radius = 0.024, wall = 0.004;
+  local wall = 0.004;
   local pieces = [
     drive('inner_joint', 'joint', 0.04, std.min(inner, start), std.max(inner, start)),
-    drive('shaft', 'tube', radius, std.min(start, outer), std.max(start, outer)),
+    drive('shaft', 'tube', halfShaftRadius, std.min(start, outer), std.max(start, outer)),
     drive('outer_joint', 'joint', 0.04, std.min(outer, end), std.max(outer, end)),
   ];
-  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: pipeFill(radius, wall) });
+  local mass = kit.weigh(pieces, { joint: steelFill(0.6), tube: pipeFill(halfShaftRadius, wall) });
   compound('hatchback_half_shaft_' + side, mass, pieces, { joint: 'steel-grey', tube: 'paint-charcoal' })
   + { title: 'Hatchback ' + side + ' half shaft' };
 local nearShaft = halfShaft('near', finalDrive.max[2], -0.25, 0.53125, 0.5625);
@@ -604,34 +682,34 @@ local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMa
 local fuelTank = compound('hatchback_fuel_tank', 8, [
   box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
 ], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
-// The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet), run from a collector on the
-// front face of the head, down ahead of the sump and back under both shafts, the floor pan and the beam. The
-// converter hangs ahead of the floor pan, where the run sits higher, and the run steps down under the pan and up
-// behind the beam to the muffler and the tail under the bumper. Straps welded to the pipe bear on the floor pan and
-// the boot floor. It stays one part, weighed by what it draws rather than by the kit's flat masses.
-local exhaustRun = { z: 0.075, downpipeX: 1.672, bayY: 0.185, panFrontX: 0.75, panY: 0.15, beamX: -1.2, bootY: 0.19, tailX: -2.1 };
+// The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet) on the run laid out with the
+// floor, from a collector on the head. The converter hangs behind the front wheels, where the bay leaves it room. It
+// stays one part, weighed by what it draws rather than by the kit's flat masses.
 local exhaustRoute = [
   [exhaustRun.downpipeX, 0.72, exhaustRun.z],
   [exhaustRun.downpipeX, exhaustRun.bayY, exhaustRun.z],
   [exhaustRun.panFrontX, exhaustRun.bayY, exhaustRun.z],
   [exhaustRun.panFrontX, exhaustRun.panY, exhaustRun.z],
   [exhaustRun.beamX, exhaustRun.panY, exhaustRun.z],
-  [exhaustRun.beamX, exhaustRun.bootY, exhaustRun.z],
-  [exhaustRun.tailX, exhaustRun.bootY, exhaustRun.z],
+  [exhaustRun.beamX, exhaustRun.tailY, exhaustRun.z],
+  [exhaustRun.tailX, exhaustRun.tailY, exhaustRun.z],
 ];
-// A strap two grains long from the middle of the pipe, at `pipeY`, up to the floor above it at `floorY`.
-local exhaustStrap(x, pipeY, floorY) = { min: [x, pipeY, 0.05], max: [x + 2 * kit.grain, floorY, 0.1] };
-local exhaustClass = 'light';
+// A strap two grains long and the pipe's cell wide from the middle of the pipe, at `pipeY`, up to the floor above it
+// at `floorY`.
+local exhaustStrap(x, pipeY, floorY) = {
+  min: [x, pipeY, exhaustRun.z - kit.grain / 2],
+  max: [x + 2 * kit.grain, floorY, exhaustRun.z + kit.grain / 2],
+};
 local exhaustBack(point) = exhaustKit.backFromTail('hatchback_exhaust', exhaustRoute, point);
 local exhaustDrawn = exhaustKit.fused('hatchback_exhaust', {
   class: exhaustClass,
   route: exhaustRoute,
   cat: exhaustBack([1.0, exhaustRun.bayY, exhaustRun.z]),
-  muffler: exhaustBack([-1.6, exhaustRun.bootY, exhaustRun.z]),
+  muffler: exhaustBack([-1.6, exhaustRun.tailY, exhaustRun.z]),
   brackets: [
-    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, exhaustRun.panY, 0.2),
-    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, exhaustRun.bootY, 0.38),
-    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, exhaustRun.bootY, 0.38),
+    { pipe: 'mid_pipe' } + exhaustStrap(-0.25, exhaustRun.panY, floorTunnel.roof),
+    { pipe: 'mid_pipe' } + exhaustStrap(-1.34375, exhaustRun.tailY, 0.38),
+    { pipe: 'tailpipe' } + exhaustStrap(-1.90625, exhaustRun.tailY, 0.38),
   ],
 });
 local exhaustPieces = exhaustDrawn.pieces + [
@@ -670,8 +748,8 @@ local exhaustConverter =
   local brick = std.pi * std.pow(cat.radius - 0.0015, 2) * (cat.length - 2 * cat.taper);
   steelFill(skin * 0.0015 / kit.measure(can).volume) + { itemsKg: brick * 500 };
 local exhaustMass = kit.weigh(exhaustPieces, {
-  pipe: pipeFill(exhaustClasses[exhaustClass].pipe.radius, 0.0015),
-  tip: pipeFill(exhaustClasses[exhaustClass].tip.radius, 0.0015),
+  pipe: pipeFill(exhaustPipe.radius, 0.0015),
+  tip: pipeFill(exhaustTip.radius, 0.0015),
   muffler: exhaustMuffler,
   converter: exhaustConverter,
   collector: steelFill(0.25),
