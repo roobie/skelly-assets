@@ -203,8 +203,8 @@ A packaged item without its print reads as a blank box, so a catalogue row can n
 carries its print and the text, which defaults to the model's title. The label travels as metadata beside
 the GLB, never as lettering in its geometry: each consumer draws text in its own renderer and font, and relabelling a
 row leaves the model's bytes alone. See `tools/packages/thing-authoring-tool/src/catalogue.ts`, `ItemSchema`, and
-`tools/packages/thing-core/src/schema.ts`, `NeutralModelSchema`; the showcase draws it in `site/app.js`,
-`printedLabel`.
+`tools/packages/thing-core/src/schema.ts`, `NeutralModelSchema`. The showcase draws it with
+`printedLabel` in `site/render.mjs`.
 
 ### Shared turned look and fit limits
 
@@ -271,7 +271,8 @@ other, so a release is known to be reproducible from its tag. A tag's two builds
 nothing short of that proves the release reproduces.
 
 Each release's notes, also kept in `CHANGELOG.md`, say what moving a pin to it changes, breaking changes first, so a
-consumer can upgrade without reading the code. Every PR adds its own change note for them; see `changes/README.md`.
+consumer can upgrade without reading the code. A PR adds a change note or updates a pending one unless it carries
+the `no-changelog` label. See `changes/README.md` for when each applies.
 
 A release also carries `model-history.json`, which tells each model's and vehicle's introduction and last change, so
 the showcase can show them without a consumer diffing releases. The tag build extends the previous release's file, so
