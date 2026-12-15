@@ -43,6 +43,24 @@ describe('vehicle schema factories', () => {
       expect(safeParse(schema, { ...row, fittings: [invalid] }).success).toBe(false);
   });
 
+  it('keeps a load-out as a slot -> item map, absent when empty, and refuses behind', () => {
+    const stowed = { left: 'fixture_can', right: 'fixture_jack' };
+    expect(parse(schema, { ...row, fittings: [{ ...fitting, stowed }] }).fittings[0]!.stowed).toEqual(stowed);
+    for (const invalid of [
+      { ...fitting, stowed: {} },
+      { ...fitting, stowed: ['fixture_can'] },
+      { ...fitting, stowed: { Left: 'fixture_can' } },
+      { ...fitting, stowed: { left: 'Fixture Can' } },
+      { ...fitting, stowed: { left: '' } },
+      { ...fitting, stowed: { left: 7 } },
+      { ...fitting, stowed: null },
+      { ...fitting, stowed: { left: 'fixture_can', constructor: 'fixture_jack' } },
+      { ...fitting, stowed: JSON.parse('{"left":"fixture_can","__proto__":"fixture_jack"}') },
+      { ...fitting, stowed: { left: 'fixture_can' }, behind: 'hatch' },
+    ])
+      expect(safeParse(schema, { ...row, fittings: [invalid] }).success).toBe(false);
+  });
+
   it("refuses service metadata, which stays the game's", () => {
     const service = { name: 'Wheel', mount: 'wheel', durationSimSeconds: 12, qualities: { wrenching: 1 } };
     expect(safeParse(schema, { ...row, fittings: [{ ...fitting, service }] }).success).toBe(false);
