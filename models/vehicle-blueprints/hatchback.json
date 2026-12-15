@@ -268,6 +268,18 @@
     },
     {
       "at": [
+        0.35375,
+        0.78,
+        0.37
+      ],
+      "id": "steering_column",
+      "part": "hatchback_steering_column",
+      "supportedBy": [
+        "dash_beam"
+      ]
+    },
+    {
+      "at": [
         0.3,
         0.78,
         0.37
@@ -275,7 +287,7 @@
       "id": "steering_wheel",
       "part": "steering_wheel",
       "supportedBy": [
-        "dashboard"
+        "steering_column"
       ]
     },
     {
