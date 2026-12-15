@@ -5,7 +5,7 @@ import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
 import { assemblyProperties, drawnVolumeM3, modelParts } from '@skelly/thing-export/physical.ts';
 import { loadRecipe, type RecipeRow, recipeAsset, recipeOptions, recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import { modelStowage } from '@skelly/thing-export/stowage.ts';
-import { literal, optional, parse, picklist, strictObject } from 'valibot';
+import { check, literal, optional, parse, picklist, pipe, strictObject } from 'valibot';
 import {
   buildItem,
   type Catalogue,
@@ -60,6 +60,9 @@ export const exportItem = (
     readonly pieces?: PieceParams | undefined;
   } = {},
 ) => {
+  if (pieces && !collision) {
+    throw new Error(PIECES_NEED_COLLISION(item.id));
+  }
   const building = itemBuilding(item, settings);
   const built = buildItem(item, settings, voxel);
   const { report, masses, handling, label, drawn, glow, paintable } = built;
@@ -109,9 +112,6 @@ export const exportItem = (
       return [id, ballast === undefined ? part : { ...part, ballast }];
     }),
   );
-  if (pieces && !collision) {
-    throw new Error(`${item.id}: collision pieces cut the baked collision, which the row did not ask for`);
-  }
   if (collision && item.exportMass !== 'parts') {
     throw new Error(`${item.id}: baked collision travels with exported parts`);
   }
@@ -137,12 +137,17 @@ export const exportItem = (
     physical: { ...assemblyProperties(parts), volumeM3: drawnVolumeM3(report.resolved, drawn) },
   };
 };
-const itemOptions = strictObject({
-  mass: picklist(['parts', 'inventory-atom']),
-  collision: optional(literal(true)),
-  density: optional(DensityBoundsSchema),
-  pieces: optional(PieceParamsSchema),
-});
+const PIECES_NEED_COLLISION = (id: string) =>
+  `${id}: collision pieces cut the baked collision, which the row did not ask for`;
+const itemOptions = pipe(
+  strictObject({
+    mass: picklist(['parts', 'inventory-atom']),
+    collision: optional(literal(true)),
+    density: optional(DensityBoundsSchema),
+    pieces: optional(PieceParamsSchema),
+  }),
+  check(({ collision, pieces }) => collision === true || pieces === undefined, 'collision pieces need baked collision'),
+);
 /**
  * An item row's export against a catalogue, and its inputs: what the export reads besides code and the row, namely its
  * item, the catalogue settings and the materials it may name. A material counts when its id occurs anywhere in the

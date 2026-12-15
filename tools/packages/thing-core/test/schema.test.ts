@@ -54,6 +54,33 @@ describe('neutral model envelope', () => {
     ).toBe(false);
   });
 
+  it('accepts a convex collision piece only when each face names distinct vertices the piece has', () => {
+    const tetrahedron = {
+      vertices: [
+        [0, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      faces: [
+        [0, 2, 1],
+        [0, 1, 3],
+        [0, 3, 2],
+        [1, 2, 3],
+      ],
+    };
+    const withPiece = (piece: object) =>
+      safeParse(NeutralModelSchema, {
+        ...model,
+        parts: { body: { ...model.parts.body, collisionPieces: [piece] } },
+      }).success;
+    expect(withPiece(tetrahedron)).toBe(true);
+    expect(withPiece({ ...tetrahedron, steep: true })).toBe(true);
+    expect(withPiece({ ...tetrahedron, faces: [...tetrahedron.faces.slice(0, 3), [1, 2, 4]] })).toBe(false);
+    expect(withPiece({ ...tetrahedron, faces: [...tetrahedron.faces.slice(0, 3), [1, 2, 2]] })).toBe(false);
+    expect(withPiece({ ...tetrahedron, steep: false })).toBe(false);
+  });
+
   it('rejects nonfinite model-frame coordinates', () => {
     expect(safeParse(NeutralModelSchema, model).success).toBe(true);
     expect(

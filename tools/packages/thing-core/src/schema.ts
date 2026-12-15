@@ -92,6 +92,7 @@ export const ModelPieceSchema = pipe(
     ({ vertices, faces }) => faces.every((face) => face.every((index) => index < vertices.length)),
     'a face names a vertex the piece lacks',
   ),
+  check(({ faces }) => faces.every((face) => new Set(face).size === face.length), 'a face repeats a vertex'),
 );
 
 /**

@@ -16,8 +16,8 @@ export class Occupancy {
   readonly steps: readonly number[];
 
   constructor(cells: readonly Int3[]) {
-    const low = [Infinity, Infinity, Infinity];
-    const high = [-Infinity, -Infinity, -Infinity];
+    const low = cells.length === 0 ? [0, 0, 0] : [Infinity, Infinity, Infinity];
+    const high = cells.length === 0 ? [0, 0, 0] : [-Infinity, -Infinity, -Infinity];
     for (const cell of cells) {
       for (const axis of [0, 1, 2]) {
         low[axis] = Math.min(low[axis]!, cell[axis]!);

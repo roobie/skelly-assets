@@ -299,56 +299,59 @@ const boxHull = (low: Int3, high: Int3): LatticeHull =>
   )!;
 
 /**
- * Where the boxes' flat steps stand in for a continuous face. The hull of the cells, which they replace, shows the
- * continuous faces: a box whose exposed top lies at most a cell under one that rises more steeply than the walkable
- * slope, and under its polygon, is such a step. `up` is the model's up in the lattice's frame.
+ * Where the boxes' flat steps stand in for a continuous face. The convex hulls of the cells they replace show the
+ * continuous faces: a box is a step when it has exposed top cells (solid below, empty above) and every one lies at
+ * most a cell from a face, and two cells from its polygon, that rises more steeply than the walkable slope: hulls of
+ * stairs quantize the slope, so a step's own piece may read gentler than the face it belongs to and its neighbour's
+ * must speak for it, and a steep face is long in the cells it spans. `up` is the model's up in the lattice's frame.
  */
 const steepBoxes = (
   occupancy: Occupancy,
-  hull: LatticeHull,
+  hulls: readonly LatticeHull[],
   boxes: readonly CellBox[],
   { walkableSlopeDegrees }: PieceParams,
   up: Vec3,
 ): boolean[] => {
   const floor = Math.cos((walkableSlopeDegrees * Math.PI) / 180);
-  const steep = hull.planes.flatMap(({ normal }, face) => {
-    const lift = dotOf(normal, up) / Math.hypot(...normal);
-    return lift > SLOPE_TOLERANCE && lift < floor - SLOPE_TOLERANCE ? [face] : [];
-  });
+  const steep = hulls.flatMap((hull) =>
+    hull.planes.flatMap((plane, face) => {
+      const lift = dotOf(plane.normal, up) / Math.hypot(...plane.normal);
+      return lift > SLOPE_TOLERANCE && lift < floor - SLOPE_TOLERANCE
+        ? [{ plane, corners: hull.faces[face]!.map((vertex) => hull.vertices[vertex]!) }]
+        : [];
+    }),
+  );
   const axis = [0, 1, 2].reduce((best, candidate) =>
     Math.abs(up[candidate]!) > Math.abs(up[best]!) ? candidate : best,
   );
   const sign = Math.sign(up[axis]!);
   const stride = [occupancy.size[1] * occupancy.size[2], occupancy.size[2], 1][axis]! * sign;
+  const underSteepFace = (cell: Int3): boolean => {
+    // Twice the centre of the cell's top face, so every coordinate stays an integer.
+    const centre = cell.map((x, at) => (at === axis ? 2 * (sign > 0 ? x + 1 : x) : 2 * x + 1)) as unknown as Int3;
+    return steep.some(({ plane: { normal, offset }, corners }) => {
+      const normalSquared = dotOf(normal, normal);
+      const apart = 2 * offset - dotOf(normal, centre);
+      return (
+        apart * apart <= 4 * normalSquared &&
+        corners.every((corner, at) => {
+          const doubled = corner.map((x) => 2 * x) as unknown as Int3;
+          const next = corners[(at + 1) % corners.length]!.map((x) => 2 * x) as unknown as Int3;
+          const edge = subtract(next, doubled);
+          const beyond = dotOf(crossOf(edge, subtract(centre, doubled)), normal);
+          return beyond >= 0 || beyond * beyond <= 16 * dotOf(edge, edge) * normalSquared;
+        })
+      );
+    });
+  };
   return boxes.map(({ low, high }) => {
     const layer = sign > 0 ? high[axis]! - 1 : low[axis]!;
     const from: [number, number, number] = [low[0], low[1], low[2]];
     const to: [number, number, number] = [high[0], high[1], high[2]];
     from[axis] = layer;
     to[axis] = layer + 1;
-    if (!cellsIn(occupancy, from, to).some((index) => occupancy.solid[index + stride] === 0)) {
-      return false;
-    }
-    // Twice the centre of the top face, so every coordinate stays an integer.
-    const centre: Int3 = [
-      axis === 0 ? 2 * (sign > 0 ? high[0] : low[0]) : low[0] + high[0],
-      axis === 1 ? 2 * (sign > 0 ? high[1] : low[1]) : low[1] + high[1],
-      axis === 2 ? 2 * (sign > 0 ? high[2] : low[2]) : low[2] + high[2],
-    ];
-    return steep.some((face) => {
-      const { normal, offset } = hull.planes[face]!;
-      const below = 2 * offset - dotOf(normal, centre);
-      const corners = hull.faces[face]!.map((vertex) => hull.vertices[vertex]!);
-      return (
-        below >= 0 &&
-        below * below <= 4 * dotOf(normal, normal) &&
-        corners.every((corner, at) => {
-          const doubled = corner.map((x) => 2 * x) as unknown as Int3;
-          const next = corners[(at + 1) % corners.length]!.map((x) => 2 * x) as unknown as Int3;
-          return dotOf(crossOf(subtract(next, doubled), subtract(centre, doubled)), normal) >= 0;
-        })
-      );
-    });
+    const exposed = cellsIn(occupancy, from, to).filter((index) => occupancy.solid[index + stride] === 0);
+    return exposed.length > 0 && exposed.every((index) => underSteepFace(occupancy.cellOf(index)));
   });
 };
 
@@ -371,7 +374,16 @@ const decompose = (context: Decomposition, cells: Cells, depth: number): Lattice
     }
     if (depth >= params.maxDepth) {
       const boxes = boxesOf(occupancy, component);
-      const steep = steepBoxes(occupancy, hull, boxes, params, context.up);
+      // The component is concave, so its own hull bridges its openings: the continuous faces are those of the
+      // pieces it would cut into without a depth cap.
+      const uncapped = decompose({ ...context, params: { ...params, maxDepth: Infinity } }, component, depth);
+      const steep = steepBoxes(
+        occupancy,
+        uncapped.map((piece) => piece.hull),
+        boxes,
+        params,
+        context.up,
+      );
       return boxes.map(({ low, high }, at) => ({ hull: boxHull(low, high), steep: steep[at]!, fallback: true }));
     }
     const { axis, at } = cutFor(occupancy, component, overreachOf(occupancy, hull, OPEN_ENDED));

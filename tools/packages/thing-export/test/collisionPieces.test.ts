@@ -197,25 +197,60 @@ describe('convex collision pieces of drawn voxels', () => {
     expect(anyHolds(boxes, passage)).toBe(false);
   });
 
-  it('marks the boxes under a ramp steeper than the walkable slope and none under a gentler one', () => {
-    // A ramp rising `rise` over a metre of the raised chassis's slab, standing on its top face.
-    const ramped = (rise: number): readonly Solid[] => [
-      ...raised,
-      {
+  describe('where boxes stand in for a continuous face', () => {
+    const SLAB_TOP = 0.9;
+    // A ramp of the given `rise` over a metre of run, on the raised chassis's slab.
+    const ramps: Record<string, (rise: number) => Solid> = {
+      '+x': (rise) => ({
         id: 'ramp',
         kind: 'extruded-polygon',
         profile: [
-          [0, 0.9],
-          [1, 0.9],
-          [0, 0.9 + rise],
+          [0, SLAB_TOP],
+          [1, SLAB_TOP],
+          [0, SLAB_TOP + rise],
         ],
         z: [-0.4, 0.4],
-      },
-    ];
-    const steepPieces = (rise: number) =>
-      piecesOf(ramped(rise), { ...PARAMS, maxDepth: 0 }).pieces.filter(({ steep }) => steep);
-    expect(steepPieces(1.7).length).toBeGreaterThan(0);
-    expect(steepPieces(0.4)).toHaveLength(0);
+      }),
+      '+z': (rise) => ({
+        id: 'ramp',
+        kind: 'extruded-polygon',
+        axis: 'x',
+        profile: [
+          [SLAB_TOP, -0.4],
+          [SLAB_TOP + rise, 0.6],
+          [SLAB_TOP, 0.6],
+        ],
+        z: [-0.4, 0.4],
+      }),
+      '-z': (rise) => ({
+        id: 'ramp',
+        kind: 'extruded-polygon',
+        axis: 'x',
+        profile: [
+          [SLAB_TOP, 0.4],
+          [SLAB_TOP, -0.6],
+          [SLAB_TOP + rise, -0.6],
+        ],
+        z: [-0.4, 0.4],
+      }),
+    };
+    // The boxes whose tops are steps of the ramp, rather than of the slab it stands on.
+    const stepsOf = (facing: string, rise: number) =>
+      modelPieces([...raised, ramps[facing]!(rise)], { ...PARAMS, maxDepth: 0 }).filter(
+        ({ vertices }) => Math.max(...vertices.map((vertex) => vertex[1]!)) > SLAB_TOP + 1.5 * GRAIN,
+      );
+
+    it.each(Object.keys(ramps))('marks every step of a steep ramp facing %s', (facing) => {
+      const steps = stepsOf(facing, 1.7);
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps.every(({ steep }) => steep)).toBe(true);
+    });
+
+    it.each(Object.keys(ramps))('marks no step of a ramp facing %s that is walkable', (facing) => {
+      const steps = stepsOf(facing, 0.4);
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps.some(({ steep }) => steep)).toBe(false);
+    });
   });
 
   it('hulls a slope of one-cell steps whole, since it stands off the solid by one cell at most', () => {
@@ -247,5 +282,14 @@ describe('convex collision pieces of drawn voxels', () => {
     expect(
       modelParts(resolved, (_id, part) => ({ part, massKg: 1 }), { collision: true }).host!.collisionPieces,
     ).toBeUndefined();
+  });
+
+  it('draws no pieces for a part whose voxels came out empty, and fails nothing', () => {
+    expect(voxelPieces([], PARAMS, UP).pieces).toEqual([]);
+    const empty: DrawnPart = {
+      voxels: { grain: GRAIN, origin: [0, 0, 0], cells: { size: 0, keys: () => [], voxelOf: () => [0, 0, 0] } },
+      smooth: [],
+    };
+    expect(collisionPieces(empty, IDENTITY, 1, PARAMS)).toEqual([]);
   });
 });
