@@ -50,7 +50,66 @@ test('slots that hold their kit apart and clear of the fit-out are sound, touchi
 test('a slot whose envelope reaches into another or into the fit-out at all is a problem', () => {
   assert.match(locker([shelfSlot('left', 0), shelfSlot('right', 0.395)]), /envelopes of left and right overlap/);
   const sunk = shelfSlot('left', 0, { min: [-0.005, -0.2, -0.15], max: [0.4, 0.2, 0.15] });
-  assert.match(locker([sunk]), /left: its envelope reaches \d+ mm into shelf/);
+  assert.match(locker([sunk]), /left: its envelope reaches 5 mm into shelf/);
+});
+
+// A slot at the origin: its envelope spans x -0.2..0.2, y 0..0.4 and z -0.15..0.15 of the vehicle.
+/** @type {Slot} */
+const ENVELOPE_AT_ORIGIN = {
+  id: 'jack',
+  accepts: ['machine'],
+  envelope: { min: [0, -0.2, -0.15], max: [0.4, 0.2, 0.15] },
+  frame: { position: [0, 0, 0], normal: [0, 1, 0], up: [1, 0, 0] },
+};
+/**
+ * Assert what the envelope reaches into a box pad, at each grain a build may draw on: the problems it reports, none
+ * when `mm` is omitted. The slot and the pad may both be moved by `by`, which must not change the reach.
+ * @param {Vec3} min
+ * @param {Vec3} max
+ * @param {string | undefined} mm
+ * @param {Vec3} [by]
+ */
+const assertReach = (min, max, mm, by = [0, 0, 0]) => {
+  const { frame } = ENVELOPE_AT_ORIGIN;
+  /** @type {Slot} */
+  const slot = { ...ENVELOPE_AT_ORIGIN, frame: { ...frame, position: perAxis((a) => frame.position[a] + by[a]) } };
+  /** @type {Piece} */
+  const pad = {
+    id: 'pad',
+    kind: 'box',
+    min: perAxis((a) => min[a] + by[a]),
+    max: perAxis((a) => max[a] + by[a]),
+  };
+  const expected = mm === undefined ? [] : [`fixture_locker.jack: its envelope reaches ${mm} mm into pad`];
+  for (const grain of [0.03125, 0.002])
+    assert.deepEqual(slotProblems({ id: 'fixture_locker', slots: [slot], pieces: [pad] }, grain), expected);
+};
+
+// A sliver thinner than a sampling step fell between the samples, so the jack slot sank into the pad unseen.
+test('an envelope sunk into a box piece is measured exactly along each axis, whatever the grain', () => {
+  assertReach([0.196, -1, -1], [1, 2, 1], '4');
+  assertReach([-1, 0.396, -1], [1, 2, 1], '4');
+  assertReach([-1, -1, 0.146], [1, 2, 1], '4');
+  assertReach([0.196, 0.396, 0.146], [1, 1, 1], '4');
+});
+
+test('a sliver is measured wherever the box piece sits', () => {
+  assertReach([0.196, -1, -1], [1, 2, 1], '4', [-7, 1.5, 0.25]);
+  assertReach([-0.1, 0.1, -0.001], [0.1, 0.2, 0.001], '2');
+  assertReach([-0.05, 0.1, -0.05], [0.05, 0.2, 0.05], '100');
+  assertReach([-1, -1, -1], [1, 2, 1], '300');
+});
+
+test('an envelope that touches a box piece, or stands clear of it, reaches nothing', () => {
+  assertReach([0.2, -1, -1], [1, 2, 1], undefined);
+  assertReach([0.201, -1, -1], [1, 2, 1], undefined);
+});
+
+// A reach is reported once it exceeds 2 µm, twice the numerical tolerance of a point's depth. The pad crosses the
+// envelope's y = 0 face, so its reach is its top, with no subtraction to round.
+test('a reach within the numerical tolerance is none, and a little over it is a problem', () => {
+  assertReach([-1, -1, -1], [1, 2e-6, 1], undefined);
+  assertReach([-1, -1, -1], [1, 3e-6, 1], '<1');
 });
 
 // Its slots are checked against one part's fit-out, which a row of several parts has not.

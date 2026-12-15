@@ -89,14 +89,20 @@ const SITE_PIECES = 'models/vehicles/site-pieces.json';
 export const readSitePieces = (root = repo) => JSON.parse(readFileSync(join(root, SITE_PIECES), 'utf8'));
 
 /**
- * The deepest point two solids share, as how far inside both it lies (m), or 0 when they share no more than `inside`:
- * a point must lie `inside` deep in both, and the solids are sampled every `step` m through the box they share.
+ * The deepest point two solids share, as how far inside both it lies (m), or 0 when they share no more than `inside`.
+ * Two boxes are read exactly: the deepest shared point is the centre of the box they share, half its smallest span
+ * inside both, so a sliver thinner than any step is still found. Other solids are sampled every `step` m through the
+ * box they share, where a point must lie `inside` deep in both, and a feature thinner than `step` may be missed.
  * @param {Solid} p
  * @param {Solid} q
  * @param {number} inside
  * @param {number} step
  */
 export function sharedDepth(p, q, inside, step) {
+  if (p.box && q.box) {
+    const thinnest = Math.min(...AXES.map((i) => Math.min(p.max[i], q.max[i]) - Math.max(p.min[i], q.min[i])));
+    return thinnest / 2 > inside ? thinnest / 2 : 0;
+  }
   const lo = perAxis((i) => Math.max(p.min[i], q.min[i]) + inside);
   const hi = perAxis((i) => Math.min(p.max[i], q.max[i]) - inside);
   if (AXES.some((i) => lo[i] > hi[i])) return 0;
