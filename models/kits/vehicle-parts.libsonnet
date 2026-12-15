@@ -766,8 +766,9 @@ local exhaustMass = kit.weigh(exhaustPieces, {
 }, {
   [p.id]: boxSheets(p, steel(2.5), [2, 0, 0]) for p in exhaustPieces if p.slot == 'bracket'
 });
+// The tip is tucked into the rear bumper's notch, where only its mouth shows: dark, so the notch reads as one opening.
 local exhaust = compound('hatchback_exhaust', exhaustMass, exhaustPieces,
-                         exhaustDrawn.finish + { collector: 'steel-heat-tint' }) + { title: 'Hatchback exhaust' };
+                         exhaustDrawn.finish + { collector: 'steel-heat-tint', tip: 'paint-charcoal' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
 local dashLowerX = 0.55;
