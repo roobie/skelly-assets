@@ -45,7 +45,8 @@ export type DensityBounds = InferOutput<typeof DensityBoundsSchema>;
 /**
  * Refuses a part whose authored mass its drawn voxels could not plausibly weigh: each voxel weighs between its
  * material's bounds, so a part's mass lies between the sums of them over its voxels. A voxel's material is its solid's
- * own, else its finish slot's.
+ * own, else its finish slot's. A part's declared ballast is mass no voxel draws, so only what it weighs without it is
+ * bounded.
  */
 export const checkDrawnDensity = (
   item: ToolItem,
@@ -70,7 +71,7 @@ export const checkDrawnDensity = (
       lightest += drawnVolume * (own?.min ?? bounds.min);
       heaviest += drawnVolume * (own?.max ?? bounds.max);
     }
-    const massKg = masses[id]!;
+    const massKg = part.ballast?.weighedKg ?? masses[id]!;
     if (massKg < lightest || massKg > heaviest) {
       throw new Error(
         `${item.id}/${id}: ${massKg} kg is implausible for its ${volume.toFixed(4)} m3 of drawn voxels, ` +
