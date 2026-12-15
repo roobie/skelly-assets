@@ -236,10 +236,22 @@
         0,
         0
       ],
+      "id": "dash_beam",
+      "part": "hatchback_dash_beam",
+      "supportedBy": [
+        "shell"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
       "id": "dashboard",
       "part": "hatchback_dashboard",
       "supportedBy": [
-        "shell"
+        "dash_beam"
       ]
     },
     {

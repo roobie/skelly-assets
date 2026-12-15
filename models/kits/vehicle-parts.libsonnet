@@ -829,11 +829,32 @@ local exhaust = compound('hatchback_exhaust', exhaustMass, exhaustPieces,
                          exhaustDrawn.finish + { collector: 'steel-heat-tint', tip: 'paint-charcoal' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
+// The cross-car beam bears on the bulkhead through a short box section at each end. Estimate 1.5 mm
+// steel for the square tube and 2 mm for the mounts, each open along its own axis.
+local dashTube = box('tube', 'steel', [0.59375, 0.6875, -0.6875], [0.65625, 0.75, 0.6875]);
+local dashMounts = bothSides([
+  box('mount', 'steel', [dashTube.max[0], dashTube.min[1], dashTube.max[2] - 3 * kit.grain],
+      [hb.cowl, dashTube.max[1], dashTube.max[2]]),
+]);
+local dashBeamPieces = [dashTube] + dashMounts;
+local dashBeamMass = kit.weigh(dashBeamPieces, {
+  steel: boxSheets(dashTube, steel(1.5), [2, 2, 0]),
+}, { [p.id]: boxSheets(p, steel(2), [0, 2, 2]) for p in dashMounts });
+local dashBeam = compound('hatchback_dash_beam', dashBeamMass, dashBeamPieces, { steel: 'steel-grey' })
+                 + { title: 'Hatchback dashboard beam' };
+
+// Recess the back of the lower fascia for the beam and its mounts. Keep the two ends closed.
 local dashLowerX = 0.55;
-local dashLower = box('lower', 'trim', [dashLowerX, tunnelTop, -0.74], [hb.cowl, 0.8, 0.74]);
+local dashSide = 0.74;
+local dashLower = box('lower', 'trim', [dashLowerX, tunnelTop, -dashSide], [hb.cowl, dashTube.min[1], dashSide]);
+local dashBand = box('band', 'trim', [dashLowerX, dashTube.min[1], dashTube.min[2]], [dashTube.min[0], dashTube.max[1], dashTube.max[2]]);
+local dashEnds = bothSides([
+  box('end', 'trim', [dashLowerX, dashTube.min[1], dashTube.max[2]], [hb.cowl, dashTube.max[1], dashSide]),
+]);
+local dashUpper = box('upper', 'trim', [dashLowerX, dashTube.max[1], -dashSide], [hb.cowl, 0.8, dashSide]);
 // Match the blueprint's instruments site: the board seats on a vehicle-cell boundary.
 local fasciaX = 14 * kit.grain;
-local dashTop = box('top', 'trim', [fasciaX, 0.8, -0.74], [hb.cowl, 0.92, 0.74]);
+local dashTop = box('top', 'trim', [fasciaX, 0.8, -dashSide], [hb.cowl, 0.92, dashSide]);
 local hood = prism('hood', 'trim', [[0.405, 0.92], [0.59, 0.92], [0.49, 0.97], [0.405, 0.97]], [0.235, 0.505]);
 local stack = box('stack', 'surround', [fasciaX, 0.59, -0.13], [dashLowerX, 0.8, 0.13]);
 // The radio and vents each get one vehicle cell behind their raised details.
@@ -844,8 +865,8 @@ local vent(id, z) = [
   box(id + '_bar', 'trim', [detailX, 0.85, z - 0.05], [panelX, 0.87, z + 0.05]),
 ];
 local console = box('console', 'trim', [0.1, tunnelTop, -tunnelSide], [dashLowerX, 0.55, tunnelSide]);
-local dashPieces = [
-  dashLower, dashTop, console,
+local dashPieces = [dashLower, dashBand, dashUpper] + dashEnds + [
+  dashTop, console,
   box('column', 'trim', [0.33, 0.74, 0.33], [dashLowerX, 0.82, 0.41]),
   hood, stack,
   box('radio', 'trim', [panelX, 0.71, -0.117], [fasciaX, 0.787, 0.117]),
@@ -875,10 +896,13 @@ local dashMass = kit.weigh(dashPieces, { trim: controlStock, surround: controlSt
   column: { closedKgPerM2: card.kgPerM2 },
   hood: { kgPerM3: card.kgPerM2 * hoodSkin / hoodSection.volume },
   stack: boxSheets(stack, card, [1, 1, 2]),
+  // The split adds no partitions. Count the cabin face and outer ends throughout, the bottom only once.
   lower: boxSheets(dashLower, card, [1, 1, 2]),
+  band: boxSheets(dashBand, card, [1, 0, 0]),
+  upper: boxSheets(dashUpper, card, [1, 0, 2]),
   top: boxSheets(dashTop, card, [1, 1 + overhangFraction, 2]),
   console: boxSheets(console, card, [1, 1, 2]),
-});
+} + { [p.id]: boxSheets(p, card, [1, 0, 1]) for p in dashEnds });
 local dashboard = compound('hatchback_dashboard', dashMass, dashPieces, {
   trim: 'plastic-black', surround: 'plastic-charcoal', face: 'plastic-grey',
 }) + { title: 'Hatchback dashboard' };
@@ -1278,6 +1302,7 @@ local rows = [
   gearOil,
   coolant,
   exhaust,
+  dashBeam,
   dashboard,
   instruments,
   rearSeat,
