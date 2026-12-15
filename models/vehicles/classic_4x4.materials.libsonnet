@@ -217,5 +217,5 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // (estimates), and oil in half its bore.
   damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },
   // The liquids it carries, in kg/m³: petrol, engine and gear oil, and a half-and-half antifreeze coolant.
-  fluids: { petrol: shared.petrol, oil: 870, gearOil: 880, coolant: 1070 },
+  fluids: { petrol: shared.petrol, oil: shared.oil, gearOil: shared.gearOil, coolant: 1070 },
 }

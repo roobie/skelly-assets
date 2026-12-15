@@ -186,6 +186,30 @@
         0,
         0
       ],
+      "id": "engine_oil",
+      "part": "hatchback_engine_oil",
+      "supportedBy": [
+        "engine"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "id": "gear_oil",
+      "part": "hatchback_gear_oil",
+      "supportedBy": [
+        "gearbox"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
       "id": "exhaust",
       "part": "hatchback_exhaust",
       "supportedBy": [

@@ -2,4 +2,6 @@
 {
   polythene: 950,
   petrol: 745,
+  oil: 870,
+  gearOil: 880,
 }
