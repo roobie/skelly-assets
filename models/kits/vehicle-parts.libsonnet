@@ -233,7 +233,7 @@ local notched(p, z, top) = [
   p + { id: p.id + '_over', min: [p.min[0], top, z[0]], max: [p.max[0], p.max[1], z[1]] },
 ];
 // The floor's tunnel and the bumper's notch stand across on the cell lines just outside the pipe and the tip, so that
-// they open the voxel export only by the cells the pipe and tip fill. The tunnel's roof stands a grain clear of the pipe.
+// they open the voxel export only by the cells the pipe and tip enter. The tunnel's roof stands a grain clear of the pipe.
 local cellLinesRound(centre, radius) = [std.floor((centre - radius) / kit.grain) * kit.grain, std.ceil((centre + radius) / kit.grain) * kit.grain];
 local floorTunnel = {
   z: cellLinesRound(exhaustRun.z, exhaustPipe.radius),
