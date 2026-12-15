@@ -58,6 +58,23 @@ Blueprints here carry no `service` metadata. Service is gameplay that ADR 0001
 leaves to the consuming game, so the schema has no `service` key and the editor
 refuses a blueprint that carries one.
 
+## Stowed equipment
+
+To add equipment, edit the saved JSON and reopen it. The table has no field for
+`stowed`. Set it on the fitting to a nonempty map from slot ID to item model ID, for
+example `"stowed": {"wheel": "wheel_205r16"}`. Omit the key for an empty carrier.
+Blueprint fittings reject `behind`.
+
+Moving, renaming or mirroring a fitting preserves its load through Save and Download.
+Pairing a loaded fitting is refused to avoid duplicating the equipment. Remove `stowed`
+in the saved file, reopen it and create the pair. Save again and assign each twin its
+own load in the file.
+
+The editor checks the shape of the map. Once the fitting is registered as a placement
+site, the placement build checks slots, item fit and pack dependencies under
+[ADR 0017](../../../docs/decisions/0017-stowage-slots.md). The consuming game decides
+whether it accepts the exported key.
+
 ## Pair choices are the author's
 
 Nothing in a fitting identifies which supports or dependents change sides.

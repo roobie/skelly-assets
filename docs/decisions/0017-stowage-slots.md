@@ -42,6 +42,10 @@ A vehicle site of a part with slots names its **load-out**, `stowed`, slot id to
 holds when it is spawned. After spawn the contents are the game's state; the asset says only what fits where and
 what was there to begin with.
 
+Blueprint fittings can carry the same `stowed` map as placement sites. The vehicle editor checks its shape and
+preserves it on export. It rejects `behind` on blueprint fittings. Registering a placement and accepting a load-out in
+a game are separate steps. See the [editor instructions](../../tools/packages/vehicle-authoring-tool/README.md#stowed-equipment).
+
 A far-side twin's part is reflected, but an item is a real thing and is never reflected: on the far twin it stands
 at the reflected point turned half a turn about the vertical. So the turned envelope must be the reflected one,
 which holds when each envelope is centred on its slot along the vehicle's length; the check holds every slot to it.
