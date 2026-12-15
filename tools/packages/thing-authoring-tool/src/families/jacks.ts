@@ -34,7 +34,7 @@ export const scissorJack = (params: Readonly<Record<string, string>>): readonly 
     throw new Error('Scissor jack links overhang the saddle');
   }
   // A pivot pin is scaled to the screw as a visual proportion, thinner than it, and its radius is checked against
-  // both plates so that it stays inside their thickness.
+  // both plates: the pins are partly inside the plates, and the guard keeps them short of the plates' outer faces.
   const pinRadius = (3 / 4) * d.screwRadius;
   if (pinRadius >= Math.min(d.baseThickness, d.saddleThickness)) {
     throw new Error('Scissor jack pivots reach outside its plates');
