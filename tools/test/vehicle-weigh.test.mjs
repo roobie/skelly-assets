@@ -132,12 +132,24 @@ test('ballast adds to a weighed part, spread over its pieces so its centre holds
   }
 });
 
+const tank = `local f = import 'models/vehicles/fluids.libsonnet';
+  local part = { pieces: [k.box('b', 'p', [0, 0, 1], [1, 0.1, 3]), k.box('a', 'p', [0, 0, 0], [1, 0.1, 1])],
+    finish: { p: 'steel-grey' } };
+  local holder(ids) = f.holder('tank', part, ids, [0, 0, 0], 0.5);
+  local fuel(ids) = f.liquid('fuel', 'Fuel', 1000, [holder(ids)]);`;
+
+test('a liquid holder selects pieces in drawing order and refuses any missing piece', () => {
+  assert.deepEqual(kit(`${tank} [p.id for p in holder(['a']).pieces]`), ['a']);
+  assert.deepEqual(kit(`${tank} [p.id for p in holder(['a', 'b']).pieces]`), ['b', 'a']);
+  for (const ids of [`['a', 'typo']`, `['typo']`]) {
+    assert.throws(() => kit(`${tank} holder(${ids}).pieces`), /liquid holder tank has no piece typo/);
+    assert.throws(() => kit(`${tank} fuel(${ids})`), /liquid holder tank has no piece typo/);
+  }
+});
+
 test('a liquid carries each filled piece under its holder-named id, by its volume, level and share', () => {
   // Pieces of 0.1 and 0.2 m³ half full of a liquid of 1000 kg/m³: 50 and 100 kg.
-  const tank = `{ pieces: [k.box('a', 'p', [0, 0, 0], [1, 0.1, 1]), k.box('b', 'p', [0, 0, 1], [1, 0.1, 3])],
-    finish: { p: 'steel-grey' } }`;
-  const row = kit(`local f = import 'models/vehicles/fluids.libsonnet';
-    f.liquid('fuel', 'Fuel', 1000, [f.holder('tank', ${tank}, ['a', 'b'], [0, 0, 0], 0.5)])`);
+  const row = kit(`${tank} fuel(['a', 'b'])`);
   const { tank_a, tank_b, ...others } = row.parts[0].pieceMassKg;
   assert.deepEqual(others, {});
   assert.equal(row.parts[0].massKg, 150);
