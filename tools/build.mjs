@@ -48,7 +48,7 @@ import {
   readRenames,
   soundManifest,
 } from './manifest.mjs';
-import { loadOpenings } from './openings.mjs';
+import { loadOpenings, openingProblems, readEntries } from './openings.mjs';
 import { readDependencies } from './packs.mjs';
 import { danglingPartItems } from './partItems.mjs';
 import { exportPlacements, readPlacements, readVehicleRows } from './placements.mjs';
@@ -613,6 +613,7 @@ async function main() {
       for (const message of rest.problems) console.log(`REST ${message}`);
       if (rest.problems.length > 0) failed = true;
       const placements = readPlacements(repo);
+      const entries = readEntries(out, models, placements);
       const finishes = await finishLibrary();
       const placed = exportPlacements({
         placements,
@@ -621,12 +622,15 @@ async function main() {
         dependsOn,
         vocabulary,
         stowage: loadOutStowage(out, models, placements),
-        openings: loadOpenings(out, models, placements),
+        openings: loadOpenings(entries),
         swings,
         finishes,
         out,
       });
       for (const file of placed.files) console.log(`built ${file}`);
+      const unproved = openingProblems({ vehicles: placed.sites, entries });
+      for (const message of unproved) console.log(`OPENING ${message}`);
+      if (unproved.length > 0) failed = true;
       const dollRigs = exportDollRigs(out, { models });
       for (const file of dollRigs.files) console.log(`built ${file}`);
       const wields = await exportWields(out, { models }, { cache, prune: true });

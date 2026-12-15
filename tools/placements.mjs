@@ -405,11 +405,31 @@ function vehicleTags(body, ...extras) {
 }
 
 /**
+ * A site as the build writes it: at a point of the model frame, with the `swing` a moving site proved.
+ * @typedef {Omit<PlacementSite, 'at'> & { at: Vec3; swing?: { clear?: number; stop?: string } }} ModelSite
+ */
+
+/**
+ * A vehicle's sites in the model frame, the sites its placements file holds, so what is written and what the build
+ * checks are one list.
+ * @param {string} vehicle
+ * @param {VehiclePlacements} placements
+ * @param {Readonly<Record<string, Readonly<Record<string, object>>>>} swings vehicle -> site -> its swing
+ * @returns {ModelSite[]}
+ */
+export const modelFrameSites = (vehicle, { forward, sites }, swings) =>
+  sites.map((site) => {
+    const swing = swings[vehicle]?.[site.id];
+    return { ...site, at: toModelFrame(forward, site.at), ...(swing ? { swing } : {}) };
+  });
+
+/**
  * Writes each vehicle's sites under its own pack. models carry their taxonomy, so each vehicle gets its body's tags. A
  * site that moves carries its `swing` from `swings`, vehicle -> site -> { clear, stop? } (tools/swingClearance.mjs,
  * swingReport): the part of its way to its stop it opens before it touches anything, as a fraction of its motion's
  * clock, and what it touches there.
- * Returns the vehicles written, { id, title, pack, path, tags }, and every file as <pack>/<logical path>.
+ * Returns the vehicles written, { id, title, pack, path, tags }, each vehicle's sites as written (`modelFrameSites`),
+ * and every file as <pack>/<logical path>.
  * @param {Parameters<typeof placementProblems>[0] & {
  *   swings?: Readonly<Record<string, Readonly<Record<string, object>>>>;
  *   out: string;
@@ -439,13 +459,14 @@ export function exportPlacements({
   });
   if (problems.length > 0) throw new Error(`vehicle placements:\n  ${problems.join('\n  ')}`);
   const byModel = packsByModel(models);
+  const sitesByVehicle = Object.fromEntries(
+    Object.entries(placements).map(([vehicle, entry]) => [vehicle, modelFrameSites(vehicle, entry, swings)]),
+  );
   const vehicles = Object.entries(placements)
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([vehicle, { forward, parent, sites: laid, tags, title }]) => {
-      const sites = laid.map((site) => {
-        const swing = swings[vehicle]?.[site.id];
-        return { ...site, at: toModelFrame(forward, site.at), ...(swing ? { swing } : {}) };
-      });
+    .map(([vehicle, entry]) => {
+      const { parent, tags, title } = entry;
+      const sites = sitesByVehicle[vehicle] ?? [];
       const { pack, problem } = vehiclePack(vehicle, placements, vehicleRows, byModel);
       if (pack === undefined) throw new Error(problem);
       const path = placementsPath(vehicle);
@@ -458,5 +479,5 @@ export function exportPlacements({
       const parentTags = parent === undefined ? undefined : placements[parent]?.tags;
       return { id: vehicle, title, pack, path, tags: vehicleTags(body.taxonomy, parentTags, tags) };
     });
-  return { vehicles, files: vehicles.map(({ pack, path }) => outputPath(pack, path)) };
+  return { vehicles, sites: sitesByVehicle, files: vehicles.map(({ pack, path }) => outputPath(pack, path)) };
 }
