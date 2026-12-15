@@ -2,7 +2,10 @@ import type { ExtrudedPolygonSolid, Solid, Vec2 } from '@skelly/construct/shapes
 import { parse, strictObject } from 'valibot';
 import { box, link, positive, round } from './shapes.ts';
 
-/** A diamond of four links closed by a screw: the base plate sits low, the saddle rides the top corner. */
+/**
+ * A diamond of two link pairs pinned at its four corners and closed by a screw: the base plate sits low, the saddle
+ * rides the top corner. The jack stands on the underside of its base, at y 0.
+ */
 export const scissorJack = (params: Readonly<Record<string, string>>): readonly Solid[] => {
   const d = parse(
     strictObject({
@@ -23,15 +26,34 @@ export const scissorJack = (params: Readonly<Record<string, string>>): readonly 
     }),
     params,
   );
-  if (d.linkOffset + d.linkDepth / 2 > d.baseWidth / 2) {
+  const linkOuter = d.linkOffset + d.linkDepth / 2;
+  if (linkOuter > d.baseWidth / 2) {
     throw new Error('Scissor jack links overhang the base');
+  }
+  if (linkOuter > d.saddleWidth / 2) {
+    throw new Error('Scissor jack links overhang the saddle');
+  }
+  // A pivot pin is scaled to the screw as a visual proportion, thinner than it, and its radius is checked against
+  // both plates: the pins are partly inside the plates, and the guard keeps them short of the plates' outer faces.
+  const pinRadius = (3 / 4) * d.screwRadius;
+  if (pinRadius >= Math.min(d.baseThickness, d.saddleThickness)) {
+    throw new Error('Scissor jack pivots reach outside its plates');
   }
   const bottom: Vec2 = [0, d.baseThickness];
   const middle = d.baseThickness + d.halfHeight;
   const top: Vec2 = [0, d.baseThickness + 2 * d.halfHeight];
+  // A link's slanted end would stand below the base and above the saddle, so each link is cut by two planes at the
+  // middle of the plates' thickness: its end then lies inside a plate, which carries it, with no face on a plate's own.
+  const insidePlates = [
+    { normal: [0, -1, 0], offset: -d.baseThickness / 2 },
+    { normal: [0, 1, 0], offset: top[1] + d.saddleThickness / 2 },
+  ] as const;
   const sides = [-1, 1].flatMap((sign) => {
-    const at = (name: string, ends: readonly [Vec2, Vec2]) =>
-      link(`${name}-${sign}`, ends, [d.linkWidth, d.linkDepth], 'link');
+    const at = (name: string, ends: readonly [Vec2, Vec2]): ExtrudedPolygonSolid => ({
+      ...link(`${name}-${sign}`, ends, [d.linkWidth, d.linkDepth], 'link'),
+      clip: insidePlates,
+      display: { bevel: false },
+    });
     const moved = (solid: ExtrudedPolygonSolid): ExtrudedPolygonSolid => ({
       ...solid,
       z: [solid.z[0] + sign * d.linkOffset, solid.z[1] + sign * d.linkOffset],
@@ -43,9 +65,19 @@ export const scissorJack = (params: Readonly<Record<string, string>>): readonly 
       at('upper-right', [[d.halfSpan, middle], top]),
     ].map(moved);
   });
+  // A pin through both link planes at each corner of the diamond, its heads standing a link's thickness proud of the
+  // planes and so clear of the plates' side faces, joins the planes to each other, to the plates and, at the middle
+  // corners, to the screw that closes the diamond.
+  const pinLength = 2 * (linkOuter + d.linkDepth);
+  const pin = (name: string, [x, y]: Vec2) =>
+    round(`pin-${name}`, [x, y, -pinLength / 2], [pinRadius, pinLength], ['z', 'link']);
   return [
     box('base', [0, d.baseThickness / 2, 0], [d.baseLength, d.baseThickness, d.baseWidth], 'frame'),
     ...sides,
+    pin('bottom', bottom),
+    pin('left', [-d.halfSpan, middle]),
+    pin('right', [d.halfSpan, middle]),
+    pin('top', top),
     round('screw', [-d.halfSpan, middle, 0], [d.screwRadius, 2 * d.halfSpan], ['x', 'screw']),
     round('crank', [d.halfSpan, middle, 0], [d.crankRadius, d.crankLength], ['x', 'screw']),
     box('saddle', [0, top[1] + d.saddleThickness / 2, 0], [d.saddleLength, d.saddleThickness, d.saddleWidth], 'frame'),

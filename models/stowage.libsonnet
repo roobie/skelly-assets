@@ -13,6 +13,8 @@ local words = {
   bar: 'long kit lying along the locker, resting',
   cone: 'a traffic cone, resting',
   machine: 'a machine on its own frame or foot, resting',
+  // Its own word, since a slot sized for a jack's 300 mm by 120 mm would take any machine a game reads by word alone.
+  'scissor-jack': 'a scissor jack on its base plate, its crank toward +x, resting',
   pad: 'a flat pad or bag lying on its face, resting',
   block: 'a timber block or chock lying on its side, resting',
   'jerry-can': 'a jerry can standing on its base, a broad face to its front, resting',
