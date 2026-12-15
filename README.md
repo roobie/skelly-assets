@@ -246,9 +246,9 @@ Fetch a pinned release rather than building or tracking this repository: from a 
 same tree for every consumer. Pinning a tag gives you immutable bytes that only change when you move the pin;
 fetching per pack keeps sharing a capability rather than an obligation to take the whole library.
 
-When you move the pin, map every model id you saved through the release's `renames.json`, the manifest's `renames`.
-It holds every id any earlier release retired, renamed or merged into another model, mapped to its current id, so a
-jump over several releases is one lookup; a retired id never names a new model, so the lookup is never ambiguous.
+When you move the pin, read the upgrade steps for each release you cross. A `Drop` step names a model that
+has no successor, so remove or replace references to it. For renamed or merged models, the target release’s
+`renames.json` (the manifest’s `renames`) maps each old id directly to its current id, even across several releases.
 
 A vehicle site's `finish` maps paint areas to entries of the release's `finishes.json`, the manifest's `finishes`:
 area-independent glTF materials. Model materials carry their area names in `extras.paintable`. Why the library ships
