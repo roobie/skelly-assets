@@ -24,14 +24,14 @@ const repo = join(import.meta.dirname, '..', '..');
  */
 const inModelFrame = (forward, sites) => sites.map((site) => ({ ...site, at: toModelFrame(forward, site.at) }));
 
-/** @type {{ classic: { kerb: Kerb; vehicle: { forward: Forward; sites: PlacementSite[] } }; hatchback: { kerb: Kerb } }} */
+/** @type {{ classic: { kerb: Kerb; vehicle: { forward: Forward; sites: PlacementSite[] } }; hatchback: { kerb: Kerb; weighed: { kg: number; frontKg: number } } }} */
 const specs = JSON.parse(
   evaluateJsonnet(`{
     classic: {
       kerb: (import 'models/vehicles/classic_4x4.spec.libsonnet').kerb,
       vehicle: (import 'models/vehicles/placements.libsonnet').classic_4x4,
     },
-    hatchback: { kerb: (import 'models/vehicles/hatchback.spec.libsonnet').kerb },
+    hatchback: import 'models/vehicles/hatchback.spec.libsonnet',
   }`),
 );
 /** @type {{ fittings: PlacementSite[] }} */
@@ -51,6 +51,7 @@ const vehicles = [
   {
     name: 'the hatchback',
     kerb: specs.hatchback.kerb,
+    weighed: specs.hatchback.weighed,
     sites: inModelFrame('+x', hatchbackBlueprint.fittings),
     axles: { front: 'front_wheel_near', rear: 'rear_wheel_near' },
     ballasted: ['front_strut_far', 'front_strut_near', 'rear_axle'],
@@ -59,7 +60,7 @@ const vehicles = [
 ];
 
 // Weighed as the build exports it, so the centres of mass are the drawn ones the car stands on.
-for (const { name, kerb, sites, axles, ballasted: ballastedSites, decision } of vehicles) {
+for (const { name, kerb, weighed, sites, axles, ballasted: ballastedSites, decision } of vehicles) {
   test(`${name} weighs its ruled kerb weight, with its front axle’s share in its band`, () => {
     const ids = [...new Set(sites.flatMap(({ part, stowed }) => [part, ...Object.values(stowed ?? {})]))];
     const built = mkdtempSync(join(tmpdir(), 'vehicle-kerb-'));
@@ -88,6 +89,25 @@ for (const { name, kerb, sites, axles, ballasted: ballastedSites, decision } of 
         }
       }
       assert.ok(ballastKg > 0 && ballastKg < totalKg, `${ballastKg} kg of ballast`);
+      if (weighed) {
+        // Ballast rides at each carrier's own centre. Recompute the bare loads there, even when a stale
+        // snapshot still leaves the car inside both bands. Model +z points forward.
+        const front = sites.find((site) => site.id === axles.front);
+        const rear = sites.find((site) => site.id === axles.rear);
+        assert.ok(front && rear);
+        const wheelbase = front.at[2] - rear.at[2];
+        let frontKg = 0;
+        for (const { massKg, centre, ballast } of masses) {
+          const bareKg = massKg - ballast.reduce((sum, entry) => sum + entry.kg, 0);
+          frontKg += (bareKg * (centre[2] - rear.at[2])) / wheelbase;
+        }
+        assert.deepEqual(
+          weighed,
+          { kg: Number((totalKg - ballastKg).toFixed(1)), frontKg: Number(frontKg.toFixed(1)) },
+          'refresh the unballasted snapshot in hatchback.spec.libsonnet',
+        );
+        assert.ok(Math.abs(totalKg - kerb.kg) < 1e-6, `${totalKg} kg after ballast`);
+      }
       assert.ok(totalKg >= kerb.range[0] && totalKg <= kerb.range[1], `the car weighs ${totalKg} kg`);
       assert.ok(
         frontShare >= kerb.frontShare[0] && frontShare <= kerb.frontShare[1],

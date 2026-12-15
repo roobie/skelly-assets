@@ -4,7 +4,8 @@
 // body construction section of the workshop manual, `changes/`). A thickness or a fill marked as an estimate is the
 // usual one for its kind of part, not one measured on the car.
 local k = import 'kit.libsonnet';
-local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400, polythene: 950, paper: 700, polyester: 1380, water: 1000, brakeFluid: 1050 };
+local shared = import 'densities.libsonnet';
+local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400, polythene: shared.polythene, paper: 700, polyester: 1380, water: 1000, brakeFluid: 1050 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {
@@ -216,5 +217,5 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // (estimates), and oil in half its bore.
   damper(radius): solid(density.steel, 2 * 2 * 0.0015 / radius) + { kgPerM3+: 0.5 * $.fluids.oil },
   // The liquids it carries, in kg/m³: petrol, engine and gear oil, and a half-and-half antifreeze coolant.
-  fluids: { petrol: 745, oil: 870, gearOil: 880, coolant: 1070 },
+  fluids: { petrol: shared.petrol, oil: 870, gearOil: 880, coolant: 1070 },
 }

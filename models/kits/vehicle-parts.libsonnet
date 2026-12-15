@@ -545,14 +545,16 @@ local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
-// Declared ballast (D-SUJLSJ5KRKNZAG55): the kerb weight less the 780.8 kg, 454.3 kg of it on the front axle, that the
-// parts weigh by tools/vehicle-mass.mjs, mass the parts not drawn yet would carry. It rides on the axle rows.
-local kerb = (import 'models/vehicles/hatchback.spec.libsonnet').kerb;
+// Declared ballast stands in for parts the hatchback does not yet draw (D-SUJLSJ5KRKNZAG55).
 local ballast =
-  local weighed = { kg: 780.8, frontKg: 454.3 };
+  local spec = import 'models/vehicles/hatchback.spec.libsonnet';
+  local kerb = spec.kerb;
+  local weighed = spec.weighed;
   // The front struts take what would set the front axle mid-band if struts and rear axle stood on their axle lines; the
   // rear axle the rest.
-  local front = kerb.kg * (kerb.frontShare[0] + kerb.frontShare[1]) / 2 - weighed.frontKg;
+  local target = kerb.kg * (kerb.frontShare[0] + kerb.frontShare[1]) / 2;
+  // Round each strut to the tenth kit.ballasted exports before assigning the remainder to the rear axle.
+  local front = 2 * std.round(10 * (target - weighed.frontKg) / 2) / 10;
   { front: front, rear: kerb.kg - weighed.kg - front, decision: 'D-SUJLSJ5KRKNZAG55' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
@@ -703,9 +705,22 @@ local batteryPlatformMass = kit.weigh([batteryDeck], {
 local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMass, [batteryDeck],
                                  { steel: 'steel-grey' }, { seat: ['deck', [0.5, 1, 0.5]] })
                         + { title: 'Hatchback battery platform' };
-local fuelTank = compound('hatchback_fuel_tank', 8, [
-  box('tank', 'tank', [-0.92, 0.12, -0.65], [-0.5, 0.2, -0.15]),
-], { tank: 'polymer-black' }) + { title: 'Hatchback fuel tank' };
+// A shallow moulded tank under the rear footwell, ahead of the wheel well and on the far side of the exhaust.
+// Estimate 5 mm polythene walls at 950 kg/m³. The walls and the space for petrol divide the same envelope,
+// so neither the corners of the moulding nor the liquid inside are counted twice.
+local density = import 'models/vehicles/densities.libsonnet';
+local tank = box('tank', 'tank', [-0.90625, 0.12, -0.6875], [0.0625, 0.2, -0.03125]);
+local tankInterior =
+  local wall = 0.005;
+  std.foldl(function(share, axis) share * (1 - 2 * wall / (tank.max[axis] - tank.min[axis])), [0, 1, 2], 1);
+local tankMass = kit.weigh([tank], { tank: { kgPerM3: density.polythene * (1 - tankInterior) } });
+local fuelTank = compound('hatchback_fuel_tank', tankMass, [tank], { tank: 'polymer-black' })
+                 + { title: 'Hatchback fuel tank' };
+// DIN fill and estimated petrol density as on the classic 4x4. Both fittings use the vehicle frame.
+local fluids = import 'models/vehicles/fluids.libsonnet';
+local fuel = fluids.liquid('hatchback_fuel', 'Hatchback fuel', density.petrol, [
+  fluids.holder('fuel_tank', fluids.ofRow(fuelTank), ['tank'], [0, 0, 0], 0.9, tankInterior),
+]);
 // The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet) on the run laid out with the
 // floor, from a collector on the head. The converter hangs behind the front wheels, where the bay leaves it room. It
 // stays one part, weighed by what it draws rather than by the kit's flat masses.
@@ -1230,6 +1245,7 @@ local rows = [
   radiator,
   batteryPlatform,
   fuelTank,
+  fuel,
   exhaust,
   dashboard,
   instruments,

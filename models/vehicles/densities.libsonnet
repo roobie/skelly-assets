@@ -1,0 +1,5 @@
+// Shared vehicle material densities in kg/m³. Wall thickness and fill belong to each part.
+{
+  polythene: 950,
+  petrol: 745,
+}
