@@ -69,6 +69,9 @@ the vehicle lattice, and the plate is on it too, so the built wheel stands again
 and its carrier alone accepts: a game reads a slot's words, not its envelope, so a carrier that accepted any wheel
 would take a wheel it cannot hold.
 
+A vehicle opening reuses this port path, with its own mount and its own sidecar field; see
+`docs/decisions/0028-vehicle-openings.md`.
+
 ## Rejected options
 
 - **Baked kit in named groups a game hides:** kit could only ever be taken out, never stowed, and the baked look, the

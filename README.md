@@ -258,6 +258,10 @@ A thing's model entry repeats its stowage ports as `stowage`, the slots a locker
 stowable item stows by, so a game can open a locker as a container from the entry alone, without parsing the GLB's
 port nodes; what a slot and a seat are is in `docs/decisions/0017-stowage-slots.md`.
 
+A thing's model entry likewise repeats its opening ports as `openings`, the clear volumes a player passes into a vehicle
+through, and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build
+proves of it is in `docs/decisions/0028-vehicle-openings.md`.
+
 The `.glb` files load in any engine or tool that reads glTF 2.0. Engine-specific sidecar files, such as Godot's
 `*.import`, are ignored here, so each game generates its own.
 

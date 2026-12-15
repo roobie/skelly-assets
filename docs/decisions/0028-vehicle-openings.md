@@ -1,0 +1,112 @@
+---
+read_if:
+  - authoring a vehicle doorway, hatch or other opening a seat is reached through
+  - binding a closure to an opening, or adding a variant that changes one
+  - reading a model's openings, or a site's opening bindings, in a consumer
+  - changing `tools/openings.mjs`, or the baked collision a doorway is proved on
+  - the build reports an opening that is covered, intruded into or obstructed
+---
+
+# 28. A vehicle opening is an authored clear volume on the part that holds it, proved clear on baked collision
+
+## Context
+
+A game that seats a player must know where the player can pass into the vehicle. Games guessed doorways from collision
+boxes, and needed frame-rim allowances and a passage test that answered a question nobody authored. The guess failed in
+both directions: passages refused through open doors, and passages through gaps nobody meant. The author knows where
+the doorway is, so the author declares it, and the build proves it on the collision the game collides with.
+
+## Decision
+
+**The opening is a port on the part that holds the cutout.** It is a port with mount `opening` on the part whose pieces
+frame the cutout, the shell around a door or the roof plate around a hatch, and not on the closure: a closure can be
+absent, swapped or bound by a variant while the hole stays where the structure is. A port already has a frame, a GLB
+node and a sidecar entry by the path stowage slots take (`docs/decisions/0017-stowage-slots.md`), so no second carrier
+exists. The port is held to one shape:
+
+- `pos` lies on the outer face of the cutout, `normal` points out of the vehicle, and `up` completes the frame. A
+  door's normal is horizontal and its `up` vertical; a hatch's normal is vertical. A game tells these two crossings
+  apart, so any other normal is refused until a sloped opening is authored and the game learns its crossing.
+- The `envelope`, the clear volume, runs from the outer face inward through the owner's thickness: its outward face
+  lies on the port, and it is centred across and along `up`. Every extent is strictly positive. A positive depth lets the
+  build find things in a volume, where a rectangle on a face would pass a pillar standing just behind it; a zero width
+  or height would make cover and clearance true of nothing, and the shared box schema allows equal bounds, so the
+  opening's own schema refuses them. Centring makes a far twin's volume the reflected frame's, for the reason
+  `tools/stowage.mjs`, `farSlot` holds slot envelopes centred.
+- A hatch also carries `exit`, a horizontal unit vector across its normal: the way a player climbing out steps off the
+  roof. A vertical crossing does not say it, and a game must not pick a side the author did not mean. A door has no
+  `exit`, since its normal is the way out and a second field could only disagree. `exit` is its own field because `up`
+  is a frame axis every port has, and a reader cannot tell it was meant as a direction.
+
+**An opening is keyed by its owner site and its port id.** A part placed twice, or with two doorways, keeps them apart
+without global names. The GLB prefixes a port id with its part id and the sidecar strips it, as for slots, so local ids
+are unique within a model after stripping. A welded owner (one site, both sides drawn in it) declares one port per
+side, named as its `bothSides` pieces are; a paired owner declares one port and the far twin's site reflects it with
+the part, as every far twin reflects (`docs/decisions/0001-vehicle-placements.md`).
+
+**The owner site binds the closure.** Its `openings` map each port id to the closure site id, or to `null` for a side
+open by design. The binding lives on the owner because the owner has the opening: an opening nothing binds is then a
+visible omission, which is how an intentional open side stays distinct from a forgotten closure. `site.pair` suffixes
+closure ids per side as it does `rides` and `behind`. The placements check refuses an opening port the site does not
+bind, a binding for a port the part lacks, a closure that is not a site of the vehicle or whose part has no motion, and
+one closure bound to two openings.
+
+**Every expanded vehicle is checked as itself.** A variant that drops or renames a closure leaves its parent's binding
+dangling until it rebinds, so a sealed cab never becomes an open one unseen. A rider a variant adds to a closure is
+posed with it.
+
+**Export.** The GLB port node carries the metadata with `exit` turned as a direction with its part. The model's sidecar
+gains `openings`, in metres in the model frame, so a consumer reads the volume without walking the GLB. Placements
+carry the binding as authored, with closure ids suffixed; the game joins owner site, port and closure itself, and the
+export does not copy volumes into placements, since a copy could drift. `tools/manifest.mjs` describes both fields.
+
+**The build proves three failures** over the complete baked collision of every expanded vehicle, in the model frame the
+placements export, the owner's own boxes included (`tools/openings.mjs`):
+
+1. The shut closure does not cover the opening. Each piece of the carried set is clipped to the volume's closed depth
+   slab, then the union of the projections along the normal must cover the cross-section. A union is needed because no
+   single box of a door or a holed lid covers it; clipping first is needed because a piece grazing the slab at a corner
+   can project over the whole opening while most crossing rays meet nothing of it.
+2. The open assembly intrudes: the closure, its riders and their stowage envelopes stand in the volume at an open pose.
+3. Anything else stands in the volume: every other site's collision at rest, the owner's included, and every slot
+   envelope of the vehicle. The owner is not exempt, because its frame boxes are exactly the ones that creep into a
+   doorway.
+
+Collision is read fail-closed: every physical part of every participating site's model must carry baked collision, and
+a missing one is a reported problem, never an empty obstruction set, since the sidecar leaves collision optional per
+part and a silent gap would read as a clear doorway the game then refuses to load.
+
+**The poses are the game's.** Each fitting stands at clock 0 or 1, its own saved state, and a rider's pose is its
+carrier's composed with its own motion at its own clock. The check therefore poses the closure at 0 for cover and at its
+stop for clearance, each rider of the carried set that has a motion at its own 0 and 1 independently, and the closure
+and each rider at their exported `swing.clear` as well (`docs/decisions/0016-swing-check.md` exports it so a consumer
+may stop a part there). The shared pose, the closure at its `clear` with every moving rider on that clock, is proved too,
+because a rider can stand in the doorway partway through its swing while clear at both ends. Collision is posed whole;
+a stowing slide's plane clips nothing, as the game clips nothing.
+
+**Tolerance is float error only**, one constant in `tools/openings.mjs`. The game tests the same collision with no
+allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
+`docs/decisions/0011-clearance-classified.md` or `docs/decisions/0016-swing-check.md`, whose allowances judge authored
+pieces for looks. Inaccurate collision is fixed at its cause, by authoring the piece so its collision is tight or by
+convex collision, and is never recorded as accepted.
+
+**Authoring helpers** (`models/vehicles/opening.libsonnet`) build the port and its row mixin as
+`models/stowage.libsonnet` builds slots, and derive the volume from the spec values or the hole record that cut the
+owner, rounded inward to the owner's collision lattice, since drawn voxels overspill authored faces by up to half a
+grain. Derivation keeps the hole and its volume from drifting apart; it is a convenience, and the check proves.
+
+## Rejected options
+
+- **The opening on the closure:** an absent or swapped closure would lose it.
+- **A face rectangle without depth:** it misses what stands just behind the face.
+- **Rim margins or allowance lists:** each is a gap the game then refuses.
+- **Inferring openings from collision:** the guess this replaces.
+- **Reusing `up` as the exit:** a frame axis cannot say it is meant as a direction.
+- **A player-size constant in assets:** the size a player needs is the game's; assets prove only what is clear.
+
+## Consequences
+
+- A seat-serving opening must be declared before a game admits through it.
+- A closure change can fail a build through an opening, and a variant's closure change must rebind.
+- Collision accuracy becomes load-bearing for doorways.
+- Openings for the remaining vehicles follow the pilot, vehicle by vehicle.
