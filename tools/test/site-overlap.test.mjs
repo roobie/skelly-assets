@@ -3,7 +3,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fitDepth, overlapReport, overlapResults, roleOf, seatingProblems, siteOverlaps } from '../siteOverlap.mjs';
+import { solid } from '../pieceSolid.mjs';
+import {
+  fitDepth,
+  overlapReport,
+  overlapResults,
+  roleOf,
+  seatingProblems,
+  sharedDepth,
+  siteOverlaps,
+} from '../siteOverlap.mjs';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
@@ -113,6 +122,37 @@ test('a piece passing right through a thin panel reads as deep as it passes, not
     );
     assert.ok(Math.abs(overlap.depth - (0.4 + 2 * GRAIN)) < GRAIN / 8, `${engine.kind} depth ${overlap.depth}`);
   }
+});
+
+// Boxes are read exactly, so a sliver finer than the step is found, where a sampled solid reads only what its samples hit.
+test('the deepest point two boxes share is half their thinnest shared span inside both, however fine', () => {
+  const coarse = 0.1;
+  const slab = solid(box('slab', [0, 0, 0], [1, 1, 0.004]));
+  assert.ok(Math.abs(sharedDepth(slab, solid(unit), 1e-6, coarse) - 0.002) < 1e-12);
+  assert.equal(sharedDepth(slab, solid(shifted(1)), 1e-6, coarse), 0, 'touching');
+  assert.equal(sharedDepth(slab, solid(shifted(2)), 1e-6, coarse), 0, 'a gap');
+  assert.equal(sharedDepth(slab, solid(unit), 0.002, coarse), 0, 'no deeper than the tolerance');
+});
+
+test('a solid that is not a box is sampled, not read as its bounds', () => {
+  /** @type {Piece} */
+  const tube = {
+    id: 'tube',
+    kind: 'turned',
+    axis: 'z',
+    origin: [0.5, 0.5, 0],
+    profile: [
+      [0, 0.3],
+      [1, 0.3],
+      [1, 0.4],
+      [0, 0.4],
+    ],
+  };
+  // The bar stands in the tube's hollow: inside its bounds, clear of its wall.
+  const bar = box('bar', [0.45, 0.45, 0], [0.55, 0.55, 1]);
+  assert.equal(sharedDepth(solid(bar), solid(tube), 1e-6, 0.05), 0);
+  const bounds = box('bounds', [0.1, 0.1, 0], [0.9, 0.9, 1]);
+  assert.ok(sharedDepth(solid(bar), solid(bounds), 1e-6, 0.05) > 0, 'read as a box it would overlap');
 });
 
 test('pieces of one site may overlap each other', () => {

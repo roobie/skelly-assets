@@ -187,7 +187,8 @@ const envelopeBox = (envelope, frame) => boxOf(corners(envelope).map((p) => outO
 /**
  * Why a part's slots cannot hold kit apart and clear of its fit-out, as messages. The part is given in the vehicle
  * frame, `length` being the axis along the vehicle. An envelope may touch another or a piece but not reach into it,
- * since kit filling it would then stand in the other's; pieces are sampled `grain` apart for their depth.
+ * since kit filling it would then stand in the other's. A box piece's depth is exact; a piece of another shape is
+ * sampled `grain / 2` apart, so a feature thinner than that may be missed.
  * @param {{ id: string; slots: readonly Slot[]; pieces: readonly Piece[] }} part
  * @param {number} grain
  * @param {0 | 1 | 2} [length]
@@ -234,8 +235,10 @@ export function slotProblems({ id, slots, pieces }, grain, length = 0) {
     const envelope = solid({ kind: 'box', ...box });
     for (const piece of pieces) {
       const depth = 2 * sharedDepth(envelope, solid(piece), EPSILON, grain / 2);
-      if (depth > 2 * EPSILON)
-        problems.push(`${id}.${slot}: its envelope reaches ${Math.round(depth * 1e3)} mm into ${piece.id}`);
+      if (depth > 2 * EPSILON) {
+        const mm = Math.round(depth * 1e3);
+        problems.push(`${id}.${slot}: its envelope reaches ${mm === 0 ? '<1' : mm} mm into ${piece.id}`);
+      }
     }
   }
   return problems;
