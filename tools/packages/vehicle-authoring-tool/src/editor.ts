@@ -135,8 +135,12 @@ export const createMirroredPair = (
     throw new Error(`Fitting "${id}" is mirrored; clear its mirror first`);
   }
   if (original.stowed) {
-    // Both twins would carry the same real kit, or one would, and nothing here says which.
-    throw new Error(`Fitting "${id}" carries a load-out; clear it, pair, then stow each twin`);
+    // Both twins would carry the same real kit, or one would, and nothing here says which. The
+    // placements' own `pair` does give both twins the same load-out, on purpose: that is authored
+    // content, not a split made by this tool, so the two do not conflict.
+    throw new Error(
+      `Fitting "${id}" carries a load-out; remove its "stowed" map in the saved JSON, reopen, pair, then stow each twin`,
+    );
   }
   const [nearId, farId] = [`${base}_near`, `${base}_far`];
   if (base === '' || blueprint.fittings.some((fitting) => fitting.id !== id && [nearId, farId].includes(fitting.id))) {
