@@ -297,6 +297,9 @@ local shellPieces = auxiliarySeats + braces + floorPan + floorStep + [
 local steelDensity = 7850;
 local alloyDensity = 2700;
 local steel(mm) = { kgPerM2: steelDensity * mm / 1000 };
+// The body's two sheet gauges: its outer panels and webs, and the floor pan, rails and reinforcements under them.
+local skinSteel = steel(1.0);
+local panSteel = steel(1.5);
 local alloyFill(fraction) = { kgPerM3: alloyDensity * fraction };
 local card = { kgPerM2: 1200 * 0.003 };
 local carpet = { kgPerM2: 1200 * 0.004 };
@@ -304,11 +307,11 @@ local carpet = { kgPerM2: 1200 * 0.004 };
 local boxSheets(p, material, counts) = {
   kgPerM3: material.kgPerM2 * std.sum([counts[a] / (p.max[a] - p.min[a]) for a in [0, 1, 2]]),
 };
-local doubleSkin = steel(2 * 0.8);
+local doubleSkin = { kgPerM2: 2 * skinSteel.kgPerM2 };
 local face(material, depth) = { kgPerM3: material.kgPerM2 / depth };
 // Open pressings: one upright each, plus only the sheet folded off it.
 local foldedWeb(area, depth, extraArea) = {
-  kgPerM3: steel(0.8).kgPerM2 * (area + extraArea) / (area * depth),
+  kgPerM3: skinSteel.kgPerM2 * (area + extraArea) / (area * depth),
 };
 // Step back to the stop, not across the underside.
 local noseWeb(area, returnLength) =
@@ -318,21 +321,21 @@ local lampWeb(back, height, step=0) =
   // The hatch jamb turns in to the boot; the quarter edge is a seam, not a second jamb.
   foldedWeb(width * height, depth, height * depth + width * step);
 local shellMass = kit.weigh(shellPieces, {
-  pan: steel(1.2), paint: steel(0.8), web: steel(0.8), trim: card,
+  pan: panSteel, paint: skinSteel, web: skinSteel, trim: card,
   carpet: carpet, headliner: { kgPerM2: 0.8 },
 }, {
-  [p.id]: boxSheets(p, steel(1.5), [2, 1, 0]) for p in auxiliarySeats
+  [p.id]: boxSheets(p, steel(2), [2, 1, 0]) for p in auxiliarySeats
 } + {
-  [p.id]: boxSheets(p, steel(1.5), [2, 0, 1]) for p in braces
+  [p.id]: boxSheets(p, steel(2), [2, 0, 1]) for p in braces
 } + {
   // Floor carpet already counts the crown in plan. Add the rear end and both rises.
   tunnel: boxSheets(tunnel, carpet, [1, 0, 2]),
 } + {
   // This strip is shorter than its drawn depth. Weigh its footprint like the rest of the pan.
-  [p.id]: face(steel(1.2), p.max[1] - p.min[1]) for p in floorStep[:2]
+  [p.id]: face(panSteel, p.max[1] - p.min[1]) for p in floorStep[:2]
 } + {
   // A tunnel's crown weighs with its two sides, from the floor's underside up to it.
-  [floor[2].id]: boxSheets(floor[2], steel(1.2), [0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
+  [floor[2].id]: boxSheets(floor[2], panSteel, [0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
   for floor in [floorPan, floorStep]
 } + {
   // Two lamp seats, then the sides and top of the grille support.
@@ -361,16 +364,16 @@ local shellMass = kit.weigh(shellPieces, {
 } + {
   [p.id]: face(card, hb.skin - well.lip) for p in shellPieces if std.startsWith(p.id, 'boot_curve')
 } + {
-  [id + side]: { closedKgPerM2: steel(1.2).kgPerM2 }
+  [id + side]: { closedKgPerM2: panSteel.kgPerM2 }
   // Rails are closed round their length, without caps at the cuts.
   for id in ['sill', 'chassis_leg_aft', 'chassis_leg_fore', 'a_pillar', 'b_pillar', 'cant_rail', 'cant_rail_fore', 'c_pillar', 'd_pillar']
   for side in ['_near', '_far']
 } + {
-  // One 1.2 mm horizontal seat under the crown, not a second upright web.
-  [p.id]: boxSheets(p, steel(1.2), [0, 1, 0]) for p in shellPieces if std.startsWith(p.id, 'strut_seat_')
+  // One horizontal seat under the crown, not a second upright web.
+  [p.id]: boxSheets(p, panSteel, [0, 1, 0]) for p in shellPieces if std.startsWith(p.id, 'strut_seat_')
 } + {
   // Weigh the split A-post by its exposed xz perimeter per metre of height, excluding the shared interface at aPostStepZ.
-  [id + side]: { kgPerM: steel(1.2).kgPerM2 * aPostPerimeter[id] }
+  [id + side]: { kgPerM: panSteel.kgPerM2 * aPostPerimeter[id] }
   for id in std.objectFields(aPostPerimeter)
   for side in ['_near', '_far']
 });
@@ -387,8 +390,8 @@ local rearLayer(id, slot, z, inset, top) = [
   box(id, slot, [well.fore, hb.floor + inset, z[0]], [hb.bRear - inset, top, z[1]]),
   box(id + '_arch', slot, [rearDoorBack, hb.archTop, z[0]], [well.fore, top, z[1]]),
 ] + [kit.clipped(p, [rearDoorCut]) for p in bodyShape.foreCorner(id + '_curve', slot, hb.rearAxle, z)];
-// Hinge pins drawn a grain in radius stand for 10 mm steel pins.
-local pinMass = { kgPerM3: steelDensity * std.pow(0.005 / kit.grain, 2) };
+// Hinge pins drawn a grain in radius stand for 11 mm steel pins.
+local pinMass = { kgPerM3: steelDensity * std.pow(0.0055 / kit.grain, 2) };
 local glazedDoorMass(pieces, paint, byPiece={}) =
   kit.weigh(pieces, {
     paint: paint, trim: face(card, cardDepth), glass: { kgPerM2: 2500 * 0.004 },
@@ -502,8 +505,9 @@ local bonnetPins = kit.hingePins('hinge', 'z', bonnetAxis + [0.7 * hb.glassIn], 
 local bonnetPieces = [
   prism('skin', 'paint', [[hb.aPost, hb.hood(hb.aPost) - bonnetThick], [2.0, hb.hood(2.0) - bonnetThick], [2.0, hb.hood(2.0)], [hb.aPost, hb.hood(hb.aPost)]], [-hb.skin, hb.skin]),
 ] + bonnetPins;
-// Estimated 0.8 mm outer steel skin plus ~50% skeletal inner reinforcement frame (1.2 mm effective gauge) and 10 mm steel pins.
-local bonnetMass = kit.weigh(bonnetPieces, { paint: steel(1.2) }, { hinge_a: pinMass, hinge_b: pinMass });
+// Estimated outer skin plus a skeletal inner reinforcement frame of the same gauge over about half its area, and the
+// steel hinge pins.
+local bonnetMass = kit.weigh(bonnetPieces, { paint: { kgPerM2: 1.5 * skinSteel.kgPerM2 } }, { hinge_a: pinMass, hinge_b: pinMass });
 local bonnet = compound('hatchback_bonnet', bonnetMass, bonnetPieces, { paint: 'paint-oxblood' }, motion=kit.motion.hinge(bonnetPins, 'up', opens.bonnet)) + { title: 'Hatchback bonnet' };
 // Follow `hb.hood(x)` continuously from the A-post to the nose, and cut out the front bumper bar (x >= 1.95, y <= 0.55).
 local frontWingPieces = [
@@ -513,8 +517,8 @@ local frontWingPieces = [
   prism('nose_upper', 'paint', [[hb.frontAxle + hb.arch, 0.55], [2.0, 0.55], [2.0, hb.hood(2.0)], [hb.frontAxle + hb.arch, hb.hood(hb.frontAxle + hb.arch)]], [hb.skin, hb.side]),
 ] + bodyShape.aftCorner('corner_aft', 'paint', hb.frontAxle, [hb.skin, hb.side])
   + bodyShape.foreCorner('corner_fore', 'paint', hb.frontAxle, [hb.skin, hb.side]);
-// Single-skin 0.8 mm bolt-on outer steel pressing weighed by its drawn side face.
-local frontWingMass = kit.weigh(frontWingPieces, { paint: face(steel(0.8), hb.side - hb.skin) });
+// Single-skin bolt-on outer steel pressing weighed by its drawn side face.
+local frontWingMass = kit.weigh(frontWingPieces, { paint: face(skinSteel, hb.side - hb.skin) });
 local frontWing = compound('hatchback_front_wing', frontWingMass, frontWingPieces, { paint: 'paint-oxblood' }) + { title: 'Hatchback front wing' };
 local frontBumperPieces =
   local bottom = 0.25, grilleSide = 0.4;
@@ -525,7 +529,8 @@ local frontBumperPieces =
   ] + bothSides([
     box('end', 'paint', [nose.legEnd, bottom, nose.panelSide], [hb.front, nose.barTop, hb.side - 0.03]),
   ]);
-local frontBumperMass = kit.weigh(frontBumperPieces, { paint: steel(1.2), trim: card });
+local bumperSteel = steel(1.5);
+local frontBumperMass = kit.weigh(frontBumperPieces, { paint: bumperSteel, trim: card });
 local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBumperPieces, paintFinish) + { title: 'Hatchback front bumper' };
 // The bar is notched at its foot for the exhaust's tip, which leaves through it.
 local rearBumperPieces = notched(
@@ -534,11 +539,21 @@ local rearBumperPieces = notched(
   cellLinesRound(exhaustRun.tailY, exhaustTip.radius)[1],
 );
 // Weigh every piece by its bar face: a narrow notch leaves pieces thinner across than the bar is deep.
-local rearBumperMass = kit.weigh(rearBumperPieces, { paint: face(steel(1.2), tail.bumperFront - hb.rear) });
+local rearBumperMass = kit.weigh(rearBumperPieces, { paint: face(bumperSteel, tail.bumperFront - hb.rear) });
 local rearBumper = compound('hatchback_rear_bumper', rearBumperMass, rearBumperPieces, paintFinish) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
+
+// Declared ballast (D-SUJLSJ5KRKNZAG55): the kerb weight less the 780.8 kg, 454.3 kg of it on the front axle, that the
+// parts weigh by tools/vehicle-mass.mjs, mass the parts not drawn yet would carry. It rides on the axle rows.
+local kerb = (import 'models/vehicles/hatchback.spec.libsonnet').kerb;
+local ballast =
+  local weighed = { kg: 780.8, frontKg: 454.3 };
+  // The front struts take what would set the front axle mid-band if struts and rear axle stood on their axle lines; the
+  // rear axle the rest.
+  local front = kerb.kg * (kerb.frontShare[0] + kerb.frontShare[1]) / 2 - weighed.frontKg;
+  { front: front, rear: kerb.kg - weighed.kg - front, decision: 'D-SUJLSJ5KRKNZAG55' };
 
 // Running gear: MacPherson struts in front, a twist beam behind.
 local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, wheelAxisY, 0]);
@@ -552,43 +567,52 @@ local strutPieces = [
   turned('damper', 'spring', 'y', disc(damper.radius, 0.40625, 0.75), [hb.frontAxle, 0, damper.z]),
 ];
 // Estimated steel fractions: ribbed carrier and lug 40%, bearing races and hub 65%,
-// damper (tube, rod and spring together) 30%. One 2 mm arm section, open at x ends.
-// Each pivot fits below its rail: 14/20 and 42/46 mm steel sleeves, rubber
+// damper (tube, rod and spring together) 30%. One 2.5 mm arm section, open at x ends.
+// Each pivot fits below its rail: 13/20 and 41/46 mm steel sleeves, rubber
 // between them. The 50 mm high boxes bound the bushes, not solid steel feet.
 local steelFill(fraction) = { kgPerM3: 7850 * fraction };
 // A steel tube of `wall` drawn as the solid rod of `radius` it wraps.
 local pipeFill(radius, wall) = steelFill(1 - std.pow((radius - wall) / radius, 2));
 local ringArea(inner, outer) = std.pi * (outer * outer - inner * inner) / 4;
-local pivotKgPerM = 7850 * (ringArea(0.014, 0.020) + ringArea(0.042, 0.046)) + 1100 * ringArea(0.020, 0.042);
+local pivotKgPerM = 7850 * (ringArea(0.013, 0.020) + ringArea(0.041, 0.046)) + 1100 * ringArea(0.020, 0.041);
 local strutMass = kit.weigh(strutPieces, {
-  arm: { closedKgPerM2: steel(2).kgPerM2 }, bush: { kgPerM: pivotKgPerM },
+  arm: { closedKgPerM2: steel(2.5).kgPerM2 }, bush: { kgPerM: pivotKgPerM },
   steel: steelFill(0.4), spring: steelFill(0.3),
 }, { bearing: steelFill(0.65) });
-local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
-                            { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
-                            { hub: ['bearing', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
+// The blueprint fits this strut at both front wheels, so each carries half the front ballast.
+local frontStrut = kit.ballasted(compound('hatchback_front_strut', strutMass, strutPieces,
+                                          { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
+                                          { hub: ['bearing', [0.5, 0.5, 1]] }), ballast.front / 2, ballast.decision)
+                   + { title: 'Hatchback front strut' };
 // Twist beam between two boxed arms, forward bushes and rear spring seats
 // against the raised boot floor. Stubs terminate at the brake backing-plate datum,
 // two grains inboard of the wheel centre (z 0.75).
+// The beam runs out through the arms, which are welded to it fore and aft, to the arms' outer faces, in line with the
+// stubs' inboard faces.
 local beamSection = 0.09375;
+local beamX = [-1.125, -1.125 + beamSection];
+local armZ = [0.46875, 0.59375];
 local stubEnd = 0.75 - 2 * kit.grain;
 local axlePieces = [
-  box('beam', 'beam', [-1.125, 0.25, -0.46875], [-1.125 + beamSection, 0.25 + beamSection, 0.46875]),
+  box('beam', 'beam', [beamX[0], 0.25, -armZ[1]], [beamX[1], 0.25 + beamSection, armZ[1]]),
 ] + bothSides([
-  box('trailing_arm', 'arm', [-1.34375, 0.25, 0.46875], [-1, 0.34375, 0.59375]),
+  box('trailing_arm_aft', 'arm', [-1.34375, 0.25, armZ[0]], [beamX[0], 0.34375, armZ[1]]),
+  box('trailing_arm_fore', 'arm', [beamX[1], 0.25, armZ[0]], [-1, 0.34375, armZ[1]]),
   box('pivot', 'bush', [-1.09375, 0.34375, 0.5], [-1, 0.38, 0.5625]),
-  box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, 0.59375], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
+  box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, armZ[1]], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
   turned('spring_seat', 'spring', 'y', disc(0.045, 0.34375, 0.38), [-1.25, 0, 0.53125]),
 ]);
-// 3 mm open U beam, 2.5 mm boxed arms, solid rubber bushes (unlike the front's sleeved bush: the rear
+// 3.5 mm open U beam, 3 mm boxed arms, solid rubber bushes (unlike the front's sleeved bush: the rear
 // pivot is drawn too thin, 36.5 mm, for a sleeve), 55% steel hubs,
 // 30% steel spring/seat envelopes. No separate brake mass in the axle.
+// The arms are weighed by axis, open at their ends, since each fore piece is shorter along x than it is tall or wide.
 local axleMass = kit.weigh(axlePieces, {
-  beam: { kgPerM: 3 * beamSection * steel(3).kgPerM2 }, arm: { closedKgPerM2: steel(2.5).kgPerM2 },
+  beam: { kgPerM: 3 * beamSection * steel(3.5).kgPerM2 },
   bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
-});
-local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
-  { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
+}, { [p.id]: boxSheets(p, steel(3), [0, 2, 2]) for p in axlePieces if p.slot == 'arm' });
+local rearAxle = kit.ballasted(compound('hatchback_rear_axle', axleMass, axlePieces,
+  { beam: 'steel-grey', arm: 'steel-grey', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }), ballast.rear, ballast.decision)
+  + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
 local enginePieces = [
@@ -632,9 +656,9 @@ local gearMass = kit.weigh(gearPieces, {}, {
 });
 local gearbox = compound('hatchback_gearbox', gearMass, gearPieces, { casting: 'alu-bare' }) + { title: 'Hatchback gearbox' };
 
-// A 4 mm wall inside the 48 mm shaft envelope; joint bands roughly 60% steel.
+// A 4.5 mm wall inside the 48 mm shaft envelope; joint bands roughly 60% steel.
 local halfShaft(side, inner, start, outer, end) =
-  local wall = 0.004;
+  local wall = 0.0045;
   local pieces = [
     drive('inner_joint', 'joint', 0.04, std.min(inner, start), std.max(inner, start)),
     drive('shaft', 'tube', halfShaftRadius, std.min(start, outer), std.max(start, outer)),
@@ -646,11 +670,11 @@ local halfShaft(side, inner, start, outer, end) =
 local nearShaft = halfShaft('near', finalDrive.max[2], -0.25, 0.53125, 0.5625);
 local farShaft = halfShaft('far', finalDrive.min[2], -0.46875, -0.53125, -0.5625);
 
-// Captive elastomer pads (solid, 1.1 g/cc); 3 mm boxed steel extensions
+// Captive elastomer pads (solid, 1.1 g/cc); 3.5 mm boxed steel extensions
 // where the power unit stands farther off the rail than one pad.
 local powerMount(id, title, pad, arm=[]) =
   local pieces = [pad] + arm;
-  local mass = kit.weigh(pieces, { pad: { kgPerM3: 1100 }, bracket: { closedKgPerM2: steel(3).kgPerM2 } });
+  local mass = kit.weigh(pieces, { pad: { kgPerM3: 1100 }, bracket: { closedKgPerM2: steel(3.5).kgPerM2 } });
   compound('hatchback_' + id, mass, pieces, { pad: 'rubber-black' } + (if arm == [] then {} else { bracket: 'steel-grey' }))
   + { title: 'Hatchback ' + title };
 local engineMount = powerMount('engine_mount', 'engine mount',
@@ -671,10 +695,10 @@ local radiator = compound('hatchback_radiator', radiatorMass, radiatorPieces,
                           { core: 'paint-charcoal' }) + { title: 'Hatchback radiator' };
 // Local alternative for the existing battery_tray site at [1.54, 0.53125, 0.42].
 // One grain from underside to seat: car_battery stays at [1.54, 0.5625, 0.42].
-// 1.5 mm steel deck turned down on all four sides, not a solid billet.
+// 2 mm steel deck turned down on all four sides, not a solid billet.
 local batteryDeck = box('deck', 'steel', [-0.14, 0, -0.105], [0.14, kit.grain, 0.105]);
 local batteryPlatformMass = kit.weigh([batteryDeck], {
-  steel: boxSheets(batteryDeck, steel(1.5), [2, 1, 2]),
+  steel: boxSheets(batteryDeck, steel(2), [2, 1, 2]),
 });
 local batteryPlatform = compound('hatchback_battery_platform', batteryPlatformMass, [batteryDeck],
                                  { steel: 'steel-grey' }, { seat: ['deck', [0.5, 1, 0.5]] })
@@ -716,11 +740,12 @@ local exhaustPieces = exhaustDrawn.pieces + [
   box('collector', 'collector', [1.62, 0.72, -0.1875], [1.70225, 0.78125, 0.105]),
 ];
 local exhaustPiece(slot) = local found = [p for p in exhaustPieces if p.slot == slot]; assert std.length(found) == 1 : 'the exhaust draws one ' + slot; found[0];
-// Every metal part of it is steel sheet or tube: the pipe and its tip 1.5 mm, drawn as the solid rods they wrap; the
-// muffler a 1.2 mm shell round its oval, closed at both ends, holding two baffles of its section and a perforated pipe
+// Every metal part of it is steel sheet or tube: the pipe and its tip 2 mm, drawn as the solid rods they wrap; the
+// muffler a 1.5 mm shell round its oval, closed at both ends, holding two baffles of its section and a perforated pipe
 // 50 mm across through its length with half its sheet punched away, as the classic 4x4 weighs the same muffler; the
-// converter a 1.5 mm shell round its can, holding a coated ceramic brick of about 500 kg/m³ through its straight
-// length; the collector a hollow casting; and the straps 2 mm (all estimates).
+// converter a 2 mm shell round its can, holding a coated ceramic brick of about 500 kg/m³ through its straight
+// length; the collector a hollow casting; and the straps 2.5 mm (all estimates).
+local exhaustWall = { pipe: 0.002, muffler: 0.0015, converter: 0.002 };
 local exhaustMuffler =
   local can = exhaustPiece('muffler');
   local profile = can.profile;
@@ -732,8 +757,8 @@ local exhaustMuffler =
   ]);
   local length = can['end'] - can.start;
   local volume = kit.measure(can).volume;
-  steelFill((perimeter * length + 4 * volume / length) * 0.0012 / volume)
-  + { itemsKg: 0.5 * std.pi * 0.05 * length * 0.0012 * steelDensity };
+  steelFill((perimeter * length + 4 * volume / length) * exhaustWall.muffler / volume)
+  + { itemsKg: 0.5 * std.pi * 0.05 * length * exhaustWall.muffler * steelDensity };
 local exhaustConverter =
   local can = exhaustPiece('converter');
   local edges = [[can.profile[i], can.profile[i + 1]] for i in std.range(0, std.length(can.profile) - 2)];
@@ -745,19 +770,20 @@ local exhaustConverter =
     if e[0][1] > 0 && e[1][1] > 0
   ]);
   local cat = exhaustClasses[exhaustClass].cat;
-  local brick = std.pi * std.pow(cat.radius - 0.0015, 2) * (cat.length - 2 * cat.taper);
-  steelFill(skin * 0.0015 / kit.measure(can).volume) + { itemsKg: brick * 500 };
+  local brick = std.pi * std.pow(cat.radius - exhaustWall.converter, 2) * (cat.length - 2 * cat.taper);
+  steelFill(skin * exhaustWall.converter / kit.measure(can).volume) + { itemsKg: brick * 500 };
 local exhaustMass = kit.weigh(exhaustPieces, {
-  pipe: pipeFill(exhaustPipe.radius, 0.0015),
-  tip: pipeFill(exhaustTip.radius, 0.0015),
+  pipe: pipeFill(exhaustPipe.radius, exhaustWall.pipe),
+  tip: pipeFill(exhaustTip.radius, exhaustWall.pipe),
   muffler: exhaustMuffler,
   converter: exhaustConverter,
   collector: steelFill(0.25),
 }, {
-  [p.id]: boxSheets(p, steel(2), [2, 0, 0]) for p in exhaustPieces if p.slot == 'bracket'
+  [p.id]: boxSheets(p, steel(2.5), [2, 0, 0]) for p in exhaustPieces if p.slot == 'bracket'
 });
+// The tip is tucked into the rear bumper's notch, where only its mouth shows: dark, so the notch reads as one opening.
 local exhaust = compound('hatchback_exhaust', exhaustMass, exhaustPieces,
-                         exhaustDrawn.finish + { collector: 'steel-heat-tint' }) + { title: 'Hatchback exhaust' };
+                         exhaustDrawn.finish + { collector: 'steel-heat-tint', tip: 'paint-charcoal' }) + { title: 'Hatchback exhaust' };
 
 // The cabin: the driver sits on the near side.
 local dashLowerX = 0.55;

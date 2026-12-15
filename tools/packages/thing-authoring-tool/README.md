@@ -105,7 +105,9 @@ that export choice. See `src/catalogue.ts`, `ItemSchema`, `src/exports.ts`,
 
 An authored mass is free to drift from its geometry, and a part that silently carries another part's weight
 misleads every consumer that strips or swaps parts. So a recipe row may bound its parts' drawn density, per material
-where a material is lighter, and the export refuses a part whose mass its drawn voxels could not weigh. Drawn voxels,
+where a material is lighter, and the export refuses a part whose mass its drawn voxels could not weigh. A part's
+declared ballast stands for mass not drawn yet and is published beside its mass under the decision that rules it, so
+only what the part weighs without it is bounded. Drawn voxels,
 not a solid's nominal volume, are what the consumer sees and collides with. The bounds are tuning content in the
 pack that owns the rows, since only content knows what its parts are made of; material ids name appearance, not
 substance, so a bound for one is a content choice rather than a physical fact the tool could hold. See
