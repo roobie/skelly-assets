@@ -114,6 +114,7 @@ const PortSchema = strictObject({
       check(({ min, max }) => min.every((value, axis) => value < max[axis]!), 'envelope min must lie below its max'),
     ),
   ),
+  exit: exactOptional(ModelPointSchema),
   pos: ModelPointSchema,
   normal: ModelPointSchema,
   up: ModelPointSchema,

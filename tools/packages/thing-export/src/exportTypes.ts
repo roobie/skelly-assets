@@ -81,6 +81,8 @@ export interface ExportPortMetadata {
   readonly accepts?: readonly string[];
   /** The space, in the port frame and domain units, that whatever is met at the port must stay inside. */
   readonly envelope?: { readonly min: Vec3; readonly max: Vec3 };
+  /** On a hatch opening, the direction a player climbing out steps off in, turned with its part into the model frame. */
+  readonly exit?: Vec3;
   readonly frame: PortMatingFrame;
   /** One port node can describe a repeated run of mating positions. */
   readonly slots?: RepeatedPortMetadata;
