@@ -16,6 +16,8 @@ export interface VehicleFittingExport {
   readonly mirror?: true | undefined;
   readonly supportedBy: readonly string[];
   readonly cargo?: readonly [number, number, number] | undefined;
+  /** Slot id -> the item part stowed in it. */
+  readonly stowed?: Readonly<Record<string, string>> | undefined;
 }
 
 export interface VehicleBlueprintInput {

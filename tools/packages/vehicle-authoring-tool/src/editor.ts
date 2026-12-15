@@ -89,6 +89,19 @@ export const setCargo = (
 ): VehicleBlueprintInput =>
   replaceOne(blueprint, id, ({ cargo: _old, ...fitting }) => (cargo === undefined ? fitting : { ...fitting, cargo }));
 
+/**
+ * `undefined` clears the key. A load-out names slots of the fitting's part and item parts, never fittings, so renaming,
+ * mirroring or moving a fitting leaves it as it is.
+ */
+export const setStowed = (
+  blueprint: VehicleBlueprintInput,
+  id: string,
+  stowed: Fitting['stowed'],
+): VehicleBlueprintInput =>
+  replaceOne(blueprint, id, ({ stowed: _old, ...fitting }) =>
+    stowed === undefined ? fitting : { ...fitting, stowed },
+  );
+
 export const renameFitting = (blueprint: VehicleBlueprintInput, id: string, to: string): VehicleBlueprintInput => {
   indexOf(blueprint, id);
   if (to === '') {
@@ -120,6 +133,14 @@ export const createMirroredPair = (
   const original = blueprint.fittings[indexOf(blueprint, id)]!;
   if (original.mirror) {
     throw new Error(`Fitting "${id}" is mirrored; clear its mirror first`);
+  }
+  if (original.stowed) {
+    // Both twins would carry the same real kit, or one would, and nothing here says which. The
+    // placements' own `pair` does give both twins the same load-out, on purpose: that is authored
+    // content, not a split made by this tool, so the two do not conflict.
+    throw new Error(
+      `Fitting "${id}" carries a load-out; remove its "stowed" map in the saved JSON, reopen, pair, then stow each twin`,
+    );
   }
   const [nearId, farId] = [`${base}_near`, `${base}_far`];
   if (base === '' || blueprint.fittings.some((fitting) => fitting.id !== id && [nearId, farId].includes(fitting.id))) {

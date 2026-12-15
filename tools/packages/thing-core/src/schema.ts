@@ -3,6 +3,7 @@ import {
   type BaseIssue,
   type BaseSchema,
   check,
+  custom,
   finite,
   type InferOutput,
   literal,
@@ -37,6 +38,14 @@ export const CalibreId = pipe(string(), regex(CALIBRE_ID_PATTERN, 'must be a car
 
 export { type FirearmPrimitives, firearmModelSchema } from './firearmModelSchema.ts';
 
+/** valibot's `record` passes an array (its indices are valid ids) and skips these own keys unseen, dropping them. */
+const RECORD_SKIPPED_KEYS: readonly string[] = ['__proto__', 'constructor', 'prototype'];
+const isLoadOutObject = (value: unknown) =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !Object.keys(value).some((key) => RECORD_SKIPPED_KEYS.includes(key));
+
 /** Consumer primitives preserve their output types, including runtime brands. */
 export interface VehiclePrimitives {
   readonly id: BaseSchema<string, string, BaseIssue<unknown>>;
@@ -55,6 +64,18 @@ export const vehicleBlueprintSchema = <const P extends VehiclePrimitives>(primit
     mirror: optional(literal(true)),
     supportedBy: array(id),
     cargo: optional(tuple([cells, cells, cells])),
+    /**
+     * The kit this fitting's part carries, slot id -> item part, as a placement site's `stowed` names it. Whether the
+     * slots, items, seats and fit exist is checked where the built models are known (tools/stowage.mjs,
+     * loadOutProblems); here only its shape is. Absent means an empty carrier, so an empty map is no second spelling.
+     */
+    stowed: optional(
+      pipe(
+        custom<Record<string, unknown>>(isLoadOutObject, 'must be a slot -> item map'),
+        record(id, id),
+        check((load) => Object.keys(load).length > 0, 'stows nothing'),
+      ),
+    ),
   });
   return strictObject({
     id,
