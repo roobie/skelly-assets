@@ -214,14 +214,16 @@ local halfShaftRadius = 0.024;
 local exhaustClass = 'light';
 local exhaustPipe = exhaustClasses[exhaustClass].pipe;
 local exhaustTip = exhaustClasses[exhaustClass].tip;
+// The pipe and its tip lie along a cell's centre, so the voxel export draws them, and the cuts round them, symmetric.
+local cellCentre(v) = (std.floor(v / kit.grain) + 0.5) * kit.grain;
 local exhaustRun = {
-  z: 0.075,
+  z: 2.5 * kit.grain,
   downpipeX: 1.672,
   bayY: wheelAxisY - halfShaftRadius - kit.grain - exhaustPipe.radius,
   panFrontX: 0.75,
   panY: hb.sill + exhaustPipe.radius,
   beamX: -1.2,
-  tailY: tail.bumperBottom + exhaustTip.radius,
+  tailY: cellCentre(tail.bumperBottom + exhaustTip.radius),
   tailX: hb.rear,
 };
 // A box notched along x from its foot up to `top`, between `z`: the box either side of the notch, and over it.
@@ -230,9 +232,11 @@ local notched(p, z, top) = [
   p + { id: p.id + '_near', min: [p.min[0], p.min[1], z[1]] },
   p + { id: p.id + '_over', min: [p.min[0], top, z[0]], max: [p.max[0], p.max[1], z[1]] },
 ];
-// The floor's tunnel and the bumper's notch stand a grain clear of the pipe and the tip.
+// The floor's tunnel and the bumper's notch stand across on the cell lines just outside the pipe and the tip, so that
+// they open the voxel export only by the cells the pipe and tip fill. The tunnel's roof stands a grain clear of the pipe.
+local cellLinesRound(centre, radius) = [std.floor((centre - radius) / kit.grain) * kit.grain, std.ceil((centre + radius) / kit.grain) * kit.grain];
 local floorTunnel = {
-  z: [exhaustRun.z - exhaustPipe.radius - kit.grain, exhaustRun.z + exhaustPipe.radius + kit.grain],
+  z: cellLinesRound(exhaustRun.z, exhaustPipe.radius),
   roof: exhaustRun.panY + exhaustPipe.radius + kit.grain,
 };
 local floorPan = notched(box('floor_pan', 'pan', [well.fore, 0.2, -hb.skin], [hb.cowl, hb.floor, hb.skin]), floorTunnel.z, floorTunnel.roof);
@@ -526,10 +530,11 @@ local frontBumper = compound('hatchback_front_bumper', frontBumperMass, frontBum
 // The bar is notched at its foot for the exhaust's tip, which leaves through it.
 local rearBumperPieces = notched(
   box('bar', 'paint', [hb.rear, tail.bumperBottom, -(hb.side - 0.03)], [tail.bumperFront, tail.bumperTop, hb.side - 0.03]),
-  [exhaustRun.z - exhaustTip.radius - kit.grain, exhaustRun.z + exhaustTip.radius + kit.grain],
-  exhaustRun.tailY + exhaustTip.radius + kit.grain,
+  cellLinesRound(exhaustRun.z, exhaustTip.radius),
+  cellLinesRound(exhaustRun.tailY, exhaustTip.radius)[1],
 );
-local rearBumperMass = kit.weigh(rearBumperPieces, { paint: steel(1.2) });
+// Weigh every piece by its bar face: a narrow notch leaves pieces thinner across than the bar is deep.
+local rearBumperMass = kit.weigh(rearBumperPieces, { paint: face(steel(1.2), tail.bumperFront - hb.rear) });
 local rearBumper = compound('hatchback_rear_bumper', rearBumperMass, rearBumperPieces, paintFinish) + { title: 'Hatchback rear bumper' };
 local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
@@ -689,8 +694,12 @@ local exhaustRoute = [
   [exhaustRun.beamX, exhaustRun.tailY, exhaustRun.z],
   [exhaustRun.tailX, exhaustRun.tailY, exhaustRun.z],
 ];
-// A strap two grains long from the middle of the pipe, at `pipeY`, up to the floor above it at `floorY`.
-local exhaustStrap(x, pipeY, floorY) = { min: [x, pipeY, 0.05], max: [x + 2 * kit.grain, floorY, 0.1] };
+// A strap two grains long and the pipe's cell wide from the middle of the pipe, at `pipeY`, up to the floor above it
+// at `floorY`.
+local exhaustStrap(x, pipeY, floorY) = {
+  min: [x, pipeY, exhaustRun.z - kit.grain / 2],
+  max: [x + 2 * kit.grain, floorY, exhaustRun.z + kit.grain / 2],
+};
 local exhaustBack(point) = exhaustKit.backFromTail('hatchback_exhaust', exhaustRoute, point);
 local exhaustDrawn = exhaustKit.fused('hatchback_exhaust', {
   class: exhaustClass,
