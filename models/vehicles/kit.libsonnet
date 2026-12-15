@@ -378,10 +378,11 @@ local bounds(piece) =
     assert gap < grain / 2 : 'a ' + gap + ' m stand-off would open a slot at a ' + grain + ' m grain';
     gap,
   // A level plate, a box or a y or z prism, with a hole straight down through it at each of `holes`: a round one, an
-  // { x, z, radius } whose outline is a `sides`-gon, or a rectangular one, an { x: [from, to], z: [from, to] }. A prism
-  // must be convex, so the plate is cut into strips along x round a rectangular cell about each hole, and a round
-  // hole's cell into sectors of the ring between the hole and the cell's edge. A hole may reach past the plate's edge,
-  // so a hole across a joint is cut by each plate it crosses, and a plate no hole reaches is left whole.
+  // { x, z, radius } whose outline is a `sides`-gon, or its own `sides` if it names them, or a rectangular one, an
+  // { x: [from, to], z: [from, to] }. A prism must be convex, so the plate is cut into strips along x round a
+  // rectangular cell about each hole, and a round hole's cell into sectors of the ring between the hole and the cell's
+  // edge. A hole may reach past the plate's edge, so a hole across a joint is cut by each plate it crosses, and a plate
+  // no hole reaches is left whole.
   holed(piece, holes, sides=16):
     local slab = slabOf(piece);
     local zs = [p[0] for p in slab.outline];
@@ -408,9 +409,11 @@ local bounds(piece) =
         for j in std.range(0, std.length(across))
       ];
     // The part of a hole's cell between two rays from its centre, outside the hole's edge between them.
+    local sidesOf(h) = std.get(h, 'sides', sides);
     local sector(c, i) =
       local h = c.hole;
-      local at(j) = [std.cos(2 * std.pi * j / sides), std.sin(2 * std.pi * j / sides)];
+      local n = sidesOf(h);
+      local at(j) = [std.cos(2 * std.pi * j / n), std.sin(2 * std.pi * j / n)];
       local a = at(i);
       local b = at(i + 1);
       local mid = at(i + 0.5);
@@ -420,10 +423,10 @@ local bounds(piece) =
         [[-1, 0], -c.z[0]], [[1, 0], c.z[1]], [[0, -1], -c.x[0]], [[0, 1], c.x[1]],
         [[a[1], -a[0]], through([a[1], -a[0]])],
         [[-b[1], b[0]], through([-b[1], b[0]])],
-        [[-mid[0], -mid[1]], through([-mid[0], -mid[1]]) - h.radius * std.cos(std.pi / sides)],
+        [[-mid[0], -mid[1]], through([-mid[0], -mid[1]]) - h.radius * std.cos(std.pi / n)],
       ]);
     local plans = std.flattenArrays([strip(i) for i in std.range(0, std.length(edges) - 2)])
-                  + [sector(c, i) for c in cells if round(c.hole) for i in std.range(0, sides - 1)];
+                  + [sector(c, i) for c in cells if round(c.hole) for i in std.range(0, sidesOf(c.hole) - 1)];
     // A cut that keeps all of a piece is left off it, and a piece a cut leaves nothing of is dropped.
     local drawn(n, plan) =
       local corners = [[p[1], y, p[0]] for p in plan for y in slab.y];
@@ -458,8 +461,14 @@ local bounds(piece) =
   hatch(radius, thickness, open): self.hingedLid(self.hatchLid(radius, thickness), radius, radius, thickness, open, 0.1),
   hatchLid(radius, thickness): turned('lid', 'paint', 'y', disc(radius, 0, thickness)) + { sides: 12 },
   // The hole under a hatch's lid of `lidRadius` centred at (x, z), for `holed`. The lid laps it by two grains all round,
-  // so its twelve-sided edge still covers the hole wherever the voxel lattice falls.
-  hatchHole(x, z, lidRadius): { x: x, z: z, radius: lidRadius - 2 * vehicleGrain },
+  // so its twelve-sided edge still covers the hole wherever the voxel lattice falls. A game collides with one box round
+  // each sector of the plate about the hole, and a sector's box reaches into the hole the further the more of its edge
+  // the sector spans, as far as a fifth of the radius across the diagonals of a hole cut in 16. So each sector spans at
+  // most a grain of the edge, and its box reaches no deeper than the voxel staircase does; their count is a multiple of
+  // four, so the hole is the same about both of its axes.
+  hatchHole(x, z, lidRadius):
+    local radius = lidRadius - 2 * vehicleGrain;
+    { x: x, z: z, radius: radius, sides: 4 * std.ceil(2 * std.pi * radius / (4 * vehicleGrain)) },
   // A rectangular hatch, its lid `length` m along x and `width` m across, hinged along its rear edge with a pin at each
   // end of the hinge, a grain inside the lid's sides, so a wide lid hangs on its whole width.
   panelHatch(length, width, thickness, open):
