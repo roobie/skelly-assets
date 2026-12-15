@@ -11,10 +11,14 @@ import type { DrawnPart } from '../src/exportTypes.ts';
 import { exportGlb } from '../src/glb.ts';
 import type { Int3 } from '../src/latticeHull.ts';
 import { modelParts } from '../src/physical.ts';
+import { TopClasses } from '../src/topClasses.ts';
+import { facesUp, slopeVerdicts } from '../src/triangleSlope.ts';
 import { auditFit, type VoxelPieces, voxelPieces } from '../src/voxelPieces.ts';
 
 const GRAIN = 0.1;
-const PARAMS: PieceParams = { maxDepth: 8, walkableSlopeDegrees: 45, slopeRadius: 26 };
+const PARAMS: PieceParams = { maxDepth: 8, walkableSlopeDegrees: 45 };
+/** No cut at all, so every piece is a box of the part's own cells, which is where a face's slope matters. */
+const BOXES: PieceParams = { ...PARAMS, maxDepth: 0 };
 const UP: Vec3 = [0, 1, 0];
 
 const box = (id: string, [cx, cy, cz]: Vec3, [hx, hy, hz]: Vec3, display?: Solid['display']): Solid => ({
@@ -24,11 +28,11 @@ const box = (id: string, [cx, cy, cz]: Vec3, [hx, hy, hz]: Vec3, display?: Solid
   ...(display ? { display } : {}),
 });
 
-const resolvedOf = (solids: readonly Solid[]): Resolved => {
+const resolvedOf = (solids: readonly Solid[], metresPerUnit = 1): Resolved => {
   const host: PartDef = { family: 'host', ports: [], keepOuts: [], axes: [], solids };
   const domain: Domain = {
     name: 'fixture',
-    units: { metresPerUnit: 1, grid: 1, bevel: 0 },
+    units: { metresPerUnit, grid: 1, bevel: 0 },
     axisRules: [],
     families: { host: { name: 'host', params: {}, build: () => host } },
   };
@@ -54,17 +58,25 @@ const written = (resolved: Resolved) => {
 };
 
 /** What the file draws of the fixture's one part. */
-const drawnOf = (solids: readonly Solid[]): DrawnPart => written(resolvedOf(solids)).drawn.get('host')!;
+const drawnOf = (solids: readonly Solid[], metresPerUnit = 1): DrawnPart =>
+  written(resolvedOf(solids, metresPerUnit)).drawn.get('host')!;
 
-const cellsOf = ({ voxels }: DrawnPart): Int3[] => {
+const voxelsOf = ({ voxels }: DrawnPart): NonNullable<DrawnPart['voxels']> => {
   if (!voxels) {
     throw new Error('The fixture draws no voxels');
   }
-  return voxels.cells.keys().map((key) => voxels.cells.voxelOf(key));
+  return voxels;
 };
 
-const piecesOf = (solids: readonly Solid[], params: PieceParams = PARAMS): VoxelPieces =>
-  voxelPieces(cellsOf(drawnOf(solids)), params, UP);
+const cellsOf = (drawn: DrawnPart): Int3[] => {
+  const { cells } = voxelsOf(drawn);
+  return cells.keys().map((key) => cells.voxelOf(key));
+};
+
+const piecesOf = (solids: readonly Solid[], params: PieceParams = PARAMS, metresPerUnit = 1): VoxelPieces => {
+  const drawn = drawnOf(solids, metresPerUnit);
+  return voxelPieces(cellsOf(drawn), params, UP, voxelsOf(drawn).provenance);
+};
 
 const modelPieces = (solids: readonly Solid[], params: PieceParams = PARAMS): ModelPiece[] =>
   collisionPieces('host', drawnOf(solids), IDENTITY, 1, params);
@@ -120,10 +132,12 @@ const slitRoof = [box('roof-w', [-0.3, 0.4, 0], [0.2, 0.1, 0.5]), box('roof-e', 
 
 describe('convex collision pieces of drawn voxels', () => {
   it('cuts the same cells into the same pieces whatever order they come in', () => {
-    const cells = cellsOf(drawnOf(raised));
+    const drawn = drawnOf(raised);
+    const { provenance } = voxelsOf(drawn);
+    const cells = cellsOf(drawn);
     const reordered = [...cells].reverse();
-    const once = voxelPieces(cells, PARAMS, UP).pieces;
-    const again = voxelPieces(reordered, PARAMS, UP).pieces;
+    const once = voxelPieces(cells, PARAMS, UP, provenance).pieces;
+    const again = voxelPieces(reordered, PARAMS, UP, provenance).pieces;
     expect(again).toEqual(once);
   });
 
@@ -209,8 +223,6 @@ describe('convex collision pieces of drawn voxels', () => {
 
   describe('where boxes stand in for a continuous face', () => {
     const SLAB_TOP = 0.9;
-    // Long enough for the radius a slope is read over, which sees the extra step that sets a vehicle's 46 degrees
-    // apart from the exact steps of 45.
     const RUN = 3;
     // A ramp rising `slope` metres per metre of run, on the raised chassis's slab.
     const ramps: Record<string, (slope: number) => Solid> = {
@@ -292,7 +304,7 @@ describe('convex collision pieces of drawn voxels', () => {
     const degrees = (slope: number) => (Math.atan(slope) * 180) / Math.PI;
 
     describe.each(Object.keys(ramps))('a ramp facing %s', (facing) => {
-      it.each([1.11, 1.15, 1.7])('marks every step of a slope of %s as steep, and not the flat beside it', (slope) => {
+      it.each([1.11, 1.7])('marks every step of a slope of %s as steep, and not the flat beside it', (slope) => {
         expect(degrees(slope)).toBeGreaterThan(PARAMS.walkableSlopeDegrees);
         const { steps, flat } = piecesWith(facing, slope);
         expect(steps.length).toBeGreaterThan(0);
@@ -307,11 +319,273 @@ describe('convex collision pieces of drawn voxels', () => {
         expect([...steps, ...flat].some(({ steep }) => steep)).toBe(false);
       });
     });
+  });
 
-    it('marks 46 degrees as steep, which the radius reaches by spanning the one extra step in twenty-five', () => {
-      const { steps } = piecesWith('+x', 1.04);
-      expect(steps.length).toBeGreaterThan(0);
-      expect(steps.every(({ steep }) => steep)).toBe(true);
+  describe('where the slope of a top is read off the triangle it was sampled from', () => {
+    // Two blocks on a plate with a groove between them, so their hull is no fit and they bake as boxes. The blocks' tops
+    // are cut by one plane tilted `degrees` from level, its fall turned `turn` radians about up and passing through
+    // `at`; they are tall enough for the cut to stay inside them, and the plate's flat top is the one level face.
+    const incline = (degrees: number, turn: number, at: Vec3 = [0, 2, 0]): Solid[] => {
+      const tilt = (degrees * Math.PI) / 180;
+      const normal: Vec3 = [Math.sin(tilt) * Math.cos(turn), Math.cos(tilt), Math.sin(tilt) * Math.sin(turn)];
+      const blocks = [
+        [-1.25, -0.25],
+        [0.25, 1.25],
+      ].map(
+        ([from, to], index): Solid => ({
+          id: `incline-${index}`,
+          kind: 'extruded-polygon',
+          profile: [
+            [at[0] + from!, at[1] - 1.7],
+            [at[0] + to!, at[1] - 1.7],
+            [at[0] + to!, at[1] + 2],
+            [at[0] + from!, at[1] + 2],
+          ],
+          z: [at[2] - 1, at[2] + 1],
+          clip: [{ normal, offset: dot(normal, at) }],
+          display: { bevel: false },
+        }),
+      );
+      return [...blocks, box('plate', [at[0], at[1] - 1.85, at[2]], [1.25, 0.15, 1])];
+    };
+    const kinds = (set: VoxelPieces, kind: string): number => set.topCounts.get(kind) ?? 0;
+    const boxesOfCells = (solids: readonly Solid[], metresPerUnit = 1) => {
+      const set = piecesOf(solids, BOXES, metresPerUnit);
+      return { set, boxes: set.pieces.filter(({ fallback }) => fallback) };
+    };
+
+    // The turns put the fall off the lattice axes; the shifts, the unit and the part's distance from its origin change
+    // what the float32 vertices carry.
+    const placements = [
+      { name: 'on the axes', turn: 0, at: [0, 2, 0] as Vec3, unit: 1 },
+      { name: 'turned about up', turn: 0.6, at: [0, 2, 0] as Vec3, unit: 1 },
+      { name: 'off the lattice', turn: 2.1, at: [0.0371, 2.0213, -0.0449] as Vec3, unit: 1 },
+      { name: 'in other units', turn: 0.3, at: [0.03, 2, 0.02] as Vec3, unit: 0.3 },
+    ];
+    describe.each(placements)('a face $name', ({ turn, at, unit }) => {
+      it.each([44.9, 45])('reads %s degrees as walkable', (degrees) => {
+        const { set, boxes } = boxesOfCells(incline(degrees, turn, at), unit);
+        expect(boxes.length).toBeGreaterThan(0);
+        expect(kinds(set, 'primary walkable')).toBeGreaterThan(0);
+        expect(kinds(set, 'primary steep')).toBe(0);
+        expect(boxes.some(({ steep }) => steep)).toBe(false);
+      });
+
+      it('reads 46 degrees as steep', () => {
+        const { set, boxes } = boxesOfCells(incline(46, turn, at), unit);
+        expect(boxes.length).toBeGreaterThan(0);
+        expect(kinds(set, 'primary steep')).toBeGreaterThan(0);
+        expect(boxes.some(({ steep }) => steep)).toBe(true);
+      });
+    });
+  });
+
+  describe('where each exposed top takes the slope of its own face', () => {
+    const SLAB_TOP = 0.9;
+    const RUN = 3;
+    const FLAT = SLAB_TOP + GRAIN / 2;
+    // A ramp rising `slope` metres per metre towards -x, ending on the raised chassis's slab at x = `from`.
+    const ramp = (slope: number, [dx, dy, dz]: Vec3 = [0, 0, 0], flipped = false): Solid => {
+      const profile: [number, number][] = [
+        [dx, SLAB_TOP + dy],
+        [dx + RUN, SLAB_TOP + dy],
+        [dx, SLAB_TOP + dy + slope * RUN],
+      ];
+      return {
+        id: 'ramp',
+        kind: 'extruded-polygon',
+        profile: flipped ? profile.map(([x, y]): [number, number] => [x, -y]).reverse() : profile,
+        z: [dz - 0.4, dz + 0.4],
+      };
+    };
+    const raisedAt = ([dx, dy, dz]: Vec3, flipped = false): Solid[] =>
+      raised.map((solid) => {
+        const { center, half } = (solid as Extract<Solid, { kind: 'box' }>).box;
+        return box(solid.id, [center[0] + dx, (flipped ? -1 : 1) * (center[1] + dy), center[2] + dz], half);
+      });
+    const topOf = ({ vertices }: ModelPiece) => Math.max(...vertices.map((vertex) => vertex[1]!));
+    const spans = ({ vertices }: ModelPiece, axis: number): [number, number] => [
+      Math.min(...vertices.map((vertex) => vertex[axis]!)),
+      Math.max(...vertices.map((vertex) => vertex[axis]!)),
+    ];
+    const kinds = (set: VoxelPieces, kind: string): number => set.topCounts.get(kind) ?? 0;
+    const mirroredX: Mat3 = [-1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const turnedAboutUp: Mat3 = [0, 0, 1, 0, 1, 0, -1, 0, 0];
+    const upsideDown: Mat3 = [1, 0, 0, 0, -1, 0, 0, 0, 1];
+
+    it('gives a parapet beside a steep ramp, level with some of its steps, no slope of the ramp', () => {
+      const parapet = box('parapet', [0.5, 1.2, 0.6], [1, 0.3, 0.2]);
+      const pieces = modelPieces([...raised, parapet, ramp(1.15)], BOXES);
+      const onParapet = pieces.filter((piece) => spans(piece, 2)[0] >= 0.4 - 1e-6 && topOf(piece) > SLAB_TOP + 0.2);
+      const onRamp = pieces.filter((piece) => spans(piece, 2)[1] <= 0.4 + 1e-6 && topOf(piece) > FLAT);
+      expect(onParapet.length).toBeGreaterThan(0);
+      expect(onRamp.length).toBeGreaterThan(0);
+      expect(onParapet.some(({ steep }) => steep)).toBe(false);
+      expect(onRamp.every(({ steep }) => steep)).toBe(true);
+    });
+
+    it('reads a ramp the same mirrored, turned, and drawn upside down under a placement that turns it up', () => {
+      const scene = [...raised, ramp(1.15)];
+      const steepOf = (pieces: readonly ModelPiece[], heightOf: (piece: ModelPiece) => number) => {
+        const steep = pieces.filter((piece) => piece.steep);
+        expect(steep.length).toBeGreaterThan(0);
+        expect(steep.every((piece) => heightOf(piece) > FLAT)).toBe(true);
+        return steep.length;
+      };
+      const drawn = drawnOf(scene);
+      const upright = (r: Mat3) => collisionPieces('host', drawn, { r, t: [0, 0, 0] }, 1, BOXES);
+      steepOf(upright(IDENTITY.r), topOf);
+      steepOf(upright(mirroredX), topOf);
+      steepOf(upright(turnedAboutUp), topOf);
+
+      const hanging = drawnOf([...raisedAt([0, 0, 0], true), ramp(1.15, [0, 0, 0], true)]);
+      const placed = collisionPieces('host', hanging, { r: upsideDown, t: [0, 0, 0] }, 1, BOXES);
+      steepOf(placed, topOf);
+      // Placed as drawn, the same solids have the ramp hanging from a ceiling: no top of it faces up.
+      expect(collisionPieces('host', hanging, IDENTITY, 1, BOXES).some((piece) => piece.steep)).toBe(false);
+    });
+
+    it('reads the tops its columns cannot name from the triangles that meet them, as steep where all are', () => {
+      const set = piecesOf([...raised, ramp(1.15)], BOXES);
+      expect(kinds(set, 'primary steep')).toBeGreaterThan(0);
+      expect(kinds(set, 'secondary steep')).toBeGreaterThan(0);
+    });
+
+    describe('a top the columns above it are too short to read', () => {
+      // A wedge on the slab's end, 0.3 m across: its columns end in the one cell they start in at the toe.
+      const narrow = (steepSide: boolean): Solid => ({
+        id: 'wedge',
+        kind: 'extruded-polygon',
+        profile: steepSide
+          ? [
+              [1, 0.2],
+              [1.3, 0.2],
+              [1, 0.9],
+            ]
+          : [
+              [1, 0.2],
+              [1.3, 0.9],
+              [1, 0.9],
+            ],
+        z: [-0.4, 0.4],
+      });
+      const beyondSlab = (pieces: readonly ModelPiece[]) => pieces.filter((piece) => spans(piece, 0)[1] > 1 + GRAIN);
+
+      it('reads a steep top of it as steep', () => {
+        const solids = [...raised, narrow(true)];
+        const set = piecesOf(solids, BOXES);
+        const wedge = beyondSlab(modelPieces(solids, BOXES));
+        expect(wedge.length).toBeGreaterThan(0);
+        expect(kinds(set, 'primary steep') + kinds(set, 'secondary steep')).toBeGreaterThan(0);
+        expect(wedge.some(({ steep }) => steep)).toBe(true);
+      });
+
+      it('reads the underside of an overhang, with a flat top above it, as walkable', () => {
+        const solids = [...raised, narrow(false)];
+        const set = piecesOf(solids, BOXES);
+        const wedge = beyondSlab(modelPieces(solids, BOXES));
+        expect(wedge.length).toBeGreaterThan(0);
+        expect(kinds(set, 'primary walkable') + kinds(set, 'secondary walkable')).toBeGreaterThan(0);
+        expect(kinds(set, 'primary steep') + kinds(set, 'secondary steep')).toBe(0);
+        expect(wedge.some(({ steep }) => steep)).toBe(false);
+      });
+    });
+
+    it.each([
+      [0, 0, 0],
+      [3.7, 2.23, -5.13],
+    ] as Vec3[])('reads the same on a sparse part of shelves carried to %j, off its lattice origin', (...shift) => {
+      const [dx, dy, dz] = shift;
+      const shelf = (id: string, height: number): Solid => box(id, [dx - 3, dy + height, dz], [0.6, 0.05, 0.4]);
+      const solids = [
+        ...raisedAt(shift),
+        ramp(1.15, shift),
+        shelf('shelf-low', 1.5),
+        shelf('shelf-high', 2.4),
+        box('post', [dx - 3, dy + 1.95, dz], [0.05, 0.5, 0.05]),
+      ];
+      const pieces = modelPieces(solids, BOXES);
+      const steep = pieces.filter((piece) => piece.steep);
+      const onShelves = pieces.filter((piece) => spans(piece, 0)[1] < dx - 1.5);
+      expect(steep.length).toBeGreaterThan(0);
+      expect(onShelves.length).toBeGreaterThan(0);
+      expect(steep.every((piece) => spans(piece, 0)[0] >= dx - GRAIN && topOf(piece) > dy + FLAT)).toBe(true);
+      expect(onShelves.some(({ steep: isSteep }) => isSteep)).toBe(false);
+    });
+
+    // A steep chamfer on a flat top beside the chassis, the crease a few hundredths of a metre inside a cell: the cells
+    // either side of it meet both faces, and the layer of the flat top holds the chamfer's first column as well.
+    const crease = 3 - 0.47 / 1.3;
+    const chamferScene: readonly Solid[] = [
+      ...raised,
+      {
+        id: 'chamfer',
+        kind: 'extruded-polygon',
+        profile: [
+          [1, 0.2],
+          [3, 0.2],
+          [3, 0.6],
+          [crease, 1.07],
+          [1, 1.07],
+        ],
+        z: [-0.4, 0.4],
+      },
+    ];
+
+    it('reads a top from the face its column leaves by, though a flat face meets the same cell', () => {
+      const solids = chamferScene;
+      const { provenance } = voxelsOf(drawnOf(solids));
+      const set = piecesOf(solids, BOXES);
+      const up = { axis: 1, sign: 1 } as const;
+      const tops = new TopClasses(set.occupancy, provenance, up, PARAMS.walkableSlopeDegrees);
+      const verdictOf = slopeVerdicts(PARAMS.walkableSlopeDegrees);
+      const witnesses: number[] = [];
+      for (let index = 0; index < set.occupancy.solid.length; index += 1) {
+        if (!tops.isExposed(index)) {
+          continue;
+        }
+        const cell = set.occupancy.cellOf(index);
+        const column = provenance.primary(cell, up.axis, true);
+        const meeting = provenance
+          .secondary(cell)
+          .filter((triangle) => facesUp(triangle, up))
+          .map((triangle) => verdictOf(triangle, up.axis));
+        if (column && verdictOf(column, up.axis) === 'steep' && meeting.includes('walkable')) {
+          witnesses.push(index);
+        }
+      }
+      expect(witnesses.length).toBeGreaterThan(0);
+      expect(witnesses.every((index) => tops.isSteep(index))).toBe(true);
+    });
+
+    it('groups the boxes of mixed tops by class, so none holds a steep top and a walkable one', () => {
+      const solids = chamferScene;
+      const set = piecesOf(solids, BOXES);
+      const tops = new TopClasses(set.occupancy, voxelsOf(drawnOf(solids)).provenance, { axis: 1, sign: 1 }, 45);
+      const classesOf = ({ hull }: VoxelPieces['pieces'][number]): boolean[] => {
+        const low = [0, 1, 2].map((axis) => Math.min(...hull.vertices.map((vertex) => vertex[axis]!)));
+        const high = [0, 1, 2].map((axis) => Math.max(...hull.vertices.map((vertex) => vertex[axis]!)));
+        const classes: boolean[] = [];
+        for (let x = low[0]!; x < high[0]!; x += 1) {
+          for (let y = low[1]!; y < high[1]!; y += 1) {
+            for (let z = low[2]!; z < high[2]!; z += 1) {
+              const index = set.occupancy.indexOf(x, y, z);
+              if (tops.isExposed(index)) {
+                classes.push(tops.isSteep(index));
+              }
+            }
+          }
+        }
+        return classes;
+      };
+      const boxes = set.pieces.filter(({ fallback }) => fallback);
+      const held = boxes.map((piece) => ({ piece, classes: classesOf(piece) }));
+      expect(held.some(({ classes }) => classes.includes(true))).toBe(true);
+      expect(held.some(({ classes }) => classes.includes(false))).toBe(true);
+      for (const { piece, classes } of held) {
+        expect(new Set(classes).size).toBeLessThanOrEqual(1);
+        expect(piece.steep).toBe(classes.length > 0 && classes.every(Boolean));
+      }
     });
   });
 
@@ -347,9 +621,15 @@ describe('convex collision pieces of drawn voxels', () => {
   });
 
   it('draws no pieces for a part whose voxels came out empty, and fails nothing', () => {
-    expect(voxelPieces([], PARAMS, UP).pieces).toEqual([]);
+    const { provenance } = voxelsOf(drawnOf(raised));
+    expect(voxelPieces([], PARAMS, UP, provenance).pieces).toEqual([]);
     const empty: DrawnPart = {
-      voxels: { grain: GRAIN, origin: [0, 0, 0], cells: { size: 0, keys: () => [], voxelOf: () => [0, 0, 0] } },
+      voxels: {
+        grain: GRAIN,
+        origin: [0, 0, 0],
+        cells: { size: 0, keys: () => [], voxelOf: () => [0, 0, 0] },
+        provenance,
+      },
       smooth: [],
     };
     expect(collisionPieces('host', empty, IDENTITY, 1, PARAMS)).toEqual([]);

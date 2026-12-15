@@ -7,7 +7,7 @@ import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { MaterialDef } from '@skelly/thing-core/materials';
 import type { ExportSkin } from './skin.ts';
-import type { VoxelCells, VoxelFill } from './voxelize.ts';
+import type { VoxelCells, VoxelFill, VoxelProvenance } from './voxelize.ts';
 
 /**
  * An sRGB colour as normalized red, green, blue channels in [0, 1]. TypeScript cannot enforce finiteness or range;
@@ -178,6 +178,8 @@ export interface DrawnPart {
     readonly grain: number;
     readonly origin: readonly number[];
     readonly cells: VoxelCells;
+    /** The triangles the cells were sampled from, for the slope of the collision pieces' tops. */
+    readonly provenance: VoxelProvenance;
   };
   /** The solids drawn as authored, as the file seats them. */
   readonly smooth: readonly Solid[];

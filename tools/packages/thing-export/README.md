@@ -222,8 +222,10 @@ gap and no hull stands off its solid by more than one grain. A sealed hollow can
 may fill. A cell set that fails this is cut on a lattice plane and each side is hulled again; see
 `src/occupancy.ts`, `Occupancy`, and `src/voxelPieces.ts`, `auditFit`. A set still failing at the
 depth cap becomes greedily merged boxes of its own cells rather than failing the export. Boxes would
-turn a continuous face into stair steps a walker can climb, so those under a face steeper than the
-walkable slope are marked `steep`. Depth and walkable slope are content; see
+turn a continuous face into stair steps a walker can climb, so a box whose exposed tops all come from
+triangles steeper than the walkable slope is marked `steep`, and a box never mixes the two kinds of
+top. The slope is read from the triangles the voxelizer sampled each cell from, not from the cells
+around it; see `src/topClasses.ts`. Depth and walkable slope are content; see
 `models/measures/vehicle-collision-pieces.libsonnet`.
 
 Tools resolve item identity and supply authored masses before export. Export places the

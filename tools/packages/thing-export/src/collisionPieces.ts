@@ -16,7 +16,6 @@ export type { PieceParams };
 export const PieceParamsSchema = strictObject({
   maxDepth: pipe(number(), integer(), minValue(0)),
   walkableSlopeDegrees: pipe(number(), gtValue(0), ltValue(90)),
-  slopeRadius: pipe(number(), integer(), minValue(1)),
 });
 
 const determinant = ({ r }: Transform): number =>
@@ -75,6 +74,7 @@ export const collisionPieces = (
         voxels.cells.keys().map((key) => voxels.cells.voxelOf(key)),
         params,
         upInPart(placed),
+        voxels.provenance,
       ).pieces.map((piece) => framed(latticePieceIn(piece, voxels, inMetres), placed))
     : [];
   const fromSolids = drawn.smooth.map((solid) => {

@@ -896,7 +896,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
         part,
       ),
     );
-    return { primitives, voxels: { grain, origin, cells } };
+    return { primitives, voxels: { grain, origin, cells, provenance: fill.provenance } };
   };
 
   /** A smooth part of a voxelized file as drawn: seated one class grain into the part it mounts on. */

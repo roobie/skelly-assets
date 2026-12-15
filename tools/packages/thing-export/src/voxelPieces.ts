@@ -4,14 +4,18 @@
 // half tried again; past the depth cap it becomes boxes of its own cells, which are convex and cover nothing else.
 // A sealed hollow no outside cell reaches may fill.
 //
-// Every decision is made on integer lattice coordinates (see `latticeHull.ts`), so the pieces depend on the cells alone.
+// Every decision is made on integer lattice coordinates (see `latticeHull.ts`), so hulls, cuts and the boxes' cells depend
+// on the cells alone. Only which boxes the cells of a fallback make, and which are steep, also depends on the triangles
+// the cells were sampled from (see `topClasses.ts`): the same cells from other sources can give other boxes.
 
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import { convexHull, crossOf, dotOf, type Int3, type LatticeHull, type LatticePlane, subtract } from './latticeHull.ts';
 import { Occupancy } from './occupancy.ts';
-import { SurfaceSlope } from './surfaceSlope.ts';
+import { TopClasses } from './topClasses.ts';
+import type { UpAxis } from './triangleSlope.ts';
+import type { VoxelProvenance } from './voxelize.ts';
 
-/** A convex piece in lattice coordinates; `steep` marks a box standing in for a continuous steep face, see `steepBoxes`. */
+/** A convex piece in lattice coordinates; `steep` marks a box standing in for a continuous steep face, see `boxesOf`. */
 export interface LatticePiece {
   readonly hull: LatticeHull;
   readonly steep: boolean;
@@ -24,17 +28,14 @@ export interface PieceParams {
   readonly maxDepth: number;
   /** The steepest an upward face may be and still be floor; steeper ones need `steep` where boxes stand in for them. */
   readonly walkableSlopeDegrees: number;
-  /** How many columns either side of an exposed top the slope of the surface is read over. */
-  readonly slopeRadius: number;
 }
 
 export interface VoxelPieces {
   readonly occupancy: Occupancy;
   readonly pieces: readonly LatticePiece[];
+  /** How many exposed tops each kind of source and verdict decided, once a fallback classified any; to report only. */
+  readonly topCounts: ReadonlyMap<string, number>;
 }
-
-/** A tolerance on the walkable slope only; no hull is decided with it. */
-const SLOPE_TOLERANCE = 1e-9;
 
 /** The cells a piece holds, as indices into the occupancy arrays, ascending. */
 type Cells = readonly number[];
@@ -122,8 +123,13 @@ const edgeAxesOf = (hull: LatticeHull): { readonly axis: Int3; readonly low: num
       if (axis.every((x) => x === 0) || axes.has(axis.join(' '))) {
         continue;
       }
-      const projected = hull.vertices.map((vertex) => dotOf(axis, vertex));
-      axes.set(axis.join(' '), { axis, low: Math.min(...projected), high: Math.max(...projected) });
+      let [low, high] = [Infinity, -Infinity];
+      for (const vertex of hull.vertices) {
+        const projected = dotOf(axis, vertex);
+        low = Math.min(low, projected);
+        high = Math.max(high, projected);
+      }
+      axes.set(axis.join(' '), { axis, low, high });
     }
   }
   return [...axes.values()];
@@ -221,14 +227,26 @@ const halvesOverreach = (occupancy: Occupancy, halves: readonly Cells[]): number
     }, 0);
 
 /**
+ * The lowest and highest cell of `cells` along each axis. Loops rather than spreads into `Math.min`, since a component
+ * can hold more cells than a call takes arguments.
+ */
+export const extentOf = (occupancy: Occupancy, cells: Cells): { low: number; high: number }[] => {
+  const extent = [0, 1, 2].map(() => ({ low: Infinity, high: -Infinity }));
+  for (const index of cells) {
+    for (const [axis, value] of occupancy.cellOf(index).entries()) {
+      extent[axis]!.low = Math.min(extent[axis]!.low, value);
+      extent[axis]!.high = Math.max(extent[axis]!.high, value);
+    }
+  }
+  return extent;
+};
+
+/**
  * The lattice plane to cut a cell set on: of the planes at the edges of what the hull overreaches, and halfway along
  * each axis, the one that leaves the halves overreaching least; the first of equals in axis and position order.
  */
 const cutFor = (occupancy: Occupancy, cells: Cells, over: Overreach): { axis: number; at: number } => {
-  const extent = [0, 1, 2].map((axis) => {
-    const values = cells.map((index) => occupancy.cellOf(index)[axis]!);
-    return { low: Math.min(...values), high: Math.max(...values) };
-  });
+  const extent = extentOf(occupancy, cells);
   let best: { axis: number; at: number; score: number } | undefined;
   for (const axis of [0, 1, 2]) {
     const { low, high } = extent[axis]!;
@@ -266,30 +284,66 @@ const cellsIn = (occupancy: Occupancy, from: Int3, to: Int3): number[] => {
   return indices;
 };
 
-/** The greedy boxes of `cells`: each, in cell order, grows along z, then y, then x while its cells stay free. */
-const boxesOf = (occupancy: Occupancy, cells: Cells): CellBox[] => {
+/** A box of cells, and whether the exposed tops it holds are steep: none of them, or all of them, or not. */
+interface ClassedBox extends CellBox {
+  readonly steep: boolean;
+}
+
+/**
+ * The greedy boxes of `cells`: each, in cell order, grows along z, then y, then x by a layer of cells at a time while
+ * every cell of the layer is free and every exposed top in it has the box's class, steep or not, the class of the first
+ * exposed top the box takes. The whole layer is checked before any of it joins, so a box never holds both classes. A box
+ * is steep when it has an exposed top and its class is steep; one with none, a wall, is not.
+ */
+const boxesOf = (occupancy: Occupancy, cells: Cells, tops: TopClasses): ClassedBox[] => {
   const free = new Set(cells);
-  const boxes: CellBox[] = [];
+  const boxes: ClassedBox[] = [];
   for (const start of cells) {
     if (!free.has(start)) {
       continue;
     }
     const low = occupancy.cellOf(start);
     const high: [number, number, number] = [low[0] + 1, low[1] + 1, low[2] + 1];
-    const open = (from: Int3, to: Int3): boolean => cellsIn(occupancy, from, to).every((index) => free.has(index));
-    while (open([low[0], low[1], high[2]], [high[0], high[1], high[2] + 1])) {
+    let steep: boolean | undefined;
+    /** The class the box would have with these cells, or `null` if the layer cannot join it. */
+    const classWith = (layer: readonly number[]): boolean | undefined | null => {
+      let taken = steep;
+      for (const index of layer) {
+        if (!free.has(index)) {
+          return null;
+        }
+        if (tops.isExposed(index)) {
+          const top = tops.isSteep(index);
+          if (taken !== undefined && taken !== top) {
+            return null;
+          }
+          taken = top;
+        }
+      }
+      return taken;
+    };
+    steep = classWith([start]) ?? undefined;
+    const grow = (from: Int3, to: Int3): boolean => {
+      const taken = classWith(cellsIn(occupancy, from, to));
+      if (taken === null) {
+        return false;
+      }
+      steep = taken;
+      return true;
+    };
+    while (grow([low[0], low[1], high[2]], [high[0], high[1], high[2] + 1])) {
       high[2] += 1;
     }
-    while (open([low[0], high[1], low[2]], [high[0], high[1] + 1, high[2]])) {
+    while (grow([low[0], high[1], low[2]], [high[0], high[1] + 1, high[2]])) {
       high[1] += 1;
     }
-    while (open([high[0], low[1], low[2]], [high[0] + 1, high[1], high[2]])) {
+    while (grow([high[0], low[1], low[2]], [high[0] + 1, high[1], high[2]])) {
       high[0] += 1;
     }
     for (const index of cellsIn(occupancy, low, high)) {
       free.delete(index);
     }
-    boxes.push({ low, high });
+    boxes.push({ low, high, steep: steep === true });
   }
   return boxes;
 };
@@ -301,33 +355,11 @@ const boxHull = (low: Int3, high: Int3): LatticeHull =>
     ),
   )!;
 
-/**
- * Where the boxes' flat steps stand in for a continuous face: a box is a step when it has exposed top cells and the
- * drawn surface around every one of them rises more steeply than the walkable slope. A box with none, a wall, is not.
- */
-const steepBoxes = (
-  occupancy: Occupancy,
-  surface: SurfaceSlope,
-  boxes: readonly CellBox[],
-  { walkableSlopeDegrees }: PieceParams,
-): boolean[] => {
-  const limit = Math.tan((walkableSlopeDegrees * Math.PI) / 180) + SLOPE_TOLERANCE;
-  const { axis, sign } = surface.up;
-  return boxes.map(({ low, high }) => {
-    const layer = sign > 0 ? high[axis]! - 1 : low[axis]!;
-    const from: [number, number, number] = [low[0], low[1], low[2]];
-    const to: [number, number, number] = [high[0], high[1], high[2]];
-    from[axis] = layer;
-    to[axis] = layer + 1;
-    const exposed = cellsIn(occupancy, from, to).filter((index) => surface.isExposed(index));
-    return exposed.length > 0 && exposed.every((index) => (surface.slopeAt(index) ?? 0) > limit);
-  });
-};
-
 interface Decomposition {
   readonly occupancy: Occupancy;
   readonly params: PieceParams;
-  readonly surface: SurfaceSlope;
+  /** Built when the first fallback asks, since most parts never need a top's slope. */
+  readonly tops: () => TopClasses;
 }
 
 const decompose = (context: Decomposition, cells: Cells, depth: number): LatticePiece[] =>
@@ -342,9 +374,11 @@ const decompose = (context: Decomposition, cells: Cells, depth: number): Lattice
       return [{ hull, steep: false, fallback: false }];
     }
     if (depth >= params.maxDepth) {
-      const boxes = boxesOf(occupancy, component);
-      const steep = steepBoxes(occupancy, context.surface, boxes, params);
-      return boxes.map(({ low, high }, at) => ({ hull: boxHull(low, high), steep: steep[at]!, fallback: true }));
+      return boxesOf(occupancy, component, context.tops()).map(({ low, high, steep }) => ({
+        hull: boxHull(low, high),
+        steep,
+        fallback: true,
+      }));
     }
     const { axis, at } = cutFor(occupancy, component, overreachOf(occupancy, hull, OPEN_ENDED));
     return cutOf(occupancy, component, axis, at).flatMap((half) => decompose(context, half, depth + 1));
@@ -365,12 +399,30 @@ const compareVertices = (a: LatticeHull, b: LatticeHull): number => {
  * The convex pieces that cover `cells` (lattice cell indices), as `up`, the model's up in the lattice's frame, sees
  * them. The pieces come in the order of their vertices, so the same cells always give the same pieces.
  */
-export const voxelPieces = (cells: readonly Int3[], params: PieceParams, up: Vec3): VoxelPieces => {
+export const voxelPieces = (
+  cells: readonly Int3[],
+  params: PieceParams,
+  up: Vec3,
+  provenance: VoxelProvenance,
+): VoxelPieces => {
   const occupancy = new Occupancy(cells);
   const solid = cells.map(([x, y, z]) => occupancy.indexOf(x, y, z)).sort((a, b) => a - b);
-  const surface = new SurfaceSlope(occupancy, up, params.slopeRadius);
-  const pieces = decompose({ occupancy, params, surface }, solid, 0).sort((a, b) => compareVertices(a.hull, b.hull));
-  return { occupancy, pieces };
+  let classes: TopClasses | undefined;
+  const tops = (): TopClasses => {
+    classes ??= new TopClasses(occupancy, provenance, upAxisOf(up), params.walkableSlopeDegrees);
+    return classes;
+  };
+  const pieces = decompose({ occupancy, params, tops }, solid, 0).sort((a, b) => compareVertices(a.hull, b.hull));
+  return { occupancy, pieces, topCounts: classes?.counts ?? new Map() };
+};
+
+/** The lattice axis `up` lies nearest, which is the one it lies along for a part on the model's axes. */
+const upAxisOf = (up: Vec3): UpAxis => {
+  const axis = [1, 2].reduce(
+    (best, candidate) => (Math.abs(up[candidate]!) > Math.abs(up[best]!) ? candidate : best),
+    0,
+  );
+  return { axis, sign: up[axis]! < 0 ? -1 : 1 };
 };
 
 /** What a set of pieces leaves of the fit it must keep; see `auditFit`. */

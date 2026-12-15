@@ -314,7 +314,7 @@ it('refuses collision pieces that cut no baked collision, before drawing anythin
   const loaded = loadCatalogue(fixture());
   expect(() =>
     exportItem(loaded.items[0]!, loaded, { id: 'fixture', file: 'assets/models/fixture.glb' }, VOXEL, {
-      pieces: { maxDepth: 1, walkableSlopeDegrees: 45, slopeRadius: 2 },
+      pieces: { maxDepth: 1, walkableSlopeDegrees: 45 },
     }),
   ).toThrow('collision pieces cut the baked collision');
   const row = {
@@ -323,7 +323,7 @@ it('refuses collision pieces that cut no baked collision, before drawing anythin
     kind: 'item' as const,
     source: loaded.items[0]!.id,
     voxel: { grain: VOXEL.voxelGrain },
-    options: { mass: 'parts', pieces: { maxDepth: 1, walkableSlopeDegrees: 45, slopeRadius: 2 } },
+    options: { mass: 'parts', pieces: { maxDepth: 1, walkableSlopeDegrees: 45 } },
   };
   expect(() => loadThingRecipe([row], loaded)[0]!.generate()).toThrow('collision pieces need baked collision');
 });
