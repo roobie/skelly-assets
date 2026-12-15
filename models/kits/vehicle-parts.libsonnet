@@ -575,14 +575,18 @@ local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
 // Twist beam between two boxed arms, forward bushes and rear spring seats
 // against the raised boot floor. Stubs terminate at the brake backing-plate datum,
 // two grains inboard of the wheel centre (z 0.75).
+// The beam runs out through the arms, which are welded to it fore and aft, to the stubs' inboard faces: it meets each hub.
 local beamSection = 0.09375;
+local beamX = [-1.125, -1.125 + beamSection];
+local armZ = [0.46875, 0.59375];
 local stubEnd = 0.75 - 2 * kit.grain;
 local axlePieces = [
-  box('beam', 'beam', [-1.125, 0.25, -0.46875], [-1.125 + beamSection, 0.25 + beamSection, 0.46875]),
+  box('beam', 'beam', [beamX[0], 0.25, -armZ[1]], [beamX[1], 0.25 + beamSection, armZ[1]]),
 ] + bothSides([
-  box('trailing_arm', 'arm', [-1.34375, 0.25, 0.46875], [-1, 0.34375, 0.59375]),
+  box('trailing_arm_aft', 'arm', [-1.34375, 0.25, armZ[0]], [beamX[0], 0.34375, armZ[1]]),
+  box('trailing_arm_fore', 'arm', [beamX[1], 0.25, armZ[0]], [-1, 0.34375, armZ[1]]),
   box('pivot', 'bush', [-1.09375, 0.34375, 0.5], [-1, 0.38, 0.5625]),
-  box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, 0.59375], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
+  box('stub', 'hub', [hb.rearAxle - 0.04, wheelAxisY - 0.04, armZ[1]], [hb.rearAxle + 0.04, wheelAxisY + 0.04, stubEnd]),
   turned('spring_seat', 'spring', 'y', disc(0.045, 0.34375, 0.38), [-1.25, 0, 0.53125]),
 ]);
 // 3.5 mm open U beam, 3 mm boxed arms, solid rubber bushes (unlike the front's sleeved bush: the rear
