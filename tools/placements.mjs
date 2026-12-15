@@ -5,6 +5,7 @@
 // docs/decisions/0001-vehicle-placements.md and docs/decisions/0024-named-paint-areas.md.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Forward } from './packages/thing-core/src/frame.ts' */
+/** @import { LoadedOpenings } from './openings.mjs' */
 /** @import { LoadOutStowage } from './stowage.mjs' */
 /** @import { Vocabulary } from './taxonomy.mjs' */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -28,6 +29,7 @@ import { titleProblems } from './titles.mjs';
  * @property {string} [rides]
  * @property {Readonly<Record<string, string>>} [stowed] slot id -> item
  * @property {string} [behind]
+ * @property {Readonly<Record<string, string | null>>} [openings] opening port id -> the closure's site, or null if open
  */
 /**
  * An overlap or contact a vehicle lists, with the text that says why it is correct (`why`) or what is open (`note`).
@@ -68,7 +70,7 @@ const VEHICLE_KEYS = new Set([
   'title',
   'unjudged',
 ]);
-const SITE_KEYS = new Set(['id', 'part', 'at', 'mirror', 'finish', 'rides', 'stowed', 'behind']);
+const SITE_KEYS = new Set(['id', 'part', 'at', 'mirror', 'finish', 'rides', 'stowed', 'behind', 'openings']);
 
 /** @param {string} vehicle */
 export const placementsPath = (vehicle) => `vehicles/${vehicle}.placements.json`;
@@ -186,6 +188,43 @@ function modelPackProblems(where, id, pack, reachable, byModel) {
 }
 
 /**
+ * Why a site's openings cannot be bound to closures: it binds every opening port of its part and no other, each to a
+ * site of the vehicle whose part moves or to null for a side open by design, and no closure shuts two openings.
+ * `shut` is the closure sites already bound by the vehicle's earlier sites, with the opening that binds each.
+ * @param {string} where
+ * @param {PlacementSite} site
+ * @param {ReadonlyMap<string | undefined, string | undefined>} partOf
+ * @param {LoadedOpenings} openings
+ * @param {Map<string, string>} shut
+ * @returns {string[]}
+ */
+function bindingProblems(where, site, partOf, openings, shut) {
+  const ports = openings.ports.get(site.part) ?? [];
+  const bound = site.openings ?? {};
+  if (bound === null || typeof bound !== 'object' || Array.isArray(bound))
+    return [`${where}: openings is not port -> closure site`];
+  const problems = ports
+    .filter((port) => !Object.hasOwn(bound, port))
+    .map((port) => `${where}: opening ${port} is not bound to a closure or null`);
+  for (const [port, closure] of Object.entries(bound)) {
+    const at = `${where}.${port}`;
+    if (!ports.includes(port)) problems.push(`${at}: ${site.part} has no opening ${port}`);
+    else if (closure === null) continue;
+    else if (typeof closure !== 'string' || !partOf.has(closure))
+      problems.push(`${at}: names ${closure}, which is not a site of the vehicle`);
+    else {
+      const part = partOf.get(closure);
+      if (part === undefined || !openings.moving.has(part))
+        problems.push(`${at}: names ${closure}, whose part has no motion to shut it`);
+      const twin = shut.get(closure);
+      if (twin !== undefined) problems.push(`${at}: names ${closure}, which already shuts ${twin}`);
+      else shut.set(closure, at);
+    }
+  }
+  return problems;
+}
+
+/**
  * @param {string} vehicle
  * @param {readonly PlacementSite[]} sites
  * @param {string | undefined} pack
@@ -193,10 +232,13 @@ function modelPackProblems(where, id, pack, reachable, byModel) {
  * @param {ModelsById} byModel
  * @param {object} finishes
  * @param {LoadOutStowage} stowage
+ * @param {LoadedOpenings} openings
  */
-function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowage) {
+function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowage, openings) {
   const problems = [];
   const seen = new Set();
+  /** @type {Map<string, string>} */
+  const shut = new Map();
   const partOf = new Map(sites.map((site) => [site?.id, site?.part]));
   const reachable = new Set([pack, ...((pack === undefined ? undefined : dependsOn[pack]) ?? [])]);
   for (const site of sites) {
@@ -215,6 +257,7 @@ function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowag
       else if (closure === undefined || !stowage.moving.has(closure))
         problems.push(`${where}: behind names ${site.behind}, whose part has no motion to open it`);
     }
+    problems.push(...bindingProblems(where, site, partOf, openings, shut));
     const placed = byModel.get(site?.part) ?? [];
     if (site?.finish !== undefined) {
       if (site.finish === null || typeof site.finish !== 'object' || Array.isArray(site.finish)) {
@@ -281,8 +324,18 @@ function listedOverlapProblems(vehicle, listKey, textKey, listed, sites) {
  * @param {Vocabulary} input.vocabulary
  * @param {object} input.finishes
  * @param {LoadOutStowage} input.stowage
+ * @param {LoadedOpenings} input.openings the opening ports and closures the built models hold (tools/openings.mjs)
  */
-export function placementProblems({ placements, models, vehicleRows, dependsOn, vocabulary, finishes, stowage }) {
+export function placementProblems({
+  placements,
+  models,
+  vehicleRows,
+  dependsOn,
+  vocabulary,
+  finishes,
+  stowage,
+  openings,
+}) {
   const byModel = packsByModel(models);
   const problems = [];
   for (const [vehicle, entry] of Object.entries(placements)) {
@@ -309,7 +362,7 @@ export function placementProblems({ placements, models, vehicleRows, dependsOn, 
     if (!Array.isArray(entry?.sites) || entry.sites.length === 0) problems.push(`${vehicle}: no sites`);
     else
       problems.push(
-        ...siteProblems(vehicle, entry.sites, pack, dependsOn, byModel, finishes, stowage),
+        ...siteProblems(vehicle, entry.sites, pack, dependsOn, byModel, finishes, stowage, openings),
         ...ridesProblems(vehicle, entry.sites),
       );
     if (entry?.overlaps !== undefined)
@@ -370,10 +423,20 @@ export function exportPlacements({
   vocabulary,
   finishes,
   stowage,
+  openings,
   swings = {},
   out,
 }) {
-  const problems = placementProblems({ placements, models, vehicleRows, dependsOn, vocabulary, finishes, stowage });
+  const problems = placementProblems({
+    placements,
+    models,
+    vehicleRows,
+    dependsOn,
+    vocabulary,
+    finishes,
+    stowage,
+    openings,
+  });
   if (problems.length > 0) throw new Error(`vehicle placements:\n  ${problems.join('\n  ')}`);
   const byModel = packsByModel(models);
   const vehicles = Object.entries(placements)

@@ -48,6 +48,7 @@ import {
   readRenames,
   soundManifest,
 } from './manifest.mjs';
+import { loadOpenings } from './openings.mjs';
 import { readDependencies } from './packs.mjs';
 import { danglingPartItems } from './partItems.mjs';
 import { exportPlacements, readPlacements, readVehicleRows } from './placements.mjs';
@@ -620,6 +621,7 @@ async function main() {
         dependsOn,
         vocabulary,
         stowage: loadOutStowage(out, models, placements),
+        openings: loadOpenings(out, models, placements),
         swings,
         finishes,
         out,

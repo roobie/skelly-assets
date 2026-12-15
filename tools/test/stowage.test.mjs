@@ -11,6 +11,7 @@ import { stowedSites } from '../../site/stowed.mjs';
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Motion } from '../packages/motion/src/motion.ts' */
 /** @import { Piece } from '../pieceSolid.mjs' */
+/** @import { LoadedOpenings } from '../openings.mjs' */
 /** @import { PlacementSite, Placements } from '../placements.mjs' */
 /** @import { LoadOutStowage, PortFrame, Slot, Stowable } from '../stowage.mjs' */
 /** @import { Vocabulary } from '../taxonomy.mjs' */
@@ -259,6 +260,8 @@ const stowables = [
 ];
 /** @type {LoadOutStowage} */
 const stowage = { items: new Map(stowables), moving: new Set(['fixture_shutter']) };
+/** @type {LoadedOpenings} */
+const noOpenings = { ports: new Map(), moving: new Set() };
 /**
  * @param {Partial<PlacementSite>} site
  * @returns {Placements}
@@ -276,9 +279,16 @@ const van = (site) => ({
 });
 /** @param {Partial<PlacementSite>} site */
 const loaded = (site) =>
-  placementProblems({ placements: van(site), models, vehicleRows, dependsOn, vocabulary, finishes: {}, stowage }).join(
-    '\n',
-  );
+  placementProblems({
+    placements: van(site),
+    models,
+    vehicleRows,
+    dependsOn,
+    vocabulary,
+    finishes: {},
+    stowage,
+    openings: noOpenings,
+  }).join('\n');
 
 test('a load-out of built items that a slot accepts and holds stows without problems, flush included', () => {
   assert.equal(loaded({ stowed: { left: 'fixture_can' }, behind: 'door' }), '');
@@ -320,6 +330,7 @@ test('a load-out into a slot without accepts or envelope is a problem', () => {
     vocabulary,
     finishes: {},
     stowage: bare,
+    openings: noOpenings,
   }).join('\n');
   assert.match(problems, /the slot has no accepts or envelope/);
 });
