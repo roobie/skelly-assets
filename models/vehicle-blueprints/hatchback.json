@@ -210,6 +210,19 @@
         0,
         0
       ],
+      "id": "coolant",
+      "part": "hatchback_coolant",
+      "supportedBy": [
+        "engine",
+        "radiator"
+      ]
+    },
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
       "id": "exhaust",
       "part": "hatchback_exhaust",
       "supportedBy": [

@@ -4,4 +4,5 @@
   petrol: 745,
   oil: 870,
   gearOil: 880,
+  coolant: 1070,
 }

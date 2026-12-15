@@ -694,7 +694,7 @@ local torqueStay = powerMount('torque_stay', 'rear torque stay',
     box('stay', 'bracket', [1, 0.4375, -0.5], [caseTop.min[0], 0.5, -0.4375]),
   ]);
 // Leave a lifting slot behind the lamp ledge. Estimate tubes and fins as
-// 8% aluminium by volume, with no allowance for coolant.
+// 8% aluminium by volume. The coolant is weighed separately.
 local radiatorPieces = [box('core', 'core', [1.78125, 0.375, -0.5], [1.84375, 0.75, 0.5])];
 local radiatorMass = kit.weigh(radiatorPieces, { core: alloyFill(0.08) });
 local radiator = compound('hatchback_radiator', radiatorMass, radiatorPieces,
@@ -742,6 +742,12 @@ local engineOil = fluids.liquid('hatchback_engine_oil', 'Hatchback engine oil', 
 local gearOil = fluids.liquid('hatchback_gear_oil', 'Hatchback gear oil', density.gearOil, [
   oilHolder('gearbox', gearbox, caseToe, gearLine, caseWallMm, gearFill),
   oilHolder('gearbox', gearbox, finalDrive, gearLine, caseWallMm, gearFill),
+]);
+// Estimate full passages as on the classic 4x4. The jacket takes 10% of the block alongside 34% metal,
+// and the tubes hold 20% of the core alongside 8% metal. This radiator has no separate side tanks.
+local coolant = fluids.liquid('hatchback_coolant', 'Hatchback coolant', density.coolant, [
+  fluids.holder('engine', fluids.ofRow(engine), ['block'], [0, 0, 0], 1, 0.1),
+  fluids.holder('radiator', fluids.ofRow(radiator), ['core'], [0, 0, 0], 1, 0.2),
 ]);
 // The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet) on the run laid out with the
 // floor, from a collector on the head. The converter hangs behind the front wheels, where the bay leaves it room. It
@@ -1270,6 +1276,7 @@ local rows = [
   fuel,
   engineOil,
   gearOil,
+  coolant,
   exhaust,
   dashboard,
   instruments,
