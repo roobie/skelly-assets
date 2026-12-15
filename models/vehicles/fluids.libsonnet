@@ -10,7 +10,11 @@ local ofRow(row) = { pieces: std.parseJson(row.parts[0].params.pieces), finish: 
 // holders apart.
 local holder(name, part, ids, at, level, share=1) = {
   name: name,
-  pieces: [p for p in part.pieces if std.member(ids, p.id)],
+  pieces:
+    local drawnIds = [p.id for p in part.pieces];
+    local missing = [id for id in ids if !std.member(drawnIds, id)];
+    assert std.length(missing) == 0 : 'liquid holder ' + name + ' has no piece ' + missing[0];
+    [p for p in part.pieces if std.member(ids, p.id)],
   finish: part.finish,
   at: at,
   level: level,
