@@ -617,8 +617,10 @@ local rearAxle = kit.ballasted(compound('hatchback_rear_axle', axleMass, axlePie
   + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
+local sump = box('sump', 'casting', [1.32, hb.floor, -0.25], [1.58, 0.38, 0.2]);
+local sumpWallMm = 1.2;
 local enginePieces = [
-  box('sump', 'casting', [1.32, hb.floor, -0.25], [1.58, 0.38, 0.2]),
+  sump,
   box('block', 'casting', [1.3, 0.38, -0.3], [1.62, 0.72, 0.25]),
   box('head', 'casting', [1.33, 0.72, -0.28], [1.62, 0.78125, 0.23]),
   box('cam_cover', 'cover', [1.35, 0.78125, -0.26], [1.55, 0.8125, 0.21]),
@@ -631,7 +633,7 @@ local engineMass = kit.weigh(enginePieces, {}, {
   block: { kgPerM3: 2700 * 0.22 + 7850 * 0.12 },
   head: { kgPerM3: 2700 * 0.4 + 7850 * 0.06 },
 } + {
-  [p.id]: boxSheets(p, if p.id == 'sump' then steel(1.2) else alloyShell,
+  [p.id]: boxSheets(p, if p.id == 'sump' then steel(sumpWallMm) else alloyShell,
                     if p.id == 'intake' then [1, 2, 2] else [2, 1, 2])
   for p in enginePieces if std.member(['sump', 'cam_cover', 'intake'], p.id)
 });
@@ -645,11 +647,13 @@ local finalDrive = box('differential', 'casting', [1.15625, 0.21875, -0.4375], [
 local gearPieces = [caseTop, caseToe, finalDrive];
 // Estimate 5 mm alloy walls on exposed faces only. Gears and shafts fill
 // 18% of the remaining envelope with steel, the rest void (dry assembly).
+local caseWallMm = 5;
+local gearFill = 0.18;
 local caseMass(p, openings) =
   local d = [p.max[a] - p.min[a] for a in [0, 1, 2]];
   local surface = 2 * (d[0] * d[1] + d[0] * d[2] + d[1] * d[2]) - openings;
-  local wall = 0.005 * surface / kit.measure(p).volume;
-  { kgPerM3: 2700 * wall + 7850 * 0.18 * (1 - wall) };
+  local wall = caseWallMm / 1000 * surface / kit.measure(p).volume;
+  { kgPerM3: 2700 * wall + 7850 * gearFill * (1 - wall) };
 local caseOpening(p) = (p.max[0] - std.max(p.min[0], caseTop.min[0])) * (p.max[2] - p.min[2]);
 local gearMass = kit.weigh(gearPieces, {}, {
   case: caseMass(caseTop, caseOpening(caseToe) + caseOpening(finalDrive)),
@@ -720,6 +724,24 @@ local fuelTank = compound('hatchback_fuel_tank', tankMass, [tank], { tank: 'poly
 local fluids = import 'models/vehicles/fluids.libsonnet';
 local fuel = fluids.liquid('hatchback_fuel', 'Hatchback fuel', density.petrol, [
   fluids.holder('fuel_tank', fluids.ofRow(fuelTank), ['tank'], [0, 0, 0], 0.9, tankInterior),
+]);
+// The oil occupies the space below its surface left by the floor and four sides (same sheet areas as the
+// dry parts), less the gears' share of the interior. All three boxes are in the vehicle frame.
+local oilHolder(id, row, p, top, wallMm, internals=0) =
+  local depth = top - p.min[1];
+  local level = depth / (p.max[1] - p.min[1]);
+  local wall = wallMm / 1000 * (2 / (p.max[0] - p.min[0]) + 1 / depth + 2 / (p.max[2] - p.min[2]));
+  fluids.holder(id, fluids.ofRow(row), [p.id], [0, 0, 0], level, (1 - wall) * (1 - internals));
+// As on the classic, estimate a quarter of the sump depth and a third of the lower case depth. The
+// differential hangs lower and shares the same oil line, below the upper case.
+local sumpLine = sump.min[1] + (sump.max[1] - sump.min[1]) / 4;
+local gearLine = caseToe.min[1] + (caseToe.max[1] - caseToe.min[1]) / 3;
+local engineOil = fluids.liquid('hatchback_engine_oil', 'Hatchback engine oil', density.oil, [
+  oilHolder('engine', engine, sump, sumpLine, sumpWallMm),
+]);
+local gearOil = fluids.liquid('hatchback_gear_oil', 'Hatchback gear oil', density.gearOil, [
+  oilHolder('gearbox', gearbox, caseToe, gearLine, caseWallMm, gearFill),
+  oilHolder('gearbox', gearbox, finalDrive, gearLine, caseWallMm, gearFill),
 ]);
 // The shared car exhaust's pipe, converter, muffler and tip (exhaust-kit.libsonnet) on the run laid out with the
 // floor, from a collector on the head. The converter hangs behind the front wheels, where the bay leaves it room. It
@@ -1246,6 +1268,8 @@ local rows = [
   batteryPlatform,
   fuelTank,
   fuel,
+  engineOil,
+  gearOil,
   exhaust,
   dashboard,
   instruments,
