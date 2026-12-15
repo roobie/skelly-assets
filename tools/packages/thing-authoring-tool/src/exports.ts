@@ -1,4 +1,5 @@
 import { MATERIALS } from '@skelly/thing-core/materials';
+import { type PieceParams, PieceParamsSchema } from '@skelly/thing-export/collisionPieces.ts';
 import type { VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
 import { assemblyProperties, drawnVolumeM3, modelParts } from '@skelly/thing-export/physical.ts';
@@ -49,7 +50,15 @@ export const exportItem = (
   settings: CatalogueSettings,
   asset: ReturnType<typeof recipeAsset>,
   voxel: VoxelGrains,
-  { collision = false, density }: { readonly collision?: boolean; readonly density?: DensityBounds | undefined } = {},
+  {
+    collision = false,
+    density,
+    pieces,
+  }: {
+    readonly collision?: boolean;
+    readonly density?: DensityBounds | undefined;
+    readonly pieces?: PieceParams | undefined;
+  } = {},
 ) => {
   const building = itemBuilding(item, settings);
   const built = buildItem(item, settings, voxel);
@@ -90,7 +99,7 @@ export const exportItem = (
         ...(authored?.item === undefined ? {} : { item: authored.item }),
       };
     },
-    { collision, drawn },
+    { collision, drawn, ...(pieces ? { pieces: { drawn: out.drawn, params: pieces } } : {}) },
   );
   // Ballast has no bearing on where the mass sits, which `pieceMassKg` already places, so it joins the exported part
   // beside its mass rather than passing through the physics.
@@ -100,6 +109,9 @@ export const exportItem = (
       return [id, ballast === undefined ? part : { ...part, ballast }];
     }),
   );
+  if (pieces && !collision) {
+    throw new Error(`${item.id}: collision pieces cut the baked collision, which the row did not ask for`);
+  }
   if (collision && item.exportMass !== 'parts') {
     throw new Error(`${item.id}: baked collision travels with exported parts`);
   }
@@ -129,6 +141,7 @@ const itemOptions = strictObject({
   mass: picklist(['parts', 'inventory-atom']),
   collision: optional(literal(true)),
   density: optional(DensityBoundsSchema),
+  pieces: optional(PieceParamsSchema),
 });
 /**
  * An item row's export against a catalogue, and its inputs: what the export reads besides code and the row, namely its
@@ -155,6 +168,7 @@ const itemKind = ({ items, ...settings }: Catalogue) => {
         exportItem(item, settings, recipeAsset(row), recipeVoxel(row), {
           collision: options.collision === true,
           density: options.density,
+          pieces: options.pieces,
         });
     },
     inputs: (row: RecipeRow) => {

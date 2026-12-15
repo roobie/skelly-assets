@@ -28,6 +28,7 @@ import type { TerraceLattice } from '@skelly/construct/shapes/terrace.ts';
 import { surfaceOf } from '@skelly/thing-core/materials';
 import { invalidPaletteFinish, type ResolvedAppearance, resolveAppearance } from './appearance.ts';
 import type {
+  DrawnPart,
   ExportGlb,
   ExportPortMetadata,
   GlbExportError,
@@ -860,9 +861,10 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   };
   /**
    * One primitive per finish and piece: the part's drawn solids sampled at the grain, so later solids paint over
-   * earlier ones. Each piece's primitives together form a closed surface.
+   * earlier ones. Each piece's primitives together form a closed surface. The voxels it draws come with them, for the
+   * datums that follow the file.
    */
-  const voxelPrimitivesFor = (part: PartExport, items: DisplayItem[], grain: number): Json[] => {
+  const voxelPrimitivesFor = (part: PartExport, items: DisplayItem[], grain: number) => {
     const drawn = drawnOf(part);
     const { finishes, groups } = finishGroupsOf(part, items, (index) => drawn[index] !== undefined);
     const origin = latticeOrigin(part.placed, grain, metresPerUnit);
@@ -876,7 +878,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
     if (fill.grain !== grain || fill.origin.some((value, axis) => value !== origin[axis])) {
       throw new Error(`The drawn voxels of ${part.id} lie on another lattice than the file's`);
     }
-    const { groups: meshes } = voxelize(fill, {
+    const { groups: meshes, cells } = voxelize(fill, {
       groupOf: (source) => groups[source]!,
       neighbours: neighboursOf(part, grain),
       // A face between pieces is kept on both sides, so a game hiding one piece leaves the rest closed.
@@ -886,7 +888,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
           surfaceOf(finishes[neighbour]!.appearance.finish).transparent),
       preserveFace: input.skin ? preserveSkinFace(input.skin, placedInMetres(part)) : undefined,
     });
-    return [...meshes].map(([group, buffers]) =>
+    const primitives = [...meshes].map(([group, buffers]) =>
       bufferPrimitive(
         buffers,
         materialFor(finishes[group]!.appearance),
@@ -894,6 +896,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
         part,
       ),
     );
+    return { primitives, voxels: { grain, origin, cells } };
   };
 
   /** A smooth part of a voxelized file as drawn: seated one class grain into the part it mounts on. */
@@ -908,6 +911,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
       : { ...part, def: seatedDef(part.def, port, input.voxelGrain / metresPerUnit) };
   };
 
+  const drawnParts = new Map<string, DrawnPart>();
   const addPart = (part: PartExport): void => {
     const drawn = part.def.displaySolids ?? part.def.solids;
     const grain =
@@ -921,10 +925,13 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
             const primitive = primitiveFor(part, item);
             return primitive ? [primitive] : [];
           });
-    const primitives =
-      grain === undefined
-        ? smoothPrimitivesFor(itemsOf(seatedInHost(part), 'smooth'))
-        : [...voxelPrimitivesFor(part, itemsOf(part), grain), ...smoothPrimitivesFor(piecesOf(part, grain))];
+    const voxelsDrawn = grain === undefined ? undefined : voxelPrimitivesFor(part, itemsOf(part), grain);
+    const smoothItems = grain === undefined ? itemsOf(seatedInHost(part), 'smooth') : piecesOf(part, grain);
+    drawnParts.set(part.id, {
+      ...(voxelsDrawn ? { voxels: voxelsDrawn.voxels } : {}),
+      smooth: smoothItems.flatMap((item) => item.solids),
+    });
+    const primitives = [...(voxelsDrawn?.primitives ?? []), ...smoothPrimitivesFor(smoothItems)];
     const name = partNodeName(part.id, part.family);
     const joints = mounts.get(part.id);
     const node: Json = { name };
@@ -1039,6 +1046,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   return {
     ok: true,
     glb: glbFile(json, bin.bytes()),
+    drawn: drawnParts,
     partNodes: parts.map(({ id, family }) => partNodeName(id, family)),
     ports,
   };

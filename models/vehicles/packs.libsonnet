@@ -11,6 +11,7 @@ local voxel = import 'tools/jsonnet/lib/voxel-grains.libsonnet';
 local taxonomy = import 'tools/jsonnet/lib/taxonomy.libsonnet';
 local title = import 'tools/jsonnet/lib/title.libsonnet';
 local density = import 'models/measures/vehicle-part-density.libsonnet';
+local pieces = import 'models/measures/vehicle-collision-pieces.libsonnet';
 local claimed = {
   'skelly.aircraft': [
     'air_ambulance',
@@ -44,12 +45,13 @@ local others = std.flattenArrays(std.objectValues(claimed));
   parts(pack): std.set([row.id for vehicle in $.vehicles(pack) for row in fleet[vehicle]]),
   // A vehicle part's recipe row. It takes the vehicle voxel class, so it matches the vehicle it sits on, unless the
   // item names its own voxel class or grain, as a fitted gun does (`turret-kit.libsonnet`, `voxelOf`); it carries baked collision,
-  // because a site places it on the vehicle, and density bounds, so its mass stays one its geometry can carry.
+  // because a site places it on the vehicle, convex pieces of that collision, because a parked vehicle is a volume, and
+  // density bounds, so its mass stays one its geometry can carry.
   partRecipe(row): {
     id: row.id,
     kind: 'item',
     source: row.id,
     voxel: voxel.of(voxel.vehicle, row),
-    options: { mass: row.exportMass, collision: true, density: density },
+    options: { mass: row.exportMass, collision: true, density: density, pieces: pieces },
   } + title.of(row) + taxonomy.of(row),
 }

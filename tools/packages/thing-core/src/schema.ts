@@ -5,8 +5,10 @@ import {
   check,
   finite,
   type InferOutput,
+  integer,
   literal,
   maxValue,
+  minLength,
   minValue,
   nonEmpty,
   number,
@@ -72,6 +74,26 @@ export const ModelBoxSchema = pipe(
   check(({ min, max }) => min.every((value, axis) => value <= max[axis]!), 'box min must not exceed max'),
 );
 
+const vertexIndex = pipe(number(), integer(), minValue(0));
+
+/**
+ * One convex piece of a part's baked collision, in the model frame and metres: indexed vertices and the faces that
+ * join them, each face listed counter-clockwise seen from outside, so a consumer takes its planes from the faces. A
+ * `steep` piece stands in as stair-stepped boxes for a continuous face steeper than the walkable slope its producer
+ * was given, so its upward faces are not floor.
+ */
+export const ModelPieceSchema = pipe(
+  strictObject({
+    vertices: pipe(array(ModelPointSchema), minLength(4, 'a convex piece needs four vertices')),
+    faces: pipe(array(pipe(array(vertexIndex), minLength(3, 'a face needs three vertices'))), minLength(4)),
+    steep: optional(literal(true)),
+  }),
+  check(
+    ({ vertices, faces }) => faces.every((face) => face.every((index) => index < vertices.length)),
+    'a face names a vertex the piece lacks',
+  ),
+);
+
 /**
  * Declared ballast a part's `massKg` includes: mass its vehicle's reference has that no drawn geometry or matching-scope
  * part yet weighs, carried only on an owner's ruling, which `decision` names. `weighedKg` is what the part weighs
@@ -109,6 +131,11 @@ export const ModelPartFields = strictObject({
   centreOfMass: ModelPointSchema,
   node: optional(pipe(string(), nonEmpty())),
   collision: optional(pipe(array(ModelBoxSchema), nonEmpty('baked collision needs a box'))),
+  /**
+   * Convex pieces that together cover what the part draws, for a consumer that needs its volume rather than the boxes
+   * around its solids; the boxes stay for the consumers that do not.
+   */
+  collisionPieces: optional(pipe(array(ModelPieceSchema), nonEmpty('baked collision pieces need a piece'))),
   /** Metres between the planes, from the model origin, that its baked collision lies on when drawn in voxels. */
   voxelGrain: optional(
     pipe(
@@ -251,4 +278,5 @@ type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonl
 export type NeutralModel = DeepReadonly<InferOutput<typeof NeutralModelSchema>>;
 export type ModelParts = NonNullable<NeutralModel['parts']>;
 export type ModelBox = DeepReadonly<InferOutput<typeof ModelBoxSchema>>;
+export type ModelPiece = DeepReadonly<InferOutput<typeof ModelPieceSchema>>;
 export type Stowage = DeepReadonly<InferOutput<typeof StowageSchema>>;

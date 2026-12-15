@@ -25,8 +25,17 @@ export interface VoxelBuffers {
   readonly indices: Uint32Array;
 }
 
+/** The cells a voxelize call drew, by lattice index. */
+export interface VoxelCells {
+  readonly size: number;
+  keys(): readonly number[];
+  voxelOf(key: number): readonly [number, number, number];
+}
+
 export interface Voxelized {
   readonly groups: ReadonlyMap<number, VoxelBuffers>;
+  /** Every cell the groups draw: the sources' own and those that join bodies the sources connect. */
+  readonly cells: VoxelCells;
   readonly stats: { readonly voxels: number; readonly faces: number; readonly quads: number };
 }
 
@@ -770,7 +779,7 @@ const meshGrid = (
   grain: number,
   preserveFace?: PreserveVoxelFace,
   exposeInterface?: ExposeInterface,
-): Voxelized => {
+): Omit<Voxelized, 'cells'> => {
   const builders = new Map<number, Builder>();
   const builderOf = (group: number): Builder => {
     let builder = builders.get(group);
@@ -971,7 +980,7 @@ export const voxelize = (
   }
   bridge(grid, reach, anchor);
   if (grid.size === 0) {
-    return { groups: new Map(), stats: { voxels: 0, faces: 0, quads: 0 } };
+    return { groups: new Map(), cells: grid, stats: { voxels: 0, faces: 0, quads: 0 } };
   }
   const localFace = preserveFace
     ? (min: readonly number[], max: readonly number[]) =>
@@ -983,6 +992,7 @@ export const voxelize = (
   const { groups, stats } = meshGrid(grid, grain, localFace, exposeInterface);
   return {
     groups: new Map([...groups].map(([group, b]) => [group, { ...b, positions: shifted(b.positions, origin, 1) }])),
+    cells: grid,
     stats,
   };
 };

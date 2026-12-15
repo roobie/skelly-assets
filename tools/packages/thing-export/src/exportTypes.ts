@@ -4,9 +4,10 @@
 import type { Gender, NonEmptyReadonlyArray, Resolved, SwapPath } from '@skelly/construct/assembly/schema.ts';
 import type { Issue } from '@skelly/construct/foundation/issue.ts';
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
+import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { MaterialDef } from '@skelly/thing-core/materials';
 import type { ExportSkin } from './skin.ts';
-import type { VoxelFill } from './voxelize.ts';
+import type { VoxelCells, VoxelFill } from './voxelize.ts';
 
 /**
  * An sRGB colour as normalized red, green, blue channels in [0, 1]. TypeScript cannot enforce finiteness or range;
@@ -167,10 +168,27 @@ export type GlbExportError =
   | { readonly code: 'invalid-palette-finish'; readonly key: string }
   | { readonly code: 'invalid-asset-file'; readonly file: string };
 
+/**
+ * What the file draws of one part, so a datum such as baked collision follows the file rather than a second reading of
+ * the solids: its voxels, and the solids it draws from their authored meshes.
+ */
+export interface DrawnPart {
+  /** The voxelized solids as the file meshes them, on the lattice of `grain` anchored at `origin` (part-local metres). */
+  readonly voxels?: {
+    readonly grain: number;
+    readonly origin: readonly number[];
+    readonly cells: VoxelCells;
+  };
+  /** The solids drawn as authored, as the file seats them. */
+  readonly smooth: readonly Solid[];
+}
+
 export type GlbExportResult =
   | {
       readonly ok: true;
       readonly glb: Uint8Array;
+      /** What each part of the file draws, by part id. */
+      readonly drawn: ReadonlyMap<string, DrawnPart>;
       /** The file's part node names, one per part of the resolved assembly (`partNodeName`), sorted by part id. */
       readonly partNodes: readonly string[];
       /** The metadata each port node carries in its extras, in node order, for a sidecar that repeats some of it. */
