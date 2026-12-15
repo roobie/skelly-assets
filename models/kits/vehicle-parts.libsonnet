@@ -550,7 +550,8 @@ local tailLamp = compound('hatchback_tail_lamp', 1, [
 local kerb = (import 'models/vehicles/hatchback.spec.libsonnet').kerb;
 local ballast =
   local weighed = { kg: 780.8, frontKg: 454.3 };
-  // The front struts take what would set the front axle mid-band if they stood on it; the rear axle the rest.
+  // The front struts take what would set the front axle mid-band if struts and rear axle stood on their axle lines; the
+  // rear axle the rest.
   local front = kerb.kg * (kerb.frontShare[0] + kerb.frontShare[1]) / 2 - weighed.frontKg;
   { front: front, rear: kerb.kg - weighed.kg - front, decision: 'D-SUJLSJ5KRKNZAG55' };
 

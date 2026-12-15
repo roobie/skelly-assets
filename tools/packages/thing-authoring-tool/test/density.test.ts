@@ -72,6 +72,7 @@ describe('drawn density bounds', () => {
     const ballast = (weighedKg: number, kg: number) => ({ kg, weighedKg, decision: 'D-0000000000000000' });
     expect(() => exportCube(5.5, BOUNDS, 'steel-grey', ballast(0.5, 5))).not.toThrow();
     expect(() => exportCube(5.05, BOUNDS, 'steel-grey', ballast(0.05, 5))).toThrow(/implausible/);
+    expect(() => exportCube(7, BOUNDS, 'steel-grey', ballast(2, 5))).toThrow(/implausible/);
   });
   it('refuse bounds whose minimum lies above their maximum', () => {
     expect(() => exportCube(0.5, { min: 1000, max: 100 })).toThrow(/min above max/);
