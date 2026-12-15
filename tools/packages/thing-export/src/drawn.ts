@@ -88,7 +88,8 @@ export interface DrawnGeometry {
   readonly voxels: (part: string) => VoxelFill | undefined;
 }
 
-const onAxes = ({ r }: Transform): boolean => r.every((x) => [-1, 0, 1].some((q) => Math.abs(x - q) < 1e-9));
+/** Whether a placement turns the part by quarter turns only, so its lattice lies on the model's axes. */
+export const onAxes = ({ r }: Transform): boolean => r.every((x) => [-1, 0, 1].some((q) => Math.abs(x - q) < 1e-9));
 
 interface Region {
   readonly placed: Transform;

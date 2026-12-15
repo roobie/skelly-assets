@@ -157,7 +157,8 @@ export const modelParts = (
       if (collision && pieces && !drawnPart) {
         throw new Error(`The file draws nothing of ${id} to cut collision pieces from`);
       }
-      const convex = collision && pieces && drawnPart ? collisionPieces(drawnPart, placed, unit, pieces.params) : [];
+      const convex =
+        collision && pieces && drawnPart ? collisionPieces(id, drawnPart, placed, unit, pieces.params) : [];
       return [
         id,
         {

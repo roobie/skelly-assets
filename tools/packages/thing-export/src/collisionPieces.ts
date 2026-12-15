@@ -6,6 +6,7 @@ import { applyPoint, scale, type Transform, type Vec3 } from '@skelly/construct/
 import { obbPolyhedron, worldSolid } from '@skelly/construct/shapes/geometry.ts';
 import type { ModelPiece } from '@skelly/thing-core/schema';
 import { gtValue, integer, ltValue, minValue, number, pipe, strictObject } from 'valibot';
+import { onAxes } from './drawn.ts';
 import type { DrawnPart } from './exportTypes.ts';
 import { type LatticePiece, type PieceParams, voxelPieces } from './voxelPieces.ts';
 
@@ -56,6 +57,7 @@ const latticePieceIn = (
  * drawn. A prism's profile is convex and a turned solid's hull ignores its hollows, as collision always has.
  */
 export const collisionPieces = (
+  part: string,
   drawn: DrawnPart,
   placed: Transform,
   metresPerUnit: number,
@@ -63,6 +65,11 @@ export const collisionPieces = (
 ): ModelPiece[] => {
   const inMetres: Transform = { r: placed.r, t: scale(placed.t, metresPerUnit) };
   const { voxels } = drawn;
+  // The pieces and the slope of their tops are read along a lattice axis, which is up only for a part turned by quarter
+  // turns; a hull needing no fallback is checked too, so a tilted part never bakes by luck.
+  if (voxels && !onAxes(placed)) {
+    throw new Error(`${part} is turned off the model's axes, so its voxels have no up to read collision slopes along`);
+  }
   const fromVoxels = voxels
     ? voxelPieces(
         voxels.cells.keys().map((key) => voxels.cells.voxelOf(key)),

@@ -67,7 +67,7 @@ const piecesOf = (solids: readonly Solid[], params: PieceParams = PARAMS): Voxel
   voxelPieces(cellsOf(drawnOf(solids)), params, UP);
 
 const modelPieces = (solids: readonly Solid[], params: PieceParams = PARAMS): ModelPiece[] =>
-  collisionPieces(drawnOf(solids), IDENTITY, 1, params);
+  collisionPieces('host', drawnOf(solids), IDENTITY, 1, params);
 
 const centroidOf = ({ vertices }: ModelPiece): Vec3 =>
   [0, 1, 2].map(
@@ -166,12 +166,12 @@ describe('convex collision pieces of drawn voxels', () => {
 
   it('applies the placement once to every piece, in metres, and keeps faces outward under a mirror', () => {
     const drawn = drawnOf(raised);
-    const base = collisionPieces(drawn, IDENTITY, 1, PARAMS);
+    const base = collisionPieces('host', drawn, IDENTITY, 1, PARAMS);
     const turned: Mat3 = [0, 0, 1, 0, 1, 0, -1, 0, 0];
     const mirrored: Mat3 = [-1, 0, 0, 0, 1, 0, 0, 0, 1];
     for (const r of [turned, mirrored]) {
       const placed: Transform = { r, t: [1, 2, 3] };
-      const moved = collisionPieces(drawn, placed, 0.5, PARAMS);
+      const moved = collisionPieces('host', drawn, placed, 0.5, PARAMS);
       expect(moved).toHaveLength(base.length);
       for (const [index, piece] of moved.entries()) {
         piece.vertices.forEach((vertex, at) => {
@@ -187,12 +187,22 @@ describe('convex collision pieces of drawn voxels', () => {
     }
   });
 
+  it('refuses a part turned off the axes, naming it, even where one hull is accepted whole', () => {
+    const single = [box('block', [0, 0, 0], [0.3, 0.3, 0.3])];
+    const accepted = piecesOf(single).pieces;
+    expect(accepted).toHaveLength(1);
+    expect(accepted.every(({ fallback }) => !fallback)).toBe(true);
+    const [cos, sin] = [Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)];
+    const tilted: Transform = { r: [1, 0, 0, 0, cos, -sin, 0, sin, cos], t: [0, 0, 0] };
+    expect(() => collisionPieces('tilted-block', drawnOf(single), tilted, 1, PARAMS)).toThrow(/tilted-block/);
+  });
+
   it('turns a piece that reaches the depth cap into boxes of its own cells, and still fits', () => {
     const set = piecesOf(raised, { ...PARAMS, maxDepth: 0 });
     expect(set.pieces.every(({ fallback }) => fallback)).toBe(true);
     expect(set.pieces.length).toBeGreaterThan(1);
     expectFit(set);
-    const boxes = collisionPieces(drawnOf(raised), IDENTITY, 1, { ...PARAMS, maxDepth: 0 });
+    const boxes = collisionPieces('host', drawnOf(raised), IDENTITY, 1, { ...PARAMS, maxDepth: 0 });
     expect(boxes.every(({ vertices, faces }) => vertices.length === 8 && faces.length === 6)).toBe(true);
     expect(anyHolds(boxes, passage)).toBe(false);
   });
@@ -342,6 +352,6 @@ describe('convex collision pieces of drawn voxels', () => {
       voxels: { grain: GRAIN, origin: [0, 0, 0], cells: { size: 0, keys: () => [], voxelOf: () => [0, 0, 0] } },
       smooth: [],
     };
-    expect(collisionPieces(empty, IDENTITY, 1, PARAMS)).toEqual([]);
+    expect(collisionPieces('host', empty, IDENTITY, 1, PARAMS)).toEqual([]);
   });
 });
