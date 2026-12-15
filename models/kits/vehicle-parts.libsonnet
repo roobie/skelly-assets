@@ -545,6 +545,15 @@ local tailLamp = compound('hatchback_tail_lamp', 1, [
   box('lens', 'lens', [-2.03, tail.threshold, hb.hatchSide], [tail.lensFront, tail.lensTop, 0.84]),
 ], { lens: 'plastic-red' }) + { title: 'Hatchback tail lamp' };
 
+// Declared ballast (D-SUJLSJ5KRKNZAG55): the kerb weight less the 780.8 kg, 454.3 kg of it on the front axle, that the
+// parts weigh by tools/vehicle-mass.mjs, mass the parts not drawn yet would carry. It rides on the axle rows.
+local kerb = (import 'models/vehicles/hatchback.spec.libsonnet').kerb;
+local ballast =
+  local weighed = { kg: 780.8, frontKg: 454.3 };
+  // The front struts take what would set the front axle mid-band if they stood on it; the rear axle the rest.
+  local front = kerb.kg * (kerb.frontShare[0] + kerb.frontShare[1]) / 2 - weighed.frontKg;
+  { front: front, rear: kerb.kg - weighed.kg - front, decision: 'D-SUJLSJ5KRKNZAG55' };
+
 // Running gear: MacPherson struts in front, a twist beam behind.
 local drive(id, slot, radius, from, to) = turned(id, slot, 'z', disc(radius, from, to), [hb.frontAxle, wheelAxisY, 0]);
 local strutPieces = [
@@ -569,9 +578,11 @@ local strutMass = kit.weigh(strutPieces, {
   arm: { closedKgPerM2: steel(2.5).kgPerM2 }, bush: { kgPerM: pivotKgPerM },
   steel: steelFill(0.4), spring: steelFill(0.3),
 }, { bearing: steelFill(0.65) });
-local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
-                            { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
-                            { hub: ['bearing', [0.5, 0.5, 1]] }) + { title: 'Hatchback front strut' };
+// The blueprint fits this strut at both front wheels, so each carries half the front ballast.
+local frontStrut = kit.ballasted(compound('hatchback_front_strut', strutMass, strutPieces,
+                                          { arm: 'paint-charcoal', bush: 'rubber-black', steel: 'steel-grey', spring: 'paint-charcoal' },
+                                          { hub: ['bearing', [0.5, 0.5, 1]] }), ballast.front / 2, ballast.decision)
+                   + { title: 'Hatchback front strut' };
 // Twist beam between two boxed arms, forward bushes and rear spring seats
 // against the raised boot floor. Stubs terminate at the brake backing-plate datum,
 // two grains inboard of the wheel centre (z 0.75).
@@ -598,8 +609,9 @@ local axleMass = kit.weigh(axlePieces, {
   beam: { kgPerM: 3 * beamSection * steel(3.5).kgPerM2 },
   bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
 }, { [p.id]: boxSheets(p, steel(3), [0, 2, 2]) for p in axlePieces if p.slot == 'arm' });
-local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
-  { beam: 'steel-grey', arm: 'steel-grey', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
+local rearAxle = kit.ballasted(compound('hatchback_rear_axle', axleMass, axlePieces,
+  { beam: 'steel-grey', arm: 'steel-grey', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }), ballast.rear, ballast.decision)
+  + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
 local enginePieces = [
