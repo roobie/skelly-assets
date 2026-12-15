@@ -185,7 +185,7 @@ local tray(w, d, ht, t) = [
     baseLength: 0.16, baseWidth: 0.07, baseThickness: 0.006,
     halfSpan: 0.08, halfHeight: 0.035, linkWidth: 0.018, linkDepth: 0.006, linkOffset: 0.024,
     screwRadius: 0.006, crankLength: 0.02, crankRadius: 0.007,
-    saddleLength: 0.07, saddleWidth: 0.05, saddleThickness: 0.008,
+    saddleLength: 0.07, saddleWidth: 0.06, saddleThickness: 0.008,
   }, { frame: 'scrap-rusted', link: 'steel-bright', screw: 'steel-grey' }) + { title: 'Makeshift jack' } + { voxelGrain: 0.004 } + { taxonomy: { category: 'tools', keywords: ['improvised'], tags: { material: ['metal'] } } },
 
   // A petrol breaker, 92 cm from the T handle to the point: a two-stroke engine block with its fuel tank on top and

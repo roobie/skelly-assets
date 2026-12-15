@@ -1,13 +1,20 @@
 local taxonomy = import 'tools/jsonnet/lib/taxonomy.libsonnet';
 local b = import 'packages/thing-authoring-tool/jacks.libsonnet';
+local stow = import 'models/stowage.libsonnet';
 local tool = b.tool;
 taxonomy.inherit({ category: 'tools', tags: { material: ['metal'] } }, [
-  tool('scissor_jack', 'scissorJack', 3.2, {
+  // A car's scissor jack, 200 mm long, 104 mm tall. Its mass takes every drawn piece as solid steel, 7850 kg/m3, over
+  // the voxels it occupies counted once where links, pins and plates overlap: 4652 voxels of 4 mm weigh 2.337 kg,
+  // rounded to 0.1 kg.
+  tool('scissor_jack', 'scissorJack', 2.3, {
     baseLength: 0.2, baseWidth: 0.09, baseThickness: 0.006,
     halfSpan: 0.095, halfHeight: 0.045, linkWidth: 0.02, linkDepth: 0.006, linkOffset: 0.03,
     screwRadius: 0.006, crankLength: 0.04, crankRadius: 0.008,
-    saddleLength: 0.09, saddleWidth: 0.06, saddleThickness: 0.008,
-  }, { frame: 'steel-parkerized', link: 'steel-grey', screw: 'paint-terracotta' }) + { title: 'Scissor jack' } + { taxonomy: { tags: { place: ['workshop'] } } },
+    saddleLength: 0.09, saddleWidth: 0.07, saddleThickness: 0.008,
+  }, { frame: 'steel-parkerized', link: 'steel-grey', screw: 'paint-terracotta' }) + { title: 'Scissor jack' }
+  // The seat is the middle of the jack's footprint, 20 mm along from its base's middle, since the crank takes the
+  // footprint 100 mm one way and 135 mm the other and a slot is centred on its seat.
+  + stow.stows(stow.resting('scissor-jack', [0.02, 0, 0])) + { voxelGrain: 0.004 } + { taxonomy: { tags: { place: ['workshop'] } } },
   tool('bottle_jack', 'bottleJack', 5.5, {
     baseLength: 0.15, baseWidth: 0.12, baseThickness: 0.012,
     bodyRadius: 0.05, bodyHeight: 0.12, shoulderRadius: 0.035, shoulderHeight: 0.02,
