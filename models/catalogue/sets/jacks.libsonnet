@@ -12,8 +12,8 @@ taxonomy.inherit({ category: 'tools', tags: { material: ['metal'] } }, [
     screwRadius: 0.006, crankLength: 0.04, crankRadius: 0.008,
     saddleLength: 0.09, saddleWidth: 0.07, saddleThickness: 0.008,
   }, { frame: 'steel-parkerized', link: 'steel-grey', screw: 'paint-terracotta' }) + { title: 'Scissor jack' }
-  // The seat is the middle of the jack's footprint, 20 mm along from its base's middle, since the crank takes the
-  // footprint 100 mm one way and 135 mm the other and a slot is centred on its seat.
+  // The seat is the middle of the jack's footprint, which the crank takes 100 mm one way and 135 mm the other from
+  // its base's middle. That midpoint is 17.5 mm smooth and 18 mm voxel, so the 20 mm offset is rounded to 5 mm.
   + stow.stows(stow.resting('scissor-jack', [0.02, 0, 0])) + { voxelGrain: 0.004 } + { taxonomy: { tags: { place: ['workshop'] } } },
   tool('bottle_jack', 'bottleJack', 5.5, {
     baseLength: 0.15, baseWidth: 0.12, baseThickness: 0.012,
