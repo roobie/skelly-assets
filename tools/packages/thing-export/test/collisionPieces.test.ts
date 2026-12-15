@@ -14,7 +14,7 @@ import { modelParts } from '../src/physical.ts';
 import { auditFit, type VoxelPieces, voxelPieces } from '../src/voxelPieces.ts';
 
 const GRAIN = 0.1;
-const PARAMS: PieceParams = { maxDepth: 8, walkableSlopeDegrees: 45 };
+const PARAMS: PieceParams = { maxDepth: 8, walkableSlopeDegrees: 45, slopeRadius: 26 };
 const UP: Vec3 = [0, 1, 0];
 
 const box = (id: string, [cx, cy, cz]: Vec3, [hx, hy, hz]: Vec3, display?: Solid['display']): Solid => ({
@@ -199,57 +199,109 @@ describe('convex collision pieces of drawn voxels', () => {
 
   describe('where boxes stand in for a continuous face', () => {
     const SLAB_TOP = 0.9;
-    // A ramp of the given `rise` over a metre of run, on the raised chassis's slab.
-    const ramps: Record<string, (rise: number) => Solid> = {
-      '+x': (rise) => ({
+    // Long enough for the radius a slope is read over, which sees the extra step that sets a vehicle's 46 degrees
+    // apart from the exact steps of 45.
+    const RUN = 3;
+    // A ramp rising `slope` metres per metre of run, on the raised chassis's slab.
+    const ramps: Record<string, (slope: number) => Solid> = {
+      '+x': (slope) => ({
         id: 'ramp',
         kind: 'extruded-polygon',
         profile: [
           [0, SLAB_TOP],
-          [1, SLAB_TOP],
-          [0, SLAB_TOP + rise],
+          [RUN, SLAB_TOP],
+          [0, SLAB_TOP + slope * RUN],
         ],
         z: [-0.4, 0.4],
       }),
-      '+z': (rise) => ({
+      '-x': (slope) => ({
+        id: 'ramp',
+        kind: 'extruded-polygon',
+        profile: [
+          [0, SLAB_TOP],
+          [0, SLAB_TOP + slope * RUN],
+          [-RUN, SLAB_TOP],
+        ],
+        z: [-0.4, 0.4],
+      }),
+      '+z': (slope) => ({
         id: 'ramp',
         kind: 'extruded-polygon',
         axis: 'x',
         profile: [
           [SLAB_TOP, -0.4],
-          [SLAB_TOP + rise, 0.6],
-          [SLAB_TOP, 0.6],
+          [SLAB_TOP + slope * RUN, RUN - 0.4],
+          [SLAB_TOP, RUN - 0.4],
         ],
         z: [-0.4, 0.4],
       }),
-      '-z': (rise) => ({
+      '-z': (slope) => ({
         id: 'ramp',
         kind: 'extruded-polygon',
         axis: 'x',
         profile: [
           [SLAB_TOP, 0.4],
-          [SLAB_TOP, -0.6],
-          [SLAB_TOP + rise, -0.6],
+          [SLAB_TOP, 0.4 - RUN],
+          [SLAB_TOP + slope * RUN, 0.4 - RUN],
         ],
         z: [-0.4, 0.4],
       }),
     };
-    // The boxes whose tops are steps of the ramp, rather than of the slab it stands on.
-    const stepsOf = (facing: string, rise: number) =>
-      modelPieces([...raised, ramps[facing]!(rise)], { ...PARAMS, maxDepth: 0 }).filter(
-        ({ vertices }) => Math.max(...vertices.map((vertex) => vertex[1]!)) > SLAB_TOP + 1.5 * GRAIN,
+    const topOf = ({ vertices }: ModelPiece) => Math.max(...vertices.map((vertex) => vertex[1]!));
+    const spans = ({ vertices }: ModelPiece, axis: number): [number, number] => [
+      Math.min(...vertices.map((vertex) => vertex[axis]!)),
+      Math.max(...vertices.map((vertex) => vertex[axis]!)),
+    ];
+    // The centres of the grain cells on a box's top.
+    const topCells = (piece: ModelPiece) => {
+      const [[lowX, highX], [lowZ, highZ]] = [spans(piece, 0), spans(piece, 2)];
+      const cells: [number, number][] = [];
+      for (let x = lowX + GRAIN / 2; x < highX; x += GRAIN) {
+        for (let z = lowZ + GRAIN / 2; z < highZ; z += GRAIN) {
+          cells.push([x, z]);
+        }
+      }
+      return cells;
+    };
+    const sitsOn = (upper: ModelPiece, lower: ModelPiece, [x, z]: [number, number]) => {
+      const [[lowX, highX], [lowZ, highZ]] = [spans(upper, 0), spans(upper, 2)];
+      return Math.abs(spans(upper, 1)[0]! - topOf(lower)) < GRAIN / 2 && x > lowX && x < highX && z > lowZ && z < highZ;
+    };
+    // The boxes whose tops are steps of the ramp, and those of the slab and wheels it stands on. A box whose whole top
+    // has another on it is a riser inside the stairs, not a step anyone stands on.
+    const piecesWith = (facing: string, slope: number, params: PieceParams = PARAMS) => {
+      const pieces = modelPieces([...raised, ramps[facing]!(slope)], { ...params, maxDepth: 0 });
+      const exposed = pieces.filter((piece) =>
+        topCells(piece).some((cell) => !pieces.some((other) => sitsOn(other, piece, cell))),
       );
+      return {
+        steps: exposed.filter((piece) => topOf(piece) > SLAB_TOP + 0.5 * GRAIN),
+        flat: pieces.filter((piece) => topOf(piece) <= SLAB_TOP + 0.5 * GRAIN),
+      };
+    };
+    const degrees = (slope: number) => (Math.atan(slope) * 180) / Math.PI;
 
-    it.each(Object.keys(ramps))('marks every step of a steep ramp facing %s', (facing) => {
-      const steps = stepsOf(facing, 1.7);
-      expect(steps.length).toBeGreaterThan(0);
-      expect(steps.every(({ steep }) => steep)).toBe(true);
+    describe.each(Object.keys(ramps))('a ramp facing %s', (facing) => {
+      it.each([1.11, 1.15, 1.7])('marks every step of a slope of %s as steep, and not the flat beside it', (slope) => {
+        expect(degrees(slope)).toBeGreaterThan(PARAMS.walkableSlopeDegrees);
+        const { steps, flat } = piecesWith(facing, slope);
+        expect(steps.length).toBeGreaterThan(0);
+        expect(steps.every(({ steep }) => steep)).toBe(true);
+        expect(flat.some(({ steep }) => steep)).toBe(false);
+      });
+
+      it.each([0.4, 0.84])('marks no step of a slope of %s, which is walkable', (slope) => {
+        expect(degrees(slope)).toBeLessThan(PARAMS.walkableSlopeDegrees);
+        const { steps, flat } = piecesWith(facing, slope);
+        expect(steps.length).toBeGreaterThan(0);
+        expect([...steps, ...flat].some(({ steep }) => steep)).toBe(false);
+      });
     });
 
-    it.each(Object.keys(ramps))('marks no step of a ramp facing %s that is walkable', (facing) => {
-      const steps = stepsOf(facing, 0.4);
+    it('marks 46 degrees as steep, which the radius reaches by spanning the one extra step in twenty-five', () => {
+      const { steps } = piecesWith('+x', 1.04);
       expect(steps.length).toBeGreaterThan(0);
-      expect(steps.some(({ steep }) => steep)).toBe(false);
+      expect(steps.every(({ steep }) => steep)).toBe(true);
     });
   });
 

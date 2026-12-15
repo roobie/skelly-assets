@@ -15,6 +15,7 @@ export type { PieceParams };
 export const PieceParamsSchema = strictObject({
   maxDepth: pipe(number(), integer(), minValue(0)),
   walkableSlopeDegrees: pipe(number(), gtValue(0), ltValue(90)),
+  slopeRadius: pipe(number(), integer(), minValue(1)),
 });
 
 const determinant = ({ r }: Transform): number =>

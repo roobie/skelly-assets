@@ -9,6 +9,7 @@
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import { convexHull, crossOf, dotOf, type Int3, type LatticeHull, type LatticePlane, subtract } from './latticeHull.ts';
 import { Occupancy } from './occupancy.ts';
+import { SurfaceSlope } from './surfaceSlope.ts';
 
 /** A convex piece in lattice coordinates; `steep` marks a box standing in for a continuous steep face, see `steepBoxes`. */
 export interface LatticePiece {
@@ -23,6 +24,8 @@ export interface PieceParams {
   readonly maxDepth: number;
   /** The steepest an upward face may be and still be floor; steeper ones need `steep` where boxes stand in for them. */
   readonly walkableSlopeDegrees: number;
+  /** How many columns either side of an exposed top the slope of the surface is read over. */
+  readonly slopeRadius: number;
 }
 
 export interface VoxelPieces {
@@ -299,66 +302,32 @@ const boxHull = (low: Int3, high: Int3): LatticeHull =>
   )!;
 
 /**
- * Where the boxes' flat steps stand in for a continuous face. The convex hulls of the cells they replace show the
- * continuous faces: a box is a step when it has exposed top cells (solid below, empty above) and every one lies at
- * most a cell from a face, and two cells from its polygon, that rises more steeply than the walkable slope: hulls of
- * stairs quantize the slope, so a step's own piece may read gentler than the face it belongs to and its neighbour's
- * must speak for it, and a steep face is long in the cells it spans. `up` is the model's up in the lattice's frame.
+ * Where the boxes' flat steps stand in for a continuous face: a box is a step when it has exposed top cells and the
+ * drawn surface around every one of them rises more steeply than the walkable slope. A box with none, a wall, is not.
  */
 const steepBoxes = (
   occupancy: Occupancy,
-  hulls: readonly LatticeHull[],
+  surface: SurfaceSlope,
   boxes: readonly CellBox[],
   { walkableSlopeDegrees }: PieceParams,
-  up: Vec3,
 ): boolean[] => {
-  const floor = Math.cos((walkableSlopeDegrees * Math.PI) / 180);
-  const steep = hulls.flatMap((hull) =>
-    hull.planes.flatMap((plane, face) => {
-      const lift = dotOf(plane.normal, up) / Math.hypot(...plane.normal);
-      return lift > SLOPE_TOLERANCE && lift < floor - SLOPE_TOLERANCE
-        ? [{ plane, corners: hull.faces[face]!.map((vertex) => hull.vertices[vertex]!) }]
-        : [];
-    }),
-  );
-  const axis = [0, 1, 2].reduce((best, candidate) =>
-    Math.abs(up[candidate]!) > Math.abs(up[best]!) ? candidate : best,
-  );
-  const sign = Math.sign(up[axis]!);
-  const stride = [occupancy.size[1] * occupancy.size[2], occupancy.size[2], 1][axis]! * sign;
-  const underSteepFace = (cell: Int3): boolean => {
-    // Twice the centre of the cell's top face, so every coordinate stays an integer.
-    const centre = cell.map((x, at) => (at === axis ? 2 * (sign > 0 ? x + 1 : x) : 2 * x + 1)) as unknown as Int3;
-    return steep.some(({ plane: { normal, offset }, corners }) => {
-      const normalSquared = dotOf(normal, normal);
-      const apart = 2 * offset - dotOf(normal, centre);
-      return (
-        apart * apart <= 4 * normalSquared &&
-        corners.every((corner, at) => {
-          const doubled = corner.map((x) => 2 * x) as unknown as Int3;
-          const next = corners[(at + 1) % corners.length]!.map((x) => 2 * x) as unknown as Int3;
-          const edge = subtract(next, doubled);
-          const beyond = dotOf(crossOf(edge, subtract(centre, doubled)), normal);
-          return beyond >= 0 || beyond * beyond <= 16 * dotOf(edge, edge) * normalSquared;
-        })
-      );
-    });
-  };
+  const limit = Math.tan((walkableSlopeDegrees * Math.PI) / 180) + SLOPE_TOLERANCE;
+  const { axis, sign } = surface.up;
   return boxes.map(({ low, high }) => {
     const layer = sign > 0 ? high[axis]! - 1 : low[axis]!;
     const from: [number, number, number] = [low[0], low[1], low[2]];
     const to: [number, number, number] = [high[0], high[1], high[2]];
     from[axis] = layer;
     to[axis] = layer + 1;
-    const exposed = cellsIn(occupancy, from, to).filter((index) => occupancy.solid[index + stride] === 0);
-    return exposed.length > 0 && exposed.every((index) => underSteepFace(occupancy.cellOf(index)));
+    const exposed = cellsIn(occupancy, from, to).filter((index) => surface.isExposed(index));
+    return exposed.length > 0 && exposed.every((index) => (surface.slopeAt(index) ?? 0) > limit);
   });
 };
 
 interface Decomposition {
   readonly occupancy: Occupancy;
   readonly params: PieceParams;
-  readonly up: Vec3;
+  readonly surface: SurfaceSlope;
 }
 
 const decompose = (context: Decomposition, cells: Cells, depth: number): LatticePiece[] =>
@@ -374,16 +343,7 @@ const decompose = (context: Decomposition, cells: Cells, depth: number): Lattice
     }
     if (depth >= params.maxDepth) {
       const boxes = boxesOf(occupancy, component);
-      // The component is concave, so its own hull bridges its openings: the continuous faces are those of the
-      // pieces it would cut into without a depth cap.
-      const uncapped = decompose({ ...context, params: { ...params, maxDepth: Infinity } }, component, depth);
-      const steep = steepBoxes(
-        occupancy,
-        uncapped.map((piece) => piece.hull),
-        boxes,
-        params,
-        context.up,
-      );
+      const steep = steepBoxes(occupancy, context.surface, boxes, params);
       return boxes.map(({ low, high }, at) => ({ hull: boxHull(low, high), steep: steep[at]!, fallback: true }));
     }
     const { axis, at } = cutFor(occupancy, component, overreachOf(occupancy, hull, OPEN_ENDED));
@@ -408,7 +368,8 @@ const compareVertices = (a: LatticeHull, b: LatticeHull): number => {
 export const voxelPieces = (cells: readonly Int3[], params: PieceParams, up: Vec3): VoxelPieces => {
   const occupancy = new Occupancy(cells);
   const solid = cells.map(([x, y, z]) => occupancy.indexOf(x, y, z)).sort((a, b) => a - b);
-  const pieces = decompose({ occupancy, params, up }, solid, 0).sort((a, b) => compareVertices(a.hull, b.hull));
+  const surface = new SurfaceSlope(occupancy, up, params.slopeRadius);
+  const pieces = decompose({ occupancy, params, surface }, solid, 0).sort((a, b) => compareVertices(a.hull, b.hull));
   return { occupancy, pieces };
 };
 
