@@ -174,7 +174,10 @@ local auxiliarySeats = bothSides([
 // unit mounts and aft restraint down to the boxed rails without obstructing the
 // removable fittings on the other side of the web.
 local towerFace = 0.6;
-local towerBrace(id, x, top) = box(id, 'pan', [x, 0.42, towerFace], [x + 2 * kit.grain, top, 0.625]);
+local towerFoot = 0.42;
+// The drive line and the knuckle's travel pass through the web between these.
+local towerGap = [1.09375, 1.375];
+local towerBrace(id, x, top) = box(id, 'pan', [x, towerFoot, towerFace], [x + 2 * kit.grain, top, 0.625]);
 local braces = [
   towerBrace('tray_aft_brace_near', 1.4375, 0.53125),
   towerBrace('tray_fore_brace_near', 1.59375, 0.53125),
@@ -183,12 +186,18 @@ local braces = [
 ];
 // The front wheelhouse is lined as the rear well is, round the same rounded arch: a roof over the tyre out to the wing,
 // inboard of which the damper rises, and a wall on the tower web, split round the damper passing through it. The wall
-// stands on the braces; below them the web stays open round the drive line and the knuckle's travel.
+// stands on the braces; below them the web stays open round the drive line and the knuckle's travel, and the web
+// itself is painted the liner's charcoal up to the wall, since a lining there would stand into the tyre's lock.
 local damper = { radius: 0.035, z: 0.59 };
 local damperFace = damper.z + damper.radius;
-local frontLiner = bodyShape.liner('front_liner', 'pan', hb.frontAxle, std.foldl(std.max, [b.max[1] for b in braces], 0),
+local linerLow = std.foldl(std.max, [b.max[1] for b in braces], 0);
+local frontLiner = bodyShape.liner('front_liner', 'pan', hb.frontAxle, linerLow,
                                    [damperFace, hb.skin], [towerFace, damperFace], thick=well.rise,
                                    gap=[hb.frontAxle - damper.radius, hb.frontAxle + damper.radius]);
+local towerWeb(id, x0, x1) = [
+  box(id + '_low', 'web', [x0, towerFoot, 0.55], [x1, linerLow, towerFace]),
+  box(id, 'paint', [x0, linerLow, 0.55], [x1, 0.75, towerFace]),
+];
 // The bonnet hinges on the voxelized cowl face (`cowlFace`) at hood height, inboard of the wings, so every point
 // of the smooth and voxel panel moves forward of the bulkhead and A-posts from the start of its 55° sweep.
 local cowlFace = std.ceil(hb.aPost / kit.grain) * kit.grain;
@@ -254,10 +263,9 @@ local shellPieces = auxiliarySeats + braces + floorPan + floorStep + [
   box('sill', 'paint', [well.fore, hb.sill, hb.skin - 0.02], [hb.aPost, hb.floor, hb.side]),
   // Open the rails and apron round the drive line. Carry the original bonnet slope
   // on one continuous crown over the damper; its turned-out seat bears on the cap.
-  box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [1.09375, 0.42, 0.62]),
-  box('chassis_leg_fore', 'pan', [1.375, hb.floor, 0.55], [nose.legEnd, 0.42, 0.62]),
-  box('tower_aft', 'paint', [0.85, 0.42, 0.55], [1.09375, 0.75, towerFace]),
-  box('tower_fore', 'paint', [1.375, 0.42, 0.55], [1.7, 0.75, towerFace]),
+  box('chassis_leg_aft', 'pan', [hb.aPost, hb.floor, 0.55], [towerGap[0], towerFoot, 0.62]),
+  box('chassis_leg_fore', 'pan', [towerGap[1], hb.floor, 0.55], [nose.legEnd, towerFoot, 0.62]),
+] + towerWeb('tower_aft', 0.85, towerGap[0]) + towerWeb('tower_fore', towerGap[1], 1.7) + [
   prism('strut_tower', 'paint', [[0.85, 0.75], [1.7, 0.75], [1.7, 0.8], [1.35, 0.85], [0.85, 0.85]], [0.55, towerFace]),
   box('strut_seat', 'paint', [1.15625, 0.75, towerFace], [1.3125, 0.8125, damperFace]),
 ] + frontLiner + [
@@ -306,7 +314,7 @@ local lampWeb(back, height, step=0) =
   // The hatch jamb turns in to the boot; the quarter edge is a seam, not a second jamb.
   foldedWeb(width * height, depth, height * depth + width * step);
 local shellMass = kit.weigh(shellPieces, {
-  pan: steel(1.2), paint: steel(0.8), trim: card,
+  pan: steel(1.2), paint: steel(0.8), web: steel(0.8), trim: card,
   carpet: carpet, headliner: { kgPerM2: 0.8 },
 }, {
   [p.id]: boxSheets(p, steel(1.5), [2, 1, 0]) for p in auxiliarySeats
@@ -363,7 +371,7 @@ local shellMass = kit.weigh(shellPieces, {
   for side in ['_near', '_far']
 });
 local shell = compound('hatchback_shell', shellMass, shellPieces, {
-  pan: 'paint-charcoal', paint: 'paint-oxblood', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
+  pan: 'paint-charcoal', paint: 'paint-oxblood', web: 'paint-charcoal', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
 }) + { title: 'Hatchback shell' };
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
