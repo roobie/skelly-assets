@@ -335,7 +335,7 @@ local shellMass = kit.weigh(shellPieces, {
   [p.id]: face(panSteel, p.max[1] - p.min[1]) for p in floorStep[:2]
 } + {
   // A tunnel's crown weighs with its two sides, from the floor's underside up to it.
-  [floor[2].id]: boxSheets(floor[2], panSteel,[0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
+  [floor[2].id]: boxSheets(floor[2], panSteel, [0, 1, 2 * (floorTunnel.roof - floor[0].min[1]) / (floor[2].max[1] - floorTunnel.roof)])
   for floor in [floorPan, floorStep]
 } + {
   // Two lamp seats, then the sides and top of the grille support.
@@ -575,7 +575,8 @@ local frontStrut = compound('hatchback_front_strut', strutMass, strutPieces,
 // Twist beam between two boxed arms, forward bushes and rear spring seats
 // against the raised boot floor. Stubs terminate at the brake backing-plate datum,
 // two grains inboard of the wheel centre (z 0.75).
-// The beam runs out through the arms, which are welded to it fore and aft, to the stubs' inboard faces: it meets each hub.
+// The beam runs out through the arms, which are welded to it fore and aft, to the arms' outer faces, in line with the
+// stubs' inboard faces.
 local beamSection = 0.09375;
 local beamX = [-1.125, -1.125 + beamSection];
 local armZ = [0.46875, 0.59375];
@@ -592,12 +593,13 @@ local axlePieces = [
 // 3.5 mm open U beam, 3 mm boxed arms, solid rubber bushes (unlike the front's sleeved bush: the rear
 // pivot is drawn too thin, 36.5 mm, for a sleeve), 55% steel hubs,
 // 30% steel spring/seat envelopes. No separate brake mass in the axle.
+// The arms are weighed by axis, open at their ends, since each fore piece is shorter along x than it is tall or wide.
 local axleMass = kit.weigh(axlePieces, {
-  beam: { kgPerM: 3 * beamSection * steel(3.5).kgPerM2 }, arm: { closedKgPerM2: steel(3).kgPerM2 },
+  beam: { kgPerM: 3 * beamSection * steel(3.5).kgPerM2 },
   bush: { kgPerM3: 1100 }, hub: steelFill(0.55), spring: steelFill(0.30),
-});
+}, { [p.id]: boxSheets(p, steel(3), [0, 2, 2]) for p in axlePieces if p.slot == 'arm' });
 local rearAxle = compound('hatchback_rear_axle', axleMass, axlePieces,
-  { beam: 'steel-grey', arm: 'paint-charcoal', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
+  { beam: 'steel-grey', arm: 'steel-grey', bush: 'rubber-black', hub: 'steel-grey', spring: 'paint-charcoal' }) + { title: 'Hatchback rear axle' };
 
 // The engine bay: a transverse four with its gearbox on the far side, the radiator ahead of it.
 local enginePieces = [
