@@ -70,9 +70,10 @@ Pairing a loaded fitting is refused to avoid duplicating the equipment. Remove `
 in the saved file, reopen it and create the pair. Save again and assign each twin its
 own load in the file.
 
-The editor checks the shape of the map. The placement build checks slots, item fit and
-pack dependencies under [ADR 0017](../../../docs/decisions/0017-stowage-slots.md). The
-consuming game decides whether it accepts the exported key.
+The editor checks the shape of the map. Once the fitting is registered as a placement
+site, the placement build checks slots, item fit and pack dependencies under
+[ADR 0017](../../../docs/decisions/0017-stowage-slots.md). The consuming game decides
+whether it accepts the exported key.
 
 ## Pair choices are the author's
 
