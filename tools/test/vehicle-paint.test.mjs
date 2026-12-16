@@ -65,21 +65,22 @@ const drawnSlots = (part) => {
   return new Set(pieces.map((piece) => piece.slot));
 };
 
-// A part as a vehicle shows it: its shape, mass and ports, and the material of each slot it draws, where a paintable
+// A part as a vehicle shows it: its shape, mass and ports other than its openings, which the lender declares for every borrower
+// (`docs/decisions/0028-vehicle-openings.md`), and the material of each slot it draws, where a paintable
 // slot takes its own area's entry in the site's finish map when present.
 /**
  * @param {BodyPart} part
  * @param {Readonly<Record<string, string>> | undefined} finish
  */
 function shown(part, finish) {
-  const { finish: slots, paintable = [], ...rest } = part;
+  const { finish: slots, paintable = [], ports = [], ...rest } = part;
   const drawn = drawnSlots(part);
   const looks = Object.fromEntries(
     Object.entries(slots)
       .filter(([slot]) => drawn.has(slot))
       .map(([slot, material]) => [slot, paintable.includes(slot) ? (finish?.[slot] ?? material) : material]),
   );
-  return { ...rest, finish: looks };
+  return { ...rest, ports: ports.filter(({ mount }) => mount !== 'opening'), finish: looks };
 }
 
 // Merging rows that differ only in paint moves a vehicle's paint from its own row onto the sites that fit the lender.

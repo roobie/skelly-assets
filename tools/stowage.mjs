@@ -269,7 +269,7 @@ export function stowageReport(root = repo) {
  * @param {string} pack
  * @param {string} id
  */
-const thingEntry = (out, pack, id) => {
+export const thingEntry = (out, pack, id) => {
   const sidecar = join(out, thingEntryFile(pack, id));
   return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined;
 };

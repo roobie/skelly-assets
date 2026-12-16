@@ -1,0 +1,307 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { openingProblems } from '../openings.mjs';
+
+/** @import { Entry, Opening } from '../openings.mjs' */
+/** @import { ModelSite } from '../placements.mjs' */
+
+// A doorway on the +x side of a fixture body: a volume 0.1 deep, 1 high and 0.8 across, in a wall 0.1 thick, shut by a
+// door that hinges outward about its +z edge. Every figure is the fixture's own; nothing here is a vehicle's.
+const [INNER, OUTER] = [0.9, 1];
+/** @typedef {[number, number, number]} Triple */
+/** @param {Triple} min @param {Triple} max */
+const box = (min, max) => ({ min, max });
+/** @type {Opening} */
+const doorway = {
+  id: 'door',
+  frame: { position: [OUTER, 0, 0], normal: [1, 0, 0], up: [0, 1, 0] },
+  envelope: box([-0.1, -0.5, -0.4], [0, 0.5, 0.4]),
+};
+/** Walls around the doorway, touching its volume and never reaching in. */
+const wall = [
+  box([INNER, -0.5, -0.6], [OUTER, 0.5, -0.4]),
+  box([INNER, -0.5, 0.4], [OUTER, 0.5, 0.6]),
+  box([INNER, 0.5, -0.6], [OUTER, 0.6, 0.6]),
+  box([INNER, -0.6, -0.6], [OUTER, -0.5, 0.6]),
+];
+/** The door's leaf, filling the doorway. */
+const leaf = box([INNER, -0.5, -0.4], [OUTER, 0.5, 0.4]);
+/** @param {number} angle @param {number} [share] */
+const hinge = (angle, share = 1) => ({
+  kind: /** @type {const} */ ('hinge'),
+  axis: { from: /** @type {Triple} */ ([OUTER, -0.5, 0.4]), to: /** @type {Triple} */ ([OUTER, 0.5, 0.4]) },
+  angle,
+  share,
+});
+/** @param {Triple} direction @param {number} travel @param {{ stow?: number; share?: number }} [more] */
+const slide = (direction, travel, { stow, share = 1 } = {}) => ({
+  kind: /** @type {const} */ ('slide'),
+  direction,
+  travel,
+  share,
+  ...(stow === undefined ? {} : { stow }),
+});
+/** @param {...(ReturnType<typeof hinge> | ReturnType<typeof slide>)} stages */
+const motion = (...stages) => ({
+  stages,
+  stops: [
+    { name: 'rest', clock: 0 },
+    { name: 'open', clock: 1 },
+  ],
+});
+/** @param {Entry['parts']} parts @param {Partial<Entry>} [more] @returns {Entry} */
+const entry = (parts, more = {}) => ({ parts, ...more });
+/** @param {...ReturnType<typeof box>} boxes */
+const solid = (...boxes) => ({ body: { collision: boxes } });
+
+/**
+ * One vehicle: the body with its doorway, the door that shuts it, and whatever else a case adds. `models` replaces or
+ * adds built models; `sites` are the sites beyond the body's and door's.
+ * @param {{ models?: Record<string, Entry>; sites?: Partial<ModelSite>[]; door?: Partial<ModelSite>; frame?: Partial<Entry>; swing?: ModelSite['swing'] }} [fixture]
+ */
+function vehicle({ models = {}, sites = [], door = {}, frame: bodyEntry = {}, swing } = {}) {
+  /** @type {Map<string, Entry>} */
+  const entries = new Map(
+    Object.entries({
+      body: entry(solid(...wall), { openings: [doorway], ...bodyEntry }),
+      door: entry(solid(leaf), { motion: motion(hinge(-90)) }),
+      ...models,
+    }),
+  );
+  /** @type {ModelSite[]} */
+  const laid = [
+    { id: 'body', part: 'body', at: [0, 0, 0], openings: { door: 'door' } },
+    { id: 'door', part: 'door', at: [0, 0, 0], ...(swing ? { swing } : {}), ...door },
+    .../** @type {ModelSite[]} */ (sites.map((site) => ({ at: [0, 0, 0], ...site }))),
+  ];
+  return { vehicles: { fixture: laid }, entries };
+}
+/** @param {ReturnType<typeof vehicle>} fixture */
+const problems = (fixture) => openingProblems(fixture).join('\n');
+
+test('a doorway that its door shuts, opens clear and that nothing else stands in has no problem', () => {
+  assert.equal(problems(vehicle()), '');
+});
+
+/**
+ * The fixture with its doorway open by design: no door, the doorway bound to null, and `panel` standing where given.
+ * @param {number | undefined} x the panel's face, or undefined for no panel
+ */
+function openByDesign(x) {
+  const fixture = vehicle(
+    x === undefined
+      ? {}
+      : {
+          sites: [{ id: 'panel', part: 'panel' }],
+          models: { panel: entry(solid(box([x, -0.2, -0.2], [x + 0.004, 0.2, 0.2]))) },
+        },
+  );
+  const sites = fixture.vehicles.fixture.filter(({ id }) => id !== 'door');
+  const [owner] = sites;
+  assert.ok(owner);
+  owner.openings = { door: null };
+  return { ...fixture, vehicles: { fixture: sites } };
+}
+
+test('a side bound to null needs no closure, yet whatever stands in its volume is still a problem', () => {
+  assert.equal(problems(openByDesign(undefined)), '');
+  assert.equal(problems(openByDesign(1.05)), '');
+  assert.match(
+    problems(openByDesign(0.95)),
+    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision/,
+  );
+});
+
+// Rule 3: anything else in the volume. A sheet thinner than a voxel is as solid to a player as a wall.
+test('a thin panel of another site standing in the opening is a problem, and the same panel outside it is none', () => {
+  const panel = (/** @type {number} */ x) => ({ panel: entry(solid(box([x, -0.2, -0.2], [x + 0.004, 0.2, 0.2]))) });
+  const sites = [{ id: 'panel', part: 'panel' }];
+  assert.match(
+    problems(vehicle({ sites, models: panel(0.95) })),
+    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision/,
+  );
+  assert.equal(problems(vehicle({ sites, models: panel(1.05) })), '');
+});
+
+test('a box of the owner itself reaching into the opening is a problem, so the owner has no exemption', () => {
+  const creeping = [...wall, box([0.9, -0.5, 0.3], [1, 0.5, 0.4 + 0.01])];
+  assert.match(
+    problems(vehicle({ models: { body: entry(solid(...creeping), { openings: [doorway] }) } })),
+    /body collision reaches into the opening/,
+  );
+});
+
+test('a stowage slot envelope of another site in the opening is a problem, and one outside it is none', () => {
+  const slotted = (/** @type {number} */ x) =>
+    entry(solid(box([5, 5, 5], [6, 6, 6])), {
+      stowage: {
+        slots: [
+          {
+            frame: { position: [x, 0, 0], normal: [1, 0, 0], up: [0, 1, 0] },
+            envelope: box([-0.05, -0.1, -0.1], [0.05, 0.1, 0.1]),
+          },
+        ],
+      },
+    });
+  const sites = [{ id: 'locker', part: 'locker' }];
+  assert.match(
+    problems(vehicle({ sites, models: { locker: slotted(0.95) } })),
+    /locker stowage slot reaches into the opening/,
+  );
+  assert.equal(problems(vehicle({ sites, models: { locker: slotted(1.5) } })), '');
+});
+
+// Rule 1: the shut closure covers, as a union, and only what lies in the slab counts.
+test('a closure of two boxes leaves a strip uncovered, and the same two abutting cover', () => {
+  const split = (/** @type {number} */ gap) =>
+    vehicle({
+      models: {
+        door: entry(solid(box([0.9, -0.5, -0.4], [1, 0.5, -gap / 2]), box([0.9, -0.5, gap / 2], [1, 0.5, 0.4])), {
+          motion: motion(hinge(-90)),
+        }),
+      },
+    });
+  assert.match(problems(split(0.05)), /the shut closure leaves a gap \(door at 0\): door does not cover/);
+  assert.equal(problems(split(0)), '');
+});
+
+test('a closure piece meeting the slab only at a corner covers nothing though its whole projection would', () => {
+  // The port faces 45 degrees off the vehicle's axes. A box on its outer side touches the slab at one corner, yet along
+  // the normal it shadows the whole opening; a lid lying flush on the outer face of an axial port is the control.
+  const slanted = Math.SQRT1_2;
+  const corner = vehicle({
+    frame: { openings: [{ ...doorway, frame: { position: [0, 0, 0], normal: [slanted, 0, slanted], up: [0, 1, 0] } }] },
+    models: { door: entry(solid(box([0, -0.5, 0], [3, 0.5, 3])), { motion: motion(slide([0, 0, 1], 5)) }) },
+  });
+  assert.match(problems(corner), /the shut closure leaves a gap/);
+  const flush = vehicle({
+    models: { door: entry(solid(box([1, -0.5, -0.4], [1.1, 0.5, 0.4])), { motion: motion(hinge(-90)) }) },
+  });
+  assert.equal(problems(flush), '');
+});
+
+test('a model without parts, or with a part lacking collision, is a problem and not an empty obstruction', () => {
+  const owner = (/** @type {Entry['parts']} */ parts) => ({ body: entry(parts, { openings: [doorway] }) });
+  assert.match(
+    problems(vehicle({ models: owner({ frame: { collision: wall }, trim: {} }) })),
+    /body has no collision on trim/,
+  );
+  assert.match(problems(vehicle({ models: owner({}) })), /body has no parts/);
+  assert.equal(
+    problems(
+      vehicle({ models: owner({ frame: { collision: wall }, trim: { collision: [box([5, 5, 5], [6, 6, 6])] } }) }),
+    ),
+    '',
+  );
+});
+
+// A badge inside the leaf's hinge edge, which the opened door swings across the doorway when it lies at `z` of the leaf
+// (0.4 to 0.5) and well outside it when it lies at 0.1 to 0.2.
+/** @param {number} z */
+const badgeAt = (z) => entry(solid(box([0.5, -0.2, z], [0.7, 0.2, z + 0.1])));
+const SWINGS_IN = 0.4;
+const SWINGS_PAST = 0.1;
+const riding = (/** @type {string} */ part) => [{ id: part, part, rides: 'door' }];
+
+// Rule 2: the open assembly, closure and what rides it.
+test('a rider that stands in the opening when the door is open is a problem though the door alone clears', () => {
+  assert.match(
+    problems(vehicle({ sites: riding('badge'), models: { badge: badgeAt(SWINGS_IN) } })),
+    /the open assembly stands in the opening \(door at 1\): badge collision/,
+  );
+  assert.equal(problems(vehicle({ sites: riding('badge'), models: { badge: badgeAt(SWINGS_PAST) } })), '');
+});
+
+test('a door clear where it stops short but in the opening at its full stop is a problem, and so is the inverse', () => {
+  const back = motion(hinge(-90, 0.5), hinge(90, 0.5));
+  const outAndBack = vehicle({ models: { door: entry(solid(leaf), { motion: back }) }, swing: { clear: 0.5 } });
+  assert.match(problems(outAndBack), /the open assembly stands in the opening \(door at 1\)/);
+  const along = vehicle({
+    models: { door: entry(solid(leaf), { motion: motion(slide([0, 0, 1], 1)) }) },
+    swing: { clear: 0.5 },
+  });
+  assert.match(problems(along), /the open assembly stands in the opening \(door at 0.5\)/);
+  assert.doesNotMatch(problems(along), /door at 1\)/);
+});
+
+test('a moving rider is posed at each of its own clocks beside the closure at its stop', () => {
+  // The flap slides clear of the swinging door when it keeps pace with it, but not when the door is open and it is at rest.
+  const flapAt = (/** @type {number} */ z) => ({
+    ...badgeAt(z),
+    motion: motion(slide([0, 0, -1], 1)),
+  });
+  assert.match(
+    problems(vehicle({ sites: riding('flap'), models: { flap: flapAt(SWINGS_IN) } })),
+    /the open assembly stands in the opening \(door at 1, flap at 0\)/,
+  );
+  assert.equal(problems(vehicle({ sites: riding('flap'), models: { flap: flapAt(SWINGS_PAST) } })), '');
+});
+
+test('a moving rider that covers a strip only at its own rest leaves the shut closure uncovered at its other clock', () => {
+  const strip = box([0.9, -0.5, -0.05], [1, 0.5, 0.05]);
+  const pieces = [box([0.9, -0.5, -0.4], [1, 0.5, -0.05]), box([0.9, -0.5, 0.05], [1, 0.5, 0.4])];
+  const door = entry(solid(...pieces), { motion: motion(hinge(-90)) });
+  const sites = [{ id: 'plug', part: 'plug', rides: 'door' }];
+  const plug = (/** @type {number} */ travel) => entry(solid(strip), { motion: motion(slide([0, 1, 0], travel)) });
+  assert.match(
+    problems(vehicle({ sites, models: { door, plug: plug(2) } })),
+    /the shut closure leaves a gap \(door at 0, plug at 1\)/,
+  );
+  assert.equal(problems(vehicle({ sites, models: { door, plug: plug(0) } })), '');
+});
+
+test('the shared pose of a closure and its movers at the exported clear is proved beside their independent ends', () => {
+  // The door slides out of the doorway and the bar across it. The bar is clear at either end of its own clock whatever the
+  // door does, yet stands in the opening when the door and it are both half way, the door's clear stop.
+  const door = entry(solid(leaf), { motion: motion(slide([1, 0, 0], 1)) });
+  const bar = entry(solid(box([0.4, -0.1, -1.1], [0.5, 0.1, -0.9])), { motion: motion(slide([0, 0, 1], 2)) });
+  const models = { door, bar };
+  assert.match(
+    problems(vehicle({ sites: riding('bar'), models, swing: { clear: 0.5 } })),
+    /\(door at 0.5, bar at 0.5\)/,
+  );
+  assert.equal(problems(vehicle({ sites: riding('bar'), models })), '');
+});
+
+test('a piece that a stowing slide would hide still counts, as a game collides with it', () => {
+  const slidingDoor = (/** @type {number} */ travel) =>
+    entry(solid(leaf), { motion: motion(slide([0, 0, 1], travel, { stow: -5 })) });
+  assert.match(problems(vehicle({ models: { door: slidingDoor(0.5) } })), /the open assembly stands in the opening/);
+  assert.equal(problems(vehicle({ models: { door: slidingDoor(1) } })), '');
+});
+
+// Far twins: a paired owner declares one port, and the twin on the far side reflects it with the part.
+test('a fault that only the far twin of a paired opening has is found on the far side', () => {
+  /** @param {boolean} intruded */
+  const pair = (intruded) => {
+    const fixture = vehicle({
+      models: { panel: entry(solid(box([-0.954, -0.2, -0.2], [-0.95, 0.2, 0.2]))) },
+      sites: intruded ? [{ id: 'panel', part: 'panel' }] : [],
+    });
+    const [body, door, ...rest] = fixture.vehicles.fixture;
+    assert.ok(body && door);
+    fixture.vehicles.fixture = [
+      { ...body, id: 'body_near', openings: { door: 'door_near' } },
+      { ...door, id: 'door_near' },
+      { ...body, id: 'body_far', mirror: true, openings: { door: 'door_far' } },
+      { ...door, id: 'door_far', mirror: true },
+      ...rest,
+    ];
+    return fixture;
+  };
+  assert.equal(problems(pair(false)), '');
+  const found = problems(pair(true));
+  assert.match(found, /fixture\/body_far\.door: something else stands in the opening/);
+  assert.doesNotMatch(found, /body_near/);
+});
+
+// Every expanded vehicle is checked as itself, so a variant's own rider is judged though its parent proves.
+test('a variant that adds an intruding rider fails alone while its parent passes', () => {
+  const parent = vehicle();
+  const child = vehicle({ models: { badge: badgeAt(SWINGS_IN) }, sites: riding('badge') });
+  const found = openingProblems({
+    vehicles: { parent: parent.vehicles.fixture, child: child.vehicles.fixture },
+    entries: new Map([...parent.entries, ...child.entries]),
+  });
+  assert.ok(found.length > 0 && found.every((message) => message.startsWith('child/')), found.join('\n'));
+});

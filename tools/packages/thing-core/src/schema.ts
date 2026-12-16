@@ -187,6 +187,53 @@ const StowageSchema = pipe(
   check(({ slots, seats }) => slots !== undefined || seats !== undefined, 'stowage has no slot or seat'),
 );
 
+/** The float error an opening's own geometry may carry: far above stored-float error, far below a voxel. */
+const OPENING_SLACK = 1e-6;
+const MODEL_UP_AXIS = 1;
+const isVertical = (v: readonly number[]) =>
+  v.every((component, axis) => axis === MODEL_UP_AXIS || Math.abs(component) <= OPENING_SLACK);
+const isHorizontal = (v: readonly number[]) => Math.abs(v[MODEL_UP_AXIS]!) <= OPENING_SLACK;
+
+/**
+ * The model's openings, in the model frame and metres; why a vehicle declares them and what the build proves of them is
+ * in `docs/decisions/0028-vehicle-openings.md`. An opening is named by its port id alone, as a site's binding names it.
+ * Its envelope, the clear volume, is given in the port's frame: x along the normal out of the vehicle, so its outward
+ * face lies on the port and it runs inward through the owner's thickness, centred across and along `up`, with every
+ * extent positive. A door's normal and `up` are horizontal and vertical; a hatch's normal is vertical and it names the
+ * horizontal `exit` a player steps off in.
+ */
+const OpeningSchema = pipe(
+  strictObject({
+    id: Id,
+    frame: StowageFrameSchema,
+    envelope: ModelBoxSchema,
+    exit: optional(UnitVectorSchema),
+  }),
+  check(
+    ({ frame: { normal } }) => isHorizontal(normal) || isVertical(normal),
+    'opening normal must be horizontal or vertical',
+  ),
+  check(({ frame: { normal, up } }) => !isHorizontal(normal) || isVertical(up), 'a door opening needs a vertical up'),
+  check(
+    ({ frame: { normal }, exit }) => (isVertical(normal) ? exit !== undefined : exit === undefined),
+    'a hatch opening names its exit and a door opening names none',
+  ),
+  check(
+    ({ frame: { normal }, exit }) =>
+      exit === undefined || (isHorizontal(exit) && Math.abs(dotOf(normal, exit)) <= OPENING_SLACK),
+    'opening exit must be horizontal and across its normal',
+  ),
+  check(
+    ({ envelope: { min, max } }) =>
+      Math.abs(max[0]) <= OPENING_SLACK && min.every((low, axis) => max[axis]! - low > OPENING_SLACK),
+    'opening envelope must run inward from the port, with every extent positive',
+  ),
+  check(
+    ({ envelope: { min, max } }) => [1, 2].every((axis) => Math.abs(min[axis]! + max[axis]!) <= OPENING_SLACK),
+    'opening envelope must be centred on the port across and along up',
+  ),
+);
+
 export const NeutralModelSchema = strictObject({
   id: Id,
   file: pipe(string(), regex(/^assets\/models\/[a-z0-9_-]+\.glb$/, 'expected "assets/models/<name>.glb"')),
@@ -240,6 +287,14 @@ export const NeutralModelSchema = strictObject({
   motion: optional(MotionSchema),
   /** What the model holds and how it is held, beside the GLB's port nodes so a consumer need not read the file. */
   stowage: optional(StowageSchema),
+  /** The clear volumes a player passes into the model through, beside the GLB's port nodes so a consumer need not read the file. */
+  openings: optional(
+    pipe(
+      array(OpeningSchema),
+      nonEmpty('lists no opening'),
+      check((openings) => new Set(openings.map(({ id }) => id)).size === openings.length, 'two openings of one id'),
+    ),
+  ),
   /** The screen of an item that shows something. */
   display: optional(
     pipe(
@@ -273,3 +328,4 @@ export type NeutralModel = DeepReadonly<InferOutput<typeof NeutralModelSchema>>;
 export type ModelParts = NonNullable<NeutralModel['parts']>;
 export type ModelBox = DeepReadonly<InferOutput<typeof ModelBoxSchema>>;
 export type Stowage = DeepReadonly<InferOutput<typeof StowageSchema>>;
+export type Openings = DeepReadonly<InferOutput<typeof OpeningSchema>>[];

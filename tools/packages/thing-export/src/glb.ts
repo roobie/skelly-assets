@@ -410,6 +410,7 @@ const portMetadata = (partId: string, port: PortDef, placed: Transform): ExportP
     ...(port.standard === undefined ? {} : { standard: port.standard }),
     ...(port.accepts === undefined ? {} : { accepts: port.accepts }),
     ...(port.envelope === undefined ? {} : { envelope: port.envelope }),
+    ...(port.exit === undefined ? {} : { exit: applyDir(placed, port.exit) }),
     frame: {
       position: frame.t,
       normal: [frame.r[0], frame.r[3], frame.r[6]],

@@ -141,6 +141,64 @@ describe('stowage', () => {
   });
 });
 
+describe('openings', () => {
+  // A horizontal component of a thousandth that a test of the vertical component alone would round into a unit.
+  const LEAN = 0.001;
+  const TRUE = Math.sqrt(1 - LEAN * LEAN);
+  const door = {
+    id: 'door',
+    frame: { position: [0.5, 0.5, 0.2], normal: [1, 0, 0], up: [0, 1, 0] },
+    envelope: { min: [-0.1, -0.4, -0.3], max: [0, 0.4, 0.3] },
+  };
+  const hatch = {
+    id: 'hatch',
+    frame: { position: [0, 1, 0], normal: [0, 1, 0], up: [1, 0, 0] },
+    envelope: { min: [-0.05, -0.3, -0.3], max: [0, 0.3, 0.3] },
+    exit: [0, 0, 1],
+  };
+  const withOpenings = (openings: unknown) => safeParse(NeutralModelSchema, { ...model, openings }).success;
+  const broken = (opening: typeof door | typeof hatch, change: object) => ({ ...opening, ...change });
+  const frameOf = (opening: typeof door | typeof hatch, change: object) => ({
+    ...opening,
+    frame: { ...opening.frame, ...change },
+  });
+
+  it('takes a door and a hatch', () => {
+    expect(withOpenings([door, hatch])).toBe(true);
+  });
+
+  it.each([
+    ['a normal neither horizontal nor vertical', frameOf(door, { normal: [0.6, 0.8, 0] })],
+    ['an up not across the normal', frameOf(door, { up: [1, 0, 0] })],
+    [
+      'a hatch normal tilted a milliradian off vertical',
+      frameOf(hatch, { normal: [LEAN, TRUE, 0], up: [TRUE, -LEAN, 0] }),
+    ],
+    ['a door up tilted a milliradian off vertical', frameOf(door, { normal: [0, 0, 1], up: [LEAN, TRUE, 0] })],
+    ['a door whose up is not vertical', frameOf(door, { up: [0, 0, 1] })],
+    ['a hatch without its exit', { ...hatch, exit: undefined }],
+    ['a door with an exit', broken(door, { exit: [0, 0, 1] })],
+    ['an exit that is not horizontal', broken(hatch, { exit: [0, 1, 0] })],
+    ['an exit that is not a unit vector', broken(hatch, { exit: [0, 0, 2] })],
+    [
+      'an envelope whose outward face is off the port',
+      broken(door, { envelope: { ...door.envelope, max: [0.01, 0.4, 0.3] } }),
+    ],
+    ['an envelope not centred across', broken(door, { envelope: { min: [-0.1, -0.4, -0.2], max: [0, 0.4, 0.3] } })],
+    ['an envelope not centred along up', broken(door, { envelope: { min: [-0.1, -0.3, -0.3], max: [0, 0.4, 0.3] } })],
+    ['an envelope with no depth', broken(door, { envelope: { min: [0, -0.4, -0.3], max: [0, 0.4, 0.3] } })],
+    ['an envelope with no width', broken(door, { envelope: { min: [-0.1, -0.4, 0], max: [0, 0.4, 0] } })],
+    ['an envelope with no height', broken(door, { envelope: { min: [-0.1, 0, -0.3], max: [0, 0, 0.3] } })],
+  ])('refuses %s', (_name, opening) => {
+    expect(withOpenings([opening])).toBe(false);
+  });
+
+  it('refuses two openings of one id and a list of none', () => {
+    expect(withOpenings([door, door])).toBe(false);
+    expect(withOpenings([])).toBe(false);
+  });
+});
+
 describe('material table', () => {
   it('requires valid appearance and rejects retired density inputs', () => {
     const material = {

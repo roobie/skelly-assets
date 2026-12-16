@@ -44,6 +44,8 @@ export interface PortDef {
   readonly accepts?: readonly string[];
   /** The space, in this port's frame, that whatever is met at the port must stay inside. */
   readonly envelope?: { readonly min: Vec3; readonly max: Vec3 };
+  /** On a hatch opening, the horizontal direction a player climbing out steps off in; see `docs/decisions/0028-vehicle-openings.md`. */
+  readonly exit?: Vec3;
   readonly pos: Vec3;
   readonly normal: Vec3;
   readonly up: Vec3;

@@ -1,6 +1,7 @@
 import { MATERIALS } from '@skelly/thing-core/materials';
 import type { VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
+import { modelOpenings } from '@skelly/thing-export/openings.ts';
 import { assemblyProperties, drawnVolumeM3, modelParts } from '@skelly/thing-export/physical.ts';
 import { loadRecipe, type RecipeRow, recipeAsset, recipeOptions, recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import { modelStowage } from '@skelly/thing-export/stowage.ts';
@@ -105,6 +106,7 @@ export const exportItem = (
   }
   const motion = itemMotion(item, settings, built, voxel.voxelGrain);
   const stowage = modelStowage(out.ports, settings.units.metresPerUnit);
+  const openings = modelOpenings(out.ports, settings.units.metresPerUnit);
   return {
     glb: out.glb,
     smoothGlb: out.smoothGlb,
@@ -116,6 +118,7 @@ export const exportItem = (
       ...handling,
       ...(motion ? { motion } : {}),
       ...(stowage ? { stowage } : {}),
+      ...(openings ? { openings } : {}),
       ...(glow ? { emissiveMaterial: glow } : {}),
       ...(paintable.length > 0 ? { paintable } : {}),
       ...(item.covers ? { covers: item.covers } : {}),

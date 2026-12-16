@@ -3,11 +3,12 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { compileJsonnetFile } from '../jsonnet/index.mjs';
+import { compileJsonnetFile, evaluateJsonnet } from '../jsonnet/index.mjs';
 import { buildManifest } from '../manifest.mjs';
 import { MATERIALS } from '../packages/thing-core/src/materials.ts';
 import { exportPlacements, placementProblems } from '../placements.mjs';
 
+/** @import { LoadedOpenings } from '../openings.mjs' */
 /** @import { PlacementSite, Placements, VehiclePlacements } from '../placements.mjs' */
 /** @import { Vocabulary } from '../taxonomy.mjs' */
 
@@ -58,6 +59,9 @@ const vehicleRows = {
 const dependsOn = { 'fixture.rescue': ['fixture.vans'] };
 // None of these vehicles stows kit or hides a site behind a closure.
 const stowage = { items: new Map(), moving: new Set() };
+// Nor does any of them frame a doorway or a hatch.
+/** @type {LoadedOpenings} */
+const noOpenings = { ports: new Map(), moving: new Set() };
 const credit = () => ({ author: 'fixture', licence: 'fixture' });
 // Some fixtures are malformed on purpose, which the placements type forbids, so the checker is handed them as read.
 /** @param {unknown} placements */
@@ -65,8 +69,9 @@ const malformed = (placements) => /** @type {Placements} */ (placements);
 /**
  * @param {Placements} placements
  * @param {Record<string, string[]>} deps
+ * @param {LoadedOpenings} openings
  */
-const problems = (placements, deps = dependsOn) =>
+const problems = (placements, deps = dependsOn, openings = noOpenings) =>
   placementProblems({
     placements,
     models,
@@ -75,6 +80,7 @@ const problems = (placements, deps = dependsOn) =>
     vocabulary,
     finishes: MATERIALS,
     stowage,
+    openings,
   }).join('\n');
 
 test('sites that name built models, each once, at a point, in reachable packs, assemble without problems', () => {
@@ -160,6 +166,7 @@ test("a vehicle ships in the pack of its own rows, with its body's tags and its 
       vocabulary,
       finishes: MATERIALS,
       stowage,
+      openings: noOpenings,
       out,
     });
     assert.deepEqual(placed.vehicles, [
@@ -218,6 +225,7 @@ test("a variant is laid out from its parent's sites, in its parent's pack, with 
       vocabulary,
       finishes: MATERIALS,
       stowage,
+      openings: noOpenings,
       out,
     });
     assert.deepEqual(
@@ -250,6 +258,7 @@ test("a variant is laid out from its parent's sites, in its parent's pack, with 
       vocabulary,
       finishes: MATERIALS,
       stowage,
+      openings: noOpenings,
       swings: { electric_van: { motor: { clear: 0.5, stop: 'body' } } },
       out,
     });
@@ -311,4 +320,77 @@ test('a rider names another site of its vehicle, and no chain of carriers comes 
   assert.match(riding(rider('a', 'a')), /a: rides names another site/);
   assert.match(riding(rider('a', 'b'), rider('b', 'a')), /a: rides comes back to a/);
   assert.doesNotMatch(riding(rider('a', 'b'), rider('b', 'c'), rider('c', 'b')), /a: /);
+});
+
+// An opening that nothing shuts, or that a missing, motionless or already-used closure shuts, would be checked against
+// no door, or the wrong one.
+test('every opening port of a placed part is bound to one moving closure site or to null', () => {
+  /** @type {LoadedOpenings} */
+  const loaded = {
+    ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
+    moving: new Set(['fixture_door']),
+  };
+  /** @param {PlacementSite['openings']} openings @param {PlacementSite[]} extra */
+  const framed = (openings, ...extra) =>
+    problems(
+      {
+        van: {
+          title: 'Fixture Van',
+          forward: '+z',
+          sites: [{ ...body, ...(openings === undefined ? {} : { openings }) }, ...vanSites.slice(1), ...extra],
+        },
+      },
+      dependsOn,
+      loaded,
+    );
+  const shut = { door_near: 'door_near', door_far: 'door_far' };
+  assert.equal(framed(shut), '');
+  assert.equal(framed({ door_near: 'door_near', door_far: null }), '', 'a side open by design is bound to null');
+  assert.match(framed(undefined), /body: opening door_near is not bound/);
+  assert.match(framed({ door_near: 'door_near' }), /body: opening door_far is not bound/);
+  assert.match(framed({ ...shut, hatch: null }), /body.hatch: fixture_van_body has no opening hatch/);
+  assert.match(framed({ ...shut, door_far: 'gone' }), /body.door_far: names gone, which is not a site/);
+  assert.match(framed({ ...shut, door_far: 'body' }), /body.door_far: names body, whose part has no motion/);
+  assert.match(
+    framed({ door_near: 'door_near', door_far: 'door_near' }),
+    /names door_near, which already shuts van\/body.door_near/,
+  );
+});
+
+// A pair declares one port, so its twins share the binding and each takes the closure on its own side.
+test('a pair binds each twin to the closure of its own side', () => {
+  const [near, far] = JSON.parse(
+    evaluateJsonnet(`
+      local site = import 'models/vehicles/site.libsonnet';
+      site.pair('body', 'fixture_van_body', openings={ door: 'door', hatch: null })
+    `),
+  );
+  assert.deepEqual(near.openings, { door: 'door_near', hatch: null });
+  assert.deepEqual(far.openings, { door: 'door_far', hatch: null });
+});
+
+// A variant is checked as itself, so one that drops its parent's closure leaves the inherited binding dangling.
+test('a variant that drops the closure its parent binds is a problem of its own', () => {
+  const sites = (/** @type {string} */ dropped) =>
+    JSON.parse(
+      evaluateJsonnet(`
+        local site = import 'models/vehicles/site.libsonnet';
+        site.variants({
+          van: {
+            title: 'Fixture Van',
+            sites: [site.one('body', 'fixture_van_body', openings={ door_near: 'door_near', door_far: 'door_far' })]
+              + site.pair('door', 'fixture_door'),
+          },
+          electric_van: { title: 'Fixture Electric Van', parent: 'van', sites(base): [s for s in base if s.id != '${dropped}'] },
+        })
+      `),
+    );
+  /** @type {LoadedOpenings} */
+  const loaded = {
+    ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
+    moving: new Set(['fixture_door']),
+  };
+  const check = (/** @type {string} */ dropped) => problems(sites(dropped), dependsOn, loaded);
+  assert.equal(check('none'), '');
+  assert.match(check('door_far'), /electric_van\/body.door_far: names door_far, which is not a site/);
 });
