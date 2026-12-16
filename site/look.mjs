@@ -82,6 +82,17 @@ const heightOfDoll = () =>
     throw error;
   }));
 
+// `drawn` as its smooth copy when `smoothly`, which a look asking for it must find in the built tree.
+/**
+ * @param {ShowableEntry} drawn
+ * @param {boolean} smoothly
+ */
+const formOf = (drawn, smoothly) => {
+  if (!smoothly) return drawn;
+  if (!hasSmooth(drawn)) throw new Error(`${drawn.id} has no smooth copy in the built tree`);
+  return smoothEntry(drawn);
+};
+
 // One entry's tile, `size` pixels a view, as a PNG data URL, with what the sheet prints beside it. `views` names the
 // view set and `sites` the site prefixes a vehicle or an assembly keeps (lookOptions.mjs); `stop` draws every part that
 // has a stop of that name at it, a door open or a folding stock folded, and the rest at rest; `smooth` draws the smooth
@@ -95,17 +106,8 @@ const heightOfDoll = () =>
 export async function look(id, size, { views = 'review', sites = [], stop = null, smooth = false } = {}) {
   const whole = (await ready).byId.get(id);
   if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
-  /**
-   * @param {ShowableEntry} drawn
-   * @param {boolean} smoothly
-   */
-  const formOf = (drawn, smoothly = smooth) => {
-    if (!smoothly) return drawn;
-    if (!hasSmooth(drawn)) throw new Error(`${drawn.id} has no smooth copy in the built tree`);
-    return smoothEntry(drawn);
-  };
   const kept = keepSites(whole, sites);
-  const entry = formOf(kept);
+  const entry = formOf(kept, smooth);
   /** @type {LookedView[]} */
   const directions = viewSet(views).map(([name, direction]) => [name, new THREE.Vector3(...direction)]);
   const loaded = await loadEntry(entry);
@@ -176,25 +178,28 @@ export async function look(id, size, { views = 'review', sites = [], stop = null
 
 window.look = look;
 
-// How far past the entry the road reaches all round, in metres: past where a seated eye's view of it ends, so the
-// bonnet's edge, not the road's, bounds it.
+// How far past the entry the road reaches all round, in metres: well beyond where a seated eye first sees it over the
+// bonnet, so the view shows the road from there out to near the horizon rather than a grid ending in the bonnet's blind
+// spot.
 const ROAD_REACH = 30;
 
 // What an eye sees of one entry at rest, `size` pixels square, as a PNG data URL: a first-person view from a point the
 // caller fixes, so views of the same seat drawn at different commits match. The entry stands on a road of metre cells
 // at its whole's ground, which is where a seated eye judges how much of the road ahead it sees; kept `sites` stand where
-// they stand in the whole, on the same road.
+// they stand in the whole, on the same road. `smooth` draws the smooth copy over the voxel whole's road, so the two
+// forms compare from one eye over one road.
 /**
  * @param {string} id
  * @param {number} size
  * @param {EyeLook} view
  */
-export async function lookFrom(id, size, { name, eye, toward, fov, sites = [] }) {
+export async function lookFrom(id, size, { name, eye, toward, fov, sites = [], smooth = false }) {
   const whole = (await ready).byId.get(id);
   if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
-  const entry = keepSites(whole, sites);
+  const entry = formOf(keepSites(whole, sites), smooth);
   const obj = stillInstance(await loadEntry(entry), entry);
-  const ground = new THREE.Box3().setFromObject((await loadEntry(whole)).scene);
+  const standing = entry === whole ? obj : stillInstance(await loadEntry(whole), whole);
+  const ground = new THREE.Box3().setFromObject(standing);
   const road = groundGrid(ground.expandByVector(new THREE.Vector3(ROAD_REACH, 0, ROAD_REACH)), 1);
   const { tile, g } = startTile(size, 1, 1);
   const { stage } = drawer;

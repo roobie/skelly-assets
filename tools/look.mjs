@@ -29,8 +29,8 @@ export const LOOK_DIR = 'look/sheet';
  */
 /**
  * A first-person view: its name, the eye and the direction it looks along in the model frame, its vertical field of
- * view in degrees and the sites kept.
- * @typedef {{ name: string; eye: Vec3; toward: Vec3; fov: number; sites?: readonly string[] }} EyeLook
+ * view in degrees, the sites kept and the smooth copy.
+ * @typedef {{ name: string; eye: Vec3; toward: Vec3; fov: number; sites?: readonly string[]; smooth?: boolean }} EyeLook
  */
 /** @typedef {{ id: string; look?: string; digest?: string | undefined; error?: unknown }} SheetRow A row of the sheet. */
 

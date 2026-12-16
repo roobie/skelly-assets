@@ -1,6 +1,6 @@
-// The showcase served to headless Chromium for the review tools (model-sheet.mjs, pose-sheet.mjs): the site built
-// without the tree's files (site/build.mjs --no-tree) over the tree itself, and a browser that draws WebGL on
-// SwiftShader since headless Chromium has no GPU.
+// The showcase served to headless Chromium for the review tools (model-sheet.mjs, driver-view.mjs, pose-sheet.mjs):
+// the site built without the tree's files (site/build.mjs --no-tree) over the tree itself, and a browser that draws
+// WebGL on SwiftShader since headless Chromium has no GPU.
 /** @import { ServerResponse } from 'node:http' */
 /** @import { AddressInfo } from 'node:net' */
 /** @import { Browser, Page, ViewportSize } from 'playwright' */
