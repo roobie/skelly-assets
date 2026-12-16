@@ -123,8 +123,11 @@ const CITY_BUS = panels(...['door_fwd', 'door_aft'].flatMap((door) => bays(door,
  */
 const OPEN = {
   minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
-  // The halves of the clamshell close one cutout between them, and a stretcher, not a seat, is loaded through it.
-  air_ambulance: Object.fromEntries(sides('clamshell_door').map((id) => [id, COUPLED])),
+  // Each half stops short of the centreline, so the shut pair leaves a seam down the cutout; closing it would change the
+  // drawing, so the owner chooses. A stretcher, not a seat, is loaded through it.
+  air_ambulance: Object.fromEntries(
+    sides('clamshell_door').map((id) => [id, 'the shut halves leave a seam down the middle of the cutout']),
+  ),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
   // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
@@ -154,15 +157,14 @@ const OPEN = {
  */
 const OPEN_PORTS = {};
 
-/** @typedef {{ id: string; openings?: Record<string, string | null> }} Site */
+/** @typedef {{ id: string; openings?: Record<string, string[] | null> }} Site */
 /** @type {Record<string, { sites?: Site[] }>} */
 const placements = JSON.parse(evaluateJsonnet("import 'models/vehicles/placements.libsonnet'"));
 const bindings = (/** @type {string} */ vehicle) =>
   (placements[vehicle]?.sites ?? []).flatMap((site) =>
     Object.entries(site.openings ?? {}).map(([port, closure]) => ({ owner: site.id, port, closure })),
   );
-const bound = (/** @type {string} */ vehicle) =>
-  bindings(vehicle).flatMap(({ closure }) => (closure === null ? [] : [closure]));
+const bound = (/** @type {string} */ vehicle) => bindings(vehicle).flatMap(({ closure }) => closure ?? []);
 const openPorts = (/** @type {string} */ vehicle) =>
   bindings(vehicle)
     .filter(({ closure }) => closure === null)

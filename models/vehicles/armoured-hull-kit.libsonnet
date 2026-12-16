@@ -198,7 +198,7 @@ local sites(s, roofOpenings={}) =
   [
     one('belly', s.id + '_hull_belly'),
     one('nose', s.id + '_hull_nose'),
-    one('roof', s.id + '_hull_roof', openings={ [o.id]: o.id for o in driverOpenings(s) } + roofOpenings),
+    one('roof', s.id + '_hull_roof', openings={ [o.id]: [o.id] for o in driverOpenings(s) } + roofOpenings),
     one('engine_deck', s.id + '_engine_deck'),
     one('turret_ring', s.id + '_turret_ring', [s.turretX, s.roofTop, 0]),
   ] + turret.sites(s.turret, turretAt(s), 'assembly')

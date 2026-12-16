@@ -11,7 +11,7 @@ local mid(span) = (span[0] + span[1]) / 2;
   // place. It takes a site of its own: the kit's `air_box` site promises the kit's layout.
   sites: site.adjust(engine.sites('i6_petrol', [s.engineX, s.engineY, 0], 'assembly'), drop=['air_box'], add=[one('forward_air_box', 'air_box_light', s.airBoxAt)]) + [
     one('frame', id + '_frame'),
-    one('hull', id + '_hull', openings=site.doors(['cab_door', 'side_door']) + { rear_door: 'rear_door' }),
+    one('hull', id + '_hull', openings=site.doors(['cab_door', 'side_door']) + { rear_door: ['rear_door'] }),
     one('front_bumper', id + '_front_bumper'),
     one('rear_bumper', id + '_rear_bumper'),
     one('grille', id + '_grille'),

@@ -29,7 +29,8 @@ import { titleProblems } from './titles.mjs';
  * @property {string} [rides]
  * @property {Readonly<Record<string, string>>} [stowed] slot id -> item
  * @property {string} [behind]
- * @property {Readonly<Record<string, string | null>>} [openings] opening port id -> the closure's site, or null if open
+ * @property {Readonly<Record<string, readonly string[] | null>>} [openings] opening port id -> the sites of its
+ *   closure, which move as one, or null if open
  */
 /**
  * An overlap or contact a vehicle lists, with the text that says why it is correct (`why`) or what is open (`note`).
@@ -189,8 +190,9 @@ function modelPackProblems(where, id, pack, reachable, byModel) {
 
 /**
  * Why a site's openings cannot be bound to closures: it binds every opening port of its part and no other, each to a
- * site of the vehicle whose part moves or to null for a side open by design, and no closure shuts two openings.
- * `shut` is the closure sites already bound by the vehicle's earlier sites, with the opening that binds each.
+ * non-empty list of the sites of its closure, each a site of the vehicle whose part moves, or to null for a side open by
+ * design, and no site belongs to two closures or twice to one. `shut` is the closure sites already bound by the
+ * vehicle's earlier sites and openings, with the opening that binds each.
  * @param {string} where
  * @param {PlacementSite} site
  * @param {ReadonlyMap<string | undefined, string | undefined>} partOf
@@ -202,7 +204,7 @@ function bindingProblems(where, site, partOf, openings, shut) {
   const ports = openings.ports.get(site.part) ?? [];
   const bound = site.openings ?? {};
   if (bound === null || typeof bound !== 'object' || Array.isArray(bound))
-    return [`${where}: openings is not port -> closure site`];
+    return [`${where}: openings is not port -> closure sites`];
   const problems = ports
     .filter((port) => !Object.hasOwn(bound, port))
     .map((port) => `${where}: opening ${port} is not bound to a closure or null`);
@@ -210,16 +212,18 @@ function bindingProblems(where, site, partOf, openings, shut) {
     const at = `${where}.${port}`;
     if (!ports.includes(port)) problems.push(`${at}: ${site.part} has no opening ${port}`);
     else if (closure === null) continue;
-    else if (typeof closure !== 'string' || !partOf.has(closure))
-      problems.push(`${at}: names ${closure}, which is not a site of the vehicle`);
-    else {
-      const part = partOf.get(closure);
-      if (part === undefined || !openings.moving.has(part))
-        problems.push(`${at}: names ${closure}, whose part has no motion to shut it`);
-      const twin = shut.get(closure);
-      if (twin !== undefined) problems.push(`${at}: names ${closure}, which already shuts ${twin}`);
-      else shut.set(closure, at);
-    }
+    else if (!Array.isArray(closure) || closure.length === 0 || !closure.every((id) => typeof id === 'string'))
+      problems.push(`${at}: names ${JSON.stringify(closure)}, not a list of the sites of its closure`);
+    else
+      for (const member of closure) {
+        const part = partOf.get(member);
+        if (!partOf.has(member)) problems.push(`${at}: names ${member}, which is not a site of the vehicle`);
+        else if (part === undefined || !openings.moving.has(part))
+          problems.push(`${at}: names ${member}, whose part has no motion to shut it`);
+        const twin = shut.get(member);
+        if (twin !== undefined) problems.push(`${at}: names ${member}, which already shuts ${twin}`);
+        else shut.set(member, at);
+      }
   }
   return problems;
 }

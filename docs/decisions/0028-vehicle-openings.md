@@ -2,6 +2,7 @@
 read_if:
   - authoring a vehicle doorway, hatch or other opening a seat is reached through
   - binding a closure to an opening, or adding a variant that changes one
+  - authoring a door shut by several parts moving together, such as a folding bus door or a clamshell
   - reading a model's openings, or a site's opening bindings, in a consumer
   - changing `tools/openings.mjs` or `tools/openingFrames.mjs`, or the baked collision a doorway is proved on
   - the build reports an opening that is covered, intruded into or obstructed
@@ -44,12 +45,17 @@ are unique within a model after stripping. A welded owner (one site, both sides 
 side, named as its `bothSides` pieces are; a paired owner declares one port and the far twin's site reflects it with
 the part, as every far twin reflects (`docs/decisions/0001-vehicle-placements.md`).
 
-**The owner site binds the closure.** Its `openings` map each port id to the closure site id, or to `null` for a side
-open by design. The binding lives on the owner because the owner has the opening: an opening nothing binds is then a
-visible omission, which is how an intentional open side stays distinct from a forgotten closure. `site.pair` suffixes
-closure ids per side as it does `rides` and `behind`. The placements check refuses an opening port the site does not
-bind, a binding for a port the part lacks, a closure that is not a site of the vehicle or whose part has no motion, and
-one closure bound to two openings.
+**The owner site binds the closure.** Its `openings` map each port id to the list of the closure's site ids, or to
+`null` for a side open by design. The binding lives on the owner because the owner has the opening: an opening nothing
+binds is then a visible omission, which is how an intentional open side stays distinct from a forgotten closure.
+`site.pair` suffixes closure ids per side as it does `rides` and `behind`. The placements check refuses an opening port
+the site does not bind, a binding for a port the part lacks, a closure that is not a non-empty list of names, a member
+that is not a site of the vehicle or whose part has no motion, and a site in two closures or twice in one.
+
+**A closure is one part or several coupled parts.** Some doors are shut by several parts moving together: a folding
+bus leaf is a jamb panel and a free panel hung on it, and a clamshell is two halves. Each part keeps its own motion, and
+a consumer drives every member of one closure on one clock, so the members move as one door. The binding is always a
+list, so every consumer reads one form whether a closure has one member or several.
 
 **Every expanded vehicle is checked as itself.** A variant that drops or renames a closure leaves its parent's binding
 dangling until it rebinds, so a sealed cab never becomes an open one unseen. A rider a variant adds to a closure is
@@ -66,11 +72,13 @@ A consumer places an opening by composing the node chain to its port node, and t
 **The build proves three failures** over the complete baked collision of every expanded vehicle, in the model frame the
 placements export, the owner's own boxes included (`tools/openings.mjs`):
 
-1. The shut closure does not cover the opening. Each piece of the carried set is clipped to the volume's closed depth
-   slab, then the union of the projections along the normal must cover the cross-section. A union is needed because no
-   single box of a door or a holed lid covers it; clipping first is needed because a piece grazing the slab at a corner
-   can project over the whole opening while most crossing rays meet nothing of it.
-2. The open assembly intrudes: the closure, its riders and their stowage envelopes stand in the volume at an open pose.
+1. The shut closure does not cover the opening. Each piece of the carried set, every member and what rides any of
+   them, is clipped to the volume's closed depth slab, then the union of the projections along the normal must cover
+   the cross-section. A union is needed because no single box of a door, a holed lid or a coupled closure covers it;
+   clipping first is needed because a piece grazing the slab at a corner can project over the whole opening while most
+   crossing rays meet nothing of it.
+2. The open assembly intrudes: the closure's members, their riders and their stowage envelopes stand in the volume at
+   an open pose.
 3. Anything else stands in the volume: every other site's collision at rest, the owner's included, and every slot
    envelope of the vehicle. The owner is not exempt, because its frame boxes are exactly the ones that creep into a
    doorway.
@@ -80,12 +88,15 @@ a missing one is a reported problem, never an empty obstruction set, since the s
 part and a silent gap would read as a clear doorway the game then refuses to load.
 
 **The poses are the game's.** Each fitting stands at clock 0 or 1, its own saved state, and a rider's pose is its
-carrier's composed with its own motion at its own clock. The check therefore poses the closure at 0 for cover and at its
-stop for clearance, each rider of the carried set that has a motion at its own 0 and 1 independently, and the closure
-and each rider at their exported `swing.clear` as well (`docs/decisions/0016-swing-check.md` exports it so a consumer
-may stop a part there). The shared pose, the closure at its `clear` with every moving rider on that clock, is proved too,
-because a rider can stand in the doorway partway through its swing while clear at both ends. Collision is posed whole;
-a stowing slide's plane clips nothing, as the game clips nothing.
+carrier's composed with its own motion at its own clock. A closure is one fitting, so its members share one clock: a
+member riding another is never posed shut on an open carrier, a pose no game can reach. The check therefore poses the
+closure at 0 for cover and at its stop for clearance, each rider of the carried set that is no member and has a motion
+at its own 0 and 1 independently, and the closure and each such rider at their exported `swing.clear` as well
+(`docs/decisions/0016-swing-check.md` exports it so a consumer may stop a part there). The closure stops whole at any
+member's `clear`, since a game stops the coupled parts together where any one of them would touch something. The shared
+pose, the closure at its `clear` with every moving rider on that clock, is proved too, because a rider can stand in the
+doorway partway through its swing while clear at both ends (`tools/openings.mjs`, `vehicleProblems`). Collision is posed
+whole; a stowing slide's plane clips nothing, as the game clips nothing.
 
 **Tolerance is float error only**, one constant in `tools/openings.mjs`. The game tests the same collision with no
 allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
@@ -97,7 +108,9 @@ if the owner's collision reaches that face, so the face is authored on a lattice
 **Authoring helpers** (`models/vehicles/opening.libsonnet`) build the port and its row mixin as
 `models/stowage.libsonnet` builds slots, and derive the volume from the spec values or the hole record that cut the
 owner, rounded inward to the owner's collision lattice, since drawn voxels overspill authored faces by up to half a
-grain. Derivation keeps the hole and its volume from drifting apart; it is a convenience, and the check proves.
+grain. Derivation keeps the hole and its volume from drifting apart; it is a convenience, and the check proves. Where
+the open closure stands in its own cutout, as a hinged door's thickness does at its hinge end or a folding leaf's stack
+at its jamb, the opening is the clear passage beside it, because that is all a game may admit through.
 
 ## Rejected options
 
@@ -107,6 +120,14 @@ grain. Derivation keeps the hole and its volume from drifting apart; it is a con
 - **Inferring openings from collision:** the guess this replaces.
 - **Reusing `up` as the exit:** a frame axis cannot say it is meant as a direction.
 - **A player-size constant in assets:** the size a player needs is the game's; assets prove only what is clear.
+- **Coupled members at independent clocks:** it proves poses no game reaches, such as a free panel shut on an opened
+  jamb, and fails doors that work.
+- **One opening per leaf or per panel:** a coupled door has no part that shuts a smaller opening by itself, and the
+  seam between leaves is covered only by the seal one leaf carries over the other.
+- **One combined motion part per coupled door:** it would redraw every panel as one part and lose the separate motions
+  a game animates.
+- **A string for a single closure beside a list for coupled ones:** two forms for one field, which every consumer must
+  branch on.
 
 ## Consequences
 
