@@ -125,7 +125,12 @@ test("the troop hatch's volume lies inside the roof plate it is cut through", ()
 // A wall too thin to hold two lattice planes still leaves its opening a depth to prove: one cell, reaching inward from
 // the outer plane, which stays inside the authored wall.
 test('an opening in a wall thinner than a cell gets one cell of depth from its outer plane', () => {
-  const thin = { x: /** @type {Interval} */ ([-0.22, 0.75]), y: /** @type {Interval} */ ([0.3125, 1.03]), inner: 0.8625, outer: 0.9 };
+  const thin = {
+    x: /** @type {Interval} */ ([-0.22, 0.75]),
+    y: /** @type {Interval} */ ([0.3125, 1.03]),
+    inner: 0.8625,
+    outer: 0.9,
+  };
   const { door } = extents(thin, { x: [0.1, 0.6875], z: [-0.3125, 0.3] });
   assert.ok(door.z.every(onLattice));
   assert.ok(Math.abs(door.z[1] - door.z[0] - GRAIN) < 1e-9, 'one cell deep');
