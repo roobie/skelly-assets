@@ -5,7 +5,7 @@ local s = import 'tractor.spec.libsonnet';
   sites: [
     site.one('chassis', 'tractor_chassis'),
     site.one('bonnet', 'tractor_bonnet'),
-    site.one('cab', 'tractor_cab'),
+    site.one('cab', 'tractor_cab', openings=site.doors(['cab_door'])),
     site.one('windscreen', 'tractor_windscreen'),
     site.one('rear_window', 'tractor_rear_window'),
     site.one('front_pivot', 'tractor_front_pivot'),

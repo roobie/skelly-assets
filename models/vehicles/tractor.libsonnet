@@ -1,5 +1,6 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'tractor.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -23,6 +24,9 @@ local arcPoint(i) = [arcX(i), arcY(arcX(i))];
 assert arcY(doorRear) < shoulder : 'the door arc must leave the door skin below the shoulder';
 local doorPins = k.hingePins('hinge', 'y', [s.cabFront - 0.04, (doorSill + shoulder) / 2, s.cabSide + k.grain],
                              [s.cabFront - 0.04, s.roof - 0.115, s.cabSide + k.grain]);
+// The doorway starts where the door's skin leaves the fender's arc, and stops short of the hinge by the door's depth at
+// its pins, which the door's inner face swings in toward.
+local doorways = opening.doors('cab_door', { x: [arcFoot, s.cabFront - 0.04 - (s.cabSide + k.grain - doorInner)], y: [doorSill, shoulder], inner: doorInner, outer: s.cabSide }, k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
   k.compound('tractor_chassis', s.shellMass, [
     box('front_bolster', 'cast', [1.55, 0.52, -0.34], [s.nose, 0.86, 0.34]),
@@ -72,7 +76,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
     prism('skirt_%d' % i, 'paint', [[arcX(i), doorSill], [arcX(i + 1), doorSill]] + (if i + 1 < arcSteps then [arcPoint(i + 1)] else []) + [arcPoint(i)],
           [doorInner - 0.04, doorInner])
     for i in std.range(0, arcSteps - 1)
-  ]), { paint: s.paint, trim: 'paint-charcoal', floor: 'rubber-black', liner: 'cloth-rag', glass: 'glass-clear' }) + { title: 'Tractor cab' },
+  ]), { paint: s.paint, trim: 'paint-charcoal', floor: 'rubber-black', liner: 'cloth-rag', glass: 'glass-clear' }) + { title: 'Tractor cab' } + opening.ports(doorways),
   k.compound('tractor_cab_door', 30, [
     box('skin', 'paint', [arcFoot, doorSill, doorInner], [s.cabFront - 0.04, shoulder, s.cabSide]),
     box('top', 'paint', [doorRear, s.roof - 0.13, doorInner], [s.cabFront - 0.04, s.roof - 0.08, s.cabSide]),
