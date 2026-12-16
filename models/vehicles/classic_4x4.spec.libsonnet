@@ -73,8 +73,9 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   // as the side aft of the rear wheel arch below the step at the arch's top, its corner round the arch, and the tail
   // under the lamp. The trim also draws the moulded vent behind the side glass. Its pillars, cant rails and sills are the frame's closed sections, the sills with no skin over them. The rear
   // body's floor and load deck are aluminium. Every pane sits in its glazing rubber, and every painted panel carries its
-  // paint. The slam panel carries the horns and the headlining its visors, mirror and handle
-  // (`classic_4x4.fittings.libsonnet`). A door's skin also weighs on a whole steel sheet, as nothing behind it but its
+  // paint. The slam panel carries the horns and the headlining its handle, as undrawn mass
+  // (`classic_4x4.fittings.libsonnet`); the sun visors and the interior mirror are drawn, so they are weighed as parts of
+  // their own (`classic_4x4.roof.libsonnet`). A door's skin also weighs on a whole steel sheet, as nothing behind it but its
   // moulded trim and hardware is drawn.
   partMaterials: {
     local steelOnly = ['bulkhead_near', 'bulkhead_far', 'bulkhead_over_tunnel', 'strut_tower_near', 'strut_tower_far', 'slam_panel', 'slam_header'],
