@@ -44,17 +44,19 @@ local wheel = {
   // The wheel's own up and the column's forward line, in (x, y).
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
-  // The top of the column's section where it passes `x`.
-  columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
 // The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board, which stands on the nacelle's face a little over where the column meets the facia (by
-// an estimate), so the seated eye's lines to the dials' edges pass the wheel at rest, the dash and the hood, and the
+// overhanging the dials' board. The board stands where the seated eye, looking level down the road, sees the dials'
+// bottom edge `glance` under its line: a glance of the eyes alone, without the head tipping, as the dials of a car are
+// set to be read. The eye's lines to the dials' edges then pass inside the wheel at rest and under the hood, and the
 // nacelle stays under the eye's line over the bonnet. That holds for the edges' sampled points, not for the bezels or
 // the wheel turned.
+local glance = 33 * std.pi / 180;
 local nacelle = {
   z: [driver - 0.15, driver + 0.16],
-  board: [wheel.columnTop(face - 0.016) + 0.040, self.board[0] + 0.096],
+  local eye = seated.pose.eye,
+  local bottom = eye[1] - std.tan(glance) * (face - 0.024 - eye[0]),
+  board: [bottom - 0.003, self.board[0] + 0.096],
   top: self.board[1] + 0.03,
 };
 assert glassAt(nacelle.top) - 0.02 > face : 'the nacelle must stand under the windscreen';
