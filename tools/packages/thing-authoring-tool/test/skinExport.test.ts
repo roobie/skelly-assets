@@ -103,11 +103,14 @@ it('skin export leaves rigid output unchanged and adds no skin attributes to rig
   const before = exportGlb(input);
   exported();
   const after = exportGlb(input);
-  expect(after).toEqual(before);
   expect(after.ok).toBe(true);
-  if (!after.ok) {
+  if (!after.ok || !before.ok) {
     throw new Error('Rigid export refused');
   }
+  // `drawn` holds the voxel provenance's lookup functions, which differ by identity between two exports of one input.
+  const { drawn: _afterDrawn, ...afterFile } = after;
+  const { drawn: _beforeDrawn, ...beforeFile } = before;
+  expect(afterFile).toEqual(beforeFile);
   const gltf = await new GLTFLoader().parseAsync(Uint8Array.from(after.glb).buffer, '');
   let seen = false;
   gltf.scene.traverse((node) => {
