@@ -3,6 +3,7 @@ local one = site.one;
 local pair = site.pair;
 local s = import 'apc.spec.libsonnet';
 local turret = import 'turret-kit.libsonnet';
+local periscope = (import 'turret-classes.libsonnet').one_man_mg.periscope;
 local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
 {
   title: 'APC',
@@ -16,7 +17,7 @@ local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
   ] + turret.sites('apc_turret', [s.turretX, s.roofTop + s.ring.height, 0], 'assembly') + [
     one('cupola', 'apc_cupola', [s.cupola.x, s.roofTop, s.cupola.z]),
     one('cupola_lid', 'apc_hatch', [s.cupola.x, s.roofTop + s.cupola.height, s.cupola.z]),
-    one('driver_hatch', 'apc_hatch', [s.driverX, s.roofTop, s.driverZ]),
+    one('driver_hatch', 'apc_driver_hatch', [s.driverX, s.roofTop, s.driverZ]),
     one('engine_deck', 'apc_engine_deck'),
     one('engine', 'engine_v8_turbo_diesel', [1.95, 0.85, 0.47]),
     one('gearbox', 'gearbox_heavy', [0.95, 0.85, 0.47]),
@@ -45,8 +46,9 @@ local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
   + pair('headlamp', 'headlamp_military', [s.nose + 0.03, 1.0, 0.95])
   + pair('fuel_tank', 'apc_fuel_tank', [s.rear - 0.14, 0.86, 0.94])
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.14, 1.85, 0.95])
+  // The driver's periscopes stand a centimetre ahead of the driver's lid.
   + [
-    one('driver_periscope_' + i, 'apc_periscope', [s.driverX + 0.42, s.roofTop, s.driverZ + (i - 1) * 0.32])
+    one('driver_periscope_' + i, 'apc_periscope', [s.driverX + s.driverHatch.radius + periscope.length / 2 + 0.01, s.roofTop, s.driverZ + (i - 1) * 0.32])
     for i in std.range(0, 2)
   ]
   + site.batteryBay('truck_battery_tray', [-2.75, s.floor + 0.3, 0.5]),

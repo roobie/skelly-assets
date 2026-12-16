@@ -17,6 +17,8 @@
   // The roof hatches' round lids, and their `open` in degrees, so a raised lid leans back past upright and stays open.
   // The squad's hatches are a pair, the near one at `squadHatch`.
   hatch: { radius: 0.3, thickness: 0.05, open: 105 },
+  // The driver's hatch is wide enough for the crew to climb through, and heavier with its lid's area.
+  driverHatch: $.hatch { radius: 0.42, massKg: 49 },
   squadHatch: { x: -2.2, z: 0.72 },
   // The commander's cupola behind the turret: a ring of outer `radius` and `height` in metres, closed by a roof
   // hatch's lid.

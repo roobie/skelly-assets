@@ -20,7 +20,7 @@
   engineDeck: { massKg: 600, x: [$.rear + 0.15, $.turretX - $.ring.outer], z: [-1.2, 1.2], louvres: 14 },
   transmission: { massKg: 2300, offset: 0, length: 0.5, width: 1.24, above: 0.43, shaft: 0.09 },
   // The driver sits on the centre line under the glacis, the main gun's ready rounds beside them on the far side.
-  driverX: 1.75, driverZ: 0, hatchX: 1.65,
+  driverX: 1.75, driverZ: 0, hatchX: 1.54,
   ammoRack: { massKg: 600, x: [1.0, 2.1], z: [-0.86, -0.42], top: 1.45 },
   fuelTank: { massKg: 250, x: [0.3, 1.75] },
   towEye: { length: 0.1, height: 0.14, width: 0.12, z: 0.55 },
