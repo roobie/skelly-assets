@@ -148,7 +148,9 @@ local pedal = {
   local beside = self.brake + self.pad.half,
   accelerator: { from: 0.06, to: 0.26, z: [beside + 0.01, beside + 0.07] },
 };
-local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', shaft: 'steel-spall-black', rubber: 'rubber-black' };
+// The facia's pressing is painted the body's colour, as a utility car's bare metal inside is; the nacelle round the
+// dials stays black, so it throws no glare onto the windscreen or into the eye.
+local finish = { paint: s.paint, trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-black', shaft: 'steel-spall-black', rubber: 'rubber-black' };
 {
   // What the driver's fit is judged against (`tools/test/classic-4x4-driver.test.mjs`).
   wheel:: wheel,
@@ -160,11 +162,11 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
     [
       // A pressed steel facia under its padded roll, the column and the pedals; the facia carries its switches, clock,
       // lamps, fuse box and flasher (`classic_4x4.fittings.libsonnet`).
-      part('_dashboard', 'dashboard', { trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad, shaft: m.roundBar(16, k.grain) }, [
-        box('facia', 'trim', [face, bottom, -half], [s.cowl, top, half]),
+      part('_dashboard', 'dashboard', { paint: m.painted(m.steelPanel), trim: m.steelPanel, pad: m.plasticTrim, dark: m.steelBar, rubber: m.pedalPad, shaft: m.roundBar(16, k.grain) }, [
+        box('facia', 'paint', [face, bottom, -half], [s.cowl, top, half]),
         box('roll', 'pad', [face - k.grain, top - 2 * k.grain, -half], [face, top, half]),
         // The centre panel runs down from the facia to the tunnel, over the gearbox's front.
-        box('centre', 'trim', [face, shape.tunnel.top, -0.16], [s.cowl, bottom, 0.16]),
+        box('centre', 'paint', [face, shape.tunnel.top, -0.16], [s.cowl, bottom, 0.16]),
         k.prism('nacelle', 'trim', [[face, top], [s.cowl - 0.01, top], [s.cowl - 0.01, top + 0.04], [glassAt(nacelle.top) - 0.02, nacelle.top], [face, nacelle.top]], nacelle.z),
         // The column ends at the facia's back; its shaft's run on through the cowl, about 120 mm, is not drawn, as it
         // stands out of sight behind the facia.
@@ -185,7 +187,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         // (`classic_4x4.controls.libsonnet`).
         box('pedal_shaft', 'shaft', [s.cowl - 0.03 - k.grain / 2, bottom - k.grain, pedal.clutch - 0.05], [s.cowl - 0.03 + k.grain / 2, bottom, pedal.brake + 0.05]),
         k.bar('accelerator', 'rubber', pedal.under(pedal.accelerator.from, k.grain / 2), pedal.under(pedal.accelerator.to, k.grain / 2), k.grain, pedal.accelerator.z),
-      ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
+      ], finish, byPiece={ facia: m.painted(m.steelPanel) + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
       local board = [face - 0.016, face];
