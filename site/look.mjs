@@ -6,10 +6,11 @@
 // top-down game's sizes, voxel and smooth, where only colour and the tops of things carry an item. A look can ask for
 // another set of views and for only some of a vehicle's sites (lookOptions.mjs), to show what opens at its stop, so a
 // door's swing is reviewed where it ends, and to draw the smooth copy instead of the voxels (docs/decisions/0020-smooth-copy.md), so both forms compare from one camera.
-// tools/model-sheet.mjs drives it headless through `window.look`; opened with `?id=a,b` it shows those tiles in the
-// page, and `&views=`, `&sites=a,b`, `&stop=open` and `&smooth` ask as the tool does. Its picker writes
-// the ids it picks into `?id=`, and asked nothing the page shows a few of the day's models (lookOptions.mjs, lookedIds).
-/** @import { LookOptions } from '../tools/look.mjs' */
+// tools/model-sheet.mjs drives it headless through `window.look`, and tools/driver-view.mjs through `window.lookFrom`,
+// which draws what an eye inside the entry sees; opened with `?id=a,b` it shows those tiles in the page, and
+// `&views=`, `&sites=a,b`, `&stop=open` and `&smooth` ask as the tool does. Its picker writes the ids it picks into
+// `?id=`, and asked nothing the page shows a few of the day's models (lookOptions.mjs, lookedIds).
+/** @import { EyeLook, LookOptions } from '../tools/look.mjs' */
 /** @import { ShowableEntry, ShowcaseModel, ShownSite, VehicleEntry } from './render.mjs' */
 /** @import { Drawer, LookedView } from './tile.mjs' */
 import * as THREE from 'three';
@@ -34,6 +35,7 @@ import {
   wornEntry,
 } from './render.mjs';
 import {
+  drawEye,
   drawOverhead,
   drawView,
   gridCell,
@@ -80,6 +82,17 @@ const heightOfDoll = () =>
     throw error;
   }));
 
+// `drawn` as its smooth copy when `smoothly`, which a look asking for it must find in the built tree.
+/**
+ * @param {ShowableEntry} drawn
+ * @param {boolean} smoothly
+ */
+const formOf = (drawn, smoothly) => {
+  if (!smoothly) return drawn;
+  if (!hasSmooth(drawn)) throw new Error(`${drawn.id} has no smooth copy in the built tree`);
+  return smoothEntry(drawn);
+};
+
 // One entry's tile, `size` pixels a view, as a PNG data URL, with what the sheet prints beside it. `views` names the
 // view set and `sites` the site prefixes a vehicle or an assembly keeps (lookOptions.mjs); `stop` draws every part that
 // has a stop of that name at it, a door open or a folding stock folded, and the rest at rest; `smooth` draws the smooth
@@ -93,17 +106,8 @@ const heightOfDoll = () =>
 export async function look(id, size, { views = 'review', sites = [], stop = null, smooth = false } = {}) {
   const whole = (await ready).byId.get(id);
   if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
-  /**
-   * @param {ShowableEntry} drawn
-   * @param {boolean} smoothly
-   */
-  const formOf = (drawn, smoothly = smooth) => {
-    if (!smoothly) return drawn;
-    if (!hasSmooth(drawn)) throw new Error(`${drawn.id} has no smooth copy in the built tree`);
-    return smoothEntry(drawn);
-  };
   const kept = keepSites(whole, sites);
-  const entry = formOf(kept);
+  const entry = formOf(kept, smooth);
   /** @type {LookedView[]} */
   const directions = viewSet(views).map(([name, direction]) => [name, new THREE.Vector3(...direction)]);
   const loaded = await loadEntry(entry);
@@ -173,6 +177,39 @@ export async function look(id, size, { views = 'review', sites = [], stop = null
 }
 
 window.look = look;
+
+// How far past the entry the road reaches all round, in metres: well beyond where a seated eye first sees it over the
+// bonnet, so the view shows the road from there out to near the horizon rather than a grid ending in the bonnet's blind
+// spot.
+const ROAD_REACH = 30;
+
+// What an eye sees of one entry at rest, `size` pixels square, as a PNG data URL: a first-person view from a point the
+// caller fixes, so views of the same seat drawn at different commits match. The entry stands on a road of metre cells
+// at its whole's ground, which is where a seated eye judges how much of the road ahead it sees; kept `sites` stand where
+// they stand in the whole, on the same road. `smooth` draws the smooth copy over the voxel whole's road, so the two
+// forms compare from one eye over one road.
+/**
+ * @param {string} id
+ * @param {number} size
+ * @param {EyeLook} view
+ */
+export async function lookFrom(id, size, { name, eye, toward, fov, sites = [], smooth = false }) {
+  const whole = (await ready).byId.get(id);
+  if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
+  const entry = formOf(keepSites(whole, sites), smooth);
+  const obj = stillInstance(await loadEntry(entry), entry);
+  const standing = entry === whole ? obj : stillInstance(await loadEntry(whole), whole);
+  const ground = new THREE.Box3().setFromObject(standing);
+  const road = groundGrid(ground.expandByVector(new THREE.Vector3(ROAD_REACH, 0, ROAD_REACH)), 1);
+  const { tile, g } = startTile(size, 1, 1);
+  const { stage } = drawer;
+  stage.add(obj, road);
+  drawEye(drawer, g, name, new THREE.Vector3(...eye), new THREE.Vector3(...toward), 0, 0, size, fov);
+  stage.remove(obj, road);
+  return tile.toDataURL('image/png');
+}
+
+window.lookFrom = lookFrom;
 
 const SUGGESTION_LIMIT = 40; // ids the picker lists at once; typing narrows them
 

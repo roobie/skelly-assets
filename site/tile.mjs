@@ -2,7 +2,7 @@
 // page (look.mjs) and the posing page (pose.mjs) both draw tiles through it, so a pose sheet reads like a model sheet.
 /** @import { StageLight } from './render.mjs' */
 import * as THREE from 'three';
-import { OVERHEAD_SUN } from './modelFrame.mjs';
+import { EYE_FOV, OVERHEAD_SUN } from './modelFrame.mjs';
 import { frame, makeStage, setupRenderer } from './render.mjs';
 
 export const BACKGROUND = '#e8e6e1';
@@ -187,8 +187,7 @@ export function drawOverhead(drawer, g, framed, { name, tall, pixels, scale }, x
 }
 
 // Draws the stage as seen from `eye` looking along `forward` into `size` pixels of the tile at (x, y): a first-person
-// view, wide like a game's and framed on nothing, with the view's name.
-const EYE_FOV = 70;
+// view, `fov` degrees high and framed on nothing, with the view's name.
 /**
  * @param {Drawer} drawer
  * @param {CanvasRenderingContext2D} g
@@ -198,10 +197,11 @@ const EYE_FOV = 70;
  * @param {number} x
  * @param {number} y
  * @param {number} size
+ * @param {number} [fov]
  */
-export function drawEye({ renderer, stage, camera }, g, name, eye, forward, x, y, size) {
+export function drawEye({ renderer, stage, camera }, g, name, eye, forward, x, y, size, fov = EYE_FOV) {
   renderer.setSize(size, size, false);
-  camera.fov = EYE_FOV;
+  camera.fov = fov;
   camera.near = 0.02;
   camera.far = 100;
   camera.up.set(0, 1, 0);

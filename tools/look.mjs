@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+
 // The review tools' default folder, git-ignored, so a look never leaves tracked changes.
 export const LOOK_DIR = 'look/sheet';
 
@@ -24,6 +26,11 @@ export const LOOK_DIR = 'look/sheet';
 /**
  * A look's options: the views drawn, the stop parts are drawn at, the smooth copy and the sites kept.
  * @typedef {{ views?: string; sites?: readonly string[]; stop?: string | null; smooth?: boolean }} LookOptions
+ */
+/**
+ * A first-person view: its name, the eye and the direction it looks along in the model frame, its vertical field of
+ * view in degrees, the sites kept and the smooth copy.
+ * @typedef {{ name: string; eye: Vec3; toward: Vec3; fov: number; sites?: readonly string[]; smooth?: boolean }} EyeLook
  */
 /** @typedef {{ id: string; look?: string; digest?: string | undefined; error?: unknown }} SheetRow A row of the sheet. */
 
