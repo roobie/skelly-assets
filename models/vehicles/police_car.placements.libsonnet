@@ -6,11 +6,12 @@ local tank = import 'fuel-tank-kit.libsonnet';
 local exhaust = import 'exhaust-kit.libsonnet';
 local s = import 'police_car.spec.libsonnet';
 local k = import 'kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local part(suffix) = k.partId('police_car', s, suffix);
 {
   title: 'Police car',
-  sites: k.painted('police_car', s, (import 'car-body.libsonnet').pressings('police_car', s), [
-    site.one('shell', part('_shell')) + { finish: { paint: s.paint, roof_paint: s.roofPaint } },
+  sites: k.painted('police_car', s, body.pressings('police_car', s), [
+    site.one('shell', part('_shell'), openings=body.openings(s)) + { finish: { paint: s.paint, roof_paint: s.roofPaint } },
     site.one('windscreen', part('_windscreen')),
     site.one('boot_lid', part('_boot_lid')),
     site.one('bonnet', part('_bonnet')),
@@ -38,7 +39,7 @@ local part(suffix) = k.partId('police_car', s, suffix);
   + wheel.pair(site.kit, 'front_wheel', 'wheel_205_55r16', [s.frontAxle, 0.316, s.side - 0.105], 'disc')
   + wheel.pair(site.kit, 'rear_wheel', 'wheel_205_55r16', [s.rearAxle, 0.316, s.side - 0.105], 'disc')
   + site.pair('front_seat', 'front_seat', [0.05, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.66, 0.62)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.44])),
   tags: { 'vehicle-role': ['emergency'] },

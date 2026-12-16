@@ -40,6 +40,9 @@ local swingContact(site, other, depth, why) = { sites: [site, other], depth: dep
 // A swing contact nobody has judged yet, capped at the depth (m) it has now. It does not fail the build and is listed on
 // every run until the hinge, the stop or the body is fixed or it becomes a `swingContact` with a reason.
 local swingUnjudged(site, other, depth, note) = { sites: [site, other], depth: depth, note: note };
+// The `openings` of a welded shell whose side doors are the sites `ids` with a `_near` and a `_far` twin: each door's
+// opening port is shut by the door site of its own name.
+local doors(ids) = { [id + side]: id + side for id in ids for side in ['_near', '_far'] };
 local headlamps(x, y, z) = pair('headlamp', 'car_headlamp', [x, y, z]);
 local batteryBay(tray, at) = [one('battery_tray', tray, at), one('battery', 'car_battery', [at[0], at[1] + 0.03, at[2]])];
 {
@@ -47,6 +50,7 @@ local batteryBay(tray, at) = [one('battery_tray', tray, at), one('battery', 'car
   one: one,
   pair: pair,
   adjust: adjust,
+  doors: doors,
   overlap: overlap,
   unjudged: unjudged,
   swingContact: swingContact,

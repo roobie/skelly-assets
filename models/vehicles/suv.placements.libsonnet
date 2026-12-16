@@ -1,10 +1,11 @@
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'suv.spec.libsonnet';
 {
   title: 'SUV',
   sites: [
-    site.one('shell', 'suv_shell'),
+    site.one('shell', 'suv_shell', openings=body.openings(s)),
     site.one('windscreen', 'suv_windscreen'),
     site.one('tailgate', 'suv_tailgate'),
     site.one('bonnet', 'suv_bonnet'),
@@ -38,7 +39,7 @@ local s = import 'suv.spec.libsonnet';
   + site.pair('front_wheel', 'wheel_265_75r16', [s.frontAxle, 0.402, s.side - 0.1325])
   + site.pair('rear_wheel', 'wheel_265_75r16', [s.rearAxle, 0.402, s.side - 0.1325])
   + site.pair('front_seat', 'front_seat', [0.05, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.95, 0.62)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.7, -0.44]),
   unjudged: [

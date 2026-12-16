@@ -6,13 +6,14 @@ local wheel = import 'wheel-kit.libsonnet';
 local cooling = import 'cooling-kit.libsonnet';
 local tank = import 'fuel-tank-kit.libsonnet';
 local exhaust = import 'exhaust-kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'microcar.spec.libsonnet';
 local front = { wheel: 'wheel_165_65r15', hub: 0.298, z: 0.7345 };
 local rear = { wheel: 'wheel_185_60r15', hub: 0.3015, z: 0.715 };
 {
   title: 'Microcar',
   sites: [
-    site.one('shell', 'microcar_shell'),
+    site.one('shell', 'microcar_shell', openings=body.openings(s)),
     site.one('windscreen', 'microcar_windscreen'),
     site.one('tailgate', 'microcar_tailgate'),
     site.one('bonnet', 'microcar_bonnet'),
@@ -37,7 +38,7 @@ local rear = { wheel: 'wheel_185_60r15', hub: 0.3015, z: 0.715 };
   + wheel.pair(site.kit, 'front_wheel', front.wheel, [s.frontAxle, front.hub, front.z], 'disc')
   + wheel.pair(site.kit, 'rear_wheel', rear.wheel, [s.rearAxle, rear.hub, rear.z], 'drum')
   + site.pair('front_seat', 'front_seat', [-0.12, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.6, 0.5)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.45, -0.26]),
   unjudged: [

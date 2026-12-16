@@ -1,9 +1,10 @@
 local site = import 'site.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'city_car.spec.libsonnet';
 {
   title: 'City car',
   sites: [
-    site.one('shell', 'city_car_shell'),
+    site.one('shell', 'city_car_shell', openings=body.openings(s)),
     site.one('windscreen', 'city_car_windscreen'),
     site.one('tailgate', 'city_car_tailgate'),
     site.one('bonnet', 'city_car_bonnet'),
@@ -27,7 +28,7 @@ local s = import 'city_car.spec.libsonnet';
   + site.pair('front_wheel', 'wheel_165_70r13', [s.frontAxle, 0.281, s.side - 0.085])
   + site.pair('rear_wheel', 'wheel_165_70r13', [s.rearAxle, 0.281, s.side - 0.085])
   + site.pair('front_seat', 'front_seat', [0, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.62, 0.5)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.36]),
   unjudged: [

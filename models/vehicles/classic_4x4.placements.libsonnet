@@ -26,7 +26,7 @@ local mirrorY = s.waist - k.grain;
     site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),
   ],
   sites: [
-    site.one('shell', 'classic_4x4_shell'),
+    site.one('shell', 'classic_4x4_shell', openings=body.openings(s)),
     site.one('windscreen', 'classic_4x4_windscreen'),
     site.one('tailgate_upper', 'classic_4x4_tailgate_upper'),
     site.one('tailgate_lower', 'classic_4x4_tailgate_lower'),
