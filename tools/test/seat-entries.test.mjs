@@ -128,8 +128,9 @@ Object.assign(ENTERED, {
 });
 
 /**
- * Closure sites a seat is reached through that stay undeclared on purpose, with the reason. Each one still exists as a
- * site of its vehicle, so a stale entry fails, and none may be bound, so a declared one is moved to `ENTERED`.
+ * Closure sites that stay undeclared on purpose, with the reason: seat entrances not yet declared, and closures no seat
+ * is reached through (the heavy cargo helicopter's ramp). Each one still exists as a site of its vehicle, so a stale
+ * entry fails, and none may be bound, so a declared one is moved to `ENTERED`.
  * @type {Record<string, Record<string, string>>}
  */
 const OPEN = {
