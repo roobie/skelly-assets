@@ -216,10 +216,12 @@ solids take, so it needs no conversion. Lattice cells are hulled in integers wit
 a piece and its reproducibility never turn on a float tolerance; see `src/latticeHull.ts`,
 `convexHull`, and `src/voxelPieces.ts`, `voxelPieces`.
 
-A hull must leave an opening open: it may not enter the volume of an empty cell that is reachable
-from outside the model, unless that cell touches the solid, so a gap under a raised chassis stays a
-gap and no hull stands off its solid by more than one grain. A sealed hollow cannot be entered, so it
-may fill. A cell set that fails this is cut on a lattice plane and each side is hulled again; see
+A hull stays within its cells and stands off its solid by at most one grain: it may not wholly
+contain an empty cell reachable from outside the model, and may enter one only where that cell
+touches the solid. So a gap under a raised chassis stays
+a gap, and any exterior passage wider than two grains stays open. That bound is per hull; a slit of
+two grains or less between two solids may still be bridged, since a hull may reach one grain from
+each side. A sealed hollow cannot be entered, so it may fill. A cell set that fails this is cut on a lattice plane and each side is hulled again; see
 `src/occupancy.ts`, `Occupancy`, and `src/voxelPieces.ts`, `auditFit`. A set still failing at the
 depth cap becomes greedily merged boxes of its own cells rather than failing the export. Boxes would
 turn a continuous face into stair steps a walker can climb, so a box whose exposed tops all come from

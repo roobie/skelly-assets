@@ -136,8 +136,8 @@ const OPEN = {
   minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
-  // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
-  // drawing, so the owner chooses between waiting and a contract change.
+  // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout. The outer-face rule stays, and
+  // moving a lid would change the drawing, so these wait undeclared.
   main_battle_tank: Object.fromEntries(
     ['driver_hatch', 'commander_hatch', 'loader_hatch'].map((id) => [id, 'the lid does not cover the baked cutout']),
   ),
