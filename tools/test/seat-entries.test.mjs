@@ -41,7 +41,6 @@ const ENTERED = {
   light_tactical_vehicle: FOUR_DOOR, utility_4x4: FOUR_DOOR,
   cab_over_field_car: [...sides('cab_door'), ...sides('side_door'), 'rear_door'],
   cv9040: ['driver_hatch', 'troop_hatch', 'rear_door'],
-  main_battle_tank: ['driver_hatch'],
   apc: ['driver_hatch', ...sides('squad_hatch'), 'ramp'],
   apc_scifi_wheeled: ['ramp', 'side_door', ...sides('hatch')],
   // Aircraft: only a strip of the doorway fits an upright volume.
@@ -56,7 +55,6 @@ const ENTERED = {
 Object.assign(ENTERED, {
   apc: [...(ENTERED['apc'] ?? []), 'turret_hatch'],
   cv9040: [...(ENTERED['cv9040'] ?? []), 'commander_hatch', 'gunner_hatch'],
-  main_battle_tank: [...(ENTERED['main_battle_tank'] ?? []), 'commander_hatch', 'loader_hatch'],
 });
 
 const COUPLED = 'one opening shut by several panels that move as one waits on the coupled-motion contract';
@@ -75,6 +73,11 @@ const OPEN = {
   air_ambulance: Object.fromEntries(sides('clamshell_door').map((id) => [id, COUPLED])),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
+  // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
+  // drawing, so the owner chooses between waiting and a contract change.
+  main_battle_tank: Object.fromEntries(
+    ['driver_hatch', 'commander_hatch', 'loader_hatch'].map((id) => [id, 'the lid does not cover the baked cutout']),
+  ),
   // The ring part of the cupola collides as one whole box, which fills the volume.
   apc: { cupola_lid: 'the cupola ring collides as a whole box, which fills the volume' },
   school_bus: panels(...bays('door', ['0'])),

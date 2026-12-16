@@ -115,10 +115,11 @@ test("the troop hatch's volume lies inside the roof plate it is cut through", ()
   );
   const [bottom, top] = [port.pos[1] + port.envelope.min[0], port.pos[1] + port.envelope.max[0]];
   assert.ok(top > bottom, 'the volume has a positive depth');
-  // The plate's faces bake to the nearest lattice plane, and the volume takes the lid's first cell above the plate.
+  // The plate's faces bake to the nearest lattice plane, and the port stands on the baked outer face.
   const cell = 0.03125;
   assert.ok(Math.abs(bottom - roof) <= cell / 2 + 1e-9, 'the volume starts at the plate underside');
-  assert.ok(top >= roofTop && top - roofTop <= 2 * cell, 'the volume runs through the plate top and one cell beyond');
+  assert.ok(Math.abs(top - roofTop) <= cell / 2 + 1e-9, 'the volume ends on the plate top');
+  assert.ok(Math.abs(port.pos[1] - top) < 1e-9, 'the port stands on the outer face');
 });
 
 // A wall too thin to hold two lattice planes still leaves its opening a depth to prove: one cell, reaching inward from

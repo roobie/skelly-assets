@@ -44,7 +44,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.doorPost('rear_lip', s.body, rearBow, s.doorMid, s.roofArc),
              { paint: s.paint }) + { title: 'News helicopter roof' } + opening.ports(
     h.doorway('front_door', s.body, [s.doorMid + 0.1, 1], k.grain)
-    + h.doorway('rear_door', s.body, [0, s.doorMid - 0.1], k.grain)),
+    + h.doorway('rear_door', s.body, [0.25, s.doorMid - 0.1], k.grain)),
   h.door('news_helicopter_front_door', 15, s.body, s.doorMid, s.doorFront, s.roofArc, s.paint, s.doorOpens) + { title: 'News helicopter front door' },
   h.door('news_helicopter_rear_door', 14, s.body, rearBow, s.doorMid, s.roofArc, s.paint, s.doorOpens) + { title: 'News helicopter rear door' },
   k.compound('news_helicopter_engine_cowl', 22,

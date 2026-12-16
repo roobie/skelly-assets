@@ -323,10 +323,11 @@ local voxelOf(e) =
   else {};
 // A turret's crew hatches: each fitting that draws a hatch lid is the closure of an opening through the core's roof, and a
 // crew member climbs out forward.
+// A turret whose lids do not cover their baked cutouts sets `crewOpeningsUnproved`; its lids are not moved to make it.
 local hatchOpenings(name) =
   local t = turrets[name];
-  [
-    opening.lidHatch(h.site, k.hatchHole(h.at[0], h.at[2], h.entry.radius), t.height, t.height - t.wall, [1, 0, 0], k.grain)
+  if std.get(t, 'crewOpeningsUnproved', false) then [] else [
+    opening.bakedHatch(h.site, k.hatchHole(h.at[0], h.at[2], h.entry.radius), t.height, t.height - t.wall, [1, 0, 0], k.grain)
     for h in fittingsDrawn(name, ['hatch'])
   ];
 local classRows(name) =

@@ -279,7 +279,15 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
     local rise(section) = (section.top - section.waist) * std.pow(1 - std.pow(plane / section.half, square), 1 / square);
     local low = std.foldl(std.max, [section.waist for section in samples], -1e9);
     local up = std.foldl(std.min, [rise(section) for section in samples], 1e9);
-    opening.doors(id, { x: x, y: [low, low + up], inner: inner, outer: outer }, grain),
+    // The wall's innermost reach over the rectangle is at its top edge, where the wall has curved furthest in and
+    // slants most: its inner face lies `thick` along the surface normal inside the outline, and the slices that
+    // approximate it reach a cell further, so the volume runs a cell deeper than that.
+    local across(section, y) =
+      local u = std.min(y / (section.top - section.waist), 0.999);
+      local slope = (section.half / (section.top - section.waist)) * std.pow(u, square - 1) * std.pow(1 - std.pow(u, square), 1 / square - 1);
+      section.half * std.pow(1 - std.pow(u, square), 1 / square) - thick * std.sqrt(1 + slope * slope);
+    local deepest = std.foldl(std.min, [across(section, low + up - section.waist + thick) for section in samples], 1e9) - grain;
+    opening.doors(id, { x: x, y: [low, low + up], inner: std.min(inner, deepest), outer: outer }, grain),
   // The lip the post behind `door` draws to meet the door's trailing edge.
   doorPost(id, stations, rear, front, roofArc):: frontHinged(stations, rear, front, [roofArc + seam, waist(stations, [rear, front])]).post(id, 'paint'),
   seam: seam,

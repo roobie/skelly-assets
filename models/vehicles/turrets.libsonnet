@@ -85,6 +85,7 @@
   // Western tank's, and its mass is an estimate for a turret of its armour.
   mbt_turret: {
     title: 'Main battle tank turret',
+    crewOpeningsUnproved: true,
     local height = 0.85,
     local bore = 0.45,
     local back = 0.95,

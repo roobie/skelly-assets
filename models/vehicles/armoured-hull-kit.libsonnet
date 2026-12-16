@@ -71,9 +71,12 @@ local tailLampDepth = 0.06;
 // turret ring, so an open turret hatch looks down into the hull rather than onto its roof. A hole may reach forward
 // past the roof into the upper glacis's top, so the glacis is cut by the same holes.
 // The driver climbs out forward, away from the turret; `roofOpenings` are the vehicle's own openings in the roof.
-// A roof hatch's lid stands a swing gap off the roof plate, so its volume takes the lid's first cell as well.
-local roofHatch(s, id, hole, exit) = opening.lidHatch(id, hole, s.roofTop, s.roof, exit, k.grain);
+local roofHatch(s, id, hole, exit) = opening.bakedHatch(id, hole, s.roofTop, s.roof, exit, k.grain);
 local driverOpening(s) = roofHatch(s, 'driver_hatch', k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), [1, 0, 0]);
+// A spec whose driver lid does not cover its baked cutout, so the build cannot prove the crossing, sets
+// `driverOpeningUnproved`; the lid is not moved to make it.
+local driverOpened(s) = !std.get(s, 'driverOpeningUnproved', false);
+local driverOpenings(s) = if driverOpened(s) then [driverOpening(s)] else [];
 local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
   local holes = [k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
@@ -185,7 +188,7 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
       box('case', 'casting', [t.offset - t.length / 2, -below, -t.width / 2], [t.offset + t.length / 2, t.above, t.width / 2]),
       k.turned('output_shafts', 'shaft', 'z', k.disc(t.shaft, -innerWall(s), innerWall(s))) + { sides: 12 },
     ], { casting: 'steel-grey', shaft: 'steel-spall-black' }) + { title: title + ' transmission' },
-  ], s.id + '_hull_roof', [driverOpening(s)] + roofOpenings);
+  ], s.id + '_hull_roof', driverOpenings(s) + roofOpenings);
 
 local sites(s, roofOpenings={}) =
   local roadWheels = [w for w in tracks[s.track].wheels if w.key == 'roadWheel'];
@@ -195,7 +198,7 @@ local sites(s, roofOpenings={}) =
   [
     one('belly', s.id + '_hull_belly'),
     one('nose', s.id + '_hull_nose'),
-    one('roof', s.id + '_hull_roof', openings={ driver_hatch: 'driver_hatch' } + roofOpenings),
+    one('roof', s.id + '_hull_roof', openings={ [o.id]: o.id for o in driverOpenings(s) } + roofOpenings),
     one('engine_deck', s.id + '_engine_deck'),
     one('turret_ring', s.id + '_turret_ring', [s.turretX, s.roofTop, 0]),
   ] + turret.sites(s.turret, turretAt(s), 'assembly')
