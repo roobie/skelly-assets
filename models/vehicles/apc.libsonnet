@@ -18,10 +18,11 @@ local louvre(i) = box('louvre_' + i, 'grille', [1.22 + i * 0.16, 2.44, 0.12], [1
 // Each opening part turns about its outer corner on the hinge side, so it swings out of the hull's way at every angle.
 local rampPins = k.hingePins('ramp_pin', 'z', [s.rear - 0.22, 0.81, -s.rampPinZ], [s.rear - 0.22, 0.81, s.rampPinZ], 'steel');
 local hatch = k.hatch(s.hatch.radius, s.hatch.thickness, s.hatch.open);
+local driverHatch = k.hatch(s.driverHatch.radius, s.driverHatch.thickness, s.driverHatch.open);
 // The roof is open under the hatches and inside the turret ring, so the open turret hatch looks down into the hull.
 // The cupola's ring is open as far as its hole, so its lid opens onto the hull below too.
 local cupolaHole = k.hatchHole(s.cupola.x, s.cupola.z, s.hatch.radius);
-local roofHoles = [k.hatchHole(s.driverX, s.driverZ, s.hatch.radius), k.ringHole(s.turretX, s.ring.inner), cupolaHole]
+local roofHoles = [k.hatchHole(s.driverX, s.driverZ, s.driverHatch.radius), k.ringHole(s.turretX, s.ring.inner), cupolaHole]
                   + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]];
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   k.compound('apc_hull_belly', 1660, [
@@ -91,6 +92,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
     k.turned('ring', 'paint', 'y', k.annulus(cupolaHole.radius, s.cupola.radius, 0, s.cupola.height)) + { sides: 12 },
   ], paint) + { title: 'APC cupola' },
   k.compound('apc_hatch', 25, hatch.pieces, paint + { steel: 'steel-parkerized' }, motion=hatch.motion) + { title: 'APC hatch' },
+  k.compound('apc_driver_hatch', s.driverHatch.massKg, driverHatch.pieces, paint + { steel: 'steel-parkerized' }, motion=driverHatch.motion)
+  + { title: 'APC driver hatch' },
   k.compound('apc_engine_deck', 180, [
     box('frame', 'paint', [1.15, s.roofTop, 0.05], [2.48, 2.44, 1.15]),
     box('exhaust_cowl', 'paint', [0.86, s.roofTop, 0.8], [1.15, 2.53, 1.12]),

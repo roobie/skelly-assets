@@ -19,7 +19,7 @@
   engineDeck: { massKg: 120, x: [$.turretX + $.ring.outer, 1.8], z: [0.1, 1.1], louvres: 7 },
   // The Perkins X-300-5 at the front sprockets.
   transmission: { massKg: 700, offset: -0.27, length: 0.4, width: 0.56, above: 0.31, shaft: 0.08 },
-  driverX: 2.15, driverZ: -0.54, hatchX: 1.36,
+  driverX: 2.15, driverZ: -0.54, hatchX: 1.24,
   // The troop compartment's one wide roof hatch, hinged at its rear: its lid's centre, its length along x and its width.
   // Its front edge stays outside the circle the turret's bustle sweeps as it traverses, and its hole stays between the
   // lower walls, over the troop compartment rather than the sponsons.
