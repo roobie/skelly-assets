@@ -63,7 +63,7 @@ test('an opening volume has every face on the collision lattice and inside the a
   const rect = {
     x: /** @type {Interval} */ ([-0.22, 0.75]),
     y: /** @type {Interval} */ ([0.3125, 1.03]),
-    inner: 0.8225,
+    inner: 0.7725,
     outer: 0.9,
   };
   const hole = { x: /** @type {Interval} */ ([0.1, 0.6875]), z: /** @type {Interval} */ ([-0.3125, 0.3]) };
@@ -74,4 +74,57 @@ test('an opening volume has every face on the collision lattice and inside the a
   narrowed(hatch.x, hole.x);
   narrowed(hatch.z, hole.z);
   narrowed(hatch.y, [rect.inner, rect.outer]);
+});
+
+// A door in an end bulkhead faces the way its outer face lies from its inner face, and its volume runs inward from that
+// face either way round.
+test('an end door faces forward when its outer face is ahead of its inner face and rearward when behind', () => {
+  const [forward, rearward] = JSON.parse(
+    evaluateJsonnet(`
+      local opening = import 'models/vehicles/opening.libsonnet';
+      [
+        opening.endDoor('ahead', { z: [-0.4, 0.4], y: [0.3, 1.2], inner: 1.9, outer: 2.0 }, ${GRAIN}),
+        opening.endDoor('behind', { z: [-0.4, 0.4], y: [0.3, 1.2], inner: -1.9, outer: -2.0 }, ${GRAIN}),
+      ]
+    `),
+  );
+  for (const [door, sign] of /** @type {const} */ ([
+    [forward, 1],
+    [rearward, -1],
+  ])) {
+    assert.deepEqual(door.normal, [sign, 0, 0]);
+    const [near, far] = [door.pos[0], door.pos[0] + sign * door.envelope.min[0]];
+    assert.ok((near - far) * sign > 0, 'the volume runs inward from the outer face');
+    assert.ok(door.envelope.max[0] - door.envelope.min[0] > 0, 'the volume has a positive depth');
+  }
+});
+
+// The infantry fighting vehicle's troop hatch is cut through its roof plate, so its volume must stand in that plate with
+// a positive depth, its outer face on the plate's top: a lid-layer volume above the plate would prove nothing.
+test("the troop hatch's volume lies inside the roof plate it is cut through", () => {
+  const { roof, roofTop, port } = JSON.parse(
+    evaluateJsonnet(`
+      local spec = import 'models/vehicles/cv9040.spec.libsonnet';
+      local rows = import 'models/vehicles/cv9040.libsonnet';
+      {
+        roof: spec.roof,
+        roofTop: spec.roofTop,
+        port: [p for row in rows if row.id == 'cv9040_hull_roof' for p in row.parts[0].ports if p.id == 'troop_hatch'][0],
+      }
+    `),
+  );
+  const [bottom, top] = [port.pos[1] + port.envelope.min[0], port.pos[1] + port.envelope.max[0]];
+  assert.ok(top > bottom, 'the volume has a positive depth');
+  assert.ok(Math.abs(port.pos[1] - roofTop) < 1e-9, 'the outer face is on the plate top');
+  assert.ok(bottom > roof - 1e-9 && top <= roofTop + 1e-9, 'the volume stays within the plate');
+});
+
+// A wall too thin to hold two lattice planes still leaves its opening a depth to prove: one cell, reaching inward from
+// the outer plane, which stays inside the authored wall.
+test('an opening in a wall thinner than a cell gets one cell of depth from its outer plane', () => {
+  const thin = { x: /** @type {Interval} */ ([-0.22, 0.75]), y: /** @type {Interval} */ ([0.3125, 1.03]), inner: 0.8225, outer: 0.9 };
+  const { door } = extents(thin, { x: [0.1, 0.6875], z: [-0.3125, 0.3] });
+  assert.ok(door.z.every(onLattice));
+  assert.ok(Math.abs(door.z[1] - door.z[0] - GRAIN) < 1e-9, 'one cell deep');
+  assert.ok(door.z[1] <= thin.outer && door.z[1] > thin.outer - GRAIN, 'the outer plane is inside the wall');
 });
