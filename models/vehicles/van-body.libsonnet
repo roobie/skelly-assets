@@ -434,10 +434,20 @@ local pressings(id, title, s0) = {
   // forward into the cutout as it opens. The side door's frames are in the box on a box body, and in the shell otherwise.
   local frontDoorways = opening.doors('front_door', { x: [frontDoorRearOf(s), frontDoorFrontOf(s) - (s.side + grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, grain),
   local sideDoorway = opening.door('side_door', { x: [s.slideRear, slideFront], y: [b.floor, b.doorTop], inner: b.skin, outer: b.side }, grain),
+  // A rear leaf's volume stops short of its hinge by the leaf's depth there, as the front doorway does.
+  local rearDoorways = [
+    opening.endDoor('rear_door_' + side[0], {
+      z: std.sort([side[1] * 0.005, side[1] * (b.hatchSide - 0.05 - grain)]),
+      y: [b.rearSill + k.swingGap, b.doorTop - k.swingGap],
+      inner: tail + 0.05,
+      outer: tail,
+    }, grain)
+    for side in [['near', 1], ['far', -1]]
+  ],
   out: opening.fit(
     opening.fit(rowsOut, id + '_shell', frontDoorways),
     id + (if isBox then '_box' else '_shell'),
-    if std.get(s, 'sideDoorway', false) then [sideDoorway] else [],
+    (if std.get(s, 'sideDoorway', false) then [sideDoorway] else []) + (if std.get(s, 'rearDoorway', false) then rearDoorways else []),
   ),
 }.out;
 local rows(id, title, s0) = k.unborrowed(id, withCab(s0), pressings(id, title, s0));
@@ -525,9 +535,11 @@ local rows(id, title, s0) = k.unborrowed(id, withCab(s0), pressings(id, title, s
     local s = withCab(s0);
     local sideDoor = std.get(s, 'sideDoorway', false);
     local box = std.objectHas(s, 'box');
+    local sideBound = if sideDoor then { side_door: 'side_door' } else {};
+    local rearBound = if std.get(s, 'rearDoorway', false) then site.doors(['rear_door']) else {};
     site.adjust(self.fittings(site.kit, id, s0), {
-      shell: { openings: site.doors(['front_door']) + (if sideDoor && !box then { side_door: 'side_door' } else {}) },
-    } + (if sideDoor && box then { box: { openings: { side_door: 'side_door' } } } else {})),
+      shell: { openings: site.doors(['front_door']) + (if box then {} else sideBound + rearBound) },
+    } + (if box then { box: { openings: sideBound + rearBound } } else {})),
   // The fittings every van shares; a sibling adds its seats behind the cab, cargo and extras.
   // Fittings read only the pressings' geometry and paint, so they carry no title.
   fittings(kit, id, s0): k.painted(id, withCab(s0), pressings(id, '', s0), (
