@@ -53,13 +53,14 @@ local innerWall(s) = s.wall - s.armour.lowerWall;
 local sprocketOf(s) = [w for w in tracks[s.track].wheels if w.key == 'sprocket'][0];
 // The turret's frame stands on the ring.
 local turretAt(s) = [s.turretX, s.roofTop + s.ring.height, 0];
-// The driver's hatch: its round lid's radius as the APC's hatch, the side of the square arm that carries the lid out to
-// its hinge post, the post's side and height, how far it swings aside in degrees, so the lid lies clear beside its
-// opening, and its lid's headroom under the turret, a real clearance rather than a graze.
-local driverHatch = { massKg: 25, radius: 0.3, arm: 0.18, post: 0.06, postTop: 0.12, open: 90, headroom: k.grain / 4 };
-// Far enough ahead of the driver's hatch that the periscopes clear its lid and hinge pins.
-local periscopeAhead = 0.42;
+// The driver's hatch: its round lid's radius as the APC's driver's hatch, the side of the square arm that carries the
+// lid out to its hinge post, the post's side and height, how far it swings aside in degrees, so the lid lies clear beside
+// its opening, and its lid's headroom under the turret, a real clearance rather than a graze.
+local driverHatch = { massKg: 49, radius: (import 'apc.spec.libsonnet').driverHatch.radius, arm: 0.18, post: 0.06, postTop: 0.12, open: 90, headroom: k.grain / 4 };
+// How far a periscope reaches ahead of its origin, its glass included; its housing reaches a centimetre less behind it,
+// so periscopes that far ahead of the driver's lid clear it and its hinge pins.
 local periscopeReach = 0.12;
+local periscopeAhead = driverHatch.radius + periscopeReach;
 // `headlamp_military`'s bowl reaches this far behind its origin, where the glacis under it is highest, and
 // `tail_lamp_small`'s lens is centred on its origin, half this deep.
 local headlampBack = 0.06;
