@@ -248,12 +248,23 @@ local finish = { paint: s.paint, trim: 'plastic-black', pad: 'vinyl-black', dark
         k.turned('lamp_' + i, lamps[i], 'x', k.disc(0.006, board[0] - 0.006, board[0]), [0, nacelle.board[1] - 0.012 - 0.016 * i, driver])
         for i in std.range(0, std.length(lamps) - 1)
       ]
-      // The clock on the left of the centre, and the blanks for three more instruments.
+      // The clock on the left of the centre, and the blanks for three more instruments, each a plain face in its bezel.
       + dial('clock', -0.135, centreY, 0.035, [['hours', 126], ['minutes', 17]], sweep(0, 270, 4))
-      + [
-        k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
+      + std.flattenArrays([
+        dial('blank_' + i, [-0.045, 0.045, 0.135][i], centreY, 0.035, [], [])
         for i in [0, 1, 2]
-      ], {
+      ])
+      // The six switches' toggles in a row on the facia under the centre board, each a lever out of its nut; their
+      // bodies behind the facia are weighed with it (`classic_4x4.fittings.libsonnet`).
+      + std.flattenArrays([
+        local z = -0.15 + 0.06 * i;
+        local y = centreY - 0.075;
+        [
+          k.turned('switch_nut_' + i, 'bezel', 'x', k.disc(0.008, face - 0.004, face), [0, y, z]),
+          box('switch_' + i, 'bezel', [face - 0.024, y - 0.003, z - 0.003], [face - 0.004, y + 0.003, z + 0.003]),
+        ]
+        for i in std.range(0, 5)
+      ]), {
         board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white', cowl: 'plastic-black',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
