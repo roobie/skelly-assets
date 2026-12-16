@@ -3,7 +3,7 @@
 // are estimates.
 {
   id: 'mbt',
-  rear: -3.85, nose: 3.85, belly: 0.5, floor: 0.58, shelf: 1.22, roof: 1.65, roofTop: 1.7,
+  rear: -3.85, nose: 3.85, belly: 0.5, floor: 0.58, shelf: 1.22, roof: 1.65, roofTop: 1.6875,
   // The lower hull's sides between the tracks, the upper hull's over them, and the skirts outside them.
   wall: 0.92, side: 1.8, skirt: 1.86,
   // The nose's tip, where the upper glacis meets the roof, and where the lower glacis meets the belly.
