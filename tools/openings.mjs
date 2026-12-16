@@ -27,7 +27,7 @@ const GAP_AREA = 1e-12;
  * @property {Motion | undefined} [motion]
  */
 /** @typedef {{ position: Vec3; normal: Vec3; up: Vec3 }} Frame */
-/** @typedef {{ id: string; frame: Frame; envelope: Box }} Opening */
+/** @typedef {{ id: string; frame: Frame; envelope: Box; exit?: Vec3 | undefined }} Opening */
 /** @typedef {readonly Vec3[]} Corners the eight corners of a box, bit i of the index choosing max over min on axis i */
 /** @typedef {readonly [number, number]} Point2 */
 
@@ -128,7 +128,7 @@ const cornersOf = ({ min, max }) =>
  * @param {ModelSite} site
  * @returns {Pose}
  */
-function placement({ at, mirror }) {
+export function placement({ at, mirror }) {
   const flip = (/** @type {number} */ axis) => (mirror && axis === MODEL_LATERAL ? -1 : 1);
   return [flip(0), 0, 0, 0, flip(1), 0, 0, 0, flip(2), at[0], at[1], at[2]];
 }
