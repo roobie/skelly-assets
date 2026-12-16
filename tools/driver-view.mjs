@@ -9,8 +9,8 @@
 // `--fov` is the views' vertical field of view in degrees and `--wide` the wider one a game may draw the view ahead at;
 // `--sites` keeps only a vehicle's sites starting with a prefix (site/lookOptions.mjs), so what one part hides of the
 // view can be drawn on its own, and `--smooth` draws the smooth copy (docs/decisions/0020-smooth-copy.md), so what the
-// voxels add to a part's shape shows against the shape authored. Writes <out>/<vehicle>.<view>.png and <out>/<vehicle>.views.json, where each view's eye
-// and direction stand in the model frame.
+// voxels add to a part's shape shows against the shape authored. Writes <out>/<vehicle>.<view>.png and
+// <out>/<vehicle>.views.json, where each view's eye and direction stand in the model frame.
 /** @import { EyeLook } from './look.mjs' */
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Forward } from './packages/thing-core/src/frame.ts' */
