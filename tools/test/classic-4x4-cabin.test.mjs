@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { meshForSolid } from '../packages/construct/src/shapes/mesh.ts';
+import { compound } from '../packages/thing-authoring-tool/src/families/compound.ts';
+import { fillVoxels } from '../packages/thing-export/src/voxelize.ts';
 import { itemAt } from './itemAt.mjs';
 import { clipOf } from './pieces.mjs';
 
@@ -109,4 +112,32 @@ test('the classic 4x4 glasshouse faces stand on voxel lines at the waist and the
       }
     }
   }
+});
+
+test('the classic 4x4 roof frame draws no voxel of its own, so none shows under the headliner', () => {
+  /** @type {{ params: Record<string, string>; turnedSides: number; facets: number }} */
+  const shell = JSON.parse(
+    evaluateJsonnet(`
+local settings = import 'models/item-settings.libsonnet';
+local rows = std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet'));
+{
+  params: [row for row in rows if row.id == 'classic_4x4_shell'][0].parts[0].params,
+  turnedSides: settings.turnedSides,
+  facets: settings.facets,
+}`),
+  );
+  const solids = compound(shell.params, shell.turnedSides);
+  const frame = solids.filter(({ id }) => /^roof_(header|bow)_/.test(id));
+  assert.ok(frame.length > 0, 'the shell draws a roof frame');
+  // The shell stands at the vehicle's origin, so its lattice is anchored there.
+  const fill = fillVoxels(
+    solids.map((solid) => meshForSolid(solid, 0, shell.facets)),
+    grain,
+    [0, 0, 0],
+  );
+  for (const solid of frame) {
+    assert.ok(fill.measures[solids.indexOf(solid)] !== undefined, `${solid.id} still fills voxels to weigh it by`);
+  }
+  const shown = fill.cells.keys().filter((key) => frame.includes(itemAt(solids, fill.cells.get(key) ?? -1)));
+  assert.equal(shown.length, 0, 'the roof and headliner take every voxel the frame shares with them');
 });

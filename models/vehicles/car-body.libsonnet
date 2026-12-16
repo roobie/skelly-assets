@@ -33,9 +33,11 @@ local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
   // (`kit.libsonnet`, `weigh`). `s.partPieces` adds, to the parts it names by suffix, the pieces a function of what the
-  // part draws gives, for what a car fits inside a shared panel, such as a door's hardware.
+  // part draws gives, for what a car fits inside a shared panel, such as a door's hardware. They come first: a voxel two
+  // pieces fill takes the later piece's slot, so a fitting that shares a voxel layer with the panel it hides in, as a
+  // roof bow does with a roof only two voxels thick, would otherwise show through the panel's face.
   local part(suffix, label, massKg, drawn, finish, anchors={}, motion=null) =
-    local pieces = drawn + std.get(std.get(s, 'partPieces', {}), suffix, function(drawn) [])(drawn);
+    local pieces = std.get(std.get(s, 'partPieces', {}), suffix, function(drawn) [])(drawn) + drawn;
     local materials = std.get(std.get(s, 'partMaterials', {}), suffix);
     local massOf = if materials == null then massKg else k.weigh(pieces, materials.slots, std.get(materials, 'pieces', {}));
     k.compound(id + suffix, massOf, pieces, finish, anchors, motion) + { title: title + ' ' + label },

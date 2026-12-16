@@ -1,6 +1,7 @@
 // What the classic 4x4 draws under the shared body's roof skin (`car-body.libsonnet`, `s.partPieces`): a header across
 // its front edge over the windscreen and one across its rear edge over the tailgate, and bows across between them,
-// each running between the cant rails inside the roof's thickness, so none shows. The headers are closed boxes of the
+// each running between the cant rails inside the roof's thickness. The roof is only two voxels thick, so they share its
+// voxels and the headliner's, which the shell gives its own pieces, and none shows. The headers are closed boxes of the
 // frame's steel and the bows a pressed hat section of it, 40 mm across its crown with 20 mm sides and 12 mm flanges,
 // about 125 mm² of 1.2 mm steel; their number and sections are estimates, as no source gives the early two-door's.
 local k = import 'kit.libsonnet';
