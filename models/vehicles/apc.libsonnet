@@ -28,6 +28,11 @@ local roofHoles = [driverHole, k.ringHole(s.turretX, s.ring.inner), cupolaHole]
                   + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]];
 // The driver climbs out forward, away from the turret.
 local driverOpening = opening.hatch('driver_hatch', driverHole, s.roofTop, s.roof, [1, 0, 0], k.grain);
+// The squad climbs out to the side.
+local squadHole(side) = k.hatchHole(s.squadHatch.x, side * s.squadHatch.z, s.hatch.radius);
+local squadOpenings = [opening.hatch('squad_hatch_' + name[0], squadHole(name[1]), s.roofTop, s.roof, [0, 0, name[1]], k.grain) for name in [['near', 1], ['far', -1]]];
+// The ramp's door fills the rear frame, between its posts and from its sill to its header.
+local rampOpening = opening.endDoor('ramp', { z: [-0.62, 0.62], y: [0.81, 2.19], inner: s.rear, outer: s.rear - 0.14 }, k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   k.compound('apc_hull_belly', 1660, [
     k.xPrism('v_hull', 'paint', [[s.belly, -0.55], [0.8, -s.wall], [s.floor, -s.wall], [s.floor, s.wall], [0.8, s.wall], [s.belly, 0.55]], [s.rear, 2.81]),
@@ -52,7 +57,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull nose' },
   k.compound('apc_hull_roof', 790,
              k.holed(box('plate', 'paint', [s.rear, s.roof, -s.sideTop], [2.56, s.roofTop, s.sideTop]), roofHoles),
-             paint) + { title: 'APC hull roof' } + opening.ports([driverOpening]),
+             paint) + { title: 'APC hull roof' } + opening.ports([driverOpening] + squadOpenings),
   k.compound('apc_hull_rear', 175, [
     box('sill', 'paint', [s.rear - 0.14, s.belly, -s.wall], [s.rear, 0.81, s.wall]),
     box('header', 'paint', [s.rear - 0.14, 2.19, -s.sideTop], [s.rear, s.roofTop, s.sideTop]),
@@ -61,7 +66,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
     box('bumper', 'steel', [s.rear - 0.19, 0.72, 0.65], [s.rear - 0.125, 0.81, 1.2]),
     // Under the ramp's pins, reaching out from the sill.
     box('ramp_bracket', 'steel', [s.rear - 0.22, 0.75, s.rampPinZ - 0.04], [s.rear - 0.14, 0.81, s.rampPinZ + 0.04]),
-  ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull rear' },
+  ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull rear' } + opening.ports([rampOpening]),
   k.compound('apc_ramp', 120, [
     box('plate', 'paint', [s.rear - 0.19, 0.81, -0.62], [s.rear - 0.125, 2.19, 0.62]),
     box('rib_low', 'paint', [s.rear - 0.23, 1.1, -0.5], [s.rear - 0.19, 1.16, 0.5]),

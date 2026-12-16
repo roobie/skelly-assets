@@ -4,6 +4,7 @@
 // hull's line and its thickness goes inward, so a fitting seated on the line sits on the plate and the plates meet
 // without crossing. The vehicle draws its own rear, skirts and stowage, which differ by role.
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
 local track = import 'track-kit.libsonnet';
@@ -69,7 +70,14 @@ local tailLampDepth = 0.06;
 // The roof is open under the driver's hatch, under the vehicle's `roofHatches`, from `k.hatchHole`, and inside the
 // turret ring, so an open turret hatch looks down into the hull rather than onto its roof. A hole may reach forward
 // past the roof into the upper glacis's top, so the glacis is cut by the same holes.
-local rows(s, title, roofHatches=[]) =
+// The driver climbs out forward, away from the turret; `roofOpenings` are the vehicle's own openings in the roof.
+local roofHatch(s, id, hole, exit) = opening.bakedHatch(id, hole, s.roofTop, s.roof, exit, k.grain);
+local driverOpening(s) = roofHatch(s, 'driver_hatch', k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), [1, 0, 0]);
+// A spec whose driver lid does not cover its baked cutout, so the build cannot prove the crossing, sets
+// `driverOpeningUnproved`; the lid is not moved to make it.
+local driverOpened(s) = !std.get(s, 'driverOpeningUnproved', false);
+local driverOpenings(s) = if driverOpened(s) then [driverOpening(s)] else [];
+local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
   local holes = [k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
                 + roofHatches;
@@ -90,7 +98,7 @@ local rows(s, title, roofHatches=[]) =
   local wallFront =
     if upperAtX(s.lowerGlacisX)[1] < s.shelf then [upperAtX(s.lowerGlacisX), upperAtY(s.shelf)] else [[s.lowerGlacisX, s.shelf]];
   assert f.x[1] <= upperAtY(s.roof - 0.02)[0] : s.id + "'s fuel tank reaches into the upper glacis";
-  [
+  opening.fit([
     // The lower hull between the tracks: its belly, floor and side walls.
     k.compound(s.id + '_hull_belly', s.massKg.belly, [
       k.xPrism('belly', 'paint', [[s.belly, -s.wall + a.chine], [s.floor, -s.wall], [s.floor, s.wall], [s.belly, s.wall - a.chine]], [back(s), s.lowerGlacisX]),
@@ -180,9 +188,9 @@ local rows(s, title, roofHatches=[]) =
       box('case', 'casting', [t.offset - t.length / 2, -below, -t.width / 2], [t.offset + t.length / 2, t.above, t.width / 2]),
       k.turned('output_shafts', 'shaft', 'z', k.disc(t.shaft, -innerWall(s), innerWall(s))) + { sides: 12 },
     ], { casting: 'steel-grey', shaft: 'steel-spall-black' }) + { title: title + ' transmission' },
-  ];
+  ], s.id + '_hull_roof', driverOpenings(s) + roofOpenings);
 
-local sites(s) =
+local sites(s, roofOpenings={}) =
   local roadWheels = [w for w in tracks[s.track].wheels if w.key == 'roadWheel'];
   local sprocket = sprocketOf(s);
   local floor = floorTop(s);
@@ -190,7 +198,7 @@ local sites(s) =
   [
     one('belly', s.id + '_hull_belly'),
     one('nose', s.id + '_hull_nose'),
-    one('roof', s.id + '_hull_roof'),
+    one('roof', s.id + '_hull_roof', openings={ [o.id]: o.id for o in driverOpenings(s) } + roofOpenings),
     one('engine_deck', s.id + '_engine_deck'),
     one('turret_ring', s.id + '_turret_ring', [s.turretX, s.roofTop, 0]),
   ] + turret.sites(s.turret, turretAt(s), 'assembly')
@@ -218,6 +226,7 @@ local sites(s) =
   // turret rows.
   rows: rows,
   sites: sites,
+  roofHatch: roofHatch,
   // The height of the floor deck's top, for what the vehicle stands on it.
   floorTop: floorTop,
   // The height of the shelf's top, for what the vehicle hangs on the sponson's edge.

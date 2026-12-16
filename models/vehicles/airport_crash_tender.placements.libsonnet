@@ -36,7 +36,7 @@ local engineSites =
   // The engine is fitted as an assembly so its air box can hang under the rail. The transfer case splits the drive: the
   // rear shaft takes the prop shaft's place and the front shaft runs forward to the front axle's offset differential.
   sites: site.adjust(
-    t.fittings(site.kit, id, s),
+    t.sites(id, s),
     drop=['engine'],
     over={ prop_shaft_0: { part: id + '_rear_shaft', at: [middle(s.rearShaft), s.propShaftY, 0] } },
     add=engineSites + [

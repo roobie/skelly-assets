@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local h = import 'helicopter-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'air_ambulance.spec.libsonnet';
 local box = k.box;
 local turned = k.turned;
@@ -66,7 +67,9 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.bow('mid_bow', s.body, s.doorMid)
              + h.bow('rear_bow', s.body, s.doorRear)
              + frontDoor.post('mid_lip', 'paint'),
-             { paint: s.paint }) + { title: 'Air ambulance roof' },
+             { paint: s.paint }) + { title: 'Air ambulance roof' } + opening.ports(
+    h.doorway('front_door', s.body, [s.doorMid + 0.1, 1.2], k.grain, h.skinThick)
+    + h.doorway('sliding_door', s.body, [-0.6, 0.5], k.grain, h.skinThick)),
   k.compound('air_ambulance_cabin_rear', 90,
              skin('roof', 'paint', [s.tail, s.doorRear - 0.035], [-48, 48], 32)
              + flanks('lower', 'accent', [s.tail, cross.field[0]], [72, 90])

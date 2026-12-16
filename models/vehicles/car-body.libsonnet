@@ -10,6 +10,8 @@ local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
 local carShape = import 'car-shape.libsonnet';
+local opening = import 'opening.libsonnet';
+local site = import 'site.libsonnet';
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against. A split
 // tailgate's lower half drops until it lies flat.
 local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85, lowerTailgate: 90 };
@@ -24,6 +26,9 @@ local inside(s) = {
 // The near leg that carries the body's front, from the bulkhead to the nose beside the engine. A body on a ladder chassis
 // (`s.ladderChassis`) draws none, since its chassis's front rails stand there instead.
 local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'railHalf', 0.55)], [carShape(s).nose, 0.42 + std.get(s, 'lift', 0), std.get(s, 'legOuter', 0.62)]);
+// The side doors a car's shell frames a doorway for. A two-door has no rear one, and a sliding rear door has no motion
+// to shut an opening.
+local doorIds(s) = ['front_door'] + (if std.get(s, 'twoDoor', false) || std.get(s, 'slidingRearDoor', false) then [] else ['rear_door']);
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
@@ -375,7 +380,16 @@ local pressings(id, title, s) = {
       box('handle', 'trim', [s.rear + 0.04, s.rearSill + 0.13, -0.12], [s.rear + 0.05, s.rearSill + 0.18, 0.12]),
     ] + shape.across('glass', 'glass', clearWaist([[s.tailWaist - 0.01, s.waist], [s.tailWaist + 0.03, s.waist], [s.tailWaist + 0.03 + glazedRise * s.dLean, glazedTop], [s.tailWaist - 0.01 + glazedRise * s.dLean, glazedTop]]), s.hatchSide - 0.02) + tailgatePins, paint, motion=k.motion.hinge(tailgatePins, 'rear', opens.tailgate)),
   ]),
-  pressings: rows,
+  // A door's doorway runs from the door's trailing edge to short of its pins, because the door's glass reaches this far
+  // inboard of them and swings into the cutout as the door opens. It stops at the waist, where the door's skin does: a
+  // grain higher the open door's glass already stands in the volume, and higher still the shut glass, leaning inboard,
+  // leaves the tested slab.
+  local doorway(trailing, pins) = { x: [trailing, pins - (s.side - s.glassIn)], y: [s.floor, s.waist], inner: s.skin, outer: s.side },
+  local doorways = std.flattenArrays([
+    opening.doors(door, if door == 'front_door' then doorway(s.bFront, s.cowl) else doorway(s.rearDoorArch, rearDoorFront), grain)
+    for door in doorIds(s)
+  ]),
+  pressings: opening.fit(rows, id + '_shell', doorways),
 }.pressings;
 // `pressings` are every panel the spec presses; `rows` leave out those the car borrows. A car pressing a panel of its
 // own in place of one of these opens it to the same stop, `opens`.
@@ -384,6 +398,8 @@ local pressings(id, title, s) = {
   pressings(id, s): pressings(id, '', s),
   rows(id, title, s): k.unborrowed(id, s, pressings(id, title, s)),
   opens: opens,
+  // The shell site's `openings`: each doorway the shell frames, bound to the door that shuts it.
+  openings(s): site.doors(doorIds(s)),
   inside: inside,
   chassisLeg: chassisLeg,
 }

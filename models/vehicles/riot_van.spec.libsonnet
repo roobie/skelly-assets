@@ -5,7 +5,7 @@ van.cab + van.saloonFloor + {
   rear: -3.2, rearAxle: -1.98, panLow: 0.42,
   roof: 2.6, canton: 2.48, doorTop: 2.2,
   shellMass: 1550, paint: 'paint-white',
-  bulkhead: false, slideGlass: true, rearGlass: true,
+  bulkhead: false, slideGlass: true, rearGlass: true, sideDoorway: true, rearDoorway: true,
   // The side door's inner face clears the window grilles on the rear wall as well.
   slidePlug: 0.16,
   windows: [[-3.0, -2.4], [-2.3, -1.7], [-1.6, -1.1], [-1.0, -0.1]],

@@ -10,7 +10,11 @@ local floorTop = b.belly + b.wall;
 local bench(id, x, z) = site.pair(id, 'apc_scifi_wheeled_bench', [x, floorTop, z]);
 {
   title: 'Sci-fi wheeled carrier',
-  sites: [one(id) for id in ['hull', 'roof', 'glacis', 'vision_block', 'ramp', 'side_door', 'driver_seat', 'controls', 'locker', 'rack', 'weapon_station', 'cannon', 'sights', 'periscopes']]
+  sites: [
+      site.one('hull', 'apc_scifi_wheeled_hull', openings={ ramp: 'ramp', side_door: 'side_door' }),
+      site.one('roof', 'apc_scifi_wheeled_roof', openings=site.doors(['hatch'])),
+    ]
+    + [one(id) for id in ['glacis', 'vision_block', 'ramp', 'side_door', 'driver_seat', 'controls', 'locker', 'rack', 'weapon_station', 'cannon', 'sights', 'periscopes']]
     + pair('grab_rail')
     + pair('launcher')
     // The near side has the side door between the arches, so the pannier and the bay's bench are fitted on the far side

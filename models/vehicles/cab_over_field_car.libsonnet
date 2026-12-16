@@ -1,5 +1,6 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local spareCarrier = import 'spare-carrier.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local s = import 'cab_over_field_car.spec.libsonnet';
@@ -203,7 +204,15 @@ local windscreenHigh = s.screenHigh;
 local screenSection(name, slot, low, high, z) = section(name, slot, plus(frontLine, -0.03), frontLine, low, high, z);
 local spring(i, reach, y) = box('leaf_' + i, 'steel', [-reach, y, s.springZ - 0.035], [reach, y + 0.02, s.springZ + 0.035]);
 
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+// A door's doorway stops short of its knuckles by the door's depth at them, because the door's inner face swings forward
+// into the cutout as it opens. The cab door's doorway starts at its step's aft edge, where the hull's nib fills the
+// corner below the door's diagonal. The volume runs a grain deeper than the door so it spans a collision lattice plane.
+local doorway(name, x, y) = opening.doors(name, { x: [x[0], x[1] - (s.skin + s.voxel / 2)], y: y, inner: s.side - s.skin - s.voxel, outer: s.side }, s.voxel);
+// The rear door's volume runs up to the belt, below which its skin is upright; the raked upper door leans out of any
+// box. It stops short of the door's pins, a hand outboard of its hinge edge, by the door's depth.
+local rearDoorway = opening.endDoor('rear_door', { z: [-rd.half + s.skin + s.voxel, rd.half], y: [rd.low, s.belt], inner: s.rear + s.skin, outer: s.rear }, s.voxel);
+local doorways = doorway('cab_door', [d.stepAft, d.fore], [d.step, s.belt]) + doorway('side_door', [e.rear, e.fore], [e.low, s.belt]) + [rearDoorway];
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }) + spareCarrier.hub(s.spareWheel),
   // The spare is the car's own road wheel stowed on the carrier (`spare-carrier.libsonnet`).
   part('_spare_wheel_carrier', 'spare wheel carrier', s.mass.spareCarrier, [spareCarrier.plate(0.12, 'boss')], { boss: wheelFinish.boss })
@@ -340,4 +349,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('plank', 'seat', [-0.45, 0, -0.17], [0.45, 0.05, 0.17]),
     box('back', 'seat', [-0.45, 0, 0.15], [0.45, 0.55, 0.19]),
   ], { seat: 'polymer-black' }),
-])
+], id + '_hull', doorways))

@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'combine_harvester.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -11,7 +12,10 @@ local doorHeight(share) = s.cabFloor + 0.04 + share * (s.cabRoof - 0.08 - s.cabF
 local doorPins = k.hingePins('hinge', 'y', [door + 0.01, doorHeight(0.1), s.cabSide + k.grain],
                              [door + 0.01, doorHeight(0.9), s.cabSide + k.grain]);
 local polar(r, degrees) = [s.reel[0] + r * std.cos(degrees * std.pi / 180), s.reel[1] + r * std.sin(degrees * std.pi / 180)];
-frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
+// The door's inner face swings into the cutout as it opens, so the doorway starts that depth past its pins; its volume
+// runs a grain deeper than the door so it spans a collision lattice plane.
+local doorway = opening.door('cab_door', { x: [door + 0.01 + 0.04 + k.grain, s.cabFront - 0.06], y: [s.cabFloor + 0.04, s.cabRoof - 0.14], inner: s.cabSide - 0.04 - k.grain, outer: s.cabSide }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, opening.fit([
   k.compound('combine_harvester_body', s.shellMass, [
     box('main', 'paint', [s.bodyRear + 0.32, s.sill, -s.side], [s.bodyFront, s.shoulder, s.side]),
     box('top_deck', 'dark', [s.bodyRear, s.shoulder, -s.side], [s.tankRear, s.shoulder + 0.06, s.side]),
@@ -141,4 +145,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
     prism('hood', 'dark', [[s.bodyRear - 0.42, 0.72], [s.bodyRear + 0.34, 0.72], [s.bodyRear + 0.34, 1.26], [s.bodyRear - 0.3, 1.26]], [-0.86, 0.86]),
     box('chute', 'steel', [s.bodyRear - 0.5, 0.68, -0.82], [s.bodyRear - 0.2, 0.74, 0.82]),
   ], { dark: 'paint-charcoal', steel: 'steel-galvanised' }) + { title: 'Combine harvester straw chopper' },
-])
+], 'combine_harvester_cab', [doorway]))

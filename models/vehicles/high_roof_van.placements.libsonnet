@@ -4,5 +4,5 @@ local s = import 'high_roof_van.spec.libsonnet';
 {
   title: 'High-roof van',
   overlaps: van.engineSeat,
-  sites: van.fittings(site.kit, 'high_roof_van', s),
+  sites: van.sites('high_roof_van', s),
 }

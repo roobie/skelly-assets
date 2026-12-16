@@ -4,6 +4,8 @@
 // A spec with `bonnet` gets a bonneted cab with wings; without it the cab sits over the engine with its wheel
 // arches in the cab skirts. `crew` gives a second door pair at `[rear, front]`.
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
+local site = import 'site.libsonnet';
 local wheelKit = import 'wheel-kit.libsonnet';
 local cooling = import 'cooling-kit.libsonnet';
 local fuelTank = import 'fuel-tank-kit.libsonnet';
@@ -290,7 +292,12 @@ local pressings(id, title, s0) = {
     box('crew_rear', 'paint', [s.cabBack, s.floor, s.skin], [s.crew[0], s.windowTop, s.side]),
     jamb('crew_rear_jamb', s.crew[0]),
   ])),
-  pressings: rows,
+  // A door's doorway stops short of its pins by the door's depth at them, because the door's inner face swings forward
+  // into the cutout as it opens, and a grain more for the lattice its collision is baked on.
+  local doorway(id, rear, front) = opening.doors(id, { x: [rear, front - (s.side + 2 * k.grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, k.grain),
+  local doorways = doorway('door', s.doorRear, s.doorFront)
+    + (if s.crew != null then doorway('crew_door', s.crew[0], s.crew[1]) else []),
+  pressings: opening.fit(rows, id + '_cab', doorways),
 }.pressings;
 local rows(id, title, s0) = k.unborrowed(id, spec(s0), pressings(id, title, s0));
 local items(kit, id, name, s0) =
@@ -362,6 +369,11 @@ local laid(kit, id, s0) = local s = spec(s0); local fitting = kit.fitting; local
   + (if s.bonnet != null then [fitting('bonnet', part('_bonnet'), origin, ['chassis'])] + pair('wing', part('_wing'), origin, on(['chassis'])) else [])
   + (if s.crew != null then pair('crew_door', part('_crew_door'), origin, on(['cab'])) else []);
 local fittings(kit, id, s0) = k.painted(id, spec(s0), pressings(id, '', s0), laid(kit, id, s0));
+// The sites of `fittings`, with each opening the rows frame cut in the cab bound to the door that shuts it: a game's kit
+// places no opening, so this is the one place the bindings are given.
+local sites(id, s0) =
+  local doors = ['door'] + (if spec(s0).crew != null then ['crew_door'] else []);
+  site.adjust(fittings(site.kit, id, s0), { cab: { openings: site.doors(doors) } });
 // A strip along both cab sides from `y[0]` to `y[1]`, standing a grain proud of the skin and so no further out than the
 // door pins. The cab's part holds its lengths between the doors; each door's length is a part of its own that rides
 // that door, so the strip opens with it, standing off the skirt below the door that it swings out across.
@@ -404,6 +416,7 @@ local bodySites(kit, sites, id, s0) =
   rows: rows,
   items: items,
   fittings: fittings,
+  sites: sites,
   bodySites: bodySites,
   doorTail(s0, rear, front): doorTail(spec(s0), rear, front),
   stripe: stripe,

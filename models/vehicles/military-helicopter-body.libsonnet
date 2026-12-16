@@ -3,6 +3,7 @@
 // are drawn once, in `military_transport_helicopter.libsonnet`, because every hull here seats them in the same places.
 local k = import 'kit.libsonnet';
 local h = import 'helicopter-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local site = import 'site.libsonnet';
 local box = k.box;
 local fitted = 'military_transport_helicopter';
@@ -80,7 +81,9 @@ local runsOn(s) = s.sectionEnd < s.bulkhead;
                  + wall('cabin_roof', 'paint', door, [-s.cabinArc, s.cabinArc], step=0.7)
                  + wall('cabin_rear', 'paint', [s.bulkhead, door[0]], h.dome, step=0.25)
                  + h.loft('bulkhead', 'paint', s.body, x=[s.bulkhead, s.bulkhead + 0.05], arc=h.dome, step=0.05, sides=24),
-                 finishes) + { title: title + ' roof' },
+                 finishes) + { title: title + ' roof' } + opening.ports(
+        h.doorway('cabin_door', s.body, [door[0] + 0.3, door[1] - 0.3], k.grain)
+        + (if doored(s) then h.doorway('cockpit_door', s.body, [cockpit[0] + 0.6, cockpit[1] - 0.3], k.grain) else [])),
       k.compound(id + '_windscreen', 30,
                  wall('near', 'glass', s.windscreen, [3, s.windscreenArc])
                  + wall('far', 'glass', s.windscreen, [-s.windscreenArc, -3]),
@@ -147,7 +150,7 @@ local runsOn(s) = s.sectionEnd < s.bulkhead;
     [
       one('belly', id + '_belly'),
       one('tail_cone', id + '_tail_cone'),
-      one('roof', id + '_roof'),
+      one('roof', id + '_roof', openings=site.doors(['cabin_door'] + (if doored(s) then ['cockpit_door'] else []))),
       one('windscreen', id + '_windscreen'),
       one('engine_cowling', id + '_engine_cowling'),
       one('tail_boom', id + '_tail_boom'),

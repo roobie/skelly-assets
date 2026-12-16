@@ -7,6 +7,8 @@
 // draws itself: each gets the lip a hung door's trailing edge needs behind it.
 local k = import 'kit.libsonnet';
 local box = k.box;
+local opening = import 'opening.libsonnet';
+local site = import 'site.libsonnet';
 local prism = k.prism;
 // Whole grains, because a thinner strip rounds to nothing on some walls and to a grain on others, and speckles.
 local grain = 1 / 32;
@@ -427,7 +429,26 @@ local pressings(id, title, s0) = {
       for i in std.range(0, std.length(s.bands) - 1)
     ]), finish) + { title: title + ' box' },
   ] else []),
-  out: rowsOut,
+  // The cab's doorways, one per front door, and the sliding side door's where `s.sideDoorway` says seats lie behind it.
+  // The front doorway stops short of the door's pins by the door's depth at them, because the door's inner face swings
+  // forward into the cutout as it opens. The side door's frames are in the box on a box body, and in the shell otherwise.
+  local frontDoorways = opening.doors('front_door', { x: [frontDoorRearOf(s), frontDoorFrontOf(s) - (s.side + grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, grain),
+  local sideDoorway = opening.door('side_door', { x: [s.slideRear, slideFront], y: [b.floor, b.doorTop], inner: b.skin, outer: b.side }, grain),
+  // A rear leaf's volume stops short of its hinge by the leaf's depth there, as the front doorway does.
+  local rearDoorways = [
+    opening.endDoor('rear_door_' + side[0], {
+      z: std.sort([side[1] * 0.005, side[1] * (b.hatchSide - 0.05 - grain)]),
+      y: [b.rearSill + k.swingGap, b.doorTop - k.swingGap],
+      inner: tail + 0.05,
+      outer: tail,
+    }, grain)
+    for side in [['near', 1], ['far', -1]]
+  ],
+  out: opening.fit(
+    opening.fit(rowsOut, id + '_shell', frontDoorways),
+    id + (if isBox then '_box' else '_shell'),
+    (if std.get(s, 'sideDoorway', false) then [sideDoorway] else []) + (if std.get(s, 'rearDoorway', false) then rearDoorways else []),
+  ),
 }.out;
 local rows(id, title, s0) = k.unborrowed(id, withCab(s0), pressings(id, title, s0));
 {
@@ -508,6 +529,17 @@ local rows(id, title, s0) = k.unborrowed(id, withCab(s0), pressings(id, title, s
     over: { rear_axle: { part: $.electricAxle } },
     add: [(import 'site.libsonnet').one('grille_panel', 'electric_van_grille_panel')],
   }),
+  // The sites of `fittings`, with each opening the rows frame bound to the closure that shuts it: a game's kit places no
+  // opening, so this is the one place the bindings are given.
+  sites(id, s0):
+    local s = withCab(s0);
+    local sideDoor = std.get(s, 'sideDoorway', false);
+    local box = std.objectHas(s, 'box');
+    local sideBound = if sideDoor then { side_door: 'side_door' } else {};
+    local rearBound = if std.get(s, 'rearDoorway', false) then site.doors(['rear_door']) else {};
+    site.adjust(self.fittings(site.kit, id, s0), {
+      shell: { openings: site.doors(['front_door']) + (if box then {} else sideBound + rearBound) },
+    } + (if box then { box: { openings: sideBound + rearBound } } else {})),
   // The fittings every van shares; a sibling adds its seats behind the cab, cargo and extras.
   // Fittings read only the pressings' geometry and paint, so they carry no title.
   fittings(kit, id, s0): k.painted(id, withCab(s0), pressings(id, '', s0), (

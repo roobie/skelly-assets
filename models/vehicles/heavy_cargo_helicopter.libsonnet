@@ -2,6 +2,7 @@ local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local h = import 'helicopter-kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'heavy_cargo_helicopter.spec.libsonnet';
 local box = k.box;
 local square = 3.5;
@@ -71,7 +72,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + wall('screen_sill_near', 'paint', s.windscreen, [s.screenArc, 90])
              + wall('screen_sill_far', 'paint', s.windscreen, [-90, -s.screenArc])
              + h.loft('nose_top', 'paint', s.body, x=[s.windscreen[1], s.nose], arc=h.dome, sides=32, square=square),
-             finishes) + { title: 'Heavy cargo helicopter fuselage' },
+             finishes) + { title: 'Heavy cargo helicopter fuselage' }
+  + opening.ports(h.doorway('crew_door', s.body, [5, 5.45], k.grain, 0.0875, square)),
   k.compound('heavy_cargo_helicopter_tail_section', 700,
              wall('wall', 'paint', [s.tail, s.floorRear], h.dome, step=0.09)
              // The flanks below the waist close the side under the shut ramp; they end while still outboard of the

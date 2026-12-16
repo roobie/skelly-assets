@@ -5,7 +5,7 @@ local wheel = 'utility_4x4_wheel';
   title: 'Utility 4x4',
   sites: [
     site.one('frame', 'utility_4x4_frame'),
-    site.one('hull', 'utility_4x4_hull'),
+    site.one('hull', 'utility_4x4_hull', openings=site.doors(['front_door', 'rear_door'])),
     site.one('hood', 'utility_4x4_hood'),
     site.one('face', 'utility_4x4_face'),
     site.one('guard', 'utility_4x4_guard'),

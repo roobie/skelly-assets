@@ -19,7 +19,7 @@ function(id, s, o={})
   local part(suffix) = k.partId(id, s, suffix);
   local fitted = { name: 'i4_petrol', at: [s.frontAxle - 0.02, 0.28, 0] } + std.get(o, 'engine', {});
   local sites = [
-    one('shell', part('_shell')),
+    one('shell', part('_shell'), openings=body.openings(s)),
     one('windscreen', part('_windscreen')),
     if std.get(s, 'boot', false) then one('boot_lid', part('_boot_lid')) else one('tailgate', part('_tailgate')),
     one('bonnet', part('_bonnet')),
@@ -44,7 +44,7 @@ function(id, s, o={})
   + pair('front_wheel', tyre, [s.frontAxle, hub, wheelZ])
   + pair('rear_wheel', tyre, [s.rearAxle, hub, wheelZ])
   + pair('front_seat', 'front_seat', [0.05, s.floor, 0.37])
-  + pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.66, 0.62)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.44]);
   k.painted(id, s, body.pressings(id, s), site.adjust(sites, std.get(o, 'over', {}), std.get(o, 'drop', []), std.get(o, 'add', [])))

@@ -4,7 +4,7 @@ local s = import 'food_truck.spec.libsonnet';
 {
   title: 'Food truck',
   overlaps: van.engineSeat,
-  sites: van.fittings(site.kit, 'food_truck', s) + [
+  sites: van.sites('food_truck', s) + [
     site.one('counter', 'food_truck_counter'),
     site.one('awning', 'food_truck_awning'),
     site.one('kitchen', 'food_truck_kitchen'),

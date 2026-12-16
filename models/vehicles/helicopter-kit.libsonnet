@@ -4,6 +4,7 @@
 // keel (180) and on round the far side (270), so [-90, 90] is the part above the waist and [90, 270] the part below.
 local k = import 'kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 
 local turn(o, a, b) = (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 local unwound(chain, p) =
@@ -265,6 +266,29 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
                + pins,
                { glass: 'glass-clear', frame: paint },
                motion=k.motion.hinge(pins, 'near', opens)),
+  // The doorway a side door leaves, as far as an upright volume proves it, over the stretch `x` where the body's
+  // half-width hardly changes. Its height stops where the wall, curving in above the waist, no longer crosses a plane a
+  // cell inside the waist's inner face. Its depth reaches the wall's inner face at the top of that height, where the
+  // wall has curved furthest in, so the crossing spans the whole wall everywhere on the rectangle.
+  // Both sides' ports are `<id>_near` and `<id>_far`.
+  doorway(id, stations, x, grain, thick=0.075, square=2.4)::
+    local sorted = ordered(stations);
+    local samples = [sectionOf(sorted, x[0] + (x[1] - x[0]) * i / 8) for i in std.range(0, 8)];
+    local outer = std.foldl(std.min, [section.half for section in samples], 1e9);
+    local inner = std.foldl(std.max, [section.half for section in samples], -1e9) - thick;
+    local plane = std.ceil(inner / grain) * grain + grain;
+    local rise(section) = (section.top - section.waist) * std.pow(1 - std.pow(plane / section.half, square), 1 / square);
+    local low = std.foldl(std.max, [section.waist for section in samples], -1e9);
+    local up = std.foldl(std.min, [rise(section) for section in samples], 1e9);
+    // The wall's innermost reach over the rectangle is at its top edge, where the wall has curved furthest in and
+    // slants most: its inner face lies `thick` along the surface normal inside the outline, and the slices that
+    // approximate it reach a cell further, so the volume runs a cell deeper than that.
+    local across(section, y) =
+      local u = std.min(y / (section.top - section.waist), 0.999);
+      local slope = (section.half / (section.top - section.waist)) * std.pow(u, square - 1) * std.pow(1 - std.pow(u, square), 1 / square - 1);
+      section.half * std.pow(1 - std.pow(u, square), 1 / square) - thick * std.sqrt(1 + slope * slope);
+    local deepest = std.foldl(std.min, [across(section, low + up - section.waist + thick) for section in samples], 1e9) - grain;
+    opening.doors(id, { x: x, y: [low, low + up], inner: std.min(inner, deepest), outer: outer }, grain),
   // The lip the post behind `door` draws to meet the door's trailing edge.
   doorPost(id, stations, rear, front, roofArc):: frontHinged(stations, rear, front, [roofArc + seam, waist(stations, [rear, front])]).post(id, 'paint'),
   seam: seam,

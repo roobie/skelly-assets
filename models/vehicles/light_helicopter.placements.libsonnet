@@ -9,7 +9,7 @@ local s = import 'light_helicopter.spec.libsonnet';
     one('rear_fairing', 'light_helicopter_rear_fairing'),
     one('skids', 'light_helicopter_skids'),
     one('canopy', 'light_helicopter_canopy'),
-    one('canopy_frame', 'light_helicopter_canopy_frame'),
+    one('canopy_frame', 'light_helicopter_canopy_frame', openings=site.doors(['door'])),
     one('tail_boom', 'light_helicopter_tail_boom'),
     one('tail_surfaces', 'light_helicopter_tail_surfaces'),
     one('tail_rotor', 'light_helicopter_tail_rotor', [s.tailRotor.x, s.tailRotor.y, s.tailRotor.z]),

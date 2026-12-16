@@ -2,8 +2,8 @@ local site = import 'site.libsonnet';
 local s = import 'swat_truck.spec.libsonnet';
 {
   title: 'SWAT truck',
-  sites: (import 'truck-cab.libsonnet').fittings(site.kit, 'swat_truck', s) + [
-    site.one('body_floor', 'swat_truck_body_floor'),
+  sites: (import 'truck-cab.libsonnet').sites('swat_truck', s) + [
+    site.one('body_floor', 'swat_truck_body_floor', openings=site.doors(['rear_door'])),
     site.one('body_glass', 'swat_truck_body_glass'),
     site.one('body_front', 'swat_truck_body_front'),
     site.one('body_roof', 'swat_truck_body_roof'),

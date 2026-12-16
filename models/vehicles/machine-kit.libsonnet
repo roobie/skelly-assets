@@ -1,5 +1,6 @@
 // Pressings the machines share: rows stay per-vehicle because each is pressed for its own machine.
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local polar(cx, cy, r, degrees) = [cx + r * std.cos(k.rad(degrees)), cy + r * std.sin(k.rad(degrees))];
@@ -79,6 +80,12 @@ local cabDoorThick = 0.04;
     ]) + pins, { paint: paint, trim: 'plastic-black', glass: 'glass-clear' }, motion=k.motion.hinge(pins, toward, 65)),
   // The lip a `cabDoor` from `x` over heights `y` at `side` closes its leading edge against, inside the panel ahead.
   cabDoorJamb(name, x, y, side):: k.doorJamb(name, x[1], [y[0], y[3]], side - cabDoorThick),
+  // The doorway a `cabDoor` of the same `x`, `y` and `side` closes, on the machine's near side or its far one. It starts
+  // that door's depth past the pins, because the door's inner face swings into the cutout as it opens, and its volume
+  // runs a grain deeper than the door so it spans a collision lattice plane.
+  cabDoorway(id, x, y, side, near=true)::
+    local front = x[1] - k.doorTailGap(x[1] - x[0], cabDoorThick + k.grain);
+    opening.door(id, { x: [x[0] + cabDoorThick + k.grain, front], y: [y[0] + k.swingGap, y[1]], inner: side - cabDoorThick - k.grain, outer: side }, k.grain, near),
   // A step, with a grab rail up to `rail` when one is given, is how an open machine is entered.
   step(id, massKg, x, y, z, finish='paint-charcoal', rail=null):: k.compound(id, massKg, [
     box('tread', 'tread', [x[0], y - 0.06, z[0]], [x[1], y, z[1]]),

@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'bulldozer.spec.libsonnet';
 local track = import 'track-kit.libsonnet';
 local box = k.box;
@@ -37,7 +38,7 @@ local clevis(name, x, y) = [
 ];
 local ripper = { beam: [-2.95, -2.65], top: 1.1, mount: [-2.05, -1.9] };
 local shankX = (ripper.beam[0] + ripper.beam[1]) / 2;
-frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
+frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, opening.fit([
   k.compound('bulldozer_mainframe', 3000, [
     box('belly_guard', 'steel', [-0.2, 0.36, -0.55], [1.88, 0.42, 0.55]),
     box('front_cross', 'steel', [1.8, 0.42, -0.38], [1.88, s.frameTop, 0.38]),
@@ -154,4 +155,5 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
     k.bar('rod', 'bright', [ripper.mount[0] - 0.38, 1.21], [ripper.beam[1] + 0.05, ripper.top - 0.03], 0.07, [0.28, 0.34]),
     m.axleDisc('rod_eye', 'bright', ripper.beam[1] + 0.05, ripper.top - 0.03, 0.05, [0.28, 0.34], 12),
   ], { dark: 'paint-charcoal', bright: 'steel-stainless' }) + { title: 'Bulldozer ripper cylinder' },
-] + track.classRows('crawler_heavy') + track.trackRows('bulldozer_track'))
+] + track.classRows('crawler_heavy') + track.trackRows('bulldozer_track'),
+  'bulldozer_cab', [m.cabDoorway('cab_door_near', [doorRear, doorFront], doorY, s.cabSide), m.cabDoorway('cab_door_far', [doorRear, doorFront], doorY, s.cabSide, false)]))

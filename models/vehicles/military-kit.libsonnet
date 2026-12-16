@@ -6,6 +6,8 @@
 // The item and fitting builders take a game's vehicle kit as an argument, so this folder imports no game content.
 local k = import 'kit.libsonnet';
 local mk = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
+local site = import 'site.libsonnet';
 local voxels = import 'models/voxel-grains.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -148,7 +150,7 @@ local truckRows(s0) = {
     for leaf in [['top', leafY[0]], ['low', leafY[1]]]
   ],
   local doorPins = k.hingePins('hinge', 'y', [s.doorFront, leafY[0], s.side + grain], [s.doorFront, leafY[1], s.side + grain], 'trim'),
-  rows: [
+  local pressed = [
     k.compound(id + '_chassis', s.chassisMass, [
       box('crossmember_' + i, 'frame', [cross[i] - 0.05, s.railBottom + 0.03, -s.railZ], [cross[i] + 0.05, s.railTop - 0.03, s.railZ])
       for i in std.range(0, 7)
@@ -450,6 +452,9 @@ local truckRows(s0) = {
       box('hanger', 'frame', [s.rear + 0.02, s.railBottom - 0.08, s.railZ - 0.08], [s.rear + 0.1, s.railBottom + 0.04, s.railZ]),
     ]), finish) + { title: title + ' rear bumper' },
   ],
+  // The doorway stops short of the door's pins by the door's depth at them, because the door's inner face swings
+  // forward into the cutout as it opens.
+  rows: opening.fit(pressed, id + '_cab', opening.doors('door', { x: [doorBack, s.doorFront - (s.side + grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, grain)),
 }.rows;
 
 local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'; [
@@ -532,6 +537,11 @@ local truckFittings(kit, s0) =
   + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - 0.14], on(paired=['wing']))
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
+// The sites of `truckFittings`, with the cab's doorways bound to the doors that shut them: a game's kit places no
+// opening, so this is the one place the bindings are given.
+local truckSites(s0) =
+  site.adjust(truckFittings(site.kit, s0), { cab: { openings: site.doors(['door']) } });
+
 {
   slats: slats,
   arched: arched,
@@ -539,4 +549,5 @@ local truckFittings(kit, s0) =
   truckRows: truckRows,
   truckItems: truckItems,
   truckFittings: truckFittings,
+  truckSites: truckSites,
 }

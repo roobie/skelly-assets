@@ -4,11 +4,12 @@ local wheel = import 'wheel-kit.libsonnet';
 local cooling = import 'cooling-kit.libsonnet';
 local tank = import 'fuel-tank-kit.libsonnet';
 local exhaust = import 'exhaust-kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'saloon.spec.libsonnet';
 {
   title: 'Saloon',
   sites: [
-    site.one('shell', 'saloon_shell', openings={ front_door_near: 'front_door_near', front_door_far: 'front_door_far' }),
+    site.one('shell', 'saloon_shell', openings=body.openings(s)),
     site.one('windscreen', 'saloon_windscreen'),
     site.one('boot_lid', 'saloon_boot_lid'),
     site.one('bonnet', 'saloon_bonnet'),

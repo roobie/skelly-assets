@@ -1,10 +1,11 @@
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'muscle_car.spec.libsonnet';
 {
   title: 'Muscle car',
   sites: [
-    site.one('shell', 'muscle_car_shell') + { finish: { paint: s.paint, stripe: s.stripe } },
+    site.one('shell', 'muscle_car_shell', openings=body.openings(s)) + { finish: { paint: s.paint, stripe: s.stripe } },
     site.one('windscreen', 'muscle_car_windscreen'),
     site.one('boot_lid', 'muscle_car_boot_lid') + { finish: { paint: s.paint, stripe: s.stripe } },
     site.one('bonnet', 'muscle_car_bonnet') + { finish: { paint: s.paint, stripe: s.stripe } },
@@ -30,7 +31,7 @@ local s = import 'muscle_car.spec.libsonnet';
   + site.pair('front_wheel', 'wheel_235_75r15', [s.frontAxle, 0.367, s.side - 0.12])
   + site.pair('rear_wheel', 'wheel_235_75r15', [s.rearAxle, 0.367, s.side - 0.12])
   + site.pair('front_seat', 'front_seat', [-0.02, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.68, 0.7)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.44]),
 }

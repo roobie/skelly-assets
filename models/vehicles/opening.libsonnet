@@ -11,6 +11,11 @@
 local mount = 'opening';
 // An interval `[from, to]` narrowed to the lattice planes inside it.
 local inward(range, grain) = [std.ceil(range[0] / grain) * grain, std.floor(range[1] / grain) * grain];
+// The same for the axis a volume runs in along: a wall too thin to hold two lattice planes still gets one cell, reaching
+// from its outer plane inward, so the opening has a depth to prove.
+local through(range, grain) =
+  local outer = std.floor(range[1] / grain) * grain;
+  [std.min(std.ceil(range[0] / grain) * grain, outer - grain), outer];
 local middle(range) = (range[0] + range[1]) / 2;
 local span(range) = range[1] - range[0];
 local port(id, pos, normal, up, envelope, exit=null) = {
@@ -35,9 +40,18 @@ local volume(depth, alongUp, alongSide) = { min: [-depth, -alongUp / 2, -alongSi
   door(id, rect, grain, near=true):
     local x = inward(rect.x, grain);
     local y = inward(rect.y, grain);
-    local z = inward([rect.inner, rect.outer], grain);
+    local z = through([rect.inner, rect.outer], grain);
     local sign = if near then 1 else -1;
     port(id, [middle(x), middle(y), sign * z[1]], [0, 0, sign], [0, 1, 0], volume(span(z), span(y), span(x))),
+  // A door in a bulkhead at one end of the vehicle, facing its front when its outer face at x `outer` lies ahead of its
+  // inner face at x `inner`, else its rear. Its rectangle runs `z` across and `y` in height.
+  endDoor(id, rect, grain):
+    local z = inward(rect.z, grain);
+    local y = inward(rect.y, grain);
+    local forward = rect.outer > rect.inner;
+    local x = if forward then through([rect.inner, rect.outer], grain)
+              else std.reverse([-v for v in through([-rect.inner, -rect.outer], grain)]);
+    port(id, [if forward then x[1] else x[0], middle(y), middle(z)], [if forward then 1 else -1, 0, 0], [0, 1, 0], volume(span(x), span(y), span(z))),
   // A door on each side of a welded shell, named `<id>_near` and `<id>_far` as its both-sided pieces are.
   doors(id, rect, grain): [self.door(id + '_near', rect, grain), self.door(id + '_far', rect, grain, false)],
   // The square a hatch hole leaves clear, as { x: [from, to], z: [from, to] }. A rectangular hole leaves its whole
@@ -54,8 +68,13 @@ local volume(depth, alongUp, alongSide) = { min: [-depth, -alongUp / 2, -alongSi
     local clear = self.clearOf(hole);
     local x = inward(clear.x, grain);
     local z = inward(clear.z, grain);
-    local y = inward([bottom, top], grain);
+    local y = through([bottom, top], grain);
     port(id, [middle(x), y[1], middle(z)], [0, 1, 0], [1, 0, 0], volume(span(y), span(x), span(z)), exit),
+  // A hatch cut through a plate from `top` to `bottom` as the lattice bakes them: each face lies on its nearest plane, the
+  // way the drawn voxels land, and the port stands on the baked outer face.
+  bakedHatch(id, hole, top, bottom, exit, grain):
+    local baked(y) = std.round(y / grain) * grain;
+    self.hatch(id, hole, baked(top), baked(bottom), exit, grain),
   // A row given ports on its first part.
   ports(ports): { parts: [super.parts[0] + { ports+: ports }] + super.parts[1:] },
   // A list of rows with `ports` given to the first part of the row `id`, the others as they are.

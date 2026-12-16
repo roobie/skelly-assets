@@ -4,11 +4,12 @@ local wheel = import 'wheel-kit.libsonnet';
 local cooling = import 'cooling-kit.libsonnet';
 local tank = import 'fuel-tank-kit.libsonnet';
 local exhaust = import 'exhaust-kit.libsonnet';
+local body = import 'car-body.libsonnet';
 local s = import 'coupe.spec.libsonnet';
 {
   title: 'Coupe',
   sites: [
-    site.one('shell', 'coupe_shell'),
+    site.one('shell', 'coupe_shell', openings=body.openings(s)),
     site.one('windscreen', 'coupe_windscreen'),
     site.one('boot_lid', 'coupe_boot_lid'),
     site.one('bonnet', 'coupe_bonnet'),
@@ -32,7 +33,7 @@ local s = import 'coupe.spec.libsonnet';
   + wheel.pair(site.kit, 'front_wheel', 'wheel_205_55r16', [s.frontAxle, 0.316, s.side - 0.105], 'disc')
   + wheel.pair(site.kit, 'rear_wheel', 'wheel_205_55r16', [s.rearAxle, 0.316, s.side - 0.105], 'disc')
   + site.pair('front_seat', 'front_seat', [-0.02, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.56, 0.62)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.44]),
 }

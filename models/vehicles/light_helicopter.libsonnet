@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local h = import 'helicopter-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'light_helicopter.spec.libsonnet';
 local box = k.box;
 local doorX = [s.doorRear, s.doorFront];
@@ -36,7 +37,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.shell('spine', 'frame', s.body, x=[s.bulkhead, s.doorFront], arc=[-5, 5], sides=32)
              + h.shell('rail_near', 'frame', s.body, x=doorX, arc=[s.doorArc - 3, s.doorArc + 3], sides=120)
              + h.shell('rail_far', 'frame', s.body, x=doorX, arc=[360 - s.doorArc - 3, 360 - s.doorArc + 3], sides=120),
-             { frame: s.paint }) + { title: 'Light helicopter canopy frame' },
+             { frame: s.paint }) + { title: 'Light helicopter canopy frame' }
+  + opening.ports(h.doorway('door', s.body, [0.4, 0.85], k.grain)),
   k.compound('light_helicopter_door', 7,
              h.shell('pane', 'glass', s.body, x=door.rest, arc=doorArc)
              + h.shell('sill', 'frame', s.body, x=door.rest, arc=[80, doorArc[1]], sides=48)

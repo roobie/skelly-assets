@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local hull = import 'armoured-hull-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'cv9040.spec.libsonnet';
 local vehicle = import 'cv9040.placements.libsonnet';
 local track = import 'track-kit.libsonnet';
@@ -18,7 +19,11 @@ local doorFar = door.half + k.swingStandOff(2 * door.half, door.face - door.pinX
 local trackOuter = s.trackZ + trackClasses[tracks[s.track].class].link.width / 2;
 local troop = s.troopHatch;
 local troopHatch = k.panelHatch(troop.length, troop.width, troop.thickness, troop.open);
-frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, hull.rows(s, vehicle.title, [k.panelHatchHole(troop.x, 0, troop.length, troop.width)]) + [
+local troopHole = k.panelHatchHole(troop.x, 0, troop.length, troop.width);
+local troopOpening = hull.roofHatch(s, 'troop_hatch', troopHole, [1, 0, 0]);
+// The door's inner face swings into the cutout as it opens, so the doorway stops that far short of its pins.
+local rearOpening = opening.endDoor('rear_door', { z: [-door.half, door.half - (door.face - door.pinX) - k.grain], y: [0.65, 1.5], inner: door.face, outer: s.rear }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, opening.fit(hull.rows(s, vehicle.title, [troopHole], [troopOpening]) + [
   // The near side's skirt outside the track's top run, hung from the sponson's edge above the track.
   k.compound('cv9040_side_skirt', 250, [
     box('hanger', 'paint', [-2.95, s.shelf, s.side], [2.2, hull.shelfTop(s), trackOuter]),
@@ -51,4 +56,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, hull.rows(s, vehic
     box('leg', 'steel', [-0.03, 0, -0.36], [0.03, 0.4, -0.3]),
   ], { cloth: 'cloth-seat', steel: 'steel-grey' }) + { title: 'Tracked infantry fighting vehicle troop seat' },
 ] + track.classRows(tracks[s.track].class) + track.trackRows(s.track)
-  + turret.classRows('two_man_autocannon') + turret.turretRows(s.turret))
+  + turret.classRows('two_man_autocannon') + turret.turretRows(s.turret), 'cv9040_hull_rear', [rearOpening]))
