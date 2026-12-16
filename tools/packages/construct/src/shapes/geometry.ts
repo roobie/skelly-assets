@@ -644,6 +644,35 @@ const faceTriangles = (poly: ConvexPolyhedron): [Vec3, Vec3, Vec3][] =>
     ),
   );
 
+/**
+ * The Euclidean distance from a point to `poly`, negative inside it, where it is how far the nearest face lies. Every
+ * face's plane bounds the solid, so the farthest a point stands past any of them is its depth inside, or, outside, the
+ * least it can be off; outside, the nearest of the faces' triangles is the distance itself. The solid's planes and
+ * triangles are worked out once, for a caller asking about many points.
+ */
+export const distanceFieldConvex = (poly: ConvexPolyhedron): ((point: Vec3) => number) => {
+  const slabs = faceNormals(poly).map((normal) => {
+    const along = poly.vertices.map((vertex) => dot(normal, vertex));
+    return { normal, low: Math.min(...along), high: Math.max(...along) };
+  });
+  const triangles = faceTriangles(poly);
+  return (point) => {
+    let past = Number.NEGATIVE_INFINITY;
+    for (const { normal, low, high } of slabs) {
+      const at = dot(normal, point);
+      past = Math.max(past, low - at, at - high);
+    }
+    if (past <= 0) {
+      return past;
+    }
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const [a, b, c] of triangles) {
+      nearest = Math.min(nearest, distancePointTriangle(point, a, b, c));
+    }
+    return nearest;
+  };
+};
+
 const edgePairs = (poly: ConvexPolyhedron): [Vec3, Vec3][] => {
   const edges = new Map<string, [Vec3, Vec3]>();
   for (const face of poly.faces) {
