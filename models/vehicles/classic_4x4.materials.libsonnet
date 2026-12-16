@@ -132,10 +132,12 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // A forged arm, drawn at about its section.
   forged: solid(density.steel),
   // A closed box of steel sheet `wallMm` thick, drawn as the solid box `size` ([x, y, z]) it encloses: its six faces'
-  // steel over the box's volume.
-  hollowBox(size, wallMm):
+  // steel over the box's volume; and the same box moulded in plastic, as a mirror's case is.
+  local shell(kgPerM3, size, wallMm) =
     local area = 2 * (size[0] * size[1] + size[1] * size[2] + size[2] * size[0]);
-    solid(density.steel, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+    solid(kgPerM3, area * wallMm / 1000 / (size[0] * size[1] * size[2])),
+  hollowBox(size, wallMm): shell(density.steel, size, wallMm),
+  plasticShell(size, wallMm): shell(density.plastic, size, wallMm),
   // A closed shell of steel sheet `wallMm` thick round the drawn prism `piece`, holding `baffles` sheets of its section,
   // as a muffler or a fuel tank is pressed: its faces' and baffles' steel over the prism's volume.
   shellPrism(piece, wallMm, baffles=0):

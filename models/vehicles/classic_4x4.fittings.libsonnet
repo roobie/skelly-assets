@@ -15,14 +15,9 @@ local d = m.density;
     + 0.5 * m.discKg(d.copper, 50, 20, 20)
     + m.blockKg(d.steel, [100, 25, 2]),
   horns: 2 * horn,
-  // A sun visor, a 3 mm board 400 by 150 mm at the plastic's density in a vinyl cover of the upholstery's weight a square
-  // metre on both faces, on a steel rod 6 mm across and 300 mm long; the interior mirror, 4 mm glass 200 by 60 mm in a
-  // plastic case of that size 25 mm deep with 2 mm walls on a steel stem 10 mm across and 80 mm long; and a grab
-  // handle, a moulded bar 300 by 25 by 20 mm half solid. Two visors, the mirror and the handle, on the headlining.
-  local visor = m.blockKg(d.plastic, [400, 150, 3]) + 2 * 0.4 * 0.15 * m.upholstery.kgPerM2 + m.steelDiscKg(6, 0, 300),
-  local mirror = m.blockKg(d.glass, [200, 60, 4]) + m.boxShellKg(d.plastic, [200, 60, 25], 2) + m.steelDiscKg(10, 0, 80),
-  local handle = m.blockKg(d.plastic, [300, 25, 20], 0.5),
-  roofTrim: 2 * visor + mirror + handle,
+  // A grab handle, a moulded bar 300 by 25 by 20 mm half solid, on the headlining. The sun visors and the interior
+  // mirror are drawn (`classic_4x4.roof.libsonnet`).
+  roofTrim: m.blockKg(d.plastic, [300, 25, 20], 0.5),
   // A front door's window frame and its quarter vent's frame, about 2.7 m of an 80 mm² steel section, on its glass; and
   // on its trim, its armrest and pull, a moulded box 250 by 60 by 60 mm with 3 mm walls, and its check strap, a
   // 25 by 4 mm steel strap 200 mm long.

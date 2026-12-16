@@ -5,6 +5,7 @@ local carrier = import 'spare-carrier.libsonnet';
 local k = import 'kit.libsonnet';
 local body = import 'car-body.libsonnet';
 local seats = import 'classic_4x4.seats.libsonnet';
+local roof = import 'classic_4x4.roof.libsonnet';
 local shape = (import 'car-shape.libsonnet')(s);
 local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
 local spare = carrier.room(carrier.wheels.wheel_205r16);
@@ -25,6 +26,9 @@ local mirrorY = s.waist - k.grain;
   overlaps: [
     site.overlap('shell', 'steering', 0.063, 'The steering shaft passes down through the inner wing to the box under it.'),
     site.overlap('shell', 'brakes', 0.04, "The front brakes' hoses pass through the wheel wells' walls from the line in the engine bay."),
+  ] + [
+    site.overlap('shell', fitting, roof.headlinerSink, "The headliner's underside is drawn higher than it is authored, and the roof's fittings stand against it as drawn.")
+    for fitting in ['sun_visor_near', 'sun_visor_far', 'interior_mirror']
   ],
   sites: [
     site.one('shell', 'classic_4x4_shell', openings=body.openings(s)),
@@ -72,6 +76,9 @@ local mirrorY = s.waist - k.grain;
     site.one('exhaust', 'classic_4x4_exhaust', [s.rear + 0.42, s.hub - 0.132, 0.42]),
     site.one('instruments', 'classic_4x4_instruments'),
     site.one('steering_wheel', 'classic_4x4_steering_wheel'),
+    // The interior mirror hangs from the roof between the sun visors, which pair either side of it
+    // (`classic_4x4.roof.libsonnet`).
+    site.one('interior_mirror', 'classic_4x4_interior_mirror'),
     // The levers stand on the gearbox's top behind the facia's centre panel, the transfer lever and the diff lock's knob
     // to the gear lever's right, as Autocar 1970 places them; that side is the gearbox's, so it holds whichever side
     // the driver sits.
@@ -110,6 +117,7 @@ local mirrorY = s.waist - k.grain;
   // The mirrors stand on the doors' upper front corners, as on the later cars rather than on the early two-door's wings,
   // their arms at the top of the door's skin; each rides its door, so it swings with it.
   + site.pair('door_mirror', 'door_mirror', [mirrorX, mirrorY, shape.sideAt(mirrorY)], 'front_door')
+  + site.pair('sun_visor', 'classic_4x4_sun_visor')
   + site.pair('front_lamp', 'classic_4x4_front_lamp')
   + site.pair('headlamp', 'headlamp_sealed_beam', (import 'classic_4x4.pressings.libsonnet').headlamp)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.72, -0.44]),

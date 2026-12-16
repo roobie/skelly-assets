@@ -35,6 +35,9 @@ local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', 
   } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else motionStops } });
 local towards = ['up', 'down', 'fore', 'rear', 'near', 'far'];
 local vehicleGrain = (import '../voxel-grains.libsonnet').classes.vehicle.grain;
+// The voxeliser's seam, in voxels (`SEAM_VOXELS` in tools/packages/thing-export/src/voxelize.ts), so a face the kit
+// places against the lattice lands where the voxeliser draws it; tools/test/vehicle-kit.test.mjs holds the two together.
+local seamVoxels = 1e-3;
 // A z prism's profile is (x, y), an x prism's (y, z), a y prism's (z, x); a turned profile is (axial, radial) and closes on itself.
 local box(id, slot, min, max) = { id: id, kind: 'box', slot: slot, min: min, max: max };
 local prism(id, slot, profile, z) = { id: id, kind: 'prism', slot: slot, axis: 'z', profile: profile, start: z[0], end: z[1] };
@@ -377,6 +380,15 @@ local bounds(piece) =
     local gap = std.sqrt(reach * reach + depth * depth) - reach + 0.002;
     assert gap < grain / 2 : 'a ' + gap + ' m stand-off would open a slot at a ' + grain + ' m grain';
     gap,
+  // Where the underside of a solid authored from `y` upward shows once drawn at `grain`: a cell fills when its centre
+  // lies inside, so the face moves to the low face of the first cell whose centre lies above `y`. A centre within the
+  // voxeliser's seam of `y` is on it, and goes as the voxeliser sends it (`centresIn`, tools/packages/thing-export/src/
+  // voxelize.ts): left out above the origin, kept below it. A lining thinner than a cell keeps that cell too, when it
+  // runs on into the panel above it.
+  drawnUnderside(y, grain=vehicleGrain):
+    local low = y / grain - 0.5;
+    local tie = std.round(low);
+    (if std.abs(low - tie) > seamVoxels then std.ceil(low) else if tie >= 0 then tie + 1 else tie) * grain,
   // A level plate, a box or a y or z prism, with a hole straight down through it at each of `holes`: a round one, an
   // { x, z, radius } whose outline is a `sides`-gon, or its own `sides` if it names them, or a rectangular one, an
   // { x: [from, to], z: [from, to] }. A prism must be convex, so the plate is cut into strips along x round a

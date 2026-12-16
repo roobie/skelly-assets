@@ -7,19 +7,19 @@ local s = import 'classic_4x4.spec.libsonnet';
 local m = import 'classic_4x4.materials.libsonnet';
 local chassis = import 'classic_4x4.chassis.libsonnet';
 local classic = import 'classic_4x4.pressings.libsonnet';
-local pressings = classic.rows(vehicle.title) + (import 'classic_4x4.dash.libsonnet').rows(vehicle.title);
+local roof = import 'classic_4x4.roof.libsonnet';
+local pressings = classic.rows(vehicle.title) + (import 'classic_4x4.dash.libsonnet').rows(vehicle.title) + roof.rows(vehicle.title);
 local own = [row.id for row in pressings] + classic.replaced;
 // The shared body's parts as this car presses them, with the hardware it fits inside its doors and the frame under its
 // roof.
 local doors = import 'classic_4x4.doors.libsonnet';
-local roof = import 'classic_4x4.roof.libsonnet';
 local body = s + {
   partPieces: { _front_door: doors.pieces, _shell: roof.pieces },
   partMaterials+: { _front_door+: { pieces+: doors.materials }, _shell+: { pieces+: roof.materials } },
 };
 local frontAxle = driveline.axles.drive_axle_light;
 // D-3GWOZFJJJO4ZJNNQ: ruled kerb weight less what the parts weigh, mass no source yet places; half on each axle.
-local ballast = { kg: s.kerb.kg - 1445.7, decision: 'D-3GWOZFJJJO4ZJNNQ' };
+local ballast = { kg: s.kerb.kg - 1445.9, decision: 'D-3GWOZFJJJO4ZJNNQ' };
 local finish = { steel: 'steel-grey' };
 // The transfer case stands from the centre's ground clearance up to the gearbox, its rear output on the centreline at
 // the case's foot. The front output stands forward of the exhaust's front end, low beside the case at the front

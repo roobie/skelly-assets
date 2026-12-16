@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { meshForSolid } from '../packages/construct/src/shapes/mesh.ts';
+import { compound } from '../packages/thing-authoring-tool/src/families/compound.ts';
+import { fillVoxels } from '../packages/thing-export/src/voxelize.ts';
 import { itemAt } from './itemAt.mjs';
 import { clipOf } from './pieces.mjs';
 
@@ -107,6 +110,89 @@ test('the classic 4x4 glasshouse faces stand on voxel lines at the waist and the
         const lines = z / grain;
         assert.ok(Math.abs(lines - Math.round(lines)) < 1e-6, `${name} at ${y}: ${z} is off a voxel line`);
       }
+    }
+  }
+});
+
+test('the classic 4x4 roof frame draws no voxel of its own, so none shows under the headliner', () => {
+  /** @type {{ params: Record<string, string>; turnedSides: number; facets: number }} */
+  const shell = JSON.parse(
+    evaluateJsonnet(`
+local settings = import 'models/item-settings.libsonnet';
+local rows = std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet'));
+{
+  params: [row for row in rows if row.id == 'classic_4x4_shell'][0].parts[0].params,
+  turnedSides: settings.turnedSides,
+  facets: settings.facets,
+}`),
+  );
+  const solids = compound(shell.params, shell.turnedSides);
+  const frame = solids.filter(({ id }) => /^roof_(header|bow)_/.test(id));
+  assert.ok(frame.length > 0, 'the shell draws a roof frame');
+  // The shell stands at the vehicle's origin, so its lattice is anchored there.
+  const fill = fillVoxels(
+    solids.map((solid) => meshForSolid(solid, 0, shell.facets)),
+    grain,
+    [0, 0, 0],
+  );
+  for (const solid of frame) {
+    assert.ok(fill.measures[solids.indexOf(solid)] !== undefined, `${solid.id} still fills voxels to weigh it by`);
+  }
+  const shown = fill.cells.keys().filter((key) => frame.includes(itemAt(solids, fill.cells.get(key) ?? -1)));
+  assert.equal(shown.length, 0, 'the roof and headliner take every voxel the frame shares with them');
+});
+
+test('the classic 4x4 sun visors and interior mirror touch the headliner as drawn, across their two grains', () => {
+  /** @type {{ shell: { params: Record<string, string> }; fittings: { id: string; params: Record<string, string>; grain: number; y: number }[]; turnedSides: number; facets: number }} */
+  const { shell, fittings, turnedSides, facets } = JSON.parse(
+    evaluateJsonnet(`
+local settings = import 'models/item-settings.libsonnet';
+local rows = { [row.id]: row for row in std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet')) };
+local sites = (import 'models/vehicles/placements.libsonnet').classic_4x4.sites;
+{
+  shell: { params: rows.classic_4x4_shell.parts[0].params },
+  fittings: [
+    { id: site.id, params: rows[site.part].parts[0].params, grain: rows[site.part].voxelGrain, y: site.at[1] }
+    for site in sites
+    if site.part == 'classic_4x4_sun_visor' || site.part == 'classic_4x4_interior_mirror'
+  ],
+  turnedSides: settings.turnedSides,
+  facets: settings.facets,
+}`),
+  );
+  /**
+   * Each solid's drawn bounds, filled on a lattice anchored at the part's origin as the build fills it.
+   * @param {Record<string, string>} params
+   * @param {number} at
+   */
+  const drawn = (params, at) => {
+    const solids = compound(params, turnedSides);
+    const fill = fillVoxels(
+      solids.map((solid) => meshForSolid(solid, 0, facets)),
+      at,
+    );
+    return new Map(solids.map((solid, index) => [solid.id, fill.measures[index]]));
+  };
+  const headliner = drawn(shell.params, grain).get('headliner');
+  assert.ok(headliner, 'the shell draws its headliner');
+  const underside = headliner.min[1];
+  assert.equal(fittings.length, 3, 'two visors and a mirror');
+  for (const { id, params, grain: fine, y } of fittings) {
+    // What each part stands against the roof with: a visor's pad and pivot, the mirror's bracket.
+    const mounted = [...drawn(params, fine)].filter(([piece]) => ['pad', 'pivot', 'bracket'].includes(piece));
+    assert.ok(mounted.length > 0, `${id} draws what it mounts by`);
+    for (const [piece, measure] of mounted) {
+      assert.ok(measure, `${id}/${piece} fills voxels`);
+      const top = measure.max[1] + y;
+      // Touching: no gap below the headliner, and sunk into it less than the fitting's own grain.
+      assert.ok(
+        top >= underside - 1e-9,
+        `${id}/${piece} stops ${((underside - top) * 1000).toFixed(1)} mm short of the headliner`,
+      );
+      assert.ok(
+        top - underside < fine,
+        `${id}/${piece} sinks ${((top - underside) * 1000).toFixed(1)} mm into the headliner`,
+      );
     }
   }
 });
