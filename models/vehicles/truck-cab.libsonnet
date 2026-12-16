@@ -35,8 +35,7 @@ local doorOpens = 65;
 local defaults = {
   bonnet: null,
   crew: null,
-  // On the collision lattice, so the cab wall holds a lattice plane and a doorway's volume has depth.
-  skin: std.floor((self.side - 0.05) / k.grain) * k.grain,
+  skin: self.side - 0.05,
   glassIn: self.side - 0.1,
   glassOut: self.side - 0.02,
   low: self.r + 0.1,
@@ -294,8 +293,8 @@ local pressings(id, title, s0) = {
     jamb('crew_rear_jamb', s.crew[0]),
   ])),
   // A door's doorway stops short of its pins by the door's depth at them, because the door's inner face swings forward
-  // into the cutout as it opens.
-  local doorway(id, rear, front) = opening.doors(id, { x: [rear, front - (s.side + k.grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, k.grain),
+  // into the cutout as it opens, and a grain more for the lattice its collision is baked on.
+  local doorway(id, rear, front) = opening.doors(id, { x: [rear, front - (s.side + 2 * k.grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, k.grain),
   local doorways = doorway('door', s.doorRear, s.doorFront)
     + (if s.crew != null then doorway('crew_door', s.crew[0], s.crew[1]) else []),
   pressings: opening.fit(rows, id + '_cab', doorways),
