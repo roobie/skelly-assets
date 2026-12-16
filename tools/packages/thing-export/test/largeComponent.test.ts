@@ -43,14 +43,19 @@ describe('a component of more cells than a spread of arguments can carry', () =>
   });
 
   // The whole cut takes seconds of hulls over every candidate plane, too long for every run: set
-  // SKELLY_SLOW_TESTS to run it.
-  it.skipIf(!process.env.SKELLY_SLOW_TESTS)('is cut on a lattice plane into pieces that still fit', () => {
-    const set = voxelPieces(channel, { maxDepth: 1, walkableSlopeDegrees: 45 }, [0, 1, 0], unused);
-    // One hull would have swallowed the slot, so more than one piece means the cut ran.
-    expect(set.pieces.length).toBeGreaterThan(1);
-    expect(set.pieces.every(({ fallback }) => !fallback)).toBe(true);
-    const audit = auditFit(set);
-    expect(audit.uncovered).toBe(0);
-    expect(audit.overreach).toBe(0);
-  });
+  // SKELLY_SLOW_TESTS to run it. It has no time budget, as the slow tests have none: how long it takes depends on the
+  // host, and what it proves does not.
+  it.skipIf(!process.env.SKELLY_SLOW_TESTS)(
+    'is cut on a lattice plane into pieces that still fit',
+    { timeout: 0 },
+    () => {
+      const set = voxelPieces(channel, { maxDepth: 1, walkableSlopeDegrees: 45 }, [0, 1, 0], unused);
+      // One hull would have swallowed the slot, so more than one piece means the cut ran.
+      expect(set.pieces.length).toBeGreaterThan(1);
+      expect(set.pieces.every(({ fallback }) => !fallback)).toBe(true);
+      const audit = auditFit(set);
+      expect(audit.uncovered).toBe(0);
+      expect(audit.overreach).toBe(0);
+    },
+  );
 });

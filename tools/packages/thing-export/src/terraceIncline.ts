@@ -2,7 +2,7 @@
 // steps fix which voxels fill, but a walker slides by the slope the solid was authored with, so each tread is read by the
 // authored face standing over it (see `voxelSourceOf`, `src/glb.ts`).
 
-import { cross, type Vec3 } from '@skelly/construct/foundation/math.ts';
+import { cross, dot, type Vec3 } from '@skelly/construct/foundation/math.ts';
 import type { ConvexPolyhedron, TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 
 /** A face of the authored solid, as a triangle that keeps its winding and its slope. */
@@ -11,6 +11,9 @@ export type InclineTriangle = readonly [Vec3, Vec3, Vec3];
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 const normalOfTriangle = ([p, q, r]: InclineTriangle): Vec3 => cross(minus(q, p), minus(r, p));
+
+/** Relative to a face's normal: below it a face counts as level, and a point as on its plane. */
+const LEVEL = 1e-6;
 
 /** The largest triangle of the face's fan, so a long thin corner never stands for the face. */
 const widestTriangle = (shape: ConvexPolyhedron, face: readonly number[]): InclineTriangle => {
@@ -31,8 +34,8 @@ const widestTriangle = (shape: ConvexPolyhedron, face: readonly number[]): Incli
 };
 
 /**
- * For each level triangle of `terraced`, the authored face of `shape` that faces the way it does and stands nearest its
- * height at its centre. Triangles that are not level, and level ones no authored face faces alike, read as drawn.
+ * For each level triangle of `terraced`, the authored face of `shape` that faces the way it does and whose line at the
+ * triangle's height lies nearest its centre; a level face counts only at its own height. Triangles that are not level, and level ones no authored face faces alike, read as drawn.
  */
 export const terraceInclines = (shape: ConvexPolyhedron, terraced: TriangleMesh): Map<number, InclineTriangle> => {
   const faces = shape.faces.map((face) => widestTriangle(shape, face));
@@ -56,9 +59,12 @@ export const terraceInclines = (shape: ConvexPolyhedron, terraced: TriangleMesh)
       if (face[1] * normal[1] <= 0) {
         continue;
       }
-      const height =
-        triangle[0][1] - (face[0] * (centre[0] - triangle[0][0]) + face[2] * (centre[2] - triangle[0][2])) / face[1];
-      const gap = Math.abs(height - centre[1]);
+      // How far, across the level, the face's own line at this height lies from the tread: a face that never reaches
+      // the height (a roof above it) is no neighbour, however far its plane happens to run under the tread's centre.
+      const size = Math.hypot(...face);
+      const across = Math.hypot(face[0], face[2]) / size;
+      const offPlane = Math.abs(dot(face, minus(centre, triangle[0]))) / size;
+      const gap = across <= LEVEL ? (offPlane <= LEVEL ? 0 : Number.POSITIVE_INFINITY) : offPlane / across;
       if (!nearest || gap < nearest.gap) {
         nearest = { triangle, gap };
       }

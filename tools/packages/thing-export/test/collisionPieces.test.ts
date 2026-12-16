@@ -1,6 +1,7 @@
 import { resolve } from '@skelly/construct/assembly/resolve.ts';
 import type { Domain, PartDef, Resolved } from '@skelly/construct/assembly/schema.ts';
 import { applyPoint, IDENTITY, type Mat3, type Transform, type Vec3 } from '@skelly/construct/foundation/math.ts';
+import { meshForSolid } from '@skelly/construct/shapes/mesh.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { ModelPartSchema, type ModelPiece } from '@skelly/thing-core/schema';
 import { safeParse } from 'valibot';
@@ -13,6 +14,7 @@ import type { Int3 } from '../src/latticeHull.ts';
 import { modelParts } from '../src/physical.ts';
 import { TopClasses } from '../src/topClasses.ts';
 import { facesUp, slopeVerdicts } from '../src/triangleSlope.ts';
+import { fillVoxels, type VoxelProvenance } from '../src/voxelize.ts';
 import { auditFit, type VoxelPieces, voxelPieces } from '../src/voxelPieces.ts';
 
 const GRAIN = 0.1;
@@ -77,6 +79,69 @@ const piecesOf = (solids: readonly Solid[], params: PieceParams = PARAMS, metres
   const drawn = drawnOf(solids, metresPerUnit);
   return voxelPieces(cellsOf(drawn), params, UP, voxelsOf(drawn).provenance);
 };
+
+/** An exposed top, as the fill's provenance reads it independently of the boxes, with the fallback box that holds it. */
+interface ExposedTop {
+  readonly cell: Int3;
+  readonly kind: 'primary' | 'secondary' | 'neutral';
+  readonly steep: boolean;
+  /** Whether the triangle it was read from leans, rather than lies level or stands upright. */
+  readonly leaning: boolean;
+  readonly box: VoxelPieces['pieces'][number] | undefined;
+}
+
+const UP_AXIS = { axis: 1, sign: 1 } as const;
+
+/**
+ * Every exposed top of the fixture's fallback boxes, its provenance kind decided here from the triangles themselves, so a
+ * test names the tops it is about before it looks at the boxes that hold them.
+ */
+const exposedTopsOf = (solids: readonly Solid[], metresPerUnit = 1) => {
+  const drawn = drawnOf(solids, metresPerUnit);
+  return exposedTopsIn(cellsOf(drawn), voxelsOf(drawn).provenance);
+};
+
+const exposedTopsIn = (cells: readonly Int3[], provenance: VoxelProvenance) => {
+  const set = voxelPieces(cells, BOXES, UP, provenance);
+  const classes = new TopClasses(set.occupancy, provenance, UP_AXIS, BOXES.walkableSlopeDegrees);
+  const verdictOf = slopeVerdicts(BOXES.walkableSlopeDegrees);
+  const boxes = set.pieces.filter(({ fallback }) => fallback);
+  const boxAt = ([x, y, z]: Int3) =>
+    boxes.find(({ hull }) =>
+      [x, y, z].every((at, axis) => {
+        const along = hull.vertices.map((vertex) => vertex[axis]!);
+        return at >= Math.min(...along) && at < Math.max(...along);
+      }),
+    );
+  const tops: ExposedTop[] = [];
+  for (let index = 0; index < set.occupancy.solid.length; index += 1) {
+    if (!classes.isExposed(index)) {
+      continue;
+    }
+    const cell = set.occupancy.cellOf(index);
+    const column = provenance.primary(cell, UP_AXIS.axis, true);
+    const meeting = provenance
+      .secondary(cell)
+      .filter((triangle) => facesUp(triangle, UP_AXIS) && verdictOf(triangle, UP_AXIS.axis) !== 'absent');
+    const read = column && verdictOf(column, UP_AXIS.axis) !== 'absent' ? column : meeting[0];
+    const normal = read && normalOf(read);
+    tops.push({
+      cell,
+      kind:
+        column && verdictOf(column, UP_AXIS.axis) !== 'absent'
+          ? 'primary'
+          : meeting.length > 0
+            ? 'secondary'
+            : 'neutral',
+      steep: classes.isSteep(index),
+      leaning: normal !== undefined && Math.hypot(normal[0], normal[2]) > 1e-6 * Math.abs(normal[1]),
+      box: boxAt(cell),
+    });
+  }
+  return { set, tops, boxes };
+};
+
+const normalOf = ([p, q, r]: readonly [Vec3, Vec3, Vec3]): Vec3 => cross(minus(q, p), minus(r, p));
 
 const modelPieces = (solids: readonly Solid[], params: PieceParams = PARAMS): ModelPiece[] =>
   collisionPieces('host', drawnOf(solids), IDENTITY, 1, params);
@@ -348,26 +413,56 @@ describe('convex collision pieces of drawn voxels', () => {
       );
       return [...blocks, box('plate', [at[0], at[1] - 1.85, at[2]], [1.25, 0.15, 1])];
     };
-    const kinds = (set: VoxelPieces, kind: string): number => set.topCounts.get(kind) ?? 0;
-    const boxesOfCells = (solids: readonly Solid[], metresPerUnit = 1) => {
-      const set = piecesOf(solids, BOXES, metresPerUnit);
-      return { set, boxes: set.pieces.filter(({ fallback }) => fallback) };
+
+    /** The exposed tops read off a leaning triangle, which a level plate cannot supply, and those a fallback box holds. */
+    const leaningTops = (solids: readonly Solid[], metresPerUnit = 1) => {
+      const { tops } = exposedTopsOf(solids, metresPerUnit);
+      const leaning = tops.filter((top) => top.leaning);
+      const held = leaning.filter((top) => top.box);
+      expect(leaning.length).toBeGreaterThan(0);
+      expect(held.length).toBeGreaterThan(0);
+      return { leaning, held };
     };
 
     // A terraced copy draws level treads, which read walkable as drawn; the slope it slides by is the authored one.
-    const terracedIncline = (degrees: number): Solid[] =>
-      incline(degrees, 0).map((solid) =>
+    const terraced = (solids: readonly Solid[]): Solid[] =>
+      solids.map((solid) =>
         solid.kind === 'extruded-polygon' ? { ...solid, display: { ...solid.display, terrace: 2 } } : solid,
       );
     it.each([
       { degrees: 60, steep: true },
       { degrees: 30, steep: false },
     ])('reads a terraced face by the $degrees degrees it was authored with', ({ degrees, steep }) => {
-      const { set, boxes } = boxesOfCells(terracedIncline(degrees));
-      expect(boxes.length).toBeGreaterThan(0);
-      expect(kinds(set, 'primary steep') > 0).toBe(steep);
-      expect(boxes.some((box) => box.steep)).toBe(steep);
-      expect(kinds(set, 'primary walkable') > 0).toBe(true);
+      const { leaning, held } = leaningTops(terraced(incline(degrees, 0)));
+      expect(leaning.every((top) => top.steep === steep)).toBe(true);
+      expect(held.every(({ box }) => box?.steep === steep)).toBe(true);
+    });
+
+    // A broad flat roof over a steep side: the caps' centres lie under the roof, but each exposed step is the side's.
+    it('reads each step of a terraced steep side by it, though a broad flat roof stands over the caps', () => {
+      const roofed: Solid = {
+        id: 'roofed',
+        kind: 'extruded-polygon',
+        profile: [
+          [0, 0],
+          [4, 0],
+          [3, 2],
+          [0, 2],
+        ],
+        z: [-0.4, 0.4],
+      };
+      // A second block across a groove, on a plate, keeps the whole from hulling at once.
+      const scene = [
+        ...terraced([roofed, { ...roofed, id: 'beside', profile: roofed.profile.map(([x, y]) => [x + 6, y]) }]),
+        box('plate', [5, -0.15, 0], [6, 0.15, 0.4]),
+      ];
+      const { tops } = exposedTopsOf(scene);
+      const roof = Math.max(...tops.map((top) => top.cell[1]));
+      const steps = tops.filter((top) => top.cell[1] < roof && top.leaning);
+      const held = steps.filter((top) => top.box);
+      expect(held.length).toBeGreaterThan(0);
+      expect(held.every((top) => top.steep && top.box?.steep)).toBe(true);
+      expect(tops.some((top) => top.cell[1] === roof && !top.leaning && !top.steep)).toBe(true);
     });
 
     // The turns put the fall off the lattice axes; the shifts, the unit and the part's distance from its origin change
@@ -380,18 +475,15 @@ describe('convex collision pieces of drawn voxels', () => {
     ];
     describe.each(placements)('a face $name', ({ turn, at, unit }) => {
       it.each([44.9, 45])('reads %s degrees as walkable', (degrees) => {
-        const { set, boxes } = boxesOfCells(incline(degrees, turn, at), unit);
-        expect(boxes.length).toBeGreaterThan(0);
-        expect(kinds(set, 'primary walkable')).toBeGreaterThan(0);
-        expect(kinds(set, 'primary steep')).toBe(0);
-        expect(boxes.some(({ steep }) => steep)).toBe(false);
+        const { leaning, held } = leaningTops(incline(degrees, turn, at), unit);
+        expect(leaning.every(({ steep }) => !steep)).toBe(true);
+        expect(held.every(({ box }) => !box?.steep)).toBe(true);
       });
 
       it('reads 46 degrees as steep', () => {
-        const { set, boxes } = boxesOfCells(incline(46, turn, at), unit);
-        expect(boxes.length).toBeGreaterThan(0);
-        expect(kinds(set, 'primary steep')).toBeGreaterThan(0);
-        expect(boxes.some(({ steep }) => steep)).toBe(true);
+        const { leaning, held } = leaningTops(incline(46, turn, at), unit);
+        expect(leaning.every(({ steep }) => steep)).toBe(true);
+        expect(held.every(({ box }) => box?.steep)).toBe(true);
       });
     });
   });
@@ -468,42 +560,76 @@ describe('convex collision pieces of drawn voxels', () => {
     });
 
     describe('a top the columns above it are too short to read', () => {
-      // A wedge on the slab's end, 0.3 m across: its columns end in the one cell they start in at the toe.
-      const narrow = (steepSide: boolean): Solid => ({
+      // A wedge `across` metres wide, `apart` from the slab's end: its columns end in the one cell they start in at
+      // the toe, which only the triangles that meet the cell can read. The slab's own top meets the cells beside it.
+      const narrow = (steepSide: boolean, across: number, apart: number): Solid => ({
         id: 'wedge',
         kind: 'extruded-polygon',
         profile: steepSide
           ? [
-              [1, 0.2],
-              [1.3, 0.2],
-              [1, 0.9],
+              [1 + apart, 0.2],
+              [1 + apart + across, 0.2],
+              [1 + apart, 0.9],
             ]
           : [
-              [1, 0.2],
-              [1.3, 0.9],
-              [1, 0.9],
+              [1 + apart, 0.2],
+              [1 + apart + across, 0.9],
+              [1 + apart, 0.9],
             ],
         z: [-0.4, 0.4],
       });
-      const beyondSlab = (pieces: readonly ModelPiece[]) => pieces.filter((piece) => spans(piece, 0)[1] > 1 + GRAIN);
+      const read = (solids: readonly Solid[], kind: ExposedTop['kind']) => {
+        const { tops } = exposedTopsOf(solids);
+        const named = tops.filter((top) => top.kind === kind);
+        expect(named.length).toBeGreaterThan(0);
+        return { tops, named, held: named.filter((top) => top.box) };
+      };
 
-      it('reads a steep top of it as steep', () => {
-        const solids = [...raised, narrow(true)];
-        const set = piecesOf(solids, BOXES);
-        const wedge = beyondSlab(modelPieces(solids, BOXES));
-        expect(wedge.length).toBeGreaterThan(0);
-        expect(kinds(set, 'primary steep') + kinds(set, 'secondary steep')).toBeGreaterThan(0);
-        expect(wedge.some(({ steep }) => steep)).toBe(true);
+      it('reads a steep top of it as steep, from the triangles that meet its cell', () => {
+        const { named, held } = read([...raised, narrow(true, 0.12, 0.03)], 'secondary');
+        expect(named.every((top) => top.steep && top.leaning)).toBe(true);
+        expect(held.length).toBeGreaterThan(0);
+        expect(held.every(({ box }) => box?.steep)).toBe(true);
       });
 
       it('reads the underside of an overhang, with a flat top above it, as walkable', () => {
-        const solids = [...raised, narrow(false)];
-        const set = piecesOf(solids, BOXES);
-        const wedge = beyondSlab(modelPieces(solids, BOXES));
-        expect(wedge.length).toBeGreaterThan(0);
-        expect(kinds(set, 'primary walkable') + kinds(set, 'secondary walkable')).toBeGreaterThan(0);
-        expect(kinds(set, 'primary steep') + kinds(set, 'secondary steep')).toBe(0);
-        expect(wedge.some(({ steep }) => steep)).toBe(false);
+        const { named, held } = read([...raised, narrow(false, 0.12, 0.03)], 'secondary');
+        expect(named.every((top) => !top.steep)).toBe(true);
+        expect(held.length).toBeGreaterThan(0);
+        expect(held.every(({ box }) => !box?.steep)).toBe(true);
+      });
+
+      it('reads a top that meets only vertical triangles as neutral, and never merges it with a steep one', () => {
+        const { tops } = read([...raised, narrow(true, 0.17, 0.06)], 'neutral');
+        const neutral = tops.filter((top) => top.kind === 'neutral');
+        const steep = tops.filter((top) => top.steep);
+        expect(steep.length).toBeGreaterThan(0);
+        expect(neutral.every((top) => !top.steep && top.box && !top.box.steep)).toBe(true);
+        expect(neutral.some((top) => steep.some((other) => other.box === top.box))).toBe(false);
+      });
+
+      it('leaves out the triangles of a source that only touches the cell', () => {
+        const solids = [...raised, narrow(true, 0.12, 0.03)];
+        const fill = fillVoxels(
+          solids.map((solid) => meshForSolid(solid, 0)),
+          GRAIN,
+          [0, 0, 0],
+        );
+        const cells = fill.cells.keys().map((key) => fill.cells.voxelOf(key));
+        const { tops } = exposedTopsIn(cells, fill.provenance);
+        const touched = new Set<string>();
+        for (const [index, solid] of solids.entries()) {
+          if (solid.id !== 'wedge') {
+            for (const key of fill.surface(index)) {
+              touched.add(fill.cells.voxelOf(key).join());
+            }
+          }
+        }
+        // Cells the wedge's reading rests on, which the slab's flat top also meets: were its triangles counted, the
+        // crease between the faces would read as floor.
+        const shared = tops.filter((top) => top.kind === 'secondary' && touched.has(top.cell.join()));
+        expect(shared.length).toBeGreaterThan(0);
+        expect(shared.every((top) => top.steep)).toBe(true);
       });
     });
 
