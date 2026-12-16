@@ -19,7 +19,7 @@ local body = s + {
 };
 local frontAxle = driveline.axles.drive_axle_light;
 // D-3GWOZFJJJO4ZJNNQ: ruled kerb weight less what the parts weigh, mass no source yet places; half on each axle.
-local ballast = { kg: s.kerb.kg - 1446.8, decision: 'D-3GWOZFJJJO4ZJNNQ' };
+local ballast = { kg: s.kerb.kg - 1445.7, decision: 'D-3GWOZFJJJO4ZJNNQ' };
 local finish = { steel: 'steel-grey' };
 // The transfer case stands from the centre's ground clearance up to the gearbox, its rear output on the centreline at
 // the case's foot. The front output stands forward of the exhaust's front end, low beside the case at the front

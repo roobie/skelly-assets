@@ -76,7 +76,9 @@ local pressings(id, title, s) = {
   local roofThick = 0.04,
   local open = std.get(s, 'open', false),
   local windowTop = if open then s.waist + 0.06 else s.roof - 0.03,
-  local pillarBack = if open then s.cowl - 0.04 else s.cowl - 0.14,
+  // `s.aPillarBack` sets where the A-pillar's trailing edge stands at the waist, for a car whose pillar is slimmer than
+  // the body's.
+  local pillarBack = std.get(s, 'aPillarBack', if open then s.cowl - 0.04 else s.cowl - 0.14),
   local roofBack = if open then pillarBack - s.aLean else roofRear,
   local twoDoor = std.get(s, 'twoDoor', false),
   local boot = std.get(s, 'boot', false),
