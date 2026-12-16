@@ -5,7 +5,7 @@ local tail = van.tail(s);
 {
   title: 'Ambulance',
   overlaps: van.engineSeat + van.twinWheelSeat,
-  sites: van.fittings(site.kit, 'ambulance', s) + [
+  sites: van.sites('ambulance', s) + [
     site.one('locker', 'ambulance_locker'),
     site.one('stretcher', 'stretcher', [-1.8, s.box.floor, 0.1]),
     site.one('attendant_seat', 'attendant_seat', [-0.55, s.box.floor, -0.35]),

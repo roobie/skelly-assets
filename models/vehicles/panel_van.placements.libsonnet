@@ -4,5 +4,5 @@ local s = import 'panel_van.spec.libsonnet';
 {
   title: 'Panel van',
   overlaps: van.engineSeat,
-  sites: van.fittings(site.kit, 'panel_van', s),
+  sites: van.sites('panel_van', s),
 }

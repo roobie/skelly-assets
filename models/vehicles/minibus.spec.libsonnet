@@ -5,7 +5,7 @@ van.cab + van.saloonFloor + {
   rear: -3.2, rearAxle: -1.98, panLow: 0.42,
   roof: 2.45, canton: 2.33, doorTop: 2.1, windowTop: 1.95,
   shellMass: 1680, paint: 'paint-cream',
-  bulkhead: false, slideGlass: true, rearGlass: true,
+  bulkhead: false, slideGlass: true, rearGlass: true, sideDoorway: true,
   windows: [[-3.0, -2.45], [-2.35, -1.8], [-1.7, -1.14], [-1.04, -0.56], [-0.46, -0.04]],
   bands: [{ finish: 'paint-green', y: [0.86, 0.97] }],
   seatRows: [-0.38, -1.1, -1.82, -2.54],
