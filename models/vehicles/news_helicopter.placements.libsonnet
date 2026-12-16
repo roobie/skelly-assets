@@ -10,7 +10,7 @@ local s = import 'news_helicopter.spec.libsonnet';
     one('skids', 'news_helicopter_skids'),
     one('nose_cap', 'news_helicopter_nose_cap'),
     one('windscreen', 'news_helicopter_windscreen'),
-    one('roof', 'news_helicopter_roof'),
+    one('roof', 'news_helicopter_roof', openings=site.doors(['front_door', 'rear_door'])),
     one('engine_cowl', 'news_helicopter_engine_cowl'),
     one('tail_boom', 'news_helicopter_tail_boom'),
     one('tail_surfaces', 'news_helicopter_tail_surfaces'),

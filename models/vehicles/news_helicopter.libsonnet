@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local h = import 'helicopter-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'news_helicopter.spec.libsonnet';
 local box = k.box;
 local turned = k.turned;
@@ -41,7 +42,9 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.bow('rear_bow', s.body, rearBow)
              + h.doorPost('mid_lip', s.body, s.doorMid, s.doorFront, s.roofArc)
              + h.doorPost('rear_lip', s.body, rearBow, s.doorMid, s.roofArc),
-             { paint: s.paint }) + { title: 'News helicopter roof' },
+             { paint: s.paint }) + { title: 'News helicopter roof' } + opening.ports(
+    h.doorway('front_door', s.body, [s.doorMid + 0.2, s.doorFront - 0.35], 0.25, k.grain)
+    + h.doorway('rear_door', s.body, [rearBow + 0.2, s.doorMid - 0.35], 0.25, k.grain)),
   h.door('news_helicopter_front_door', 15, s.body, s.doorMid, s.doorFront, s.roofArc, s.paint, s.doorOpens) + { title: 'News helicopter front door' },
   h.door('news_helicopter_rear_door', 14, s.body, rearBow, s.doorMid, s.roofArc, s.paint, s.doorOpens) + { title: 'News helicopter rear door' },
   k.compound('news_helicopter_engine_cowl', 22,
