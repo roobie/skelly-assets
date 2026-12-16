@@ -25,7 +25,8 @@ local rearPinX = s.rear - 0.03;
 local rearDoorPins = k.hingePins('hinge_pin', 'y', [rearPinX, 1.09, s.rearDoorZ], [rearPinX, 1.49, s.rearDoorZ], 'steel');
 local rearDoorGap = k.swingStandOff(2 * s.rearDoorZ, back - rearPinX);
 // The cab's doorways run a grain deeper than the plate so the volume spans a collision lattice plane.
-local doorways = opening.doors('cab_door', { x: [s.cabDoor[0], s.cabDoor[1] - (s.side + 0.03 - inner)], y: [s.floor + 0.02, s.doorTop], inner: inner - k.grain, outer: s.side }, k.grain);
+local doorways = opening.doors('cab_door', { x: [s.cabDoor[0], s.cabDoor[1] - (s.side + 0.03 - inner)], y: [s.floor + 0.02, s.doorTop], inner: inner - k.grain, outer: s.side }, k.grain)
+  + [opening.endDoor('rear_door', { z: [-s.rearDoorZ, s.rearDoorZ - (back - rearPinX)], y: [s.floor - 0.02, s.doorTop], inner: back, outer: s.rear }, k.grain)];
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, opening.fit([
   // The armoured body round the cab and the open troop bay: its side plates, the rear plate round the door, the
   // scuttle under the windscreen and the floor. The cab's sides stop at the doors' height, the bay's run higher.
