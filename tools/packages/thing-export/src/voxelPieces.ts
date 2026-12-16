@@ -428,7 +428,8 @@ const compareVertices = (a: LatticeHull, b: LatticeHull): number => {
 /**
  * The convex pieces that cover `cells` (lattice cell indices), as `up`, the model's up in the lattice's frame, sees
  * them. The pieces come in the order of their vertices, so the same cells from the same triangles always give the same
- * pieces; the same cells from other triangles may group their fallback boxes otherwise.
+ * pieces; the same cells from other triangles may group their fallback boxes otherwise. Each cell must appear once:
+ * components are labelled in place, so a repeated cell would be labelled twice.
  */
 export const voxelPieces = (
   cells: readonly Int3[],
