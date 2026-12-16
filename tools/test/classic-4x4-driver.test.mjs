@@ -29,6 +29,7 @@ import {
  *   headliner: number;
  *   steering: Authored[];
  *   steeringMotion: { kind: string; pins: string[]; turns: number };
+ *   steeringSmooth: boolean;
  *   column: Authored;
  *   pads: { left: Authored; right: Authored };
  *   bonnet: Authored[];
@@ -62,6 +63,7 @@ driver + {
   headliner: s.roof - 0.02,
   steering: placed('steering_wheel'),
   steeringMotion: rows[sites.steering_wheel.part].motion.stages[0],
+  steeringSmooth: std.get(rows[sites.steering_wheel.part].parts[0], 'smooth', false),
   column: piece('dashboard', 'column'),
   pads: { left: piece('dashboard', 'clutch_pad'), right: piece('dashboard', 'brake_pad') },
   bonnet: placed('bonnet'),
@@ -301,6 +303,9 @@ test('the classic 4x4 steering wheel turns about its column, through its hub', (
 });
 
 test("the seated classic 4x4 driver's legs clear the wheel at every angle it turns to, and its column", (t) => {
+  // The wheel's pieces are what it draws and collides as only while it is drawn smooth; on the car's grain its slim
+  // rim would round out to whole cells, nearer the legs than measured here.
+  assert.ok(fit.steeringSmooth, 'the steering wheel is drawn smooth');
   // A wheel stands the same a whole turn on, so locks past half a turn either way reach every angle it has.
   const span = Math.min(steering.turns, 0.5) * 2 * Math.PI;
   const samples = Math.ceil((span * 180) / Math.PI);
