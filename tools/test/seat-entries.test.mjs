@@ -66,6 +66,8 @@ const ENTERED = {
   // Buses: every panel of a doorway's leaves shuts it.
   school_bus: [...busDoors(['door'], [0]), 'rear_door'],
   prison_bus: busDoors(['door'], [0]),
+  coach: ['door_arm_0', 'door_leaf_0'],
+  shuttle_bus: CITY_BUS,
   city_bus: CITY_BUS,
   electric_city_bus: CITY_BUS,
   double_decker: DOUBLE_DECKER,
@@ -146,14 +148,6 @@ const OPEN = {
   ),
   // The ring part of the cupola collides as one whole box, which fills the volume.
   apc: { cupola_lid: 'the cupola ring collides as a whole box, which fills the volume' },
-  // The drawing leaves each doorway open where a closure should shut it; the specs say how.
-  shuttle_bus: Object.fromEntries(
-    busDoors(PAIRED, [0, 1]).map((id) => [id, 'the seam seal lies behind the wall, leaving a slit through it']),
-  ),
-  coach: {
-    door_arm_0: 'the open arms cross the doorway',
-    door_leaf_0: 'the shut leaf stops short of the free end',
-  },
 };
 
 /**

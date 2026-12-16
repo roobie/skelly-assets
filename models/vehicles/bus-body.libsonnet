@@ -130,31 +130,28 @@ local layout(s) = {
       };
       [folded('jamb', 'jamb panel'), folded('free', 'free panel')]
     else
-      // The leaf clears the paint lines standing proud past its jamb end, and the column stands on the doorway's
-      // first tread.
-      local swung = pivotDoor.door(spans[0], self.doorHeight, self.doorThick, leaf.jamb, pivot.reach, pivot.open, s.side + stripeProud - self.doorZ, seal.from);
+      local swung = self.swung(leaf);
       [
         swung.arm { name: 'arm', label: 'arm', capabilities: ['entry'] },
         swung.leaf { name: 'leaf', label: 'leaf', capabilities: panel },
       ],
+  // A pivot door: the leaf clears the paint lines standing proud past its jamb end, and the column stands on the
+  // doorway's first tread.
+  swung(leaf): pivotDoor.door(spans[0], self.doorHeight, self.doorThick, leaf.jamb, pivot.reach, pivot.open, s.side + stripeProud - self.doorZ, seal.from),
   // The id of the site of a leaf's part named `name` in doorway `d`, and where that part's origin sits along `way`.
   panelSite(leaf, name, d): leaf.site + '_' + name + '_' + d,
   panelX(way, leaf, name): (if leaf.jamb > 0 then way[1] else way[0]) + [m for m in self.members(leaf) if m.name == name][0].at,
-  // The doorways declared as openings a game admits through. A pivot door's are not: shut, its leaf stops short of the
-  // doorway's free end, and open, its arms still cross the doorway. A spec's `doorOpenings: false` leaves a fold door's
-  // undeclared too, saying why.
-  declaredDoorways:
-    if pivot == null && std.get(s, 'doorOpenings', true) then std.range(0, std.length(self.doorways) - 1) else [],
   // The id of the opening port doorway `d` leaves in the shell, and the sites of every part of its leaves, which shut it
   // moving as one.
   doorOpening(d): 'door_' + d,
   doorClosure(d): [self.panelSite(leaf, member.name, d) for leaf in self.leaves for member in self.members(leaf)],
-  // Doorway `d`'s clear passage along x once its leaves fold open: each leaf's folded stack stands in the doorway at its
-  // jamb end, where a game must not admit a player.
+  // Doorway `d`'s clear passage along x once its leaves open: each leaf's open parts stand in the doorway at its jamb
+  // end, a fold's stack or a pivot door's arm, where a game must not admit a player.
   doorClear(d):
     local way = self.doorways[d];
-    local stack(end) = if std.member([leaf.jamb for leaf in self.leaves], end) then foldDoor.stack(self.doorThick) else 0;
-    [way[0] + stack(-1), way[1] - stack(1)],
+    local standIn(leaf) = if pivot == null then foldDoor.stack(self.doorThick) else self.swung(leaf).standIn;
+    local stand(end) = std.foldl(std.max, [standIn(leaf) for leaf in self.leaves if leaf.jamb == end], 0);
+    [way[0] + stand(-1), way[1] - stand(1)],
   windowSuffix(i): if i == 0 then '_side_window' else '_upper_window',
   windowLabel(i): if i == 0 then 'side window' else 'upper window',
 };
@@ -386,7 +383,7 @@ local pressings(id, title, s) = {
       inner: s.skin,
       outer: s.side,
     }, k.grain)
-    for d in g.declaredDoorways
+    for d in std.range(0, std.length(g.doorways) - 1)
   ]),
   local screenRow = part('_windscreen', 'windscreen', 30 * std.length(screens), [
     // The rake's steps round differently in each prism, so the post stays a voxel inside the side panels and the glass a voxel behind that.
@@ -671,8 +668,8 @@ local fittings(kit, id, s) = k.painted(id, s, pressings(id, '', s), laid(kit, id
   // opening, so this is the one place the bindings are given.
   sites(id, s)::
     local g = layout(s);
-    site.adjust(fittings(site.kit, id, s), if g.declaredDoorways == [] then {} else {
-      shell: { openings: { [g.doorOpening(d)]: g.doorClosure(d) for d in g.declaredDoorways } },
+    site.adjust(fittings(site.kit, id, s), {
+      shell: { openings: { [g.doorOpening(d)]: g.doorClosure(d) for d in std.range(0, std.length(g.doorways) - 1) } },
     }),
   // The jamb panel sites of each doorway's two leaves, which close against each other; none where a doorway has one leaf.
   doorPairs(s)::
