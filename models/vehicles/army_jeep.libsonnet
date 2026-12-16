@@ -1,21 +1,16 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'army_jeep.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
-// The side rail hangs outside the tub's skin, one clearance off it, across the whole cut-out. Its pins stand on its fore
-// end with their axis a grain outboard of its inner face, so they clear the skin by that clearance too, and nothing of
-// the rail but its pins lies fore of or outboard of the axis, so opening only carries it out, away from the tub.
-local clearance = 0.001;
-local railIn = s.side + clearance;
-local railOut = railIn + 0.03;
-local railFore = s.cutFront + 0.02;
-local railPivot = railIn + k.grain;
-local railPins = k.hingePins('hinge', 'y', [railFore, s.cut + 0.06, railPivot], [railFore, s.waist - 0.04, railPivot]);
+// The open tub's cut-out is its way in, open by design: nothing shuts it. Its volume stands between the corner fillets,
+// from the low side's top to the waist, and crosses the side's whole thickness.
+local entries = opening.bakedDoors('entry', { x: [s.cutRear + 0.12, s.cutFront - 0.12], y: [s.cut, s.waist], inner: s.side - 0.03, outer: s.side }, k.grain);
 local finish = { paint: s.paint, trim: 'paint-charcoal', frame: 'steel-parkerized', dark: 'steel-spall-black', glass: 'glass-clear', tan: 'cloth-canvas', strap: 'webbing-olive-dark', seat: 'cloth-olive-drab', spring: 'steel-grey' };
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   k.compound('army_jeep_frame', s.frameMass, [
     box('cross_front', 'frame', [1.46, 0.46, -0.34], [1.56, 0.58, 0.34]),
     box('cross_mid', 'frame', [-0.2, 0.46, -0.34], [-0.1, 0.58, 0.34]),
@@ -86,12 +81,6 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('cushion', 'seat', [-0.24, 0.08, -0.25], [0.22, 0.18, 0.25]),
     prism('back', 'seat', [[-0.27, 0.16], [-0.18, 0.16], [-0.22, 0.56], [-0.31, 0.56]], [-0.25, 0.25]),
   ], finish, { hips: ['cushion', [0.4, 1, 0.5]] }) + { title: 'Army 4x4 seat' },
-  // The open tub's cut-out is its way in: a rail across it, wider than the player, that swings out on its fore post.
-  k.compound('army_jeep_side_rail', 5, [
-    box('top', 'paint', [s.cutRear + 0.02, s.waist + 0.02, railIn], [railFore, s.waist + 0.05, railOut]),
-    box('fore', 'paint', [s.cutFront - 0.02, s.cut, railIn], [railFore, s.waist + 0.02, railOut]),
-    box('aft', 'paint', [s.cutRear + 0.02, s.cut, railIn], [s.cutRear + 0.06, s.waist + 0.02, railOut]),
-  ] + railPins, finish, motion=k.motion.hinge(railPins, 'near', s.sideRailOpens)) + { title: 'Army 4x4 side rail' },
   k.compound('army_jeep_steering_box', 7, [
     box('box', 'dark', [0.72, 0.52, -0.42], [0.86, 0.62, -0.34]),
     box('drag_link', 'frame', [0.8, 0.46, -0.43], [1.0, 0.49, -0.4]),
@@ -104,4 +93,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('bow_foot', 'frame', [s.deckFront - 0.12, s.waist, 0.56], [s.deckFront - 0.08, s.waist + 0.2, 0.59]),
     box('bow', 'frame', [s.rear + 0.08, s.waist + 0.14, 0.56], [s.deckFront - 0.08, s.waist + 0.18, 0.59]),
   ]), finish) + { title: 'Army 4x4 folded canvas' },
-])
+], 'army_jeep_tub', entries))
