@@ -78,9 +78,9 @@ local solid(id, slot, faces, hull, volume) =
   local profile = [[lo(0), lo(1)], [hi(0), lo(1)], [hi(0), hi(1)], [lo(0), hi(1)]];
   { piece: k.clipped(k.prism(id, slot, profile, [lo(2), hi(2)]), faces), volume: volume };
 local octagon(apothem) = 8 * apothem * apothem * std.tan(std.pi / 8);
-// The rim is an octagon in section swept round the hub in segments short enough that they stand off the true ring by
-// far less than the wheel's grain.
-local rimSegments = 64;
+// The rim is an octagon in section swept round the hub in segments, each one solid to draw and to collide with: enough
+// that it reads round from the seat, few enough that the wheel costs no more than the instruments do.
+local rimSegments = 32;
 local rimSegment(i) =
   local step = 2 * std.pi / rimSegments;
   local from = step * i;
@@ -230,8 +230,10 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
-      // The wheel is drawn on the instruments' grain, as the car's would break its slim rim into steps. It turns 1.9
-      // turns each way to lock, the car's 3.8 lock to lock, on two pins inside its boss on the column's line.
+      // The wheel is drawn smooth, as the dinghy's rigging is: the car's grain breaks its slim rim into steps, and on the
+      // instruments' grain its ring, raked off the lattice, is cut into some 1,400 collision pieces, more than the rest
+      // of the car's. It turns 1.9 turns each way to lock, the car's 3.8 lock to lock, on two pins inside its boss on the
+      // column's line.
       local columnPins = [
         k.turned('column_' + end[0], 'hub', 'y', k.disc(0.015, -0.015, 0.015), [wheel.hub[0] + end[1] * wheel.along[0], wheel.hub[1] + end[1] * wheel.along[1], wheel.hub[2]])
         for end in [['a', 0.02], ['b', -0.02]]
@@ -243,6 +245,6 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       }, motion=k.motion.turn(columnPins, 1.9), byPiece={
         [w.piece.id]: k.filling(wheelMaterials[w.piece.slot], w.piece, w.volume)
         for w in wheelSolids
-      }) + { voxelGrain: instrumentGrain },
+      }) + { parts: [wheelPart + { smooth: true } for wheelPart in super.parts] },
     ],
 }
