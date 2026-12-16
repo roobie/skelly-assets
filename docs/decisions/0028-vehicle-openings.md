@@ -50,7 +50,9 @@ the part, as every far twin reflects (`docs/decisions/0001-vehicle-placements.md
 binds is then a visible omission, which is how an intentional open side stays distinct from a forgotten closure.
 `site.pair` suffixes closure ids per side as it does `rides` and `behind`. The placements check refuses an opening port
 the site does not bind, a binding for a port the part lacks, a closure that is not a non-empty list of names, a member
-that is not a site of the vehicle or whose part has no motion, and a site in two closures or twice in one.
+that is not a site of the vehicle or whose part has no motion, a site in two closures or twice in one, and a closure
+riding a member of another, since the check drives what rides a closure on its own clock and would prove the riding
+closure's members uncoupled.
 
 **A closure is one part or several coupled parts.** Some doors are shut by several parts moving together: a folding
 bus leaf is a jamb panel and a free panel hung on it, and a clamshell is two halves. Each part keeps its own motion, and

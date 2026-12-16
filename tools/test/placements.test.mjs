@@ -367,6 +367,37 @@ test('every opening port of a placed part is bound to a list of moving closure s
   );
 });
 
+// The opening check drives what rides a closure on its own clock, so a closure riding another would be proved uncoupled.
+test('a closure may ride a member of its own closure but not of another', () => {
+  /** @type {LoadedOpenings} */
+  const loaded = {
+    ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
+    moving: new Set(['fixture_door']),
+  };
+  /** @param {NonNullable<PlacementSite['openings']>} openings */
+  const withFlap = (openings) =>
+    problems(
+      {
+        van: {
+          title: 'Fixture Van',
+          forward: '+z',
+          sites: [
+            { ...body, openings },
+            ...vanSites.slice(1),
+            { id: 'flap', part: 'fixture_door', at: [0, 0, 0], rides: 'door_near' },
+          ],
+        },
+      },
+      dependsOn,
+      loaded,
+    );
+  assert.equal(withFlap({ door_near: ['door_near', 'flap'], door_far: ['door_far'] }), '');
+  assert.match(
+    withFlap({ door_near: ['door_near'], door_far: ['flap'] }),
+    /body.door_far: names flap, which rides door_near, a closure of van\/body.door_near; a closure may not ride another/,
+  );
+});
+
 // A pair declares one port, so its twins share the binding and each takes the closure on its own side.
 test('a pair binds each twin to the closure of its own side', () => {
   const [near, far] = JSON.parse(

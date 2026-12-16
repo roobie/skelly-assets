@@ -282,7 +282,35 @@ function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowag
       for (const item of items) problems.push(...modelPackProblems(`${where} stowed`, item, pack, reachable, byModel));
     }
   }
+  problems.push(...nestedProblems(sites, shut));
   return problems;
+}
+
+/**
+ * Why a closure rides another: the opening check drives what rides a closure on its own clock, so it would prove the
+ * riding closure's members uncoupled, in poses no game reaches. `shut` maps each closure site to the opening it shuts.
+ * @param {readonly PlacementSite[]} sites
+ * @param {ReadonlyMap<string, string>} shut
+ * @returns {string[]}
+ */
+function nestedProblems(sites, shut) {
+  const carrierOf = new Map(sites.map((site) => [site?.id, site?.rides]));
+  return [...shut].flatMap(([member, opening]) => {
+    const seen = new Set([member]);
+    for (
+      let carrier = carrierOf.get(member);
+      carrier !== undefined && !seen.has(carrier);
+      carrier = carrierOf.get(carrier)
+    ) {
+      seen.add(carrier);
+      const outer = shut.get(carrier);
+      if (outer !== undefined && outer !== opening)
+        return [
+          `${opening}: names ${member}, which rides ${carrier}, a closure of ${outer}; a closure may not ride another`,
+        ];
+    }
+    return [];
+  });
 }
 
 /**
