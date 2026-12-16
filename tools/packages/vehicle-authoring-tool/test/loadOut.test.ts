@@ -113,6 +113,7 @@ const problemsOf = (edited: VehicleBlueprintInput) =>
     vocabulary,
     finishes: {},
     stowage,
+    openings: { ports: new Map(), moving: new Set() },
   } as Parameters<typeof placementProblems>[0]);
 
 /** The mass tool weighs sites as the build writes them: in the model frame, whose front is +z. */
