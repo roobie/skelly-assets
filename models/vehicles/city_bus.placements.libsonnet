@@ -11,7 +11,7 @@ local pole(id, x, z) = site.one(id, 'grab_pole', [x, s.floor, z]);
   sites: [
     fitting + (if fitting.id == 'shell' then { finish: { paint: s.paint, band: s.band } }
                else if fitting.id == 'battery_flap' then { finish: { band: s.band } } else {})
-    for fitting in (import 'bus-body.libsonnet').fittings(site.kit, 'city_bus', s)
+    for fitting in (import 'bus-body.libsonnet').sites('city_bus', s)
   ] + [
     pole('pole_front', 3.9, 0.3),
     pole('pole_door_fwd', 1.6, 0.3),

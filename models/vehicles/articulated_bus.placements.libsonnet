@@ -18,7 +18,10 @@ local rename(id) =
   else id;
 local aft(site) = 'aft_' + site;
 local inAft(placed) = placed { id: aft(placed.id), part: rename(placed.part) }
-                      + (if std.objectHas(placed, 'rides') then { rides: aft(placed.rides) } else {});
+                      + (if std.objectHas(placed, 'rides') then { rides: aft(placed.rides) } else {})
+                      + (if std.objectHas(placed, 'openings')
+                         then { openings: std.mapWithKey(function(port, closure) if closure == null then null else std.map(aft, closure), placed.openings) }
+                         else {});
 local midAxle(placed) = if placed.id == 'rear_axle' then placed { part: wheelKit.axle('trailer_axle_truck', std.get(s.fore, 'wheelBrakes')) } else placed;
 local pole(id, x, z) = site.one(id, 'grab_pole', [x, s.fore.floor, z]);
 {
@@ -26,14 +29,14 @@ local pole(id, x, z) = site.one(id, 'grab_pole', [x, s.fore.floor, z]);
   doorPairs:: bus.doorPairs(s.fore) + [std.map(aft, pair) for pair in bus.doorPairs(s.aft)],
   sites: [
     midAxle(placed)
-    for placed in bus.fittings(site.kit, 'articulated_bus', s.fore)
+    for placed in bus.sites('articulated_bus', s.fore)
     if !startsWith(placed.id, foreDropped)
   ] + [
     site.one('joint', 'articulated_bus_joint'),
     site.one('bellows', 'articulated_bus_bellows'),
   ] + [
     inAft(placed)
-    for placed in bus.fittings(site.kit, 'articulated_bus_aft', s.aft)
+    for placed in bus.sites('articulated_bus_aft', s.aft)
     if !startsWith(placed.id, aftDropped)
   ] + [
     pole('pole_front', 6.9, 0.3),

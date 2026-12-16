@@ -3,7 +3,7 @@ local s = import 'tour_bus_open_top.spec.libsonnet';
 {
   title: 'Open-top tour bus',
   doorPairs:: (import 'bus-body.libsonnet').doorPairs(s),
-  sites: (import 'bus-body.libsonnet').fittings(site.kit, 'tour_bus_open_top', s) + [
+  sites: (import 'bus-body.libsonnet').sites('tour_bus_open_top', s) + [
     site.one('upper_floor', 'double_decker_upper_floor'),
     site.one('stairs', 'double_decker_stairs'),
     site.one('stair_rail', 'double_decker_stair_rail', [0, s.upperDeck, s.stairWell.z]),
