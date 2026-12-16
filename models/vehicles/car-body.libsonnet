@@ -26,10 +26,9 @@ local inside(s) = {
 // The near leg that carries the body's front, from the bulkhead to the nose beside the engine. A body on a ladder chassis
 // (`s.ladderChassis`) draws none, since its chassis's front rails stand there instead.
 local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'railHalf', 0.55)], [carShape(s).nose, 0.42 + std.get(s, 'lift', 0), std.get(s, 'legOuter', 0.62)]);
-// The side doors a car's shell frames a doorway for. A rear door's doorway is declared only where `s.rearDoorway` says it
-// is wide enough for a player: most rear doors' glass reaches so far inboard of their pins that the clear doorway is
-// narrower than a body. A two-door has no rear one, and a sliding rear door has no motion to shut an opening.
-local doorIds(s) = ['front_door'] + (if std.get(s, 'rearDoorway', false) then ['rear_door'] else []);
+// The side doors a car's shell frames a doorway for. A two-door has no rear one, and a sliding rear door has no motion
+// to shut an opening.
+local doorIds(s) = ['front_door'] + (if std.get(s, 'twoDoor', false) || std.get(s, 'slidingRearDoor', false) then [] else ['rear_door']);
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials

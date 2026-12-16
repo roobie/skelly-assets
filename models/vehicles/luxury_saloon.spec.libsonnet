@@ -10,7 +10,7 @@ local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
   hatchSide: 0.7, glassIn: 0.81, glassOut: 0.895, rearFloorFront: -1.18,
   hoodBack: 1.0, hoodFall: 0.05, lampTop: 0.98, towerTop: 0.85,
   tumble: 0.125, boot: true, archLiner: true, grilleHalf: 0.34, bumperLow: 0.36, bumperTop: 0.5,
-  bumperPaint: 'steel-bright', roofPaint: 'vinyl-black', rearDoorway: true,
+  bumperPaint: 'steel-bright', roofPaint: 'vinyl-black',
   shellMass: 1180, paint: 'paint-oxblood',
   gearboxAt: [self.frontAxle - 0.7, 0.26, 0],
   tunnel: { half: gearbox.width / 2, top: $.gearboxAt[1] + gearbox.height },
