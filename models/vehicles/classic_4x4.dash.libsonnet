@@ -78,8 +78,8 @@ local solid(id, slot, faces, hull, volume) =
   local profile = [[lo(0), lo(1)], [hi(0), lo(1)], [hi(0), hi(1)], [lo(0), hi(1)]];
   { piece: k.clipped(k.prism(id, slot, profile, [lo(2), hi(2)]), faces), volume: volume };
 local octagon(apothem) = 8 * apothem * apothem * std.tan(std.pi / 8);
-// The rim is an octagon in section swept round the hub in segments short enough that, at the wheel's grain, it reads as
-// a smooth ring.
+// The rim is an octagon in section swept round the hub in segments short enough that they stand off the true ring by
+// far less than the wheel's grain.
 local rimSegments = 64;
 local rimSegment(i) =
   local step = 2 * std.pi / rimSegments;
