@@ -18,10 +18,11 @@ export interface VoxelSource {
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
   /**
-   * For a triangle whose slope is not its own, the triangle to read the slope off instead (part-local metres): a
-   * terraced copy's tread, read by the incline it was authored with.
+   * For a triangle whose slope is not its own, the triangle to read the slope off instead, given the triangle and the
+   * point (the centre of the cell read) it is read at, all in part-local metres: a terraced copy's tread, read by the
+   * incline it was authored with, which differs from side to side of one tread.
    */
-  readonly inclines?: ReadonlyMap<number, readonly [Vec, Vec, Vec]>;
+  readonly inclines?: (id: number, near: Vec) => readonly [Vec, Vec, Vec] | undefined;
 }
 
 export interface VoxelBuffers {
@@ -508,7 +509,9 @@ const surfaceCells = (source: VoxelSource, grain: number, box: Box): SurfaceHits
   ];
   for (let t = 0; t + 2 < indices.length; t += 3) {
     const triangle = [point(indices[t]!), point(indices[t + 1]!), point(indices[t + 2]!)];
-    const axes = separatingAxes(triangle, grain / 2);
+    // A triangle on a lattice plane, as a terrace's treads are, meets the cells on both sides of it, however its float32
+    // coordinates round: the cell is a seam's width wider than it is.
+    const axes = separatingAxes(triangle, (grain / 2) * (1 + 2 * SEAM_VOXELS));
     const [low, high] = [Math.min, Math.max].map((pick) =>
       [0, 1, 2].map((axis) => checkedIndex(pick(...triangle.map((p) => p[axis]!)) / grain, 1)),
     );
@@ -932,10 +935,13 @@ const sample = (solids: readonly VoxelSource[], { grain, origin }: Lattice, box:
       ),
     surface: (index: number): readonly number[] => hits(index).cells,
     hits,
-    /** A triangle of source `index` as it was sampled: float32 vertices in the lattice's frame, promoted to double. */
-    triangle: (index: number, id: number): SampledTriangle => {
+    /**
+     * A triangle of source `index` as it was sampled: float32 vertices in the lattice's frame, promoted to double. Read
+     * for the voxel at lattice coordinates `cell`, which a source's inclines may tell apart along one triangle.
+     */
+    triangle: (index: number, id: number, cell: readonly [number, number, number]): SampledTriangle => {
       const { positions, indices, inclines } = locals[index]!;
-      const incline = inclines?.get(id);
+      const incline = inclines?.(id, cell.map((at, axis) => (at + 0.5) * grain + origin[axis]!) as unknown as Vec);
       if (incline) {
         return incline.map(
           (vertex) =>
@@ -1097,14 +1103,14 @@ const provenanceOf = ({
   return {
     primary: ([x, y, z], axis, high) => {
       const end = ends.ends[axis * 2 + (high ? 1 : 0)]!.get(keyIn(box, x, y, z));
-      return end && sampled.triangle(end.source, end.triangle);
+      return end && sampled.triangle(end.source, end.triangle, [x, y, z]);
     },
     secondary: ([x, y, z]) => {
       const key = keyIn(box, x, y, z);
       const owner = key === OUTSIDE ? undefined : cells.get(key);
       return owner === undefined
         ? []
-        : (surfaceOf(owner).get(key) ?? []).map((triangle) => sampled.triangle(owner, triangle));
+        : (surfaceOf(owner).get(key) ?? []).map((triangle) => sampled.triangle(owner, triangle, [x, y, z]));
     },
     counts: () => ({
       primary: ends.ends.reduce((sum, held) => sum + held.size, 0),

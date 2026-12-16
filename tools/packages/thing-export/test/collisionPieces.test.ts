@@ -83,6 +83,8 @@ const piecesOf = (solids: readonly Solid[], params: PieceParams = PARAMS, metres
 /** An exposed top, as the fill's provenance reads it independently of the boxes, with the fallback box that holds it. */
 interface ExposedTop {
   readonly cell: Int3;
+  /** The centre of its cell, in the part's metres. */
+  readonly centre: Vec3;
   readonly kind: 'primary' | 'secondary' | 'neutral';
   readonly steep: boolean;
   /** Whether the triangle it was read from leans, rather than lies level or stands upright. */
@@ -98,10 +100,15 @@ const UP_AXIS = { axis: 1, sign: 1 } as const;
  */
 const exposedTopsOf = (solids: readonly Solid[], metresPerUnit = 1) => {
   const drawn = drawnOf(solids, metresPerUnit);
-  return exposedTopsIn(cellsOf(drawn), voxelsOf(drawn).provenance);
+  const { provenance, grain, origin } = voxelsOf(drawn);
+  return exposedTopsIn(cellsOf(drawn), provenance, { grain, origin: origin as unknown as Vec3 });
 };
 
-const exposedTopsIn = (cells: readonly Int3[], provenance: VoxelProvenance) => {
+const exposedTopsIn = (
+  cells: readonly Int3[],
+  provenance: VoxelProvenance,
+  { grain, origin }: { grain: number; origin: Vec3 } = { grain: GRAIN, origin: [0, 0, 0] },
+) => {
   const set = voxelPieces(cells, BOXES, UP, provenance);
   const classes = new TopClasses(set.occupancy, provenance, UP_AXIS, BOXES.walkableSlopeDegrees);
   const verdictOf = slopeVerdicts(BOXES.walkableSlopeDegrees);
@@ -133,6 +140,7 @@ const exposedTopsIn = (cells: readonly Int3[], provenance: VoxelProvenance) => {
           : meeting.length > 0
             ? 'secondary'
             : 'neutral',
+      centre: cell.map((at, axis) => (at + 0.5) * grain + origin[axis]!) as unknown as Vec3,
       steep: classes.isSteep(index),
       leaning: normal !== undefined && Math.hypot(normal[0], normal[2]) > 1e-6 * Math.abs(normal[1]),
       box: boxAt(cell),
@@ -439,30 +447,79 @@ describe('convex collision pieces of drawn voxels', () => {
     });
 
     // A broad flat roof over a steep side: the caps' centres lie under the roof, but each exposed step is the side's.
-    it('reads each step of a terraced steep side by it, though a broad flat roof stands over the caps', () => {
-      const roofed: Solid = {
-        id: 'roofed',
+    // Lifted by 100.1 the authored heights are no longer the float32 heights of the mesh, and the roof must still be found.
+    it.each([0, 100.1])(
+      'reads each step of a terraced steep side by it, though a broad flat roof stands over the caps, lifted by %s',
+      (lift) => {
+        const roofed: Solid = {
+          id: 'roofed',
+          kind: 'extruded-polygon',
+          profile: [
+            [0, lift],
+            [4, lift],
+            [3, lift + 2],
+            [0, lift + 2],
+          ],
+          z: [-0.4, 0.4],
+        };
+        // A second block across a groove, on a plate, keeps the whole from hulling at once.
+        const scene = [
+          ...terraced([roofed, { ...roofed, id: 'beside', profile: roofed.profile.map(([x, y]) => [x + 6, y]) }]),
+          box('plate', [5, lift - 0.15, 0], [6, 0.15, 0.4]),
+        ];
+        const { tops } = exposedTopsOf(scene);
+        // Named by where they stand: the strip along the steep side, and the roof clear of its edge.
+        const edge = ([x, y]: Vec3) => 4 - 0.5 * (y - lift) - x;
+        const steps = tops.filter(
+          ({ centre }) =>
+            centre[0] < 5 && centre[1] - lift > 0.15 && centre[1] - lift < 1.85 && Math.abs(edge(centre)) < 0.2,
+        );
+        const roof = tops.filter(
+          ({ centre }) => centre[0] < 5 && Math.abs(centre[1] - lift - 2) < 0.15 && centre[0] > 0.3 && centre[0] < 2.4,
+        );
+        expect(steps.length).toBeGreaterThan(0);
+        expect(roof.length).toBeGreaterThan(0);
+        expect(steps.every((top) => top.steep && (!top.box || top.box.steep))).toBe(true);
+        expect(steps.some((top) => top.box)).toBe(true);
+        expect(roof.every((top) => !top.steep && (!top.box || !top.box.steep))).toBe(true);
+      },
+    );
+
+    // The section |x| <= 2.6 - y/2, |z| <= 2.4 - 2y, 0 <= y <= 1: its x sides stand at 63.4 degrees and its z sides at
+    // 26.6, and a cap spans both, so one slope per triangle cannot give both.
+    it('reads the steep and the walkable sides of one terraced cap each by their own', () => {
+      const plan = [
+        [-3, -3],
+        [3, -3],
+        [3, 3],
+        [-3, 3],
+      ] as [number, number][];
+      const hip: Solid = {
+        id: 'hip',
         kind: 'extruded-polygon',
-        profile: [
-          [0, 0],
-          [4, 0],
-          [3, 2],
-          [0, 2],
+        axis: 'y',
+        profile: plan,
+        z: [0, 1],
+        clip: [
+          { normal: [1, 0.5, 0], offset: 2.6 },
+          { normal: [-1, 0.5, 0], offset: 2.6 },
+          { normal: [0, 2, 1], offset: 2.4 },
+          { normal: [0, 2, -1], offset: 2.4 },
         ],
-        z: [-0.4, 0.4],
+        display: { bevel: false, terrace: 2 },
       };
-      // A second block across a groove, on a plate, keeps the whole from hulling at once.
-      const scene = [
-        ...terraced([roofed, { ...roofed, id: 'beside', profile: roofed.profile.map(([x, y]) => [x + 6, y]) }]),
-        box('plate', [5, -0.15, 0], [6, 0.15, 0.4]),
-      ];
-      const { tops } = exposedTopsOf(scene);
-      const roof = Math.max(...tops.map((top) => top.cell[1]));
-      const steps = tops.filter((top) => top.cell[1] < roof && top.leaning);
-      const held = steps.filter((top) => top.box);
-      expect(held.length).toBeGreaterThan(0);
-      expect(held.every((top) => top.steep && top.box?.steep)).toBe(true);
-      expect(tops.some((top) => top.cell[1] === roof && !top.leaning && !top.steep)).toBe(true);
+      const { tops } = exposedTopsOf([hip]);
+      const near = (side: 'x' | 'z') =>
+        tops.filter(({ centre: [x, y, z] }) => {
+          const [fromX, fromZ] = [2.6 - 0.5 * y - Math.abs(x), 2.4 - 2 * y - Math.abs(z)];
+          return y > 0.15 && y < 0.85 && (side === 'x' ? fromX < 0.15 && fromZ > 0.5 : fromZ < 0.15 && fromX > 0.5);
+        });
+      const [xSides, zSides] = [near('x'), near('z')];
+      expect(xSides.length).toBeGreaterThan(0);
+      expect(zSides.length).toBeGreaterThan(0);
+      expect(xSides.every((top) => top.steep && (!top.box || top.box.steep))).toBe(true);
+      expect(zSides.every((top) => !top.steep && (!top.box || !top.box.steep))).toBe(true);
+      expect(xSides.some((top) => top.box) && zSides.some((top) => top.box)).toBe(true);
     });
 
     // The turns put the fall off the lattice axes; the shifts, the unit and the part's distance from its origin change

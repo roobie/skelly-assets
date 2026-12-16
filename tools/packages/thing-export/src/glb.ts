@@ -48,7 +48,7 @@ import type {
 import { featureFitsGrain } from './featureFit.ts';
 import { partMounts } from './mounts.ts';
 import { matrixOf, prepareSkin, preserveSkinFace, SkinError, skinPoints } from './skin.ts';
-import { type InclineTriangle, terraceInclines } from './terraceIncline.ts';
+import { type TerraceIncline, terraceInclines } from './terraceIncline.ts';
 import { fillVoxels, voxelize } from './voxelize.ts';
 
 const ASSET_FILE = /^assets\/models\/[a-z0-9_-]+\.glb$/;
@@ -148,7 +148,7 @@ export const voxelSourceOf = (
   item: DisplayItem,
   lattice: TerraceLattice | undefined,
   revolveFacets?: number,
-): { mesh: TriangleMesh; inclines?: ReadonlyMap<number, InclineTriangle> } => {
+): { mesh: TriangleMesh; inclines?: TerraceIncline } => {
   if (item.merged) {
     // A group is welded into one mesh before it is sampled, so its members have no outlines of their own to step.
     const terracing = item.solids.find((solid) => solid.display?.terrace !== undefined);
@@ -173,7 +173,7 @@ export const voxelSourceInMetres = (
   lattice: TerraceLattice | undefined,
   metresPerUnit: number,
   revolveFacets?: number,
-): { positions: Float32Array; indices: Uint32Array; inclines?: ReadonlyMap<number, InclineTriangle> } | undefined => {
+): { positions: Float32Array; indices: Uint32Array; inclines?: TerraceIncline } | undefined => {
   const { mesh, inclines } = voxelSourceOf(item, lattice, revolveFacets);
   if (mesh.triangleCount === 0 || mesh.indices.length === 0) {
     return undefined;
@@ -188,9 +188,10 @@ export const voxelSourceInMetres = (
     indices: mesh.indices,
     ...(inclines
       ? {
-          inclines: new Map(
-            [...inclines].map(([id, [p, q, r]]): [number, InclineTriangle] => [id, [scale(p), scale(q), scale(r)]]),
-          ),
+          inclines: (id: number, near: Vec3) => {
+            const triangle = inclines(id, [near[0] / metresPerUnit, near[1] / metresPerUnit, near[2] / metresPerUnit]);
+            return triangle && ([scale(triangle[0]), scale(triangle[1]), scale(triangle[2])] as const);
+          },
         }
       : {}),
   };
