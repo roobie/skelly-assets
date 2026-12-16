@@ -66,6 +66,8 @@ const ENTERED = {
   // Buses: every panel of a doorway's leaves shuts it.
   school_bus: [...busDoors(['door'], [0]), 'rear_door'],
   prison_bus: busDoors(['door'], [0]),
+  coach: ['door_arm_0', 'door_leaf_0'],
+  shuttle_bus: CITY_BUS,
   city_bus: CITY_BUS,
   electric_city_bus: CITY_BUS,
   double_decker: DOUBLE_DECKER,
@@ -116,7 +118,7 @@ const ENTERED = {
   police_helicopter: [...FRONT, ...REAR],
   military_transport_helicopter: [...sides('cabin_door'), ...sides('cockpit_door')],
   short_military_transport_helicopter: sides('cabin_door'),
-  air_ambulance: [...FRONT, ...sides('sliding_door')],
+  air_ambulance: [...FRONT, ...sides('sliding_door'), ...sides('clamshell_door')],
   heavy_cargo_helicopter: sides('crew_door'),
 };
 // The crew hatches a turret's lids shut, by the vehicle that carries the turret.
@@ -132,11 +134,6 @@ Object.assign(ENTERED, {
  */
 const OPEN = {
   minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
-  // Each half stops short of the centreline, so the shut pair leaves a seam down the cutout; closing it would change the
-  // drawing, so the owner chooses. A stretcher, not a seat, is loaded through it.
-  air_ambulance: Object.fromEntries(
-    sides('clamshell_door').map((id) => [id, 'the shut halves leave a seam down the middle of the cutout']),
-  ),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
   // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
@@ -146,14 +143,6 @@ const OPEN = {
   ),
   // The ring part of the cupola collides as one whole box, which fills the volume.
   apc: { cupola_lid: 'the cupola ring collides as a whole box, which fills the volume' },
-  // The drawing leaves each doorway open where a closure should shut it; the specs say how.
-  shuttle_bus: Object.fromEntries(
-    busDoors(PAIRED, [0, 1]).map((id) => [id, 'the seam seal lies behind the wall, leaving a slit through it']),
-  ),
-  coach: {
-    door_arm_0: 'the open arms cross the doorway',
-    door_leaf_0: 'the shut leaf stops short of the free end',
-  },
 };
 
 /**

@@ -13,10 +13,10 @@ local single(x, sides) = bus.single(x, sides, z=0.58);
   frontAxle: 1.65, frontAxlePart: 'steered_axle_drop', rearAxle: -2.0, arch: 0.52, archTop: 0.98, frontWell: 0.82, rearWell: 0.64,
   wheel: 'wheel_8r19_5', wheelR: 0.43, wheelZ: 1.03, wheelTwin: 0.23,
   lean: 0.12, screens: [[0.92, 2.32]], pillar: 0.1,
+  // The seal over the seam between a doorway's leaves lies behind the lattice plane inside this thin wall's inner face,
+  // so each doorway's volume reaches in to the plane the wall bakes to, where the seal shuts it.
+  doorWallBaked: true,
   doors: [{ bay: 0 }, { bay: 2 }], doorSill: 0.3, doorKick: 0.28, doorFinish: 'plastic-black',
-  // The seal that laps the seam between a doorway's leaves lies behind this thin wall's inner face, so through the
-  // wall the shut pair leaves a slit, and no opening is declared until the drawing closes it.
-  doorOpenings: false,
   rearHoles: [{ y: [1.5, 2.3], z: 0.88 }], engineHatch: [0.5, 1.3],
   sign: { y: [2.36, 2.58], z: 0.8 },
   stripes: [{ y: [2.36, 2.5], slot: 'accent' }],

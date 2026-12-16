@@ -297,6 +297,11 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
   frontHinged: frontHinged,
   trailingEdge: trailingEdge,
   edgeAxis: edgeAxis,
+  // The degrees of arc from the crown, or from the keel, past which every section of `stations` stands at least `gap`
+  // off the centre plane.
+  offCentre(stations, gap, square=2.4)::
+    local half = std.foldl(std.min, [station.half for station in stations[1:]], stations[0].half);
+    std.asin(std.pow(gap / half, square / 2)) * 180 / std.pi,
   // Upright pins on a side door's hinge edge at `x`, just outside the waist, where the section is widest, so the door
   // swings out clear of the skin beside it.
   edgePins: edgePins,

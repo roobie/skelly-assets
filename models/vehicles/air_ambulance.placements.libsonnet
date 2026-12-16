@@ -9,7 +9,7 @@ local s = import 'air_ambulance.spec.libsonnet';
     one('cabin_floor', 'air_ambulance_cabin_floor'),
     one('skids', 'air_ambulance_skids'),
     one('nose_cap', 'air_ambulance_nose_cap'),
-    one('cabin_rear', 'air_ambulance_cabin_rear'),
+    one('cabin_rear', 'air_ambulance_cabin_rear', openings={ clamshell: ['clamshell_door_near', 'clamshell_door_far'] }),
     one('roof', 'air_ambulance_roof', openings=site.doors(['front_door', 'sliding_door'])),
     one('windscreen', 'air_ambulance_windscreen'),
     one('engine_cowl', 'air_ambulance_engine_cowl'),

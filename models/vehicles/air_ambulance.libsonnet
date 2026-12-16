@@ -23,7 +23,14 @@ local frontHead = s.roofArc + 0.5;
 local frontDoor = h.frontHinged(s.body, s.doorMid, s.doorFront, [frontHead, frontWaist], thick=h.skinThick);
 local frontPins = frontDoor.pins('frame');
 // A pin's width aft of the seam, so the pins stand clear of the cabin's rear end.
-local clamshellPins = h.edgePins(s.clamshell, s.tail - 2 * k.grain, low=110, high=70);
+local clamshellHinge = s.tail - 2 * k.grain;
+local clamshellPins = h.edgePins(s.clamshell, clamshellHinge, low=110, high=70);
+// A half's fore face lies inboard of its pins, so as it opens, its edge on the centre plane first swings past the plane
+// as a side-hung door's trailing edge swings past its post. Each half stands off the plane by that much, which is under
+// half a grain, so the shut pair's collision meets on the plane.
+local clamshellFore = s.tail - h.leadGap;
+local clamshellSeam = h.offCentre(s.clamshell, k.doorTailGap(h.edgeAxis(s.clamshell, clamshellHinge)[1], clamshellFore - clamshellHinge));
+local clamshellArc = [clamshellSeam, 180 - clamshellSeam];
 local proudCowl = h.proud(s.cowl, 0.035);
 // A green cross on a white field in the lower band behind the sliding door, below the rear window. Skin tiles follow the
 // curved flank, so the field and the plus are laid edge to edge instead of stacked.
@@ -81,7 +88,10 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + flanks('stile_front', 'paint', [-1.2, s.doorRear - 0.035], [48, 68])
              + h.shell('ring', 'paint', s.body, thick=0.14, x=[s.tail, s.tail + 0.04], step=0.04, sides=32)
              + h.loft('lintel', 'paint', s.body, x=[s.tail, s.tail + 0.04], arc=[-50, 50], step=0.04),
-             { paint: s.paint, accent: s.accent, glass: 'glass-clear', cross: 'paint-green' }) + { title: 'Air ambulance cabin rear' },
+             { paint: s.paint, accent: s.accent, glass: 'glass-clear', cross: 'paint-green' }) + { title: 'Air ambulance cabin rear' } + opening.ports([
+    // From the cabin floor, as wide and as high as both the ring's bore and the clamshell's lining reach.
+    opening.endDoor('clamshell', { z: [-0.46875, 0.46875], y: [s.floor, 1.6875], outer: s.tail, inner: s.tail + 0.04 }, k.grain),
+  ]),
   k.compound('air_ambulance_front_door', 20,
              skin('pane', 'glass', frontDoor.rest, [s.roofArc + 5, 72], 48)
              + skin('sill', 'accent', frontDoor.rest, [72, frontWaist])
@@ -104,8 +114,10 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              h.shell('sill_track', 'dark', tracked, thick=s.slidingDoorPlug - h.skinThick, x=[s.doorRear - slideTravel, s.doorMid], arc=[90, 95], sides=120),
              { dark: trim }) + { title: 'Air ambulance door track' },
   k.compound('air_ambulance_clamshell_door', 26,
-             h.shell('wall', 'paint', s.clamshell, thick=0.06, x=[-2.19, s.tail - h.leadGap], arc=[3, 177], sides=32)
-             + h.loft('plate', 'paint', s.clamshell, x=[-2.25, -2.19], arc=[3, 177], step=0.06, sides=32)
+             h.shell('wall', 'paint', s.clamshell, thick=0.06, x=[-2.19, clamshellFore], arc=clamshellArc, sides=32)
+             + h.loft('plate', 'paint', s.clamshell, x=[-2.25, -2.19], arc=clamshellArc, step=0.06, sides=32)
+             // A lining across the fore face, which shuts the cabin's rear opening.
+             + h.loft('lining', 'paint', s.clamshell, x=[clamshellFore - k.grain, clamshellFore], arc=clamshellArc, sides=32)
              + [
                box('band', 'accent', [-2.27, 0.84, 0.03], [-2.25, 1.02, 0.42]),
                box('window', 'tint', [-2.27, 1.2, 0.1], [-2.25, 1.58, 0.46]),
