@@ -3,7 +3,7 @@
 // in place of a tailgate; `s.twoDoor` drops the rear doors, so a long front door and a fixed quarter light stand
 // ahead of a solid rear quarter. `s.rearDoorFront` stops the rear door short of the B-pillar, for a stretch section
 // its own vehicle presses between them. `s.slidingRearDoor` marks a rear door that slides on a track rather than swinging,
-// so it carries no hinge pins and stays still until the staged door motions of roobie/skelly-assets#201 move it. `s.sideGlass` tints all but the windscreen. `s.open` leaves a windscreen and its header over a waist-high body, side glass wound down, for a hood its own vehicle presses. `s.cab` ends the body at a back wall at `s.tailWaist`, for a load bed that its
+// so it carries no hinge pins and does not move yet (sliding it is backlog work). `s.sideGlass` tints all but the windscreen. `s.open` leaves a windscreen and its header over a waist-high body, side glass wound down, for a hood its own vehicle presses. `s.cab` ends the body at a back wall at `s.tailWaist`, for a load bed that its
 // own vehicle presses behind it. `s.lift` raises everything the measures do not name, for a tall body.
 local k = import 'kit.libsonnet';
 local box = k.box;
@@ -26,8 +26,8 @@ local inside(s) = {
 // The near leg that carries the body's front, from the bulkhead to the nose beside the engine. A body on a ladder chassis
 // (`s.ladderChassis`) draws none, since its chassis's front rails stand there instead.
 local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'railHalf', 0.55)], [carShape(s).nose, 0.42 + std.get(s, 'lift', 0), std.get(s, 'legOuter', 0.62)]);
-// The side doors a car's shell frames a doorway for. A two-door has no rear one, and a sliding rear door has no motion
-// to shut an opening.
+// The side doors a car's shell frames a doorway for. A two-door has no rear one, and a sliding rear door does not move yet, so
+// no closure shuts its opening.
 local doorIds(s) = ['front_door'] + (if std.get(s, 'twoDoor', false) || std.get(s, 'slidingRearDoor', false) then [] else ['rear_door']);
 local pressings(id, title, s) = {
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
