@@ -26,6 +26,7 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
  *   bonnet: Authored[];
  *   dashboard: Authored[];
  *   dials: Authored[];
+ *   cowls: Authored[];
  *   grain: number;
  *   seatBack: {
  *     pieces: Authored[];
@@ -60,6 +61,8 @@ driver + {
   dashboard: placed('dashboard'),
   // The faces of the nacelle's two dials.
   dials: [piece('instruments', id) for id in ['face_speedometer', 'face_gauges']],
+  // The cowls standing out over them.
+  cowls: [p for p in placed('instruments') if std.startsWith(p.id, 'cowl_')],
   grain: k.grain,
   seatBack: { pieces: placed(back.id), tip: rows[back.part].motion.stages, slide: rows[sites[back.rides].part].motion.stages },
 }`),
@@ -105,7 +108,7 @@ const beyond = ({ normal, offset }, p) =>
   (normal[0] * p[0] + normal[1] * p[1] + normal[2] * p[2] - offset) / Math.hypot(...normal);
 
 /**
- * The Euclidean distance from `p` to a box or a prism along z, negative inside it. Where it is at least `cap`, a cut
+ * The Euclidean distance from `p` to a box or a prism along z or x, negative inside it. Where it is at least `cap`, a cut
  * prism may give any figure from `cap` up to it, as it is then too far to matter to the caller.
  * @param {Authored} piece
  * @param {Vec3} p
@@ -126,7 +129,12 @@ function distance(piece, p, cap = Infinity) {
             [outline(/** @type {Point[]} */ (piece.profile), [p[0], p[1]]), -Infinity],
             [piece.start - p[2], p[2] - piece.end],
           ]
-        : assert.fail(`piece ${piece.id} is neither a box nor a prism along z`);
+        : piece.kind === 'prism' && piece.axis === 'x'
+          ? [
+              [outline(/** @type {Point[]} */ (piece.profile), [p[1], p[2]]), -Infinity],
+              [piece.start - p[0], p[0] - piece.end],
+            ]
+          : assert.fail(`piece ${piece.id} is neither a box nor a prism along z or x`);
   const gaps = across.map(([low, high]) => Math.max(low, high));
   const outside = gaps.filter((gap) => gap > 0);
   return outside.length > 0 ? Math.hypot(...outside) : Math.max(...gaps);
@@ -666,11 +674,12 @@ test('the seated classic 4x4 driver sees over the wheel and the dash as far down
   }
 });
 
-// Sample each dial's edge past the wheel at rest and the dash. This does not test the bezels or legibility.
-test("the classic 4x4 wheel and dash leave the driver's sight lines to both dial edges clear on the straight", () => {
+// Sample each dial's edge past the wheel at rest, the dash and the dials' cowls. This does not test the bezels or
+// legibility.
+test("the classic 4x4 wheel, dash and cowls leave the driver's sight lines to both dial edges clear on the straight", () => {
   /** @type {Vec3} */
   const eye = [pose.eye[0], pose.eye[1], fit.z];
-  const pieces = [...steering.pieces, ...fit.dashboard];
+  const pieces = [...steering.pieces, ...fit.dashboard, ...fit.cowls];
   for (const face of fit.dials) {
     if (face.kind !== 'turned' || face.axis !== 'x') return assert.fail(`the dial ${face.id} is not turned along x`);
     assert.ok(face.origin, `the dial ${face.id} has no origin`);

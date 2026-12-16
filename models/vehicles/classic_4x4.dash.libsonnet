@@ -45,8 +45,8 @@ local wheel = {
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
 };
-// The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board. The board stands where the seated eye, looking level down the road, sees the dials'
+// The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, a cowl over each of
+// the dials on its face (in the instruments). The dials' board stands where the seated eye, looking level down the road, sees the dials'
 // bottom edge `glance` under its line: a glance of the eyes alone, without the head tipping, as the dials of a car are
 // set to be read. The eye's lines to the dials' edges then pass inside the wheel at rest and under the hood, and the
 // nacelle stays under the eye's line over the bonnet. That holds for the edges' sampled points, not for the bezels or
@@ -166,7 +166,6 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         // The centre panel runs down from the facia to the tunnel, over the gearbox's front.
         box('centre', 'trim', [face, shape.tunnel.top, -0.16], [s.cowl, bottom, 0.16]),
         k.prism('nacelle', 'trim', [[face, top], [s.cowl - 0.01, top], [s.cowl - 0.01, top + 0.04], [glassAt(nacelle.top) - 0.02, nacelle.top], [face, nacelle.top]], nacelle.z),
-        box('nacelle_hood', 'trim', [face - k.grain, nacelle.board[1], nacelle.z[0]], [face, nacelle.top, nacelle.z[1]]),
         // The column ends at the facia's back; its shaft's run on through the cowl, about 120 mm, is not drawn, as it
         // stands out of sight behind the facia.
         local from = [wheel.hub[0] + 0.06 * wheel.along[0], wheel.hub[1] + 0.06 * wheel.along[1]];
@@ -214,12 +213,27 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ];
       // A scale of `count` marks evenly from `from` to `to` degrees.
       local sweep(from, to, count) = [from + (to - from) * i / (count - 1) for i in std.range(0, count - 1)];
+      // A nacelle dial's cowl, a moulded ring over the upper part of its bezel standing out from the board to shade the
+      // face, wide and shallow enough that the seated eye's lines to the face's edge pass under it. Its arc is cut into
+      // convex trapezoids, as a prism must be convex.
+      local cowl = { inner: 0.055, outer: 0.061, depth: 0.028, from: -100, to: 100, steps: 6 };
+      local cowled(n, z, y) = [
+        local a0 = (cowl.from + (cowl.to - cowl.from) * i / cowl.steps) * std.pi / 180;
+        local a1 = (cowl.from + (cowl.to - cowl.from) * (i + 1) / cowl.steps) * std.pi / 180;
+        k.xPrism('cowl_' + n + '_' + i, 'cowl', [
+          [y + cowl.inner * std.cos(a0), z + cowl.inner * std.sin(a0)],
+          [y + cowl.outer * std.cos(a0), z + cowl.outer * std.sin(a0)],
+          [y + cowl.outer * std.cos(a1), z + cowl.outer * std.sin(a1)],
+          [y + cowl.inner * std.cos(a1), z + cowl.inner * std.sin(a1)],
+        ], [board[0] - cowl.depth, board[0]])
+        for i in std.range(0, cowl.steps - 1)
+      ];
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
       local centreY = 0.98;
       // The six warning lamps, top to bottom; which lamp is which colour is not sourced.
       local lamps = ['red', 'amber', 'green', 'blue', 'amber', 'red'];
       part('_instruments', 'instruments', {
-        board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded,
+        board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded, cowl: m.moulded,
         red: m.moulded, amber: m.moulded, green: m.moulded, blue: m.moulded,
       }, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
@@ -227,6 +241,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 40]], sweep(-135, 135, 9))
       // The second dial carries the water temperature's needle and the fuel's, each over its own half of the face.
       + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', -90], ['fuel', 60]], sweep(-150, -30, 3) + sweep(30, 150, 3))
+      + cowled('speedometer', driver - 0.08, dialY) + cowled('gauges', driver + 0.08, dialY)
       + [
         k.turned('lamp_' + i, lamps[i], 'x', k.disc(0.006, board[0] - 0.006, board[0]), [0, nacelle.board[1] - 0.012 - 0.016 * i, driver])
         for i in std.range(0, std.length(lamps) - 1)
@@ -237,7 +252,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
         for i in [0, 1, 2]
       ], {
-        board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white',
+        board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white', cowl: 'plastic-black',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
       // The wheel is drawn smooth, as the dinghy's rigging is: the car's grain breaks its slim rim into steps, and on the
