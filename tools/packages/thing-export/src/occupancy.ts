@@ -47,6 +47,14 @@ export class Occupancy {
     return [(rest - y) / this.size[1] + this.low[0], y + this.low[1], z + this.low[2]];
   }
 
+  #labels: Int32Array | undefined;
+
+  /** A zeroed array with a slot per cell, for a pass that labels cells and clears them again before it returns. */
+  labels(): Int32Array {
+    this.#labels ??= new Int32Array(this.solid.length);
+    return this.#labels;
+  }
+
   /** Whether a face neighbour of the cell is solid. */
   touchesSolid(index: number): boolean {
     return this.steps.some((step) => this.solid[index + step] === 1);

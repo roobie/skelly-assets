@@ -40,26 +40,38 @@ export interface VoxelPieces {
 /** The cells a piece holds, as indices into the occupancy arrays, ascending. */
 type Cells = readonly number[];
 
+/**
+ * The 6-connected components of `cells` (ascending), each ascending too. Labels live in the occupancy's scratch array
+ * and are cleared again, so a call costs the cells it is given, not the lattice.
+ */
 const componentsOf = (occupancy: Occupancy, cells: Cells): number[][] => {
-  const members = new Set(cells);
-  const seen = new Set<number>();
-  const components: number[][] = [];
+  const labels = occupancy.labels();
+  const member = -1;
+  for (const index of cells) {
+    labels[index] = member;
+  }
+  let count = 0;
   for (const start of cells) {
-    if (seen.has(start)) {
+    if (labels[start] !== member) {
       continue;
     }
-    const component = [start];
-    seen.add(start);
-    for (let at = 0; at < component.length; at += 1) {
+    count += 1;
+    labels[start] = count;
+    const queue = [start];
+    for (let at = 0; at < queue.length; at += 1) {
       for (const step of occupancy.steps) {
-        const next = component[at]! + step;
-        if (members.has(next) && !seen.has(next)) {
-          seen.add(next);
-          component.push(next);
+        const next = queue[at]! + step;
+        if (labels[next] === member) {
+          labels[next] = count;
+          queue.push(next);
         }
       }
     }
-    components.push(component.sort((a, b) => a - b));
+  }
+  const components: number[][] = Array.from({ length: count }, () => []);
+  for (const index of cells) {
+    components[labels[index]! - 1]!.push(index);
+    labels[index] = 0;
   }
   return components;
 };
@@ -69,26 +81,28 @@ const componentsOf = (occupancy: Occupancy, cells: Cells): number[][] => {
  * outermost corners count, which keeps the hull's input to the surface rather than every corner of every cell.
  */
 const cornersOf = (occupancy: Occupancy, cells: Cells): Int3[] => {
-  const rows = new Map<number, { y: number; z: number; low: number; high: number }>();
+  const [, sizeY, sizeZ] = occupancy.size;
+  const none = 2 ** 30;
+  const lows = new Int32Array(sizeY * sizeZ).fill(none);
+  const highs = new Int32Array(sizeY * sizeZ).fill(-none);
   for (const index of cells) {
-    const [x, y, z] = occupancy.cellOf(index);
-    for (const [dy, dz] of [
-      [0, 0],
-      [1, 0],
-      [0, 1],
-      [1, 1],
-    ] as const) {
-      const key = (y + dy - occupancy.low[1]) * occupancy.size[2] + (z + dz - occupancy.low[2]);
-      const row = rows.get(key) ?? { y: y + dy, z: z + dz, low: Infinity, high: -Infinity };
-      row.low = Math.min(row.low, x);
-      row.high = Math.max(row.high, x + 1);
-      rows.set(key, row);
+    const z = index % sizeZ;
+    const rest = (index - z) / sizeZ;
+    const y = rest % sizeY;
+    const x = (rest - y) / sizeY;
+    for (const key of [y * sizeZ + z, (y + 1) * sizeZ + z, y * sizeZ + z + 1, (y + 1) * sizeZ + z + 1]) {
+      lows[key] = Math.min(lows[key]!, x);
+      highs[key] = Math.max(highs[key]!, x + 1);
     }
   }
-  return [...rows.values()].flatMap(({ y, z, low, high }): Int3[] => [
-    [low, y, z],
-    [high, y, z],
-  ]);
+  const corners: Int3[] = [];
+  for (const [key, high] of highs.entries()) {
+    if (high > -none) {
+      const [y, z] = [Math.floor(key / sizeZ) + occupancy.low[1], (key % sizeZ) + occupancy.low[2]];
+      corners.push([lows[key]! + occupancy.low[0], y, z], [high + occupancy.low[0], y, z]);
+    }
+  }
+  return corners;
 };
 
 const boundsOf = (hull: LatticeHull): { low: Int3; high: Int3 } => {
