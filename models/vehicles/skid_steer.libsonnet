@@ -81,7 +81,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, opening.fit([
     box('mesh_a', 'bar', [s.cageRear, 1.26, s.cageSide - 0.04], [s.cageFront, 1.3, s.cageSide]),
     box('mesh_b', 'bar', [s.cageRear, 1.48, s.cageSide - 0.04], [s.cageFront, 1.52, s.cageSide]),
     box('mesh_c', 'bar', [s.cageRear, 1.7, s.cageSide - 0.04], [s.cageFront, 1.74, s.cageSide]),
-  ]), { paint: s.paint, bar: 'paint-charcoal', glass: 'glass-clear' }) + { title: 'Skid-steer loader cage' },  k.compound('skid_steer_door', 28, [
+  ]), { paint: s.paint, bar: 'paint-charcoal', glass: 'glass-clear' }) + { title: 'Skid-steer loader cage' },
+  k.compound('skid_steer_door', 28, [
     box('sill', 'bar', [s.cageFront, s.doorSill, -s.cageSide + 0.04], [s.cageFront + 0.04, s.doorSill + 0.06, s.cageSide - 0.04]),
     box('head', 'bar', [s.cageFront, s.roof - 0.08, -s.cageSide + 0.04], [s.cageFront + 0.04, s.roof - 0.02, s.cageSide - 0.04]),
     box('stile_near', 'bar', [s.cageFront, s.doorSill, s.cageSide - 0.1], [s.cageFront + 0.04, s.roof - 0.02, s.cageSide - 0.04]),

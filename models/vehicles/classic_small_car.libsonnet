@@ -96,7 +96,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   ] + bothSides([
     box('stay', 'dark', [s.rear + 0.04, 0.38, 0.4], [s.rear + 0.1, 0.43, 0.44]),
     box('overrider', 'bright', [s.rear - 0.01, 0.32, 0.32], [s.rear + 0.03, 0.5, 0.37]),
-  ]), { bright: 'steel-bright', dark: 'paint-charcoal' }) + { title: 'Classic small car rear bumper' },  k.compound('classic_small_car_dashboard', 8, [
+  ]), { bright: 'steel-bright', dark: 'paint-charcoal' }) + { title: 'Classic small car rear bumper' },
+  k.compound('classic_small_car_dashboard', 8, [
     box('panel', 'trim', [0.72, 0.62, -0.5], [0.85, s.waist - 0.01, 0.5]),
     box('column', 'trim', [0.5, 0.63, -0.3], [0.75, 0.69, -0.22]),
   ], { trim: 'plastic-black' }) + { title: 'Classic small car dashboard' },

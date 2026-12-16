@@ -4,6 +4,7 @@
 // keel (180) and on round the far side (270), so [-90, 90] is the part above the waist and [90, 270] the part below.
 local k = import 'kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 
 local turn(o, a, b) = (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 local unwound(chain, p) =
@@ -265,6 +266,16 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
                + pins,
                { glass: 'glass-clear', frame: paint },
                motion=k.motion.hinge(pins, 'near', opens)),
+  // The doorway a side door leaves, as far as an upright volume proves it: the door's wall curves in above the waist, so
+  // only a strip `rise` m high above the waist, over the stretch `x` where the body's half-width hardly changes, lies
+  // within one cell of the wall's depth. Both sides' ports are `<id>_near` and `<id>_far`.
+  doorway(id, stations, x, rise, grain)::
+    local sorted = ordered(stations);
+    local samples = [sectionOf(sorted, x[0] + (x[1] - x[0]) * i / 8) for i in std.range(0, 8)];
+    local reach(section) = section.half * std.pow(1 - std.pow(rise / (section.top - section.waist), 2.4), 1 / 2.4);
+    local outer = std.foldl(std.min, [reach(section) for section in samples], 1e9);
+    local low = std.foldl(std.max, [section.waist for section in samples], -1e9);
+    opening.doors(id, { x: x, y: [low, low + rise], inner: outer - grain, outer: outer }, grain),
   // The lip the post behind `door` draws to meet the door's trailing edge.
   doorPost(id, stations, rear, front, roofArc):: frontHinged(stations, rear, front, [roofArc + seam, waist(stations, [rear, front])]).post(id, 'paint'),
   seam: seam,
