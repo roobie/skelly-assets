@@ -54,6 +54,11 @@ local volume(depth, alongUp, alongSide) = { min: [-depth, -alongUp / 2, -alongSi
     port(id, [if forward then x[1] else x[0], middle(y), middle(z)], [if forward then 1 else -1, 0, 0], [0, 1, 0], volume(span(x), span(y), span(z))),
   // A door on each side of a welded shell, named `<id>_near` and `<id>_far` as its both-sided pieces are.
   doors(id, rect, grain): [self.door(id + '_near', rect, grain), self.door(id + '_far', rect, grain, false)],
+  // The same, for a wall from `inner` to `outer` as the lattice bakes them: each face lies on its nearest plane, the way
+  // the drawn voxels land, so the volume crosses the baked wall even where the authored faces round away from it.
+  bakedDoors(id, rect, grain):
+    local baked(v) = std.round(v / grain) * grain;
+    self.doors(id, rect + { inner: baked(rect.inner), outer: baked(rect.outer) }, grain),
   // The square a hatch hole leaves clear, as { x: [from, to], z: [from, to] }. A rectangular hole leaves its whole
   // rectangle. A round one leaves only its inscribed square, because each sector piece of the plate round it has a box
   // that reaches into the circle (models/vehicles/kit.libsonnet, `holed`).
