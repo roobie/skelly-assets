@@ -265,6 +265,11 @@ is seen straight down at the sizes a top-down game draws a figure, voxel and smo
 is out of sight and only its colour and its top surfaces carry it. Those views are drawn at their real pixel size and
 enlarged without smoothing, so a review judges the pixels a game shows; see `../site/tile.mjs`, `drawOverhead`.
 
+A vehicle with a driver pose is also drawn from the seated driver's eye by `driver-view.mjs`, because the views from
+outside cannot show what the wheel and the dash hide of the road, and that is what a player sits behind. Its cameras
+stand at the pose's eye and aim along the car or at the speedometer's face, fixed points of the sources rather than a
+picture's bounds, so the same seat drawn before and after a change compares view for view.
+
 A pose sheet, `pose-sheet.mjs`, draws the doll bent by a pose fixture or a pose file, bare or dressed, because a
 wearable worn still does not show whether it fits when a limb bends, and a pose written by hand needs seeing before
 it becomes a clip. It draws through the posing page, `../site/pose.mjs`, which hangs each worn piece from the bone of
