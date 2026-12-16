@@ -157,6 +157,31 @@ describe('voxelize', () => {
     expect(draw([solid], grain).stats.voxels).toBeGreaterThan(0);
   });
 
+  // Occupancy takes a surface only where it truly meets a cell: the slope readings' tolerance for a triangle on a lattice
+  // plane must not reach a box's face just short of the plane into the empty cell beyond it.
+  describe('at a face just short of a lattice plane', () => {
+    const unit = 1;
+    const filledAt = (sources: readonly VoxelSource[]) => {
+      const { cells } = draw(
+        sources.map((source) => ({ ...source, group: 0 })),
+        unit,
+      );
+      return cells
+        .keys()
+        .map((key) => cells.voxelOf(key))
+        .sort((a, b) => a[0]! - b[0]!);
+    };
+
+    it('leaves the empty cell between two boxes empty, so they stay two bodies', () => {
+      const filled = filledAt([box([0.1, 0.1, 0.1], [0.9995, 0.9, 0.9]), box([2.1, 0.1, 0.1], [2.9, 0.9, 0.9])]);
+      expect(filled.map(([x]) => x)).toEqual([0, 2]);
+    });
+
+    it('keeps a speck no sample line crosses to the one cell it lies in', () => {
+      expect(filledAt([box([0.9992, 0.2, 0.2], [0.9996, 0.2004, 0.2004])]).map(([x]) => x)).toEqual([0]);
+    });
+  });
+
   // A wall a fifth of a voxel thick, set on the diagonal so its box is wider than a voxel every way, like a trigger
   // guard's bar or a scope tube's shell.
   const diagonalWall = (from: readonly number[], to: readonly number[], height: number, group = 0) => {

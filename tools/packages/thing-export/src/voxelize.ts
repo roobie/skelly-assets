@@ -498,8 +498,12 @@ interface SurfaceHits {
   readonly triangles: number[];
 }
 
-/** Every cell the source's surface meets, keyed in `box`, in the order its triangles meet them; a cell may repeat. */
-const surfaceCells = (source: VoxelSource, grain: number, box: Box): SurfaceHits => {
+/**
+ * Every cell the source's surface meets, keyed in `box`, in the order its triangles meet them; a cell may repeat. With a
+ * `seam`, each cell counts as that many voxels wider on every side, for readings that must not lose a triangle lying on
+ * a lattice plane to float32 rounding; occupancy never takes them.
+ */
+const surfaceCells = (source: VoxelSource, grain: number, box: Box, seam = 0): SurfaceHits => {
   const reach: SurfaceHits = { cells: [], triangles: [] };
   const { positions, indices } = source;
   const point = (vertex: number): Vec => [
@@ -509,9 +513,7 @@ const surfaceCells = (source: VoxelSource, grain: number, box: Box): SurfaceHits
   ];
   for (let t = 0; t + 2 < indices.length; t += 3) {
     const triangle = [point(indices[t]!), point(indices[t + 1]!), point(indices[t + 2]!)];
-    // A triangle on a lattice plane, as a terrace's treads are, meets the cells on both sides of it, however its float32
-    // coordinates round: the cell is a seam's width wider than it is.
-    const axes = separatingAxes(triangle, (grain / 2) * (1 + 2 * SEAM_VOXELS));
+    const axes = separatingAxes(triangle, (grain / 2) * (1 + 2 * seam));
     const [low, high] = [Math.min, Math.max].map((pick) =>
       [0, 1, 2].map((axis) => checkedIndex(pick(...triangle.map((p) => p[axis]!)) / grain, 1)),
     );
@@ -926,6 +928,13 @@ const sample = (solids: readonly VoxelSource[], { grain, origin }: Lattice, box:
     surfaces[index] ??= surfaceCells(locals[index]!, grain, box);
     return surfaces[index];
   };
+  // A terrace's treads lie on lattice planes, which float32 rounding puts a hair to either side of: the slope readings
+  // take the cells' seam-widened reach, so the tread is found from the cell it fills.
+  const tolerant: (SurfaceHits | undefined)[] = [];
+  const tolerantHits = (index: number): SurfaceHits => {
+    tolerant[index] ??= surfaceCells(locals[index]!, grain, box, SEAM_VOXELS);
+    return tolerant[index];
+  };
   return {
     fill: (index: number, grid: CellSink, observe?: (end: SpanEnd) => void): void =>
       fillSource(
@@ -935,6 +944,7 @@ const sample = (solids: readonly VoxelSource[], { grain, origin }: Lattice, box:
       ),
     surface: (index: number): readonly number[] => hits(index).cells,
     hits,
+    tolerantHits,
     /**
      * A triangle of source `index` as it was sampled: float32 vertices in the lattice's frame, promoted to double. Read
      * for the voxel at lattice coordinates `cell`, which a source's inclines may tell apart along one triangle.
@@ -1087,7 +1097,7 @@ const provenanceOf = ({
     let known = surfaces.get(source);
     if (known === undefined) {
       known = new Map();
-      const { cells: keys, triangles } = sampled.hits(source);
+      const { cells: keys, triangles } = sampled.tolerantHits(source);
       for (const [at, key] of keys.entries()) {
         const held = known.get(key);
         if (held) {
@@ -1114,7 +1124,7 @@ const provenanceOf = ({
     },
     counts: () => ({
       primary: ends.ends.reduce((sum, held) => sum + held.size, 0),
-      secondaryHits: Array.from({ length: sources }, (_, source) => sampled.hits(source).cells.length).reduce(
+      secondaryHits: Array.from({ length: sources }, (_, source) => sampled.tolerantHits(source).cells.length).reduce(
         (sum, count) => sum + count,
         0,
       ),
