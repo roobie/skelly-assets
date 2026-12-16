@@ -62,8 +62,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.doorPost('mid_lip', s.body, s.doorMid, s.doorFront, s.roofArc)
              + h.doorPost('rear_lip', s.body, rearBow, s.doorMid, s.roofArc),
              { paint: s.paint }) + { title: 'Police helicopter roof' } + opening.ports(
-    h.doorway('front_door', s.body, [s.doorMid + 0.2, s.doorFront - 0.35], 0.25, k.grain)
-    + h.doorway('rear_door', s.body, [rearBow + 0.2, s.doorMid - 0.35], 0.25, k.grain)),
+    h.doorway('front_door', s.body, [s.doorMid + 0.1, 1], k.grain)
+    + h.doorway('rear_door', s.body, [0, s.doorMid - 0.1], k.grain)),
   h.door('police_helicopter_front_door', 18, s.body, s.doorMid, s.doorFront, s.roofArc, s.paint, s.doorOpens) + { title: 'Police helicopter front door' },
   h.door('police_helicopter_rear_door', 18, s.body, rearBow, s.doorMid, s.roofArc, s.paint, s.doorOpens) + { title: 'Police helicopter rear door' },
   k.compound('police_helicopter_engine_cowl', 30,

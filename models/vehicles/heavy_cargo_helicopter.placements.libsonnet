@@ -9,7 +9,7 @@ local id = 'heavy_cargo_helicopter';
     one('belly', id + '_belly'),
     one('load_floor', id + '_load_floor'),
     one('cockpit_floor', id + '_cockpit_floor'),
-    one('fuselage', id + '_fuselage'),
+    one('fuselage', id + '_fuselage', openings=site.doors(['crew_door'])),
     one('tail_section', id + '_tail_section'),
     one('cockpit_bulkhead', id + '_cockpit_bulkhead'),
     one('ramp', id + '_ramp'),

@@ -2,7 +2,7 @@
 // its turret roof and 0.45 m clear of the ground. Metres in the vehicle frame and kilograms; the masses are estimates.
 {
   id: 'cv9040',
-  rear: -3.2, nose: 3.27, belly: 0.45, floor: 0.53, shelf: 1.25, roof: 1.6, roofTop: 1.65625,
+  rear: -3.2, nose: 3.27, belly: 0.45, floor: 0.53, shelf: 1.25, roof: 1.6, roofTop: 1.65,
   // The lower hull's sides between the tracks, the upper hull's over them, and the skirts outside them.
   wall: 0.84, side: 1.5, skirt: 1.55,
   // The nose's tip, where the upper glacis meets the roof, and where the lower glacis meets the belly.

@@ -20,7 +20,7 @@ local trackOuter = s.trackZ + trackClasses[tracks[s.track].class].link.width / 2
 local troop = s.troopHatch;
 local troopHatch = k.panelHatch(troop.length, troop.width, troop.thickness, troop.open);
 local troopHole = k.panelHatchHole(troop.x, 0, troop.length, troop.width);
-local troopOpening = opening.hatch('troop_hatch', troopHole, s.roofTop, s.roof, [1, 0, 0], k.grain);
+local troopOpening = hull.roofHatch(s, 'troop_hatch', troopHole, [1, 0, 0]);
 // The door's inner face swings into the cutout as it opens, so the doorway stops that far short of its pins.
 local rearOpening = opening.endDoor('rear_door', { z: [-door.half, door.half - (door.face - door.pinX) - k.grain], y: [0.65, 1.5], inner: door.face, outer: s.rear }, k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, opening.fit(hull.rows(s, vehicle.title, [troopHole], [troopOpening]) + [

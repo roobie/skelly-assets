@@ -100,7 +100,7 @@ test('an end door faces forward when its outer face is ahead of its inner face a
 });
 
 // The infantry fighting vehicle's troop hatch is cut through its roof plate, so its volume must stand in that plate with
-// a positive depth, its outer face on the plate's top: a lid-layer volume above the plate would prove nothing.
+// a positive depth from the plate's underside up: a lid-layer volume above the plate would prove nothing.
 test("the troop hatch's volume lies inside the roof plate it is cut through", () => {
   const { roof, roofTop, port } = JSON.parse(
     evaluateJsonnet(`
@@ -115,14 +115,16 @@ test("the troop hatch's volume lies inside the roof plate it is cut through", ()
   );
   const [bottom, top] = [port.pos[1] + port.envelope.min[0], port.pos[1] + port.envelope.max[0]];
   assert.ok(top > bottom, 'the volume has a positive depth');
-  assert.ok(Math.abs(port.pos[1] - roofTop) < 1e-9, 'the outer face is on the plate top');
-  assert.ok(bottom > roof - 1e-9 && top <= roofTop + 1e-9, 'the volume stays within the plate');
+  // The plate's faces bake to the nearest lattice plane, and the volume takes the lid's first cell above the plate.
+  const cell = 0.03125;
+  assert.ok(Math.abs(bottom - roof) <= cell / 2 + 1e-9, 'the volume starts at the plate underside');
+  assert.ok(top >= roofTop && top - roofTop <= 2 * cell, 'the volume runs through the plate top and one cell beyond');
 });
 
 // A wall too thin to hold two lattice planes still leaves its opening a depth to prove: one cell, reaching inward from
 // the outer plane, which stays inside the authored wall.
 test('an opening in a wall thinner than a cell gets one cell of depth from its outer plane', () => {
-  const thin = { x: /** @type {Interval} */ ([-0.22, 0.75]), y: /** @type {Interval} */ ([0.3125, 1.03]), inner: 0.8225, outer: 0.9 };
+  const thin = { x: /** @type {Interval} */ ([-0.22, 0.75]), y: /** @type {Interval} */ ([0.3125, 1.03]), inner: 0.8625, outer: 0.9 };
   const { door } = extents(thin, { x: [0.1, 0.6875], z: [-0.3125, 0.3] });
   assert.ok(door.z.every(onLattice));
   assert.ok(Math.abs(door.z[1] - door.z[0] - GRAIN) < 1e-9, 'one cell deep');

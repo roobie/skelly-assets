@@ -70,6 +70,12 @@ local volume(depth, alongUp, alongSide) = { min: [-depth, -alongUp / 2, -alongSi
     local z = inward(clear.z, grain);
     local y = through([bottom, top], grain);
     port(id, [middle(x), y[1], middle(z)], [0, 1, 0], [1, 0, 0], volume(span(y), span(x), span(z)), exit),
+  // A hatch whose lid stands on the plate, cut through it from `top` to `bottom` as the lattice bakes them (each face to its
+  // nearest plane, the way the drawn voxels land), and on one cell further: the lid's first cell above the plate, which
+  // holds the closure for the cover proof without moving the plate or the lid.
+  lidHatch(id, hole, top, bottom, exit, grain):
+    local baked(y) = std.round(y / grain) * grain;
+    self.hatch(id, hole, baked(top) + grain, baked(bottom), exit, grain),
   // A row given ports on its first part.
   ports(ports): { parts: [super.parts[0] + { ports+: ports }] + super.parts[1:] },
   // A list of rows with `ports` given to the first part of the row `id`, the others as they are.

@@ -4,6 +4,8 @@
 local taxonomy = import 'tools/jsonnet/lib/taxonomy.libsonnet';
 local k = import 'kit.libsonnet';
 local assembly = import 'assembly.libsonnet';
+local opening = import 'opening.libsonnet';
+local site = import 'site.libsonnet';
 local classes = import 'turret-classes.libsonnet';
 local turrets = import 'turrets.libsonnet';
 local box = k.box;
@@ -319,11 +321,19 @@ local voxelOf(e) =
   if std.objectHas(e, 'voxelGrain') then { voxelGrain: e.voxelGrain }
   else if std.member(guns, e.draw) then { voxelClass: 'gun' }
   else {};
+// A turret's crew hatches: each fitting that draws a hatch lid is the closure of an opening through the core's roof, and a
+// crew member climbs out forward.
+local hatchOpenings(name) =
+  local t = turrets[name];
+  [
+    opening.lidHatch(h.site, k.hatchHole(h.at[0], h.at[2], h.entry.radius), t.height, t.height - t.wall, [1, 0, 0], k.grain)
+    for h in fittingsDrawn(name, ['hatch'])
+  ];
 local classRows(name) =
   local c = classes[name];
   [assembly.row(e.id, e.title, e.massKg, drawn(c, e)) + taxonomy.of(e) + voxelOf(e) for e in entries(c)];
 local turretRows(name) =
-  assembly.rows(name, coreId(name), turrets[name].title, turrets[name].title + ' core', turrets[name].massKg, core(name), fittings(name));
+  opening.fit(assembly.rows(name, coreId(name), turrets[name].title, turrets[name].title + ' core', turrets[name].massKg, core(name), fittings(name)), coreId(name), hatchOpenings(name));
 
 {
   // A class's fitting rows, which one vehicle on the class emits; and a turret's core and fused rows, which its vehicle
@@ -336,5 +346,10 @@ local turretRows(name) =
   names: std.objectFields(turrets),
   // A vehicle's turret sites, the turret's frame placed at `at`; `detail` is 'fused' or 'assembly', as
   // `assembly.libsonnet`, `sites`, says.
-  sites(name, at, detail): assembly.sites('turret', name, coreId(name), fittings(name), at, detail),
+  // Only an assembly's core has hatch lids to shut its openings.
+  sites(name, at, detail):
+    local placed = assembly.sites('turret', name, coreId(name), fittings(name), at, detail);
+    if detail == 'assembly'
+    then site.adjust(placed, { turret: { openings: { [o.id]: o.id for o in hatchOpenings(name) } } })
+    else placed,
 }

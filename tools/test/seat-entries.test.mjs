@@ -49,37 +49,63 @@ const ENTERED = {
   news_helicopter: [...FRONT, ...REAR], police_helicopter: [...FRONT, ...REAR],
   military_transport_helicopter: [...sides('cabin_door'), ...sides('cockpit_door')],
   short_military_transport_helicopter: sides('cabin_door'),
+  air_ambulance: [...FRONT, ...sides('sliding_door')],
+  heavy_cargo_helicopter: sides('crew_door'),
 };
+// The crew hatches a turret's lids shut, by the vehicle that carries the turret.
+Object.assign(ENTERED, {
+  apc: [...(ENTERED['apc'] ?? []), 'turret_hatch'],
+  cv9040: [...(ENTERED['cv9040'] ?? []), 'commander_hatch', 'gunner_hatch'],
+  main_battle_tank: [...(ENTERED['main_battle_tank'] ?? []), 'commander_hatch', 'loader_hatch'],
+});
 
+const COUPLED = 'one opening shut by several panels that move as one waits on the coupled-motion contract';
+const panels = (/** @type {string[]} */ ...ids) => Object.fromEntries(ids.map((id) => [id, COUPLED]));
+const bays = (/** @type {string} */ prefix, /** @type {string[]} */ suffixes) =>
+  suffixes.flatMap((suffix) => [`${prefix}_jamb_${suffix}`, `${prefix}_free_${suffix}`]);
+const CITY_BUS = panels(...['door_fwd', 'door_aft'].flatMap((door) => bays(door, ['0', '1'])));
 /**
  * Closure sites a seat is reached through that stay undeclared on purpose, with the reason. Each one still exists as a
  * site of its vehicle, so a stale entry fails, and none may be bound, so a declared one is moved to `ENTERED`.
  * @type {Record<string, Record<string, string>>}
  */
 const OPEN = {
-  minivan: { rear_door_near: 'its slide is not modelled', rear_door_far: 'its slide is not modelled' },
-  air_ambulance: {
-    front_door_near: 'aircraft door needs a sloped volume',
-    sliding_door_near: 'aircraft door needs a sloped volume',
-    clamshell_door_near: 'aircraft door needs a sloped volume',
-  },
-  heavy_cargo_helicopter: {
-    ramp: 'aircraft door needs a sloped volume',
-    crew_door_near: 'aircraft door needs a sloped volume',
-  },
-  school_bus: { door_jamb_0: 'fold doors wait for panels that move as one' },
-  city_bus: { door_fwd_jamb_0: 'fold doors wait for panels that move as one' },
-  double_decker: { door_fwd_jamb_0: 'fold doors wait for panels that move as one' },
-  articulated_bus: { door_fwd_jamb_0: 'fold doors wait for panels that move as one' },
-  prison_bus: { door_jamb_0: 'fold doors wait for panels that move as one' },
-  coach: { door_leaf_0: 'pivot doors wait for panels that move as one' },
+  minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
+  // The halves of the clamshell close one cutout between them, and a stretcher, not a seat, is loaded through it.
+  air_ambulance: Object.fromEntries(sides('clamshell_door').map((id) => [id, COUPLED])),
+  // No seat is aft of the cockpit, so nothing is entered through the ramp.
+  heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
+  // The ring part of the cupola collides as one whole box, which fills the volume.
+  apc: { cupola_lid: 'the cupola ring collides as a whole box, which fills the volume' },
+  school_bus: panels(...bays('door', ['0'])),
+  city_bus: CITY_BUS,
+  shuttle_bus: CITY_BUS,
+  double_decker: panels(...bays('door_fwd', ['0']), ...bays('door_aft', ['0'])),
+  articulated_bus: panels(...['door_fwd', 'door_aft', 'aft_door_fwd', 'aft_door_aft'].flatMap((door) => bays(door, ['0'])), ...bays('door_fwd', ['1']), ...bays('door_aft', ['1'])),
+  prison_bus: panels(...bays('door', ['0']), 'door_bars_jamb', 'door_bars_free'),
+  coach: panels('door_arm_0', 'door_leaf_0'),
 };
+
+/**
+ * The openings left open by design, as `owner/port` for each vehicle: a port bound to null. None stands today, so a
+ * side that becomes open, or one that closes, changes this list.
+ * @type {Record<string, string[]>}
+ */
+const OPEN_PORTS = {};
 
 /** @typedef {{ id: string; openings?: Record<string, string | null> }} Site */
 /** @type {Record<string, { sites?: Site[] }>} */
 const placements = JSON.parse(evaluateJsonnet("import 'models/vehicles/placements.libsonnet'"));
-const bound = (/** @type {string} */ vehicle) =>
-  (placements[vehicle]?.sites ?? []).flatMap((site) => Object.values(site.openings ?? {})).filter((id) => id !== null);
+const bindings = (/** @type {string} */ vehicle) =>
+  (placements[vehicle]?.sites ?? []).flatMap((site) =>
+    Object.entries(site.openings ?? {}).map(([port, closure]) => ({ owner: site.id, port, closure })),
+  );
+const bound = (/** @type {string} */ vehicle) => bindings(vehicle).flatMap(({ closure }) => (closure === null ? [] : [closure]));
+const openPorts = (/** @type {string} */ vehicle) =>
+  bindings(vehicle)
+    .filter(({ closure }) => closure === null)
+    .map(({ owner, port }) => `${owner}/${port}`)
+    .sort();
 
 test('every vehicle a seat is entered through declares an opening bound to each of its entrances', () => {
   for (const [vehicle, entrances] of Object.entries(ENTERED)) {
@@ -106,5 +132,11 @@ test('an entrance left undeclared on purpose is still a closure of its vehicle a
       assert.ok(ids.has(closure), `${vehicle} still has a ${closure} site`);
       assert.ok(!bound(vehicle).includes(closure), `${vehicle} declares ${closure}: move it to the entered list`);
     }
+  }
+});
+
+test('the sides left open by design are the listed owner and port pairs, and no others', () => {
+  for (const vehicle of Object.keys(placements)) {
+    assert.deepEqual(openPorts(vehicle), [...(OPEN_PORTS[vehicle] ?? [])].sort(), `${vehicle}'s open ports`);
   }
 });

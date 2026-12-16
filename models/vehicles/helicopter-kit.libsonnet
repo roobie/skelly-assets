@@ -266,16 +266,20 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
                + pins,
                { glass: 'glass-clear', frame: paint },
                motion=k.motion.hinge(pins, 'near', opens)),
-  // The doorway a side door leaves, as far as an upright volume proves it: the door's wall curves in above the waist, so
-  // only a strip `rise` m high above the waist, over the stretch `x` where the body's half-width hardly changes, lies
-  // within one cell of the wall's depth. Both sides' ports are `<id>_near` and `<id>_far`.
-  doorway(id, stations, x, rise, grain)::
+  // The doorway a side door leaves, as far as an upright volume proves it, over the stretch `x` where the body's
+  // half-width hardly changes. The volume runs through the whole wall at the waist, `thick` deep. Above the waist the
+  // wall curves in, so the volume rises only while the door's wall still crosses the volume's inner plane by a cell.
+  // Both sides' ports are `<id>_near` and `<id>_far`.
+  doorway(id, stations, x, grain, thick=0.075, square=2.4)::
     local sorted = ordered(stations);
     local samples = [sectionOf(sorted, x[0] + (x[1] - x[0]) * i / 8) for i in std.range(0, 8)];
-    local reach(section) = section.half * std.pow(1 - std.pow(rise / (section.top - section.waist), 2.4), 1 / 2.4);
-    local outer = std.foldl(std.min, [reach(section) for section in samples], 1e9);
+    local outer = std.foldl(std.min, [section.half for section in samples], 1e9);
+    local inner = std.foldl(std.max, [section.half for section in samples], -1e9) - thick;
+    local plane = std.ceil(inner / grain) * grain + grain;
+    local rise(section) = (section.top - section.waist) * std.pow(1 - std.pow(plane / section.half, square), 1 / square);
     local low = std.foldl(std.max, [section.waist for section in samples], -1e9);
-    opening.doors(id, { x: x, y: [low, low + rise], inner: outer - grain, outer: outer }, grain),
+    local up = std.foldl(std.min, [rise(section) for section in samples], 1e9);
+    opening.doors(id, { x: x, y: [low, low + up], inner: inner, outer: outer }, grain),
   // The lip the post behind `door` draws to meet the door's trailing edge.
   doorPost(id, stations, rear, front, roofArc):: frontHinged(stations, rear, front, [roofArc + seam, waist(stations, [rear, front])]).post(id, 'paint'),
   seam: seam,

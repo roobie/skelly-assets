@@ -10,7 +10,7 @@ local s = import 'air_ambulance.spec.libsonnet';
     one('skids', 'air_ambulance_skids'),
     one('nose_cap', 'air_ambulance_nose_cap'),
     one('cabin_rear', 'air_ambulance_cabin_rear'),
-    one('roof', 'air_ambulance_roof'),
+    one('roof', 'air_ambulance_roof', openings=site.doors(['front_door', 'sliding_door'])),
     one('windscreen', 'air_ambulance_windscreen'),
     one('engine_cowl', 'air_ambulance_engine_cowl'),
     one('tail_boom', 'air_ambulance_tail_boom'),

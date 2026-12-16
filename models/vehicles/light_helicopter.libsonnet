@@ -38,7 +38,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + h.shell('rail_near', 'frame', s.body, x=doorX, arc=[s.doorArc - 3, s.doorArc + 3], sides=120)
              + h.shell('rail_far', 'frame', s.body, x=doorX, arc=[360 - s.doorArc - 3, 360 - s.doorArc + 3], sides=120),
              { frame: s.paint }) + { title: 'Light helicopter canopy frame' }
-  + opening.ports(h.doorway('door', s.body, [0.6, 0.95], 0.25, k.grain)),
+  + opening.ports(h.doorway('door', s.body, [0.4, 0.85], k.grain)),
   k.compound('light_helicopter_door', 7,
              h.shell('pane', 'glass', s.body, x=door.rest, arc=doorArc)
              + h.shell('sill', 'frame', s.body, x=door.rest, arc=[80, doorArc[1]], sides=48)

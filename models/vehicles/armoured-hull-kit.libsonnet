@@ -71,7 +71,9 @@ local tailLampDepth = 0.06;
 // turret ring, so an open turret hatch looks down into the hull rather than onto its roof. A hole may reach forward
 // past the roof into the upper glacis's top, so the glacis is cut by the same holes.
 // The driver climbs out forward, away from the turret; `roofOpenings` are the vehicle's own openings in the roof.
-local driverOpening(s) = opening.hatch('driver_hatch', k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), s.roofTop, s.roof, [1, 0, 0], k.grain);
+// A roof hatch's lid stands a swing gap off the roof plate, so its volume takes the lid's first cell as well.
+local roofHatch(s, id, hole, exit) = opening.lidHatch(id, hole, s.roofTop, s.roof, exit, k.grain);
+local driverOpening(s) = roofHatch(s, 'driver_hatch', k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), [1, 0, 0]);
 local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
   local holes = [k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
@@ -200,7 +202,8 @@ local sites(s, roofOpenings={}) =
   + engine.sites(s.engine, [s.engineX, floor, s.engineZ], 'assembly') + [
     one('radiator', engine.radiator(s.engine), [s.radiatorX, floor, s.radiatorZ]),
     one('transmission', s.id + '_transmission', [sprocket.at[0], sprocket.at[1], 0]),
-    one('driver_hatch', s.id + '_driver_hatch', [s.hatchX, s.roofTop, s.driverZ]),
+    // The driver's hatch swings level, so it stands `k.swingGap` off the roof rather than sliding on it.
+    one('driver_hatch', s.id + '_driver_hatch', [s.hatchX, s.roofTop + k.swingGap, s.driverZ]),
     one('driver_seat', 'front_seat', [s.driverX, floor, s.driverZ]),
     one('ammo_rack', s.id + '_ammo_rack'),
   ] + [
@@ -220,6 +223,7 @@ local sites(s, roofOpenings={}) =
   // turret rows.
   rows: rows,
   sites: sites,
+  roofHatch: roofHatch,
   // The height of the floor deck's top, for what the vehicle stands on it.
   floorTop: floorTop,
   // The height of the shelf's top, for what the vehicle hangs on the sponson's edge.
