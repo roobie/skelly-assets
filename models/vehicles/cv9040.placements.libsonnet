@@ -5,8 +5,8 @@ local k = import 'kit.libsonnet';
 local s = import 'cv9040.spec.libsonnet';
 {
   title: 'Tracked infantry fighting vehicle',
-  sites: hull.sites(s) + [
-    site.one('rear', 'cv9040_hull_rear'),
+  sites: site.adjust(hull.sites(s), { roof: { openings: { troop_hatch: 'troop_hatch' } } }) + [
+    site.one('rear', 'cv9040_hull_rear', openings={ rear_door: 'rear_door' }),
     site.one('rear_door', 'cv9040_rear_door'),
     // Drawn on the roof, the troop hatch's lid and hinge would graze the roof and the rear plate's top as it starts to
     // open, so it stands `k.swingGap` off them.

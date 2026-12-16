@@ -50,7 +50,7 @@ local returnX = -1.21;
 local returnZ = 0.32;
 // The door's inner face swings into the cutout as it opens, so the doorway starts that depth past its pins; its volume
 // runs a grain deeper than the door so it spans a collision lattice plane.
-local doorway = opening.frontDoor('door', { z: [-s.cageSide + 0.04 + 0.04 + k.grain, s.cageSide - 0.04], y: [s.doorSill + 0.06, s.roof - 0.08], inner: s.cageFront - k.grain, outer: s.cageFront + 0.04 }, k.grain);
+local doorway = opening.endDoor('door', { z: [-s.cageSide + 0.04 + 0.04 + k.grain, s.cageSide - 0.04], y: [s.doorSill + 0.06, s.roof - 0.08], inner: s.cageFront - k.grain, outer: s.cageFront + 0.04 }, k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, opening.fit([
   k.compound('skid_steer_frame', s.shellMass, [
     box('floor', 'steel', [s.cageRear, 0.4, -sponsonInner - 0.01], [s.cageFront, s.floor, sponsonInner + 0.01]),
