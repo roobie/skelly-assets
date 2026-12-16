@@ -324,7 +324,7 @@ test('a rider names another site of its vehicle, and no chain of carriers comes 
 
 // An opening that nothing shuts, or that a missing, motionless or already-used closure shuts, would be checked against
 // no door, or the wrong one.
-test('every opening port of a placed part is bound to one moving closure site or to null', () => {
+test('every opening port of a placed part is bound to a list of moving closure sites or to null', () => {
   /** @type {LoadedOpenings} */
   const loaded = {
     ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
@@ -343,17 +343,58 @@ test('every opening port of a placed part is bound to one moving closure site or
       dependsOn,
       loaded,
     );
-  const shut = { door_near: 'door_near', door_far: 'door_far' };
+  const shut = { door_near: ['door_near'], door_far: ['door_far'] };
   assert.equal(framed(shut), '');
-  assert.equal(framed({ door_near: 'door_near', door_far: null }), '', 'a side open by design is bound to null');
+  assert.equal(framed({ door_near: ['door_near'], door_far: null }), '', 'a side open by design is bound to null');
+  assert.equal(framed({ door_near: ['door_near', 'door_far'], door_far: null }), '', 'coupled sites shut one side');
   assert.match(framed(undefined), /body: opening door_near is not bound/);
-  assert.match(framed({ door_near: 'door_near' }), /body: opening door_far is not bound/);
+  assert.match(framed({ door_near: ['door_near'] }), /body: opening door_far is not bound/);
   assert.match(framed({ ...shut, hatch: null }), /body.hatch: fixture_van_body has no opening hatch/);
-  assert.match(framed({ ...shut, door_far: 'gone' }), /body.door_far: names gone, which is not a site/);
-  assert.match(framed({ ...shut, door_far: 'body' }), /body.door_far: names body, whose part has no motion/);
+  assert.match(framed({ ...shut, door_far: ['gone'] }), /body.door_far: names gone, which is not a site/);
+  assert.match(framed({ ...shut, door_far: ['body'] }), /body.door_far: names body, whose part has no motion/);
+  for (const closure of [[], 'door_far', [7]])
+    assert.match(
+      framed({ ...shut, door_far: /** @type {string[]} */ (/** @type {unknown} */ (closure)) }),
+      /body.door_far: names .*, not a list of the sites of its closure/,
+    );
   assert.match(
-    framed({ door_near: 'door_near', door_far: 'door_near' }),
+    framed({ door_near: ['door_near'], door_far: ['door_near'] }),
     /names door_near, which already shuts van\/body.door_near/,
+  );
+  assert.match(
+    framed({ door_near: ['door_near', 'door_near'], door_far: ['door_far'] }),
+    /names door_near, which already shuts van\/body.door_near/,
+  );
+});
+
+// The opening check drives what rides a closure on its own clock, so a closure riding another would be proved uncoupled.
+test('a closure may ride a member of its own closure but not of another', () => {
+  /** @type {LoadedOpenings} */
+  const loaded = {
+    ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
+    moving: new Set(['fixture_door']),
+  };
+  /** @param {NonNullable<PlacementSite['openings']>} openings */
+  const withFlap = (openings) =>
+    problems(
+      {
+        van: {
+          title: 'Fixture Van',
+          forward: '+z',
+          sites: [
+            { ...body, openings },
+            ...vanSites.slice(1),
+            { id: 'flap', part: 'fixture_door', at: [0, 0, 0], rides: 'door_near' },
+          ],
+        },
+      },
+      dependsOn,
+      loaded,
+    );
+  assert.equal(withFlap({ door_near: ['door_near', 'flap'], door_far: ['door_far'] }), '');
+  assert.match(
+    withFlap({ door_near: ['door_near'], door_far: ['flap'] }),
+    /body.door_far: names flap, which rides door_near, a closure of van\/body.door_near; a closure may not ride another/,
   );
 });
 
@@ -362,11 +403,11 @@ test('a pair binds each twin to the closure of its own side', () => {
   const [near, far] = JSON.parse(
     evaluateJsonnet(`
       local site = import 'models/vehicles/site.libsonnet';
-      site.pair('body', 'fixture_van_body', openings={ door: 'door', hatch: null })
+      site.pair('body', 'fixture_van_body', openings={ door: ['door', 'flap'], hatch: null })
     `),
   );
-  assert.deepEqual(near.openings, { door: 'door_near', hatch: null });
-  assert.deepEqual(far.openings, { door: 'door_far', hatch: null });
+  assert.deepEqual(near.openings, { door: ['door_near', 'flap_near'], hatch: null });
+  assert.deepEqual(far.openings, { door: ['door_far', 'flap_far'], hatch: null });
 });
 
 // A variant is checked as itself, so one that drops its parent's closure leaves the inherited binding dangling.
@@ -378,7 +419,7 @@ test('a variant that drops the closure its parent binds is a problem of its own'
         site.variants({
           van: {
             title: 'Fixture Van',
-            sites: [site.one('body', 'fixture_van_body', openings={ door_near: 'door_near', door_far: 'door_far' })]
+            sites: [site.one('body', 'fixture_van_body', openings={ door_near: ['door_near'], door_far: ['door_far'] })]
               + site.pair('door', 'fixture_door'),
           },
           electric_van: { title: 'Fixture Electric Van', parent: 'van', sites(base): [s for s in base if s.id != '${dropped}'] },

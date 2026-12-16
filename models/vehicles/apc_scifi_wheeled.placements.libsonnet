@@ -11,7 +11,7 @@ local bench(id, x, z) = site.pair(id, 'apc_scifi_wheeled_bench', [x, floorTop, z
 {
   title: 'Sci-fi wheeled carrier',
   sites: [
-      site.one('hull', 'apc_scifi_wheeled_hull', openings={ ramp: 'ramp', side_door: 'side_door' }),
+      site.one('hull', 'apc_scifi_wheeled_hull', openings={ ramp: ['ramp'], side_door: ['side_door'] }),
       site.one('roof', 'apc_scifi_wheeled_roof', openings=site.doors(['hatch'])),
     ]
     + [one(id) for id in ['glacis', 'vision_block', 'ramp', 'side_door', 'driver_seat', 'controls', 'locker', 'rack', 'weapon_station', 'cannon', 'sights', 'periscopes']]

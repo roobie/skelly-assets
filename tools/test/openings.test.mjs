@@ -70,7 +70,7 @@ function vehicle({ models = {}, sites = [], door = {}, frame: bodyEntry = {}, sw
   );
   /** @type {ModelSite[]} */
   const laid = [
-    { id: 'body', part: 'body', at: [0, 0, 0], openings: { door: 'door' } },
+    { id: 'body', part: 'body', at: [0, 0, 0], openings: { door: ['door'] } },
     { id: 'door', part: 'door', at: [0, 0, 0], ...(swing ? { swing } : {}), ...door },
     .../** @type {ModelSite[]} */ (sites.map((site) => ({ at: [0, 0, 0], ...site }))),
   ];
@@ -263,6 +263,65 @@ test('the shared pose of a closure and its movers at the exported clear is prove
   assert.equal(problems(vehicle({ sites: riding('bar'), models })), '');
 });
 
+// Coupled closures: several parts that shut one opening move as one, on one clock.
+/**
+ * The fixture with its doorway bound to the sites `closure`.
+ * @param {ReturnType<typeof vehicle>} fixture
+ * @param {string[]} closure
+ */
+function bindTo(fixture, closure) {
+  const [owner] = fixture.vehicles.fixture;
+  assert.ok(owner);
+  owner.openings = { door: closure };
+  return fixture;
+}
+
+test('the members of a coupled closure cover the opening together though neither covers it alone', () => {
+  /** A leaf from z0 to z1 hinged out about its outer edge at z `edge`. @param {number} z0 @param {number} z1 @param {number} edge @param {number} angle */
+  const half = (z0, z1, edge, angle) =>
+    entry(solid(box([INNER, -0.5, z0], [OUTER, 0.5, z1])), {
+      motion: motion({ ...hinge(angle), axis: { from: [OUTER, -0.5, edge], to: [OUTER, 0.5, edge] } }),
+    });
+  const halves = () =>
+    vehicle({
+      models: { door: half(0, 0.4, 0.4, -90), door2: half(-0.4, 0, -0.4, 90) },
+      sites: [{ id: 'door2', part: 'door2' }],
+    });
+  assert.equal(problems(bindTo(halves(), ['door', 'door2'])), '');
+  assert.match(
+    problems(bindTo(halves(), ['door'])),
+    /the shut closure leaves a gap \(door at 0\): door does not cover/,
+  );
+});
+
+test('a member clear only at rest stops the whole closure shut, so it stands in the opening', () => {
+  const free = entry(solid(box([INNER, -0.5, -0.4], [OUTER, 0.5, 0])), { motion: motion(hinge(-90)) });
+  const stuck = vehicle({
+    models: { door: entry(solid(box([INNER, -0.5, 0], [OUTER, 0.5, 0.4])), { motion: motion(hinge(-90)) }), free },
+    sites: [{ id: 'free', part: 'free', swing: { clear: 0 } }],
+  });
+  assert.match(
+    problems(bindTo(stuck, ['door', 'free'])),
+    /the open assembly stands in the opening \(door at 0, free at 0\)/,
+  );
+});
+
+test('a member riding another is posed on the closure clock, never shut beside an open carrier', () => {
+  // A jamb panel and a free panel riding it both slide off the doorway along the wall. Coupled they clear it together;
+  // a free panel at its own rest on the opened jamb would stand in the doorway, and opened on the shut jamb leave a gap.
+  const panel = (/** @type {number} */ z0) =>
+    entry(solid(box([INNER, -0.5, z0], [OUTER, 0.5, z0 + 0.4])), { motion: motion(slide([0, 0, 1], 0.4)) });
+  const folding = () =>
+    vehicle({
+      models: { door: panel(0), free: panel(-0.4) },
+      sites: [{ id: 'free', part: 'free', rides: 'door' }],
+    });
+  assert.equal(problems(bindTo(folding(), ['door', 'free'])), '');
+  const uncoupled = problems(bindTo(folding(), ['door']));
+  assert.match(uncoupled, /the open assembly stands in the opening \(door at 1, free at 0\)/);
+  assert.match(uncoupled, /the shut closure leaves a gap \(door at 0, free at 1\)/);
+});
+
 test('a piece that a stowing slide would hide still counts, as a game collides with it', () => {
   const slidingDoor = (/** @type {number} */ travel) =>
     entry(solid(leaf), { motion: motion(slide([0, 0, 1], travel, { stow: -5 })) });
@@ -281,9 +340,9 @@ test('a fault that only the far twin of a paired opening has is found on the far
     const [body, door, ...rest] = fixture.vehicles.fixture;
     assert.ok(body && door);
     fixture.vehicles.fixture = [
-      { ...body, id: 'body_near', openings: { door: 'door_near' } },
+      { ...body, id: 'body_near', openings: { door: ['door_near'] } },
       { ...door, id: 'door_near' },
-      { ...body, id: 'body_far', mirror: true, openings: { door: 'door_far' } },
+      { ...body, id: 'body_far', mirror: true, openings: { door: ['door_far'] } },
       { ...door, id: 'door_far', mirror: true },
       ...rest,
     ];

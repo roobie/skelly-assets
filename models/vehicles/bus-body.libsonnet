@@ -4,7 +4,9 @@
 // A door takes the place of one window bay on the near side; the driver sits on the far side, away from the kerb.
 local k = import 'kit.libsonnet';
 local foldDoor = import 'fold-door.libsonnet';
+local opening = import 'opening.libsonnet';
 local pivotDoor = import 'pivot-door.libsonnet';
+local site = import 'site.libsonnet';
 local wheelKit = import 'wheel-kit.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -91,15 +93,18 @@ local layout(s) = {
   ] else [{ suffix: '_door', site: 'door', label: 'door', item: 'door', jamb: if pivot == null then 1 else pivot.jamb, sealed: true }],
   // A leaf's mid-plane, inside the depth of the skin.
   doorZ: s.side - 0.035,
+  // The height above the doorway's sill of its first tread, the floor or a high floor's lowest step, which stands right
+  // inside the leaf: a player stands on it to pass through.
+  doorTread: (s.floor - s.doorSill) / std.max(1, std.get(s, 'doorSteps', 0)),
   // A doorway's rubber strip hides the gap the fold leaves at rest. One leaf of a pair carries it, lapping the other
   // leaf's inner face; a single leaf's laps the pillar past its free end, behind the skin's inner face. It stops above
-  // the doorway's first tread, the floor or a high floor's lowest step, which stands right inside the leaf.
+  // the doorway's first tread.
   local door = self,
   local seal = {
     gap: spans[0] - std.length(door.leaves) * door.leafWidth,
     face: if std.length(door.leaves) == 2 then -door.doorThick / 2 else s.skin - door.doorZ,
     lap: sealLap,
-    from: (s.floor - s.doorSill) / std.max(1, std.get(s, 'doorSteps', 0)),
+    from: door.doorTread,
     to: door.doorHeight,
   },
   fold(leaf): foldDoor.leaf(self.leafWidth, self.doorHeight, self.doorThick, leaf.jamb, slot='door', seal=if leaf.sealed then seal),
@@ -135,6 +140,21 @@ local layout(s) = {
   // The id of the site of a leaf's part named `name` in doorway `d`, and where that part's origin sits along `way`.
   panelSite(leaf, name, d): leaf.site + '_' + name + '_' + d,
   panelX(way, leaf, name): (if leaf.jamb > 0 then way[1] else way[0]) + [m for m in self.members(leaf) if m.name == name][0].at,
+  // The doorways declared as openings a game admits through. A pivot door's are not: shut, its leaf stops short of the
+  // doorway's free end, and open, its arms still cross the doorway. A spec's `doorOpenings: false` leaves a fold door's
+  // undeclared too, saying why.
+  declaredDoorways:
+    if pivot == null && std.get(s, 'doorOpenings', true) then std.range(0, std.length(self.doorways) - 1) else [],
+  // The id of the opening port doorway `d` leaves in the shell, and the sites of every part of its leaves, which shut it
+  // moving as one.
+  doorOpening(d): 'door_' + d,
+  doorClosure(d): [self.panelSite(leaf, member.name, d) for leaf in self.leaves for member in self.members(leaf)],
+  // Doorway `d`'s clear passage along x once its leaves fold open: each leaf's folded stack stands in the doorway at its
+  // jamb end, where a game must not admit a player.
+  doorClear(d):
+    local way = self.doorways[d];
+    local stack(end) = if std.member([leaf.jamb for leaf in self.leaves], end) then foldDoor.stack(self.doorThick) else 0;
+    [way[0] + stack(-1), way[1] - stack(1)],
   windowSuffix(i): if i == 0 then '_side_window' else '_upper_window',
   windowLabel(i): if i == 0 then 'side window' else 'upper window',
 };
@@ -359,7 +379,15 @@ local pressings(id, title, s) = {
     + lockerBox, finish + {
     black: 'plastic-black',
     yellow: 'paint-crane-yellow',
-  }),
+  }) + opening.ports([
+    opening.door(g.doorOpening(d), {
+      x: g.doorClear(d),
+      y: [s.doorSill + g.doorTread, deck0.top],
+      inner: s.skin,
+      outer: s.side,
+    }, k.grain)
+    for d in g.declaredDoorways
+  ]),
   local screenRow = part('_windscreen', 'windscreen', 30 * std.length(screens), [
     // The rake's steps round differently in each prism, so the post stays a voxel inside the side panels and the glass a voxel behind that.
     prism('glass_' + i, 'glass', [[xf(screens[i][0]) - 0.11, screens[i][0]], [xf(screens[i][0]) - 2 * voxel, screens[i][0]], [xf(screens[i][1]) - 2 * voxel, screens[i][1]], [xf(screens[i][1]) - 0.11, screens[i][1]]], [-(s.side - 0.08), s.side - 0.08])
@@ -639,6 +667,13 @@ local laid(kit, id, s) =
 local fittings(kit, id, s) = k.painted(id, s, pressings(id, '', s), laid(kit, id, s));
 {
   rows: rows, items: items, fittings: fittings, layout: layout,
+  // The sites of `fittings`, with each doorway the shell frames bound to the parts of its leaves: a game's kit places no
+  // opening, so this is the one place the bindings are given.
+  sites(id, s)::
+    local g = layout(s);
+    site.adjust(fittings(site.kit, id, s), if g.declaredDoorways == [] then {} else {
+      shell: { openings: { [g.doorOpening(d)]: g.doorClosure(d) for d in g.declaredDoorways } },
+    }),
   // The jamb panel sites of each doorway's two leaves, which close against each other; none where a doorway has one leaf.
   doorPairs(s)::
     local g = layout(s);

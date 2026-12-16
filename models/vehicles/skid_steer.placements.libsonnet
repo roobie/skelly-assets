@@ -21,7 +21,7 @@ local radiatorSites = site.adjust(cooling.sites(s.radiator.name, s.radiator.at, 
   title: 'Skid-steer loader',
   sites: [
     site.one('frame', 'skid_steer_frame'),
-    site.one('cage', 'skid_steer_cage', openings={ door: 'door' }),
+    site.one('cage', 'skid_steer_cage', openings={ door: ['door'] }),
     site.one('door', 'skid_steer_door'),
     site.one('engine_cover', 'skid_steer_engine_cover'),
     site.one('tail_door', 'skid_steer_tail_door'),

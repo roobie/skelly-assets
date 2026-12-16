@@ -535,7 +535,7 @@ local rows(id, title, s0) = k.unborrowed(id, withCab(s0), pressings(id, title, s
     local s = withCab(s0);
     local sideDoor = std.get(s, 'sideDoorway', false);
     local box = std.objectHas(s, 'box');
-    local sideBound = if sideDoor then { side_door: 'side_door' } else {};
+    local sideBound = if sideDoor then { side_door: ['side_door'] } else {};
     local rearBound = if std.get(s, 'rearDoorway', false) then site.doors(['rear_door']) else {};
     site.adjust(self.fittings(site.kit, id, s0), {
       shell: { openings: site.doors(['front_door']) + (if box then {} else sideBound + rearBound) },

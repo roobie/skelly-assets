@@ -4,7 +4,7 @@ local s = import 'combine_harvester.spec.libsonnet';
   title: 'Combine harvester',
   sites: [
     site.one('body', 'combine_harvester_body'),
-    site.one('cab', 'combine_harvester_cab', openings={ cab_door: 'cab_door' }),
+    site.one('cab', 'combine_harvester_cab', openings={ cab_door: ['cab_door'] }),
     site.one('cab_door', 'combine_harvester_cab_door'),
     site.one('windscreen', 'combine_harvester_windscreen'),
     site.one('grain_tank', 'combine_harvester_grain_tank'),

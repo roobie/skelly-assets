@@ -13,6 +13,12 @@ const CAB = sides('door');
 const CREW = sides('crew_door');
 const FOUR_DOOR = [...FRONT, ...REAR];
 const VAN_SEATS = [...FOUR_DOOR, 'side_door'];
+/** The panels of the doorways `doorways` of a bus whose leaves are `leaves`, each a jamb panel and a free one. */
+const busDoors = (/** @type {string[]} */ leaves, /** @type {number[]} */ doorways) =>
+  leaves.flatMap((leaf) => doorways.flatMap((d) => [`${leaf}_jamb_${d}`, `${leaf}_free_${d}`]));
+const PAIRED = ['door_fwd', 'door_aft'];
+const CITY_BUS = busDoors(PAIRED, [0, 1]);
+const DOUBLE_DECKER = busDoors(PAIRED, [0]);
 
 /** The closure sites each vehicle's openings must be bound to, variants included. @type {Record<string, string[]>} */
 const ENTERED = {
@@ -57,7 +63,15 @@ const ENTERED = {
   riot_van: VAN_SEATS,
   camper_van: VAN_SEATS,
   prisoner_van: VAN_SEATS,
-  school_bus: ['rear_door'],
+  // Buses: every panel of a doorway's leaves shuts it.
+  school_bus: [...busDoors(['door'], [0]), 'rear_door'],
+  prison_bus: busDoors(['door'], [0]),
+  city_bus: CITY_BUS,
+  electric_city_bus: CITY_BUS,
+  double_decker: DOUBLE_DECKER,
+  hybrid_double_decker: DOUBLE_DECKER,
+  tour_bus_open_top: DOUBLE_DECKER,
+  articulated_bus: [...CITY_BUS, ...busDoors(['aft_door_fwd', 'aft_door_aft'], [0])],
   // Trucks and machines.
   box_truck: CAB,
   conventional_box_truck: CAB,
@@ -111,11 +125,6 @@ Object.assign(ENTERED, {
   cv9040: [...(ENTERED['cv9040'] ?? []), 'commander_hatch', 'gunner_hatch'],
 });
 
-const COUPLED = 'one opening shut by several panels that move as one waits on the coupled-motion contract';
-const panels = (/** @type {string[]} */ ...ids) => Object.fromEntries(ids.map((id) => [id, COUPLED]));
-const bays = (/** @type {string} */ prefix, /** @type {string[]} */ suffixes) =>
-  suffixes.flatMap((suffix) => [`${prefix}_jamb_${suffix}`, `${prefix}_free_${suffix}`]);
-const CITY_BUS = panels(...['door_fwd', 'door_aft'].flatMap((door) => bays(door, ['0', '1'])));
 /**
  * Closure sites a seat is reached through that stay undeclared on purpose, with the reason. Each one still exists as a
  * site of its vehicle, so a stale entry fails, and none may be bound, so a declared one is moved to `ENTERED`.
@@ -123,8 +132,11 @@ const CITY_BUS = panels(...['door_fwd', 'door_aft'].flatMap((door) => bays(door,
  */
 const OPEN = {
   minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
-  // The halves of the clamshell close one cutout between them, and a stretcher, not a seat, is loaded through it.
-  air_ambulance: Object.fromEntries(sides('clamshell_door').map((id) => [id, COUPLED])),
+  // Each half stops short of the centreline, so the shut pair leaves a seam down the cutout; closing it would change the
+  // drawing, so the owner chooses. A stretcher, not a seat, is loaded through it.
+  air_ambulance: Object.fromEntries(
+    sides('clamshell_door').map((id) => [id, 'the shut halves leave a seam down the middle of the cutout']),
+  ),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
   // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
@@ -134,17 +146,14 @@ const OPEN = {
   ),
   // The ring part of the cupola collides as one whole box, which fills the volume.
   apc: { cupola_lid: 'the cupola ring collides as a whole box, which fills the volume' },
-  school_bus: panels(...bays('door', ['0'])),
-  city_bus: CITY_BUS,
-  shuttle_bus: CITY_BUS,
-  double_decker: panels(...bays('door_fwd', ['0']), ...bays('door_aft', ['0'])),
-  articulated_bus: panels(
-    ...['door_fwd', 'door_aft', 'aft_door_fwd', 'aft_door_aft'].flatMap((door) => bays(door, ['0'])),
-    ...bays('door_fwd', ['1']),
-    ...bays('door_aft', ['1']),
+  // The drawing leaves each doorway open where a closure should shut it; the specs say how.
+  shuttle_bus: Object.fromEntries(
+    busDoors(PAIRED, [0, 1]).map((id) => [id, 'the seam seal lies behind the wall, leaving a slit through it']),
   ),
-  prison_bus: panels(...bays('door', ['0']), 'door_bars_jamb', 'door_bars_free'),
-  coach: panels('door_arm_0', 'door_leaf_0'),
+  coach: {
+    door_arm_0: 'the open arms cross the doorway',
+    door_leaf_0: 'the shut leaf stops short of the free end',
+  },
 };
 
 /**
@@ -157,15 +166,14 @@ const OPEN_PORTS = {
   army_jeep: ['tub/entry_far', 'tub/entry_near'],
 };
 
-/** @typedef {{ id: string; openings?: Record<string, string | null> }} Site */
+/** @typedef {{ id: string; openings?: Record<string, string[] | null> }} Site */
 /** @type {Record<string, { sites?: Site[] }>} */
 const placements = JSON.parse(evaluateJsonnet("import 'models/vehicles/placements.libsonnet'"));
 const bindings = (/** @type {string} */ vehicle) =>
   (placements[vehicle]?.sites ?? []).flatMap((site) =>
     Object.entries(site.openings ?? {}).map(([port, closure]) => ({ owner: site.id, port, closure })),
   );
-const bound = (/** @type {string} */ vehicle) =>
-  bindings(vehicle).flatMap(({ closure }) => (closure === null ? [] : [closure]));
+const bound = (/** @type {string} */ vehicle) => bindings(vehicle).flatMap(({ closure }) => closure ?? []);
 const openPorts = (/** @type {string} */ vehicle) =>
   bindings(vehicle)
     .filter(({ closure }) => closure === null)

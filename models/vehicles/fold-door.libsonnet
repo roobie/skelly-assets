@@ -26,6 +26,9 @@ local whole(length) = std.abs(length / grain - std.round(length / grain)) < 1e-9
   // the room, its panels a whole number of grains. A pair of leaves meeting in the middle of a doorway take half its
   // span as the room each.
   fitWidth(room, thick):: 2 * grain * std.floor(std.sqrt(room * room / 4 - thick * thick) / grain),
+  // How far a leaf `thick` deep, folded open, stands in along the doorway from its jamb: its jamb panel turned square to
+  // the doorway and its free panel flat against it.
+  stack(thick):: 2 * thick,
   // A leaf `width` wide, `height` tall and `thick` deep, its jamb at its +x end when `jambSign` is 1 or its -x end when
   // -1, folding its jamb panel `fold` degrees. Every panel `span`s the same stretch along x from its origin, toward the
   // leaf's free end; each panel's origin lies `at` along the leaf from the leaf's centre; `pins` are its hinge pins, in

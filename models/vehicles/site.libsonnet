@@ -6,8 +6,8 @@ local origin = [0, 0, 0];
 // `rides`: its own motion is nested inside its carrier's.
 // A part with stowage slots names its load-out as `stowed`, slot id -> item, and may name the site of the closure that
 // hides it as `behind`; see docs/decisions/0017-stowage-slots.md.
-// A part that frames openings names `openings`, each opening port's id to the id of the site of the closure that shuts it,
-// or to null for a side open by design; see docs/decisions/0028-vehicle-openings.md.
+// A part that frames openings names `openings`, each opening port's id to the list of the sites of the closure that
+// shuts it, which move as one, or to null for a side open by design; see docs/decisions/0028-vehicle-openings.md.
 local one(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null) = { id: id, part: part, at: at }
   + (if rides == null then {} else { rides: rides })
   + (if stowed == null then {} else { stowed: stowed })
@@ -19,7 +19,7 @@ local one(id, part, at=origin, rides=null, stowed=null, behind=null, openings=nu
 // `0 - z` rather than `-z` keeps a centred twin at 0, since -0 does not survive a JSON round trip.
 local pair(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null) = [
   one(id + side.suffix, part, side.at, if rides == null then null else rides + side.suffix, stowed, if behind == null then null else behind + side.suffix,
-      if openings == null then null else { [port]: if openings[port] == null then null else openings[port] + side.suffix for port in std.objectFields(openings) })
+      if openings == null then null else { [port]: if openings[port] == null then null else [id + side.suffix for id in openings[port]] for port in std.objectFields(openings) })
   + side.mirror
   for side in [{ suffix: '_near', at: at, mirror: {} }, { suffix: '_far', at: [at[0], at[1], 0 - at[2]], mirror: { mirror: true } }]
 ];
@@ -42,7 +42,7 @@ local swingContact(site, other, depth, why) = { sites: [site, other], depth: dep
 local swingUnjudged(site, other, depth, note) = { sites: [site, other], depth: depth, note: note };
 // The `openings` of a welded shell whose side doors are the sites `ids` with a `_near` and a `_far` twin: each door's
 // opening port is shut by the door site of its own name.
-local doors(ids) = { [id + side]: id + side for id in ids for side in ['_near', '_far'] };
+local doors(ids) = { [id + side]: [id + side] for id in ids for side in ['_near', '_far'] };
 local headlamps(x, y, z) = pair('headlamp', 'car_headlamp', [x, y, z]);
 local batteryBay(tray, at) = [one('battery_tray', tray, at), one('battery', 'car_battery', [at[0], at[1] + 0.03, at[2]])];
 {

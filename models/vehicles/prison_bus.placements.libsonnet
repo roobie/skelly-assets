@@ -12,7 +12,7 @@ local bars(j) =
   if std.member([door.bay for door in s.doors], j) then [twin[1]] else twin;
 {
   title: 'Prison bus',
-  sites: bus.fittings(site.kit, 'prison_bus', s)
+  sites: bus.sites('prison_bus', s)
          + std.flattenArrays([bars(j) for j in std.range(0, deck.bays - 1)])
          + [
            site.one('door_bars_' + panel, 'prison_bus_door_bars', [g.panelX(doorway, leaf, panel), s.doorSill + s.doorKick, s.side - 0.035], rides=g.panelSite(leaf, panel, 0))

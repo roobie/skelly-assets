@@ -1,6 +1,7 @@
 // Vehicle openings: the doorways and hatches a part declares as clear volumes, and the proof, on the baked collision a
-// game loads, that each is shut by its closure, clear when that is open and free of everything else. The rules, the
-// poses a game saves and why there is no tolerance are in docs/decisions/0028-vehicle-openings.md.
+// game loads, that each is shut by its closure, clear when that is open and free of everything else. A closure is one
+// part or several coupled parts on one clock. The rules, the poses a game saves and why there is no tolerance are in
+// docs/decisions/0028-vehicle-openings.md.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Motion } from './packages/motion/src/motion.ts' */
 /** @import { Box } from './dress.mjs' */
@@ -370,27 +371,37 @@ function inFrame({ position, normal, up }, [x, y, z]) {
 }
 
 /**
- * Every clock a site stands at: rest, its stop, and where its swing stays clear if that is another.
+ * The clocks sites moving as one stop at when opened: the stop, and wherever any one's swing stays clear, rest included,
+ * since a swing clear only at rest leaves the closure shut in its opening.
+ * @param {readonly ModelSite[]} sites
+ * @returns {number[]}
+ */
+const stopsOf = (sites) => [
+  ...new Set([1, ...sites.flatMap(({ swing }) => (swing?.clear === undefined ? [] : [swing.clear]))]),
+];
+
+/**
+ * Every clock a site stands at: rest and where it stops.
  * @param {ModelSite} site
  * @returns {number[]}
  */
-const clockSet = ({ swing }) => [...new Set([0, 1, ...(swing?.clear === undefined ? [] : [swing.clear])])];
+const clockSet = (site) => [...new Set([0, ...stopsOf([site])])];
 
 /** @template T @param {readonly (readonly T[])[]} lists @returns {T[][]} */
 const product = (lists) =>
   lists.reduce((/** @type {T[][]} */ rows, list) => rows.flatMap((row) => list.map((item) => [...row, item])), [[]]);
 
 /**
- * The sites of a vehicle that are shut by the closure, or move with it: the closure and what rides it.
+ * The sites of a vehicle that shut an opening, or move with what does: the closure's members and what rides them.
  * @param {readonly ModelSite[]} sites
- * @param {string} closure
+ * @param {ReadonlySet<string>} members
  */
-function carried(sites, closure) {
+function carried(sites, members) {
   const byId = new Map(sites.map((site) => [site.id, site]));
   /** @param {ModelSite} site */
   const rides = (site) => {
     for (let at = site; ; ) {
-      if (at.id === closure) return true;
+      if (members.has(at.id)) return true;
       const next = at.rides === undefined ? undefined : byId.get(at.rides);
       if (next === undefined) return false;
       at = next;
@@ -464,8 +475,8 @@ function vehicleProblems(vehicle, sites, entries) {
   const problems = bound.flatMap(({ owner, port, closure }) => {
     const where = `${vehicle}/${owner.id}.${port}`;
     const opening = entries.get(owner.part)?.openings?.find(({ id }) => id === port);
-    const shut = closure === null ? undefined : byId.get(closure);
-    if (opening === undefined || (closure !== null && shut === undefined)) {
+    const shut = (closure ?? []).flatMap((id) => byId.get(id) ?? []);
+    if (opening === undefined || shut.length !== (closure ?? []).length) {
       return [`${where}: has no opening or closure to prove`];
     }
     const rest = new Map();
@@ -486,11 +497,15 @@ function vehicleProblems(vehicle, sites, entries) {
       ].map(({ piece, kind }) => ({ kind, corners: local(piece.map((p) => place(pose, p))) }));
     };
     // An opening open by design has no closure to cover it or open assembly to clear, but all else still stands at rest.
-    const set = closure === null ? [] : carried(sites, closure);
+    const members = new Set(closure);
+    const set = carried(sites, members);
     const ids = new Set(set.map(({ id }) => id));
     const movers = set.filter((site) => motionOf(site) !== undefined);
-    const riders = movers.filter((site) => site.id !== closure);
-    const shutClear = shut?.swing?.clear;
+    // A rider that is no member of the closure is a fitting of its own, saved at its own clock. It is never a member of
+    // another closure, whose coupling this would lose: see `tools/placements.mjs`, `nestedProblems`.
+    const riders = movers.filter((site) => !members.has(site.id));
+    // The members are coupled, so a game stops them together where any one of them would touch something.
+    const closureStops = stopsOf(shut);
     const volume = opening.envelope;
     /**
      * @param {string} rule
@@ -507,19 +522,22 @@ function vehicleProblems(vehicle, sites, entries) {
       set.flatMap((site) => solidsOf(site, clocks).map((solid) => ({ ...solid, site: site.id })));
     /** @param {Map<string, number>} clocks */
     const poseName = (clocks) => [...clocks].map(([id, clock]) => `${id} at ${clock}`).join(', ') || 'all at rest';
-    /** @param {readonly (readonly [string, number])[]} chosen */
-    const clocksOf = (chosen) => new Map(chosen);
+    /**
+     * The closure's members at one clock, then the chosen clocks of its other riders.
+     * @param {number} clock
+     * @param {readonly (readonly [string, number])[]} chosen
+     */
+    const clocksOf = (clock, chosen) =>
+      new Map([...[...members].map((id) => /** @type {const} */ ([id, clock])), ...chosen]);
     const riderClocks = riders.map((site) => clockSet(site).map((clock) => /** @type {const} */ ([site.id, clock])));
-    const closureOpen = (shutClear === undefined ? [1] : [...new Set([1, shutClear])]).map(
-      (clock) => /** @type {const} */ ([closure ?? '', clock]),
-    );
+    const label = [...members].join(' + ');
 
     // 1. Shut, the closure with what rides it covers the opening.
     const coverage =
       closure === null
         ? []
         : product(riderClocks).flatMap((chosen) => {
-            const clocks = clocksOf([[closure ?? '', 0], ...chosen]);
+            const clocks = clocksOf(0, chosen);
             const polygons = posed(clocks)
               .filter(({ kind }) => kind === 'collision')
               .map(({ corners }) => slice(corners, volume.min[0], volume.max[0]))
@@ -532,15 +550,23 @@ function vehicleProblems(vehicle, sites, entries) {
             ]);
             return uncovered(rectangle, polygons).map(
               (gap) =>
-                `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${closure} does not cover ${describe(gap)}`,
+                `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${label} does not cover ${describe(gap)}`,
             );
           });
     // 2. Open, nothing it carries stands in the opening.
-    const independent = closure === null ? [] : product([closureOpen, ...riderClocks]).map(clocksOf);
-    const shared =
-      shutClear === undefined
+    const independent =
+      closure === null
         ? []
-        : [clocksOf([...movers].map((site) => [site.id, /** @type {number} */ (shutClear)]))];
+        : closureStops.flatMap((clock) => product(riderClocks).map((chosen) => clocksOf(clock, chosen)));
+    // The full stop has every rider's ends among the independent poses already.
+    const shared = closureStops
+      .filter((clock) => clock !== 1)
+      .map((clock) =>
+        clocksOf(
+          clock,
+          riders.map((site) => /** @type {const} */ ([site.id, clock])),
+        ),
+      );
     const intrusion = [...independent, ...shared].flatMap((clocks) =>
       standing(
         'the open assembly stands in the opening',

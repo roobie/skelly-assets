@@ -351,6 +351,6 @@ local turretRows(name) =
   sites(name, at, detail):
     local placed = assembly.sites('turret', name, coreId(name), fittings(name), at, detail);
     if detail == 'assembly'
-    then site.adjust(placed, { turret: { openings: { [o.id]: o.id for o in hatchOpenings(name) } } })
+    then site.adjust(placed, { turret: { openings: { [o.id]: [o.id] for o in hatchOpenings(name) } } })
     else placed,
 }
