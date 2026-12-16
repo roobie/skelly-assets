@@ -10,8 +10,8 @@ local body = (import 'car-body.libsonnet').rows;
 local nose(id, title, over) = [row for row in body(id, title, s + over) if row.id == id + '_front_bumper'];
 // A front door's doorway runs from the B-pillar to short of the door's pins, because the door's glass reaches this far
 // inboard of them and swings into the cutout as the door opens. It stops at the waist, where the door's skin does: a grain
-// higher the open door's glass already stands in the volume, and higher still the shut glass leaves a strip of the
-// doorway uncovered at its front edge.
+// higher the open door's glass already stands in the volume, and higher still the shut glass, leaning inboard, leaves
+// the tested slab.
 local frontDoorway = { x: [s.bFront, s.cowl - (s.side - s.glassIn)], y: [s.floor, s.waist], inner: s.skin, outer: s.side };
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit(body('saloon', vehicle.title, s), 'saloon_shell', opening.doors('front_door', frontDoorway, k.grain))
   + nose('electric_saloon', electric.title, { blankNose: true, noseAccent: 'plastic-green' })
