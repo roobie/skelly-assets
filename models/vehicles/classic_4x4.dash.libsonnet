@@ -84,6 +84,8 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
   wheel:: wheel,
   pedal:: pedal,
   speedometer:: [face, (nacelle.board[0] + nacelle.board[1]) / 2],
+  // The fine grain the car's small fittings are drawn on, where the car's own would lose them.
+  instrumentGrain:: instrumentGrain,
   rows(title):
     // Each part weighs what it draws, of the materials it is made of.
     local part(suffix, label, materials, pieces, partFinish=finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, partFinish, motion=motion) + { title: title + ' ' + label };

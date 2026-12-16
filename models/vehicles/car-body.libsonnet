@@ -17,8 +17,10 @@ local site = import 'site.libsonnet';
 local opens = { door: 65, bonnet: 55, bootLid: 75, tailgate: 85, lowerTailgate: 90 };
 // The faces inside a body that its own vehicle fits seats and stowage against: the wheel well's inner side, where the
 // floors stop over each arch and its liner's wall stands; the inner face of the load bay's side trim, which the boot lid
-// closes between; and the floor behind the seats, which `s.bootFloor` raises over an engine under it.
+// closes between; the floor behind the seats, which `s.bootFloor` raises over an engine under it; and the headliner's
+// face, which a car hangs its visors and mirror from.
 local inside(s) = {
+  headliner: s.roof - 0.02,
   well: s.skin - 0.26,
   loadSide: s.glassIn - 0.04,
   bootFloor: std.get(s, 'bootFloor', 0.48 + std.get(s, 'lift', 0)),
@@ -254,7 +256,7 @@ local pressings(id, title, s) = {
     ]) + [
       box('roof', if roofPaint == null then 'paint' else 'roof_paint', [roofBack, s.roof, -roofHalf], [roofFront, s.roof + roofThick, roofHalf]),
     ] + (if open then [] else [
-      box('headliner', 'headliner', [roofRear + 0.1, s.roof - 0.02, -roofHalf + 0.02], [roofFront - 0.1, s.roof, roofHalf - 0.02]),
+      box('headliner', 'headliner', [roofRear + 0.1, inside(s).headliner, -roofHalf + 0.02], [roofFront - 0.1, s.roof, roofHalf - 0.02]),
     ]) + stripes(s.roof + 0.03, roofBack, roofFront) + (if boot && !open then
       shape.across('rear_screen', 'glass', [[roofRear + grain + 0.08, s.roof], [roofRear + grain, s.roof], [s.deckFront + grain, s.waist], [s.deckFront + grain + 0.08, s.waist]], s.glassIn)
     else []) + bothSides(shape.stepped([
