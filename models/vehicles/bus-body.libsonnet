@@ -377,7 +377,7 @@ local pressings(id, title, s) = {
     black: 'plastic-black',
     yellow: 'paint-crane-yellow',
   }) + opening.ports([
-    opening.door(g.doorOpening(d), {
+    (if std.get(s, 'doorWallBaked', false) then opening.bakedDoor else opening.door)(g.doorOpening(d), {
       x: g.doorClear(d),
       y: [s.doorSill + g.doorTread, deck0.top],
       inner: s.skin,
