@@ -3,7 +3,7 @@ read_if:
   - authoring a vehicle doorway, hatch or other opening a seat is reached through
   - binding a closure to an opening, or adding a variant that changes one
   - reading a model's openings, or a site's opening bindings, in a consumer
-  - changing `tools/openings.mjs`, or the baked collision a doorway is proved on
+  - changing `tools/openings.mjs` or `tools/openingFrames.mjs`, or the baked collision a doorway is proved on
   - the build reports an opening that is covered, intruded into or obstructed
 ---
 
@@ -59,6 +59,9 @@ posed with it.
 gains `openings`, in metres in the model frame, so a consumer reads the volume without walking the GLB. Placements
 carry the binding as authored, with closure ids suffixed; the game joins owner site, port and closure itself, and the
 export does not copy volumes into placements, since a copy could drift. `tools/manifest.mjs` describes both fields.
+A consumer places an opening by composing the node chain to its port node, and the proof runs on the sidecar frame, so
+`tools/check-built.mjs` compares the two at each site's own placement, a far twin's reflection included
+(`tools/openingFrames.mjs`, `treeOpeningFrameFindings`).
 
 **The build proves three failures** over the complete baked collision of every expanded vehicle, in the model frame the
 placements export, the owner's own boxes included (`tools/openings.mjs`):
@@ -88,7 +91,8 @@ a stowing slide's plane clips nothing, as the game clips nothing.
 allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
 `docs/decisions/0011-clearance-classified.md` or `docs/decisions/0016-swing-check.md`, whose allowances judge authored
 pieces for looks. Inaccurate collision is fixed at its cause, by authoring the piece so its collision is tight or by
-convex collision, and is never recorded as accepted.
+convex collision, and is never recorded as accepted. A lid that lies on the owner's outer face covers the volume only
+if the owner's collision reaches that face, so the face is authored on a lattice plane.
 
 **Authoring helpers** (`models/vehicles/opening.libsonnet`) build the port and its row mixin as
 `models/stowage.libsonnet` builds slots, and derive the volume from the spec values or the hole record that cut the
