@@ -45,25 +45,21 @@ const times = (a, b) =>
   );
 
 /**
- * Where each node of the glTF stands in the scene, the chain of its parents' translations and rotations composed as a
- * reader of the file composes them. A node with a `matrix` is not one these exports write.
+ * Where each node of the glTF's active scene stands, walked down from the scene's declared roots and composing each
+ * node's translation and rotation as a reader of the file composes them; a node no root reaches has no place, as it
+ * has none in a game. A node with a `matrix` is not one these exports write.
  * @param {Gltf} gltf
- * @returns {World[]}
+ * @returns {(World | undefined)[]}
  */
-export function nodeWorlds({ nodes }) {
-  const parentOf = new Map(nodes.flatMap(({ children = [] }, parent) => children.map((child) => [child, parent])));
-  /** @type {World[]} */
-  const worlds = [];
-  /** @param {number} index @returns {World} */
-  const worldOf = (index) => {
-    const known = worlds[index];
-    if (known) return known;
+export function nodeWorlds({ nodes, scenes, scene = 0 }) {
+  /** @type {(World | undefined)[]} */
+  const worlds = nodes.map(() => undefined);
+  /** @param {number} index @param {World | undefined} above */
+  const walk = (index, above) => {
     const node = nodes[index];
     if (!node || node.matrix) throw new Error(`node ${index} has no translation and rotation to compose`);
     const r = turnOf(node.rotation ?? [0, 0, 0, 1]);
     const [x = 0, y = 0, z = 0] = node.translation ?? [0, 0, 0];
-    const parent = parentOf.get(index);
-    const above = parent === undefined ? undefined : worldOf(parent);
     const world = above
       ? {
           r: times(above.r, r),
@@ -77,9 +73,10 @@ export function nodeWorlds({ nodes }) {
         }
       : { r, t: /** @type {Vec3} */ ([x, y, z]) };
     worlds[index] = world;
-    return world;
+    for (const child of node.children ?? []) walk(child, world);
   };
-  return nodes.map((_, index) => worldOf(index));
+  for (const root of scenes[scene]?.nodes ?? []) walk(root, undefined);
+  return worlds;
 }
 
 /**

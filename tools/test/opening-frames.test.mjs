@@ -158,3 +158,19 @@ test('a sidecar frame that departs from its port node is reported with the axis 
     /ghost: the GLB has no opening port node/,
   );
 });
+
+test('a port node that no root of the active scene reaches has no frame, so its opening is reported missing', () => {
+  const index = gltf.nodes.findIndex(({ extras }) => extras?.port?.id === 'lower.door');
+  const detached = {
+    ...gltf,
+    nodes: gltf.nodes.map((node) =>
+      node.children?.includes(index) ? { ...node, children: node.children.filter((child) => child !== index) } : node,
+    ),
+  };
+  assert.equal(nodeWorlds(detached)[index], undefined);
+  assert.equal(openingNodeFrames(detached).has('door'), false);
+  assert.match(
+    openingFrameDifferences({ gltf: detached, entry, site: nearTwin, where: 'fixture' }).join('\n'),
+    /fixture\.door: the GLB has no opening port node/,
+  );
+});

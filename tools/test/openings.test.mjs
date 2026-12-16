@@ -83,16 +83,33 @@ test('a doorway that its door shuts, opens clear and that nothing else stands in
   assert.equal(problems(vehicle()), '');
 });
 
-test('a side bound to null is open by design and proves nothing', () => {
-  const open = vehicle({
-    sites: [{ id: 'panel', part: 'panel', at: [0, 0, 0] }],
-    models: { panel: entry(solid(box([0.94, -0.2, -0.2], [0.95, 0.2, 0.2]))) },
-  });
-  const [owner] = open.vehicles.fixture;
-  assert.match(problems(open), /something else stands in the opening/);
+/**
+ * The fixture with its doorway open by design: no door, the doorway bound to null, and `panel` standing where given.
+ * @param {number | undefined} x the panel's face, or undefined for no panel
+ */
+function openByDesign(x) {
+  const fixture = vehicle(
+    x === undefined
+      ? {}
+      : {
+          sites: [{ id: 'panel', part: 'panel' }],
+          models: { panel: entry(solid(box([x, -0.2, -0.2], [x + 0.004, 0.2, 0.2]))) },
+        },
+  );
+  const sites = fixture.vehicles.fixture.filter(({ id }) => id !== 'door');
+  const [owner] = sites;
   assert.ok(owner);
   owner.openings = { door: null };
-  assert.equal(problems(open), '');
+  return { ...fixture, vehicles: { fixture: sites } };
+}
+
+test('a side bound to null needs no closure, yet whatever stands in its volume is still a problem', () => {
+  assert.equal(problems(openByDesign(undefined)), '');
+  assert.equal(problems(openByDesign(1.05)), '');
+  assert.match(
+    problems(openByDesign(0.95)),
+    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision/,
+  );
 });
 
 // Rule 3: anything else in the volume. A sheet thinner than a voxel is as solid to a player as a wall.

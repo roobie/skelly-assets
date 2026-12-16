@@ -190,7 +190,8 @@ const StowageSchema = pipe(
 /** The float error an opening's own geometry may carry: far above stored-float error, far below a voxel. */
 const OPENING_SLACK = 1e-6;
 const MODEL_UP_AXIS = 1;
-const isVertical = (v: readonly number[]) => Math.abs(Math.abs(v[MODEL_UP_AXIS]!) - 1) <= OPENING_SLACK;
+const isVertical = (v: readonly number[]) =>
+  v.every((component, axis) => axis === MODEL_UP_AXIS || Math.abs(component) <= OPENING_SLACK);
 const isHorizontal = (v: readonly number[]) => Math.abs(v[MODEL_UP_AXIS]!) <= OPENING_SLACK;
 
 /**

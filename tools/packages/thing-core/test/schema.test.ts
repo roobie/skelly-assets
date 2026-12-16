@@ -142,6 +142,9 @@ describe('stowage', () => {
 });
 
 describe('openings', () => {
+  // A horizontal component of a thousandth that a test of the vertical component alone would round into a unit.
+  const LEAN = 0.001;
+  const TRUE = Math.sqrt(1 - LEAN * LEAN);
   const door = {
     id: 'door',
     frame: { position: [0.5, 0.5, 0.2], normal: [1, 0, 0], up: [0, 1, 0] },
@@ -167,6 +170,11 @@ describe('openings', () => {
   it.each([
     ['a normal neither horizontal nor vertical', frameOf(door, { normal: [0.6, 0.8, 0] })],
     ['an up not across the normal', frameOf(door, { up: [1, 0, 0] })],
+    [
+      'a hatch normal tilted a milliradian off vertical',
+      frameOf(hatch, { normal: [LEAN, TRUE, 0], up: [TRUE, -LEAN, 0] }),
+    ],
+    ['a door up tilted a milliradian off vertical', frameOf(door, { normal: [0, 0, 1], up: [LEAN, TRUE, 0] })],
     ['a door whose up is not vertical', frameOf(door, { up: [0, 0, 1] })],
     ['a hatch without its exit', { ...hatch, exit: undefined }],
     ['a door with an exit', broken(door, { exit: [0, 0, 1] })],

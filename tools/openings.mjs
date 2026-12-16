@@ -6,17 +6,15 @@
 /** @import { Box } from './dress.mjs' */
 /** @import { ModelSite, Placements } from './placements.mjs' */
 /** @import { Pose } from '../site/motionPose.mjs' */
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { compose, MODEL_LATERAL, motionAtSite, motionLayers, poseAt } from '../site/motionPose.mjs';
-import { thingEntryFile } from './layout.mjs';
 import { perAxis } from './packages/construct/src/foundation/math.ts';
+import { thingEntry } from './stowage.mjs';
 
 // The one allowance: float error, far above what a stored coordinate carries and far below a voxel. Nothing here is
 // forgiven beyond it, since a game tests the same collision with none.
 const SLACK = 1e-6;
 // A part of a doorway left open that is smaller than this in area is float dust of the polygon cuts, not a gap.
-const GAP_AREA = 1e-12;
+const GAP_AREA = SLACK * SLACK;
 
 /**
  * What a model's sidecar holds that the check reads.
@@ -36,18 +34,6 @@ const GAP_AREA = 1e-12;
  * holds, and `moving`, the placed parts that carry a motion and so can shut one.
  * @typedef {{ ports: ReadonlyMap<string, readonly string[]>; moving: ReadonlySet<string> }} LoadedOpenings
  */
-
-/**
- * A built part's model entry, or undefined for a model without one.
- * @param {string} out
- * @param {string} pack
- * @param {string} id
- * @returns {Entry | undefined}
- */
-const thingEntry = (out, pack, id) => {
-  const sidecar = join(out, thingEntryFile(pack, id));
-  return existsSync(sidecar) ? JSON.parse(readFileSync(sidecar, 'utf8')) : undefined;
-};
 
 /**
  * The model entry of every part the vehicles place, from the built tree.
@@ -432,9 +418,7 @@ export function openingProblems({ vehicles, entries }) {
  */
 function vehicleProblems(vehicle, sites, entries) {
   const bound = sites.flatMap((owner) =>
-    Object.entries(owner.openings ?? {}).flatMap(([port, closure]) =>
-      closure === null ? [] : [{ owner, port, closure }],
-    ),
+    Object.entries(owner.openings ?? {}).map(([port, closure]) => ({ owner, port, closure })),
   );
   if (bound.length === 0) return [];
   const byId = new Map(sites.map((site) => [site.id, site]));
@@ -480,8 +464,10 @@ function vehicleProblems(vehicle, sites, entries) {
   const problems = bound.flatMap(({ owner, port, closure }) => {
     const where = `${vehicle}/${owner.id}.${port}`;
     const opening = entries.get(owner.part)?.openings?.find(({ id }) => id === port);
-    const shut = byId.get(closure);
-    if (opening === undefined || shut === undefined) return [`${where}: has no opening or closure to prove`];
+    const shut = closure === null ? undefined : byId.get(closure);
+    if (opening === undefined || (closure !== null && shut === undefined)) {
+      return [`${where}: has no opening or closure to prove`];
+    }
     const rest = new Map();
     const frame = frameIn(opening.frame, poseOf(owner, rest));
     /** @param {Corners} corners */
@@ -499,10 +485,12 @@ function vehicleProblems(vehicle, sites, entries) {
         ...body.envelopes.map((piece) => ({ piece, kind: 'stowage slot' })),
       ].map(({ piece, kind }) => ({ kind, corners: local(piece.map((p) => place(pose, p))) }));
     };
-    const set = carried(sites, closure);
+    // An opening open by design has no closure to cover it or open assembly to clear, but all else still stands at rest.
+    const set = closure === null ? [] : carried(sites, closure);
     const ids = new Set(set.map(({ id }) => id));
     const movers = set.filter((site) => motionOf(site) !== undefined);
     const riders = movers.filter((site) => site.id !== closure);
+    const shutClear = shut?.swing?.clear;
     const volume = opening.envelope;
     /**
      * @param {string} rule
@@ -522,34 +510,37 @@ function vehicleProblems(vehicle, sites, entries) {
     /** @param {readonly (readonly [string, number])[]} chosen */
     const clocksOf = (chosen) => new Map(chosen);
     const riderClocks = riders.map((site) => clockSet(site).map((clock) => /** @type {const} */ ([site.id, clock])));
-    const closureOpen = (shut.swing?.clear === undefined ? [1] : [...new Set([1, shut.swing.clear])]).map(
-      (clock) => /** @type {const} */ ([closure, clock]),
+    const closureOpen = (shutClear === undefined ? [1] : [...new Set([1, shutClear])]).map(
+      (clock) => /** @type {const} */ ([closure ?? '', clock]),
     );
 
     // 1. Shut, the closure with what rides it covers the opening.
-    const coverage = product(riderClocks).flatMap((chosen) => {
-      const clocks = clocksOf([[closure, 0], ...chosen]);
-      const polygons = posed(clocks)
-        .filter(({ kind }) => kind === 'collision')
-        .map(({ corners }) => slice(corners, volume.min[0], volume.max[0]))
-        .filter((polygon) => polygon.length >= 3);
-      const rectangle = /** @type {Point2[]} */ ([
-        [volume.min[1], volume.min[2]],
-        [volume.max[1], volume.min[2]],
-        [volume.max[1], volume.max[2]],
-        [volume.min[1], volume.max[2]],
-      ]);
-      return uncovered(rectangle, polygons).map(
-        (gap) =>
-          `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${closure} does not cover ${describe(gap)}`,
-      );
-    });
-    // 2. Open, nothing it carries stands in the opening.
-    const independent = product([closureOpen, ...riderClocks]).map(clocksOf);
-    const shared =
-      shut.swing?.clear === undefined
+    const coverage =
+      closure === null
         ? []
-        : [clocksOf([...movers].map((site) => [site.id, /** @type {number} */ (shut.swing?.clear)]))];
+        : product(riderClocks).flatMap((chosen) => {
+            const clocks = clocksOf([[closure ?? '', 0], ...chosen]);
+            const polygons = posed(clocks)
+              .filter(({ kind }) => kind === 'collision')
+              .map(({ corners }) => slice(corners, volume.min[0], volume.max[0]))
+              .filter((polygon) => polygon.length >= 3);
+            const rectangle = /** @type {Point2[]} */ ([
+              [volume.min[1], volume.min[2]],
+              [volume.max[1], volume.min[2]],
+              [volume.max[1], volume.max[2]],
+              [volume.min[1], volume.max[2]],
+            ]);
+            return uncovered(rectangle, polygons).map(
+              (gap) =>
+                `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${closure} does not cover ${describe(gap)}`,
+            );
+          });
+    // 2. Open, nothing it carries stands in the opening.
+    const independent = closure === null ? [] : product([closureOpen, ...riderClocks]).map(clocksOf);
+    const shared =
+      shutClear === undefined
+        ? []
+        : [clocksOf([...movers].map((site) => [site.id, /** @type {number} */ (shutClear)]))];
     const intrusion = [...independent, ...shared].flatMap((clocks) =>
       standing(
         'the open assembly stands in the opening',
