@@ -1,4 +1,5 @@
 local frame = import 'frame.libsonnet';
+local opening = import 'opening.libsonnet';
 local k = import 'kit.libsonnet';
 local t = import 'truck-cab.libsonnet';
 local s = import 'swat_truck.spec.libsonnet';
@@ -20,13 +21,24 @@ local screenBars = [-1.0 + 0.2 * i for i in std.range(0, 10)];
 local doorBars = [s.doorRear + 0.1 + 0.2 * i for i in std.range(0, 4)];
 local rearDoorPin(share) = [s.rear, b.floorTop + share * (b.top - b.floorTop), b.side - b.wall];
 local rearDoorPins = k.hingePins('hinge', 'y', rearDoorPin(0.2), rearDoorPin(0.8), 'plate');
+// Each rear door fills half the rear frame between the floor and the roof, its hinge on the body's side, so the volume
+// stops a door's depth short of that hinge, which the inner face swings in towards.
+local rearOpenings = [
+  opening.endDoor('rear_door_' + side[0], {
+    z: std.sort([side[1] * 0.01, side[1] * (b.side - 2 * b.wall)]),
+    y: [b.floorTop, b.top],
+    inner: s.rear + b.wall,
+    outer: s.rear,
+  }, k.grain)
+  for side in [['near', 1], ['far', -1]]
+];
 frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, (import 'truck-cab.libsonnet').rows('swat_truck', vehicle.title, s) + [
   k.compound('swat_truck_body_floor', 520, [
     box('deck', 'deck', [s.rear, b.floorLow, -wallZ[0]], [b.front, b.floorTop, wallZ[0]]),
     box('rear_apron', 'plate', [s.rear, b.apron[0], -b.side], [s.rear + 0.05, b.apron[1], b.side]),
   ] + k.bothSides([
     box('runner', 'plate', [s.rear + 0.04, s.railTop, 0.3], [b.front, b.floorLow, 0.44]),
-  ]), finish) + { title: 'SWAT truck body floor' },
+  ]), finish) + { title: 'SWAT truck body floor' } + opening.ports(rearOpenings),
   k.compound('swat_truck_body_side', 780, [
     box('low', 'armour', [s.rear, b.floorLow, wallZ[0]], [b.front, b.slit.y[0], wallZ[1]]),
     box('high', 'armour', [s.rear, b.slit.y[1], wallZ[0]], [b.front, b.top, wallZ[1]]),

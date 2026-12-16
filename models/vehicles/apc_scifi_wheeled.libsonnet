@@ -2,6 +2,7 @@ local k = import 'kit.libsonnet';
 local s = import 'apc_scifi_wheeled.spec.libsonnet';
 local vehicle = import 'apc_scifi_wheeled.placements.libsonnet';
 local frame = import 'frame.libsonnet';
+local opening = import 'opening.libsonnet';
 local apcHatch = (import 'apc.spec.libsonnet').hatch;
 local box = k.box;
 local b = s.body;
@@ -112,6 +113,12 @@ local hatchScopes = o.hatch;
 // its own half-diagonal together, and stands no taller than the hatch's pins, so it clears the hatch at any facing.
 local hatchHoles = [k.hatchHole(s.hatches.x, z, apcHatch.radius) for z in [s.hatches.z, -s.hatches.z]];
 local roofHatch = k.hatch(apcHatch.radius, apcHatch.thickness, apcHatch.open);
+// The troops climb out of a roof hatch to its own side.
+local hatchOpenings = [opening.hatch('hatch_' + side[0], hatchHoles[side[1]], b.top, b.top - wall, [0, 0, side[2]], s.grain) for side in [['near', 0, 1], ['far', 1, -1]]];
+// The ramp fills the rear frame from the floor to the door's top; the side door spans its jambs less the reach of its
+// pins past its inner face, and two grains short of the lintel, whose collision reaches below its drawn face.
+local rampOpening = opening.endDoor('ramp', { z: [-rearDoor.half, rearDoor.half], y: [floorTop, rearDoor.top], inner: b.rear + wall, outer: b.rear }, s.grain);
+local sideOpening = opening.door('side_door', { x: [sideDoor.x[0], sideDoor.x[1] - (sideDoorPinZ - (b.half - wall))], y: [floorTop, sideDoor.top - 2 * s.grain], inner: b.half - wall, outer: b.half }, s.grain);
 assert scope.height <= roofHatch.pinHeight : "a hatch periscope stands taller than its hatch's pins, so the open lid's lean can meet it";
 local hatchRing = roofHatch.reach + std.sqrt(std.pow(scope.depth, 2) + std.pow(scope.width, 2)) / 2;
 local driverScopes = o.driver;
@@ -156,8 +163,10 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'], setting: ['sci-fi'] } 
   + fenderRun('front_well_top', front, [wellTop, fenderTop])
   + fenderRun('fender', [front[1], b.fender], [b.belly, fenderTop], [brow])
   + [hull('rear_well_corner_' + c.end, c.x, c.y, [b.core, b.half], [c.cut]) for c in wellCorners(s.axles[1])]
-  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0])]))),
-  part('roof', 'roof', 900, k.holed(hull('plate', [b.rear, front[0]], [b.top - wall, b.top], [-b.half, b.half], [glacis]), hatchHoles)),
+  + std.flattenArrays([fenderRun('front_well_corner_' + c.end, c.x, c.y, [c.cut]) for c in wellCorners(s.axles[0])])))
+  + opening.ports([rampOpening, sideOpening]),
+  part('roof', 'roof', 900, k.holed(hull('plate', [b.rear, front[0]], [b.top - wall, b.top], [-b.half, b.half], [glacis]), hatchHoles))
+  + opening.ports(hatchOpenings),
   // The glacis is cut round the driver's slit, so the slit lies in the plate itself.
   part('glacis', 'glacis', 700, [
     hull('aft', [glacisFrom, sl.x[0]], [b.belly, b.top], [-b.core, b.core], glacisSkin),
