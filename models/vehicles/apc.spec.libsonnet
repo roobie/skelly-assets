@@ -3,7 +3,7 @@
 // about 15% smaller and does not model the water jet, winch, bulkhead and stiffeners, radios, filtration unit, batteries
 // (it fits the shared 14 kg car battery for the real two of 72 kg), tools and spares.
 {
-  rear: -3.25, nose: 3.5, roof: 2.31, roofTop: 2.41, floor: 0.82, belly: 0.62, shelf: 1.19,
+  rear: -3.25, nose: 3.5, roof: 2.31, roofTop: 2.40625, floor: 0.82, belly: 0.62, shelf: 1.19,
   side: 1.3125, sideTop: 1.24, wall: 0.94,
   axles: [2.25, 1.0625, -0.9375, -2.125],
   hub: 0.522, wheelZ: 1.15,

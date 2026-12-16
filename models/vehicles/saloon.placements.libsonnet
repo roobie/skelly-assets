@@ -8,7 +8,7 @@ local s = import 'saloon.spec.libsonnet';
 {
   title: 'Saloon',
   sites: [
-    site.one('shell', 'saloon_shell'),
+    site.one('shell', 'saloon_shell', openings={ front_door_near: 'front_door_near', front_door_far: 'front_door_far' }),
     site.one('windscreen', 'saloon_windscreen'),
     site.one('boot_lid', 'saloon_boot_lid'),
     site.one('bonnet', 'saloon_bonnet'),
@@ -33,7 +33,7 @@ local s = import 'saloon.spec.libsonnet';
   + wheel.pair(site.kit, 'front_wheel', 'wheel_205_55r16', [s.frontAxle, 0.316, s.side - 0.105], 'disc')
   + wheel.pair(site.kit, 'rear_wheel', 'wheel_205_55r16', [s.rearAxle, 0.316, s.side - 0.105], 'disc')
   + site.pair('front_seat', 'front_seat', [0.05, s.floor, 0.37])
-  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03])
+  + site.pair('door_mirror', 'door_mirror', [s.cowl - 0.04, s.waist, s.side - 0.03], rides='front_door')
   + site.headlamps(s.front - 0.07, 0.66, 0.62)
   + site.batteryBay('battery_tray', [s.aPost + 0.25, 0.5, -0.44]),
 }

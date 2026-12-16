@@ -1,5 +1,6 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'apc.spec.libsonnet';
 local turret = import 'turret-kit.libsonnet';
 local box = k.box;
@@ -23,6 +24,8 @@ local hatch = k.hatch(s.hatch.radius, s.hatch.thickness, s.hatch.open);
 local cupolaHole = k.hatchHole(s.cupola.x, s.cupola.z, s.hatch.radius);
 local roofHoles = [k.hatchHole(s.driverX, s.driverZ, s.hatch.radius), k.ringHole(s.turretX, s.ring.inner), cupolaHole]
                   + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]];
+// The driver climbs out forward, away from the turret.
+local driverHatch = opening.hatch('driver_hatch', k.hatchHole(s.driverX, s.driverZ, s.hatch.radius), s.roofTop, s.roof, [1, 0, 0], k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   k.compound('apc_hull_belly', 1660, [
     k.xPrism('v_hull', 'paint', [[s.belly, -0.55], [0.8, -s.wall], [s.floor, -s.wall], [s.floor, s.wall], [0.8, s.wall], [s.belly, 0.55]], [s.rear, 2.81]),
@@ -33,7 +36,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   k.compound('apc_hull_side', 640, [
     box('shelf', 'paint', [s.rear, s.shelf, 0.88], [2.5, s.shelf + 0.06, s.side]),
     k.xPrism('wall', 'paint', [[s.shelf, 1.25], [s.roof, 1.18], [s.roof, s.sideTop], [s.shelf, s.side]], [s.rear, 2.5]),
-    prism('cheek', 'paint', [[2.5, 1.19], [3.2, 1.19], [3.2, 1.77], [2.56, 2.41], [2.5, 2.41]], [1.25, s.side]),
+    prism('cheek', 'paint', [[2.5, 1.19], [3.2, 1.19], [3.2, 1.77], [2.56, s.roofTop], [2.5, s.roofTop]], [1.25, s.side]),
   ], paint) + { title: 'APC hull side' },
   k.compound('apc_hull_nose', 750, [
     box('floor', 'paint', [2.81, s.belly, -1.25], [3.02, s.belly + 0.06, 1.25]),
@@ -47,7 +50,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull nose' },
   k.compound('apc_hull_roof', 790,
              k.holed(box('plate', 'paint', [s.rear, s.roof, -s.sideTop], [2.56, s.roofTop, s.sideTop]), roofHoles),
-             paint) + { title: 'APC hull roof' },
+             paint) + { title: 'APC hull roof' } + opening.ports([driverHatch]),
   k.compound('apc_hull_rear', 175, [
     box('sill', 'paint', [s.rear - 0.14, s.belly, -s.wall], [s.rear, 0.81, s.wall]),
     box('header', 'paint', [s.rear - 0.14, 2.19, -s.sideTop], [s.rear, s.roofTop, s.sideTop]),

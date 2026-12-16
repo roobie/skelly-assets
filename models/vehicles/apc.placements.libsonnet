@@ -9,7 +9,7 @@ local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
   sites: [
     one('belly', 'apc_hull_belly'),
     one('nose', 'apc_hull_nose'),
-    one('roof', 'apc_hull_roof'),
+    one('roof', 'apc_hull_roof', openings={ driver_hatch: 'driver_hatch' }),
     one('rear', 'apc_hull_rear'),
     one('ramp', 'apc_ramp'),
     one('turret_ring', 'apc_turret_ring', [s.turretX, s.roofTop, 0]),
