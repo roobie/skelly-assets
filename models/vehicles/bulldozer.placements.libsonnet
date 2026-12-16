@@ -11,7 +11,7 @@ local engineName = 'i6_off_highway_diesel';
     site.one('hood', 'bulldozer_hood'),
     site.one('deck', 'bulldozer_deck'),
     site.one('fuel_tank', 'bulldozer_fuel_tank'),
-    site.one('cab', 'bulldozer_cab'),
+    site.one('cab', 'bulldozer_cab', openings=site.doors(['cab_door'])),
     site.one('windscreen', 'bulldozer_windscreen'),
     site.one('blade', 'bulldozer_blade'),
     site.one('ripper', 'bulldozer_ripper'),

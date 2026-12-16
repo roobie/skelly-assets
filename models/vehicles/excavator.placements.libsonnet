@@ -7,7 +7,7 @@ local track = import 'track-kit.libsonnet';
     site.one('carbody', 'excavator_carbody'),
     site.one('house', 'excavator_house'),
     site.one('counterweight', 'excavator_counterweight'),
-    site.one('cab', 'excavator_cab'),
+    site.one('cab', 'excavator_cab', openings={ cab_door: 'cab_door' }),
     site.one('cab_door', 'excavator_cab_door'),
     site.one('windscreen', 'excavator_windscreen'),
     site.one('boom', 'excavator_boom'),

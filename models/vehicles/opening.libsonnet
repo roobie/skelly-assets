@@ -38,6 +38,13 @@ local volume(depth, alongUp, alongSide) = { min: [-depth, -alongUp / 2, -alongSi
     local z = inward([rect.inner, rect.outer], grain);
     local sign = if near then 1 else -1;
     port(id, [middle(x), middle(y), sign * z[1]], [0, 0, sign], [0, 1, 0], volume(span(z), span(y), span(x))),
+  // A door in a bulkhead facing the vehicle's front. Its rectangle runs `z` across and `y` in height, and its volume
+  // from the outer face at x `outer` back to x `inner`.
+  frontDoor(id, rect, grain):
+    local z = inward(rect.z, grain);
+    local y = inward(rect.y, grain);
+    local x = inward([rect.inner, rect.outer], grain);
+    port(id, [x[1], middle(y), middle(z)], [1, 0, 0], [0, 1, 0], volume(span(x), span(y), span(z))),
   // A door on each side of a welded shell, named `<id>_near` and `<id>_far` as its both-sided pieces are.
   doors(id, rect, grain): [self.door(id + '_near', rect, grain), self.door(id + '_far', rect, grain, false)],
   // The square a hatch hole leaves clear, as { x: [from, to], z: [from, to] }. A rectangular hole leaves its whole
