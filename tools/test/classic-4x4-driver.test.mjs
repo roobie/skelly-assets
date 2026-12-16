@@ -87,12 +87,32 @@ function outline(polygon, [u, v]) {
   return inside ? -nearest : nearest;
 }
 
+/** @typedef {{ normal: Vec3; offset: number }} Plane */
+
 /**
- * The Euclidean distance from `p` to a box or a prism along z, negative inside it.
+ * The planes a piece is cut by, each keeping the side where dot(normal, p) <= offset.
  * @param {Authored} piece
+ * @returns {Plane[]}
+ */
+const clips = (piece) => (piece.kind === 'prism' ? /** @type {Plane[]} */ (piece.clip ?? []) : []);
+
+/**
+ * How far `p` stands outside a plane, negative inside it.
+ * @param {Plane} plane
  * @param {Vec3} p
  */
-function distance(piece, p) {
+const beyond = ({ normal, offset }, p) =>
+  (normal[0] * p[0] + normal[1] * p[1] + normal[2] * p[2] - offset) / Math.hypot(...normal);
+
+/**
+ * The Euclidean distance from `p` to a box or a prism along z, negative inside it. Where it is at least `cap`, a cut
+ * prism may give any figure from `cap` up to it, as it is then too far to matter to the caller.
+ * @param {Authored} piece
+ * @param {Vec3} p
+ * @param {number} [cap]
+ */
+function distance(piece, p, cap = Infinity) {
+  if (clips(piece).length > 0) return cutDistance(polytope(piece), p, cap);
   /** @type {[number, number][]} */
   const across =
     piece.kind === 'box'
@@ -110,6 +130,123 @@ function distance(piece, p) {
   const gaps = across.map(([low, high]) => Math.max(low, high));
   const outside = gaps.filter((gap) => gap > 0);
   return outside.length > 0 ? Math.hypot(...outside) : Math.max(...gaps);
+}
+
+/** @typedef {{ planes: Plane[]; corners: Vec3[]; edges: [Vec3, Vec3][]; centre: Vec3; reach: number }} Polytope */
+
+/** @type {WeakMap<Authored, Polytope>} */
+const polytopes = new WeakMap();
+
+/**
+ * A z prism as the convex solid its profile, its ends and the planes cutting it bound: its corners, where three of
+ * those planes meet inside all the rest, its edges, between two corners on the same two planes, and the sphere about
+ * its corners' middle that holds them all.
+ * @param {Authored} piece
+ * @returns {Polytope}
+ */
+function polytope(piece) {
+  const known = polytopes.get(piece);
+  if (known) return known;
+  if (piece.kind !== 'prism' || piece.axis !== 'z') return assert.fail(`piece ${piece.id} is not a z prism`);
+  const profile = /** @type {Point[]} */ (piece.profile);
+  // Each profile edge's plane faces out of the profile, whichever way round it runs.
+  const turning = profile.reduce((sum, [bx, by], i) => {
+    const [ax, ay] = /** @type {Point} */ (profile.at(i - 1));
+    return sum + ax * by - bx * ay;
+  }, 0);
+  /** @type {Plane[]} */
+  const planes = [
+    ...profile.map(([bx, by], i) => {
+      const [ax, ay] = /** @type {Point} */ (profile.at(i - 1));
+      /** @type {Vec3} */
+      const normal = turning > 0 ? [by - ay, ax - bx, 0] : [ay - by, bx - ax, 0];
+      return { normal, offset: normal[0] * ax + normal[1] * ay };
+    }),
+    { normal: [0, 0, -1], offset: -piece.start },
+    { normal: [0, 0, 1], offset: piece.end },
+    ...clips(piece),
+  ];
+  /** @type {{ at: Vec3; on: Set<number> }[]} */
+  const found = [];
+  planes.forEach((a, i) => {
+    planes.slice(i + 1).forEach((b, j) => {
+      planes.slice(i + j + 2).forEach((c, k) => {
+        const bc = cross(b.normal, c.normal);
+        const det = dot(a.normal, bc);
+        if (Math.abs(det) < 1e-12) return;
+        const at = times(
+          plus(
+            plus(times(bc, a.offset), times(cross(c.normal, a.normal), b.offset)),
+            times(cross(a.normal, b.normal), c.offset),
+          ),
+          1 / det,
+        );
+        if (planes.some((plane) => beyond(plane, at) > 1e-9)) return;
+        // Where more than three planes meet, each three of them find the same corner.
+        const same = found.find((corner) => Math.hypot(...minus(corner.at, at)) < 1e-9);
+        const on = [i, i + j + 1, i + j + k + 2];
+        if (same) for (const plane of on) same.on.add(plane);
+        else found.push({ at, on: new Set(on) });
+      });
+    });
+  });
+  const corners = found.map(({ at }) => at);
+  /** @type {[Vec3, Vec3][]} */
+  const edges = found.flatMap((a, i) =>
+    found
+      .slice(i + 1)
+      .filter((b) => [...a.on].filter((plane) => b.on.has(plane)).length >= 2)
+      .map((b) => /** @type {[Vec3, Vec3]} */ ([a.at, b.at])),
+  );
+  const centre = times(
+    corners.reduce((sum, corner) => plus(sum, corner), [0, 0, 0]),
+    1 / corners.length,
+  );
+  const reach = Math.max(...corners.map((corner) => Math.hypot(...minus(corner, centre))));
+  const solid = { planes, corners, edges, centre, reach };
+  polytopes.set(piece, solid);
+  return solid;
+}
+
+/**
+ * The Euclidean distance from `p` to a convex solid, negative inside it: inside, how near the nearest face is; outside,
+ * the nearest of the faces `p` stands square over and of the edges. Where the sphere about the solid already keeps `p`
+ * `cap` off, that is all it says.
+ * @param {Polytope} solid
+ * @param {Vec3} p
+ * @param {number} cap
+ */
+function cutDistance({ planes, edges, centre, reach }, p, cap) {
+  const far = Math.hypot(...minus(p, centre)) - reach;
+  if (far >= cap) return far;
+  const over = planes.map((plane) => ({ plane, gap: beyond(plane, p) }));
+  const deepest = Math.max(...over.map(({ gap }) => gap));
+  if (deepest <= 0) return deepest;
+  let least = Infinity;
+  for (const { plane, gap } of over) {
+    if (gap <= 0) continue;
+    const foot = minus(p, times(plane.normal, gap / Math.hypot(...plane.normal)));
+    if (planes.every((other) => other === plane || beyond(other, foot) <= 1e-9)) least = Math.min(least, gap);
+  }
+  for (const [a, b] of edges) {
+    const d = minus(b, a);
+    const t = Math.max(0, Math.min(1, dot(minus(p, a), d) / dot(d, d)));
+    least = Math.min(least, Math.hypot(...minus(minus(p, a), times(d, t))));
+  }
+  return least;
+}
+
+/**
+ * The corners of a box or of a z prism, which every point of it lies between.
+ * @param {Authored} piece
+ * @returns {Vec3[]}
+ */
+function corners(piece) {
+  if (piece.kind !== 'box') return polytope(piece).corners;
+  const [min, max] = [piece.min, piece.max];
+  return [min[0], max[0]].flatMap((x) =>
+    [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => /** @type {Vec3} */ ([x, y, z]))),
+  );
 }
 
 /**
@@ -157,7 +294,7 @@ function clearance(from, to, radius, z, pieces, frame = (p) => p) {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const p = frame([from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), z]);
-    for (const piece of pieces) least = Math.min(least, distance(piece, p) - radius);
+    for (const piece of pieces) least = Math.min(least, distance(piece, p, least + radius) - radius);
   }
   return least - Math.hypot(to[0] - from[0], to[1] - from[1]) / steps / 2;
 }
@@ -168,6 +305,29 @@ function clearance(from, to, radius, z, pieces, frame = (p) => p) {
  * @returns {Vec3}
  */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @returns {Vec3}
+ */
+const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+/**
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @returns {Vec3}
+ */
+const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/**
+ * @param {Vec3} a
+ * @param {number} k
+ * @returns {Vec3}
+ */
+const times = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 /**
  * `p` turned `angle` radians right-handedly about the line through `on` along the unit vector `axis`.
@@ -207,15 +367,8 @@ const steering = (() => {
   /** @type {Vec3} */
   const axis = [(last[0] - first[0]) / span, (last[1] - first[1]) / span, (last[2] - first[2]) / span];
   const pieces = fit.steering.filter((piece) => !pins.includes(piece.id));
-  // Every point of a box lies between its corners, so the corners bound how far the turning wheel reaches.
-  const corners = pieces.flatMap((piece) => {
-    if (piece.kind !== 'box') return assert.fail(`the wheel's ${piece.id} is not a box`);
-    const [min, max] = [piece.min, piece.max];
-    return [min[0], max[0]].flatMap((x) =>
-      [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => /** @type {Vec3} */ ([x, y, z]))),
-    );
-  });
-  return { on: first, axis, turns, pieces, corners };
+  // Every point of a convex piece lies between its corners, so the corners bound how far the turning wheel reaches.
+  return { on: first, axis, turns, pieces, corners: pieces.flatMap(corners) };
 })();
 
 const { doll, pose } = fit;
@@ -428,7 +581,7 @@ function blocking(eye, target, pieces) {
     const t = i / steps;
     /** @type {Vec3} */
     const p = [eye[0] + t * (target[0] - eye[0]), eye[1] + t * (target[1] - eye[1]), eye[2] + t * (target[2] - eye[2])];
-    const met = pieces.find((piece) => distance(piece, p) <= 0);
+    const met = pieces.find((piece) => distance(piece, p, 0) <= 0);
     if (met) return met;
   }
   return undefined;
@@ -437,7 +590,7 @@ function blocking(eye, target, pieces) {
 /**
  * The outline of `piece` in the (x, y) plane across the car at `z`, as its corners; none where it does not reach `z`.
  * A turned piece is a pin or a shaft inside the parts round it, so it has none either. A prism along y is a convex
- * level plate, its profile in (z, x).
+ * level plate, its profile in (z, x); a prism along z cut by planes keeps what of its profile they keep at `z`.
  * @param {Authored} piece
  * @param {number} z
  * @returns {Point[]}
@@ -466,8 +619,24 @@ function section(piece, z) {
           [piece.max[0], piece.max[1]],
         ]
       : [];
-  if (piece.kind === 'prism' && piece.axis === 'z')
-    return piece.start <= z && z <= piece.end ? /** @type {Point[]} */ (piece.profile) : [];
+  if (piece.kind === 'prism' && piece.axis === 'z') {
+    if (z < piece.start || z > piece.end) return [];
+    // Each plane cutting the prism cuts its profile at `z` along a line, keeping the side the plane keeps.
+    return clips(piece).reduce(
+      (polygon, { normal, offset }) => {
+        const over = (/** @type {Point} */ [x, y]) => normal[0] * x + normal[1] * y + normal[2] * z - offset;
+        return polygon.flatMap((b, i) => {
+          const a = /** @type {Point} */ (polygon.at(i - 1));
+          const [oa, ob] = [over(a), over(b)];
+          /** @type {Point[]} */
+          const kept =
+            oa * ob < 0 ? [[a[0] + (oa / (oa - ob)) * (b[0] - a[0]), a[1] + (oa / (oa - ob)) * (b[1] - a[1])]] : [];
+          return ob <= 0 ? [...kept, b] : kept;
+        });
+      },
+      /** @type {Point[]} */ (piece.profile),
+    );
+  }
   return assert.fail(`piece ${piece.id} is neither a box, a prism along z nor turned`);
 }
 

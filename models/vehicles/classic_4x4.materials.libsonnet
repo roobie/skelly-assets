@@ -56,10 +56,9 @@ local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
   // Latex foam on springs under a vinyl cover (estimates). The cover weighs over the cushion's broad face only, an
   // allowance for the whole of it rather than the vinyl's own weight per square metre.
   upholstery: solid(80) + { kgPerM2: 1.2 },
-  // Moulded solids drawn at their size: the wheel's boss and the instruments' faces, needles and lamps; the wheel's
-  // round rim stands in square boxes, so it fills a quarter circle of each.
+  // Moulded solids drawn at their size: the steering wheel's rim, spokes and boss and the instruments' faces, needles
+  // and lamps.
   moulded: solid(density.plastic),
-  rim: solid(density.plastic, std.pi / 4),
   bezel: solid(density.steel),
   instrumentBoard: sheet(1, density.steel),
   // The steering column, a tube round its shaft, and the pedals' flat arms, drawn as square bars they fill about a

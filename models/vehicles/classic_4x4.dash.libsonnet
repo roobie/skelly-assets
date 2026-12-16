@@ -27,23 +27,23 @@ local bottom = 0.86;
 local half = s.skin - 0.06;
 // The windscreen glass's inner face at height `y`.
 local glassAt(y) = s.cowl - (y - s.waist) * s.aLean / (s.roof - s.waist);
-// The early two-door's 16-inch wheel, square to its column; no source gives the column's rake or the hub's height, so
-// both are estimates. The low seats lift a seated driver's knees to the dash's height, so the wheel stands high and
-// close, over the knees, which it clears at every angle it turns to, as does the driver's seat back tipping forward
-// (`tools/test/classic-4x4-driver.test.mjs`). The column is raked flat enough that, at rest, the rim's top stands under
-// the seated eye's line straight ahead over the bonnet, and its bottom swings back over the knees; turned, the rim can
-// rise over that line.
+// The early two-door's 16-inch wheel, square to its column; no source gives the column's rake, the hub's place or the
+// rim's section, so all three are estimates. The low seats lift a seated driver's knees to the dash's height, so the
+// wheel stands over the knees, which it clears at every angle it turns to, as does the driver's seat back tipping
+// forward (`tools/test/classic-4x4-driver.test.mjs`). The hub stands as far down as the knees leave room for, and the
+// column is raked flat enough that the rim's bottom swings back over them and its top lies well under the seated eye's
+// line ahead over the bonnet, so the wheel takes little of the view of the road; turned, the rim can rise over that
+// line.
 local wheel = {
-  hub: [0.20, 1.33, driver],
-  // The rim's half thickness, and the radius of its middle line, inside the wheel's outer edge.
-  rim: 0.02,
+  hub: [0.22, 1.30, driver],
+  // The rim's half section, a slim grip of the period, and the radius of its middle line, inside the wheel's outer edge.
+  rim: 0.011,
   radius: 0.4064 / 2 - self.rim,
   column: 0.025,
-  rake: 32 * std.pi / 180,
+  rake: 35 * std.pi / 180,
   // The wheel's own up and the column's forward line, in (x, y).
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
-  at(r, angle): [self.hub[0] + r * std.cos(angle) * self.up[0], self.hub[1] + r * std.cos(angle) * self.up[1], self.hub[2] + r * std.sin(angle)],
   // The top of the column's section where it passes `x`.
   columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
@@ -54,13 +54,81 @@ local wheel = {
 // the wheel turned.
 local nacelle = {
   z: [driver - 0.15, driver + 0.16],
-  board: [wheel.columnTop(face - 0.016) + 0.040, self.board[0] + 0.09],
+  board: [wheel.columnTop(face - 0.016) + 0.040, self.board[0] + 0.096],
   top: self.board[1] + 0.03,
 };
 assert glassAt(nacelle.top) - 0.02 > face : 'the nacelle must stand under the windscreen';
-local rimBoxes = 36;
-// The spokes dip a little below the hub's level on their way out, as the early wheel's do.
-local spokeDip = 15 * std.pi / 180;
+// The wheel lies square to the raked column, askew in the car, so each of its solids is the planes bounding it cut out of
+// the z prism round the points `hull` it lies inside. `weigh` measures a cut solid as that prism, so each weighs its own
+// `volume` (`k.filling`).
+local v = (import 'tools/packages/thing-authoring-tool/compound.libsonnet').vec;
+local around = {
+  along: wheel.along + [0],
+  // In the wheel's plane, the line out from the hub `angle` round from its top toward +z, and the line round it there.
+  out(angle): v.add(v.mul(wheel.up + [0], std.cos(angle)), v.mul([0, 0, 1], std.sin(angle))),
+  round(angle): v.add(v.mul(wheel.up + [0], -std.sin(angle)), v.mul([0, 0, 1], std.cos(angle))),
+  // The point `r` out along `out` and `t` along the column from the hub.
+  at(out, r, t): v.add(wheel.hub, v.add(v.mul(out, r), v.mul(self.along, t))),
+};
+// The plane facing out along `normal` that bounds a solid `off` past `through`.
+local bound(normal, through, off) = { normal: normal, offset: v.dot(normal, through) + off };
+local solid(id, slot, faces, hull, volume) =
+  local lo(i) = std.minArray([p[i] for p in hull]);
+  local hi(i) = std.maxArray([p[i] for p in hull]);
+  local profile = [[lo(0), lo(1)], [hi(0), lo(1)], [hi(0), hi(1)], [lo(0), hi(1)]];
+  { piece: k.clipped(k.prism(id, slot, profile, [lo(2), hi(2)]), faces), volume: volume };
+local octagon(apothem) = 8 * apothem * apothem * std.tan(std.pi / 8);
+// The rim is an octagon in section swept round the hub in segments short enough that, at the wheel's grain, it reads as
+// a smooth ring.
+local rimSegments = 64;
+local rimSegment(i) =
+  local step = 2 * std.pi / rimSegments;
+  local from = step * i;
+  local to = step * (i + 1);
+  local mid = step * (i + 0.5);
+  local centre = v.add(wheel.hub, v.mul(around.out(mid), wheel.radius));
+  local corner = wheel.rim / std.cos(std.pi / 8);
+  solid('rim_' + i, 'grip', [
+    bound(v.add(v.mul(around.out(mid), std.cos(j * std.pi / 4)), v.mul(around.along, std.sin(j * std.pi / 4))), centre, wheel.rim)
+    for j in std.range(0, 7)
+  ] + [bound(v.mul(around.round(from), -1), wheel.hub, 0), bound(around.round(to), wheel.hub, 0)], [
+    around.at(around.out(a), r / std.cos(step / 2), t)
+    for a in [from, to]
+    for r in [wheel.radius - corner, wheel.radius + corner]
+    for t in [-corner, corner]
+  ], octagon(wheel.rim) * wheel.radius * step);
+// The boss, an octagon round the column reaching from in front of the rim's plane back to the column's end, and the two
+// flat spokes, which dip a little below the hub's level on their way out to the rim's middle, as the early wheel's do.
+local boss = { radius: 0.04, back: 0.045, front: 0.06 };
+local bossSolid =
+  local corner = boss.radius / std.cos(std.pi / 8);
+  solid('boss', 'hub', [
+    bound(around.out((j + 0.5) * std.pi / 4), wheel.hub, boss.radius)
+    for j in std.range(0, 7)
+  ] + [bound(around.along, wheel.hub, boss.front), bound(v.mul(around.along, -1), wheel.hub, boss.back)], [
+    around.at(around.out(j * std.pi / 4), corner, t)
+    for j in std.range(0, 7)
+    for t in [-boss.back, boss.front]
+  ], octagon(boss.radius) * (boss.back + boss.front));
+local spoke = { width: 0.03, thick: 0.012, dip: 15 * std.pi / 180 };
+local spokeSolid(side) =
+  local angle = side * (std.pi / 2 + spoke.dip);
+  local out = around.out(angle);
+  local round = around.round(angle);
+  solid('spoke_' + (if side > 0 then 'near' else 'far'), 'hub', [
+    bound(out, wheel.hub, wheel.radius),
+    bound(v.mul(out, -1), wheel.hub, -boss.radius),
+    bound(round, wheel.hub, spoke.width / 2),
+    bound(v.mul(round, -1), wheel.hub, spoke.width / 2),
+    bound(around.along, wheel.hub, spoke.thick / 2),
+    bound(v.mul(around.along, -1), wheel.hub, spoke.thick / 2),
+  ], [
+    v.add(around.at(out, r, t), v.mul(round, u))
+    for r in [boss.radius, wheel.radius]
+    for u in [-spoke.width / 2, spoke.width / 2]
+    for t in [-spoke.thick / 2, spoke.thick / 2]
+  ], spoke.width * spoke.thick * (wheel.radius - boss.radius));
+local wheelSolids = [rimSegment(i) for i in std.range(0, rimSegments - 1)] + [bossSolid] + [spokeSolid(side) for side in [-1, 1]];
 // The pedals lie under the seated driver's soles: each pendant pad's face along the sole under the ball of its foot,
 // the clutch's under the left and the brake's under the right, and the floor-hinged accelerator along the sole ahead
 // of the heel, beside the brake, where the right foot swings to it.
@@ -162,25 +230,19 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
-      // The rim is a ring of short boxes standing closer than their width, so it reads unbroken, and two spokes reach
-      // it from the boss. It turns 1.9 turns each way to lock, the car's 3.8 lock to lock, on two pins inside its boss
-      // on the column's line.
+      // The wheel is drawn on the instruments' grain, as the car's would break its slim rim into steps. It turns 1.9
+      // turns each way to lock, the car's 3.8 lock to lock, on two pins inside its boss on the column's line.
       local columnPins = [
         k.turned('column_' + end[0], 'hub', 'y', k.disc(0.015, -0.015, 0.015), [wheel.hub[0] + end[1] * wheel.along[0], wheel.hub[1] + end[1] * wheel.along[1], wheel.hub[2]])
-        for end in [['a', 0.03], ['b', -0.03]]
+        for end in [['a', 0.02], ['b', -0.02]]
       ];
-      part('_steering_wheel', 'steering wheel', { grip: m.rim, hub: m.moulded }, columnPins + [
-        local at = wheel.at(wheel.radius, 2 * std.pi * i / rimBoxes);
-        local r = wheel.rim;
-        box('rim_' + i, 'grip', [at[0] - r, at[1] - r, at[2] - r], [at[0] + r, at[1] + r, at[2] + r])
-        for i in std.range(0, rimBoxes - 1)
-      ] + [
-        box('boss', 'hub', [wheel.hub[0] - 0.045, wheel.hub[1] - 0.045, wheel.hub[2] - 0.05], [wheel.hub[0] + 0.045, wheel.hub[1] + 0.045, wheel.hub[2] + 0.05]),
-      ] + [
-        local at = wheel.at((0.3 + 0.14 * i) * wheel.radius, side * (std.pi / 2 + spokeDip));
-        box('spoke_%s_%d' % [if side > 0 then 'near' else 'far', i], 'hub', [at[0] - 0.016, at[1] - 0.016, at[2] - 0.016], [at[0] + 0.016, at[1] + 0.016, at[2] + 0.016])
-        for side in [-1, 1]
-        for i in std.range(0, 4)
-      ], { grip: 'polymer-black', hub: 'plastic-black' }, motion=k.motion.turn(columnPins, 1.9)),
+      local wheelMaterials = { grip: m.moulded, hub: m.moulded };
+      part('_steering_wheel', 'steering wheel', wheelMaterials, columnPins + [w.piece for w in wheelSolids], {
+        grip: 'polymer-black',
+        hub: 'plastic-black',
+      }, motion=k.motion.turn(columnPins, 1.9), byPiece={
+        [w.piece.id]: k.filling(wheelMaterials[w.piece.slot], w.piece, w.volume)
+        for w in wheelSolids
+      }) + { voxelGrain: instrumentGrain },
     ],
 }
