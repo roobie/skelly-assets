@@ -17,7 +17,14 @@ import {
 } from '@skelly/construct/shapes/geometry.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { VoxelGrains } from './exportTypes.ts';
-import { isSmoothPiece, latticeOrigin, partVoxelGrain, terraceLattice, voxelizedSolids, voxelSourceOf } from './glb.ts';
+import {
+  isSmoothPiece,
+  latticeOrigin,
+  partVoxelGrain,
+  terraceLattice,
+  voxelizedSolids,
+  voxelSourceInMetres,
+} from './glb.ts';
 import { fillVoxels, type VoxelFill } from './voxelize.ts';
 
 /** A solid's bounds, centre and volume in its part's local frame and domain units. */
@@ -88,7 +95,8 @@ export interface DrawnGeometry {
   readonly voxels: (part: string) => VoxelFill | undefined;
 }
 
-const onAxes = ({ r }: Transform): boolean => r.every((x) => [-1, 0, 1].some((q) => Math.abs(x - q) < 1e-9));
+/** Whether a placement turns the part by quarter turns only, so its lattice lies on the model's axes. */
+export const onAxes = ({ r }: Transform): boolean => r.every((x) => [-1, 0, 1].some((q) => Math.abs(x - q) < 1e-9));
 
 interface Region {
   readonly placed: Transform;
@@ -159,11 +167,13 @@ export const drawnGeometry = (
     }
     const lattice = terraceLattice(placed, grain, unit);
     const sources = siblings.map((solid) => {
-      const mesh = voxelSourceOf({ id: solid.id, solids: [solid], merged: false }, lattice, options.revolveFacets);
       // A solid without triangles draws nothing, and the file leaves it out of its sampling.
-      return mesh.triangleCount === 0 || mesh.indices.length === 0
-        ? { positions: [], indices: [] }
-        : { positions: mesh.positions.map((x) => x * unit), indices: mesh.indices };
+      return (
+        voxelSourceInMetres({ id: solid.id, solids: [solid], merged: false }, lattice, unit, options.revolveFacets) ?? {
+          positions: [],
+          indices: [],
+        }
+      );
     });
     const inUnits = (v: readonly number[]): Vec3 => [v[0]! / unit, v[1]! / unit, v[2]! / unit];
     const fill = fillVoxels(sources, grain, origin);

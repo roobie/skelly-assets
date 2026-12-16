@@ -21,13 +21,19 @@ import {
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
 import { type DisplayItem, displayItems } from '@skelly/construct/shapes/display.ts';
-import { boundsOfPoints, localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
+import {
+  boundsOfPoints,
+  clippedExtrudedPolygonPolyhedron,
+  localSolidBounds,
+} from '@skelly/construct/shapes/geometry.ts';
 import { displayBevel, meshForSolid, meshForSolidGroup, terracedMesh } from '@skelly/construct/shapes/mesh.ts';
+import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Solid, Vec2 } from '@skelly/construct/shapes/solid.ts';
 import type { TerraceLattice } from '@skelly/construct/shapes/terrace.ts';
 import { surfaceOf } from '@skelly/thing-core/materials';
 import { invalidPaletteFinish, type ResolvedAppearance, resolveAppearance } from './appearance.ts';
 import type {
+  DrawnPart,
   ExportGlb,
   ExportPortMetadata,
   GlbExportError,
@@ -42,6 +48,7 @@ import type {
 import { featureFitsGrain } from './featureFit.ts';
 import { partMounts } from './mounts.ts';
 import { matrixOf, prepareSkin, preserveSkinFace, SkinError, skinPoints } from './skin.ts';
+import { type TerraceIncline, terraceInclines } from './terraceIncline.ts';
 import { fillVoxels, voxelize } from './voxelize.ts';
 
 const ASSET_FILE = /^assets\/models\/[a-z0-9_-]+\.glb$/;
@@ -137,16 +144,57 @@ export const terraceLattice = (
  * authored, never the bevelled display mesh. A bevel is cosmetic, and at a voxel's size its chamfers would notch every
  * edge two solids share and shave box corners, leaving see-through lines. This is the one place that decides it.
  */
-export const voxelSourceOf = (item: DisplayItem, lattice: TerraceLattice | undefined, revolveFacets?: number) => {
+export const voxelSourceOf = (
+  item: DisplayItem,
+  lattice: TerraceLattice | undefined,
+  revolveFacets?: number,
+): { mesh: TriangleMesh; inclines?: TerraceIncline } => {
   if (item.merged) {
     // A group is welded into one mesh before it is sampled, so its members have no outlines of their own to step.
     const terracing = item.solids.find((solid) => solid.display?.terrace !== undefined);
     if (terracing) {
       throw new Error(`Solid "${terracing.id}" terraces inside merge group "${item.id}"; a merged solid cannot.`);
     }
-    return meshForSolidGroup(item.solids);
+    return { mesh: meshForSolidGroup(item.solids) };
   }
-  return (lattice && terracedMesh(item.solids[0]!, lattice)) ?? meshForSolid(item.solids[0]!, 0, revolveFacets);
+  const solid = item.solids[0]!;
+  const terraced = lattice && terracedMesh(solid, lattice);
+  if (terraced) {
+    // The steps decide which voxels fill; the slope a walker slides by is the one the solid was authored with.
+    const shape = solid.kind === 'extruded-polygon' ? clippedExtrudedPolygonPolyhedron(solid) : undefined;
+    return { mesh: terraced, ...(shape ? { inclines: terraceInclines(shape, terraced) } : {}) };
+  }
+  return { mesh: meshForSolid(solid, 0, revolveFacets) };
+};
+
+/** A display item's voxel source in metres, or none for an item that draws nothing. */
+export const voxelSourceInMetres = (
+  item: DisplayItem,
+  lattice: TerraceLattice | undefined,
+  metresPerUnit: number,
+  revolveFacets?: number,
+): { positions: Float32Array; indices: Uint32Array; inclines?: TerraceIncline } | undefined => {
+  const { mesh, inclines } = voxelSourceOf(item, lattice, revolveFacets);
+  if (mesh.triangleCount === 0 || mesh.indices.length === 0) {
+    return undefined;
+  }
+  const scale = (vertex: Vec3): Vec3 => [
+    vertex[0] * metresPerUnit,
+    vertex[1] * metresPerUnit,
+    vertex[2] * metresPerUnit,
+  ];
+  return {
+    positions: mesh.positions.map((x) => x * metresPerUnit),
+    indices: mesh.indices,
+    ...(inclines
+      ? {
+          inclines: (id: number, near: Vec3) => {
+            const triangle = inclines(id, [near[0] / metresPerUnit, near[1] / metresPerUnit, near[2] / metresPerUnit]);
+            return triangle && ([scale(triangle[0]), scale(triangle[1]), scale(triangle[2])] as const);
+          },
+        }
+      : {}),
+  };
 };
 
 /** Part-definition tag that asks a voxelized export for the finer `voxelDetailGrain`. */
@@ -750,12 +798,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
           ? undefined
           : partVoxelGrain(part.def, { ...input, voxelGrain: input.voxelGrain }, metresPerUnit);
       const lattice = grain === undefined ? undefined : terraceLattice(part.placed, grain, metresPerUnit);
-      drawn = itemsOf(part).map((item) => {
-        const mesh = voxelSourceOf(item, lattice, input.revolveFacets);
-        return mesh.triangleCount === 0 || mesh.indices.length === 0
-          ? undefined
-          : { positions: mesh.positions.map((x) => x * metresPerUnit), indices: mesh.indices };
-      });
+      drawn = itemsOf(part).map((item) => voxelSourceInMetres(item, lattice, metresPerUnit, input.revolveFacets));
       drawnMeshes.set(part.id, drawn);
     }
     return drawn;
@@ -861,9 +904,10 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   };
   /**
    * One primitive per finish and piece: the part's drawn solids sampled at the grain, so later solids paint over
-   * earlier ones. Each piece's primitives together form a closed surface.
+   * earlier ones. Each piece's primitives together form a closed surface. The voxels it draws come with them, for the
+   * datums that follow the file.
    */
-  const voxelPrimitivesFor = (part: PartExport, items: DisplayItem[], grain: number): Json[] => {
+  const voxelPrimitivesFor = (part: PartExport, items: DisplayItem[], grain: number) => {
     const drawn = drawnOf(part);
     const { finishes, groups } = finishGroupsOf(part, items, (index) => drawn[index] !== undefined);
     const origin = latticeOrigin(part.placed, grain, metresPerUnit);
@@ -877,7 +921,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
     if (fill.grain !== grain || fill.origin.some((value, axis) => value !== origin[axis])) {
       throw new Error(`The drawn voxels of ${part.id} lie on another lattice than the file's`);
     }
-    const { groups: meshes } = voxelize(fill, {
+    const { groups: meshes, cells } = voxelize(fill, {
       groupOf: (source) => groups[source]!,
       neighbours: neighboursOf(part, grain),
       // A face between pieces is kept on both sides, so a game hiding one piece leaves the rest closed.
@@ -887,7 +931,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
           surfaceOf(finishes[neighbour]!.appearance.finish).transparent),
       preserveFace: input.skin ? preserveSkinFace(input.skin, placedInMetres(part)) : undefined,
     });
-    return [...meshes].map(([group, buffers]) =>
+    const primitives = [...meshes].map(([group, buffers]) =>
       bufferPrimitive(
         buffers,
         materialFor(finishes[group]!.appearance),
@@ -895,6 +939,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
         part,
       ),
     );
+    return { primitives, voxels: { grain, origin, cells, provenance: fill.provenance } };
   };
 
   /** A smooth part of a voxelized file as drawn: seated one class grain into the part it mounts on. */
@@ -909,6 +954,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
       : { ...part, def: seatedDef(part.def, port, input.voxelGrain / metresPerUnit) };
   };
 
+  const drawnParts = new Map<string, DrawnPart>();
   const addPart = (part: PartExport): void => {
     const drawn = part.def.displaySolids ?? part.def.solids;
     const grain =
@@ -922,10 +968,13 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
             const primitive = primitiveFor(part, item);
             return primitive ? [primitive] : [];
           });
-    const primitives =
-      grain === undefined
-        ? smoothPrimitivesFor(itemsOf(seatedInHost(part), 'smooth'))
-        : [...voxelPrimitivesFor(part, itemsOf(part), grain), ...smoothPrimitivesFor(piecesOf(part, grain))];
+    const voxelsDrawn = grain === undefined ? undefined : voxelPrimitivesFor(part, itemsOf(part), grain);
+    const smoothItems = grain === undefined ? itemsOf(seatedInHost(part), 'smooth') : piecesOf(part, grain);
+    drawnParts.set(part.id, {
+      ...(voxelsDrawn ? { voxels: voxelsDrawn.voxels } : {}),
+      smooth: smoothItems.flatMap((item) => item.solids),
+    });
+    const primitives = [...(voxelsDrawn?.primitives ?? []), ...smoothPrimitivesFor(smoothItems)];
     const name = partNodeName(part.id, part.family);
     const joints = mounts.get(part.id);
     const node: Json = { name };
@@ -1040,6 +1089,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
   return {
     ok: true,
     glb: glbFile(json, bin.bytes()),
+    drawn: drawnParts,
     partNodes: parts.map(({ id, family }) => partNodeName(id, family)),
     ports,
   };

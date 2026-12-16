@@ -17,6 +17,12 @@ export interface VoxelSource {
   /** Part-local metres, three numbers per vertex. */
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
+  /**
+   * For a triangle whose slope is not its own, the triangle to read the slope off instead, given the triangle and the
+   * point (the centre of the cell read) it is read at, all in part-local metres: a terraced copy's tread, read by the
+   * incline it was authored with, which differs from side to side of one tread.
+   */
+  readonly inclines?: (id: number, near: Vec) => readonly [Vec, Vec, Vec] | undefined;
 }
 
 export interface VoxelBuffers {
@@ -25,8 +31,17 @@ export interface VoxelBuffers {
   readonly indices: Uint32Array;
 }
 
+/** The cells a voxelize call drew, by lattice index. */
+export interface VoxelCells {
+  readonly size: number;
+  keys(): readonly number[];
+  voxelOf(key: number): readonly [number, number, number];
+}
+
 export interface Voxelized {
   readonly groups: ReadonlyMap<number, VoxelBuffers>;
+  /** Every cell the groups draw: the sources' own and those that join bodies the sources connect. */
+  readonly cells: VoxelCells;
   readonly stats: { readonly voxels: number; readonly faces: number; readonly quads: number };
 }
 
@@ -170,16 +185,22 @@ interface Axes {
   readonly ray: number;
 }
 
-type Columns = Map<number, number[]>;
+/** The ray-axis coordinates of the triangles a column's ray crosses, and which triangle each crossing is of. */
+interface Crossings {
+  readonly depths: number[];
+  readonly triangles: number[];
+}
 
-/** Adds the crossing of one triangle with each column of the sample lattice it covers. */
+type Columns = Map<number, Crossings>;
+
+/** Adds the crossing of one triangle, number `id` of its source, with each column of the sample lattice it covers. */
 const addTriangle = (
   columns: Columns,
   at: (vertex: number, axis: number) => number,
-  triangle: readonly [number, number, number],
+  triangle: { readonly vertices: readonly [number, number, number]; readonly id: number },
   sampling: { readonly axes: Axes; readonly grain: number },
 ): void => {
-  const [a, b, c] = triangle;
+  const [a, b, c] = triangle.vertices;
   const { grain, axes } = sampling;
   const [ax, ay] = axes.across;
   const area = (at(b, ax) - at(a, ax)) * (at(c, ay) - at(a, ay)) - (at(c, ax) - at(a, ax)) * (at(b, ay) - at(a, ay));
@@ -205,51 +226,67 @@ const addTriangle = (
       }
       const key = (checkedIndex(px, grain) + HALF_RANGE) * RANGE + (checkedIndex(py, grain) + HALF_RANGE);
       const depth = wa * at(a, axes.ray) + wb * at(b, axes.ray) + wc * at(c, axes.ray);
-      const depths = columns.get(key);
-      if (depths) {
-        depths.push(depth);
+      const crossed = columns.get(key);
+      if (crossed) {
+        crossed.depths.push(depth);
+        crossed.triangles.push(triangle.id);
       } else {
-        columns.set(key, [depth]);
+        columns.set(key, { depths: [depth], triangles: [triangle.id] });
       }
     }
   }
 };
 
-/** The ray-axis coordinate of every triangle crossing, per column of the sample lattice. */
+/** The ray-axis coordinate of every triangle crossing, and its triangle, per column of the sample lattice. */
 const crossings = (source: VoxelSource, grain: number, axes: Axes): Columns => {
   const { positions, indices } = source;
   const columns: Columns = new Map();
   const at = (vertex: number, axis: number): number => positions[vertex * 3 + axis]!;
   for (let t = 0; t + 2 < indices.length; t += 3) {
-    addTriangle(columns, at, [indices[t]!, indices[t + 1]!, indices[t + 2]!], { axes, grain });
+    const vertices: [number, number, number] = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+    addTriangle(columns, at, { vertices, id: t / 3 }, { axes, grain });
   }
   return columns;
 };
 
-type Span = readonly [from: number, to: number];
+/**
+ * The stretch of a ray inside a solid. Where the column is unambiguous, the triangles at its two ends are known: the
+ * observations `fillAlong` records for the collision bake.
+ */
+type Span = readonly [from: number, to: number, fromTriangle?: number, toTriangle?: number];
 
 /** Per column of the sample lattice, the stretches of the ray inside a solid. */
 type Spans = Map<number, Span[]>;
-
-/** Pairs each column's crossings into spans; an open mesh's unpaired last crossing is dropped. */
-const spansOf = (columns: Columns): Spans => {
-  const spans: Spans = new Map();
-  for (const [column, depths] of columns) {
-    depths.sort((p, q) => p - q);
-    const pairs: Span[] = [];
-    for (let i = 0; i + 1 < depths.length; i += 2) {
-      pairs.push([depths[i]!, depths[i + 1]!]);
-    }
-    spans.set(column, pairs);
-  }
-  return spans;
-};
 
 /**
  * Gaps narrower than this many voxels count as a seam between solids that share a face: pieces of one shape compute
  * the shared face separately and round it apart.
  */
 const SEAM_VOXELS = 1e-3;
+
+/**
+ * Whether a column's sorted crossings say unambiguously where the ray enters and leaves: an even count, every depth
+ * apart from the next by more than a seam. Crossings of a shared edge, a duplicated triangle or a grazing one say less.
+ */
+const isUnambiguous = (depths: readonly number[], order: readonly number[], grain: number): boolean =>
+  depths.length % 2 === 0 &&
+  order.every((at, i) => i === 0 || depths[at]! - depths[order[i - 1]!]! > SEAM_VOXELS * grain);
+
+/** Pairs each column's crossings into spans; an open mesh's unpaired last crossing is dropped. */
+const spansOf = (columns: Columns, grain: number): Spans => {
+  const spans: Spans = new Map();
+  for (const [column, { depths, triangles }] of columns) {
+    const order = depths.map((_, at) => at).sort((p, q) => depths[p]! - depths[q]!);
+    const known = isUnambiguous(depths, order, grain);
+    const pairs: Span[] = [];
+    for (let i = 0; i + 1 < order.length; i += 2) {
+      const [from, to] = [order[i]!, order[i + 1]!];
+      pairs.push(known ? [depths[from]!, depths[to]!, triangles[from]!, triangles[to]!] : [depths[from]!, depths[to]!]);
+    }
+    spans.set(column, pairs);
+  }
+  return spans;
+};
 
 /** All the sources' spans, column by column, joined where they overlap or meet at a seam. */
 const joinSpans = (all: readonly Spans[], grain: number): Spans => {
@@ -313,20 +350,23 @@ const cellOf = (at: number, grain: number): number => Math.floor(at / grain + SE
  * of the shape as a one-voxel sliver.
  */
 const fillAlong = (
-  target: { readonly grid: CellSink; readonly source: number; readonly grain: number },
+  target: FillTarget,
   axes: Axes,
   sampled: { readonly own: Spans; readonly joined: Spans },
 ): boolean => {
-  const { grid, source, grain } = target;
+  const { grid, source, grain, observe } = target;
   let filled = false;
   for (const [column, spans] of sampled.own) {
     const lattice = [Math.floor(column / RANGE) - HALF_RANGE, (column % RANGE) - HALF_RANGE];
-    const set = (ray: number): void => {
+    const keyAt = (ray: number): number => {
       const voxel = [0, 0, 0];
       voxel[axes.across[0]] = lattice[0]!;
       voxel[axes.across[1]] = lattice[1]!;
       voxel[axes.ray] = checkedIndex((ray + 0.5) * grain, grain);
-      grid.set(keyIn(grid.box, voxel[0]!, voxel[1]!, voxel[2]!), source);
+      return keyIn(grid.box, voxel[0]!, voxel[1]!, voxel[2]!);
+    };
+    const set = (ray: number): void => {
+      grid.set(keyAt(ray), source);
       filled = true;
     };
     for (const span of spans) {
@@ -341,10 +381,35 @@ const fillAlong = (
       for (let ray = first; ray <= last; ray += 1) {
         set(ray);
       }
+      // A span that holds centres emits its two end cells as they are; a centreless one clamps its voxel, which
+      // need not hold either end.
+      const [from, to, fromTriangle, toTriangle] = span;
+      if (observe && first <= last && fromTriangle !== undefined && toTriangle !== undefined) {
+        observe({ axis: axes.ray, high: false, key: keyAt(first), depth: from, triangle: fromTriangle });
+        observe({ axis: axes.ray, high: true, key: keyAt(last), depth: to, triangle: toTriangle });
+      }
     }
   }
   return filled;
 };
+
+/** What a fill of one source needs to write its cells, and to say which triangles its spans end on. */
+interface FillTarget {
+  readonly grid: CellSink;
+  readonly source: number;
+  readonly grain: number;
+  readonly observe?: ((end: SpanEnd) => void) | undefined;
+}
+
+/** Where an unambiguous span of the source's rays ends along `axis`, the cell it emits there, and the triangle there. */
+interface SpanEnd {
+  readonly axis: number;
+  /** Whether it is the end at the greater coordinate. */
+  readonly high: boolean;
+  readonly key: number;
+  readonly depth: number;
+  readonly triangle: number;
+}
 
 const THIN_AXES: readonly Axes[] = [
   { across: [0, 1], ray: 2 },
@@ -359,7 +424,7 @@ const THIN_AXES: readonly Axes[] = [
  * so it stays where it touches its neighbours.
  */
 const fillSource = (
-  target: { readonly grid: CellSink; readonly source: number; readonly grain: number },
+  target: FillTarget,
   sampled: readonly { readonly own: Spans; readonly joined: Spans }[],
   surface: () => readonly number[],
 ): void => {
@@ -427,9 +492,19 @@ const meetsCell = (axes: readonly SeparatingAxis[], centre: Vec): boolean => {
   return true;
 };
 
-/** Every cell the source's surface meets, keyed in `box`, in the order its triangles meet them; a cell may repeat. */
-const surfaceCells = (source: VoxelSource, grain: number, box: Box): number[] => {
-  const reach: number[] = [];
+/** The cells a source's surface meets, and for each hit the triangle that meets it, in parallel. */
+interface SurfaceHits {
+  readonly cells: number[];
+  readonly triangles: number[];
+}
+
+/**
+ * Every cell the source's surface meets, keyed in `box`, in the order its triangles meet them; a cell may repeat. With a
+ * `seam`, each cell counts as that many voxels wider on every side, for readings that must not lose a triangle lying on
+ * a lattice plane to float32 rounding; occupancy never takes them.
+ */
+const surfaceCells = (source: VoxelSource, grain: number, box: Box, seam = 0): SurfaceHits => {
+  const reach: SurfaceHits = { cells: [], triangles: [] };
   const { positions, indices } = source;
   const point = (vertex: number): Vec => [
     positions[vertex * 3]!,
@@ -438,7 +513,7 @@ const surfaceCells = (source: VoxelSource, grain: number, box: Box): number[] =>
   ];
   for (let t = 0; t + 2 < indices.length; t += 3) {
     const triangle = [point(indices[t]!), point(indices[t + 1]!), point(indices[t + 2]!)];
-    const axes = separatingAxes(triangle, grain / 2);
+    const axes = separatingAxes(triangle, (grain / 2) * (1 + 2 * seam));
     const [low, high] = [Math.min, Math.max].map((pick) =>
       [0, 1, 2].map((axis) => checkedIndex(pick(...triangle.map((p) => p[axis]!)) / grain, 1)),
     );
@@ -446,7 +521,8 @@ const surfaceCells = (source: VoxelSource, grain: number, box: Box): number[] =>
       for (let y = low![1]! - 1; y <= high![1]! + 1; y += 1) {
         for (let z = low![2]! - 1; z <= high![2]! + 1; z += 1) {
           if (meetsCell(axes, [(x + 0.5) * grain, (y + 0.5) * grain, (z + 0.5) * grain])) {
-            reach.push(keyIn(box, x, y, z));
+            reach.cells.push(keyIn(box, x, y, z));
+            reach.triangles.push(t / 3);
           }
         }
       }
@@ -770,7 +846,7 @@ const meshGrid = (
   grain: number,
   preserveFace?: PreserveVoxelFace,
   exposeInterface?: ExposeInterface,
-): Voxelized => {
+): Omit<Voxelized, 'cells'> => {
   const builders = new Map<number, Builder>();
   const builderOf = (group: number): Builder => {
     let builder = builders.get(group);
@@ -840,28 +916,78 @@ const checkedGrain = (grain: number): void => {
  */
 const sample = (solids: readonly VoxelSource[], { grain, origin }: Lattice, box: Box) => {
   const locals = solids.map((source) => ({ ...source, positions: shifted(source.positions, origin, -1) }));
-  const spans = locals.map((local) => THIN_AXES.map((axes) => spansOf(crossings(local, grain, axes))));
+  const spans = locals.map((local) => THIN_AXES.map((axes) => spansOf(crossings(local, grain, axes), grain)));
   const joined = THIN_AXES.map((_, axis) =>
     joinSpans(
       spans.map((own) => own[axis]!),
       grain,
     ),
   );
-  const surfaces: (readonly number[] | undefined)[] = [];
-  const surface = (index: number): readonly number[] => {
+  const surfaces: (SurfaceHits | undefined)[] = [];
+  const hits = (index: number): SurfaceHits => {
     surfaces[index] ??= surfaceCells(locals[index]!, grain, box);
     return surfaces[index];
   };
+  // A terrace's treads lie on lattice planes, which float32 rounding puts a hair to either side of: the slope readings
+  // take the cells' seam-widened reach, so the tread is found from the cell it fills.
+  const tolerant: (SurfaceHits | undefined)[] = [];
+  const tolerantHits = (index: number): SurfaceHits => {
+    tolerant[index] ??= surfaceCells(locals[index]!, grain, box, SEAM_VOXELS);
+    return tolerant[index];
+  };
   return {
-    fill: (index: number, grid: CellSink): void =>
+    fill: (index: number, grid: CellSink, observe?: (end: SpanEnd) => void): void =>
       fillSource(
-        { grid, source: index, grain },
+        { grid, source: index, grain, observe },
         spans[index]!.map((own, axis) => ({ own, joined: joined[axis]! })),
-        () => surface(index),
+        () => hits(index).cells,
       ),
-    surface,
+    surface: (index: number): readonly number[] => hits(index).cells,
+    hits,
+    tolerantHits,
+    /**
+     * A triangle of source `index` as it was sampled: float32 vertices in the lattice's frame, promoted to double. Read
+     * for the voxel at lattice coordinates `cell`, which a source's inclines may tell apart along one triangle.
+     */
+    triangle: (index: number, id: number, cell: readonly [number, number, number]): SampledTriangle => {
+      const { positions, indices, inclines } = locals[index]!;
+      const incline = inclines?.(id, cell.map((at, axis) => (at + 0.5) * grain + origin[axis]!) as unknown as Vec);
+      if (incline) {
+        return incline.map(
+          (vertex) =>
+            vertex.map((coordinate, axis) => Math.fround(Math.fround(coordinate) - origin[axis]!)) as unknown as Vec,
+        ) as unknown as SampledTriangle;
+      }
+      return [0, 1, 2].map((corner) => {
+        const vertex = indices[id * 3 + corner]! * 3;
+        return [positions[vertex]!, positions[vertex + 1]!, positions[vertex + 2]!] as Vec;
+      }) as unknown as SampledTriangle;
+    },
   };
 };
+
+/** A triangle a voxel was sampled from, in the order of its winding. */
+export type SampledTriangle = readonly [Vec, Vec, Vec];
+
+/**
+ * Which triangles made the cells a fill drew, for what the bake reads of them. The cells are named by lattice
+ * coordinates, since a fill's box and a bake's occupancy index their cells differently.
+ */
+export interface VoxelProvenance {
+  /**
+   * The triangle a ray along `axis` left the solid through at the cell, where the cell is the end, at the greater
+   * coordinate if `high`, of an unambiguous span. Of several sources ending there, the one reaching farthest.
+   */
+  readonly primary: (
+    cell: readonly [number, number, number],
+    axis: number,
+    high: boolean,
+  ) => SampledTriangle | undefined;
+  /** The triangles of the source that fills the cell whose surface meets it; none for a cell no source fills. */
+  readonly secondary: (cell: readonly [number, number, number]) => readonly SampledTriangle[];
+  /** What it holds, to report, never to rely on. */
+  readonly counts: () => { readonly primary: number; readonly secondaryHits: number };
+}
 
 export interface VoxelMeasure {
   /** Corners of the voxels' bounds, in the sources' metres. */
@@ -884,6 +1010,7 @@ export interface VoxelFill {
   readonly box: Box;
   readonly cells: Grid;
   readonly surface: (index: number) => readonly number[];
+  readonly provenance: VoxelProvenance;
 }
 
 const measureOf = (grid: Grid, { grain, origin }: Lattice): VoxelMeasure => {
@@ -925,12 +1052,84 @@ export const fillVoxels = (
       own.set(key, index);
     },
   };
+  const ends = endStore();
   const measures = sources.map((_, index) => {
     own.clear();
-    sampled.fill(index, both);
+    sampled.fill(index, both, (end) => ends.remember(index, end));
     return own.size === 0 ? undefined : measureOf(own, lattice);
   });
-  return { grain, origin, measures, box, cells, surface: sampled.surface };
+  const provenance = provenanceOf({ ends, sampled, cells, box, sources: sources.length });
+  return { grain, origin, measures, box, cells, surface: sampled.surface, provenance };
+};
+
+/** Where the spans of the sources end, by axis and end and the cell they emit there; the farthest end wins a cell. */
+const endStore = () => {
+  const ends = Array.from({ length: 6 }, () => new Map<number, { depth: number; source: number; triangle: number }>());
+  return {
+    ends,
+    remember: (source: number, { axis, high, key, depth, triangle }: SpanEnd): void => {
+      const held = ends[axis * 2 + (high ? 1 : 0)]!;
+      const known = held.get(key);
+      // Sources come in order, so a tie in depth goes to the later one.
+      if (known === undefined || (high ? depth >= known.depth : depth <= known.depth)) {
+        held.set(key, { depth, source, triangle });
+      }
+    },
+  };
+};
+
+const provenanceOf = ({
+  ends,
+  sampled,
+  cells,
+  box,
+  sources,
+}: {
+  readonly ends: ReturnType<typeof endStore>;
+  readonly sampled: ReturnType<typeof sample>;
+  readonly cells: Grid;
+  readonly box: Box;
+  readonly sources: number;
+}): VoxelProvenance => {
+  /** Per source, the triangles its surface meets, by the cell. */
+  const surfaces = new Map<number, Map<number, number[]>>();
+  const surfaceOf = (source: number): Map<number, number[]> => {
+    let known = surfaces.get(source);
+    if (known === undefined) {
+      known = new Map();
+      const { cells: keys, triangles } = sampled.tolerantHits(source);
+      for (const [at, key] of keys.entries()) {
+        const held = known.get(key);
+        if (held) {
+          held.push(triangles[at]!);
+        } else {
+          known.set(key, [triangles[at]!]);
+        }
+      }
+      surfaces.set(source, known);
+    }
+    return known;
+  };
+  return {
+    primary: ([x, y, z], axis, high) => {
+      const end = ends.ends[axis * 2 + (high ? 1 : 0)]!.get(keyIn(box, x, y, z));
+      return end && sampled.triangle(end.source, end.triangle, [x, y, z]);
+    },
+    secondary: ([x, y, z]) => {
+      const key = keyIn(box, x, y, z);
+      const owner = key === OUTSIDE ? undefined : cells.get(key);
+      return owner === undefined
+        ? []
+        : (surfaceOf(owner).get(key) ?? []).map((triangle) => sampled.triangle(owner, triangle, [x, y, z]));
+    },
+    counts: () => ({
+      primary: ends.ends.reduce((sum, held) => sum + held.size, 0),
+      secondaryHits: Array.from({ length: sources }, (_, source) => sampled.tolerantHits(source).cells.length).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
+    }),
+  };
 };
 
 /**
@@ -971,7 +1170,7 @@ export const voxelize = (
   }
   bridge(grid, reach, anchor);
   if (grid.size === 0) {
-    return { groups: new Map(), stats: { voxels: 0, faces: 0, quads: 0 } };
+    return { groups: new Map(), cells: grid, stats: { voxels: 0, faces: 0, quads: 0 } };
   }
   const localFace = preserveFace
     ? (min: readonly number[], max: readonly number[]) =>
@@ -983,6 +1182,7 @@ export const voxelize = (
   const { groups, stats } = meshGrid(grid, grain, localFace, exposeInterface);
   return {
     groups: new Map([...groups].map(([group, b]) => [group, { ...b, positions: shifted(b.positions, origin, 1) }])),
+    cells: grid,
     stats,
   };
 };

@@ -4,7 +4,9 @@ import { boundsOfPoints } from '@skelly/construct/shapes/geometry.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { modelMassKg } from '@skelly/thing-core/mass';
 import type { ModelBox, ModelParts } from '@skelly/thing-core/schema';
+import { collisionPieces, type PieceParams } from './collisionPieces.ts';
 import { authoredMeasure, type DrawnGeometry, drawnGeometry, type SolidMeasure } from './drawn.ts';
+import type { DrawnPart } from './exportTypes.ts';
 import { partNodeName } from './glb.ts';
 
 export interface PhysicalInputs {
@@ -119,9 +121,16 @@ export const modelCollision = (resolved: Resolved, drawn = drawnGeometry(resolve
     return collisionBoxes(part, placed, resolved.domain.units.metresPerUnit, (solid) => drawn.measure(id, solid));
   });
 
+/** What the file draws of each part and how to cut it into convex collision pieces; see `collisionPieces.ts`. */
+export interface PieceInputs {
+  readonly drawn: ReadonlyMap<string, DrawnPart>;
+  readonly params: PieceParams;
+}
+
 /**
  * Physical data per part. `drawn` is the export's drawn geometry (see `drawn.ts`), so collision boxes and centres of
  * mass follow the voxels in the file; by default they follow the authored solids, as an unvoxelized file draws them.
+ * Baked collision also carries convex pieces of what the file draws when `pieces` says what that is.
  */
 export const modelParts = (
   resolved: Resolved,
@@ -129,7 +138,8 @@ export const modelParts = (
   {
     collision = false,
     drawn = drawnGeometry(resolved),
-  }: { readonly collision?: boolean; readonly drawn?: DrawnGeometry } = {},
+    pieces,
+  }: { readonly collision?: boolean; readonly drawn?: DrawnGeometry; readonly pieces?: PieceInputs } = {},
 ): ModelParts =>
   Object.fromEntries(
     [...resolved.defs].map(([id, part]) => {
@@ -143,6 +153,12 @@ export const modelParts = (
       const inputs = inputsFor(id, part);
       const physical = partProperties(unit, inputs, measureOf);
       const grain = collision ? drawn.grain(id) : undefined;
+      const drawnPart = pieces?.drawn.get(id);
+      if (collision && pieces && !drawnPart) {
+        throw new Error(`The file draws nothing of ${id} to cut collision pieces from`);
+      }
+      const convex =
+        collision && pieces && drawnPart ? collisionPieces(id, drawnPart, placed, unit, pieces.params) : [];
       return [
         id,
         {
@@ -151,6 +167,7 @@ export const modelParts = (
           massKg: physical.massKg,
           centreOfMass: scale(applyPoint(placed, scale(physical.centreOfMass, 1 / unit)), unit),
           ...(collision ? { collision: collisionBoxes(part, placed, unit, measureOf) } : {}),
+          ...(convex.length > 0 ? { collisionPieces: convex } : {}),
           ...(grain === undefined ? {} : { voxelGrain: grain }),
         },
       ];

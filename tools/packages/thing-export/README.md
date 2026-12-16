@@ -207,6 +207,27 @@ solid, and they stay cheap for a solver to test. Only an export with part masses
 because collision belongs to the parts whose mass it moves. See `src/physical.ts`,
 `collisionBoxes` and `modelParts`.
 
+A row may also ask for convex collision pieces beside the boxes, because a box of a car is far bigger
+than the car and a parked vehicle must be walked under, around and into. Pieces are cut from what the
+file draws, not from a second sampling: the voxel cells of `src/glb.ts`, `voxelPrimitivesFor` (merge
+groups, seating and bridge cells included) and the authored solid of every smooth piece, so collision
+cannot disagree with the model. A piece is vertices and outward faces, the form the game's own convex
+solids take, so it needs no conversion. Lattice cells are hulled in integers with exact predicates, so
+a piece and its reproducibility never turn on a float tolerance; see `src/latticeHull.ts`,
+`convexHull`, and `src/voxelPieces.ts`, `voxelPieces`.
+
+A hull must leave an opening open: it may not enter the volume of an empty cell that is reachable
+from outside the model, unless that cell touches the solid, so a gap under a raised chassis stays a
+gap and no hull stands off its solid by more than one grain. A sealed hollow cannot be entered, so it
+may fill. A cell set that fails this is cut on a lattice plane and each side is hulled again; see
+`src/occupancy.ts`, `Occupancy`, and `src/voxelPieces.ts`, `auditFit`. A set still failing at the
+depth cap becomes greedily merged boxes of its own cells rather than failing the export. Boxes would
+turn a continuous face into stair steps a walker can climb, so a box whose exposed tops all come from
+triangles steeper than the walkable slope is marked `steep`, and a box never mixes the two kinds of
+top. The slope is read from the triangles the voxelizer sampled each cell from, not from the cells
+around it; see `src/topClasses.ts`. Depth and walkable slope are content; see
+`models/measures/vehicle-collision-pieces.libsonnet`.
+
 Tools resolve item identity and supply authored masses before export. Export places the
 supplied centres and physical instances, and carries a part's item when the tool names
 one; it does not select gameplay items or derive an atom's weight from its shape. This
