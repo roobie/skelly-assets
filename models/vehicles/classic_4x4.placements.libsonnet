@@ -15,9 +15,10 @@ local engineSites = engine.sites('v8_petrol', [1.25, 0.49, 0], 'assembly');
 local forward(id) = local at = [x.at for x in engineSites if x.id == id][0]; { at: [at[0] + ownEngine.forward, at[1], at[2]] };
 // A door mirror's mount stands at the front foot of the door's glass, on the door's stepped skin across the car and on
 // voxel lines along and up it: a voxel under the waist, so its arm meets the top of the door's skin, and a voxel clear
-// behind the A-pillar's foot, which runs back over the door's front to 0.46 m at the waist, in the voxel copy as in the
-// smooth one. Opening carries it back and out, away from the pillar.
-local mirrorX = 0.375;
+// behind the A-pillar's foot, in the voxel copy as in the smooth one. Its housing stands outboard of the line of the
+// door's hinge pins, on the body's outer face, and stays outboard of it through the door's swing, so it clears the
+// pillar and the wing, which stand inboard of that line.
+local mirrorX = 0.5;
 local mirrorY = s.waist - k.grain;
 {
   title: 'Classic 4x4',

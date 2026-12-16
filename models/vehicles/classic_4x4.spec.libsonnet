@@ -8,7 +8,9 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   // The arches are round-topped. Their crown stands a little over the early two-door's, so the tyres clear it at full
   // bump and the front ones at full lock.
   rearAxle: -1.2, frontAxle: 1.34, arch: 0.46, archTop: 0.88, archRound: true,
-  cowl: 0.6, aPost: 0.7, aLean: 0.2,
+  // The A-pillar is the early two-door's slim one, standing back only as far as the windscreen it holds, whose glass is
+  // drawn thicker than it is; the door's glass runs forward to it (`changes/`).
+  cowl: 0.6, aPost: 0.7, aLean: 0.2, aPillarBack: self.cowl,
   bRear: -0.62, bFront: -0.52, rearDoor: -0.74, rearDoorArch: -0.74,
   // The side glass runs from the door back to a wide C-pillar, which leans forward to the roof and carries an air vent
   // at its foot; the sliding pane's frame splits the glass a little behind its middle.
