@@ -4,7 +4,7 @@ local s = import 'military_ambulance.spec.libsonnet';
 local id = 'military_ambulance';
 {
   title: 'Military ambulance',
-  sites: m.truckFittings(site.kit, s) + [
+  sites: m.truckSites(s) + [
     site.one('box_floor', id + '_box_floor'),
     site.one('box', id + '_box'),
     site.one('rear_step', id + '_rear_step'),
