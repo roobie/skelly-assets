@@ -17,6 +17,11 @@ export interface VoxelSource {
   /** Part-local metres, three numbers per vertex. */
   readonly positions: ArrayLike<number>;
   readonly indices: ArrayLike<number>;
+  /**
+   * For a triangle whose slope is not its own, the triangle to read the slope off instead (part-local metres): a
+   * terraced copy's tread, read by the incline it was authored with.
+   */
+  readonly inclines?: ReadonlyMap<number, readonly [Vec, Vec, Vec]>;
 }
 
 export interface VoxelBuffers {
@@ -929,7 +934,14 @@ const sample = (solids: readonly VoxelSource[], { grain, origin }: Lattice, box:
     hits,
     /** A triangle of source `index` as it was sampled: float32 vertices in the lattice's frame, promoted to double. */
     triangle: (index: number, id: number): SampledTriangle => {
-      const { positions, indices } = locals[index]!;
+      const { positions, indices, inclines } = locals[index]!;
+      const incline = inclines?.get(id);
+      if (incline) {
+        return incline.map(
+          (vertex) =>
+            vertex.map((coordinate, axis) => Math.fround(Math.fround(coordinate) - origin[axis]!)) as unknown as Vec,
+        ) as unknown as SampledTriangle;
+      }
       return [0, 1, 2].map((corner) => {
         const vertex = indices[id * 3 + corner]! * 3;
         return [positions[vertex]!, positions[vertex + 1]!, positions[vertex + 2]!] as Vec;

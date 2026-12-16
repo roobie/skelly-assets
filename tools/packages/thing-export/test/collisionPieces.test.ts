@@ -354,6 +354,22 @@ describe('convex collision pieces of drawn voxels', () => {
       return { set, boxes: set.pieces.filter(({ fallback }) => fallback) };
     };
 
+    // A terraced copy draws level treads, which read walkable as drawn; the slope it slides by is the authored one.
+    const terracedIncline = (degrees: number): Solid[] =>
+      incline(degrees, 0).map((solid) =>
+        solid.kind === 'extruded-polygon' ? { ...solid, display: { ...solid.display, terrace: 2 } } : solid,
+      );
+    it.each([
+      { degrees: 60, steep: true },
+      { degrees: 30, steep: false },
+    ])('reads a terraced face by the $degrees degrees it was authored with', ({ degrees, steep }) => {
+      const { set, boxes } = boxesOfCells(terracedIncline(degrees));
+      expect(boxes.length).toBeGreaterThan(0);
+      expect(kinds(set, 'primary steep') > 0).toBe(steep);
+      expect(boxes.some((box) => box.steep)).toBe(steep);
+      expect(kinds(set, 'primary walkable') > 0).toBe(true);
+    });
+
     // The turns put the fall off the lattice axes; the shifts, the unit and the part's distance from its origin change
     // what the float32 vertices carry.
     const placements = [

@@ -21,8 +21,13 @@ import {
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
 import { type DisplayItem, displayItems } from '@skelly/construct/shapes/display.ts';
-import { boundsOfPoints, localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
+import {
+  boundsOfPoints,
+  clippedExtrudedPolygonPolyhedron,
+  localSolidBounds,
+} from '@skelly/construct/shapes/geometry.ts';
 import { displayBevel, meshForSolid, meshForSolidGroup, terracedMesh } from '@skelly/construct/shapes/mesh.ts';
+import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Solid, Vec2 } from '@skelly/construct/shapes/solid.ts';
 import type { TerraceLattice } from '@skelly/construct/shapes/terrace.ts';
 import { surfaceOf } from '@skelly/thing-core/materials';
@@ -43,6 +48,7 @@ import type {
 import { featureFitsGrain } from './featureFit.ts';
 import { partMounts } from './mounts.ts';
 import { matrixOf, prepareSkin, preserveSkinFace, SkinError, skinPoints } from './skin.ts';
+import { type InclineTriangle, terraceInclines } from './terraceIncline.ts';
 import { fillVoxels, voxelize } from './voxelize.ts';
 
 const ASSET_FILE = /^assets\/models\/[a-z0-9_-]+\.glb$/;
@@ -138,16 +144,56 @@ export const terraceLattice = (
  * authored, never the bevelled display mesh. A bevel is cosmetic, and at a voxel's size its chamfers would notch every
  * edge two solids share and shave box corners, leaving see-through lines. This is the one place that decides it.
  */
-export const voxelSourceOf = (item: DisplayItem, lattice: TerraceLattice | undefined, revolveFacets?: number) => {
+export const voxelSourceOf = (
+  item: DisplayItem,
+  lattice: TerraceLattice | undefined,
+  revolveFacets?: number,
+): { mesh: TriangleMesh; inclines?: ReadonlyMap<number, InclineTriangle> } => {
   if (item.merged) {
     // A group is welded into one mesh before it is sampled, so its members have no outlines of their own to step.
     const terracing = item.solids.find((solid) => solid.display?.terrace !== undefined);
     if (terracing) {
       throw new Error(`Solid "${terracing.id}" terraces inside merge group "${item.id}"; a merged solid cannot.`);
     }
-    return meshForSolidGroup(item.solids);
+    return { mesh: meshForSolidGroup(item.solids) };
   }
-  return (lattice && terracedMesh(item.solids[0]!, lattice)) ?? meshForSolid(item.solids[0]!, 0, revolveFacets);
+  const solid = item.solids[0]!;
+  const terraced = lattice && terracedMesh(solid, lattice);
+  if (terraced) {
+    // The steps decide which voxels fill; the slope a walker slides by is the one the solid was authored with.
+    const shape = solid.kind === 'extruded-polygon' ? clippedExtrudedPolygonPolyhedron(solid) : undefined;
+    return { mesh: terraced, ...(shape ? { inclines: terraceInclines(shape, terraced) } : {}) };
+  }
+  return { mesh: meshForSolid(solid, 0, revolveFacets) };
+};
+
+/** A display item's voxel source in metres, or none for an item that draws nothing. */
+export const voxelSourceInMetres = (
+  item: DisplayItem,
+  lattice: TerraceLattice | undefined,
+  metresPerUnit: number,
+  revolveFacets?: number,
+): { positions: Float32Array; indices: Uint32Array; inclines?: ReadonlyMap<number, InclineTriangle> } | undefined => {
+  const { mesh, inclines } = voxelSourceOf(item, lattice, revolveFacets);
+  if (mesh.triangleCount === 0 || mesh.indices.length === 0) {
+    return undefined;
+  }
+  const scale = (vertex: Vec3): Vec3 => [
+    vertex[0] * metresPerUnit,
+    vertex[1] * metresPerUnit,
+    vertex[2] * metresPerUnit,
+  ];
+  return {
+    positions: mesh.positions.map((x) => x * metresPerUnit),
+    indices: mesh.indices,
+    ...(inclines
+      ? {
+          inclines: new Map(
+            [...inclines].map(([id, [p, q, r]]): [number, InclineTriangle] => [id, [scale(p), scale(q), scale(r)]]),
+          ),
+        }
+      : {}),
+  };
 };
 
 /** Part-definition tag that asks a voxelized export for the finer `voxelDetailGrain`. */
@@ -750,12 +796,7 @@ const writeGlb = (input: GlbExportInput, smoothPrimitives: SmoothPrimitives = 'p
           ? undefined
           : partVoxelGrain(part.def, { ...input, voxelGrain: input.voxelGrain }, metresPerUnit);
       const lattice = grain === undefined ? undefined : terraceLattice(part.placed, grain, metresPerUnit);
-      drawn = itemsOf(part).map((item) => {
-        const mesh = voxelSourceOf(item, lattice, input.revolveFacets);
-        return mesh.triangleCount === 0 || mesh.indices.length === 0
-          ? undefined
-          : { positions: mesh.positions.map((x) => x * metresPerUnit), indices: mesh.indices };
-      });
+      drawn = itemsOf(part).map((item) => voxelSourceInMetres(item, lattice, metresPerUnit, input.revolveFacets));
       drawnMeshes.set(part.id, drawn);
     }
     return drawn;
