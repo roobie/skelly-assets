@@ -7,7 +7,7 @@ local s = import 'army_jeep.spec.libsonnet';
   title: 'Army 4x4',
   sites: [
     one('frame', 'army_jeep_frame'),
-    one('tub', 'army_jeep_tub'),
+    one('tub', 'army_jeep_tub', openings={ entry_near: null, entry_far: null }),
     one('bonnet', 'army_jeep_bonnet'),
     one('grille', 'army_jeep_grille'),
     one('windscreen', 'army_jeep_windscreen'),
@@ -32,7 +32,6 @@ local s = import 'army_jeep.spec.libsonnet';
   + pair('rear_wheel', 'wheel_military_16', [s.rearAxle, s.hub, s.wheelZ])
   + pair('front_wing', 'army_jeep_front_wing')
   + pair('rear_fender', 'army_jeep_rear_fender')
-  + pair('side_rail', 'army_jeep_side_rail')
   + pair('front_seat', 'army_jeep_seat', [-0.26, s.floor, 0.3])
   + pair('rear_seat', 'army_jeep_seat', [-0.86, s.floor, 0.3])
   + pair('mirror', 'door_mirror', [s.cowl - 0.03, s.bonnetBack + 0.18, 0.62])

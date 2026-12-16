@@ -148,11 +148,14 @@ const OPEN = {
 };
 
 /**
- * The openings left open by design, as `owner/port` for each vehicle: a port bound to null. None stands today, so a
- * side that becomes open, or one that closes, changes this list.
+ * The openings left open by design, as `owner/port` for each vehicle: a port bound to null. A side that becomes open,
+ * or one that closes, changes this list.
  * @type {Record<string, string[]>}
  */
-const OPEN_PORTS = {};
+const OPEN_PORTS = {
+  // The open tub's cut-out has no closure.
+  army_jeep: ['tub/entry_far', 'tub/entry_near'],
+};
 
 /** @typedef {{ id: string; openings?: Record<string, string | null> }} Site */
 /** @type {Record<string, { sites?: Site[] }>} */
