@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'utility_4x4.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -43,7 +44,13 @@ local doorJambs(name, rear) = [
   k.doorJamb(name + '_head', rear, [s.waist, s.roof - 0.06], s.skinIn - lean),
 ];
 local tyre = [[-0.15, 0.22], [-0.15, 0.42], [-0.126, s.hub], [0.126, s.hub], [0.15, 0.42], [0.15, 0.22], [-0.15, 0.22]];
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+// A door's doorway, from the door's tail to its pins less its depth at them, because the door's inner face swings forward
+// into the cutout as it opens. The volume runs a grain deeper than the skin so it spans a collision lattice plane.
+local doorway(name, x0, x1, face) =
+  local pinZ = face + k.grain;
+  local inner = s.skinIn - k.grain;
+  opening.doors(name, { x: [x0 + k.doorTailGap(x1 - x0, pinZ - (s.skinIn - lean)), x1 - (pinZ - inner)], y: [s.floor, s.waist], inner: inner, outer: s.skin }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   k.compound('utility_4x4_wheel', 45, [
     k.turned('tyre', 'tyre', 'z', tyre) + { sides: 24 },
     k.turned('rim', 'rim', 'z', k.disc(0.22, -0.105, 0.105)) + { sides: 24 },
@@ -139,4 +146,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('drag_link', 'frame', [1.1, 0.48, -0.45], [1.5, 0.51, -0.42]),
     box('arm', 'frame', [1.06, 0.48, -0.42], [1.12, 0.56, -0.38]),
   ], finish) + { title: 'Utility 4x4 steering box' },
-])
+], 'utility_4x4_hull', doorway('front_door', -0.02, s.hoodBack, s.side) + doorway('rear_door', s.cabBack + 0.08, -0.06, s.skin)))

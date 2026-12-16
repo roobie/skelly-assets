@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local t = import 'truck-cab.libsonnet';
 local s = import 'light_tactical_vehicle.spec.libsonnet';
 local box = k.box;
@@ -91,7 +92,14 @@ local lugs = [
   for i in std.range(0, lugCount - 1)
 ];
 local rakeTop = s.roof - 0.06;
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+// A door's doorway, from the shut line's furthest forward face to the hinge less the door's depth at its pins, because
+// the door's inner face swings forward into the cutout as it opens. The volume runs a grain deeper than the lower skin
+// so it spans a collision lattice plane.
+local doorway(name, edge) =
+  local inner = s.lowerIn - k.grain;
+  local trailing = std.max(shutLine(edge).door(s.lowerSkin), shutLine(edge).door(inner));
+  opening.doors(name, { x: [trailing, edge.hinge - (leafOut - inner)], y: [s.floor, s.waist], inner: inner, outer: s.lowerSkin }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', 55, [
     k.turned('tyre', 'tyre', 'z', [[-0.16, 0.21], [-0.16, 0.4], [-0.128, 0.445], [0.128, 0.445], [0.16, 0.4], [0.16, 0.21], [-0.16, 0.21]]) + { sides: 24 },
     k.turned('rim', 'rim', 'z', k.disc(0.21, -0.12, 0.12)) + { sides: 24 },
@@ -216,4 +224,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('box', 'dark', [1.08, 0.62, -s.railZ + 0.08], [1.22, 0.74, -0.32]),
     box('drag_link', 'frame', [1.22, 0.62, -0.41], [1.56, 0.65, -0.38]),
   ], finish),
-])
+], id + '_hull', doorway('front_door', frontDoor) + doorway('rear_door', rearDoor)))
