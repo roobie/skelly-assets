@@ -57,40 +57,115 @@ const seedOf = (points: readonly Int3[]): [number, number, number, number] | und
   return d < 0 ? undefined : [a, b, c, d];
 };
 
-/** The hull's triangles, outward counter-clockwise, grown one point at a time over the faces each new point sees. */
+/** A triangle of the growing hull, with its plane and the points not yet inside the hull that lie beyond it. */
+interface HullFace {
+  readonly triangle: Triangle;
+  readonly normal: Int3;
+  readonly offset: number;
+  /** Indices of the points strictly beyond this face that no other face holds. */
+  readonly beyond: number[];
+  alive: boolean;
+}
+
+/**
+ * The hull's triangles, outward counter-clockwise, by quickhull: each point waits in the list of one face it lies
+ * strictly beyond, and a face's farthest point is the next one added, over the faces that see it. Only the points of the
+ * faces it replaces are tested against the new ones, so a point inside the hull costs a few tests, not one per face.
+ * A point on a face's plane but past its edge is strictly beyond the neighbour, so no tolerance is needed.
+ */
 const triangulate = (points: readonly Int3[], seed: readonly [number, number, number, number]): Triangle[] => {
-  const outward = (face: Triangle, inside: number): Triangle =>
-    orient(points[face[0]]!, points[face[1]]!, points[face[2]]!, points[inside]!) > 0
-      ? [face[0], face[2], face[1]]
-      : face;
+  const faceOf = (triangle: Triangle): HullFace => {
+    const [p, q, r] = triangle.map((index) => points[index]!) as [Int3, Int3, Int3];
+    const normal = crossOf(subtract(q, p), subtract(r, p));
+    return { triangle, normal, offset: dotOf(normal, p), beyond: [], alive: true };
+  };
+  const heightOver = (face: HullFace, index: number): number => dotOf(face.normal, points[index]!) - face.offset;
+  const outward = (triangle: Triangle, inside: number): Triangle =>
+    orient(points[triangle[0]]!, points[triangle[1]]!, points[triangle[2]]!, points[inside]!) > 0
+      ? [triangle[0], triangle[2], triangle[1]]
+      : triangle;
   const [a, b, c, d] = seed;
-  let faces: Triangle[] = [outward([a, b, c], d), outward([a, b, d], c), outward([a, c, d], b), outward([b, c, d], a)];
+  const stride = points.length;
+  /** The live face that owns each directed edge `from * stride + to`. */
+  const owner = new Map<number, HullFace>();
+  const own = (face: HullFace): void => {
+    const [p, q, r] = face.triangle;
+    owner.set(p * stride + q, face);
+    owner.set(q * stride + r, face);
+    owner.set(r * stride + p, face);
+  };
+  const first = [outward([a, b, c], d), outward([a, b, d], c), outward([a, c, d], b), outward([b, c, d], a)].map(
+    faceOf,
+  );
+  first.forEach(own);
   const seeded = new Set(seed);
-  for (const [index, point] of points.entries()) {
-    if (seeded.has(index)) {
+  for (const index of points.keys()) {
+    const holder = seeded.has(index) ? undefined : first.find((face) => heightOver(face, index) > 0);
+    holder?.beyond.push(index);
+  }
+  const pending = first.filter((face) => face.beyond.length > 0);
+  const all = [...first];
+  while (pending.length > 0) {
+    const face = pending.pop()!;
+    if (!face.alive) {
       continue;
     }
-    // A point outside the hull lies strictly beyond some face; one on a face's plane but past its edge is seen by the
-    // neighbour, so no tolerance is needed to find the faces it sees.
-    const seen = faces.filter(([p, q, r]) => orient(points[p]!, points[q]!, points[r]!, point) > 0);
-    if (seen.length === 0) {
-      continue;
+    let far = face.beyond[0]!;
+    for (const index of face.beyond) {
+      if (heightOver(face, index) > heightOver(face, far)) {
+        far = index;
+      }
     }
-    const edges = new Map<string, readonly [number, number]>();
-    for (const [p, q, r] of seen) {
+    // The faces the point sees are joined, so a walk from the face that holds it finds them all.
+    const seen = [face];
+    const marked = new Set<HullFace>(seen);
+    for (let at = 0; at < seen.length; at += 1) {
+      const [p, q, r] = seen[at]!.triangle;
       for (const [u, v] of [
         [p, q],
         [q, r],
         [r, p],
       ] as const) {
-        edges.set(`${u} ${v}`, [u, v]);
+        const next = owner.get(v * stride + u)!;
+        if (!marked.has(next) && heightOver(next, far) > 0) {
+          marked.add(next);
+          seen.push(next);
+        }
       }
     }
-    const horizon = [...edges.values()].filter(([u, v]) => !edges.has(`${v} ${u}`));
-    const kept = new Set(seen);
-    faces = [...faces.filter((face) => !kept.has(face)), ...horizon.map(([u, v]): Triangle => [u, v, index])];
+    const horizon: (readonly [number, number])[] = [];
+    for (const { triangle } of seen) {
+      const [p, q, r] = triangle;
+      for (const [u, v] of [
+        [p, q],
+        [q, r],
+        [r, p],
+      ] as const) {
+        if (!marked.has(owner.get(v * stride + u)!)) {
+          horizon.push([u, v]);
+        }
+      }
+    }
+    for (const gone of seen) {
+      gone.alive = false;
+      const [p, q, r] = gone.triangle;
+      owner.delete(p * stride + q);
+      owner.delete(q * stride + r);
+      owner.delete(r * stride + p);
+    }
+    const made = horizon.map(([u, v]) => faceOf([u, v, far]));
+    made.forEach(own);
+    for (const gone of seen) {
+      for (const index of gone.beyond) {
+        if (index !== far) {
+          made.find((fresh) => heightOver(fresh, index) > 0)?.beyond.push(index);
+        }
+      }
+    }
+    pending.push(...made.filter((fresh) => fresh.beyond.length > 0));
+    all.push(...made);
   }
-  return faces;
+  return all.filter((face) => face.alive).map(({ triangle }) => triangle);
 };
 
 const reduced = (normal: Int3): Int3 => {

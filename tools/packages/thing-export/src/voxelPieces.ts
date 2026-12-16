@@ -135,6 +135,22 @@ const edgeAxesOf = (hull: LatticeHull): { readonly axis: Int3; readonly low: num
   return [...axes.values()];
 };
 
+/**
+ * Narrows `range` to the z where `slope * z` stays below `limit` (`strict`) or at most `limit`: an integer inequality,
+ * so the bound is exact.
+ */
+const boundAlong = (range: { from: number; to: number }, slope: number, limit: number, strict: boolean): void => {
+  if (slope === 0) {
+    if (strict ? limit <= 0 : limit < 0) {
+      range.to = range.from - 1;
+    }
+  } else if (slope > 0) {
+    range.to = Math.min(range.to, strict ? Math.ceil(limit / slope) - 1 : Math.floor(limit / slope));
+  } else {
+    range.from = Math.max(range.from, strict ? Math.floor(limit / slope) + 1 : Math.ceil(limit / slope));
+  }
+};
+
 interface Overreach {
   readonly count: number;
   /** The bounds, in cells, of the cells counted. */
@@ -171,24 +187,24 @@ const overreachOf = (occupancy: Occupancy, hull: LatticeHull, limit: number): Ov
   const last: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (let x = low[0]; x < high[0] && count < limit; x += 1) {
     for (let y = low[1]; y < high[1] && count < limit; y += 1) {
-      for (let z = low[2]; z < high[2] && count < limit; z += 1) {
+      // Each plane bounds the cells of this column that it keeps apart from the hull, and those it holds wholly inside,
+      // to a range along z, so a column costs one pass over the planes instead of one per cell.
+      const [reach, within] = [
+        { from: low[2], to: high[2] - 1 },
+        { from: low[2], to: high[2] - 1 },
+      ];
+      for (const [at, { normal, offset }] of planes.entries()) {
+        const along = normal[0] * x + normal[1] * y;
+        boundAlong(reach, normal[2], offset - lows[at]! - along, true);
+        boundAlong(within, normal[2], offset - highs[at]! - along, false);
+      }
+      for (let z = reach.from; z <= reach.to && count < limit; z += 1) {
         const index = occupancy.indexOf(x, y, z);
         if (occupancy.exterior[index] === 0) {
           continue;
         }
-        let apart = false;
-        let inside = true;
-        for (const [at, { normal, offset }] of planes.entries()) {
-          const base = normal[0] * x + normal[1] * y + normal[2] * z;
-          if (base + lows[at]! >= offset) {
-            apart = true;
-            break;
-          }
-          if (base + highs[at]! > offset) {
-            inside = false;
-          }
-        }
-        if (apart || !(inside || (!occupancy.touchesSolid(index) && !apartByEdges(x, y, z)))) {
+        const inside = z >= within.from && z <= within.to;
+        if (!(inside || (!occupancy.touchesSolid(index) && !apartByEdges(x, y, z)))) {
           continue;
         }
         count += 1;
