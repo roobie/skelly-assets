@@ -10,7 +10,7 @@ local shaftRear = s.transferX - 0.2;
   // The engine is fitted as an assembly so each accessory is its own salvage, and the transfer case splits the drive:
   // the short shaft back to the rear axle and the front shaft forward under the engine.
   sites: site.adjust(
-    t.fittings(site.kit, id, s),
+    t.sites(id, s),
     drop=['engine'],
     over={ prop_shaft_0: { part: 'prop_shaft_short', at: [shaftRear - 0.6, s.shaftY, 0] } },
     add=engine.sites('v8_petrol_medium', [s.engineX, s.engineY, 0], 'assembly') + [

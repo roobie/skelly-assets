@@ -15,7 +15,7 @@ local loadOut = {
 };
 {
   title: 'Fire engine',
-  sites: t.fittings(site.kit, 'fire_engine', s) + [
+  sites: t.sites('fire_engine', s) + [
     site.one('body', 'fire_engine_body'),
     site.one('rear_wall', 'fire_engine_rear_wall'),
     site.one('water_tank', 'fire_engine_water_tank'),

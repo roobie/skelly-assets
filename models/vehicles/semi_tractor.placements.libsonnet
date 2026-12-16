@@ -7,7 +7,7 @@ local s = t.spec(import 'semi_tractor.spec.libsonnet');
   title: 'Semi tractor unit',
   // The twin stacks take the place of the cab's exhaust.
   sites: site.adjust(
-    t.fittings(site.kit, 'semi_tractor', s),
+    t.sites('semi_tractor', s),
     drop=['exhaust'],
     add=[
       site.one('sleeper', 'semi_tractor_sleeper'),
