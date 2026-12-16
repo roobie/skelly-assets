@@ -22,11 +22,12 @@ local hatch = k.hatch(s.hatch.radius, s.hatch.thickness, s.hatch.open);
 local driverHatch = k.hatch(s.driverHatch.radius, s.driverHatch.thickness, s.driverHatch.open);
 // The roof is open under the hatches and inside the turret ring, so the open turret hatch looks down into the hull.
 // The cupola's ring is open as far as its hole, so its lid opens onto the hull below too.
+local driverHole = k.hatchHole(s.driverX, s.driverZ, s.driverHatch.radius);
 local cupolaHole = k.hatchHole(s.cupola.x, s.cupola.z, s.hatch.radius);
-local roofHoles = [k.hatchHole(s.driverX, s.driverZ, s.driverHatch.radius), k.ringHole(s.turretX, s.ring.inner), cupolaHole]
+local roofHoles = [driverHole, k.ringHole(s.turretX, s.ring.inner), cupolaHole]
                   + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]];
 // The driver climbs out forward, away from the turret.
-local driverHatch = opening.hatch('driver_hatch', k.hatchHole(s.driverX, s.driverZ, s.hatch.radius), s.roofTop, s.roof, [1, 0, 0], k.grain);
+local driverOpening = opening.hatch('driver_hatch', driverHole, s.roofTop, s.roof, [1, 0, 0], k.grain);
 frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   k.compound('apc_hull_belly', 1660, [
     k.xPrism('v_hull', 'paint', [[s.belly, -0.55], [0.8, -s.wall], [s.floor, -s.wall], [s.floor, s.wall], [0.8, s.wall], [s.belly, 0.55]], [s.rear, 2.81]),
@@ -51,7 +52,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
   ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull nose' },
   k.compound('apc_hull_roof', 790,
              k.holed(box('plate', 'paint', [s.rear, s.roof, -s.sideTop], [2.56, s.roofTop, s.sideTop]), roofHoles),
-             paint) + { title: 'APC hull roof' } + opening.ports([driverHatch]),
+             paint) + { title: 'APC hull roof' } + opening.ports([driverOpening]),
   k.compound('apc_hull_rear', 175, [
     box('sill', 'paint', [s.rear - 0.14, s.belly, -s.wall], [s.rear, 0.81, s.wall]),
     box('header', 'paint', [s.rear - 0.14, 2.19, -s.sideTop], [s.rear, s.roofTop, s.sideTop]),
