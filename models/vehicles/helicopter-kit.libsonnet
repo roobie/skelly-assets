@@ -267,8 +267,9 @@ local mainLegs(x, radius, width, z, top, root) = k.bothSides([
                { glass: 'glass-clear', frame: paint },
                motion=k.motion.hinge(pins, 'near', opens)),
   // The doorway a side door leaves, as far as an upright volume proves it, over the stretch `x` where the body's
-  // half-width hardly changes. The volume runs through the whole wall at the waist, `thick` deep. Above the waist the
-  // wall curves in, so the volume rises only while the door's wall still crosses the volume's inner plane by a cell.
+  // half-width hardly changes. Its height stops where the wall, curving in above the waist, no longer crosses a plane a
+  // cell inside the waist's inner face. Its depth reaches the wall's inner face at the top of that height, where the
+  // wall has curved furthest in, so the crossing spans the whole wall everywhere on the rectangle.
   // Both sides' ports are `<id>_near` and `<id>_far`.
   doorway(id, stations, x, grain, thick=0.075, square=2.4)::
     local sorted = ordered(stations);
