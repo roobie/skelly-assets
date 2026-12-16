@@ -190,22 +190,30 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
       local board = [face - 0.016, face];
-      local dial(n, z, y, r, needles) = [
+      // A white bar on a dial's face, out from `from` to `to` of the face's radius `r` at `angle` in degrees round from
+      // the dial's top toward +z: a needle from the middle, or a mark of the scale round the face's rim, which the eye
+      // reads a needle's place against where the 4 mm grain draws no figures.
+      local mark(id, y, z, r, angle, from, to, half) =
+        local at = [std.cos(angle * std.pi / 180), std.sin(angle * std.pi / 180)];
+        k.xPrism(id, 'needle', [
+          [y + from * r * at[0] + half * at[1], z + from * r * at[1] - half * at[0]],
+          [y + to * r * at[0] + half * at[1], z + to * r * at[1] - half * at[0]],
+          [y + to * r * at[0] - half * at[1], z + to * r * at[1] + half * at[0]],
+          [y + from * r * at[0] - half * at[1], z + from * r * at[1] + half * at[0]],
+        ], [board[0] - 0.008, board[0] - 0.004]);
+      // A dial's needles, each [name, angle], and the angles of its scale's marks.
+      local dial(n, z, y, r, needles, scale) = [
         k.turned('bezel_' + n, 'bezel', 'x', k.annulus(r - 0.006, r, board[0] - 0.008, board[0]), [0, y, z]),
         k.turned('face_' + n, 'dial', 'x', k.disc(r - 0.006, board[0] - 0.004, board[0]), [0, y, z]),
       ] + [
-        local at = [std.cos(needle[1]), std.sin(needle[1])];
-        local reach = 0.8 * (r - 0.006);
-        local w = 0.004;
-        k.xPrism('needle_' + needle[0], 'needle', [
-          [y + w * at[1], z - w * at[0]],
-          [y + reach * at[0] + w * at[1], z + reach * at[1] - w * at[0]],
-          [y + reach * at[0] - w * at[1], z + reach * at[1] + w * at[0]],
-          [y - w * at[1], z + w * at[0]],
-        ], [board[0] - 0.008, board[0] - 0.004])
-        // `needle[1]` is its angle in the board's (up, near) plane.
+        mark('needle_' + needle[0], y, z, r - 0.006, needle[1], 0, 0.8, 0.004)
         for needle in needles
+      ] + [
+        mark('scale_' + n + '_' + i, y, z, r - 0.006, scale[i], 0.65, 0.9, 0.003)
+        for i in std.range(0, std.length(scale) - 1)
       ];
+      // A scale of `count` marks evenly from `from` to `to` degrees.
+      local sweep(from, to, count) = [from + (to - from) * i / (count - 1) for i in std.range(0, count - 1)];
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
       local centreY = 0.98;
       // The six warning lamps, top to bottom; which lamp is which colour is not sourced.
@@ -216,15 +224,15 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       }, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
-      ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 0.7]])
-      // The second dial carries the water temperature's needle and the fuel's.
-      + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', 1.9], ['fuel', -1.9]])
+      ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 40]], sweep(-135, 135, 9))
+      // The second dial carries the water temperature's needle and the fuel's, each over its own half of the face.
+      + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', -90], ['fuel', 60]], sweep(-150, -30, 3) + sweep(30, 150, 3))
       + [
         k.turned('lamp_' + i, lamps[i], 'x', k.disc(0.006, board[0] - 0.006, board[0]), [0, nacelle.board[1] - 0.012 - 0.016 * i, driver])
         for i in std.range(0, std.length(lamps) - 1)
       ]
       // The clock on the left of the centre, and the blanks for three more instruments.
-      + dial('clock', -0.135, centreY, 0.035, [['hours', 2.2], ['minutes', 0.3]])
+      + dial('clock', -0.135, centreY, 0.035, [['hours', 126], ['minutes', 17]], sweep(0, 270, 4))
       + [
         k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
         for i in [0, 1, 2]
