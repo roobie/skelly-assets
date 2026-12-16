@@ -100,8 +100,10 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['helicopter'] } }, [
              + frontPins,
              { glass: 'glass-clear', frame: s.paint, accent: s.accent },
              motion=k.motion.hinge(frontPins, 'near', s.frontDoorOpens)) + { title: 'Air ambulance front door' },
+  // The head stands the kit's seam off the roof's lower edge, as every other helicopter door does: the roof and the head
+  // are sliced at different stations, so their edges at the roof line step past each other by a fraction of a millimetre.
   k.compound('air_ambulance_sliding_door', 38,
-             skin('head', 'paint', [s.doorRear + 0.035, s.doorMid - 0.035], [s.roofArc, 40])
+             skin('head', 'paint', [s.doorRear + 0.035, s.doorMid - 0.035], [s.roofArc + h.seam, 40])
              + skin('pane', 'glass', [s.doorRear + 0.14, s.doorMid - 0.14], [40, 62], 48)
              + skin('stile_rear', 'paint', [s.doorRear + 0.035, s.doorRear + 0.14], [40, 62])
              + skin('stile_front', 'paint', [s.doorMid - 0.14, s.doorMid - 0.035], [40, 62])
