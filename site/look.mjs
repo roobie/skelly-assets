@@ -6,10 +6,11 @@
 // top-down game's sizes, voxel and smooth, where only colour and the tops of things carry an item. A look can ask for
 // another set of views and for only some of a vehicle's sites (lookOptions.mjs), to show what opens at its stop, so a
 // door's swing is reviewed where it ends, and to draw the smooth copy instead of the voxels (docs/decisions/0020-smooth-copy.md), so both forms compare from one camera.
-// tools/model-sheet.mjs drives it headless through `window.look`; opened with `?id=a,b` it shows those tiles in the
-// page, and `&views=`, `&sites=a,b`, `&stop=open` and `&smooth` ask as the tool does. Its picker writes
-// the ids it picks into `?id=`, and asked nothing the page shows a few of the day's models (lookOptions.mjs, lookedIds).
-/** @import { LookOptions } from '../tools/look.mjs' */
+// tools/model-sheet.mjs drives it headless through `window.look`, and tools/driver-view.mjs through `window.lookFrom`,
+// which draws what an eye inside the entry sees; opened with `?id=a,b` it shows those tiles in the page, and
+// `&views=`, `&sites=a,b`, `&stop=open` and `&smooth` ask as the tool does. Its picker writes the ids it picks into
+// `?id=`, and asked nothing the page shows a few of the day's models (lookOptions.mjs, lookedIds).
+/** @import { EyeLook, LookOptions } from '../tools/look.mjs' */
 /** @import { ShowableEntry, ShowcaseModel, ShownSite, VehicleEntry } from './render.mjs' */
 /** @import { Drawer, LookedView } from './tile.mjs' */
 import * as THREE from 'three';
@@ -34,6 +35,7 @@ import {
   wornEntry,
 } from './render.mjs';
 import {
+  drawEye,
   drawOverhead,
   drawView,
   gridCell,
@@ -173,6 +175,36 @@ export async function look(id, size, { views = 'review', sites = [], stop = null
 }
 
 window.look = look;
+
+// How far past the entry the road reaches all round, in metres: past where a seated eye's view of it ends, so the
+// bonnet's edge, not the road's, bounds it.
+const ROAD_REACH = 30;
+
+// What an eye sees of one entry at rest, `size` pixels square, as a PNG data URL: a first-person view from a point the
+// caller fixes, so views of the same seat drawn at different commits match. The entry stands on a road of metre cells
+// at its whole's ground, which is where a seated eye judges how much of the road ahead it sees; kept `sites` stand where
+// they stand in the whole, on the same road.
+/**
+ * @param {string} id
+ * @param {number} size
+ * @param {EyeLook} view
+ */
+export async function lookFrom(id, size, { name, eye, toward, fov, sites = [] }) {
+  const whole = (await ready).byId.get(id);
+  if (!whole) throw new Error(`${id} is no model, vehicle or assembly of the built tree`);
+  const entry = keepSites(whole, sites);
+  const obj = stillInstance(await loadEntry(entry), entry);
+  const ground = new THREE.Box3().setFromObject((await loadEntry(whole)).scene);
+  const road = groundGrid(ground.expandByVector(new THREE.Vector3(ROAD_REACH, 0, ROAD_REACH)), 1);
+  const { tile, g } = startTile(size, 1, 1);
+  const { stage } = drawer;
+  stage.add(obj, road);
+  drawEye(drawer, g, name, new THREE.Vector3(...eye), new THREE.Vector3(...toward), 0, 0, size, fov);
+  stage.remove(obj, road);
+  return tile.toDataURL('image/png');
+}
+
+window.lookFrom = lookFrom;
 
 const SUGGESTION_LIMIT = 40; // ids the picker lists at once; typing narrows them
 
