@@ -371,21 +371,21 @@ function inFrame({ position, normal, up }, [x, y, z]) {
 }
 
 /**
- * The clocks where sites' swings stay clear, other than rest and the stop.
+ * The clocks sites moving as one stop at when opened: the stop, and wherever any one's swing stays clear, rest included,
+ * since a swing clear only at rest leaves the closure shut in its opening.
  * @param {readonly ModelSite[]} sites
  * @returns {number[]}
  */
-const clears = (sites) =>
-  [...new Set(sites.flatMap(({ swing }) => (swing?.clear === undefined ? [] : [swing.clear])))].filter(
-    (clock) => clock !== 0 && clock !== 1,
-  );
+const stopsOf = (sites) => [
+  ...new Set([1, ...sites.flatMap(({ swing }) => (swing?.clear === undefined ? [] : [swing.clear]))]),
+];
 
 /**
- * Every clock a site stands at: rest, its stop, and where its swing stays clear if that is another.
+ * Every clock a site stands at: rest and where it stops.
  * @param {ModelSite} site
  * @returns {number[]}
  */
-const clockSet = (site) => [0, 1, ...clears([site])];
+const clockSet = (site) => [...new Set([0, ...stopsOf([site])])];
 
 /** @template T @param {readonly (readonly T[])[]} lists @returns {T[][]} */
 const product = (lists) =>
@@ -501,10 +501,11 @@ function vehicleProblems(vehicle, sites, entries) {
     const set = carried(sites, members);
     const ids = new Set(set.map(({ id }) => id));
     const movers = set.filter((site) => motionOf(site) !== undefined);
-    // A rider that is no member of the closure is a fitting of its own, saved at its own clock.
+    // A rider that is no member of the closure is a fitting of its own, saved at its own clock. It is never a member of
+    // another closure, whose coupling this would lose: see `tools/placements.mjs`, `nestedProblems`.
     const riders = movers.filter((site) => !members.has(site.id));
     // The members are coupled, so a game stops them together where any one of them would touch something.
-    const closureClears = clears(shut);
+    const closureStops = stopsOf(shut);
     const volume = opening.envelope;
     /**
      * @param {string} rule
@@ -556,13 +557,16 @@ function vehicleProblems(vehicle, sites, entries) {
     const independent =
       closure === null
         ? []
-        : [1, ...closureClears].flatMap((clock) => product(riderClocks).map((chosen) => clocksOf(clock, chosen)));
-    const shared = closureClears.map((clock) =>
-      clocksOf(
-        clock,
-        riders.map((site) => /** @type {const} */ ([site.id, clock])),
-      ),
-    );
+        : closureStops.flatMap((clock) => product(riderClocks).map((chosen) => clocksOf(clock, chosen)));
+    // The full stop has every rider's ends among the independent poses already.
+    const shared = closureStops
+      .filter((clock) => clock !== 1)
+      .map((clock) =>
+        clocksOf(
+          clock,
+          riders.map((site) => /** @type {const} */ ([site.id, clock])),
+        ),
+      );
     const intrusion = [...independent, ...shared].flatMap((clocks) =>
       standing(
         'the open assembly stands in the opening',

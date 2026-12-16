@@ -294,6 +294,18 @@ test('the members of a coupled closure cover the opening together though neither
   );
 });
 
+test('a member clear only at rest stops the whole closure shut, so it stands in the opening', () => {
+  const free = entry(solid(box([INNER, -0.5, -0.4], [OUTER, 0.5, 0])), { motion: motion(hinge(-90)) });
+  const stuck = vehicle({
+    models: { door: entry(solid(box([INNER, -0.5, 0], [OUTER, 0.5, 0.4])), { motion: motion(hinge(-90)) }), free },
+    sites: [{ id: 'free', part: 'free', swing: { clear: 0 } }],
+  });
+  assert.match(
+    problems(bindTo(stuck, ['door', 'free'])),
+    /the open assembly stands in the opening \(door at 0, free at 0\)/,
+  );
+});
+
 test('a member riding another is posed on the closure clock, never shut beside an open carrier', () => {
   // A jamb panel and a free panel riding it both slide off the doorway along the wall. Coupled they clear it together;
   // a free panel at its own rest on the opened jamb would stand in the doorway, and opened on the shut jamb leave a gap.
