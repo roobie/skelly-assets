@@ -3,7 +3,7 @@ local s = import 'classic_small_car.spec.libsonnet';
 {
   title: 'Classic small car',
   sites: [
-    site.one('shell', 'classic_small_car_shell'),
+    site.one('shell', 'classic_small_car_shell', openings=site.doors(['door'])),
     site.one('windscreen', 'classic_small_car_windscreen'),
     site.one('bonnet', 'classic_small_car_bonnet'),
     site.one('grille', 'classic_small_car_grille'),

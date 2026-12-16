@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'technical.spec.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -9,7 +10,13 @@ local grain = k.grain;
 // The pins stand that gap clear of the valance below them as they turn.
 local tailgatePins = k.hingePins('hinge', 'z', [s.rear - grain - k.swingGap, s.deckBottom, s.panelIn - grain], [s.rear - grain - k.swingGap, s.deckBottom, -s.panelIn + grain]);
 local finish = { paint: 'paint-olive', cream: 'paint-cream', rust: 'scrap-rusted', rustred: 'rust-red', frame: 'steel-grey', dark: 'steel-spall-black', trim: 'paint-charcoal', glass: 'glass-clear', floor: 'wood-pine', steel: 'steel-parkerized' };
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+// The doorway starts at the door's tail, because the cab's jamb closes the gap behind it, and stops short of the door's
+// pins by the door's depth at them, because the door's inner face swings forward into the cutout as it opens. The
+// volume runs a grain deeper than the door so it spans a collision lattice plane.
+local doorwayInner = s.skinIn - grain;
+local doorTail = s.doorRear + k.doorTailGap(s.doorFront - s.doorRear, s.skin + grain - s.skinIn);
+local doorways = opening.doors('door', { x: [doorTail, s.doorFront - (s.skin + grain - doorwayInner)], y: [s.floor, s.waist], inner: doorwayInner, outer: s.skin }, grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   k.compound('technical_frame', s.frameMass, [
     box('cross_front', 'frame', [s.nose - 0.14, 0.44, -0.34], [s.nose, 0.58, 0.34]),
     box('cross_mid', 'frame', [-0.1, 0.44, -0.34], [0.0, 0.58, 0.34]),
@@ -157,4 +164,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
     box('drag_link', 'frame', [1.28, 0.44, -0.45], [1.54, 0.47, -0.42]),
     box('arm', 'frame', [1.26, 0.44, -0.42], [1.32, 0.5, -0.38]),
   ], finish) + { title: 'Technical steering box' },
-])
+], 'technical_cab', doorways))

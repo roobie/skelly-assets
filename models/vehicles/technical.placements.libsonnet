@@ -8,7 +8,7 @@ local wheel = 'wheel_235_75r15';
   title: 'Armed pickup truck',
   sites: [
     one('frame', 'technical_frame'),
-    one('cab', 'technical_cab'),
+    one('cab', 'technical_cab', openings=site.doors(['door'])),
     one('windows', 'technical_windows'),
     one('dashboard', 'technical_dashboard'),
     one('bonnet', 'technical_bonnet'),

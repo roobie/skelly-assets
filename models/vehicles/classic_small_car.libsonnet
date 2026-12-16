@@ -1,5 +1,6 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
@@ -27,7 +28,11 @@ local lidUnder(x) = 0.72 + (x + 1.82) * (s.waist - 0.72) / 0.5;
 local deckRear = aft(s.waist);
 local lidFront = deckRear - k.grain - clearance;
 local lidPins = k.hingePins('hinge', 'z', [lidFront, lidTop(lidFront) + k.grain, -0.35], [lidFront, lidTop(lidFront) + k.grain, 0.35]);
-frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
+// The doorway stops short of the door's pins by the door's depth at them, because the door's inner face swings forward
+// into the cutout as it opens. The volume runs a grain deeper than the door so it spans a collision lattice plane.
+local doorwayInner = doorInner - k.grain;
+local doorways = opening.doors('door', { x: [doorBack, s.doorFront - (doorPivot - doorwayInner)], y: [s.floor, s.waist], inner: doorwayInner, outer: s.body }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   k.compound('classic_small_car_shell', s.shellMass, [
     box('floor_pan', 'pan', [-1.3, 0.2, -s.body], [0.95, s.floor, s.body]),
     box('bulkhead', 'paint', [0.85, s.floor, -s.body], [0.95, s.waist, s.body]),
@@ -91,8 +96,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
   ] + bothSides([
     box('stay', 'dark', [s.rear + 0.04, 0.38, 0.4], [s.rear + 0.1, 0.43, 0.44]),
     box('overrider', 'bright', [s.rear - 0.01, 0.32, 0.32], [s.rear + 0.03, 0.5, 0.37]),
-  ]), { bright: 'steel-bright', dark: 'paint-charcoal' }) + { title: 'Classic small car rear bumper' },
-  k.compound('classic_small_car_dashboard', 8, [
+  ]), { bright: 'steel-bright', dark: 'paint-charcoal' }) + { title: 'Classic small car rear bumper' },  k.compound('classic_small_car_dashboard', 8, [
     box('panel', 'trim', [0.72, 0.62, -0.5], [0.85, s.waist - 0.01, 0.5]),
     box('column', 'trim', [0.5, 0.63, -0.3], [0.75, 0.69, -0.22]),
   ], { trim: 'plastic-black' }) + { title: 'Classic small car dashboard' },
@@ -102,4 +106,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, [
   k.compound('classic_small_car_rear_axle', 22, [
     box('beam', 'steel', [s.rearAxle - 0.04, s.hub - 0.04, -s.wheelZ + 0.06], [s.rearAxle + 0.04, s.hub + 0.04, s.wheelZ - 0.06]),
   ], { steel: 'steel-grey' }) + { title: 'Classic small car rear axle' },
-])
+], 'classic_small_car_shell', doorways))
