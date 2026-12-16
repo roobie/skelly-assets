@@ -118,7 +118,7 @@ const ENTERED = {
   police_helicopter: [...FRONT, ...REAR],
   military_transport_helicopter: [...sides('cabin_door'), ...sides('cockpit_door')],
   short_military_transport_helicopter: sides('cabin_door'),
-  air_ambulance: [...FRONT, ...sides('sliding_door')],
+  air_ambulance: [...FRONT, ...sides('sliding_door'), ...sides('clamshell_door')],
   heavy_cargo_helicopter: sides('crew_door'),
 };
 // The crew hatches a turret's lids shut, by the vehicle that carries the turret.
@@ -134,11 +134,6 @@ Object.assign(ENTERED, {
  */
 const OPEN = {
   minivan: Object.fromEntries(REAR.map((id) => [id, 'its slide is not modelled'])),
-  // Each half stops short of the centreline, so the shut pair leaves a seam down the cutout; closing it would change the
-  // drawing, so the owner chooses. A stretcher, not a seat, is loaded through it.
-  air_ambulance: Object.fromEntries(
-    sides('clamshell_door').map((id) => [id, 'the shut halves leave a seam down the middle of the cutout']),
-  ),
   // No seat is aft of the cockpit, so nothing is entered through the ramp.
   heavy_cargo_helicopter: { ramp: 'no seat is reached through the ramp' },
   // Each lid stands off the baked plate, so the shut closure leaves a gap in the cutout; moving a lid would change the
