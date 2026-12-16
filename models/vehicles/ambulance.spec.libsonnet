@@ -4,7 +4,7 @@ local van = import 'van-body.libsonnet';
 van.cab + van.loadFloor + {
   rear: -3.0, rearAxle: -1.98, panLow: 0.42,
   rearWheel: 'wheel_twin_225_75r16c', rearTubIn: 0.62,
-  slideRear: -1.1, bulkhead: false, rearGlass: true, slideGlass: true, sideDoorway: true,
+  slideRear: -1.1, bulkhead: false, rearGlass: true, slideGlass: true, sideDoorway: true, rearDoorway: true,
   shellMass: 880, paint: 'paint-white',
   bands: [{ finish: 'paint-red', y: [0.88, 1.02] }],
   box: {

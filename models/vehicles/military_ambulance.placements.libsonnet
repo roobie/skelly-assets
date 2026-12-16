@@ -6,7 +6,7 @@ local id = 'military_ambulance';
   title: 'Military ambulance',
   sites: m.truckSites(s) + [
     site.one('box_floor', id + '_box_floor'),
-    site.one('box', id + '_box'),
+    site.one('box', id + '_box', openings=site.doors(['rear_door'])),
     site.one('rear_step', id + '_rear_step'),
     site.one('beacon', 'beacon_blue', [0.08, s.boxTop + 0.05, 0]),
   ]

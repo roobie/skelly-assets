@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'military_ambulance.spec.libsonnet';
 local box = k.box;
 local bothSides = k.bothSides;
@@ -21,6 +22,17 @@ local rearDoorPins = k.hingePins('hinge', 'y', [back - 0.04, top - 0.35, rearDoo
 local windows = [{ n: '', x: [fore - 0.81, fore - 0.35] }, { n: '_aft', x: [back + 0.22, back + 0.68] }];
 // The stretcher rack stands toward the rear doors, so a stretcher slides straight in.
 local rack = [back + 0.36, back + 2.36];
+// Each leaf's volume stops short of its pins, at the box's outer edge, by the leaf's depth there, which its inner face
+// swings in toward.
+local rearDoorways = [
+  opening.endDoor('rear_door_' + side[0], {
+    z: std.sort([side[1] * 0.005, side[1] * (rearDoorHinge - (back + 0.03 - (back - 0.04)) - k.grain)]),
+    y: [deck + 0.04, top - 0.14],
+    inner: back + 0.05,
+    outer: back,
+  }, k.grain)
+  for side in [['near', 1], ['far', -1]]
+];
 frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, [
   // Stops inside the walls, which run down past it.
   k.compound('military_ambulance_box_floor', s.boxFloorMass, [
@@ -50,7 +62,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, [
       box('frame_low' + w.n, 'trim', [w.x[0] - 0.04, top - 0.84, s.boxSide], [w.x[1] + 0.04, top - 0.8, s.boxSide + 0.015]),
     ]
     for w in windows
-  ])), finish) + { title: 'Military ambulance box' },
+  ])), finish) + { title: 'Military ambulance box' } + opening.ports(rearDoorways),
   k.compound('military_ambulance_rear_door', s.doorMass, [
     box('skin', 'paint', [back - 0.03, deck + 0.04, 0.005], [back + 0.03, top - 0.14, s.boxSide - 0.2]),
     box('hinge_top', 'dark', [back - 0.05, top - 0.38, rearDoorHinge - 0.08], [back - 0.03, top - 0.32, rearDoorHinge]),
