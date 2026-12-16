@@ -2,6 +2,7 @@ local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
 local mk = import 'machine-kit.libsonnet';
+local opening = import 'opening.libsonnet';
 local s = import 'half_track.spec.libsonnet';
 local track = import 'track-kit.libsonnet';
 local wheelKit = import 'wheel-kit.libsonnet';
@@ -23,7 +24,9 @@ local bayEnd = s.cabDoor[0] - k.swingStandOff(s.cabDoor[1] - s.cabDoor[0], cabPi
 local rearPinX = s.rear - 0.03;
 local rearDoorPins = k.hingePins('hinge_pin', 'y', [rearPinX, 1.09, s.rearDoorZ], [rearPinX, 1.49, s.rearDoorZ], 'steel');
 local rearDoorGap = k.swingStandOff(2 * s.rearDoorZ, back - rearPinX);
-frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
+// The cab's doorways run a grain deeper than the plate so the volume spans a collision lattice plane.
+local doorways = opening.doors('cab_door', { x: [s.cabDoor[0], s.cabDoor[1] - (s.side + 0.03 - inner)], y: [s.floor + 0.02, s.doorTop], inner: inner - k.grain, outer: s.side }, k.grain);
+frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, opening.fit([
   // The armoured body round the cab and the open troop bay: its side plates, the rear plate round the door, the
   // scuttle under the windscreen and the floor. The cab's sides stop at the doors' height, the bay's run higher.
   k.compound('half_track_hull', 1650, [
@@ -163,4 +166,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
     box('bracket_' + i, 'paint', [[-2.6, -1.04][i], 1.23, s.side], [[-2.56, -1.0][i], 1.4, 1.07])
     for i in [0, 1]
   ], finish) + { title: 'Half-track mine rack' },
-] + track.classRows('band_light') + track.trackRows('half_track_track'))
+] + track.classRows('band_light') + track.trackRows('half_track_track'), 'half_track_hull', doorways))

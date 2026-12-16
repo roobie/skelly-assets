@@ -18,7 +18,7 @@ local bogieAt(i) = [(roadWheels[2 * i].at[j] + roadWheels[2 * i + 1].at[j]) / 2 
   // The engine and radiator are fitted as assemblies so each accessory is its own salvage. The transfer case splits the
   // drive: the short shaft forward under the engine to the steered axle, its own short shaft back to the rear axle.
   sites: [
-    one('hull', 'half_track_hull'),
+    one('hull', 'half_track_hull', openings=site.doors(['cab_door'])),
     one('hood', 'half_track_hood'),
     one('radiator_armour', 'half_track_radiator_armour'),
     one('windscreen', 'half_track_windscreen'),
