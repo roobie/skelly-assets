@@ -115,7 +115,10 @@ if the owner's collision reaches that face, so the face is authored on a lattice
 owner, rounded inward to the owner's collision lattice, since drawn voxels overspill authored faces by up to half a
 grain. Derivation keeps the hole and its volume from drifting apart; it is a convenience, and the check proves. Where
 the open closure stands in its own cutout, as a hinged door's thickness does at its hinge end or a folding leaf's stack
-at its jamb, the opening is the clear passage beside it, because that is all a game may admit through.
+at its jamb, the opening is the clear passage beside it, because that is all a game may admit through. A convex piece
+stands off the drawn voxels by up to a grain, so a door's own piece, and a frame piece at a stepped jamb, may reach into
+the cutout beyond what its boxes do. Declaring the clear passage the collision leaves there, a grain short at that end,
+is pending the owner's ruling on whether it amends the rule above that inaccurate collision is fixed at its cause.
 
 ## Rejected options
 

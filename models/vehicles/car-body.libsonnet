@@ -389,8 +389,9 @@ local pressings(id, title, s) = {
   // A door's doorway runs from the door's trailing edge to short of its pins, because the door's glass reaches this far
   // inboard of them and swings into the cutout as the door opens. It stops at the waist, where the door's skin does: a
   // grain higher the open door's glass already stands in the volume, and higher still the shut glass, leaning inboard,
-  // leaves the tested slab.
-  local doorway(trailing, pins) = { x: [trailing, pins - (s.side - s.glassIn)], y: [s.floor, s.waist], inner: s.skin, outer: s.side },
+  // leaves the tested slab. A grain more stops it short of the door's own convex collision piece, which stands off the
+  // drawn voxels by up to a grain into the cutout at the hinge end.
+  local doorway(trailing, pins) = { x: [trailing, pins - (s.side - s.glassIn) - grain], y: [s.floor, s.waist], inner: s.skin, outer: s.side },
   local doorways = std.flattenArrays([
     opening.doors(door, if door == 'front_door' then doorway(s.bFront, s.cowl) else doorway(s.rearDoorArch, rearDoorFront), grain)
     for door in doorIds(s)
