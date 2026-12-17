@@ -3,4 +3,6 @@
   frontAxle: 1.35, rearAxle: -1.35, drumRadius: 0.6, drumHalf: 0.85,
   deck: 0.98, side: 0.52, canopy: 2.9, hoodTop: 1.84,
   shellMass: 3070, paint: 'paint-crane-yellow',
+  // The radiator in the engine hood and the height of its foot, which the hood's inlet and outlet are cut to.
+  radiator: { part: 'radiator_small', foot: 1.34 },
 }
