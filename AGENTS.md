@@ -54,8 +54,9 @@ guess.
   pass's calls go on one dert review sheet, never a blocking question, and work that does not wait on them goes on
 - pull rule: harness, CI, tooling or records work starts only when a model being curated needs it, it is a defect on
   main, or the owner asked for it; otherwise it waits in the backlog
-- cost: a unit that changes a build says what it does to build time and output size, so the library's growth stays
-  visible PR by PR
+- cost: a unit that changes a build records what it does to build time and output size in its evidence, so the
+  library's growth stays visible PR by PR; one that changes what a consumer downloads also puts the size in its
+  change note (`changes/README.md`), since download size is what a consumer notices
 - cadence: every third merge to main an overarching review runs (below); each merge logs "drive: merge n of 3 since
   the review at <commit>" on `project/asset-library`
 
