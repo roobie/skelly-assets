@@ -42,11 +42,11 @@ local cut(f, size) = {
 };
 // A helmet round a turned skull of radius r with straight walls to yw and a dome hd high, cut `size` times as large
 // as authored, whose pieces `draw(c)` draws at cut c. Worn, it is seated as `seat` says, and drawn wide and tall
-// enough to hold the head there (`fit.fitting`); a `closed` one reaches under the chin.
+// enough to hold the head there (`fit.headStretch`); a `closed` one reaches under the chin.
 local helmet(id, mass, draw, skull, seat, closed, finish, size=1) =
   local r = skull.r, top = skull.yw + skull.hd;
   local side(c) = [[c.y(p[0]), c.r(p[1])] for p in skullSide(r, skull.yw, skull.hd)];
-  local f = fit.fitting(seat { y: size * seat.y }, function(st) fit.profilePlan(side(cut(st, size)), closed=closed), [0, size * top], helmetGrain);
+  local f = fit.headStretch(seat { y: size * seat.y }, function(st) fit.profilePlan(side(cut(st, size)), closed=closed), [0, size * top], helmetGrain);
   local c = cut(f, size);
   h.compound(id, mass, [h.turned('skull', 'hide', 'y', [[c.y(0), 0]] + side(c))] + draw(c), finish)
   + { anchors: f.anchorAt(id), voxelGrain: helmetGrain };

@@ -17,7 +17,7 @@ const evaluate = (expression) =>
 const grain = 0.004;
 
 test('a piece roomy enough already is drawn as authored', () => {
-  const f = evaluate(`local f = fit.fitting(fit.sight([0.19, 0.21]), drum(0.3, -0.2, 0.6), [-0.2, 0.6], ${grain});
+  const f = evaluate(`local f = fit.headStretch(fit.sight([0.19, 0.21]), drum(0.3, -0.2, 0.6), [-0.2, 0.6], ${grain});
     [f.across, f.up, f.down]`);
   assert.deepEqual(f, [1, 1, 1]);
 });
@@ -25,7 +25,7 @@ test('a piece roomy enough already is drawn as authored', () => {
 test('a tight piece is stretched until it holds the head', () => {
   const [across, up, down, holds] = evaluate(`
     local seat = fit.sight([0.19, 0.21]);
-    local f = fit.fitting(seat, drum(0.11, 0, 0.3), [0, 0.3], ${grain});
+    local f = fit.headStretch(seat, drum(0.11, 0, 0.3), [0, 0.3], ${grain});
     local points = fit.headPoints(seat, fit.headSlack(${grain}));
     [f.across, f.up, f.down, fit.holdsPoints(drum(0.11, 0, 0.3)(fit.stretch(seat.y, f.across, f.up, f.down)), points.above + points.below)]`);
   assert.ok(across > 1, `across ${across}`);
@@ -36,7 +36,7 @@ test('a tight piece is stretched until it holds the head', () => {
 
 test('a piece closed round the whole head reaches under the chin, standing on its foot as authored', () => {
   const [down, foot, underChin] = evaluate(`
-    local f = fit.fitting(fit.sight([0.19, 0.21]), drum(0.2, 0.1, 0.6), [0.1, 0.6], ${grain});
+    local f = fit.headStretch(fit.sight([0.19, 0.21]), drum(0.2, 0.1, 0.6), [0.1, 0.6], ${grain});
     [f.down, f.y(0.1), f.underChin]`);
   assert.ok(down > 1, `down ${down}`);
   assert.ok(Math.abs(foot - 0.1) < 1e-9, `foot at ${foot}`);
@@ -48,7 +48,7 @@ test('a raised piece draws its slit over the eyes and its brow anchor at the hai
   // head's top (bust.ts, avatar.libsonnet), so the brow stands that far over the eyes.
   const [slitMiddle, slitWidth, browOverSlit, browOverEyes] = evaluate(`
     local bust = import 'models/measures/bust.libsonnet';
-    local f = fit.fitting(fit.sight([0.19, 0.21]), drum(0.2, 0.1, 0.6), [0.1, 0.6], ${grain}), slit = f.band([0.19, 0.21]);
+    local f = fit.headStretch(fit.sight([0.19, 0.21]), drum(0.2, 0.1, 0.6), [0.1, 0.6], ${grain}), slit = f.band([0.19, 0.21]);
     [(slit[0] + slit[1]) / 2, slit[1] - slit[0], f.brow[1] - (slit[0] + slit[1]) / 2, bust.headHeight * (1 - bust.eyeShare) - bust.hairCover]`);
   assert.ok(Math.abs(slitWidth - 0.02) < 1e-9, `slit ${slitWidth} tall`);
   assert.ok(slitMiddle > 0.2, `slit raised with the foot, at ${slitMiddle}`);
@@ -58,7 +58,7 @@ test('a raised piece draws its slit over the eyes and its brow anchor at the hai
 test('a cap seated by its rim holds the head above the rim only', () => {
   const [down, rim, underRim] = evaluate(`
     local cap(f) = fit.profilePlan([[f.y(0), f.r(0.1)], [f.y(0.12), f.r(0.1)]]);
-    local f = fit.fitting({ y: 0, at: 'brow' }, cap, [0, 0.12], ${grain});
+    local f = fit.headStretch({ y: 0, at: 'brow' }, cap, [0, 0.12], ${grain});
     [f.down, f.y(0) - f.base, cap(f)(-0.01)]`);
   assert.equal(down, 1);
   assert.ok(Math.abs(rim - evaluate('fit.headroom(0).brow')) < 1e-9, `rim at ${rim}`);
@@ -71,7 +71,7 @@ test('a run crossing the seat is solved above and below together', () => {
   const [apartUp, up, down, holds] = evaluate(`
     local seat = fit.sight([0.19, 0.21]);
     local cone(f) = fit.profilePlan(f.path([[0.1, 0.16], [0.34, 0.08]]), closed=true);
-    local f = fit.fitting(seat, cone, [0.1, 0.34], ${grain});
+    local f = fit.headStretch(seat, cone, [0.1, 0.34], ${grain});
     local points = fit.headPoints(seat, fit.headSlack(${grain}));
     local apartUp = [g for g in std.range(256, 512) if fit.holdsPoints(cone(fit.stretch(seat.y, f.across, g / 256, 1)), points.above)][0] / 256;
     [apartUp, f.up, f.down, fit.holdsPoints(cone(fit.stretch(seat.y, f.across, f.up, f.down)), points.above + points.below)]`);
@@ -87,7 +87,7 @@ test('a piece whose halves cannot hold the head together is refused', () => {
         local seat = fit.sight([0.19, 0.21]);
         // Above the seat it holds the head only while the piece below is as authored; below, only once it is not.
         local plan(f) = function(y) fit.roundPlan(if (y > seat.y) == (f.down > 1) then 0 else 1);
-        fit.fitting(seat, plan, [0, 0.3], ${grain}).up`),
+        fit.headStretch(seat, plan, [0, 0.3], ${grain}).up`),
     /each solved against the other, still does not hold the head/,
   );
 });
@@ -121,7 +121,7 @@ test('the ring of hair the bust draws over the hairline is held where it stands'
 
 test('a piece that cannot hold the head however far it is stretched is refused', () => {
   assert.throws(
-    () => evaluate(`fit.fitting(fit.sight([0.19, 0.21]), drum(0.03, 0, 0.3), [0, 0.3], ${grain}).across`),
+    () => evaluate(`fit.headStretch(fit.sight([0.19, 0.21]), drum(0.03, 0, 0.3), [0, 0.3], ${grain}).across`),
     /cannot hold the head/,
   );
 });
@@ -178,4 +178,25 @@ test('a plan of walls holds what its nearest wall closes, and none of the head w
   assert.equal(behindVisor, false);
   assert.equal(above, null);
   assert.deepEqual(ellipse, [true, false, false]);
+});
+
+test('an open plan of walls holds what a gap between them leaves clear', () => {
+  const [closedGap, openGap, openPast] = evaluate(`
+    local walls = [fit.arcWall(0.1, -60, 60, 8, 0, 0.3), fit.arcWall(0.1, 120, 240, 8, 0, 0.3)];
+    [fit.wallsPlan(walls)(0.1)([0.2, 0]), fit.wallsPlan(walls, open=true)(0.1)([0.2, 0]), fit.wallsPlan(walls, open=true)(0.1)([0, 0.2])]`);
+  assert.equal(closedGap, false);
+  assert.equal(openGap, true);
+  assert.equal(openPast, false);
+});
+
+test('a plan of solids holds what lies in a box or a clipped prism', () => {
+  const held = evaluate(`
+    local h = import 'packages/thing-authoring-tool/compound.libsonnet';
+    local box = h.box('b', 's', [-0.1, 0, -0.1], [0.1, 0.2, 0.1]);
+    local wedge = h.prism('w', 's', 'x', [[0.2, -0.1], [0.2, 0.1], [0.3, 0]], -0.05, 0.05);
+    local cut = h.box('c', 's', [-0.1, 0.3, -0.1], [0.1, 0.4, 0.1]) + { clip: [{ normal: [1, 0, 0], offset: 0 }] };
+    local plan = fit.solidsPlan([box, wedge, cut]);
+    [plan(0.1)([0.05, 0.05]), plan(0.1)([0.15, 0]), plan(0.25)([0, 0]), plan(0.25)([0, 0.08]), plan(0.25)([0.08, 0]),
+     plan(0.35)([-0.05, 0]), plan(0.35)([0.05, 0])]`);
+  assert.deepEqual(held, [true, false, true, false, false, true, false]);
 });

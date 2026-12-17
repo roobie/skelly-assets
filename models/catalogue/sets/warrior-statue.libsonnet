@@ -19,7 +19,7 @@ local hand = import 'models/measures/hand.libsonnet';
 local plate = import 'models/kits/plate.libsonnet';
 // The statue has no clavicles, so its harness is carved whole rather than from the worn rows that share it with them.
 local harness = import 'models/kits/plate-harness.libsonnet';
-local armetSeat = import 'models/armet-seat.libsonnet';
+local armet = import 'models/armet.libsonnet';
 
 // How much larger than life the figure is cut.
 local k = 1.25;
@@ -170,7 +170,7 @@ local frames =
     plinth: frame(rot.id, [0, 0, 0]),
     harness: harness,
     pelvis: harness,
-    armet: frame(rot.mul(rot.y(pose.head.turn), rot.x(-pose.head.lift)), at(harness, [0, headJoint + armetSeat.base, 0])),
+    armet: frame(rot.mul(rot.y(pose.head.turn), rot.x(-pose.head.lift)), at(harness, [0, headJoint + armet.base, 0])),
     // The blade's flat faces forward.
     sword: frame(rot.y(90 + pose.sword.inward), at(right['palm-right'], palmFace)),
     shield: frame(shieldPalm.turn, at(shieldPalm, palmFace)),

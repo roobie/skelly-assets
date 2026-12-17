@@ -1,15 +1,12 @@
-// The catalogue head pieces that close round the head, worn by their brow anchor as the showcase dresses them
-// (models/dolls/player/doll.libsonnet), and how each meets the player bust's head, which tools/head-fit.mjs holds it
-// to: 'clear', a hollow shell none of whose surface may lie inside the head; 'hide', a solid piece the head fills, so
-// none of the head may show outside it; 'cap', a solid piece over the crown, which hides the head above the hairline
-// and leaves the face open. A piece that hangs parts below where its closure holds it, as a cap's chin strap, names
-// their slots under `clear`, and they must clear the head too. A piece seated by its brow anchor must be named here, in models/head-helmets.libsonnet or in
-// models/head-seats.libsonnet, so none goes unchecked.
-//
-// Named here are the rigid head pieces drawn to hold the head (worn-fit.libsonnet, `fitting`): those whose walls run
-// round the head's sides and back down past its eyes, closed or open at the face, which drawn as found would cut into
-// it. A rigid piece not yet drawn so is not named, so the checker does not hold it to a fit it was never given. Hoods
-// and coifs, cloth that drapes over the head rather than holding a shape round it, are never named.
+// Every rigid head piece that encloses the head, its walls running round the head's sides and back, closed or open at
+// the face: each is drawn to hold the head (worn-fit.libsonnet, `headStretch`) and worn by its brow anchor as the
+// showcase dresses it (models/dolls/player/doll.libsonnet). Each names how it meets the player bust's head, which
+// tools/head-fit.mjs holds it to: 'clear', a hollow shell none of whose surface may lie inside the head; 'hide', a
+// solid piece the head fills, so none of the head may show outside it; 'cap', a solid piece over the crown, which
+// hides the head above the hairline and leaves the face open. A piece that hangs parts below where it meets the head,
+// as a cap's chin strap, names their slots under `clear`, and they must clear the head too. A piece seated by its brow
+// anchor must be named here or in models/head-seats.libsonnet, so none goes unchecked. Hoods and coifs, cloth that
+// drapes over the head rather than holding a shape round it, are never named.
 {
   hardened_steel_heavy_close_helm: 'clear',
   hardened_steel_heavy_close_helm_visor_up: 'clear',
@@ -55,4 +52,9 @@
   dragonscale_helmet_visor_up: 'hide',
   oversized_dragonscale_helmet: 'hide',
   oversized_dragonscale_helmet_visor_up: 'hide',
+  riot_helmet: 'clear',
+  helmet_trooper: 'hide',
+  helmet_power: 'hide',
+  helmet_heavy: 'hide',
+  helmet_plate_armet: 'hide',
 }
