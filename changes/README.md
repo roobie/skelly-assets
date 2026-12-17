@@ -26,10 +26,10 @@ timings on the shared build host vary by a factor of two from load alone.
 
 A breaking note also says what a consumer must do, after a line `Upgrade:`. A consumer moves its pin over one or
 more releases in a single commit, with the changes the new assets need, so each release gathers its notes' steps
-into one "Upgrading from" list rather than leaving them to be dug out of the changes. A rename or merger needs no separate
-upgrade step because `renames.json` maps the old id to its current successor. If a released model has no successor,
-start an upgrade step with `Drop` and put its id in backticks. CI checks for that instruction because mentioning an
-id in another step leaves the consumer guessing whether the model still exists.
+into one "Upgrading from" list rather than leaving them to be dug out of the changes. A rename or merger needs no
+separate upgrade step because `renames.json` maps the old id to its current successor. If a released model has no
+successor, start an upgrade step with `Drop` and put its id in backticks. CI checks for that instruction because
+mentioning an id in another step leaves the consumer guessing whether the model still exists.
 
 ```md
 ---
