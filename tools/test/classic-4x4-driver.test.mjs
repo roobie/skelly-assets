@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
+import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import {
+  boundsOfPoints,
+  clipPolygon,
+  clippedExtrudedPolygonPolyhedron,
+  distanceFieldConvex,
+} from '../packages/construct/src/shapes/geometry.ts';
 
 /** @import { Authored } from './pieces.mjs' */
+/** @import { ClipPlane } from '../packages/construct/src/shapes/solid.ts' */
 /** @typedef {[number, number]} Point */
-/** @typedef {[number, number, number]} Vec3 */
+/** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 
 // What the Jsonnet below evaluates to, which is the models' own output, so it is typed by what this test reads of it.
 /**
@@ -21,6 +29,7 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
  *   headliner: number;
  *   steering: Authored[];
  *   steeringMotion: { kind: string; pins: string[]; turns: number };
+ *   steeringSmooth: boolean;
  *   column: Authored;
  *   pads: { left: Authored; right: Authored };
  *   bonnet: Authored[];
@@ -54,6 +63,7 @@ driver + {
   headliner: s.roof - 0.02,
   steering: placed('steering_wheel'),
   steeringMotion: rows[sites.steering_wheel.part].motion.stages[0],
+  steeringSmooth: std.get(rows[sites.steering_wheel.part].parts[0], 'smooth', false),
   column: piece('dashboard', 'column'),
   pads: { left: piece('dashboard', 'clutch_pad'), right: piece('dashboard', 'brake_pad') },
   bonnet: placed('bonnet'),
@@ -88,11 +98,52 @@ function outline(polygon, [u, v]) {
 }
 
 /**
- * The Euclidean distance from `p` to a box or a prism along z, negative inside it.
+ * The planes a piece is cut by, each keeping the side where dot(normal, p) <= offset.
+ * @param {Authored} piece
+ * @returns {ClipPlane[]}
+ */
+const clips = (piece) => (piece.kind === 'prism' ? /** @type {ClipPlane[]} */ (piece.clip ?? []) : []);
+
+/** @type {WeakMap<Authored, { corners: readonly Vec3[]; low: Vec3; high: Vec3; field: (p: Vec3) => number }>} */
+const cutSolids = new WeakMap();
+
+/**
+ * A z prism as the convex solid it draws once its planes cut it: its corners, the box round them and its distance field.
+ * @param {Authored} piece
+ */
+function cutSolid(piece) {
+  const known = cutSolids.get(piece);
+  if (known) return known;
+  if (piece.kind !== 'prism' || piece.axis !== 'z') return assert.fail(`piece ${piece.id} is not a z prism`);
+  const shape = clippedExtrudedPolygonPolyhedron({
+    id: piece.id,
+    kind: 'extruded-polygon',
+    axis: 'z',
+    profile: /** @type {Point[]} */ (piece.profile),
+    z: [piece.start, piece.end],
+    clip: clips(piece),
+  });
+  if (!shape) return assert.fail(`piece ${piece.id} is cut away to nothing`);
+  const [low, high] = boundsOfPoints(shape.vertices);
+  const solid = { corners: shape.vertices, low, high, field: distanceFieldConvex(shape) };
+  cutSolids.set(piece, solid);
+  return solid;
+}
+
+/**
+ * The Euclidean distance from `p` to a box or a prism along z, negative inside it. Where the box round a cut prism
+ * already stands more than `cap` off, that is all it says, as the piece is then too far to matter to the caller.
  * @param {Authored} piece
  * @param {Vec3} p
+ * @param {number} [cap]
  */
-function distance(piece, p) {
+function distance(piece, p, cap = Infinity) {
+  if (clips(piece).length > 0) {
+    const { low, high, field } = cutSolid(piece);
+    const off = Math.hypot(...perAxis((i) => Math.max(0, low[i] - p[i], p[i] - high[i])));
+    // Strictly past `cap`, so a cap of nought still measures a point on the box, which may lie on the solid.
+    return off > cap ? off : field(p);
+  }
   /** @type {[number, number][]} */
   const across =
     piece.kind === 'box'
@@ -110,6 +161,19 @@ function distance(piece, p) {
   const gaps = across.map(([low, high]) => Math.max(low, high));
   const outside = gaps.filter((gap) => gap > 0);
   return outside.length > 0 ? Math.hypot(...outside) : Math.max(...gaps);
+}
+
+/**
+ * The corners of a box or of a z prism, which every point of it lies between.
+ * @param {Authored} piece
+ * @returns {readonly Vec3[]}
+ */
+function corners(piece) {
+  if (piece.kind !== 'box') return cutSolid(piece).corners;
+  const [min, max] = [piece.min, piece.max];
+  return [min[0], max[0]].flatMap((x) =>
+    [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => /** @type {Vec3} */ ([x, y, z]))),
+  );
 }
 
 /**
@@ -157,7 +221,7 @@ function clearance(from, to, radius, z, pieces, frame = (p) => p) {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const p = frame([from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), z]);
-    for (const piece of pieces) least = Math.min(least, distance(piece, p) - radius);
+    for (const piece of pieces) least = Math.min(least, distance(piece, p, least + radius) - radius);
   }
   return least - Math.hypot(to[0] - from[0], to[1] - from[1]) / steps / 2;
 }
@@ -207,15 +271,8 @@ const steering = (() => {
   /** @type {Vec3} */
   const axis = [(last[0] - first[0]) / span, (last[1] - first[1]) / span, (last[2] - first[2]) / span];
   const pieces = fit.steering.filter((piece) => !pins.includes(piece.id));
-  // Every point of a box lies between its corners, so the corners bound how far the turning wheel reaches.
-  const corners = pieces.flatMap((piece) => {
-    if (piece.kind !== 'box') return assert.fail(`the wheel's ${piece.id} is not a box`);
-    const [min, max] = [piece.min, piece.max];
-    return [min[0], max[0]].flatMap((x) =>
-      [min[1], max[1]].flatMap((y) => [min[2], max[2]].map((z) => /** @type {Vec3} */ ([x, y, z]))),
-    );
-  });
-  return { on: first, axis, turns, pieces, corners };
+  // Every point of a convex piece lies between its corners, so the corners bound how far the turning wheel reaches.
+  return { on: first, axis, turns, pieces, corners: pieces.flatMap(corners) };
 })();
 
 const { doll, pose } = fit;
@@ -246,6 +303,9 @@ test('the classic 4x4 steering wheel turns about its column, through its hub', (
 });
 
 test("the seated classic 4x4 driver's legs clear the wheel at every angle it turns to, and its column", (t) => {
+  // The wheel's pieces are what it draws and collides as only while it is drawn smooth; on the car's grain its slim
+  // rim would round out to whole cells, nearer the legs than measured here.
+  assert.ok(fit.steeringSmooth, 'the steering wheel is drawn smooth');
   // A wheel stands the same a whole turn on, so locks past half a turn either way reach every angle it has.
   const span = Math.min(steering.turns, 0.5) * 2 * Math.PI;
   const samples = Math.ceil((span * 180) / Math.PI);
@@ -428,7 +488,7 @@ function blocking(eye, target, pieces) {
     const t = i / steps;
     /** @type {Vec3} */
     const p = [eye[0] + t * (target[0] - eye[0]), eye[1] + t * (target[1] - eye[1]), eye[2] + t * (target[2] - eye[2])];
-    const met = pieces.find((piece) => distance(piece, p) <= 0);
+    const met = pieces.find((piece) => distance(piece, p, 0) <= 0);
     if (met) return met;
   }
   return undefined;
@@ -437,7 +497,7 @@ function blocking(eye, target, pieces) {
 /**
  * The outline of `piece` in the (x, y) plane across the car at `z`, as its corners; none where it does not reach `z`.
  * A turned piece is a pin or a shaft inside the parts round it, so it has none either. A prism along y is a convex
- * level plate, its profile in (z, x).
+ * level plate, its profile in (z, x); a prism along z cut by planes keeps what of its profile they keep at `z`.
  * @param {Authored} piece
  * @param {number} z
  * @returns {Point[]}
@@ -466,8 +526,16 @@ function section(piece, z) {
           [piece.max[0], piece.max[1]],
         ]
       : [];
-  if (piece.kind === 'prism' && piece.axis === 'z')
-    return piece.start <= z && z <= piece.end ? /** @type {Point[]} */ (piece.profile) : [];
+  if (piece.kind === 'prism' && piece.axis === 'z') {
+    if (z < piece.start || z > piece.end) return [];
+    // Each plane cutting the prism cuts its profile at `z` along a line, keeping the side the plane keeps.
+    return clips(piece)
+      .reduce(
+        (polygon, plane) => clipPolygon(polygon, plane),
+        /** @type {Point[]} */ (piece.profile).map(([x, y]) => /** @type {Vec3} */ ([x, y, z])),
+      )
+      .map(([x, y]) => /** @type {Point} */ ([x, y]));
+  }
   return assert.fail(`piece ${piece.id} is neither a box, a prism along z nor turned`);
 }
 

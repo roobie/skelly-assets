@@ -7,8 +7,8 @@ local turned = h.turned;
 local loose(category, materials=[]) = { voxelGrain: 0.002, taxonomy: { category: category } + (if materials == [] then {} else { tags: { material: materials } }) };
 // A low cone of loose stuff, `radius` across its foot and `height` tall.
 local cone(id, slot, radius, height) = turned(id, slot, 'y', [[0, 0], [0, radius], [height * 0.3, radius * 0.7], [height * 0.7, radius * 0.35], [height, 0]]);
-// Pieces rounded all over keep their authored mesh; see `tools/packages/thing-export/README.md`, "Voxelized export".
-local smooth = { parts: [part + { smooth: true } for part in super.parts] };
+// Pieces rounded all over keep their authored mesh.
+local smooth = h.smooth;
 // Quarter ellipses for round outlines: one rising `rise` from height `at` out to `radius`, one falling `fall` from
 // `radius` at height `at` back to the axis, leaving out its first point, which the outline before it ends on.
 local quarter = [std.pi / 12 * step for step in std.range(0, 6)];

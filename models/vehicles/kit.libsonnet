@@ -252,6 +252,15 @@ local bounds(piece) =
   clipped(piece, plates):
     assert piece.kind == 'prism' : piece.id + ' is not a prism, so it cannot be cut';
     piece { clip: plates },
+  // A solid's material for `weigh` where `piece` is a solid of `volume` cut by planes (`clipped`) out of a prism drawn
+  // round it rather than as a sheet: `measure` weighs a cut piece as its uncut prism, so the material's density is
+  // spread over that prism by the share of it the solid fills.
+  filling(material, piece, volume):
+    assert std.objectFields(material) == ['kgPerM3'] : piece.id + ' is not weighed as a plain solid, so its fill cannot be shared';
+    assert std.objectHas(piece, 'clip') : piece.id + ' is not cut, so it weighs as drawn';
+    local drawn = measure(piece).volume;
+    assert volume > 0 && volume <= drawn : piece.id + ' fills ' + volume + ' m³, more than the ' + drawn + ' m³ prism it is cut from, or none';
+    { kgPerM3: material.kgPerM3 * volume / drawn },
   // A roller shutter in a locker wall, from `z[0]` to `z[1]`, as a part of its own: horizontal slats in alternating
   // `alu` and `steel` above a grab bar in `dark` along its foot. It rolls up into the drum behind the wall's head and
   // leaves its bar under the lintel.
