@@ -216,22 +216,8 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
       local board = [face - 0.016, face];
-      local dial(n, z, y, r, needles) = [
-        k.turned('bezel_' + n, 'bezel', 'x', k.annulus(r - 0.006, r, board[0] - 0.008, board[0]), [0, y, z]),
-        k.turned('face_' + n, 'dial', 'x', k.disc(r - 0.006, board[0] - 0.004, board[0]), [0, y, z]),
-      ] + [
-        local at = [std.cos(needle[1]), std.sin(needle[1])];
-        local reach = 0.8 * (r - 0.006);
-        local w = 0.004;
-        k.xPrism('needle_' + needle[0], 'needle', [
-          [y + w * at[1], z - w * at[0]],
-          [y + reach * at[0] + w * at[1], z + reach * at[1] - w * at[0]],
-          [y + reach * at[0] - w * at[1], z + reach * at[1] + w * at[0]],
-          [y - w * at[1], z + w * at[0]],
-        ], [board[0] - 0.008, board[0] - 0.004])
-        // `needle[1]` is its angle in the board's (up, near) plane.
-        for needle in needles
-      ];
+      // A dial's bezel, face and needles stand on the board's face, with its rim 6 mm wide (`k.dial`).
+      local dial(name, y, z, r, needles) = k.dial(name, board[0], y, z, r, 0.006, needles);
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
       local centreY = 0.98;
       part('_instruments', 'instruments', {
@@ -240,15 +226,15 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       }, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
-      ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 0.7]])
+      ] + dial('speedometer', dialY, driver - 0.08, 0.045, [['speed', 0.7]])
       // The second dial carries the water temperature's needle and the fuel's.
-      + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', 1.9], ['fuel', -1.9]])
+      + dial('gauges', dialY, driver + 0.08, 0.045, [['temperature', 1.9], ['fuel', -1.9]])
       + [
         k.turned('lamp_' + i, lamps.colours[i], 'x', k.disc(lamps.radius, board[0] - 0.006, board[0]), [0, nacelle.board[1] - lamps.inset - lamps.pitch * i, driver])
         for i in std.range(0, std.length(lamps.colours) - 1)
       ]
       // The clock on the left of the centre, and the blanks for three more instruments.
-      + dial('clock', -0.135, centreY, 0.035, [['hours', 2.2], ['minutes', 0.3]])
+      + dial('clock', centreY, -0.135, 0.035, [['hours', 2.2], ['minutes', 0.3]])
       + [
         k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
         for i in [0, 1, 2]

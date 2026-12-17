@@ -273,23 +273,8 @@ local truckRows(s0) = {
       box('cluster', 'board', [dashFace - 0.016, top - 0.135, -0.8], [dashFace, top, -0.26]),
       box('switch_board', 'board', [dashFace - 0.016, top - 0.175, -0.24], [dashFace, top - 0.015, 0.04]),
     ] + std.flattenArrays([
-      local y = top - 0.0675;
-      local inset = 0.008;
-      local face = dashFace - 0.016;
-      local needle = [std.cos(dial.at), std.sin(dial.at)];
-      local reach = 0.8 * (dial.r - inset);
-      local w = 0.004;
-      [
-        k.turned('bezel_' + dial.n, 'bezel', 'x', k.annulus(dial.r - inset, dial.r, face - 0.008, face), [0, y, dial.z]),
-        k.turned('face_' + dial.n, 'dial', 'x', k.disc(dial.r - inset, face - 0.004, face), [0, y, dial.z]),
-        k.xPrism('needle_' + dial.n, 'needle', [
-          [y + w * needle[1], dial.z - w * needle[0]],
-          [y + reach * needle[0] + w * needle[1], dial.z + reach * needle[1] - w * needle[0]],
-          [y + reach * needle[0] - w * needle[1], dial.z + reach * needle[1] + w * needle[0]],
-          [y - w * needle[1], dial.z + w * needle[0]],
-        ], [face - 0.008, face - 0.004]),
-      ]
-      // `at` is the needle's angle in the board's (up, near) plane.
+      // Each dial's one needle is named for the dial, at its angle `at`.
+      k.dial(dial.n, dashFace - 0.016, top - 0.0675, dial.z, dial.r, 0.008, [[dial.n, dial.at]])
       for dial in [
         { n: 'oil', z: -0.765, r: 0.025, at: 2.2 },
         { n: 'speed', z: -0.675, r: 0.05, at: 0.9 },
