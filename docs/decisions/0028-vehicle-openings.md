@@ -120,8 +120,14 @@ at its jamb, the opening is the clear passage beside it, because that is all a g
 stands off the drawn voxels by up to a grain, so a door's own piece, and a frame piece at a stepped jamb, may reach into
 the cutout beyond what its boxes do. The doorway is declared as the clear passage the collision leaves there, a grain
 short at that end, rather than the pieces cut tight to the drawn voxels: the declaration says what a game may pass
-through, and whether that is wide enough is the game's to judge, as a player's size is. A game whose dolls need the
-grain to enter is when the pieces are tightened instead.
+through, and whether that is wide enough is the game's to judge. A game whose dolls need the grain to enter is when
+the pieces are tightened instead.
+
+**The opening carries no player size.** Its declaration and its proof say only what is clear, because the size a
+player needs is the game's, and a size written into the declaration would bind every consumer to one doll. A curated
+model may still be fitted to the player doll, as the classic 4x4's seat and controls are to its seated driver and the
+wheeled APC's doors and the CV9040's troop hatch to the doll crouching or standing in them: that is a fit test of the
+model against the doll's measures, kept apart from the opening and its proof.
 
 ## Rejected options
 
@@ -130,7 +136,8 @@ grain to enter is when the pieces are tightened instead.
 - **Rim margins or allowance lists:** each is a gap the game then refuses.
 - **Inferring openings from collision:** the guess this replaces.
 - **Reusing `up` as the exit:** a frame axis cannot say it is meant as a direction.
-- **A player-size constant in assets:** the size a player needs is the game's; assets prove only what is clear.
+- **A player size in the opening's declaration or its proof:** the size a player needs is the game's; the proof says
+  only what is clear.
 - **Tightening the pieces at a doorway:** every door's convex pieces, and every stepped jamb's, would be cut to the
   drawn voxels, for more pieces, a longer build and larger files, to win back a grain no consumer yet reads.
 - **Coupled members at independent clocks:** it proves poses no game reaches, such as a free panel shut on an opened
