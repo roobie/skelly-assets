@@ -113,38 +113,67 @@ local shinAdd = fit.onShin([
 ]);
 
 // The helm: wider and deeper than the trooper's, a moulded shell sloping in to a chamfered, domed crown under a tall
-// crest, a skirt flared out over the nape, cheek guards, ear discs and a heavy peaked brow. Its brow anchor is the point
-// of its shell that a seat with the visor over the eyes puts at the hairline. The shell is drawn round the head that
-// seat puts it on (`fit.helmetBox`), and each fitting from the face of the shell it stands on, as the trooper's are
+// crest, a skirt flared out over the nape, cheek guards, ear discs and a heavy peaked brow. Worn, the visor lies over
+// the eyes and the helm is drawn as little bigger than authored as holds the head there (`fit.headStretch`), each
+// fitting standing on the face of the shell or the edge of the visor it meets, as the trooper's do
 // (models/kits/trooper.libsonnet).
 local slit = [0.155, 0.19];
-local helmetBase = fit.eyesAt((slit[0] + slit[1]) / 2);
-local shell = fit.helmetBox(helmetBase, [0.0575, 0.046, 0.001, 0.023]);
-local side = shell.max[0], front = shell.max[2], back = shell.min[2], foot = shell.min[1], top = shell.max[1];
-local visor = { min: [-0.085, slit[0], front - 0.01], max: [0.085, slit[1], front + 0.007] };
-local helmet = [
-  h.taperedBlock('skirt', 'trim', [-(side + 0.013), foot - 0.035, back - 0.03], [side + 0.013, foot + 0.005, front + 0.015], 0.05, [0.012, 0.012, 0.03], 0),
-  h.taperedBlock('shell', 'plate', shell.min, shell.max, 0.035, [0.022, 0.012, 0.022], 0.05),
-  round(h.dome('crown', 'plate', 0.07, 0.03, 0.012, 'y', [0, top - 0.005, -0.005])),
-  h.prism('crest', 'insignia', 'x', [[top - 0.03, 0.125], [top + 0.035, 0.08], [top + 0.05, -0.07], [top - 0.03, -0.12]], -0.016, 0.016),
-  h.prism('brow', 'trim', 'x', [[0.186, front - 0.017], [0.19, front + 0.017], [0.21, front + 0.029], [0.226, front - 0.01]], -0.08, 0.08),
-  h.box('visor', 'lens', visor.min, visor.max),
-  h.prism('faceplate', 'plate', 'x', [[foot + 0.005, front - 0.005], [0.17, front - 0.005], [0.145, front + 0.035], [foot + 0.025, front + 0.041]], -0.085, 0.085),
-] + [
-  h.box('grille-%d' % i, 'grille', [-0.055, foot + 0.035 + i * 0.022, front + 0.03], [0.055, foot + 0.046 + i * 0.022, front + 0.045])
-  for i in [0, 1, 2]
-] + [
-  h.box('cheek-%d' % i, 'plate', [[-(side + 0.027), side - 0.02][i], foot + 0.015, -0.04], [[-(side - 0.02), side + 0.027][i], 0.2, front - 0.015])
-  for i in [0, 1]
-] + [
-  round(h.cylinder('ear-%d' % i, 'trim', 'x', 0.055, [-(side + 0.055), side + 0.025][i], [-(side + 0.025), side + 0.055][i], [0.13, 0]))
-  for i in [0, 1]
-] + [
-  h.box('bolt-%d' % i, 'rivet', [[-(side + 0.03), side][i], foot + 0.025, 0.1], [[-side, side + 0.03][i], foot + 0.05, 0.12])
-  for i in [0, 1]
-] + [
-  round(h.cylinder('filter', 'trim', 'x', 0.03, -(side + 0.09), -(side + 0.03), [foot + 0.045, 0.09])),
-];
+local grain = 0.006;
+// The shell's bounds as found.
+local shellMin = [-0.145, 0.016, -0.162], shellMax = [0.145, 0.314, 0.162];
+// The helm drawn at stretch f: the solids that hold the head, and its pieces.
+local drawn(f) =
+  local y = f.y, r = f.r, sight = f.band(slit);
+  local side = r(shellMax[0]), front = r(shellMax[2]), back = r(shellMin[2]);
+  local foot = y(shellMin[1]), top = y(shellMax[1]);
+  local skirt = h.taperedBlock('skirt', 'trim', [-(side + 0.013), foot - 0.035, back - 0.03],
+                               [side + 0.013, foot + 0.005, front + 0.015], 0.05, [0.012, 0.012, 0.03], 0);
+  local shell = h.taperedBlock('shell', 'plate', [-side, foot, back], [side, top, front], 0.035, [0.022, 0.012, 0.022],
+                               0.05);
+  {
+    holding: [skirt, shell],
+    pieces: [
+      skirt,
+      shell,
+      round(h.dome('crown', 'plate', 0.07, 0.03, 0.012, 'y', [0, top - 0.005, -0.005])),
+      h.prism('crest', 'insignia', 'x',
+              [[top - 0.03, 0.125], [top + 0.035, 0.08], [top + 0.05, -0.07], [top - 0.03, -0.12]], -0.016, 0.016),
+      h.prism('brow', 'trim', 'x', [
+        [sight[1] - 0.004, front - 0.017],
+        [sight[1], front + 0.017],
+        [sight[1] + 0.02, front + 0.029],
+        [sight[1] + 0.036, front - 0.01],
+      ], -r(0.08), r(0.08)),
+      h.box('visor', 'lens', [-r(0.085), sight[0], front - 0.01], [r(0.085), sight[1], front + 0.007]),
+      h.prism('faceplate', 'plate', 'x', [
+        [foot + 0.005, front - 0.005],
+        [sight[0] + 0.015, front - 0.005],
+        [sight[0] - 0.01, front + 0.035],
+        [foot + 0.025, front + 0.041],
+      ], -r(0.085), r(0.085)),
+    ] + [
+      h.box('grille-%d' % i, 'grille', [-r(0.055), foot + 0.035 + i * 0.022, front + 0.03],
+            [r(0.055), foot + 0.046 + i * 0.022, front + 0.045])
+      for i in [0, 1, 2]
+    ] + [
+      h.box('cheek-%d' % i, 'plate', [[-(side + 0.027), side - 0.02][i], foot + 0.015, r(-0.04)],
+            [[-(side - 0.02), side + 0.027][i], y(0.2), front - 0.015])
+      for i in [0, 1]
+    ] + [
+      round(h.cylinder('ear-%d' % i, 'trim', 'x', 0.055, [-(side + 0.055), side + 0.025][i],
+                       [-(side + 0.025), side + 0.055][i], [y(0.13), 0]))
+      for i in [0, 1]
+    ] + [
+      local z = f.planBand([0.1, 0.12]);
+      h.box('bolt-%d' % i, 'rivet', [[-(side + 0.03), side][i], foot + 0.025, z[0]],
+            [[-side, side + 0.03][i], foot + 0.05, z[1]])
+      for i in [0, 1]
+    ] + [
+      round(h.cylinder('filter', 'trim', 'x', 0.03, -(side + 0.09), -(side + 0.03), [foot + 0.045, r(0.09)])),
+    ],
+  };
+local f = fit.headStretch(fit.sight(slit), function(f) fit.solidsPlan(drawn(f).holding),
+                          [shellMin[1] - 0.035, shellMax[1] + 0.05], grain);
 
 local body = fit.trooper('armor_heavy', livery, title='Heavy body armour');
 local legs = fit.trooperLegs('legguard_heavy', livery, title='Heavy leg guards');
@@ -172,10 +201,11 @@ local forArmour = {
 local worn = { armor_heavy: body, legguard_heavy: legs, gloves_heavy: gloves, boots_heavy: boots };
 local heavy(r) = local seg = std.split(r.id, '_worn_')[1]; if std.objectHas(forArmour, seg) then forArmour[seg](r) else r;
 local items = { [k]: armour.of(null, [heavy(r) for r in worn[k].rows]) for k in std.objectFields(worn) } + {
-  helmet_heavy: armour.of(null, [h.compound('helmet_heavy', 3.2, helmet, livery + { lens: 'glass-lens-amber', grille: 'rubber-black' }) + {
+  local finish = livery + { lens: 'glass-lens-amber', grille: 'rubber-black' },
+  helmet_heavy: armour.of(null, [h.compound('helmet_heavy', 3.2, drawn(f).pieces, finish) + {
     title: 'Heavy helmet',
-    voxelGrain: 0.006,
-    anchors: { brow: fit.browAnchor('helmet_heavy', 'shell', shell.min, shell.max, fit.headroom(helmetBase).brow) },
+    voxelGrain: grain,
+    anchors: f.anchorAt('helmet_heavy'),
   }]),
 };
 [(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])

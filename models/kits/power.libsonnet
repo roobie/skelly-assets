@@ -128,41 +128,73 @@ local shinAdd = fit.onShin([
 ] + piston('shin-piston', 0, -(sd + 0.04) / 2 - 0.02, -shinLength + 0.03, -0.09));
 
 // The helm: an angular shell sloping in to a swept crown chamfered along its sides, a skirt flared out over the nape, a
-// glowing visor slit under a peaked brow, vents, light strips on the cheeks and a rear fin. Its brow anchor is the point
-// of its shell that a seat with the visor slit over the eyes puts at the hairline. The shell is drawn round the head
-// that seat puts it on (`fit.helmetBox`), stopping short of the hair's top, which the crown closes over, and each
-// fitting from the face of the shell it stands on, as the trooper's are (models/kits/trooper.libsonnet).
+// glowing visor slit under a peaked brow, vents, light strips on the cheeks and a rear fin. Worn, the visor slit lies
+// over the eyes and the helm is drawn as little bigger than authored as holds the head there (`fit.headStretch`), the
+// shell stopping short of the hair's top, which the crown closes over, and each fitting standing on the face of the
+// shell or the edge of the slit it meets, as the trooper's do (models/kits/trooper.libsonnet).
 local slit = [0.155, 0.185];
-local helmetBase = fit.eyesAt((slit[0] + slit[1]) / 2);
-local shell = fit.helmetBox(helmetBase, [0.0375, 0.031, 0.004, -0.025]);
-local side = shell.max[0], front = shell.max[2], back = shell.min[2], foot = shell.min[1], top = shell.max[1];
-local visor = { min: [-0.08, slit[0], front - 0.005], max: [0.08, slit[1], front + 0.01] };
-local taper = [0.015, 0.008, 0.015];
-local shellBlock = h.taperedBlock('shell', 'plate', shell.min, shell.max, 0.03, taper, 0);
-// The crown carries on the shell's own faces, so it reads as one moulding with it: the shell's sloped sides and cut
-// corners, and its 45-degree cuts in from the top's outline at the sides and front. Its back rises sheer from the
-// shell's to carry the fin, so the shell's back chamfers (the 45-degree planes facing -z) stay off it.
-local backChamfer(plane) = plane.normal[1] == 1 && plane.normal[2] < 0;
-local crownCut = [plane for plane in shellBlock.clip if !backChamfer(plane)];
-local helmet = [
-  h.taperedBlock('skirt', 'trim', [-(side + 0.01), foot - 0.03, back - 0.025], [side + 0.01, foot + 0.005, front + 0.01], 0.04, [0.01, 0.01, 0.025], 0),
-  shellBlock,
-  h.prism('crown', 'plate', 'x', [[top, back], [top, front], [top + 0.04, 0.07], [top + 0.06, -0.06], [top + 0.04, back]], -(side - 0.01), side - 0.01)
-  + { clip: crownCut },
-  h.prism('brow', 'trim', 'x', [[0.19, front - 0.02], [0.225, front - 0.04], [0.235, front + 0.03], [0.2, front + 0.03]], -0.075, 0.075),
-  h.box('visor', 'glow', visor.min, visor.max),
-  h.prism('jaw', 'plate', 'x', [[foot + 0.005, front - 0.02], [0.15, front - 0.01], [0.15, front + 0.035], [foot + 0.02, front + 0.03]], -0.075, 0.075),
-  h.prism('fin', 'trim', 'x', [[top + 0.03, back + 0.02], [top + 0.09, back + 0.04], [top + 0.12, back], [top + 0.02, back]], -0.012, 0.012),
-] + [
-  h.box('vent-%d' % i, 'strap', [-0.04, foot + 0.04 + i * 0.022, front + 0.03], [0.04, foot + 0.051 + i * 0.022, front + 0.04])
-  for i in [0, 1, 2]
-] + [
-  h.box('cheek-%d' % i, 'trim', [[-(side + 0.015), side - 0.015][i], foot + 0.03, -0.06], [[-(side - 0.015), side + 0.015][i], 0.2, 0.12])
-  for i in [0, 1]
-] + [
-  h.box('cheek-light-%d' % i, 'glow', [[-(side + 0.021), side + 0.015][i], 0.1, 0.0], [[-(side + 0.015), side + 0.021][i], 0.16, 0.1])
-  for i in [0, 1]
-];
+local grain = 0.004;
+// The shell's bounds as found.
+local shellMin = [-0.125, 0.011, -0.147], shellMax = [0.125, 0.264, 0.147];
+// The helm drawn at stretch f: the solids that hold the head, and its pieces.
+local drawn(f) =
+  local y = f.y, r = f.r, sight = f.band(slit);
+  local side = r(shellMax[0]), front = r(shellMax[2]), back = r(shellMin[2]);
+  local foot = y(shellMin[1]), top = y(shellMax[1]);
+  local skirt = h.taperedBlock('skirt', 'trim', [-(side + 0.01), foot - 0.03, back - 0.025],
+                               [side + 0.01, foot + 0.005, front + 0.01], 0.04, [0.01, 0.01, 0.025], 0);
+  local shell = h.taperedBlock('shell', 'plate', [-side, foot, back], [side, top, front], 0.03, [0.015, 0.008, 0.015],
+                               0);
+  // The crown carries on the shell's own faces, so it reads as one moulding with it: the shell's sloped sides and cut
+  // corners, and its 45-degree cuts in from the top's outline at the sides and front. Its back rises sheer from the
+  // shell's to carry the fin, so the shell's back chamfers (the 45-degree planes facing -z) stay off it.
+  local backChamfer(plane) = plane.normal[1] == 1 && plane.normal[2] < 0;
+  local crown = h.prism('crown', 'plate', 'x', [
+    [top, back],
+    [top, front],
+    [top + 0.04, r(0.07)],
+    [top + 0.06, r(-0.06)],
+    [top + 0.04, back],
+  ], -(side - 0.01), side - 0.01) + { clip: [plane for plane in shell.clip if !backChamfer(plane)] };
+  {
+    holding: [skirt, shell, crown],
+    pieces: [
+      skirt,
+      shell,
+      crown,
+      h.prism('brow', 'trim', 'x', [
+        [sight[1] + 0.005, front - 0.02],
+        [sight[1] + 0.04, front - 0.04],
+        [sight[1] + 0.05, front + 0.03],
+        [sight[1] + 0.015, front + 0.03],
+      ], -r(0.075), r(0.075)),
+      h.box('visor', 'glow', [-r(0.08), sight[0], front - 0.005], [r(0.08), sight[1], front + 0.01]),
+      h.prism('jaw', 'plate', 'x', [
+        [foot + 0.005, front - 0.02],
+        [sight[0] - 0.005, front - 0.01],
+        [sight[0] - 0.005, front + 0.035],
+        [foot + 0.02, front + 0.03],
+      ], -r(0.075), r(0.075)),
+      h.prism('fin', 'trim', 'x',
+              [[top + 0.03, back + 0.02], [top + 0.09, back + 0.04], [top + 0.12, back], [top + 0.02, back]],
+              -0.012, 0.012),
+    ] + [
+      h.box('vent-%d' % i, 'strap', [-r(0.04), foot + 0.04 + i * 0.022, front + 0.03],
+            [r(0.04), foot + 0.051 + i * 0.022, front + 0.04])
+      for i in [0, 1, 2]
+    ] + [
+      h.box('cheek-%d' % i, 'trim', [[-(side + 0.015), side - 0.015][i], foot + 0.03, r(-0.06)],
+            [[-(side - 0.015), side + 0.015][i], y(0.2), r(0.12)])
+      for i in [0, 1]
+    ] + [
+      local band = f.band([0.1, 0.16]);
+      h.box('cheek-light-%d' % i, 'glow', [[-(side + 0.021), side + 0.015][i], band[0], 0.0],
+            [[-(side + 0.015), side + 0.021][i], band[1], r(0.1)])
+      for i in [0, 1]
+    ],
+  };
+local f = fit.headStretch(fit.sight(slit), function(f) fit.solidsPlan(drawn(f).holding),
+                          [shellMin[1] - 0.03, shellMax[1] + 0.06], grain);
 
 local body = fit.trooper('armor_power', livery, title='Power body armour');
 local legs = fit.trooperLegs('legguard_power', livery, title='Power leg guards');
@@ -190,10 +222,11 @@ local forArmour = {
 local worn = { armor_power: body, legguard_power: legs, gloves_power: gloves, boots_power: boots };
 local powered(r) = local seg = std.split(r.id, '_worn_')[1]; if std.objectHas(forArmour, seg) then forArmour[seg](r) else r;
 local items = { [k]: armour.of('sci-fi', [powered(r) for r in worn[k].rows]) for k in std.objectFields(worn) } + {
-  helmet_power: armour.of('sci-fi', [h.compound('helmet_power', 3.0, helmet, livery + { lens: 'cell-glow-teal', grille: 'rubber-black' }) + {
+  local finish = livery + { lens: 'cell-glow-teal', grille: 'rubber-black' },
+  helmet_power: armour.of('sci-fi', [h.compound('helmet_power', 3.0, drawn(f).pieces, finish) + {
     title: 'Power helmet',
-    voxelGrain: 0.004,
-    anchors: { brow: fit.browAnchor('helmet_power', 'shell', shell.min, shell.max, fit.headroom(helmetBase).brow) },
+    voxelGrain: grain,
+    anchors: f.anchorAt('helmet_power'),
   }]),
 };
 [(import 'packages/thing-authoring-tool/paintable.libsonnet').compound(row, ['plate', 'trim', 'insignia'])

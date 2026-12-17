@@ -77,7 +77,7 @@ local stretched(s, st) = s {
   f(v): [st.r(e) for e in s.f(st.unY(v))],
   cuts(v): [c { x0: st.r(c.x0), x1: st.r(c.x1), z0: st.r(c.z0), z1: st.r(c.z1) } for c in std.get(s, 'cuts', function(y) [])(st.unY(v))],
 };
-// The plan a solid shell `s` holds the head in, as `fit.fitting` takes it: its outside, from its foot to its top.
+// The plan a solid shell `s` holds the head in, as `fit.headStretch` takes it: its outside, from its foot to its top.
 // Below its foot it holds none of the head, as under a cap's rim, or, for a shell `closed` round the whole head, its
 // foot must reach under the chin (`fit.profilePlan`). Each slab is drawn at the ellipse of its middle height and as a
 // polygon inside that ellipse, so the plan at a height is its slab's ellipse shrunk to the polygon's edges.
@@ -92,7 +92,7 @@ local shellPlan(s) =
       local e = s.f((s.ys[j] + s.ys[j + 1]) / 2);
       fit.ellipsePlan(inset * e[0], inset * e[1], e[2]);
 // The stretch the shell `s` is drawn at to hold the head, seated with its height `seat.y` at the head's `seat.at`.
-local fitShell(s, seat) = fit.fitting(seat, function(st) shellPlan(stretched(s, st)), [s.ys[0], s.ys[std.length(s.ys) - 1]], grain);
+local fitShell(s, seat) = fit.headStretch(seat, function(st) shellPlan(stretched(s, st)), [s.ys[0], s.ys[std.length(s.ys) - 1]], grain);
 // A helmet whose shell `s`, its slabs named from `part`, is drawn as `fitShell` stretches it, with the details
 // `details(f)` draws at that stretch f.
 local worn(id, mass, s, seat, part, details, finish) =
@@ -305,7 +305,7 @@ local galea = {
          local rail = f.band([0.05, 0.064]), shroud = f.band([0.088, 0.118]), plate = f.band([0.094, 0.112]);
          // The chinstrap is drawn as worn, about the head the seat puts under the shell: down from the shell's sides,
          // clear of the ears, and across under the chin, clear of it by the slack the drawing needs.
-         local side = std.max(f.r(0.104), fit.headroom(0).earReach + fit.headSlack(grain)), strapW = 0.012;
+         local side = std.max(f.r(0.104), fit.headroom.earReach + fit.headSlack(grain)), strapW = 0.012;
          local cupTop = f.underChin, cupBottom = cupTop - 0.012, strapZ = [-0.014, 0.01];
          [
            box('rail-%d' % s, 'rail', [if s > 0 then f.r(0.104) else f.r(-0.12), rail[0], f.r(-0.05)], [if s > 0 then f.r(0.12) else f.r(-0.104), rail[1], f.r(0.04)])

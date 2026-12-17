@@ -122,7 +122,7 @@ local star(id, x, z, y, s=0.009) = [
   // A cardboard great helm standing upright, face on +z, 350 mm tall and 270 mm across: a flat-topped drum of
   // board with a flat face plate, a dark eye slit under a brow band, breathing holes low on the right, a taped cross
   // on the face and over the crown, and the foil lining showing at the bottom edge. It is solid, so worn its slit lies
-  // over the eyes and it is drawn wide and tall enough to cover the head there (`fit.fitting`), its plate, tape and
+  // over the eyes and it is drawn wide and tall enough to cover the head there (`fit.headStretch`), its plate, tape and
   // lining at their own gauge.
   local outside = [[0, 0.128], [0.29, 0.128], [0.315, 0.112], [0.33, 0.07], [0.332, 0]], slitY = [0.2, 0.214];
   local r = outside[0][1], top = outside[std.length(outside) - 1][0];
@@ -146,7 +146,7 @@ local star(id, x, z, y, s=0.009) = [
       for j in [0, 1, 2]
       if i + j < 4
     ];
-  local helmFit = fit.fitting(fit.sight(slitY), function(f) fit.profilePlan(drawnOutside(f), closed=true), [0, top], 0.004);
+  local helmFit = fit.headStretch(fit.sight(slitY), function(f) fit.profilePlan(drawnOutside(f), closed=true), [0, top], 0.004);
   h.compound('cardboard_great_helm', 0.64, helm(helmFit), { board: 'paperboard-tan', edge: 'paperboard-brown', tape: 'tape-grey', slit: 'screen-black', lining: 'alu-bare' }) + { title: 'Cardboard great helm' }
   + { anchors: helmFit.anchorAt('cardboard_great_helm'), voxelGrain: 0.004 }
   + { taxonomy: { category: 'armour', keywords: ['improvised'], tags: { material: ['paper'], slot: ['head'] } } },

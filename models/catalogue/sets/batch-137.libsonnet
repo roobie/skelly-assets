@@ -31,8 +31,8 @@ local sideHandle(prefix, slot, s, r, y, w=0.05, out=0.026, t=0.008) = [
 // A cooking pot turned upside down to be worn, resting on its rim, front on +z: a straight wall of radius r and
 // height ht with a rounded base on top, a rolled rim at the foot, a loop handle each side near the rim and a strap
 // tied through both handles that hangs to the floor and lies out in a loop in front. Worn, the rim's front lies at
-// the hairline, and the pot is drawn wide and deep enough to cover the crown there (`fit.fitting`), its rim, handles
-// and strap at their own size. Slots: pot, rim, handle, strap.
+// the hairline, and the pot is drawn wide and deep enough to cover the crown there (`fit.headStretch`), its rim,
+// handles and strap at their own size. Slots: pot, rim, handle, strap.
 local potHelm(id, mass, r, ht, finishes) =
   local hy = 0.022, grain = 0.004;
   // The pot drawn at stretch f: its wall's outside, [height, radius] points from the rim up, and its pieces.
@@ -59,7 +59,7 @@ local potHelm(id, mass, r, ht, finishes) =
       + h.crescent('strap-loop', 'strap', R + 0.02, R + 0.026, 90, -90, 16, 0, 0.004)
       + [box('buckle', 'handle', [-0.012, 0, R + 0.016], [0.012, 0.006, R + 0.03])],
     };
-  local f = fit.fitting({ y: 0, at: 'brow' }, function(f) fit.profilePlan(drawn(f).wall), [0, ht], grain);
+  local f = fit.headStretch({ y: 0, at: 'brow' }, function(f) fit.profilePlan(drawn(f).wall), [0, ht], grain);
   h.compound(id, mass, drawn(f).pieces, finishes) + { anchors: f.anchorAt(id), voxelGrain: grain };
 
 [
@@ -142,7 +142,7 @@ local potHelm(id, mass, r, ht, finishes) =
         for s in [-1, 1]
       ]), foot),
     };
-  local stockpotFit = fit.fitting(fit.sight(eyeSlot), function(f) fit.profilePlan(stockpot(f).wall, closed=true), [0, ht], grain);
+  local stockpotFit = fit.headStretch(fit.sight(eyeSlot), function(f) fit.profilePlan(stockpot(f).wall, closed=true), [0, ht], grain);
   h.compound('stockpot_helmet', 1.3, stockpot(stockpotFit).pieces,
              { pot: 'alu-bare', cut: 'cloth-charcoal', blanket: 'wool-grey', handle: 'steel-grey', cord: 'cord-cotton' }) + { title: 'Stockpot helmet' }
   + { anchors: stockpotFit.anchorAt('stockpot_helmet'), voxelGrain: grain }
@@ -191,7 +191,7 @@ local potHelm(id, mass, r, ht, finishes) =
       // The neck guard flaring out at the back.
       + h.crescent('neck', 'shell', r(0.1), r(0.1) + 0.036, 105, 255, 12, foot, foot + 0.03),
     };
-  local tacticalFit = fit.fitting(fit.sight(visor), function(f) fit.profilePlan(tactical(f).shell, closed=true), [0, cy + R], grain);
+  local tacticalFit = fit.headStretch(fit.sight(visor), function(f) fit.profilePlan(tactical(f).shell, closed=true), [0, cy + R], grain);
   h.compound('tactical_full_helmet', 1.9, tactical(tacticalFit).pieces,
              { shell: 'plastic-charcoal', rail: 'plastic-matte-black', visor: 'lens-smoke', vent: 'plastic-matte-black' }) + { title: 'Tactical full helmet' }
   + { anchors: tacticalFit.anchorAt('tactical_full_helmet'), voxelGrain: grain }

@@ -62,7 +62,7 @@ local bosses(slot, x0, y, r=0.012, len=0.008) = [
 // bevor over the chin and a two-part visor with an eye slit between them, pivoting on bosses at the temples. Sizes:
 // 'light' is plain and close-fitting, 'heavy' has a tall comb, a brow reinforce and a second gorget lame. A raised
 // visor lies up over the brow and leaves the face open between the bevor and the skull. Worn, the eye slit lies over
-// the eyes, raised or not, and the helm is drawn wide and tall enough to hold the head there (`fit.fitting`), its
+// the eyes, raised or not, and the helm is drawn wide and tall enough to hold the head there (`fit.headStretch`), its
 // plates at their own gauge.
 //
 // `closeHelmShape` gives the helm's plan and pieces at a stretch, and what it is fitted by; the plan is the lowered
@@ -146,7 +146,7 @@ local closeHelmShape(weight, raised) =
   { drawn: drawn, seat: fit.sight(slitY), span: [0, cy + R], grain: grain };
 // The close helms' fits by weight, each found once for every helm of that weight.
 local closeHelmFits = {
-  [weight]: local s = closeHelmShape(weight, false); fit.fitting(s.seat, function(f) s.drawn(f).inside, s.span, s.grain)
+  [weight]: local s = closeHelmShape(weight, false); fit.headStretch(s.seat, function(f) s.drawn(f).inside, s.span, s.grain)
   for weight in ['light', 'standard', 'heavy']
 };
 local closeHelm(id, mass, steel, weight, raised) =
@@ -268,7 +268,7 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
         + [rivet('rivet-s-%d' % i, 'rivet', R + 0.006, 180, y(0.04 + 0.05 * i), 0.007) for i in [0, 1, 2, 3, 4]]
         + [rivet('rivet-brow-%d' % b, 'rivet', R + 0.01, b, slit[1] + 0.01, 0.006) for b in [-50, -25, 25, 50]],
     };
-  local greatFit = fit.fitting(fit.sight(slitY), function(f) greatHelm(f).inside, [0, lid.y0 + lid.ht], greatGrain);
+  local greatFit = fit.headStretch(fit.sight(slitY), function(f) greatHelm(f).inside, [0, lid.y0 + lid.ht], greatGrain);
   h.compound('hardened_sheet_steel_great_helm', 3.2, greatHelm(greatFit).pieces,
              { steel: 'steel-hardened', rivet: 'steel-bright', cloth: 'cloth-canvas' }) + { title: 'Hardened sheet steel great helm' }
   + { anchors: greatFit.anchorAt('hardened_sheet_steel_great_helm'), voxelGrain: greatGrain }

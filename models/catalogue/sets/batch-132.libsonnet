@@ -44,7 +44,7 @@ local visorShield(id, mass, r, span, ht, t, fin) =
 // each temple, and gorget lames round the neck. `raised` swings the visor up a quarter turn over the brow, leaving
 // the face open between the bevor and the skull; `heavy` adds two more lames, a brow reinforce and rivets
 // round the skull. Worn, the eye slit lies over the eyes, raised or not, and the helm is drawn wide and tall enough to
-// hold the head there (`fit.fitting`), its plates at their own gauge. Slots: steel, slit, rivet.
+// hold the head there (`fit.headStretch`), its plates at their own gauge. Slots: steel, slit, rivet.
 //
 // `closeHelmShape` gives the helm's plan and pieces at a stretch, and what it is fitted by; the plan is the lowered
 // visor's either way, so the twins share one fit (`closeHelmFits`) and are drawn the same size.
@@ -151,7 +151,7 @@ local closeHelmShape(heavy, raised) =
   { drawn: drawn, seat: fit.sight(slitY), span: [0, skull.y0 + skull.ht], grain: grain };
 // The close helms' fits, the plain helm's and the heavy one's, each found once for both its twins.
 local closeHelmFits = {
-  local fitted(heavy) = local s = closeHelmShape(heavy, false); fit.fitting(s.seat, function(f) s.drawn(f).inside, s.span, s.grain),
+  local fitted(heavy) = local s = closeHelmShape(heavy, false); fit.headStretch(s.seat, function(f) s.drawn(f).inside, s.span, s.grain),
   plain: fitted(false),
   heavy: fitted(true),
 };
@@ -183,11 +183,11 @@ local closeHelm(id, mass, heavy, raised) =
              { brim: 'plastic-white', hem: 'plastic-matte-black', clip: 'plastic-matte-black' }) + { title: 'Sun shield' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plastic'], setting: ['modern'], slot: ['head'] } } },
 
-  // A plastic airsoft helmet, front on +z, 290 mm across and 355 mm tall from its crown to its chin strap: a tan high-cut shell
-  // shaped like a military one, with a rail along each side, a mount shroud over the brow, hook-and-loop patches on
-  // the crown and back, and a black chin strap from the rails' ends fastened under the chin. Worn, the rim's front
-  // lies at the hairline and the shell is drawn wide and tall enough to clear the hair there; the strap is drawn to
-  // the head as worn, under the chin.
+  // A plastic airsoft helmet, front on +z, 290 mm across and 355 mm tall from its crown to its chin strap: a tan
+  // high-cut shell shaped like a military one, with a rail along each side, a mount shroud over the brow,
+  // hook-and-loop patches on the crown and back, and a black chin strap from the rails' ends fastened under the chin.
+  // Worn, the rim's front lies at the hairline and the shell is drawn wide and tall enough to clear the hair there;
+  // the strap is drawn to the head as worn, under the chin.
   local a = 0.12, ht = 0.135, t = 0.005, y0 = 0.02, grain = 0.004;
   // The shell drawn at stretch f: its rim's radius and height and the dome's height, the round it encloses at height
   // y, its outside's radius at height y, and its pieces.
@@ -223,7 +223,7 @@ local closeHelm(id, mass, heavy, raised) =
         for s in [-1, 1]
       ]),
     };
-  local airsoft = fit.fitting({ y: y0, at: 'brow' }, function(f) airsoftShell(f).inside, [y0, y0 + ht], grain);
+  local airsoft = fit.headStretch({ y: y0, at: 'brow' }, function(f) airsoftShell(f).inside, [y0, y0 + ht], grain);
   local airsoftDrawn = airsoftShell(airsoft);
   // The strap drops from each end of each rail, past the ear, to a run along the jaw under the chin's height, and a
   // cup joins the two sides under the chin, as the riot helmet's does.

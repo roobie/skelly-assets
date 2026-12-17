@@ -3,13 +3,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  closureFindings,
   entryFindings,
-  helmetFindings,
+  hideFindings,
   listingFindings,
+  meetsFindings,
   seatFindings,
-  treeClosureFindings,
-  treeHelmetFindings,
+  treeMeetsFindings,
   treeSeatFindings,
 } from '../head-fit.mjs';
 import { boxes } from './boxes.mjs';
@@ -86,13 +85,13 @@ test('an empty seat table is a finding, not a pass', () => {
   assert.deepEqual(treeSeatFindings('', { models: [] }, undefined, {}), ['models/head-seats.libsonnet seats no shell']);
 });
 
-// A solid helmet 10 mm off the head at the sides, standing up to `top` in its own frame, with its brow anchor seated 30
-// mm under the head's top, so the head stands up to 0.07 in the helmet's frame.
+// A solid piece 10 mm off the head at the sides, standing up to `top` in its own frame, with its brow anchor seated 30
+// mm under the head's top, so the head stands up to 0.07 in the piece's frame.
 /** @type {Vec3} */
 const HEAD_BROW = [0, 0.97, 0];
 /** @param {readonly BoxesMesh[]} meshes */
-const helmetFindingsOf = (meshes) =>
-  helmetFindings({ head: HEAD, headBrow: HEAD_BROW, meshes, brow: [0, 0.04, 0], model: 'helmet' });
+const hideFindingsOf = (meshes) =>
+  hideFindings({ head: HEAD, headBrow: HEAD_BROW, meshes, brow: [0, 0.04, 0], model: 'piece' });
 /**
  * @param {number} bottom
  * @param {number} top
@@ -103,48 +102,42 @@ const block = (bottom, top) => [
   [0.03, top, 0.035],
 ];
 
-test('a solid helmet round the head hides it', () => {
-  assert.deepEqual(helmetFindingsOf([boxes(block(0, 0.08))]), []);
+test('a solid piece round the head hides it', () => {
+  assert.deepEqual(hideFindingsOf([boxes(block(0, 0.08))]), []);
 });
 
-test('a solid helmet too short for the head shows the head over its top', () => {
-  const [only, ...rest] = helmetFindingsOf([boxes(block(0, 0.06))]);
+test('a solid piece too short for the head shows the head over its top', () => {
+  const [only, ...rest] = hideFindingsOf([boxes(block(0, 0.06))]);
   assert.deepEqual(rest, []);
-  assert.ok(only, 'the helmet is reported');
-  assert.match(only, /^helmet: \d+ points of the head show outside it, the highest at \(-?0\.0\d+, 0\.070, /);
+  assert.ok(only, 'the piece is reported');
+  assert.match(only, /^piece: \d+ points of the head show outside it, the highest at \(-?0\.0\d+, 0\.070, /);
 });
 
-test('a hollow the helmet closes round the head hides what of the head it holds', () => {
+test('a hollow the piece closes round the head hides what of the head it holds', () => {
   const cap = shell(0.006).map(({ positions, indices }) => ({
     positions: positions.map((value, i) => (i % 3 === 1 ? value + 0.055 : value)),
     indices,
   }));
-  assert.deepEqual(helmetFindingsOf([boxes(block(0, 0.055)), ...cap]), []);
-});
-
-test('an empty helmet list is a finding, not a pass', () => {
-  assert.deepEqual(treeHelmetFindings('', { models: [] }, undefined, []), [
-    'models/head-helmets.libsonnet lists no helmet',
-  ]);
+  assert.deepEqual(hideFindingsOf([boxes(block(0, 0.055)), ...cap]), []);
 });
 
 /**
  * @param {readonly BoxesMesh[]} meshes
- * @param {import('../head-fit.mjs').Closure} closure
+ * @param {import('../head-fit.mjs').Meets} meets
  */
-const closureFindingsOf = (meshes, closure) =>
-  closureFindings({ head: HEAD, headBrow: HEAD_BROW, meshes, brow: [0, 0.04, 0], closure, model: 'piece' });
+const meetsFindingsOf = (meshes, meets) =>
+  meetsFindings({ head: HEAD, headBrow: HEAD_BROW, meshes, brow: [0, 0.04, 0], meets, model: 'piece' });
 
 test('a hollow piece seated by its brow clears the head, and one seated into it is reported', () => {
   // The shell's origin sits at the head's foot when its brow at 0.01 meets the head's at 0.97.
   /** @param {number} y */
   const clearAt = (y) =>
-    closureFindings({
+    meetsFindings({
       head: HEAD,
       headBrow: HEAD_BROW,
       meshes: shell(0.004),
       brow: [0, y, 0],
-      closure: 'clear',
+      meets: 'clear',
       model: 'piece',
     });
   assert.deepEqual(clearAt(0.01), []);
@@ -155,15 +148,15 @@ test('a hollow piece seated by its brow clears the head, and one seated into it 
 });
 
 test('a solid piece that hides the head passes, and one too short for it is reported', () => {
-  assert.deepEqual(closureFindingsOf([boxes(block(0, 0.08))], 'hide'), []);
-  assert.equal(closureFindingsOf([boxes(block(0, 0.06))], 'hide').length, 1);
+  assert.deepEqual(meetsFindingsOf([boxes(block(0, 0.08))], 'hide'), []);
+  assert.equal(meetsFindingsOf([boxes(block(0, 0.06))], 'hide').length, 1);
 });
 
 test('a cap holds only the head above the hairline', () => {
   // A cap standing from the brow up, which leaves the head below the hairline bare.
   const cap = [boxes(block(0.04, 0.08))];
-  assert.deepEqual(closureFindingsOf(cap, 'cap'), []);
-  assert.equal(closureFindingsOf(cap, 'hide').length, 1);
+  assert.deepEqual(meetsFindingsOf(cap, 'cap'), []);
+  assert.equal(meetsFindingsOf(cap, 'hide').length, 1);
 });
 
 test('the parts a cap names under clear must keep out of the head, and must be drawn', () => {
@@ -171,7 +164,7 @@ test('the parts a cap names under clear must keep out of the head, and must be d
   const cap = [boxes(block(0.04, 0.08))];
   /**
    * @param {readonly BoxesMesh[]} strap
-   * @param {import('../head-fit.mjs').ClosureEntry} entry
+   * @param {import('../head-fit.mjs').MeetsEntry} entry
    */
   const strapped = (strap, entry) =>
     entryFindings({
@@ -192,7 +185,7 @@ test('the parts a cap names under clear must keep out of the head, and must be d
   assert.match(only, /^piece strap: \d+ of \d+ points of its surface lie inside the head/);
   assert.deepEqual(strapped(into, 'cap'), [], 'a strap the entry does not name goes unchecked');
   assert.deepEqual(strapped([], { meets: 'cap', clear: ['strap'] }), [
-    'piece: models/head-closures.libsonnet names its strap parts, but it draws none',
+    'piece: models/head-meets.libsonnet names its strap parts, but it draws none',
   ]);
 });
 
@@ -206,15 +199,15 @@ test('a piece seated by its brow that no list names is a finding', () => {
     { id: 'stray', wornOn: { part: 'head', anchor: 'brow' } },
   ];
   assert.deepEqual(listingFindings(models, anchorsOf, ['listed'], new Set(['listed'])), [
-    'stray: seated by its brow anchor, but models/head-closures.libsonnet does not say how it meets the head',
+    'stray: seated by its brow anchor, but models/head-meets.libsonnet does not say how it meets the head',
   ]);
 });
 
-test('a piece the closure table names without a brow anchor is a finding', () => {
+test('a piece the list names without a brow anchor is a finding', () => {
   const models = [{ id: 'bare', wornOn: { part: 'head', anchor: 'brow' } }];
   assert.deepEqual(
     listingFindings(models, () => ({}), ['bare'], new Set(['bare'])),
-    ['bare: models/head-closures.libsonnet names it, but it has no brow anchor to seat it by'],
+    ['bare: models/head-meets.libsonnet names it, but it has no brow anchor to seat it by'],
   );
 });
 
@@ -226,8 +219,8 @@ test('a piece worn by its brow with no brow anchor goes unseen, by design', () =
   );
 });
 
-test('an empty closure table is a finding, not a pass', () => {
-  assert.deepEqual(treeClosureFindings('', { models: [] }, undefined, {}, [], {}), [
-    'models/head-closures.libsonnet lists no head piece',
+test('an empty list is a finding, not a pass', () => {
+  assert.deepEqual(treeMeetsFindings('', { models: [] }, undefined, {}, {}), [
+    'models/head-meets.libsonnet lists no head piece',
   ]);
 });

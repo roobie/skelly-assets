@@ -97,7 +97,7 @@ local motorPath = [[0, 0.12], [0.04, 0.134], [0.1, 0.143], [0.17, 0.134], [0.22,
 // A sheet metal bucket helmet standing on its bevor: a flared collar at the foot, a riveted bucket above with a
 // padded cotton lining, and either the face cut out (`fullFace` false) or a closed front with an eye slit and
 // breathing holes. Worn, the closed helm's slit or the open one's face opening lies over the eyes, and it is drawn
-// wide and tall enough to hold the head there (`fit.fitting`), its sheet and pads at their own gauge.
+// wide and tall enough to hold the head there (`fit.headStretch`), its sheet and pads at their own gauge.
 local sheetHelmet(id, mass, fullFace) =
   local lift = 0.06, t = 0.003, R = bucketPath[0][1], top = bucketPath[std.length(bucketPath) - 1][0];
   // The bevor: a cone `bevorT` thick from `bevorFoot` across at the floor to `bevorTop` at the bucket's foot.
@@ -139,14 +139,14 @@ local sheetHelmet(id, mass, fullFace) =
         + rivetRow('collar', 'rivet', path, f.y(lift + 0.008), 10, 0.005, 0, 18)
         + skin('back-seam', 'steel', path, 176, 184, foot, f.y(lift + 0.205), 0.004, 0.003, 6),
     };
-  local f = fit.fitting(fit.sight(open), function(f) helmet(f).inside, [0, lift + top], 0.004);
+  local f = fit.headStretch(fit.sight(open), function(f) helmet(f).inside, [0, lift + top], 0.004);
   h.compound(id, mass, helmet(f).pieces, { steel: 'steel-bright', rivet: 'steel-grey', pad: 'cloth-cream', hole: 'plastic-matte-black', shade: 'cloth-charcoal' })
   + { anchors: f.anchorAt(id), voxelGrain: 0.004 };
 
 // A full-face motorcycle helmet standing on its neck roll: a glossy shell with a window round the eyes, a smoked
 // visor pivoting on a boss at each side, a black chin vent, a white stripe front to back and a padded black rim.
 // `raised` swings the visor up over the brow and leaves the window open. Worn, the window lies over the eyes, raised
-// or not, and the helmet is drawn wide and tall enough to hold the head there (`fit.fitting`), its shell, neck roll
+// or not, and the helmet is drawn wide and tall enough to hold the head there (`fit.headStretch`), its shell, neck roll
 // and pad at their own gauge.
 local motorHelmet(id, raised) =
   local win = [0.105, 0.172], span = 62, t = 0.005;
@@ -176,7 +176,7 @@ local motorHelmet(id, raised) =
         + (if raised then skin('visor', 'visor', path, -74, 74, window[1] + 0.004, window[1] + 0.076, 0.004, 0.006, 6, 0, 10)
            else h.crescent('visor', 'visor', f.r(0.138), f.r(0.138) + 0.006, -74, 74, 12, window[0] - 0.006, window[1] + 0.006)),
     };
-  local f = fit.fitting(fit.sight(win), function(f) helmet(f).inside, [0, top], 0.004);
+  local f = fit.headStretch(fit.sight(win), function(f) helmet(f).inside, [0, top], 0.004);
   h.compound(id, 1.4, helmet(f).pieces, { shell: 'paint-red', stripe: 'plastic-white', trim: 'plastic-matte-black', pad: 'cloth-charcoal', visor: 'lens-smoke' })
   + { anchors: f.anchorAt(id), voxelGrain: 0.004 };
 
@@ -281,7 +281,7 @@ local ridingHelmet(id, mass, peak, fin) =
   // round the back and sides with their front ends turned back as wings, gilt horns rising from the brow, and a red
   // half mask with a nose, a white moustache and a mouth slit over a laced throat guard. Worn, the gap between the
   // mask and the bowl lies over the eyes, and the kabuto is drawn wide and tall enough to hold the head there
-  // (`fit.fitting`), its iron, lacquer and lacing at their own gauge.
+  // (`fit.headStretch`), its iron, lacquer and lacing at their own gauge.
   local y0 = 0.13, bt = 0.003, bowlTop = kabutoBowl[std.length(kabutoBowl) - 1][0];
   // The mask's inner and outer radii and its foot and top; the band round the bowl's foot, its radii and its reach
   // below and above the foot.
@@ -346,7 +346,7 @@ local ridingHelmet(id, mass, peak, fin) =
         ])
         + [h.crescent('throat-lace-%d' % j, 'lace', f.r(0.128), f.r(0.128) + 0.004, -50 + 20 * j - 1.5, -50 + 20 * j + 1.5, 1, f.y(0.002), f.y(0.03))[0] for j in std.range(0, 5)],
     };
-  local kabutoFit = fit.fitting(fit.sight([mask.y[1], band.y[0]]), function(f) kabutoAt(f).inside, [0, y0 + bowlTop], 0.004);
+  local kabutoFit = fit.headStretch(fit.sight([mask.y[1], band.y[0]]), function(f) kabutoAt(f).inside, [0, y0 + bowlTop], 0.004);
   h.compound('kabuto', 2.5, kabutoAt(kabutoFit).pieces,
              { iron: 'steel-parkerized', rib: 'steel-grey', gilt: 'brass-polished', lacquer: 'leather-black', lace: 'cloth-crimson', mask: 'leather-red', hair: 'fur-pale', slot: 'plastic-matte-black' }) + { title: 'Kabuto' }
   + { anchors: kabutoFit.anchorAt('kabuto'), voxelGrain: 0.004 }
@@ -380,7 +380,7 @@ local ridingHelmet(id, mass, peak, fin) =
         + [rivet('hole-%d-%d' % [i, j], 'hole', path, 22 + 9 * i, f.y(0.08) + 0.018 * j, 0.0035) for i in std.range(0, 3) for j in std.range(0, 3)]
         + rivetRow('rivet', 'rivet', path, slit[1] + 0.009, 14, 0.0045, 0, 12),
     };
-  local greatFit = fit.fitting(fit.sight(slitY), function(f) greatAt(f).inside, [0, greatTop], 0.004);
+  local greatFit = fit.headStretch(fit.sight(slitY), function(f) greatAt(f).inside, [0, greatTop], 0.004);
   h.compound('great_helm', 3, greatAt(greatFit).pieces,
              { steel: 'steel-grey', brass: 'brass-dull', rivet: 'steel-bright', hole: 'plastic-matte-black', leather: 'leather-tan', pad: 'cloth-charcoal' }) + { title: 'Great helm' }
   + { anchors: greatFit.anchorAt('great_helm'), voxelGrain: 0.004 }
