@@ -1,4 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
+local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local box = h.box;
 // A box from two opposite corners given in any order, for pieces mirrored across x.
 local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 2]], [std.max(a[k], b[k]) for k in [0, 1, 2]]);
@@ -118,27 +119,37 @@ local star(id, x, z, y, s=0.009) = [
   h.compound('loosened_cardboard_crown', 0.04, crown(0.11, 0.06, 0.05, 8, 0.004, 24), { board: 'paperboard-tan', edge: 'paperboard-brown', tape: 'tape-grey' }) + { title: 'Loosened cardboard crown' }
   + { voxelGrain: 0.002 } + { taxonomy: { category: 'clothing', keywords: ['costume'], tags: { material: ['paper'], slot: ['head'] } } },
 
-  // A cardboard great helm standing upright, face on +z, 330 mm tall and 260 mm across: a flat-topped drum of
+  // A cardboard great helm standing upright, face on +z, 350 mm tall and 270 mm across: a flat-topped drum of
   // board with a flat face plate, a dark eye slit under a brow band, breathing holes low on the right, a taped cross
-  // on the face and over the crown, and the foil lining showing at the bottom edge.
-  h.compound('cardboard_great_helm', 0.64, [
-    h.turned('shell', 'board', 'y', [[0, 0], [0, 0.128], [0.29, 0.128], [0.315, 0.112], [0.33, 0.07], [0.332, 0]]),
-    h.hollowCylinder('lining', 'lining', 'y', 0.118, 0.13, -0.004, 0.008),
-    box('face', 'board', [-0.105, 0, 0], [0.105, 0.29, 0.134]),
-    box('slit-l', 'slit', [-0.095, 0.2, 0.134], [-0.014, 0.214, 0.136]),
-    box('slit-r', 'slit', [0.014, 0.2, 0.134], [0.095, 0.214, 0.136]),
-    box('brow', 'edge', [-0.105, 0.214, 0.134], [0.105, 0.23, 0.142]),
-    box('cross-v', 'tape', [-0.014, 0.012, 0.134], [0.014, 0.2, 0.136]),
-    box('cross-h', 'tape', [-0.105, 0.13, 0.134], [0.105, 0.158, 0.136]),
-    box('crown-tape-x', 'tape', [-0.105, 0.33, -0.022], [0.105, 0.334, 0.022]),
-    box('crown-tape-z', 'tape', [-0.022, 0.33, -0.105], [0.022, 0.334, 0.105]),
-  ] + [
-    box('hole-%d-%d' % [i, j], 'slit', [0.035 + j * 0.018, 0.04 + i * 0.018, 0.134], [0.045 + j * 0.018, 0.05 + i * 0.018, 0.136])
-    for i in [0, 1, 2]
-    for j in [0, 1, 2]
-    if i + j < 4
-  ], { board: 'paperboard-tan', edge: 'paperboard-brown', tape: 'tape-grey', slit: 'screen-black', lining: 'alu-bare' }) + { title: 'Cardboard great helm' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', keywords: ['improvised'], tags: { material: ['paper'], slot: ['head'] } } },
+  // on the face and over the crown, and the foil lining showing at the bottom edge. It is solid, so worn its slit lies
+  // over the eyes and it is drawn wide and tall enough to cover the head there (`fit.fitting`), its plate, tape and
+  // lining at their own gauge.
+  local outside = [[0, 0.128], [0.29, 0.128], [0.315, 0.112], [0.33, 0.07], [0.332, 0]], slitY = [0.2, 0.214];
+  local r = outside[0][1], top = outside[std.length(outside) - 1][0];
+  local drawnOutside(f) = [[f.y(p[0]), f.r(p[1])] for p in outside];
+  local helm(f) =
+    local R = f.r(r), foot = f.y(0), face = R + 0.006, slit = f.band(slitY), crossH = f.band([0.13, 0.158]), crown = f.y(0.33);
+    [
+      h.turned('shell', 'board', 'y', [[foot, 0]] + drawnOutside(f)),
+      h.hollowCylinder('lining', 'lining', 'y', R - 0.01, R + 0.002, foot - 0.004, foot + 0.008),
+      box('face', 'board', [f.r(-0.105), foot, 0], [f.r(0.105), f.y(0.29), face]),
+      box('slit-l', 'slit', [f.r(-0.095), slit[0], face], [f.r(-0.014), slit[1], face + 0.002]),
+      box('slit-r', 'slit', [f.r(0.014), slit[0], face], [f.r(0.095), slit[1], face + 0.002]),
+      box('brow', 'edge', [f.r(-0.105), slit[1], face], [f.r(0.105), slit[1] + 0.016, face + 0.008]),
+      box('cross-v', 'tape', [-0.014, f.y(0.012), face], [0.014, slit[0], face + 0.002]),
+      box('cross-h', 'tape', [f.r(-0.105), crossH[0], face], [f.r(0.105), crossH[1], face + 0.002]),
+      box('crown-tape-x', 'tape', [f.r(-0.105), crown, -0.022], [f.r(0.105), crown + 0.004, 0.022]),
+      box('crown-tape-z', 'tape', [-0.022, crown, f.r(-0.105)], [0.022, crown + 0.004, f.r(0.105)]),
+    ] + [
+      box('hole-%d-%d' % [i, j], 'slit', [f.r(0.035) + j * 0.018, f.y(0.04) + i * 0.018, face], [f.r(0.035) + 0.01 + j * 0.018, f.y(0.04) + 0.01 + i * 0.018, face + 0.002])
+      for i in [0, 1, 2]
+      for j in [0, 1, 2]
+      if i + j < 4
+    ];
+  local helmFit = fit.fitting(fit.sight(slitY), function(f) fit.profilePlan(drawnOutside(f), closed=true), [0, top], 0.004);
+  h.compound('cardboard_great_helm', 0.64, helm(helmFit), { board: 'paperboard-tan', edge: 'paperboard-brown', tape: 'tape-grey', slit: 'screen-black', lining: 'alu-bare' }) + { title: 'Cardboard great helm' }
+  + { anchors: helmFit.anchorAt('cardboard_great_helm'), voxelGrain: 0.004 }
+  + { taxonomy: { category: 'armour', keywords: ['improvised'], tags: { material: ['paper'], slot: ['head'] } } },
 
   // A large flag folded into a thick triangle, 560 mm along the long edge and 280 mm deep: the blue field with
   // white stars on top, red and white stripes showing along the long edge where the last fold tucks in.

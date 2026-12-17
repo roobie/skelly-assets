@@ -21,10 +21,11 @@ local wrapBand(prefix, slot, r, t, a0, a1, steps, y0, y1, cz=0) = std.flattenArr
 local flatAt(v) = function(a) v;
 
 // An arc band in the y-z plane about centre (cy, 0), radii r0..r1, from a0 to a1 degrees off straight up (+z
-// forward), `w` wide across x at `cx`: combs and pads running front to back over a crown.
-local arcX(prefix, slot, r0, r1, a0, a1, steps, w, cy, cx=0) = [
+// forward), `w` wide across x at `cx`: combs and pads running front to back over a crown. Over a crown drawn taller
+// than it is long, the arc's radii up are `rise` longer than its radii along z.
+local arcX(prefix, slot, r0, r1, a0, a1, steps, w, cy, cx=0, rise=0) = [
   local t0 = rad(a0 + (a1 - a0) * i / steps), t1 = rad(a0 + (a1 - a0) * (i + 1) / steps);
-  local p(r, t) = [cy + r * std.cos(t), r * std.sin(t)];
+  local p(r, t) = [cy + (r + rise) * std.cos(t), r * std.sin(t)];
   h.prism('%s-%d' % [prefix, i], slot, 'x', [p(r0, t0), p(r1, t0), p(r1, t1), p(r0, t1)], cx - w / 2, cx + w / 2)
   for i in std.range(0, steps - 1)
 ];
@@ -42,62 +43,78 @@ local rivet(id, slot, r, ang, y, s=0.007) =
   local p = onArc(r, ang);
   box(id, slot, [p[0] - s / 2, y - s / 2, p[1] - s / 2], [p[0] + s / 2, y + s / 2, p[1] + s / 2]);
 
-// A close helm standing on its gorget, front on +z, 300 mm tall over a skull 230 mm across: a rounded skull with a
+// A close helm standing on its gorget, front on +z, 335 to 375 mm tall over a skull 290 mm across: a rounded skull with a
 // comb front to back, `lames` gorget plates flaring at the foot, a bevor round the chin and jaw with a ridge down the
 // front and breaths on the right, and a visor pivoting on a boss either side. Closed, the visor's pointed front sits
 // over the face with the sight slit along its upper edge; raised, it rides up over the brow and the padded lining
 // shows through the face opening. `comb` is the comb's height; `reinforce` adds a riveted plate over the bevor, as
-// the heavy helm has. Slots: plate, slit, lining, rivet.
+// the heavy helm has. Worn, the sight slit lies over the eyes, raised or not, and the helm is drawn wide and tall
+// enough to hold the head there (`fit.fitting`), its plates at their own gauge. Slots: plate, slit, lining, rivet.
 local closeHelm(id, mass, comb, lames, reinforce, raised) =
   local yb = 0.012 * lames;
-  local R = 0.11, cy = yb + 0.172;
+  local R = 0.11, cy = yb + 0.172, slitY = [cy - 0.022, cy - 0.012];
   local skull(y) = std.sqrt(std.max(0, R * R - (y - cy) * (y - cy)));
-  h.compound(id, mass, [
-    // The skull and the solid of the head below it.
-    h.turned('skull', 'plate', 'y', [[0, 0]]
-                                     + [[yb + 0, 0.088], [yb + 0.04, 0.096], [yb + 0.1, 0.106], [yb + 0.14, 0.11], [cy, R]]
-                                     + [[y, skull(y)] for y in [cy + 0.03, cy + 0.055, cy + 0.075, cy + 0.09, cy + 0.1, cy + 0.106]]
-                                     + [[cy + R, 0]]),
-    // Visor pivots.
-    h.turned('pivot-l', 'rivet', 'x', [[0, 0], [0, 0.014], [0.006, 0.01], [0.008, 0]], [0.11, yb + 0.152, 0.005]),
-    h.turned('pivot-r', 'rivet', 'x', [[0, 0], [0, 0.014], [-0.006, 0.01], [-0.008, 0]], [-0.11, yb + 0.152, 0.005]),
-  ]
-  // The gorget lames, each overlapping the one below and flaring out at the foot.
-  + [
-    h.hollowCylinder('lame-%d' % i, 'plate', 'y', 0.07, 0.112 - 0.006 * i, 0.012 * i, 0.012 * (i + 1) + 0.002)
-    for i in std.range(0, lames - 1)
-  ]
-  + arcX('comb', 'plate', R - 0.01, R + comb, -(72 - comb * 600), 72 - comb * 600, 12, 0.006, cy)
-  // The bevor wrapping chin and jaw up to the sight line, with its ridge.
-  + wrapBand('chin', 'plate', 0.104, 0.007, -88, 88, 22, flatAt(yb + 0.004), flatAt(yb + 0.06))
-  + wrapBand('chin-ridge', 'plate', 0.111, 0.008, -4, 4, 2, flatAt(yb + 0.008), flatAt(yb + 0.06))
-  + wrapBand('bevor', 'plate', 0.119, 0.016, -88, 88, 22, flatAt(yb + 0.05), function(a) yb + 0.125 - 0.025 * std.abs(a) / 88)
-  + wrapBand('bevor-ridge', 'plate', 0.127, 0.009, -4, 4, 2, flatAt(yb + 0.05), flatAt(yb + 0.125))
-  // Breaths: a row of short slots on the right cheek.
-  + [
-    local p = onArc(0.1195, -32 - 8 * i);
-    sbox('breath-%d' % i, 'slit', [p[0] - 0.004, yb + 0.082, p[1] - 0.004], [p[0] + 0.004, yb + 0.108, p[1] + 0.004])
-    for i in std.range(0, 4)
-  ]
-  + (if reinforce then
-       wrapBand('reinforce', 'plate', 0.126, 0.007, -62, 62, 16, flatAt(yb + 0.05), function(a) yb + 0.078 - 0.01 * std.abs(a) / 62)
-       + [rivet('reinforce-rivet-%d' % i, 'rivet', 0.127, -54 + 27 * i, yb + 0.064) for i in std.range(0, 4)]
-     else [])
-  + [rivet('lame-rivet-%d' % i, 'rivet', 0.11 - 0.006 * (lames - 1), -60 + 30 * i, 0.012 * lames - 0.005) for i in std.range(0, 4)]
-  + (if raised then
-       // The face opening with the lining behind it, and the visor swung up over the brow.
-       wrapBand('lining', 'lining', 0.115, 0.004, -58, 58, 14, flatAt(yb + 0.1), flatAt(cy + 0.004))
-       + wrapBand('visor-lo', 'plate', 0.121, 0.006, -78, 78, 20, flatAt(cy + 0.008), function(a) cy + 0.04 - 0.02 * std.abs(a) / 78)
-       + wrapBand('visor-hi', 'plate', 0.108, 0.008, -72, 72, 18, flatAt(cy + 0.035), function(a) cy + 0.06 - 0.02 * std.abs(a) / 72)
-       + wrapBand('visor-beak', 'plate', 0.13, 0.012, -5, 5, 2, flatAt(cy + 0.008), flatAt(cy + 0.04))
-       + wrapBand('visor-slit', 'slit', 0.1215, 0.006, -60, 60, 14, flatAt(cy + 0.004), flatAt(cy + 0.01))
-     else
-       // The visor down over the face, sight slit along its top edge and a pointed ridge down its front.
-       wrapBand('visor', 'plate', 0.121, 0.006, -80, 80, 20, function(a) yb + 0.118 - 0.025 * std.abs(a) / 80, function(a) cy + 0.012 - 0.01 * std.abs(a) / 80)
-       + wrapBand('visor-beak', 'plate', 0.136, 0.017, -6, 6, 2, flatAt(yb + 0.12), flatAt(cy + 0.0))
-       + wrapBand('slit', 'slit', 0.1215, 0.007, -62, 62, 16, flatAt(cy - 0.022), flatAt(cy - 0.012))),
-             { plate: 'steel-bright', slit: 'plastic-matte-black', lining: 'cloth-charcoal', rivet: 'brass-dull' })
-  + { voxelGrain: 0.004 };
+  local grain = 0.004;
+  // The helm drawn at stretch f: the skull's outside, [height, radius] points from the foot up, and its pieces.
+  local drawn(f) =
+    local y = f.y, r = f.r;
+    // Heights at bearing `a` falling from `top` at the front by `drop` at a sweep's ends `span` degrees round.
+    local falling(top, drop, span) = function(a) y(top - drop * std.abs(a) / span);
+    local profile = [[y(0), 0]]
+                    + [[y(p[0]), r(p[1])] for p in [[yb + 0, 0.088], [yb + 0.04, 0.096], [yb + 0.1, 0.106], [yb + 0.14, 0.11], [cy, R]]]
+                    + [[y(v), r(skull(v))] for v in [cy + 0.03, cy + 0.055, cy + 0.075, cy + 0.09, cy + 0.1, cy + 0.106]]
+                    + [[y(cy + R), 0]];
+    {
+      profile: profile,
+      pieces: [
+        // The skull and the solid of the head below it, which is what holds the head.
+        h.turned('skull', 'plate', 'y', profile),
+        // Visor pivots.
+        h.turned('pivot-l', 'rivet', 'x', [[0, 0], [0, 0.014], [0.006, 0.01], [0.008, 0]], [r(0.11), y(yb + 0.152), r(0.005)]),
+        h.turned('pivot-r', 'rivet', 'x', [[0, 0], [0, 0.014], [-0.006, 0.01], [-0.008, 0]], [-r(0.11), y(yb + 0.152), r(0.005)]),
+      ]
+      // The gorget lames, each overlapping the one below and flaring out at the foot.
+      + [
+        h.hollowCylinder('lame-%d' % i, 'plate', 'y', r(0.07), r(0.112 - 0.006 * i), y(0.012 * i), y(0.012 * (i + 1) + 0.002))
+        for i in std.range(0, lames - 1)
+      ]
+      + arcX('comb', 'plate', r(R) - 0.01, r(R) + comb, -(72 - comb * 600), 72 - comb * 600, 12, 0.006, y(cy), rise=y(cy + R) - y(cy) - r(R))
+      // The bevor wrapping chin and jaw up to the sight line, with its ridge.
+      + wrapBand('chin', 'plate', r(0.104), 0.007, -88, 88, 22, flatAt(y(yb + 0.004)), flatAt(y(yb + 0.06)))
+      + wrapBand('chin-ridge', 'plate', r(0.104) + 0.007, 0.008, -4, 4, 2, flatAt(y(yb + 0.008)), flatAt(y(yb + 0.06)))
+      + wrapBand('bevor', 'plate', r(0.119), 0.016, -88, 88, 22, flatAt(y(yb + 0.05)), falling(yb + 0.125, 0.025, 88))
+      + wrapBand('bevor-ridge', 'plate', r(0.119) + 0.008, 0.009, -4, 4, 2, flatAt(y(yb + 0.05)), flatAt(y(yb + 0.125)))
+      // Breaths: a row of short slots on the right cheek.
+      + [
+        local p = onArc(r(0.119) + 0.0005, -32 - 8 * i), ys = f.band([yb + 0.082, yb + 0.108]);
+        sbox('breath-%d' % i, 'slit', [p[0] - 0.004, ys[0], p[1] - 0.004], [p[0] + 0.004, ys[1], p[1] + 0.004])
+        for i in std.range(0, 4)
+      ]
+      + (if reinforce then
+           wrapBand('reinforce', 'plate', r(0.119) + 0.007, 0.007, -62, 62, 16, flatAt(y(yb + 0.05)), falling(yb + 0.078, 0.01, 62))
+           + [rivet('reinforce-rivet-%d' % i, 'rivet', r(0.119) + 0.008, -54 + 27 * i, y(yb + 0.064)) for i in std.range(0, 4)]
+         else [])
+      + [rivet('lame-rivet-%d' % i, 'rivet', r(0.11 - 0.006 * (lames - 1)), -60 + 30 * i, y(0.012 * lames) - 0.005) for i in std.range(0, 4)]
+      + (if raised then
+           // The face opening with the lining behind it, and the visor swung up over the brow.
+           local visorSlit = f.band([cy + 0.004, cy + 0.01]);
+           wrapBand('lining', 'lining', r(0.115), 0.004, -58, 58, 14, flatAt(y(yb + 0.1)), flatAt(y(cy + 0.004)))
+           + wrapBand('visor-lo', 'plate', r(0.121), 0.006, -78, 78, 20, flatAt(y(cy + 0.008)), falling(cy + 0.04, 0.02, 78))
+           + wrapBand('visor-hi', 'plate', r(0.108), 0.008, -72, 72, 18, flatAt(y(cy + 0.035)), falling(cy + 0.06, 0.02, 72))
+           + wrapBand('visor-beak', 'plate', r(0.121) + 0.009, 0.012, -5, 5, 2, flatAt(y(cy + 0.008)), flatAt(y(cy + 0.04)))
+           + wrapBand('visor-slit', 'slit', r(0.121) + 0.0005, 0.006, -60, 60, 14, flatAt(visorSlit[0]), flatAt(visorSlit[1]))
+         else
+           // The visor down over the face, sight slit along its top edge and a pointed ridge down its front.
+           local slit = f.band(slitY);
+           wrapBand('visor', 'plate', r(0.121), 0.006, -80, 80, 20, falling(yb + 0.118, 0.025, 80), falling(cy + 0.012, 0.01, 80))
+           + wrapBand('visor-beak', 'plate', r(0.121) + 0.015, 0.017, -6, 6, 2, flatAt(y(yb + 0.12)), flatAt(y(cy)))
+           + wrapBand('slit', 'slit', r(0.121) + 0.0005, 0.007, -62, 62, 16, flatAt(slit[0]), flatAt(slit[1]))),
+    };
+  // Both twins seat by the closed visor's slit, so they are drawn the same size.
+  local f = fit.fitting(fit.sight(slitY), function(f) fit.profilePlan(drawn(f).profile, closed=true), [0, cy + R], grain);
+  local helm = drawn(f);
+  h.compound(id, mass, helm.pieces, { plate: 'steel-bright', slit: 'plastic-matte-black', lining: 'cloth-charcoal', rivet: 'brass-dull' })
+  + { anchors: f.anchorAt(id), voxelGrain: grain };
 
 [
   // A padded tank crew helmet standing on its ear flaps, front on +z: a soft canvas cap with three thick padded rolls
@@ -132,13 +149,13 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   + { anchors: { brow: fit.browAnchor('tank_crew_helmet', 'cap', [-a, y0, -a], [a, y0 + ht, a], y0) } }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', keywords: ['military'], tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
 
-  // Mild steel heavy close helm, 310 mm tall: a tall comb, three gorget lames and a riveted plate over the bevor.
+  // Mild steel heavy close helm, 375 mm tall: a tall comb, three gorget lames and a riveted plate over the bevor.
   closeHelm('mild_steel_heavy_close_helm', 4.1, 0.02, 3, true, false) + { title: 'Mild steel heavy close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
   closeHelm('mild_steel_heavy_close_helm_visor_up', 4.1, 0.02, 3, true, true) + { title: 'Mild steel heavy close helm with visor raised' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // Mild steel close helm, 300 mm tall: a comb and two gorget lames.
+  // Mild steel close helm, 355 mm tall: a comb and two gorget lames.
   closeHelm('mild_steel_close_helm', 3.6, 0.012, 2, false, false) + { title: 'Mild steel close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
   closeHelm('mild_steel_close_helm_visor_up', 3.6, 0.012, 2, false, true) + { title: 'Mild steel close helm with visor raised' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // Mild steel light close helm, 290 mm tall: a low comb and a single gorget lame.
+  // Mild steel light close helm, 335 mm tall: a low comb and a single gorget lame.
   closeHelm('mild_steel_light_close_helm', 3.1, 0.006, 1, false, false) + { title: 'Mild steel light close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
   closeHelm('mild_steel_light_close_helm_visor_up', 3.1, 0.006, 1, false, true) + { title: 'Mild steel light close helm with visor raised' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 

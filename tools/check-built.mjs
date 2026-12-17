@@ -1,7 +1,7 @@
 // Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree must satisfy its manifest and the
 // declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs) and
-// seat the rigid head shells clear of it and the solid helmets round it (tools/head-fit.mjs), and place each vehicle opening
-// alike by its sidecar and its GLB (tools/openingFrames.mjs);
+// seat the rigid head shells clear of it, the solid helmets round it and each piece closing round it as it says it
+// meets it (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
 
 // every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
 // independent runs.
@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { buildAll } from './build-all.mjs';
 import { makeBuildDir } from './buildDir.mjs';
-import { treeHelmetFindings, treeSeatFindings } from './head-fit.mjs';
+import { treeClosureFindings, treeHelmetFindings, treeSeatFindings } from './head-fit.mjs';
 import { declaredPacks } from './layout.mjs';
 import { MANIFEST, treeDifferences } from './manifest.mjs';
 import { treeOpeningFrameFindings } from './openingFrames.mjs';
@@ -64,6 +64,7 @@ function freshDifferences(reference, others) {
     ...treeStrapFindings(reference, manifest, repo),
     ...treeSeatFindings(reference, manifest, repo),
     ...treeHelmetFindings(reference, manifest, repo),
+    ...treeClosureFindings(reference, manifest, repo),
     ...treeOpeningFrameFindings(reference),
     ...others.flatMap((other) => treeMismatches(reference, other)),
   ];

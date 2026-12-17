@@ -1,4 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
+local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local box = h.box;
 // A box from two opposite corners given in any order, for pieces mirrored across x.
 local sbox(id, slot, a, b) = box(id, slot, [std.min(a[k], b[k]) for k in [0, 1, 2]], [std.max(a[k], b[k]) for k in [0, 1, 2]]);
@@ -40,74 +41,124 @@ local visorShield(id, mass, r, span, ht, t, fin) =
 
 // A close helm standing on its neck, front on +z: a rounded skull with a comb from brow to nape, side and back walls
 // narrowing to the neck, a bevor closing the chin and mouth, a bulging visor with an eye slit hinged on a pivot at
-// each temple, and gorget lames round the neck. `raised` swings the visor up a quarter turn over the brow, opening
-// the face; `heavy` adds two more lames, a brow reinforce and rivets round the skull. Slots: steel, slit, rivet.
-local closeHelm(id, mass, heavy, raised) =
+// each temple, and gorget lames round the neck. `raised` swings the visor up a quarter turn over the brow, leaving
+// the face open between the bevor and the skull; `heavy` adds two more lames, a brow reinforce and rivets
+// round the skull. Worn, the eye slit lies over the eyes, raised or not, and the helm is drawn wide and tall enough to
+// hold the head there (`fit.fitting`), its plates at their own gauge. Slots: steel, slit, rivet.
+//
+// `closeHelmShape` gives the helm's plan and pieces at a stretch, and what it is fitted by; the plan is the lowered
+// visor's either way, so the twins share one fit (`closeHelmFits`) and are drawn the same size.
+local closeHelmShape(heavy, raised) =
   local yp = 0.19;  // the visor pivots' height; the pivot axis runs along x through z = 0.
   local lames = if heavy then 3 else 1;
   local neckTop = 0.016 * lames + (if heavy then 0 else 0.012);
   // Visor layers [y0, y1, radius at the edges, radius at the middle]: a pointed prow jutting forward round the eye
   // slit, which falls between the 3rd and 4th.
   local visorLayers = [[0.125, 0.145, 0.118, 0.122], [0.145, 0.162, 0.12, 0.138], [0.162, 0.178, 0.122, 0.152], [0.188, 0.205, 0.122, 0.148], [0.205, 0.222, 0.12, 0.134], [0.222, 0.238, 0.118, 0.12]];
-  local span = 78, steps = 10;
-  // The [x, z] quad of segment j of a prow layer t thick, its radius running from rEdge at the ends to rMid at the front.
-  local prowQuad(rEdge, rMid, t, j, k=1) =
-    local ang(i) = k * span * (2 * i / steps - 1);
-    local r(i) = rEdge + (rMid - rEdge) * (1 - std.abs(2 * i / steps - 1));
-    [onArc(r(j), ang(j), 0), onArc(r(j + 1), ang(j + 1), 0), onArc(r(j + 1) - t, ang(j + 1), 0), onArc(r(j) - t, ang(j), 0)];
-  // A prow layer lying on y from y0 to y1, or swung up a quarter turn about the pivot axis when raised: height above
-  // the pivot becomes depth behind it, and depth becomes height.
-  local prow(prefix, slot, rEdge, rMid, t, y0, y1, k=1) = [
-    local q = prowQuad(rEdge, rMid, t, j, k);
-    if raised then h.prism('%s-%d' % [prefix, j], slot, 'z', [[p[0], yp + p[1]] for p in q], -(y1 - yp), -(y0 - yp))
-    else h.prism('%s-%d' % [prefix, j], slot, 'y', [[p[1], p[0]] for p in q], y0, y1)
-    for j in std.range(0, steps - 1)
-  ];
-  local visor = std.flattenArrays([prow('visor-%d' % i, 'steel', l[2], l[3], 0.004, l[0], l[1]) for i in std.range(0, std.length(visorLayers) - 1) for l in [visorLayers[i]]]);
-  // The dark gap behind the eye slit, turned with the visor.
-  local slit = prow('slit', 'slit', 0.12, 0.146, 0.006, 0.178, 0.188, 0.9);
-  // Skull wall layers [y0, y1, radius], round the back and sides from the neck to the dome's rim.
-  local wall = [[neckTop, 0.08, 0.1], [0.08, 0.12, 0.107], [0.12, 0.2, 0.11]];
-  h.compound(id, mass,
-             [
-               // Gorget lames, each lapping over the one below.
-               h.hollowCylinder('lame-%d' % i, 'steel', 'y', 0.112 - 0.006 * i - (if heavy then 0 else 0.008), 0.118 - 0.006 * i - (if heavy then 0 else 0.008), 0.016 * i, 0.016 * i + (if heavy then 0.018 else 0.028))
-               for i in std.range(0, lames - 1)
-             ]
-             + std.flattenArrays([
-               h.crescent('wall-%d' % i, 'steel', wall[i][2] - 0.004, wall[i][2], 60, 300, 12, wall[i][0], wall[i][1])
-               for i in std.range(0, std.length(wall) - 1)
-             ])
-             + [h.dome('skull', 'steel', 0.11, 0.09, 0.004, 'y', [0, 0.2, 0], 10)]
-             // The comb, a raised ridge from brow to nape over the skull's circle (radius 0.1122 round y 0.178).
+  local span = 78, steps = 10, visorT = 0.004;
+  local slitY = [0.178, 0.188];
+  // The dark gap behind the eye slit: its radii at the edges and the middle, how thick it is and the share of the
+  // visor's sweep it spans.
+  local slitGap = { rEdge: 0.12, rMid: 0.146, t: 0.006, share: 0.9 };
+  // Skull wall layers [y0, y1, radius], round the back and sides from the neck to the dome's rim, and the bevor's
+  // round the front, each as thick as its `T` says.
+  local wall = [[neckTop, 0.08, 0.1], [0.08, 0.12, 0.107], [0.12, 0.2, 0.11]], wallT = 0.004, wallArc = [60, 300], wallSteps = 12;
+  local bevor = [[neckTop, 0.08, 0.106], [0.08, 0.13, 0.116]], bevorT = 0.006, bevorArc = [-75, 75], bevorSteps = 10;
+  local skull = { a: 0.11, ht: 0.09, t: 0.004, y0: 0.2 };
+  // How far past the dome's rim the comb runs over its sphere, in degrees.
+  local combPast = 1.4;
+  local grain = 0.004;
+  // The helm drawn at stretch f: the plan it encloses at height y, and its pieces.
+  local drawn(f) =
+    local y = f.y, r = f.r, pivot = y(yp), slit = f.band(slitY);
+    // A visor layer's height as drawn: the layers either side of the slit meet it where it is drawn.
+    local visorY(v) = if v == slitY[0] then slit[0] else if v == slitY[1] then slit[1] else y(v);
+    // The visor's layers as the lowered visor stands, and the slit's dark gap between them: each its heights, its
+    // outside's radii at the edges and the middle, how thick it is and the share of the visor's sweep it spans.
+    local visorD = [{ y: [visorY(l[0]), visorY(l[1])], rEdge: r(l[2]), rMid: r(l[3]), t: visorT, share: 1 } for l in visorLayers];
+    local gapD = slitGap { y: slit, rEdge: r(slitGap.rEdge), rMid: r(slitGap.rMid) };
+    // The [x, z] point i of `steps` along a prow layer's outside, its radius running from the edges to the middle,
+    // and `inset` in from it.
+    local prowPoint(layer, i, inset=0) =
+      local rr = layer.rEdge + (layer.rMid - layer.rEdge) * (1 - std.abs(2 * i / steps - 1));
+      onArc(rr - inset, layer.share * span * (2 * i / steps - 1), 0);
+    // The [x, z] quad of segment j of a prow layer, through its thickness.
+    local prowQuad(layer, j) = [prowPoint(layer, j), prowPoint(layer, j + 1), prowPoint(layer, j + 1, layer.t), prowPoint(layer, j, layer.t)];
+    // A prow layer lying on its heights, or swung up a quarter turn about the pivot axis when raised: height above the
+    // pivot becomes depth behind it, and depth becomes height.
+    local prow(prefix, slot, layer) = [
+      if raised then h.prism('%s-%d' % [prefix, j], slot, 'z', [[p[0], pivot + p[1]] for p in prowQuad(layer, j)], -(layer.y[1] - pivot), -(layer.y[0] - pivot))
+      else h.prism('%s-%d' % [prefix, j], slot, 'y', [[p[1], p[0]] for p in prowQuad(layer, j)], layer.y[0], layer.y[1])
+      for j in std.range(0, steps - 1)
+    ];
+    local dome = { a: r(skull.a), y0: y(skull.y0), ht: y(skull.y0 + skull.ht) - self.y0, R: (self.a * self.a + self.ht * self.ht) / (2 * self.ht) };
+    local combReach = std.asin(std.min(1, dome.a / dome.R)) * 180 / std.pi + combPast;
+    // Below the dome the head is held by the walls round the back and sides, the bevor and the lowered visor with
+    // the slit's gap, each by its inside face. Both twins take the lowered visor, so they are drawn the same size;
+    // with the visor raised, the face stays open where it would close.
+    local walls = fit.wallsPlan(
+      [fit.arcWall(r(l[2]) - wallT, wallArc[0], wallArc[1], wallSteps, y(l[0]), y(l[1])) for l in wall]
+      + [fit.arcWall(r(l[2]) - bevorT, bevorArc[0], bevorArc[1], bevorSteps, y(l[0]), y(l[1])) for l in bevor]
+      + [fit.wall(l.y, [prowPoint(l, i, l.t) for i in std.range(0, steps)]) for l in visorD + [gapD]]
+    );
+    {
+      inside(v)::
+        if v < y(neckTop) then null
+        else if v < dome.y0 then walls(v)
+        else fit.roundPlan(fit.domeInside(dome.a, dome.ht, skull.t, dome.y0, v)),
+      pieces:
+        [
+          // Gorget lames, each lapping over the one below.
+          local inset = 0.006 * i + (if heavy then 0 else 0.008);
+          h.hollowCylinder('lame-%d' % i, 'steel', 'y', r(0.118 - inset) - 0.006, r(0.118 - inset), y(0.016 * i), y(0.016 * i + (if heavy then 0.018 else 0.028)))
+          for i in std.range(0, lames - 1)
+        ]
+        + std.flattenArrays([
+          h.crescent('wall-%d' % i, 'steel', r(wall[i][2]) - wallT, r(wall[i][2]), wallArc[0], wallArc[1], wallSteps, y(wall[i][0]), y(wall[i][1]))
+          for i in std.range(0, std.length(wall) - 1)
+        ])
+        + [h.dome('skull', 'steel', dome.a, dome.ht, skull.t, 'y', [0, dome.y0, 0], 10)]
+        // The comb, a raised ridge from brow to nape over the dome's sphere.
+        + [
+          local t0 = rad(-combReach + 2 * combReach * i / 12), t1 = rad(-combReach + 2 * combReach * (i + 1) / 12);
+          local p(rr, t) = [dome.y0 + dome.ht - dome.R + rr * std.cos(t), rr * std.sin(t)];
+          h.prism('comb-%d' % i, 'steel', 'x', [p(dome.R - 0.004, t0), p(dome.R + 0.014, t0), p(dome.R + 0.014, t1), p(dome.R - 0.004, t1)], -0.003, 0.003)
+          for i in std.range(0, 11)
+        ]
+        // The bevor closing the chin and mouth, rounding forward at the chin.
+        + std.flattenArrays([
+          h.crescent('bevor-%d' % i, 'steel', r(bevor[i][2]) - bevorT, r(bevor[i][2]), bevorArc[0], bevorArc[1], bevorSteps, y(bevor[i][0]), y(bevor[i][1]))
+          for i in std.range(0, std.length(bevor) - 1)
+        ])
+        + std.flattenArrays([prow('visor-%d' % i, 'steel', visorD[i]) for i in std.range(0, std.length(visorD) - 1)])
+        // The dark gap behind the eye slit, turned with the visor.
+        + prow('slit', 'slit', gapD)
+        // The visor pivots at the temples.
+        + [
+          h.turned('pivot-%d' % (s + 1), 'steel', 'x', [[0, 0], [0, 0.014], [0.008, 0.014], [0.012, 0.006], [0.012, 0]], [s * r(0.112) - (if s < 0 then 0.012 else 0), pivot, 0])
+          for s in [-1, 1]
+        ]
+        + (if heavy then
+             // A brow reinforce riveted over the front of the skull, under the visor's top.
+             h.crescent('reinforce', 'steel', r(0.116) - 0.006, r(0.116), -62, 62, 8, y(0.2), y(0.2) + 0.018)
              + [
-               local t0 = rad(-80 + 160 * i / 12), t1 = rad(-80 + 160 * (i + 1) / 12);
-               local p(r, t) = [0.178 + r * std.cos(t), r * std.sin(t)];
-               h.prism('comb-%d' % i, 'steel', 'x', [p(0.108, t0), p(0.126, t0), p(0.126, t1), p(0.108, t1)], -0.003, 0.003)
-               for i in std.range(0, 11)
+               h.turned('rivet-%d' % i, 'rivet', 'y', [[0, 0], [0, 0.005], [0.003, 0.004], [0.004, 0]], [r(0.113) * std.sin(rad(a)), y(0.13), r(0.113) * std.cos(rad(a))])
+               for i in std.range(0, 7)
+               for a in [70 + 220 * i / 7]
              ]
-             // The bevor closing the chin and mouth, rounding forward at the chin.
-             + h.crescent('bevor-0', 'steel', 0.1, 0.106, -75, 75, 10, neckTop, 0.08)
-             + h.crescent('bevor-1', 'steel', 0.11, 0.116, -75, 75, 10, 0.08, 0.13)
-             + visor
-             + slit
-             // The visor pivots at the temples, and the inner face showing behind a raised visor.
-             + [
-               h.turned('pivot-%d' % (s + 1), 'steel', 'x', [[0, 0], [0, 0.014], [0.008, 0.014], [0.012, 0.006], [0.012, 0]], [s * 0.112 - (if s < 0 then 0.012 else 0), yp, 0])
-               for s in [-1, 1]
-             ]
-             + (if raised then h.crescent('face', 'slit', 0.1, 0.104, -60, 60, 8, 0.13, 0.2) else [])
-             + (if heavy then
-                  // A brow reinforce riveted over the front of the skull, under the visor's top.
-                  h.crescent('reinforce', 'steel', 0.11, 0.116, -62, 62, 8, 0.2, 0.218)
-                  + [
-                    h.turned('rivet-%d' % i, 'rivet', 'y', [[0, 0], [0, 0.005], [0.003, 0.004], [0.004, 0]], [0.113 * std.sin(rad(a)), 0.13, 0.113 * std.cos(rad(a))])
-                    for i in std.range(0, 7)
-                    for a in [70 + 220 * i / 7]
-                  ]
-                else []),
-             { steel: 'steel-hardened', slit: 'plastic-matte-black', rivet: 'steel-bright' })
-  + { voxelGrain: 0.004 };
+           else []),
+    };
+  { drawn: drawn, seat: fit.sight(slitY), span: [0, skull.y0 + skull.ht], grain: grain };
+// The close helms' fits, the plain helm's and the heavy one's, each found once for both its twins.
+local closeHelmFits = {
+  local fitted(heavy) = local s = closeHelmShape(heavy, false); fit.fitting(s.seat, function(f) s.drawn(f).inside, s.span, s.grain),
+  plain: fitted(false),
+  heavy: fitted(true),
+};
+local closeHelm(id, mass, heavy, raised) =
+  local s = closeHelmShape(heavy, raised), f = closeHelmFits[if heavy then 'heavy' else 'plain'];
+  h.compound(id, mass, s.drawn(f).pieces, { steel: 'steel-hardened', slit: 'plastic-matte-black', rivet: 'steel-bright' })
+  + { anchors: f.anchorAt(id), voxelGrain: s.grain };
 
 [
   // A clear shield visor standing on its lower edge, 260 mm round the curve and 120 mm tall: a thin, short visor on
@@ -132,52 +183,78 @@ local closeHelm(id, mass, heavy, raised) =
              { brim: 'plastic-white', hem: 'plastic-matte-black', clip: 'plastic-matte-black' }) + { title: 'Sun shield' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'clothing', tags: { material: ['plastic'], setting: ['modern'], slot: ['head'] } } },
 
-  // A plastic airsoft helmet standing on its rim, front on +z, 250 mm across and 160 mm tall: a tan high-cut shell
+  // A plastic airsoft helmet, front on +z, 290 mm across and 355 mm tall from its crown to its chin strap: a tan high-cut shell
   // shaped like a military one, with a rail along each side, a mount shroud over the brow, hook-and-loop patches on
-  // the crown and back, and a black chin strap hanging loose from the rails.
-  local a = 0.12, ht = 0.135, R = (a * a + ht * ht) / (2 * ht), c = ht - R, y0 = 0.02;
-  local rAt(y) = std.sqrt(std.max(0, R * R - sq(y - y0 - c)));
-  h.compound('airsoft_helmet', 0.59,
-             [
-               h.dome('shell', 'shell', a, ht, 0.005, 'y', [0, y0, 0], 10),
-               // The shroud on the brow where a goggle mount slides in.
-               sbox('shroud', 'fitting', [-0.022, 0.07, rAt(0.07) - 0.006], [0.022, 0.108, rAt(0.07) + 0.006]),
-               sbox('shroud-slot', 'strap', [-0.012, 0.08, rAt(0.07) + 0.006], [0.012, 0.098, rAt(0.07) + 0.007]),
-               // Hook-and-loop patches on the crown and the back.
-               sbox('patch-top', 'patch', [-0.04, y0 + ht - 0.006, -0.03], [0.04, y0 + ht + 0.002, 0.04]),
-               sbox('patch-back', 'patch', [-0.04, 0.07, -rAt(0.07) - 0.004], [0.04, 0.11, -rAt(0.07) + 0.008]),
-             ]
-             + std.flattenArrays([
-               [
-                 // A rail along each side, its slots dark, and a strap anchor at each end.
-                 sbox('rail-%d' % (s + 1), 'fitting', [s * (rAt(0.06) - 0.006), 0.045, -0.07], [s * (rAt(0.06) + 0.008), 0.075, 0.07]),
-               ] + [
-                 sbox('rail-%d-slot-%d' % [s + 1, i], 'strap', [s * (rAt(0.06) + 0.008), 0.055, -0.06 + 0.026 * i], [s * (rAt(0.06) + 0.009), 0.065, -0.048 + 0.026 * i])
-                 for i in std.range(0, 4)
-               ] + [
-                 // The chin strap hanging from the rail's ends to the floor and running inside the rim.
-                 sbox('strap-%d-front' % (s + 1), 'strap', [s * (rAt(0.06) + 0.001), 0, 0.052], [s * (rAt(0.06) + 0.004), 0.05, 0.068]),
-                 sbox('strap-%d-back' % (s + 1), 'strap', [s * (rAt(0.06) + 0.001), 0, -0.068], [s * (rAt(0.06) + 0.004), 0.05, -0.052]),
-                 sbox('strap-%d-foot' % (s + 1), 'strap', [s * 0.07, 0, -0.06], [s * (rAt(0.06) + 0.004), 0.003, 0.068]),
-               ]
-               for s in [-1, 1]
-             ])
-             + [
-               sbox('buckle', 'fitting', [-0.018, 0, 0.04], [0.018, 0.008, 0.07]),
-               sbox('chin-cup', 'strap', [-0.07, 0, 0.045], [0.07, 0.003, 0.065]),
-             ],
+  // the crown and back, and a black chin strap from the rails' ends fastened under the chin. Worn, the rim's front
+  // lies at the hairline and the shell is drawn wide and tall enough to clear the hair there; the strap is drawn to
+  // the head as worn, under the chin.
+  local a = 0.12, ht = 0.135, t = 0.005, y0 = 0.02, grain = 0.004;
+  // The shell drawn at stretch f: its rim's radius and height and the dome's height, the round it encloses at height
+  // y, its outside's radius at height y, and its pieces.
+  local airsoftShell(f) =
+    local A = f.r(a), Y0 = f.y(y0), HT = f.y(y0 + ht) - Y0;
+    local rAt(v) = fit.domeInside(A, HT, 0, Y0, v);
+    local shroud = f.band([0.07, 0.108]), shroudSlot = f.band([0.08, 0.098]), patchBack = f.band([0.07, 0.11]);
+    local rail = f.band([0.045, 0.075]), railSlot = f.band([0.055, 0.065]);
+    local front = rAt(shroud[0]), side = rAt(f.y(0.06));
+    {
+      inside(v):: if v < Y0 then null else fit.roundPlan(fit.domeInside(A, HT, t, Y0, v)),
+      // The shell's side where the rails stand, their ends and their foot, where the chin strap hangs from.
+      railSide: side,
+      railEnd: f.r(0.06),
+      railFoot: rail[0],
+      pieces: [
+        h.dome('shell', 'shell', A, HT, t, 'y', [0, Y0, 0], 10),
+        // The shroud on the brow where a goggle mount slides in.
+        sbox('shroud', 'fitting', [-0.022, shroud[0], front - 0.006], [0.022, shroud[1], front + 0.006]),
+        sbox('shroud-slot', 'strap', [-0.012, shroudSlot[0], front + 0.006], [0.012, shroudSlot[1], front + 0.007]),
+        // Hook-and-loop patches on the crown and the back.
+        sbox('patch-top', 'patch', [-0.04, Y0 + HT - 0.006, -0.03], [0.04, Y0 + HT + 0.002, 0.04]),
+        sbox('patch-back', 'patch', [-0.04, patchBack[0], -front - 0.004], [0.04, patchBack[1], -front + 0.008]),
+      ]
+      + std.flattenArrays([
+        [
+          // A rail along each side, its slots dark, and a strap anchor at each end.
+          sbox('rail-%d' % (s + 1), 'fitting', [s * (side - 0.006), rail[0], -f.r(0.07)], [s * (side + 0.008), rail[1], f.r(0.07)]),
+        ] + [
+          sbox('rail-%d-slot-%d' % [s + 1, i], 'strap', [s * (side + 0.008), railSlot[0], f.r(-0.06 + 0.026 * i)], [s * (side + 0.009), railSlot[1], f.r(-0.06 + 0.026 * i) + 0.012])
+          for i in std.range(0, 4)
+        ]
+        for s in [-1, 1]
+      ]),
+    };
+  local airsoft = fit.fitting({ y: y0, at: 'brow' }, function(f) airsoftShell(f).inside, [y0, y0 + ht], grain);
+  local airsoftDrawn = airsoftShell(airsoft);
+  // The strap drops from each end of each rail, past the ear, to a run along the jaw under the chin's height, and a
+  // cup joins the two sides under the chin, as the riot helmet's does.
+  local x = airsoftDrawn.railSide, end = airsoftDrawn.railEnd, railFoot = airsoftDrawn.railFoot;
+  local cupTop = airsoft.underChin, cupBottom = cupTop - 0.008;
+  local strap = std.flattenArrays([
+    [
+      sbox('strap-%d-front' % (s + 1), 'strap', [s * (x + 0.001), cupBottom, end - 0.008], [s * (x + 0.004), railFoot, end + 0.008]),
+      sbox('strap-%d-back' % (s + 1), 'strap', [s * (x + 0.001), cupBottom, -end - 0.008], [s * (x + 0.004), railFoot, -end + 0.008]),
+      sbox('strap-%d-jaw' % (s + 1), 'strap', [s * (x + 0.001), cupBottom, -end - 0.008], [s * (x + 0.004), cupTop, end + 0.008]),
+    ]
+    for s in [-1, 1]
+  ]) + [
+    sbox('chin-cup', 'strap', [-(x + 0.004), cupBottom, end - 0.02], [x + 0.004, cupTop, end + 0.008]),
+    sbox('buckle', 'fitting', [-0.018, cupBottom - 0.004, end + 0.008], [0.018, cupTop, end + 0.014]),
+  ];
+  h.compound('airsoft_helmet', 0.59, airsoftDrawn.pieces + strap,
              { shell: 'polymer-fde', fitting: 'plastic-matte-black', strap: 'webbing-black', patch: 'hook-loop-grey' }) + { title: 'Airsoft helmet' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['plastic'], setting: ['modern'], slot: ['head'] } } },
+  + { anchors: airsoft.anchorAt('airsoft_helmet'), voxelGrain: grain }
+  + { taxonomy: { category: 'armour', tags: { material: ['plastic'], setting: ['modern'], slot: ['head'] } } },
 
-  // A hardened steel heavy close helm standing on its neck, front on +z, 250 mm across, 280 mm deep and 305 mm
+  // A hardened steel heavy close helm standing on its neck, front on +z, 296 mm across, 336 mm deep and 388 mm
   // tall: a combed skull, a bevor over the chin, a bulging visor with an eye slit pivoting at the temples, a riveted
   // brow reinforce and three gorget lames.
   closeHelm('hardened_steel_heavy_close_helm', 4.2, true, false) + { title: 'Hardened steel heavy close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 
-  // The same heavy close helm with its visor swung up over the brow, the face open: 340 mm tall.
+  // The same heavy close helm with its visor swung up over the brow, the face open between the bevor and the skull:
+  // 296 mm across, 296 mm deep and 388 mm tall.
   closeHelm('hardened_steel_heavy_close_helm_visor_up', 4.2, true, true) + { title: 'Hardened steel heavy close helm, visor up' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 
-  // A hardened steel close helm standing on its neck, 250 mm across, 280 mm deep and 305 mm tall: the same combed
+  // A hardened steel close helm standing on its neck, 296 mm across, 336 mm deep and 388 mm tall: the same combed
   // skull, bevor and visor as the heavy helm, on a single neck lame and without the brow reinforce.
   closeHelm('hardened_steel_close_helm', 3.5, false, false) + { title: 'Hardened steel close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 ]

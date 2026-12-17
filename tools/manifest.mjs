@@ -1,3 +1,4 @@
+/** @import { WornOn } from './dress.mjs' */
 /** @import { MobRow, SoundRow } from './layout.mjs' */
 // manifest.json: every produced model by id, kind, pack, logical path, taxonomy, part node names, label, the doll part a
 // wearable sits on (tools/dress.mjs, `wornOnParts`), what a worn shell covers and how far footwear lifts the foot, the authored mass and drawn volume of a model whose tool authors them, and credits, every vehicle's
@@ -30,7 +31,7 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  * @property {readonly string[] | undefined} [nodes]
  * @property {{ path: string; kit: { id: string; revision: number } } | undefined} [building]
  * @property {unknown} [label]
- * @property {object | undefined} [wornOn]
+ * @property {WornOn | undefined} [wornOn]
  * @property {readonly string[] | undefined} [covers]
  * @property {number | undefined} [soleLift]
  * @property {number | undefined} [massKg]
