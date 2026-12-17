@@ -305,7 +305,7 @@ local galea = {
          local rail = f.band([0.05, 0.064]), shroud = f.band([0.088, 0.118]), plate = f.band([0.094, 0.112]);
          // The chinstrap is drawn as worn, about the head the seat puts under the shell: down from the shell's sides,
          // clear of the ears, and across under the chin, clear of it by the slack the drawing needs.
-         local side = std.max(f.r(0.104), fit.headroom(0).earReach + fit.headSlack(grain)), strapW = 0.012;
+         local side = std.max(f.r(0.104), fit.headroom.earReach + fit.headSlack(grain)), strapW = 0.012;
          local cupTop = f.underChin, cupBottom = cupTop - 0.012, strapZ = [-0.014, 0.01];
          [
            box('rail-%d' % s, 'rail', [if s > 0 then f.r(0.104) else f.r(-0.12), rail[0], f.r(-0.05)], [if s > 0 then f.r(0.12) else f.r(-0.104), rail[1], f.r(0.04)])

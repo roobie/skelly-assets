@@ -4,7 +4,7 @@ local atom = b.atom, garment = b.garment;
 local paint(row, areas) = row + { parts: [part + { paintable: areas } for part in row.parts] };
 local bags = import 'models/measures/bags.libsonnet';
 local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
-local hair = fit.headroom(0);
+local hair = fit.headroom;
 local worn(slot, material) = { category: 'clothing', tags: { slot: slot, material: material, setting: ['modern'] } };
 // The garment models lie folded flat.
 local folded(slot, material) = worn(slot, material) + { tags+: { state: ['folded'] } };

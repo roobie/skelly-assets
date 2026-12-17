@@ -111,7 +111,8 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
            + wrapBand('slit', 'slit', r(0.121) + 0.0005, 0.007, -62, 62, 16, flatAt(slit[0]), flatAt(slit[1]))),
     };
   // Both twins seat by the closed visor's slit, so they are drawn the same size.
-  local f = fit.headStretch(fit.sight(slitY), function(f) fit.profilePlan(drawn(f).profile, closed=true), [0, cy + R], grain);
+  local f = fit.headStretch(fit.sight(slitY), function(f) fit.profilePlan(drawn(f).profile, closed=true), [0, cy + R],
+                            grain);
   local helm = drawn(f);
   h.compound(id, mass, helm.pieces, { plate: 'steel-bright', slit: 'plastic-matte-black', lining: 'cloth-charcoal', rivet: 'brass-dull' })
   + { anchors: f.anchorAt(id), voxelGrain: grain };
@@ -130,12 +131,13 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   // and its pieces.
   local drawn(f) =
     local A = f.r(a), Y0 = f.y(y0), HT = f.y(y0 + ht) - Y0, R = (A * A + HT * HT) / (2 * HT), c = HT - R;
-    local cap = [[0, 0], [0, A]] + [[v, std.sqrt(R * R - (v - c) * (v - c))] for v in [HT * u / ht for u in [0.03, 0.06, 0.09, 0.11, 0.122]]] + [[HT, 0]];
+    local cap = [[0, 0], [0, A]]
+                + [[v, std.sqrt(R * R - (v - c) * (v - c))]
+                   for v in [HT * u / ht for u in [0.03, 0.06, 0.09, 0.11, 0.122]]]
+                + [[HT, 0]];
     // The angle off straight up at which a roll of inner radius r about the sphere's centre comes down to padFoot.
     local padEnd(r) = std.acos((-padFoot - c) / r) * 180 / std.pi;
-    // A detail's span [at - half, at + half] along z, moved with the plan and kept its size.
-    local along(at, half) = [f.r(at) - half, f.r(at) + half];
-    local strapZ = along(0.0375, 0.0075), buckleZ = along(0.037, 0.011);
+    local strapZ = f.planBand([0.03, 0.045]), buckleZ = f.planBand([0.026, 0.048]);
     {
       cap: cap,
       pieces: [h.turned('cap', 'cap', 'y', cap, [0, Y0, 0])]
@@ -150,9 +152,13 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
               + wrapBand('brow', 'pad', A + 0.017, 0.02, -100, 100, 20, flatAt(Y0 - 0.002), flatAt(Y0 + 0.026))
               + std.flattenArrays([
                 [
-                  sbox('flap-%d' % (s + 1), 'cap', [s * (A - 0.005), f.y(0), f.r(-0.045)], [s * (A + 0.005), Y0 + 0.01, f.r(0.045)]),
-                  h.turned('earpiece-%d' % (s + 1), 'earpiece', 'x', [[0, 0], [0, 0.032], [s * 0.012, 0.03], [s * 0.018, 0.02], [s * 0.02, 0]], [s * (A + 0.005), f.y(0.045), 0]),
-                  sbox('strap-%d' % (s + 1), 'strap', [s * (A + 0.005), f.y(0), strapZ[0]], [s * (A + 0.009), f.y(0.03), strapZ[1]]),
+                  sbox('flap-%d' % (s + 1), 'cap', [s * (A - 0.005), f.y(0), f.r(-0.045)],
+                       [s * (A + 0.005), Y0 + 0.01, f.r(0.045)]),
+                  h.turned('earpiece-%d' % (s + 1), 'earpiece', 'x',
+                           [[0, 0], [0, 0.032], [s * 0.012, 0.03], [s * 0.018, 0.02], [s * 0.02, 0]],
+                           [s * (A + 0.005), f.y(0.045), 0]),
+                  sbox('strap-%d' % (s + 1), 'strap', [s * (A + 0.005), f.y(0), strapZ[0]],
+                       [s * (A + 0.009), f.y(0.03), strapZ[1]]),
                 ]
                 for s in [-1, 1]
               ])
@@ -162,10 +168,19 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
                 box('lead-drop', 'lead', [-0.004, f.y(0), -(A + 0.008)], [0.004, Y0 - 0.045, -A]),
               ],
     };
-  local f = fit.headStretch({ y: y0, at: 'brow' }, function(f) fit.profilePlan(drawn(f).cap, f.y(y0)), [0, y0 + ht], grain);
-  h.compound('tank_crew_helmet', 0.59, drawn(f).pieces, { cap: 'cloth-olive-drab', pad: 'webbing-olive-dark', earpiece: 'plastic-matte-black', strap: 'leather-brown', buckle: 'steel-bright', lead: 'rubber-black' }) + { title: 'Tank crew helmet' }
-  + { anchors: f.anchorAt('tank_crew_helmet') }
-  + { voxelGrain: grain } + { taxonomy: { category: 'armour', keywords: ['military'], tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
+  local f = fit.headStretch({ y: y0, at: 'brow' }, function(f) fit.profilePlan(drawn(f).cap, f.y(y0)), [0, y0 + ht],
+                            grain);
+  h.compound('tank_crew_helmet', 0.59, drawn(f).pieces, {
+    cap: 'cloth-olive-drab',
+    pad: 'webbing-olive-dark',
+    earpiece: 'plastic-matte-black',
+    strap: 'leather-brown',
+    buckle: 'steel-bright',
+    lead: 'rubber-black',
+  })
+  + { title: 'Tank crew helmet', anchors: f.anchorAt('tank_crew_helmet'), voxelGrain: grain }
+  + { taxonomy: { category: 'armour', keywords: ['military'],
+                  tags: { material: ['fabric'], setting: ['modern'], slot: ['head'] } } },
 
   // Mild steel heavy close helm, 375 mm tall: a tall comb, three gorget lames and a riveted plate over the bevor.
   closeHelm('mild_steel_heavy_close_helm', 4.1, 0.02, 3, true, false) + { title: 'Mild steel heavy close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },

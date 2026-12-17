@@ -61,7 +61,7 @@ test('a cap seated by its rim holds the head above the rim only', () => {
     local f = fit.headStretch({ y: 0, at: 'brow' }, cap, [0, 0.12], ${grain});
     [f.down, f.y(0) - f.base, cap(f)(-0.01)]`);
   assert.equal(down, 1);
-  assert.ok(Math.abs(rim - evaluate('fit.headroom(0).brow')) < 1e-9, `rim at ${rim}`);
+  assert.ok(Math.abs(rim - evaluate('fit.headroom.brow')) < 1e-9, `rim at ${rim}`);
   assert.equal(underRim, null);
 });
 
@@ -95,7 +95,7 @@ test('a piece whose halves cannot hold the head together is refused', () => {
 test('the ears and the nose are held where they stand off the head, not round the whole plan', () => {
   const [front, side, nose, ear, faceFront, faceSide] = evaluate(`
     local bust = import 'models/measures/bust.libsonnet';
-    local head = fit.headroom(0), room = fit.headSlack(${grain});
+    local head = fit.headroom, room = fit.headSlack(${grain});
     local points = fit.headPoints({ y: head.eyes, at: 'eyes' }, room), all = points.above + points.below;
     local most(qs, i) = std.foldl(std.max, [std.abs(q[i]) for q in qs], 0);
     local nearEyes = [q for q in all if std.abs(q[1] - head.eyes) < 0.06];
@@ -112,7 +112,7 @@ test('the ears and the nose are held where they stand off the head, not round th
 test('the ring of hair the bust draws over the hairline is held where it stands', () => {
   const [held, front] = evaluate(`
     local headBand = import 'models/head-band.libsonnet';
-    local head = fit.headroom(0), room = fit.headSlack(${grain});
+    local head = fit.headroom, room = fit.headSlack(${grain});
     local points = fit.headPoints({ y: head.brow, at: 'brow' }, room), all = points.above + points.below;
     local ringFront = std.foldl(std.max, [row[1] for row in headBand.hairRing.rows], 0);
     [std.foldl(std.max, [q[2] for q in all if q[1] > head.brow && q[1] < head.brow + 0.03], 0), ringFront + room]`);

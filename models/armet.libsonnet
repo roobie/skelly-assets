@@ -31,15 +31,30 @@ local drawn(f) =
       round(h.cylinder('brim', 'trim', 'y', r + 0.007, rim - 0.015, rim)),
       h.box('comb', 'trim', [-0.012, rim, -(r - 0.015)], [0.012, rim + 0.055, r - 0.025]),
       // Pointed visor, hinged at the sides, over a pale slit.
-      h.prism('visor', 'plate', 'x', [[y(0.15), r - 0.02], [y(0.25), r - 0.02], [y(0.255), r + 0.005], [y(0.215), r + 0.05], [y(0.15), r + 0.035]], -f.r(0.1), f.r(0.1)),
-      h.prism('bevor', 'plate', 'x', [[base, r - 0.02], [y(0.15), r - 0.02], [y(0.15), r + 0.03], [base + 0.07, r + 0.07], [base + 0.01, r + 0.035]], -f.r(0.09), f.r(0.09)),
+      h.prism('visor', 'plate', 'x', [
+        [y(0.15), r - 0.02],
+        [y(0.25), r - 0.02],
+        [y(0.255), r + 0.005],
+        [y(0.215), r + 0.05],
+        [y(0.15), r + 0.035],
+      ], -f.r(0.1), f.r(0.1)),
+      h.prism('bevor', 'plate', 'x', [
+        [base, r - 0.02],
+        [y(0.15), r - 0.02],
+        [y(0.15), r + 0.03],
+        [base + 0.07, r + 0.07],
+        [base + 0.01, r + 0.035],
+      ], -f.r(0.09), f.r(0.09)),
       h.box('slit', 'lens', [-f.r(0.085), sight[0], r - 0.023], [f.r(0.085), sight[1], r - 0.013]),
       h.box('visor-ridge', 'trim', [-0.01, y(0.15), r + 0.035], [0.01, y(0.245), r + 0.055]),
     ] + [
-      h.box('breath-%d' % i, 'lens', [0.02 + (i % 2) * 0.03 - 0.014, base + 0.035 + (i - i % 2) * 0.017, r + 0.05], [0.02 + (i % 2) * 0.03 - 0.004, base + 0.043 + (i - i % 2) * 0.017, r + 0.065])
+      local x = 0.02 + (i % 2) * 0.03, row = (i - i % 2) * 0.017;
+      h.box('breath-%d' % i, 'lens', [x - 0.014, base + 0.035 + row, r + 0.05],
+            [x - 0.004, base + 0.043 + row, r + 0.065])
       for i in [0, 1, 2, 3]
     ] + [
-      round(h.cylinder('pivot-%d' % i, 'rivet', 'x', 0.02, [-(r + 0.03), r + 0.003][i], [-(r + 0.003), r + 0.03][i], [y(0.18), 0]))
+      round(h.cylinder('pivot-%d' % i, 'rivet', 'x', 0.02, [-(r + 0.03), r + 0.003][i], [-(r + 0.003), r + 0.03][i],
+                       [y(0.18), 0]))
       for i in [0, 1]
     ],
   };
