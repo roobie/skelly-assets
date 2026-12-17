@@ -8,9 +8,14 @@ local arm = import 'models/measures/arm.libsonnet';
 local leg = import 'models/measures/leg.libsonnet';
 local hand = import 'models/measures/hand.libsonnet';
 local armRest = import 'models/arm-rest.libsonnet';
+local headBand = import 'models/head-band.libsonnet';
 
 // How far each layer stands off the skin. An outer layer clears every inner one on the same segment.
 local layers = { under: 0.003, normal: 0.012, over: 0.024, cloak: 0.036 };
+
+// How many points round each of the head's plans a head piece is fitted to (`headPoints`), and how many times a
+// fitting halves the range a stretch is sought in (`fitting`), finding it to within a 256th of its authored size.
+local planSamples = 36, growthHalvings = 8;
 
 // The thigh's frame stands at the hip joint, which lies inside the pelvis, so a thigh piece is placed from where the
 // thigh shows: the hips' foot (`crotch`), and `downThigh(share)`, that share of the way from there to the knee.
@@ -832,10 +837,232 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
       local t = (i + 1) / bust.hairLayerCount;
       local share = 1 - std.sqrt(1 - t * t);
       local section(key) = foot[key] + (crown[key] - foot[key]) * share;
-      { top: brow + (top - brow) * t, reach: reach(section('halfX'), section('halfZ'), section('cz')) }
+      {
+        top: brow + (top - brow) * t,
+        halfX: section('halfX'),
+        halfZ: section('halfZ'),
+        cz: section('cz'),
+        reach: reach(self.halfX, self.halfZ, self.cz),
+      }
       for i in std.range(0, bust.hairLayerCount - 1)
     ],
+    // The plans a head piece closing round the whole head holds, bottom to top, each a superellipse of the face's
+    // power with half-widths halfX and halfZ about z = cz at height y: the face's from the jaw's top to the eyes, bare
+    // in front and with the hair lying on the skull at the sides and back; the hair lying round the whole head where
+    // the fringe hangs, from below the hairline to over it, with the hair's foot at the hairline; then each of the
+    // hair's layers at its top. The jaw and chin below draw in.
+    local pelt = { halfX: bust.headWidth / 2 + bust.hairThickness, halfZ: bust.headDepth / 2 + bust.hairThickness, cz: 0 },
+    plans: std.sort(
+      [pelt { y: y, halfZ: bust.headDepth / 2 + bust.hairThickness / 2, cz: -bust.hairThickness / 2 } for y in [above(bust.jawHeight), self.eyes]]
+      + [pelt { y: y } for y in [brow - bust.fringeDrop, brow + bust.fringeRise]]
+      + [foot { y: brow }]
+      + [{ y: layer.top, halfX: layer.halfX, halfZ: layer.halfZ, cz: layer.cz } for layer in self.hair],
+      function(plan) plan.y,
+    ),
+    // How far out from the head's middle the ears reach, either side.
+    earReach: bust.headWidth / 2 + bust.earOut,
+    // What stands off the plans, each as the box that bounds it: the ears at the sides, the nose in front, and the rows
+    // of the ring of hair the bust draws as whole voxels just over the hairline (models/head-band.libsonnet).
+    local eyes = self.eyes,
+    local earReach = self.earReach,
+    local ring = headBand.hairRing,
+    local inBust(height) = above(height - girdle.chestTop - bust.neckHeight),
+    features: [
+      {
+        min: [if side > 0 then bust.headWidth / 2 else -earReach, eyes - bust.earDrop - bust.earHalfHeight, -bust.earBack - bust.earHalfDepth],
+        max: [if side > 0 then earReach else -bust.headWidth / 2, eyes - bust.earDrop + bust.earHalfHeight, -bust.earBack + bust.earHalfDepth],
+      }
+      for side in [-1, 1]
+    ] + [{
+      min: [-bust.noseHalfWidth, eyes - bust.noseDrop, bust.headDepth / 2],
+      max: [bust.noseHalfWidth, eyes + bust.noseBridgeRise, bust.headDepth / 2 + bust.noseOut],
+    }] + [
+      { min: [-row[2], inBust(ring.bottom), row[0]], max: [row[2], inBust(ring.top), row[1]] }
+      for row in ring.rows
+    ],
   },
+  // The room a head piece drawn at voxel grain `grain` keeps off the head: drawing moves a surface up to half a voxel,
+  // the piece's and the bust's, and an under layer's padding lies between them.
+  headSlack(grain):: (grain + bust.voxelGrain) / 2 + layers.under,
+  // The points of the head a head piece seated with its own height `seat.y` at the head's `seat.at` (a field of
+  // `headroom(0)`: 'eyes' for a sight, 'brow' for a rim) keeps `room` off, in the piece's frame: each of the head's
+  // plans (`headroom`, `plans`) grown by `room`, the hair's top `room` higher and the chin's point `room` lower, so a
+  // piece closing over the crown or under the chin keeps its room there too, and the corners of the ears' and the
+  // nose's boxes grown by `room`. `above` and `below` part them at the seat.
+  //
+  // The points sample the head, and only at its plans' heights: between the chin's point and the jaw's top nothing is
+  // held, so a piece holding these points may still pinch the head between them. The built piece's mesh against the
+  // bust's (tools/head-fit.mjs) is the authority on whether it holds the head; these points only size it.
+  headPoints(seat, room)::
+    local head = self.headroom(0), at = head[seat.at], lift = seat.y - at;
+    local top = head.plans[std.length(head.plans) - 1];
+    local levels = [{ y: head.chin - room, halfX: 0, halfZ: 0, cz: 0 }]
+                   + head.plans
+                   + [top { y: top.y + room, halfX: top.halfX - room, halfZ: top.halfZ - room }];
+    local p = 2 / bust.facePower;
+    local ring = [
+      [std.sign(std.cos(t)) * std.pow(std.abs(std.cos(t)), p), std.sign(std.sin(t)) * std.pow(std.abs(std.sin(t)), p)]
+      for i in std.range(0, planSamples - 1)
+      for t in [2 * std.pi * i / planSamples]
+    ];
+    local points =
+      [[(level.halfX + room) * u[0], level.y + lift, (level.halfZ + room) * u[1] + level.cz] for level in levels for u in ring]
+      + [
+        [[box.min[0] - room, box.max[0] + room][i], [box.min[1] - room, box.max[1] + room][j] + lift, [box.min[2] - room, box.max[2] + room][k]]
+        for box in head.features
+        for i in [0, 1]
+        for j in [0, 1]
+        for k in [0, 1]
+      ];
+    { above: [q for q in points if q[1] > seat.y], below: [q for q in points if q[1] <= seat.y] },
+  // Whether a head piece whose plan at its own height y is `plan(y)` holds every one of `points`. A plan is whether
+  // the piece encloses a point [x, z] at that height (`roundPlan`, `ellipsePlan`, `wallsPlan`), or null where it holds
+  // none of the head, as under a rim.
+  holdsPoints(plan, points)::
+    local outside(q) =
+      local encloses = plan(q[1]);
+      encloses != null && !encloses([q[0], q[2]]);
+    !std.any([outside(q) for q in points]),
+  // The plan inside a round of radius `r` about the axis, or none where `r` is null.
+  roundPlan(r):: if r == null then null else function(q) q[0] * q[0] + q[1] * q[1] <= r * r,
+  // The plan inside an ellipse of half-widths `a` across x and `b` along z about z = cz.
+  ellipsePlan(a, b, cz):: function(q) a > 0 && b > 0 && std.pow(q[0] / a, 2) + std.pow((q[1] - cz) / b, 2) <= 1,
+  // A wall standing from y[0] to y[1] whose inside face runs through the [x, z] points `corners` in turn, as
+  // `wallsPlan` takes it.
+  wall(y, corners):: { y: y, corners: corners },
+  // The wall a crescent of inner radius `r` from bearing a0 to a1 (0 points to +z) in `steps` flat sides about
+  // [0, cz] stands as from y0 to y1, as compound's `crescent` draws it.
+  arcWall(r, a0, a1, steps, y0, y1, cz=0)::
+    $.wall([y0, y1], [
+      local a = (a0 + (a1 - a0) * i / steps) * std.pi / 180;
+      [r * std.sin(a), cz + r * std.cos(a)]
+      for i in std.range(0, steps)
+    ]),
+  // The plan inside the `walls` (`wall`) standing at each height, the nearest of them on each line out from the axis
+  // closing it there: it encloses a point if a line from the axis out through it meets a wall, and meets none before
+  // it. Where no wall stands it holds none of the head. The axis must lie inside the walls: outside them, a point
+  // between the axis and a wall would be held.
+  wallsPlan(walls)::
+    local cross(a, b) = a[0] * b[1] - a[1] * b[0];
+    // How far out along q, as a share of q, the run from p0 to p1 is met, or null where it is not.
+    local meets(q, p0, p1) =
+      local run = [p1[0] - p0[0], p1[1] - p0[1]], d = cross(q, run);
+      if std.abs(d) < 1e-12 then null
+      else
+        local s = cross(p0, run) / d, u = cross(p0, q) / d;
+        if s > 0 && u >= 0 && u <= 1 then s else null;
+    function(y)
+      local here = [w for w in walls if w.y[0] <= y && y < w.y[1]];
+      if here == [] then null
+      else function(q)
+        local hits = [
+          s
+          for w in here
+          for i in std.range(0, std.length(w.corners) - 2)
+          for s in [meets(q, w.corners[i], w.corners[i + 1])]
+          if s != null
+        ];
+        q == [0, 0] || (hits != [] && std.foldl(std.min, hits, hits[0]) >= 1),
+  // A head piece's stretch about its own height `seat`: drawn `across` times wider in plan, and `up` and `down` times
+  // taller above and below the seat, then raised `lift`. A family draws its plan sizes (radii, half-widths, a detail's
+  // place round the piece) through `r` and its heights through `y`, and its walls' thickness and its details' sizes
+  // as authored, so a wall keeps its gauge and a rivet its size however far the piece is stretched.
+  stretch(seat, across=1, up=1, down=1):: {
+    seat: seat,
+    across: across,
+    up: up,
+    down: down,
+    lift: 0,
+    r(v):: across * v,
+    y(v):: self.lift + (if v >= seat then seat + up * (v - seat) else seat - down * (seat - v)),
+    // The height as authored that `y` draws at height v, for a family that looks its shape up by height.
+    unY(v)::
+      local at = v - self.lift;
+      if at >= seat then seat + (at - seat) / up else seat - (seat - at) / down,
+    // A detail's heights `ys`, a slit's or a rail's, moved with their middle and kept as far apart as authored.
+    band(ys)::
+      local middle = (ys[0] + ys[1]) / 2;
+      [self.y(middle) - (middle - ys[0]), self.y(middle) + (ys[1] - middle)],
+    // A path of [height, radius] points standing at height y0, as drawn.
+    path(p, y0=0):: [[self.y(q[0] + y0), self.r(q[1])] for q in p],
+  },
+  // The stretch (`stretch`) a head piece is drawn at to hold the head, seated with its own height `seat.y` at the
+  // head's `seat.at` with the room its voxel grain `grain` asks (`headPoints`, `headSlack`). `planOf(f)` is the plan
+  // the piece drawn at stretch f encloses at its own height y (`holdsPoints`); `span`, its foot's and its top's heights
+  // as authored, weighs a taller piece against a wider one, and of the stretches that hold the head the one that
+  // draws the least volume is taken, so one roomy enough already is never shrunk. It is raised so the foot stays at its
+  // authored height, the piece standing as it is found. A piece drawn bigger still depicts the real object, so it keeps
+  // the real object's mass. Over that stretch it gives:
+  // - base: the height of the head's frame (`headroom(0)`) in the piece's, for what is drawn to the head as worn
+  // - underChin: the height in the piece's frame its room under the chin ends at, where a chin strap runs
+  // - brow: the point of the piece the seat puts at the hairline
+  // - anchorAt(id): the `brow` anchor as that point of part `id`, placed exactly where the seat puts it
+  fitting(seat, planOf, span, grain)::
+    local head = self.headroom(0), room = self.headSlack(grain);
+    local points = self.headPoints(seat, room);
+    local holds(f, qs) = $.holdsPoints(planOf(f), qs);
+    local bisect(ok, lo, hi, n) =
+      local mid = (lo + hi) / 2;
+      if n == 0 then hi else if ok(mid) then bisect(ok, lo, mid, n - 1) else bisect(ok, mid, hi, n - 1);
+    // The least growth from 1 to 2 that `ok` takes, or null if twice is too little.
+    local least(ok) = if ok(1) then 1 else if !ok(2) then null else bisect(ok, 1, 2, growthHalvings);
+    local above = span[1] - seat.y, below = seat.y - span[0], all = points.above + points.below;
+    // The least stretch above and below that holds the head at breadth `across`, each solved with the piece on the
+    // seat's other side as authored, and the volume it draws.
+    local candidate(across) =
+      local up = least(function(g) holds($.stretch(seat.y, across, g, 1), points.above));
+      local down = least(function(g) holds($.stretch(seat.y, across, 1, g), points.below));
+      { across: across, up: up, down: down, volume: if up == null || down == null then null else across * across * (up * above + down * below) };
+    local leastOf(candidates) = std.sort([c for c in candidates if c.volume != null], function(c) c.volume);
+    // Breadths a twentieth apart, then a fortieth either side of the best of them.
+    local coarse = leastOf([candidate(1 + 0.05 * i) for i in std.range(0, 10)]);
+    assert holds($.stretch(seat.y), all) || coarse != [] : 'a head piece stretched twice its height and half again its breadth still cannot hold the head: its plan or seat is wrong';
+    local apart =
+      if holds($.stretch(seat.y), all) then { across: 1, up: 1, down: 1 }
+      else leastOf([coarse[0]] + [candidate(coarse[0].across + d) for d in [-0.025, 0.025] if coarse[0].across + d >= 1])[0];
+    // A run of the plan crossing the seat follows both stretches, so where the two solved apart do not hold the head
+    // together, the stretch above is solved again with the one below as found, and the one below with that.
+    local best =
+      if holds($.stretch(seat.y, apart.across, apart.up, apart.down), all) then apart
+      else
+        local up = least(function(g) holds($.stretch(seat.y, apart.across, g, apart.down), points.above));
+        apart { up: up, down: if up == null then null else least(function(g) holds($.stretch(seat.y, apart.across, up, g), points.below)) };
+    assert best.up != null && best.down != null && holds(self.stretch(seat.y, best.across, best.up, best.down), all) : 'a head piece stretched above and below its seat, each solved against the other, still does not hold the head: its plan must follow its stretch';
+    local pivoted = self.stretch(seat.y, best.across, best.up, best.down);
+    // Raised so its foot stays where it was authored, standing as it is found.
+    local f = pivoted { lift: (best.down - 1) * (seat.y - span[0]) };
+    local brow = [0, f.y(seat.y) + head.brow - head[seat.at], -bust.hairSweep];
+    f {
+      base: f.y(seat.y) - head[seat.at],
+      underChin: self.base + head.chin - room,
+      brow: brow,
+      anchorAt(id):: { brow: { part: id, at: brow } },
+    },
+  // The inside's radius at height y of a dome `a` across its rim, `ht` tall and `t` thick standing at height y0, as
+  // `compound.libsonnet`'s `dome` draws it.
+  domeInside(a, ht, t, y0, y)::
+    local R = (a * a + ht * ht) / (2 * ht);
+    std.sqrt(std.max(0, std.pow(R - t, 2) - std.pow(y - y0 - ht + R, 2))),
+  // The seat that puts the middle of a sight, its slit's heights `slit`, over the eyes.
+  sight(slit):: { y: (slit[0] + slit[1]) / 2, at: 'eyes' },
+  // How far in, as a share of its radius, an arc drawn over `span` degrees in `steps` flat sides comes between corners.
+  chord(span, steps):: std.cos(std.pi * span / steps / 360),
+  // The plan `fitting` takes of a piece turned about y from `profile`, [height, radius] points from its foot up
+  // standing at height `y0`: none of the piece above the top, and below the foot none of the head, as under a cap's
+  // rim, or, for a piece `closed` round the whole head, none of the piece, so its foot must reach under the chin.
+  profilePlan(profile, y0=0, closed=false)::
+    local n = std.length(profile);
+    function(y)
+      local at = y - y0;
+      if at < profile[0][0] then (if closed then $.roundPlan(0) else null)
+      else if at > profile[n - 1][0] then $.roundPlan(0)
+      else
+        local i = [j for j in std.range(0, n - 2) if profile[j][0] <= at && at <= profile[j + 1][0]][0];
+        local a = profile[i], b = profile[i + 1];
+        $.roundPlan(if b[0] == a[0] then std.max(a[1], b[1]) else a[1] + (b[1] - a[1]) * (at - a[0]) / (b[0] - a[0])),
+  // The least inside radius of the `rings`, each [inside radius, foot, top], that stand at height y, or 1 where none
+  // does: the linings and pads a head piece holds the head in.
+  ringsInside(rings, y):: std.foldl(std.min, [ring[0] for ring in rings if ring[1] <= y && y < ring[2]], 1),
   // The base that seats a head piece with height `y` of it over the eyes, such as a visor's slit.
   eyesAt(y):: self.headroom(0).eyes - y,
   // The box a solid helmet seated at `base` draws its shell in: the head's plan grown by `wall`, given as [at either
