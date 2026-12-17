@@ -83,8 +83,30 @@ const BustParams = strictObject({
   jawHeight: positive,
   /** How far up the head the eyes lie, as a share of its height. */
   eyeShare: positive,
+  /** How far the ears stand out past the head's sides. */
+  earOut: positive,
+  /** How far the ear's centre lies below the eyes. */
+  earDrop: positive,
+  /** How far the ear's centre lies behind the face's centre, front to back. */
+  earBack: positive,
+  /** The ear's half height. */
+  earHalfHeight: positive,
+  /** The ear's half depth, front to back. */
+  earHalfDepth: positive,
+  /** How far the nose stands out past the face's front. */
+  noseOut: positive,
+  /** The nose's half width. */
+  noseHalfWidth: positive,
+  /** How far the nose's tip lies below the eyes. */
+  noseDrop: positive,
+  /** How far the nose's bridge rises above the eyes. */
+  noseBridgeRise: positive,
   hairCover: positive,
   hairThickness: positive,
+  /** How far the fringe falls below the hairline, where it hangs fullest. */
+  fringeDrop: positive,
+  /** How far over the hairline the fringe reaches. */
+  fringeRise: positive,
   facePower: positive,
   hairSweep: positive,
   hairRise: positive,
@@ -207,6 +229,13 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
       ),
     ];
   };
+  // How far the ears and the nose sink into the skull, so no seam shows; the nose's bridge, its half width, how far
+  // its foot lies below the eyes and how far it stands out; and how far the nose's top lies below the eyes. They stay
+  // within the measures a head piece holds (`earOut`, `noseOut`, `noseDrop`, `noseBridgeRise`).
+  const earSink = 0.004;
+  const noseSink = 0.003;
+  const bridge = { halfWidth: 0.008, drop: 0.034, out: 0.009 };
+  const noseTopDrop = 0.03;
   // An ear: a rounded lobe standing off the side of the skull, extruded across x.
   const ear = (id: string, side: 1 | -1): ExtrudedPolygonSolid => ({
     id,
@@ -214,9 +243,12 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
     axis: 'x',
     profile: Array.from({ length: 12 }, (_, i) => {
       const a = (2 * Math.PI * i) / 12;
-      return [eyeY - 0.012 - origin + 0.03 * Math.cos(a), -0.004 + 0.022 * Math.sin(a)] as const;
+      return [
+        eyeY - d.earDrop - origin + d.earHalfHeight * Math.cos(a),
+        -d.earBack + d.earHalfDepth * Math.sin(a),
+      ] as const;
     }),
-    z: side > 0 ? [halfX - 0.004, halfX + 0.012] : [-halfX - 0.012, -halfX + 0.004],
+    z: side > 0 ? [halfX - earSink, halfX + d.earOut] : [-halfX - d.earOut, -halfX + earSink],
     slot: 'skin',
   });
   if (d.segment === 'pelvis') {
@@ -383,11 +415,11 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
       z: [hairBack, 0.025],
     }),
     // The fringe sweeps: lower and fuller on the figure's left, lifted on the right.
-    ovalCut('fringe-left', 'hair', ys(hairLine - 0.012, hairLine + 0.02), pelt, {
+    ovalCut('fringe-left', 'hair', ys(hairLine - d.fringeDrop, hairLine + d.fringeRise), pelt, {
       x: [-0.01, undefined],
       z: [halfZ - 0.03, undefined],
     }),
-    ovalCut('fringe-right', 'hair', ys(hairLine + 0.004, hairLine + 0.02), pelt, {
+    ovalCut('fringe-right', 'hair', ys(hairLine + 0.004, hairLine + d.fringeRise), pelt, {
       x: [undefined, 0],
       z: [halfZ - 0.03, undefined],
     }),
@@ -402,8 +434,17 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
     ...hair,
     ...eye(1),
     ...eye(-1),
-    block('nose-bridge', 'skin', [-0.008, 0.008], ys(eyeY - 0.034, eyeY + 0.004), [halfZ - 0.003, halfZ + 0.009]),
-    block('nose', 'skin', [-0.013, 0.013], ys(eyeY - 0.05, eyeY - 0.03), [halfZ - 0.003, halfZ + 0.017]),
+    block(
+      'nose-bridge',
+      'skin',
+      [-bridge.halfWidth, bridge.halfWidth],
+      ys(eyeY - bridge.drop, eyeY + d.noseBridgeRise),
+      [halfZ - noseSink, halfZ + bridge.out],
+    ),
+    block('nose', 'skin', [-d.noseHalfWidth, d.noseHalfWidth], ys(eyeY - d.noseDrop, eyeY - noseTopDrop), [
+      halfZ - noseSink,
+      halfZ + d.noseOut,
+    ]),
     block('mouth', 'mouth', [-halfX * 0.3, halfX * 0.3], ys(crown + d.jawHeight * 0.52, crown + d.jawHeight * 0.6), [
       mouthZ - 0.004,
       mouthZ + 0.002,

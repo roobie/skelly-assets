@@ -1,20 +1,14 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
 local g = import 'packages/thing-authoring-tool/garments.libsonnet';
+local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
 
 // Black dragonhide and dragonscale gear, in the finishes batch 198 gave its dragonhide boots, packs and gauntlets:
 // hide in `hide-dragon-black` with red-brown `leather-chestnut` trim and bone buckles, scales in glossy `chitin-black`.
 
-// The same pieces made k times larger, for the oversized sizes cut to fit strange bodies.
-local scaled(pieces, k) = [
-  p + (
-    if p.kind == 'box' then { min: [v * k for v in p.min], max: [v * k for v in p.max] }
-    else if p.kind == 'prism' then { profile: [[v * k for v in q] for q in p.profile], start: p.start * k, end: p.end * k }
-    else { profile: [[v * k for v in q] for q in p.profile] } + (if std.objectHas(p, 'origin') then { origin: [v * k for v in p.origin] } else {})
-  )
-  for p in pieces
-];
+// The oversized sizes, cut to fit strange bodies, are the same pieces made larger.
+local scaled = h.scaled;
 
 // ---- Gloves ----
 
@@ -33,24 +27,47 @@ local scaleGloveFinish = { glove: 'hide-dragon-black', cuff: 'hide-dragon-black'
 // ---- Helmets ----
 
 // A helmet standing upright, front on +z: a turned skull of radius r with straight walls to yw and a dome hd high.
-local skullPath(r, yw, hd) = [[0, 0], [0, r], [yw, r]] + [[yw + hd * std.sin(rad(90 * i / 8)), r * std.cos(rad(90 * i / 8))] for i in std.range(1, 8)];
+local skullSide(r, yw, hd) = [[0, r], [yw, r]] + [[yw + hd * std.sin(rad(90 * i / 8)), r * std.cos(rad(90 * i / 8))] for i in std.range(1, 8)];
+local skullPath(r, yw, hd) = [[0, 0]] + skullSide(r, yw, hd);
+local helmetGrain = 0.004;
 local domeR(r, yw, hd, y) = if y <= yw then r else r * std.sqrt(std.max(0, 1 - std.pow((y - yw) / hd, 2)));
-// A keel `out` proud of the dome from front to back, `w` thick, from angle a0 to a1 (90 is the crown).
-local keel(id, slot, r, yw, hd, out, w, a0, a1, n=12) =
-  h.prism(id, slot, 'x', [[yw + (hd + out) * std.sin(rad(a0 + (a1 - a0) * i / n)), (r + out) * std.cos(rad(a0 + (a1 - a0) * i / n))] for i in std.range(0, n)], -w / 2, w / 2);
-// A boss on each side of the skull at height y: visor pivots and chin-strap rivets.
-local bosses(prefix, slot, r, y, z, br) = [
-  local from = if s > 0 then r - 0.004 else -r - 0.008;
-  h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', br, from, from + 0.012, [y, z])
+// A helmet cut `size` times as large as authored, as an oversized one is, drawn at a head piece's stretch f
+// (`fit.stretch`): its plan sizes (`r`) and heights (`y`, `band`) made larger, then stretched, and its thicknesses and
+// details' sizes (`t`) made larger alone.
+local cut(f, size) = {
+  r(v):: f.r(size * v),
+  y(v):: f.y(size * v),
+  band(ys):: f.band([size * ys[0], size * ys[1]]),
+  t(v):: size * v,
+};
+// A helmet round a turned skull of radius r with straight walls to yw and a dome hd high, cut `size` times as large
+// as authored, whose pieces `draw(c)` draws at cut c. Worn, it is seated as `seat` says, and drawn wide and tall
+// enough to hold the head there (`fit.fitting`); a `closed` one reaches under the chin.
+local helmet(id, mass, draw, skull, seat, closed, finish, size=1) =
+  local r = skull.r, top = skull.yw + skull.hd;
+  local side(c) = [[c.y(p[0]), c.r(p[1])] for p in skullSide(r, skull.yw, skull.hd)];
+  local f = fit.fitting(seat { y: size * seat.y }, function(st) fit.profilePlan(side(cut(st, size)), closed=closed), [0, size * top], helmetGrain);
+  local c = cut(f, size);
+  h.compound(id, mass, [h.turned('skull', 'hide', 'y', [[c.y(0), 0]] + side(c))] + draw(c), finish)
+  + { anchors: f.anchorAt(id), voxelGrain: helmetGrain };
+// A keel `out` proud of the dome from front to back, `w` thick, from angle a0 to a1 (90 is the crown), at cut c.
+local keel(c, id, slot, r, yw, hd, out, w, a0, a1, n=12) =
+  local y0 = c.y(yw), ht = c.y(yw + hd) - y0, rr = c.r(r), o = c.t(out);
+  h.prism(id, slot, 'x', [[y0 + (ht + o) * std.sin(rad(a0 + (a1 - a0) * i / n)), (rr + o) * std.cos(rad(a0 + (a1 - a0) * i / n))] for i in std.range(0, n)], -c.t(w) / 2, c.t(w) / 2);
+// A boss on each side of the skull at cut c, standing on radius `rr` at height `y` and depth `z` as drawn: visor
+// pivots and chin-strap rivets.
+local bosses(c, prefix, slot, rr, y, z, br) = [
+  local from = if s > 0 then rr - c.t(0.004) else -rr - c.t(0.008);
+  h.cylinder('%s-%d' % [prefix, s + 1], slot, 'x', c.t(br), from, from + c.t(0.012), [y, z])
   for s in [-1, 1]
 ];
-// Rows of overlapping scales round the skull from y0 up, each row a ring of separate curved tabs offset half a tab
-// from the row below, leaving out the front `skip` degrees either side where a visor or face opening sits.
-local scaleRows(prefix, r, yw, hd, y0, rows, step, skip) = std.flattenArrays([
-  local y = y0 + j * step, rr = domeR(r, yw, hd, y + step);
-  local n = std.max(8, std.floor(18 * rr / r)), da = 360 / n, off = (j % 2) * da / 2;
+// Rows of overlapping scales round the skull at cut c from y0 up, each row a ring of separate curved tabs offset half
+// a tab from the row below, leaving out the front `skip` degrees either side where a visor or face opening sits.
+local scaleRows(c, prefix, r, yw, hd, y0, rows, step, skip) = std.flattenArrays([
+  local y = y0 + j * step, rr = c.r(domeR(r, yw, hd, y + step)), ys = [c.y(y), c.y(y + step) - c.t(step * 0.08)];
+  local n = std.max(8, std.floor(18 * domeR(r, yw, hd, y + step) / r)), da = 360 / n, off = (j % 2) * da / 2;
   std.flattenArrays([
-    h.crescent('%s-%d-%d' % [prefix, j, k], 'scale', rr - 0.004, rr + 0.004 + (j % 2) * 0.002, a, a + da * 0.78, 1, y, y + step * 0.92)
+    h.crescent('%s-%d-%d' % [prefix, j, k], 'scale', rr - c.t(0.004), rr + c.t(0.004 + (j % 2) * 0.002), a, a + da * 0.78, 1, ys[0], ys[1])
     for k in std.range(0, n - 1)
     for a in [off + k * da]
     if std.abs(std.mod(a + da * 0.43 + 180, 360) - 180) > skip
@@ -60,26 +77,26 @@ local scaleRows(prefix, r, yw, hd, y0, rows, step, skip) = std.flattenArrays([
 
 // The open-faced hide helmet: a black hide skull with a red-brown brow band, a raised red-brown keel, stitched side
 // seams, a rolled lower edge and a bone-riveted chin strap. The face opening is drawn flush in the dark inside,
-// framed in red-brown so it reads against the black hide.
-local hideHelmet =
-  local r = 0.1, yw = 0.15, hd = 0.11;
+// framed in red-brown so it reads against the black hide. Worn, the face opening's top lies at the hairline.
+local hideSkull = { r: 0.1, yw: 0.15, hd: 0.11 }, hideFaceTop = 0.125;
+local hideHelmet(c) =
+  local s = hideSkull, rr = c.r(s.r), rimTop = c.y(0) + c.t(0.012), browBand = c.band([0.13, 0.15]);
   [
-    h.turned('skull', 'hide', 'y', skullPath(r, yw, hd)),
-    keel('keel', 'trim', r, yw, hd, 0.008, 0.016, 15, 165),
-    h.hollowCylinder('brow', 'trim', 'y', r - 0.002, r + 0.005, 0.13, 0.15),
-    h.hollowCylinder('rim', 'trim', 'y', r - 0.002, r + 0.005, 0, 0.012),
+    keel(c, 'keel', 'trim', s.r, s.yw, s.hd, 0.008, 0.016, 15, 165),
+    h.hollowCylinder('brow', 'trim', 'y', rr - c.t(0.002), rr + c.t(0.005), browBand[0], browBand[1]),
+    h.hollowCylinder('rim', 'trim', 'y', rr - c.t(0.002), rr + c.t(0.005), c.y(0), rimTop),
   ]
-  + g.wrapBand('face', 'inside', r + 0.003, 0.004, -50, 50, 10, 0, function(a) 0.012, function(a) 0.125 - 0.035 * std.pow(a / 50, 2))
-  + g.wrapBand('face-edge-l', 'trim', r + 0.006, 0.004, -56, -50, 1, 0, function(a) 0.012, function(a) 0.13)
-  + g.wrapBand('face-edge-r', 'trim', r + 0.006, 0.004, 50, 56, 1, 0, function(a) 0.012, function(a) 0.13)
+  + g.wrapBand('face', 'inside', rr + c.t(0.003), c.t(0.004), -50, 50, 10, 0, function(a) rimTop, function(a) c.y(hideFaceTop) - c.t(0.035) * std.pow(a / 50, 2))
+  + g.wrapBand('face-edge-l', 'trim', rr + c.t(0.006), c.t(0.004), -56, -50, 1, 0, function(a) rimTop, function(a) browBand[0])
+  + g.wrapBand('face-edge-r', 'trim', rr + c.t(0.006), c.t(0.004), 50, 56, 1, 0, function(a) rimTop, function(a) browBand[0])
   + std.flattenArrays([
-    g.wrapBand('seam-%d' % i, 'trim', r + 0.003, 0.004, a - 2, a + 2, 1, 0, function(x) 0.012, function(x) 0.13)
+    g.wrapBand('seam-%d' % i, 'trim', rr + c.t(0.003), c.t(0.004), a - 2, a + 2, 1, 0, function(x) rimTop, function(x) browBand[0])
     for i in [0, 1, 2]
     for a in [[110, 180, 250][i]]
   ])
-  + bosses('rivet', 'button', r, 0.06, -0.01, 0.01)
+  + bosses(c, 'rivet', 'button', rr, c.y(0.06), c.r(-0.01), 0.01)
   + [
-    box('chin-strap-%d' % (s + 1), 'trim', [if s > 0 then r + 0.006 else -r - 0.012, -0.0, -0.022], [if s > 0 then r + 0.012 else -r - 0.006, 0.055, 0.002])
+    box('chin-strap-%d' % (s + 1), 'trim', [if s > 0 then rr + c.t(0.006) else -rr - c.t(0.012), c.y(0), c.r(-0.022)], [if s > 0 then rr + c.t(0.012) else -rr - c.t(0.006), c.y(0.055), c.r(0.002)])
     for s in [-1, 1]
   ];
 local hideHelmetFinish = { hide: 'hide-dragon-black', trim: 'leather-chestnut', inside: 'screen-black', button: 'bone' };
@@ -87,10 +104,10 @@ local hideHelmetFinish = { hide: 'hide-dragon-black', trim: 'leather-chestnut', 
 // A band of the lowered visor, as g.wrapBand draws it round the skull, swung up about the x axis through the visor
 // pivots at height `pivotY` by `visorLift` degrees, so the raised visor stands over the brow and its sides stay on
 // the pivot bosses. Built as thin slices along x, each a prism whose [y, z] outline is the turned cross-section.
-local pivotY = 0.145, visorLift = 75;
-local liftYZ(y, z) = local c = std.cos(rad(visorLift)), sn = std.sin(rad(visorLift));
-  [pivotY + (y - pivotY) * c + z * sn, -(y - pivotY) * sn + z * c];
-local raisedBand(prefix, slot, r, t, a0, a1, steps, y0, y1) = [
+local visorLift = 75;
+local raisedBand(prefix, slot, r, t, a0, a1, steps, y0, y1, pivotY) = [
+  local cl = std.cos(rad(visorLift)), sn = std.sin(rad(visorLift));
+  local liftYZ(y, z) = [pivotY + (y - pivotY) * cl + z * sn, -(y - pivotY) * sn + z * cl];
   local aa = a0 + (a1 - a0) * i / steps, ab = a0 + (a1 - a0) * (i + 1) / steps, am = (aa + ab) / 2;
   local zin = (r - t) * std.min(std.cos(rad(aa)), std.cos(rad(ab))), zout = r * std.max(std.cos(rad(aa)), std.cos(rad(ab)));
   local ya = y0(am), yb = y1(am);
@@ -100,42 +117,47 @@ local raisedBand(prefix, slot, r, t, a0, a1, steps, y0, y1) = [
 
 // The dragonscale helmet: a closed skull covered in rows of scales, a crest of scale fins down the middle and a visor
 // hinged on bone bosses at the temples. `raised` swings the visor up over the brow and bares the face opening;
-// lowered, it covers the face but for a thin eye slit.
-local scaleHelmet(raised) =
-  local r = 0.104, yw = 0.16, hd = 0.115, vr = r + 0.014;
-  [h.turned('skull', 'hide', 'y', skullPath(r, yw, hd))]
-  + scaleRows('wall', r, yw, hd, 0.004, 9, 0.024, 64)
-  + scaleRows('crown', r, yw, hd, 0.22, 2, 0.024, 0)
+// lowered, it covers the face but for a thin eye slit. Worn, the slit lies over the eyes, raised or not.
+local scaleSkull = { r: 0.104, yw: 0.16, hd: 0.115 }, scaleSlit = [0.114, 0.124];
+local scaleHelmet(raised) = function(c)
+  local s = scaleSkull, rr = c.r(s.r), vr = rr + c.t(0.014), slit = c.band(scaleSlit), pivotY = c.y(0.145);
+  local slitBrow = c.band([0.124, 0.134]), slitCheek = c.band([0.104, 0.114]), foot = c.y(0.01), edge = foot + c.t(0.01);
+  local visorTop(a) = c.y(0.168) - c.t(0.01) * std.pow(a / 64, 2);
+  scaleRows(c, 'wall', s.r, s.yw, s.hd, 0.004, 9, 0.024, 64)
+  + scaleRows(c, 'crown', s.r, s.yw, s.hd, 0.22, 2, 0.024, 0)
   + [
-    local a = 30 + i * 22, y = yw + hd * std.sin(rad(a)), z = r * std.cos(rad(a));
-    h.prism('fin-%d' % i, 'scale', 'x', [[y - 0.01, z + 0.03], [y + 0.04 - i * 0.004, z - 0.015], [y - 0.01, z - 0.03]], -0.004, 0.004)
+    local a = 30 + i * 22, y = c.y(s.yw + s.hd * std.sin(rad(a))), z = c.r(s.r * std.cos(rad(a)));
+    h.prism('fin-%d' % i, 'scale', 'x', [[y - c.t(0.01), z + c.t(0.03)], [y + c.t(0.04 - i * 0.004), z - c.t(0.015)], [y - c.t(0.01), z - c.t(0.03)]], -c.t(0.004), c.t(0.004))
     for i in [0, 1, 2, 3, 4, 5]
   ]
-  + bosses('pivot', 'button', vr - 0.002, 0.145, 0, 0.016)
+  + bosses(c, 'pivot', 'button', vr - c.t(0.002), pivotY, 0, 0.016)
   + (if raised then
-       g.wrapBand('face', 'inside', r + 0.003, 0.004, -50, 50, 10, 0, function(a) 0.02, function(a) 0.135)
-       + raisedBand('visor', 'visor', vr + 0.008, 0.008, -64, 64, 14, function(a) 0.01, function(a) 0.168 - 0.01 * std.pow(a / 64, 2))
-       + raisedBand('slit', 'inside', vr + 0.009, 0.002, -48, 48, 10, function(a) 0.114, function(a) 0.124)
-       + raisedBand('slit-brow', 'trim', vr + 0.01, 0.004, -52, 52, 10, function(a) 0.124, function(a) 0.134)
-       + raisedBand('slit-cheek', 'trim', vr + 0.01, 0.004, -52, 52, 10, function(a) 0.104, function(a) 0.114)
-       + raisedBand('visor-edge', 'trim', vr + 0.009, 0.004, -64, 64, 14, function(a) 0.01, function(a) 0.02)
-       + raisedBand('snout', 'visor', vr + 0.016, 0.01, -2.5, 2.5, 1, function(a) 0.01, function(a) 0.11)
+       g.wrapBand('face', 'inside', rr + c.t(0.003), c.t(0.004), -50, 50, 10, 0, function(a) c.y(0.02), function(a) c.y(0.135))
+       + raisedBand('visor', 'visor', vr + c.t(0.008), c.t(0.008), -64, 64, 14, function(a) foot, visorTop, pivotY)
+       + raisedBand('slit', 'inside', vr + c.t(0.009), c.t(0.002), -48, 48, 10, function(a) slit[0], function(a) slit[1], pivotY)
+       + raisedBand('slit-brow', 'trim', vr + c.t(0.01), c.t(0.004), -52, 52, 10, function(a) slitBrow[0], function(a) slitBrow[1], pivotY)
+       + raisedBand('slit-cheek', 'trim', vr + c.t(0.01), c.t(0.004), -52, 52, 10, function(a) slitCheek[0], function(a) slitCheek[1], pivotY)
+       + raisedBand('visor-edge', 'trim', vr + c.t(0.009), c.t(0.004), -64, 64, 14, function(a) foot, function(a) edge, pivotY)
+       + raisedBand('snout', 'visor', vr + c.t(0.016), c.t(0.01), -2.5, 2.5, 1, function(a) foot, function(a) c.y(0.11), pivotY)
      else
-       g.wrapBand('visor', 'visor', vr, 0.008, -64, 64, 14, 0, function(a) 0.01, function(a) 0.168 - 0.01 * std.pow(a / 64, 2))
-       + g.wrapBand('slit', 'inside', vr + 0.001, 0.002, -48, 48, 10, 0, function(a) 0.114, function(a) 0.124)
-       + g.wrapBand('slit-brow', 'trim', vr + 0.002, 0.004, -52, 52, 10, 0, function(a) 0.124, function(a) 0.134)
-       + g.wrapBand('slit-cheek', 'trim', vr + 0.002, 0.004, -52, 52, 10, 0, function(a) 0.104, function(a) 0.114)
-       + g.wrapBand('visor-edge', 'trim', vr + 0.001, 0.004, -64, 64, 14, 0, function(a) 0.01, function(a) 0.02)
+       g.wrapBand('visor', 'visor', vr, c.t(0.008), -64, 64, 14, 0, function(a) foot, visorTop)
+       + g.wrapBand('slit', 'inside', vr + c.t(0.001), c.t(0.002), -48, 48, 10, 0, function(a) slit[0], function(a) slit[1])
+       + g.wrapBand('slit-brow', 'trim', vr + c.t(0.002), c.t(0.004), -52, 52, 10, 0, function(a) slitBrow[0], function(a) slitBrow[1])
+       + g.wrapBand('slit-cheek', 'trim', vr + c.t(0.002), c.t(0.004), -52, 52, 10, 0, function(a) slitCheek[0], function(a) slitCheek[1])
+       + g.wrapBand('visor-edge', 'trim', vr + c.t(0.001), c.t(0.004), -64, 64, 14, 0, function(a) foot, function(a) edge)
        + [
-         box('snout', 'visor', [-0.005, 0.01, vr - 0.002], [0.005, 0.11, vr + 0.008]),
+         box('snout', 'visor', [-c.t(0.005), foot, vr - c.t(0.002)], [c.t(0.005), c.y(0.11), vr + c.t(0.008)]),
        ]
        + [
          local a = rad(s * 12 * k);
-         h.cylinder('vent-%d-%d' % [s + 1, k], 'inside', 'z', 0.0035, vr * std.cos(a) - 0.001, vr * std.cos(a) - 0.001 + 0.004, [vr * std.sin(a), 0.05])
+         h.cylinder('vent-%d-%d' % [s + 1, k], 'inside', 'z', c.t(0.0035), vr * std.cos(a) - c.t(0.001), vr * std.cos(a) + c.t(0.003), [vr * std.sin(a), c.y(0.05)])
          for s in [-1, 1]
          for k in [1, 2, 3]
        ]);
+// The rows of each helmet: as authored, or cut `size` times as large.
+local hide(id, mass, size=1) = helmet(id, mass, hideHelmet, hideSkull, { y: hideFaceTop, at: 'brow' }, false, hideHelmetFinish, size);
 local scaleHelmetFinish = { hide: 'leather-charcoal', scale: 'chitin-black', visor: 'chitin-black', trim: 'leather-chestnut', inside: 'screen-black', button: 'bone' };
+local scale(id, mass, raised, size=1) = helmet(id, mass, scaleHelmet(raised), scaleSkull, fit.sight(scaleSlit), true, scaleHelmetFinish, size);
 
 // ---- Suits ----
 
@@ -218,29 +240,29 @@ local scaleSuitFinish = suitFinish { hide: 'leather-charcoal' };
   h.compound('oversized_dragonhide_gloves', 0.46, scaled(hideGloves, 1.2), hideGloveFinish) + { title: 'Oversized dragonhide gloves' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['hands'] } } },
 
-  // An open-faced black dragonhide helmet 270 mm tall and 200 mm across the skull, standing upright.
-  h.compound('dragonhide_helmet', 0.92, hideHelmet, hideHelmetFinish) + { title: 'Dragonhide helmet' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  // An open-faced black dragonhide helmet 270 mm tall and 265 mm across the skull, standing upright.
+  hide('dragonhide_helmet', 0.92) + { title: 'Dragonhide helmet' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
-  // A closed black dragonscale helmet 300 mm tall to its crest and 240 mm across the visor, its visor down.
-  h.compound('dragonscale_helmet', 1.4, scaleHelmet(false), scaleHelmetFinish) + { title: 'Dragonscale helmet' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  // A closed black dragonscale helmet 350 mm tall to its crest and 300 mm across the visor, its visor down.
+  scale('dragonscale_helmet', 1.4, false) + { title: 'Dragonscale helmet' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
-  // The same helmet with its visor swung up over the brow, 300 mm tall.
-  h.compound('dragonscale_helmet_visor_up', 1.6, scaleHelmet(true), scaleHelmetFinish) + { title: 'Dragonscale helmet, visor up' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  // The same helmet with its visor swung up over the brow, 350 mm tall.
+  scale('dragonscale_helmet_visor_up', 1.6, true) + { title: 'Dragonscale helmet, visor up' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
-  // The oversized dragonhide helmet, 320 mm tall and 240 mm across the skull.
-  h.compound('oversized_dragonhide_helmet', 1.6, scaled(hideHelmet, 1.2), hideHelmetFinish) + { title: 'Oversized dragonhide helmet' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  // The oversized dragonhide helmet, 320 mm tall and 260 mm across the skull.
+  hide('oversized_dragonhide_helmet', 1.6, 1.2) + { title: 'Oversized dragonhide helmet' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
-  // The oversized dragonscale helmet, 365 mm tall to its crest, visor down.
-  h.compound('oversized_dragonscale_helmet', 2.4, scaled(scaleHelmet(false), 1.2), scaleHelmetFinish) + { title: 'Oversized dragonscale helmet' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  // The oversized dragonscale helmet, 385 mm tall to its crest, visor down.
+  scale('oversized_dragonscale_helmet', 2.4, false, 1.2) + { title: 'Oversized dragonscale helmet' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
   // The oversized dragonscale helmet with its visor raised.
-  h.compound('oversized_dragonscale_helmet_visor_up', 1.8, scaled(scaleHelmet(true), 1.2), scaleHelmetFinish) + { title: 'Oversized dragonscale helmet with visor raised' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
+  scale('oversized_dragonscale_helmet_visor_up', 1.8, true, 1.2) +{ title: 'Oversized dragonscale helmet with visor raised' }
+  + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['head'] } } },
 
   // A one-piece black dragonhide suit laid out flat, 1390 mm from collar to ankle and 1020 mm across the sleeves.
   h.compound('dragonhide_suit', 4.5, suit(false), suitFinish) + { title: 'Dragonhide suit' } + { taxonomy: { category: 'armour', tags: { material: ['leather'], setting: ['fantasy'], slot: ['torso', 'arms', 'legs'] } } },

@@ -1,4 +1,5 @@
 local h = import 'packages/thing-authoring-tool/compound.libsonnet';
+local fit = import 'packages/thing-authoring-tool/worn-fit.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
 
@@ -16,10 +17,12 @@ local radiusAt(path, y) =
   else
     local i = seg[0], a = path[i], b = path[i + 1];
     a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]);
+// The outside radius an arc shell (`arcShell`) draws run i of a [y, r] path at: its ends' mean.
+local runRadius(path, i) = (path[i][1] + path[i + 1][1]) / 2;
 // A part-round shell between bearings a0 and a1 (0 is +z, the front), stacked from flat arcs, one per run of a [y, r]
 // path, `t` thick inward and centred on [0, cz]: visors, bevors, neck guards and ear guards.
 local arcShell(prefix, slot, path, t, a0, a1, steps, cz=0) = std.flattenArrays([
-  local r = (path[i][1] + path[i + 1][1]) / 2;
+  local r = runRadius(path, i);
   h.crescent('%s-%d' % [prefix, i], slot, r - t, r, a0, a1, steps, path[i][0], path[i + 1][0], 0, cz)
   for i in std.range(0, std.length(path) - 2)
 ]);
@@ -37,9 +40,10 @@ local rib(prefix, slot, path, t, w, plane, sign, cz=0) = [
   for i in std.range(0, std.length(path) - 2)
 ];
 // A comb standing `ht` proud of a sphere of radius R centred at height cy, in the front-back plane, from bearing a0 to
-// a1 degrees (0 is straight up, positive toward +z), `w` wide.
-local comb(prefix, slot, cy, R, ht, a0, a1, w, steps=10) = [
-  local p(r, k) = local a = rad(a0 + (a1 - a0) * k / steps); [cy + r * std.cos(a), r * std.sin(a)];
+// a1 degrees (0 is straight up, positive toward +z), `w` wide. Over a sphere drawn taller than it is long, its radii
+// up are `rise` longer than its radii along z.
+local comb(prefix, slot, cy, R, ht, a0, a1, w, steps=10, rise=0) = [
+  local p(r, k) = local a = rad(a0 + (a1 - a0) * k / steps); [cy + (r + rise) * std.cos(a), r * std.sin(a)];
   h.prism('%s-%d' % [prefix, i], slot, 'x', [p(R - 0.003, i), p(R + ht, i), p(R + ht, i + 1), p(R - 0.003, i + 1)], -w / 2, w / 2)
   for i in std.range(0, steps - 1)
 ];
@@ -57,43 +61,98 @@ local bosses(slot, x0, y, r=0.012, len=0.008) = [
 // A close helm standing on its gorget edge, face on +z: a round skull with a comb, a neck guard round the back, a
 // bevor over the chin and a two-part visor with an eye slit between them, pivoting on bosses at the temples. Sizes:
 // 'light' is plain and close-fitting, 'heavy' has a tall comb, a brow reinforce and a second gorget lame. A raised
-// visor lies up over the brow and leaves the face open between the bevor and the skull.
-local closeHelm(id, mass, steel, weight, raised) =
+// visor lies up over the brow and leaves the face open between the bevor and the skull. Worn, the eye slit lies over
+// the eyes, raised or not, and the helm is drawn wide and tall enough to hold the head there (`fit.fitting`), its
+// plates at their own gauge.
+//
+// `closeHelmShape` gives the helm's plan and pieces at a stretch, and what it is fitted by; the plan is the lowered
+// visor's either way, so the helms of one weight share one fit (`closeHelmFits`) and are drawn the same size.
+local closeHelmShape(weight, raised) =
   local heavy = weight == 'heavy', light = weight == 'light';
   local R = if light then 0.105 else 0.11, cy = 0.22, t = if heavy then 0.006 else 0.005;
-  local skull = spherePath(cy, R, cy);
   local back = [[0.0, R + 0.012], [0.02, R + 0.002], [0.05, R - 0.022], [0.1, R - 0.022], [0.16, R - 0.008], [cy, R]];
   local bevor = [[0.0, R + 0.01], [0.02, R], [0.06, R - 0.01], [0.1, R + 0.002], [0.13, R + 0.008]];
-  local vr = R + 0.012;
-  local visorDown = arcShell('visor-low', 'steel', [[0.13, vr - 0.004], [0.17, vr], [0.208, vr]], t, -106, 106, 16, 0.014)
-                    + arcShell('slit-l', 'steel', [[0.208, vr], [0.226, vr]], t, -106, -68, 4, 0.014)
-                    + arcShell('slit-r', 'steel', [[0.208, vr], [0.226, vr]], t, 68, 106, 4, 0.014)
-                    + arcShell('visor-up', 'steel', [[0.226, vr], [0.245, vr - 0.004], [0.265, R - 0.002]], t, -100, 100, 14)
-                    + [box('lift', 'rivet', [0.03, 0.16, vr + 0.004], [0.05, 0.168, vr + 0.016])];
-  // Raised, the visor lies over the brow a little proud of the skull, its slit edge at the top.
-  local up(y) = std.sqrt(std.max(0, R * R - (y - cy) * (y - cy))) + 0.012;
-  local visorUp = arcShell('visor-raised', 'steel', [[y, up(y)] for y in [0.228, 0.245, 0.262, 0.28, 0.296]], t, -84, 84, 14)
-                  + [box('lift', 'rivet', [0.03, 0.232, up(0.232) - 0.004], [0.05, 0.24, up(0.232) + 0.008])];
+  local slitY = [0.208, 0.226];
+  // How far either way of the front the slit lies open; the skull's inside starts at its top, so nothing stands behind
+  // it but the face.
+  local slitOpen = 68;
+  // The neck guard's bearings and its flat sides; the bevor's and the lowered visor's, and how far forward of the
+  // axis each is centred; the lowered visor's upper plate's, centred on the axis; the brim's, joining the neck guard
+  // to the skull round the back.
+  local neckArc = [92, 268], neckSteps = 14, brimArc = [slitOpen, 360 - slitOpen], brimSteps = 16;
+  // How far the brim laps over the neck guard below and the skull above, and how far it stands proud of the skull,
+  // as drawn.
+  local brimLap = 0.004, brimProud = 0.002;
+  local frontArc = [-106, 106], frontSteps = 16, bevorCz = 0.008, visorCz = 0.014, upperArc = [-100, 100], upperSteps = 14;
   local combH = if heavy then 0.03 else if light then 0.008 else 0.018;
-  h.compound(id, mass,
-             [
-               shell('skull', 'steel', skull, t),
-               h.hollowCylinder('skull-brim', 'steel', 'y', R - t, R + 0.002, cy - 0.004, cy - 0.004 + 0.01),
-             ]
-             + arcShell('neck', 'steel', back, t, 92, 268, 14)
-             + arcShell('bevor', 'steel', bevor, t, -106, 106, 16, 0.008)
-             + (if raised then visorUp else visorDown)
-             + bosses('rivet', R + (if raised then 0.008 else 0.012), cy - 0.004)
-             + comb('comb', 'steel', cy, R, combH, -100, if raised then 40 else 72, 0.006, 12)
-             + [h.prism('keel', 'steel', 'x', [[0.03, R], [0.03, R + 0.016], [0.13, R + 0.044]] + (if raised then [[0.13, R]] else [[0.195, R + 0.058], [0.206, R + 0.05], [0.206, R]]), -0.007, 0.007)]
-             + [rivet('rivet-n-%d' % b, 'rivet', R + 0.006, b, 0.08, 0.006) for b in [130, 180, 230]]
-             + (if heavy then
-                  arcShell('brow', 'steel', [[cy + 0.005, R + 0.004], [cy + 0.035, std.sqrt(R * R - 0.035 * 0.035) + 0.004]], 0.006, -70, 70, 10)
-                  + [h.hollowCylinder('lame', 'steel', 'y', R - 0.002, R + 0.016, 0, 0.022)]
-                else [])
-             + (if light then [] else [rivet('rivet-b-%d' % b, 'rivet', R + 0.008, b, 0.03, 0.006, 0.004) for b in [-60, -30, 30, 60]]),
-             { steel: steel, rivet: 'steel-bright' })
-  + { voxelGrain: 0.004 };
+  local grain = 0.004;
+  // The helm drawn at stretch f: the plan it encloses at height y, and its pieces.
+  local drawn(f) =
+    local y = f.y, r = f.r;
+    local slit = f.band(slitY);
+    // The skull's outside, from where its inside, `t` lower, starts at the slit's top.
+    local skull = f.path(spherePath(cy, R, f.unY(slit[1] + t))), backD = f.path(back), bevorD = f.path(bevor);
+    local vr = r(R + 0.012), cz = r(visorCz), brim = [y(cy) - brimLap, skull[0][0] + brimLap];
+    // The lowered visor's runs below, across and above the slit.
+    local visorLow = [[y(0.13), vr - 0.004], [y(0.17), vr], [slit[0], vr]], visorSlit = [[slit[0], vr], [slit[1], vr]];
+    local visorHigh = [[slit[1], vr], [y(0.245), vr - 0.004], [y(0.265), r(R) - 0.002]];
+    local visorDown = arcShell('visor-low', 'steel', visorLow, t, frontArc[0], frontArc[1], frontSteps, cz)
+                      + arcShell('slit-l', 'steel', visorSlit, t, frontArc[0], -slitOpen, 4, cz)
+                      + arcShell('slit-r', 'steel', visorSlit, t, slitOpen, frontArc[1], 4, cz)
+                      + arcShell('visor-up', 'steel', visorHigh, t, upperArc[0], upperArc[1], upperSteps)
+                      + local lift = f.band([0.16, 0.168]); [box('lift', 'rivet', [0.03, lift[0], vr + 0.004], [0.05, lift[1], vr + 0.016])];
+    // Raised, the visor lies over the brow a little proud of the skull, its slit edge at the top.
+    local over(v) = r(std.sqrt(std.max(0, R * R - (v - cy) * (v - cy)))) + 0.012;
+    local visorUp = arcShell('visor-raised', 'steel', [[y(v), over(v)] for v in [0.228, 0.245, 0.262, 0.28, 0.296]], t, -84, 84, 14)
+                    + local lift = f.band([0.232, 0.24]); [box('lift', 'rivet', [0.03, lift[0], over(0.232) - 0.004], [0.05, lift[1], over(0.232) + 0.008])];
+    // The inside faces of an arc shell's runs (`arcShell`).
+    local arcWalls(path, a0, a1, steps, cz=0) = [
+      fit.arcWall(runRadius(path, i) - t, a0, a1, steps, path[i][0], path[i + 1][0], cz)
+      for i in std.range(0, std.length(path) - 2)
+    ];
+    // Below the skull the head is held by the neck guard, the brim, the bevor and the lowered visor, its slit closed as
+    // the visor's own round, each by its inside face. Both twins take the lowered visor, so they are drawn the same size.
+    local walls = fit.wallsPlan(
+      arcWalls(backD, neckArc[0], neckArc[1], neckSteps)
+      + [fit.arcWall(r(R) - t, brimArc[0], brimArc[1], brimSteps, brim[0], brim[1])]
+      + arcWalls(bevorD, frontArc[0], frontArc[1], frontSteps, r(bevorCz))
+      + arcWalls(visorLow + visorSlit[1:], frontArc[0], frontArc[1], frontSteps, cz)
+      + arcWalls(visorHigh, upperArc[0], upperArc[1], upperSteps)
+    );
+    // The skull's inside: its outside moved `t` down and in.
+    local skullIn = [[q[0] - t, std.max(0, q[1] - t)] for q in skull];
+    {
+      // Inside the walls, then inside the skull.
+      inside(v)::
+        if v < y(0) then null
+        else if v < skullIn[0][0] then walls(v)
+        else fit.profilePlan(skullIn)(v),
+      pieces:
+        [shell('skull', 'steel', skull, t)]
+        + h.crescent('skull-brim', 'steel', r(R) - t, r(R) + brimProud, brimArc[0], brimArc[1], brimSteps, brim[0], brim[1])
+        + arcShell('neck', 'steel', backD, t, neckArc[0], neckArc[1], neckSteps)
+        + arcShell('bevor', 'steel', bevorD, t, frontArc[0], frontArc[1], frontSteps, r(bevorCz))
+        + (if raised then visorUp else visorDown)
+        + bosses('rivet', r(R) + (if raised then 0.008 else 0.012), brim[0])
+        + comb('comb', 'steel', y(cy), r(R), combH, -100, if raised then 40 else 72, 0.006, 12, rise=y(cy + R) - y(cy) - r(R))
+        + [h.prism('keel', 'steel', 'x', [[y(0.03), r(R)], [y(0.03), r(R) + 0.016], [y(0.13), r(R) + 0.044]] + (if raised then [[y(0.13), r(R)]] else [[y(0.195), r(R) + 0.058], [y(0.206), r(R) + 0.05], [y(0.206), r(R)]]), -0.007, 0.007)]
+        + [rivet('rivet-n-%d' % b, 'rivet', r(R) + 0.006, b, y(0.08), 0.006) for b in [130, 180, 230]]
+        + (if heavy then
+             arcShell('brow', 'steel', [[skull[0][0], r(R) + 0.004], [y(cy + 0.035), r(std.sqrt(R * R - 0.035 * 0.035)) + 0.004]], 0.006, -70, 70, 10)
+             + [h.hollowCylinder('lame', 'steel', 'y', r(R) - 0.002, r(R) + 0.016, y(0), y(0) + 0.022)]
+           else [])
+        + (if light then [] else [rivet('rivet-b-%d' % b, 'rivet', r(R) + 0.008, b, y(0.03), 0.006, r(0.004)) for b in [-60, -30, 30, 60]]),
+    };
+  { drawn: drawn, seat: fit.sight(slitY), span: [0, cy + R], grain: grain };
+// The close helms' fits by weight, each found once for every helm of that weight.
+local closeHelmFits = {
+  [weight]: local s = closeHelmShape(weight, false); fit.fitting(s.seat, function(f) s.drawn(f).inside, s.span, s.grain)
+  for weight in ['light', 'standard', 'heavy']
+};
+local closeHelm(id, mass, steel, weight, raised) =
+  local s = closeHelmShape(weight, raised), f = closeHelmFits[weight];
+  h.compound(id, mass, s.drawn(f).pieces, { steel: steel, rivet: 'steel-bright' })
+  + { anchors: f.anchorAt(id), voxelGrain: s.grain };
 
 // Shapes shared by the open helmets.
 local nasalPath = [[0.05, 0.1], [0.09, 0.101], [0.14, 0.09], [0.19, 0.06], [0.23, 0.026], [0.248, 0]];
@@ -101,19 +160,19 @@ local turbanPath = [[0.07, 0.104], [0.11, 0.111], [0.15, 0.104], [0.19, 0.084], 
 local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18, 0.044], [0.192, 0]];
 
 [
-  // A close helm of hardened steel with its visor raised, standing on its gorget edge, 256 mm across, 280 mm front
-  // to back and 348 mm tall: the visor lies up over the brow and the face shows open above the bevor.
+  // A close helm of hardened steel with its visor raised, standing on its gorget edge, 336 mm across, 364 mm front
+  // to back and 408 mm tall: the visor lies up over the brow and the face shows open above the bevor.
   closeHelm('hardened_steel_close_helm_visor_up', 3.5, 'steel-hardened', 'standard', true) + { title: 'Hardened steel close helm, visor up' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // A plain light close helm of hardened steel, visor down, 248 mm across, 280 mm front to back and 332 mm tall.
+  // A plain light close helm of hardened steel, visor down, 344 mm across, 376 mm front to back and 396 mm tall.
   closeHelm('hardened_steel_light_close_helm', 3.1, 'steel-hardened', 'light', false) + { title: 'Hardened steel light close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // The light close helm with its visor raised, 240 mm across, 264 mm front to back and 332 mm tall.
+  // The light close helm with its visor raised, 336 mm across, 360 mm front to back and 396 mm tall.
   closeHelm('hardened_steel_light_close_helm_visor_up', 3.1, 'steel-hardened', 'light', true) + { title: 'Hardened steel light close helm, visor up' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // A close helm of high-carbon steel, visor down, 260 mm across, 296 mm front to back and 348 mm tall.
+  // A close helm of high-carbon steel, visor down, 344 mm across, 376 mm front to back and 408 mm tall.
   closeHelm('high_carbon_steel_close_helm', 3.6, 'steel-blued', 'standard', false) + { title: 'High-carbon steel close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
   // A heavy close helm of high-carbon steel, visor down: a tall comb, a brow reinforce and a second gorget lame,
-  // 260 mm across, 308 mm front to back and 360 mm tall.
+  // 344 mm across, 388 mm front to back and 424 mm tall.
   closeHelm('high_carbon_steel_heavy_close_helm', 4.6, 'steel-blued', 'heavy', false) + { title: 'High-carbon steel heavy close helm' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
-  // The heavy close helm with its visor raised, 256 mm across, 292 mm front to back and 360 mm tall.
+  // The heavy close helm with its visor raised, 336 mm across, 376 mm front to back and 424 mm tall.
   closeHelm('high_carbon_steel_heavy_close_helm_visor_up', 4.4, 'steel-blued', 'heavy', true) + { title: 'High-carbon steel heavy close helm, visor up' } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 
   // A conical nasal helm of hardened steel set level on its nasal bar and leather chin straps, 216 mm across and
@@ -173,32 +232,47 @@ local sheetPath = [[0, 0.106], [0.06, 0.108], [0.11, 0.1], [0.15, 0.078], [0.18,
              { steel: 'steel-hardened', rivet: 'steel-bright', cloth: 'cloth-canvas' }) + { title: 'Hardened sheet steel helmet' }
   + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 
-  // A flat-topped great helm of hardened sheet steel, the bucket kind, standing on its rim, 244 mm across and 300 mm
+  // A flat-topped great helm of hardened sheet steel, the bucket kind, standing on its rim, 288 mm across and 348 mm
   // tall: a straight drum riveted at a seam, a shallow domed lid, two eye slits either side of a centre strap that
-  // runs down the face as a cross, breathing holes low on the wearer's right and a cotton lining at the rim.
-  local gr = 0.118, wall(prefix, y0, y1, a0, a1, n) = arcShell(prefix, 'steel', [[y0, gr], [y1, gr]], 0.006, a0, a1, n);
-  h.compound('hardened_sheet_steel_great_helm', 3.2,
-             wall('wall-low', 0, 0.09, 0, 360, 48)
-             // Breathing holes low on the wearer's right, at bearings -50 to -14.
-             + wall('breath-row', 0.09, 0.104, -14, 310, 40) + wall('breath-a', 0.09, 0.104, -44, -38, 1) + wall('breath-b', 0.09, 0.104, -32, -26, 1)
-             + wall('breath-c', 0.09, 0.104, -20, -14, 1)
-             + wall('wall-mid', 0.104, 0.19, 0, 360, 48)
-             + wall('slit-back', 0.19, 0.206, 62, 298, 32) + wall('slit-bar', 0.19, 0.206, -7, 7, 1)
-             + wall('wall-top', 0.206, 0.27, 0, 360, 48)
-             + [
-               h.dome('lid', 'steel', gr, 0.03, 0.004, 'y', [0, 0.27, 0]),
-               h.hollowCylinder('lid-rim', 'steel', 'y', gr - 0.002, gr + 0.004, 0.262, 0.274),
-               h.hollowCylinder('foot', 'steel', 'y', gr - 0.002, gr + 0.004, 0, 0.016),
-               box('cross-v', 'steel', [-0.014, 0.016, gr - 0.002], [0.014, 0.262, gr + 0.005]),
-               box('seam', 'steel', [-0.008, 0.016, -gr - 0.005], [0.008, 0.262, -gr + 0.002]),
-               h.hollowCylinder('lining', 'cloth', 'y', gr - 0.016, gr - 0.003, 0.004, 0.044),
-             ]
-             + arcShell('brow', 'steel', [[0.206, gr + 0.006], [0.226, gr + 0.006]], 0.008, -62, 62, 10)
-             + [rivet('rivet-v-%d' % i, 'rivet', gr + 0.006, 0, 0.04 + 0.05 * i, 0.007) for i in [0, 1, 2]]
-             + [rivet('rivet-s-%d' % i, 'rivet', gr + 0.006, 180, 0.04 + 0.05 * i, 0.007) for i in [0, 1, 2, 3, 4]]
-             + [rivet('rivet-brow-%d' % b, 'rivet', gr + 0.01, b, 0.216, 0.006) for b in [-50, -25, 25, 50]],
+  // runs down the face as a cross, breathing holes low on the wearer's right and a cotton lining at the rim. Worn, the
+  // eye slits lie over the eyes, and the helm is drawn large enough to hold the head there.
+  local gr = 0.118, gt = 0.006, slitY = [0.19, 0.206], lid = { y0: 0.27, ht: 0.03, t: 0.004 }, drumSteps = 48, greatGrain = 0.004;
+  // The helm drawn at stretch f: the round it encloses at height y, and its pieces.
+  local greatHelm(f) =
+    local y = f.y, R = f.r(gr), foot = y(0), slit = f.band(slitY), breaths = f.band([0.09, 0.104]);
+    local lidY0 = y(lid.y0), lidHt = y(lid.y0 + lid.ht) - lidY0, lidRim = f.band([0.262, 0.274]);
+    local wall(prefix, y0, y1, a0, a1, n) = arcShell(prefix, 'steel', [[y0, R], [y1, R]], gt, a0, a1, n);
+    {
+      // Inside the drum, its flat sides in from the round they are drawn on, then inside the lid.
+      inside(v)::
+        if v < foot then null
+        else fit.roundPlan(if v < lidY0 then (R - gt) * fit.chord(360, drumSteps) else fit.domeInside(R, lidHt, lid.t, lidY0, v)),
+      pieces:
+        wall('wall-low', foot, breaths[0], 0, 360, drumSteps)
+        // Breathing holes low on the wearer's right, at bearings -50 to -14.
+        + wall('breath-row', breaths[0], breaths[1], -14, 310, 40) + wall('breath-a', breaths[0], breaths[1], -44, -38, 1)
+        + wall('breath-b', breaths[0], breaths[1], -32, -26, 1) + wall('breath-c', breaths[0], breaths[1], -20, -14, 1)
+        + wall('wall-mid', breaths[1], slit[0], 0, 360, drumSteps)
+        + wall('slit-back', slit[0], slit[1], 62, 298, 32) + wall('slit-bar', slit[0], slit[1], -7, 7, 1)
+        + wall('wall-top', slit[1], lidY0, 0, 360, drumSteps)
+        + [
+          h.dome('lid', 'steel', R, lidHt, lid.t, 'y', [0, lidY0, 0]),
+          h.hollowCylinder('lid-rim', 'steel', 'y', R - 0.002, R + 0.004, lidRim[0], lidRim[1]),
+          h.hollowCylinder('foot', 'steel', 'y', R - 0.002, R + 0.004, foot, foot + 0.016),
+          box('cross-v', 'steel', [-0.014, foot + 0.016, R - 0.002], [0.014, lidRim[0], R + 0.005]),
+          box('seam', 'steel', [-0.008, foot + 0.016, -R - 0.005], [0.008, lidRim[0], -R + 0.002]),
+          h.hollowCylinder('lining', 'cloth', 'y', R - 0.016, R - 0.003, foot + 0.004, foot + 0.044),
+        ]
+        + arcShell('brow', 'steel', [[slit[1], R + 0.006], [slit[1] + 0.02, R + 0.006]], 0.008, -62, 62, 10)
+        + [rivet('rivet-v-%d' % i, 'rivet', R + 0.006, 0, y(0.04 + 0.05 * i), 0.007) for i in [0, 1, 2]]
+        + [rivet('rivet-s-%d' % i, 'rivet', R + 0.006, 180, y(0.04 + 0.05 * i), 0.007) for i in [0, 1, 2, 3, 4]]
+        + [rivet('rivet-brow-%d' % b, 'rivet', R + 0.01, b, slit[1] + 0.01, 0.006) for b in [-50, -25, 25, 50]],
+    };
+  local greatFit = fit.fitting(fit.sight(slitY), function(f) greatHelm(f).inside, [0, lid.y0 + lid.ht], greatGrain);
+  h.compound('hardened_sheet_steel_great_helm', 3.2, greatHelm(greatFit).pieces,
              { steel: 'steel-hardened', rivet: 'steel-bright', cloth: 'cloth-canvas' }) + { title: 'Hardened sheet steel great helm' }
-  + { voxelGrain: 0.004 } + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
+  + { anchors: greatFit.anchorAt('hardened_sheet_steel_great_helm'), voxelGrain: greatGrain }
+  + { taxonomy: { category: 'armour', tags: { material: ['metal'], setting: ['medieval'], slot: ['head'] } } },
 
   // A traditional firefighter's helmet sitting on its brim, 304 mm front to back, 312 mm across and 196 mm tall: a
   // red domed crown with a ridge and side ribs, a brim short at the front and long and sloping at the back to shed

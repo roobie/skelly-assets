@@ -39,8 +39,15 @@ local the(measures, names) = { [name]: measures[name] for name in names };
   headWidth: 0.165, headHeight: 0.268, headDepth: 0.214, jawHeight: 0.09, hairCover: 0.07,
   // How far up the head the eyes lie, as a share of its height, so a visor's slit can be set over them.
   eyeShare: 0.58,
+  // The ears and the nose, which a closed head piece holds where they stand off the head: how far each stands out past
+  // the head's side or front; the ear's centre below the eyes and behind the face's centre, and its half height and
+  // half depth; the nose's half width, how far its tip lies below the eyes and its bridge's top above them.
+  earOut: 0.012, earDrop: 0.012, earBack: 0.004, earHalfHeight: 0.03, earHalfDepth: 0.022,
+  noseOut: 0.017, noseHalfWidth: 0.013, noseDrop: 0.05, noseBridgeRise: 0.004,
   // How far the hair lies off the skull, and the exponent of the plan superellipse the face, skull and hair share.
   hairThickness: 0.005, facePower: 2.8,
+  // How far the fringe falls below the hairline, where it hangs fullest, and how far over it it reaches.
+  fringeDrop: 0.012, fringeRise: 0.02,
   // How far back the hair's dome sits on the skull, so the crown's hair lies thicker behind than over the brow.
   hairSweep: 0.004,
   // The hair's dome: how far its top stands above the skull's, and its top layer's plan, as a share of the head's and
