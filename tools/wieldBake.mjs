@@ -458,7 +458,8 @@ function seatOn(rig, frame, item, lead) {
 /**
  * The seat as a game reads it: the leading hand's bone, and the weapon's grip point and held axes (working end +z, up
  * +y) in that bone's rest frame, so the bone's transform carries them and a game seats any weapon of the class by its
- * own grip. The turn is unit length as written, so a game checks it as strictly as any other rotation.
+ * own grip. The turn is rounded to four places and scaled back to unit length, so it is unit length as written and a
+ * game need not lean on the 1e-4 it checks a seat's turn to before it normalises it (skelly, wieldMotions.ts).
  * @param {Transform} seat
  * @param {Weapon} weapon
  * @param {string} lead

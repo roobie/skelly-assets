@@ -1,16 +1,21 @@
 // What the generators of key-frame pose files share (tools/press-check.mjs, tools/wields.mjs): how a pose file stands
 // the figure and the figure so stood, so a frame's points are read off the figure as the pose file will stand it, the
-// head turned to look at a point, and the layout pose files are written in.
+// head turned to look at a point, and the layout pose files are written in; and the rounding that pose files and the
+// clips files a game downloads are both written with.
 /** @import { Transform, Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { BuiltRig } from './dollRig.mjs' */
+/** @import { Frame } from '../site/clipFrames.mjs' */
 /** @import { Angles, Quat } from '../site/kinematics.mjs' */
 import { decodeFrame } from '../site/clipFrames.mjs';
 import { add, applyPoint, boneTransforms, mulMV, sub, transformOf } from '../site/kinematics.mjs';
 import { compilePose } from '../site/poseFile.mjs';
 
 const DEG = Math.PI / 180;
-/** @param {number} x */
-export const round4 = (x) => Math.round(x * 1e4) / 1e4 || 0;
+/** @param {number} places */
+export const roundTo = (places) => (/** @type {number} */ x) => Math.round(x * 10 ** places) / 10 ** places || 0;
+export const round4 = roundTo(4);
+/** The decimal places a clip frame's root and rotations are written to. */
+export const CLIP_PLACES = 7;
 /**
  * A vector or quaternion with each component rounded as pose files are written.
  * @overload
@@ -29,6 +34,45 @@ export const round4 = (x) => Math.round(x * 1e4) / 1e4 || 0;
 export function r4(v) {
   return v.map(round4);
 }
+/**
+ * A clip frame with its root and rotations rounded to `places`. A rounded quaternion is off unit length by the rounding
+ * alone. A game (skelly) checks every frame rotation is unit length within 1e-6 (packages/engine/src/core/schema/
+ * actors.ts, `UNIT_TOLERANCE`, `UnitQuatSchema`, `PoseFrameSchema`) and its `quatToMat3` (boneMath.ts) does not divide by
+ * the length. A rounded component is off by at most half a unit of the last place and a unit quaternion's components
+ * sum in magnitude to at most 2, so the length is off by at most 10^-places: six places reach the 1e-6 exactly, and
+ * seven is the fewest inside it.
+ * @param {Frame} frame
+ * @param {number} [places]
+ * @returns {Frame}
+ */
+export const roundFrame = ({ root, rotations }, places = CLIP_PLACES) => {
+  const round = roundTo(places);
+  return {
+    root: [round(root[0]), round(root[1]), round(root[2])],
+    rotations: Object.fromEntries(
+      Object.entries(rotations).map(([id, [x, y, z, w]]) => [id, [round(x), round(y), round(z), round(w)]]),
+    ),
+  };
+};
+/**
+ * The clips as a clips file a game downloads holds them: every frame, and an idle's base frame, rounded. The bake works
+ * on exact frames and rounds once, here, at the write.
+ * @template {{ frames?: readonly Frame[]; base?: Frame }} C
+ * @param {Readonly<Record<string, C>>} clips
+ * @param {number} [places]
+ * @returns {Record<string, C>}
+ */
+export const roundedClips = (clips, places = CLIP_PLACES) =>
+  Object.fromEntries(
+    Object.entries(clips).map(([name, clip]) => [
+      name,
+      {
+        ...clip,
+        ...(clip.frames && { frames: clip.frames.map((frame) => roundFrame(frame, places)) }),
+        ...(clip.base && { base: roundFrame(clip.base, places) }),
+      },
+    ]),
+  );
 /**
  * A rounded quaternion scaled back to unit length.
  * @param {Quat} q

@@ -55,6 +55,7 @@ import {
 } from '../wields.mjs';
 import { dollTree, heldThings, repo, WEAR } from './doll-tree.mjs';
 import { assertHermetic } from './hermetic.mjs';
+import { assertUnitRotations } from './unitRotations.mjs';
 
 // One garment dresses the doll, for the body a held gun must stand clear of.
 const { built, manifest, doll, rig, restIn, itemMesh, thingOf } = dollTree({ wears: [WEAR], held: true });
@@ -848,7 +849,7 @@ test('a walking gun, or a weapon walked in both hands, stands clear of the body,
  * @param {string} path
  */
 const exportedClips = (path) => {
-  /** @type {{ clips: Record<string, Pick<BakedClip, 'held'>> }} */
+  /** @type {{ clips: Record<string, Pick<BakedClip, 'held' | 'frames'>> }} */
   const { clips } = JSON.parse(readFileSync(join(built, outputPath(PLAYER_PACK, path)), 'utf8'));
   return clips;
 };
@@ -860,6 +861,7 @@ test("the export lists the gun clips' motions entry, a clip with its held seat f
   assert.deepEqual(motions, [{ ...WIELD_SETS.guns.motions, pack: PLAYER_PACK, rig: 'motions/doll.rig.json' }]);
   assert.ok(files.includes(outputPath(PLAYER_PACK, path)));
   const clips = exportedClips(path);
+  assertUnitRotations(clips);
   for (const id of gunIds)
     for (const stance of ['idle', 'guard']) {
       assert.ok(lookup(clips, `${id}_stance_${stance}`, 'clip').held, `${id}_stance_${stance}`);
@@ -868,12 +870,14 @@ test("the export lists the gun clips' motions entry, a clip with its held seat f
     }
 });
 
-// Every melee strike bakes in this export, so it runs only on demand.
+// Every melee strike bakes in this export, so it runs only on demand, and the melee file's rotations are guarded only
+// then: the gun and locomotion files go through the same `roundedClips` and its length bound holds whatever the content.
 const sweep = process.env.ASSETS_SWEEPS ? false : 'bakes every strike: set ASSETS_SWEEPS=1';
 test('the export lists every melee class in every walk, held on a class with a weapon', { skip: sweep }, async () => {
   const { path } = WIELD_SETS.melee.motions;
   await exportWields(built, manifest, { sets: { melee: WIELD_SETS.melee } });
   const clips = exportedClips(path);
+  assertUnitRotations(clips);
   const expected = Object.entries(wields.classes).flatMap(([kind, { walks: carries, weapon }]) => {
     assert.ok(carries, `${kind} has no walks`);
     return Object.keys(gait.walks).flatMap((walk) =>
