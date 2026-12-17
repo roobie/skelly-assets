@@ -249,12 +249,11 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         k.turned('lamp_' + i, lamps.colours[i], 'x', k.disc(lamps.radius, board[0] - 0.006, board[0]), [0, nacelle.board[1] - lamps.inset - lamps.pitch * i, driver])
         for i in std.range(0, std.length(lamps.colours) - 1)
       ]
-      // The clock on the left of the centre, and the blanks for three more instruments.
+      // The clock on the left of the centre, and the blanks for three more instruments, each rimmed as a dial is, so
+      // the row reads as the clock's fellows rather than as holes in the board. The blanks stand on the middles of
+      // the lattice's cells across the car, so their rims draw symmetric.
       + dial('clock', centreY, -0.135, 0.035, [['hours', 2.2], ['minutes', 0.3]])
-      + [
-        k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
-        for i in [0, 1, 2]
-      ], {
+      + std.flattenArrays([dial('blank_' + i, centreY, [-0.046, 0.046, 0.134][i], 0.035, []) for i in [0, 1, 2]]), {
         board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white', mark: 'plastic-white',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
