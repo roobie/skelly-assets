@@ -810,10 +810,10 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
       ground: h.lifted(foot, -ankleY) + (if shafted then h.lifted(h.moved(shaft, [-c for c in leg.shinBone]), -ankleY) else []),
     },
 
-  // The head a rigid head piece encloses, in the head's frame: the hair's plan half-widths, deeper by the hair's sweep
-  // back; the heights of the chin, the eyes, the hairline and the hair's top; and the hair dome's layers, each with its
-  // top and its section. The layers follow the bust's dome (`src/families/body.ts`, `dome`): each takes the section at
-  // its own top, shrunk on a quarter ellipse.
+  // The head a rigid head piece encloses, in the bust head part's frame (its origin `neckOverlap` above the chin): the
+  // hair's plan half-widths, deeper by the hair's sweep back; the heights of the chin, the eyes, the hairline and the
+  // hair's top; and the hair dome's layers, each with its top and its section. The layers follow the bust's dome
+  // (`src/families/body.ts`, `dome`): each takes the section at its own top, shrunk on a quarter ellipse.
   headroom:: {
     local above(height) = height - bust.neckOverlap,
     halfX: foot.halfX,
@@ -1020,7 +1020,7 @@ local hems = { hip: 0.04, waist: bust.pelvisHeight, thigh: -0.1 };
   // draws the least volume is taken, so one roomy enough already is never shrunk. It is raised so the foot stays at its
   // authored height, the piece standing as it is found. A piece drawn bigger still depicts the real object, so it keeps
   // the real object's mass. Over that stretch it gives:
-  // - base: the height of the head's frame (`headroom`) in the piece's, for what is drawn to the head as worn
+  // - base: the height of `headroom`'s frame (the bust head part's) in the piece's, for what is drawn to the head worn
   // - underChin: the height in the piece's frame its room under the chin ends at, where a chin strap runs
   // - brow: the point of the piece the seat puts at the hairline
   // - anchorAt(id): the `brow` anchor as that point of part `id`, placed exactly where the seat puts it
