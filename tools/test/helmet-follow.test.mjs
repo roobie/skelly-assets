@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { modelMeshes } from '../dress.mjs';
-import { entryFindings, readMeets } from '../head-fit.mjs';
+import { entryFindings } from '../head-fit.mjs';
 import { evaluateJsonnetAsync, REPOSITORY_ROOT } from '../jsonnet/index.mjs';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
@@ -12,14 +12,20 @@ import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 // The jsonnet module's root is the tools folder, which it searches beside the folder above it.
 const REPOSITORY = resolve(REPOSITORY_ROOT, '..');
 const BUST = 'models/measures/bust.libsonnet';
+/** @import { MeetsEntry } from '../head-fit.mjs' */
 /** @typedef {{ id: string; voxelGrain: number }} Row A catalogue row, as the jsonnet gives it. */
-// The rows that draw the player bust and each kit's head piece that models/head-meets.libsonnet names, so a compile can
-// read them over other measures.
+// The row that draws the player bust, and each kit's head piece that models/head-meets.libsonnet names with its entry
+// there, so a compile can read them over other measures.
 const ROWS = `local meets = import 'models/head-meets.libsonnet';
 {
   settings: import 'models/item-settings.libsonnet',
-  rows: [r for r in (import 'models/catalogue/sets/avatar.libsonnet') if r.id == 'player_bust']
-    + [r for kit in std.objectValues(import 'models/kits/index.libsonnet') for r in kit if std.objectHas(meets, r.id)],
+  bust: [r for r in (import 'models/catalogue/sets/avatar.libsonnet') if r.id == 'player_bust'][0],
+  pieces: [
+    { row: r, entry: meets[r.id] }
+    for kit in std.objectValues(import 'models/kits/index.libsonnet')
+    for r in kit
+    if std.objectHas(meets, r.id)
+  ],
 }`;
 
 /** @type {string} */
@@ -42,8 +48,8 @@ async function builtOver(headHeight, headDepth) {
     join(overlay, BUST),
     `(import '${join(REPOSITORY, BUST)}') + { headHeight: ${headHeight}, headDepth: ${headDepth} }`,
   );
-  /** @type {{ settings: Record<string, unknown>; rows: Row[] }} */
-  const { settings, rows } = JSON.parse(await evaluateJsonnetAsync(ROWS, REPOSITORY_ROOT, { overlay }));
+  /** @type {{ settings: Record<string, unknown>; bust: Row; pieces: { row: Row; entry: MeetsEntry }[] }} */
+  const { settings, bust, pieces } = JSON.parse(await evaluateJsonnetAsync(ROWS, REPOSITORY_ROOT, { overlay }));
   /** @param {Row} row */
   const built = (row) => {
     const {
@@ -61,9 +67,7 @@ async function builtOver(headHeight, headDepth) {
     assert.ok(brow, `${row.id} exports no brow anchor`);
     return { glb: Buffer.from(exported.glb), brow };
   };
-  const [bust, ...pieces] = rows;
-  assert.ok(bust?.id === 'player_bust', 'the rows do not start with the player bust');
-  return { bust: built(bust), pieces: pieces.map((row) => ({ id: row.id, ...built(row) })) };
+  return { bust: built(bust), pieces: pieces.map(({ row, entry }) => ({ id: row.id, entry, ...built(row) })) };
 }
 
 // A kit's head piece is drawn to hold the head, so a smaller or larger head than the bust's still meets each as its
@@ -79,11 +83,8 @@ for (const [headHeight, headDepth] of HEADS) {
     const head = modelMeshes(bust.glb).find(({ part }) => part === 'head');
     assert.ok(head, 'the built player bust has no head part');
     assert.ok(pieces.length > 0, 'no kit draws a head piece that models/head-meets.libsonnet names');
-    const entries = readMeets(REPOSITORY_ROOT);
-    const findings = pieces.flatMap(({ id, glb, brow }) => {
-      const entry = entries[id];
-      assert.ok(entry, `${id} is drawn, but models/head-meets.libsonnet does not name it`);
-      return entryFindings({
+    const findings = pieces.flatMap(({ id, entry, glb, brow }) =>
+      entryFindings({
         head,
         headBrow: bust.brow,
         meshes: modelMeshes(glb),
@@ -91,8 +92,8 @@ for (const [headHeight, headDepth] of HEADS) {
         brow,
         entry,
         model: id,
-      });
-    });
+      }),
+    );
     assert.deepEqual(findings, []);
   });
 }
