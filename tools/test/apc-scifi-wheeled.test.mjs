@@ -5,6 +5,7 @@ import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { AXES, dot, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { shiftPiece } from '../packages/thing-core/src/motion.ts';
 import { solid } from '../pieceSolid.mjs';
+import { crouching } from './doll.mjs';
 import { itemAt, withId } from './itemAt.mjs';
 import { meeting } from './pieces.mjs';
 
@@ -24,12 +25,10 @@ import { meeting } from './pieces.mjs';
  * @property {{ periscope: { depth: number } }} optics
  * @property {{ standoff: number }} rails
  */
-/** @typedef {Readonly<Record<'pelvisHeight' | 'waistHeight' | 'ribHeight' | 'chestHeight' | 'neckHeight' | 'headHeight' | 'hairThickness' | 'headDepth', number>>} CrouchBust */
-/** @typedef {{ length: number; thighLength: number; shinDepth: number; hip: Vec3 }} CrouchLeg */
 
-// Every site of the carrier with its part's pieces drawn where the site puts them, mirrored on the far side, and the
-// player doll's measures. It is the models' own output, so it is typed by what this test reads of it.
-/** @type {{ spec: CarrierSpec; own: string[]; sites: PiecedSite[]; bust: CrouchBust; leg: CrouchLeg; deltoid: { x: number; radius: number } }} */
+// Every site of the carrier with its part's pieces drawn where the site puts them, mirrored on the far side. It is the
+// models' own output, so it is typed by what this test reads of it.
+/** @type {{ spec: CarrierSpec; own: string[]; sites: PiecedSite[] }} */
 const data = JSON.parse(
   evaluateJsonnet(
     `
@@ -46,13 +45,10 @@ const data = JSON.parse(
     spec: import 'models/vehicles/apc_scifi_wheeled.spec.libsonnet',
     own: [r.id for r in own],
     sites: [s + { pieces: pieces(s) } for s in placements.sites],
-    bust: import 'models/measures/bust.libsonnet',
-    leg: (import 'models/measures/leg.libsonnet') { hip::: super.hip },
-    deltoid: (import 'models/girdle.libsonnet')(self.bust).deltoid,
   }`,
   ),
 );
-const { spec, own, sites, bust, leg, deltoid } = data;
+const { spec, own, sites } = data;
 /**
  * The pieces of the sites `ids`, where the sites put them.
  * @param {...string} ids
@@ -344,30 +340,11 @@ test('a rail bar pushed against the side meets it, so the rail clearance check c
   assert.ok(meeting(shifted(bar, [0, 0, -spec.rails.standoff]), piecesOfSites('hull'), 0.01).touches);
 });
 
-// The player's doll crouching, from its own measures: the thighs level, so the hip joints sit at the shin and foot's
-// height, and the bust hinged forward at them, as a crouching body stoops to keep its head low. Its top is the back of
-// the crown, which the hinge lifts as it lowers the rest. It is as wide as its shoulders, and its depth is a level thigh
-// and the shin in front of it, which the hinged bust stays within.
-const CROUCH_HINGE_DEG = 20;
-const hinge = (CROUCH_HINGE_DEG * Math.PI) / 180;
-const hipJoint = leg.length - leg.thighLength;
-const bustAboveHip =
-  bust.pelvisHeight +
-  bust.waistHeight +
-  bust.ribHeight +
-  bust.chestHeight +
-  bust.neckHeight +
-  bust.headHeight +
-  bust.hairThickness -
-  leg.hip[1];
-const crouch = {
-  height: hipJoint + bustAboveHip * Math.cos(hinge) + (bust.headDepth / 2) * Math.sin(hinge),
-  width: 2 * (deltoid.x + deltoid.radius),
-  depth: leg.thighLength + leg.shinDepth,
-};
+// The player's doll crouching with its bust hinged forward this far, a box its stooped bust stays within.
+const crouch = crouching(20);
 
 test('the crouching bust leans forward within the reach of its thighs', () => {
-  assert.ok(bustAboveHip * Math.sin(hinge) + (bust.headDepth / 2) * Math.cos(hinge) <= crouch.depth);
+  assert.ok(crouch.lean <= crouch.depth);
 });
 // How far the hull, its fittings and its seats may reach into the crouching doll on its way in: a little clipping
 // of a stooped head or a shoulder against a door frame passes, a blocked aisle does not.
