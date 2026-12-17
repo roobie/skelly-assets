@@ -90,6 +90,16 @@ stuff whose real pieces are jagged or fine, such as crystal, powder, grit or dri
 voxelized, since the lattice's steps read as its grain. See
 `packages/thing-authoring-tool/src/catalogue.ts`, `PartSchema`.
 
+A part that is not small can still be drawn smooth when its members are slim against the
+grain its model draws at. A dinghy's wire rigging is a few millimetres thick, a voxel or
+less at the item grain, so it barely draws at all. The classic 4x4's steering wheel rim is
+about two centimetres thick and breaks into steps that read as a staircase from the driver's
+seat; voxelized at the instruments' finer grain, its raked ring cut into 1,399 collision
+pieces, where drawn smooth the whole wheel is 37. A smooth part collides as one convex hull per authored
+solid, with a turned solid's hollows filled, so a ring is authored in convex segments for
+its collision to follow what is drawn. See `src/collisionPieces.ts`, `collisionPieces`, and
+`packages/thing-authoring-tool/compound.libsonnet`, `smooth`.
+
 A smooth part's datums lie on its authored solids, which is what the file draws. The voxel
 part it mounts on snaps its face to the grid, so the boxes it stands on reach one grain into
 that part, where its voxels hide them; seated exactly, the smooth part would float by up to

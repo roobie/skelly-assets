@@ -68,7 +68,7 @@ local turnedExtent(p, i) =
   part: part,
   compound(id, massKg, pieces, finish): item(id, 'compound', massKg, { pieces: pieces }, finish),
   // Mixed into a row, draws every part of it smooth, from its authored mesh rather than voxels, colliding as one hull per
-  // piece; see `tools/packages/thing-export/README.md`, "Voxelized export".
+  // solid; see `tools/packages/thing-export/README.md`, "Voxelized export".
   smooth: { parts: [part + { smooth: true } for part in super.parts] },
   // Where two parts meet: `normal` points out of the part and `up` sets the roll. A host port turned off the
   // vertical tips the part fitted to it, so a lid can sit askew without its own pieces turning.
