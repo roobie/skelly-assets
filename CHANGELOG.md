@@ -7,6 +7,60 @@ read_if:
 
 What each release changes for those who consume the assets. Each version's section is assembled from the change notes in `changes/`; see `changes/README.md`.
 
+## 0.21.0 - 2026-12-17
+
+### Breaking
+
+- A site's `openings` binding is a list of the closure's site ids rather than one id, so an opening can be shut by several parts moving together, such as a folding bus door's panels or a clamshell's halves. A consumer drives every site in one list on one clock, as one door.
+- The army jeep's side cut-outs are open: the rail that swung across each is gone, so its seats are reached with nothing to move.
+
+### Upgrading from 0.20.0
+
+- Read each non-null value of a site's `openings` as a list of site ids, and open, shut and stop every site in it together.
+- Drop `army_jeep_side_rail` and the army jeep's `side_rail_near` and `side_rail_far` sites.
+
+### Added
+
+- The classic 4x4 now has sun visors, `classic_4x4_sun_visor` at the `sun_visor_near` and `sun_visor_far` sites, folded up against its headliner. Its interior mirror, `classic_4x4_interior_mirror`, sits at the `interior_mirror` site between them. The dark bars that showed across the top of the windscreen and over the cabin from the driver's seat are gone, because the roof frame behind the headliner no longer shows through it.
+  
+  The visors' inner ends clip into one bracket between them, as the early two-door's trim fits a "bracket, between both sun visors" ([SC Parts, headlining and sun visor](https://www.scparts.co.uk/en/land-rover/range-rover-classic-1970-1996/seats-and-interior-trim/headlining-and-sunvisor/)). That the mirror hangs from that bracket is an estimate, as is every other figure: they are drawn from the period's padded visors and dipping mirrors, since no source gives the early two-door's. Each visor is 400 by 152 mm and 16 mm thick: a 3 mm board in latex foam under vinyl, on a 6 mm steel rod into a pivot at its outer end, 0.5 kg. The mirror is 200 by 60 mm and 24 mm deep: 4 mm glass in a 2 mm plastic case, on a 10 mm stem with a tab under it, 0.3 kg. The mirror is mounted on the roof rather than the glass, and has no tilt toward the driver. These parts are drawn on the 4 mm grain the instruments use, because at the car's 31.25 mm grain a visor would be one voxel thick and the stem would not show. Their weights replace the 1.1 kg the shell's headliner carried for them undrawn.
+- Vehicles declare the doorways and hatches their seats are reached through as openings, each bound to the closure that shuts it and proved clear by the build's opening check; `docs/decisions/0028-vehicle-openings.md` says what a consumer reads.
+  
+  An opening bound to no closure is open by design, as the army jeep's side cut-outs are. Not yet declared: the minivan's sliding rear door, the armoured cupola and the main battle tank's hatches, each with its reason in `tools/test/seat-entries.test.mjs`; and the raked upper part of the cab-over field car's rear door, whose lower part is declared and whose reason is in `models/vehicles/cab_over_field_car.libsonnet`.
+
+### Changed
+
+- The classic 4x4's nacelle dials read from the driver's seat: the speedometer and the temperature-and-fuel gauge carry a scale of marks round each face, the gauge's two needles stand in a clear V, and the three blank instruments beside the clock have the clock's bright rim. The instruments stand where they stood, and the clock is unchanged.
+  
+  No source gives the early two-door's dial faces, so every figure is an estimate: nine marks over the speedometer's 270 degrees, three over each of the gauge's needle sweeps, and the gauge's needles 45 degrees either side of its top. The dials' middle stays 33 degrees under the seated driver's level line of sight, the angle the board stood at before; no source gives it either.
+  
+  `classic_4x4_instruments` collides as 40 pieces where it had 22, weighs 1.1 kg where it weighed 0.9 kg, and its files grow: `classic_4x4_instruments.model.json` from 125 KB to 193 KB, its `.glb` from 106 KB to 140 KB and its smooth pack's `.glb` from 66 KB to 90 KB.
+- The classic 4×4's A-pillars are slimmer, so the driver sees more of the road ahead and to the near side. The front door glass reaches forward to the pillars, and the door mirrors sit further forward at the front of the glass. Kerb weight and axle split are unchanged.
+  
+  Each pillar ran 240 mm along the car at the waist and now runs 100 mm, the least that holds the 80 mm-deep drawn windscreen. No dimensioned period section was found; the reference is measured from side photos of a two-door scaled by its 100 in (2,540 mm) wheelbase: about 82 mm at mid-height, windscreen rubber included ([photo](https://commons.wikimedia.org/wiki/File:Moscow_car_show_2026-08-01_Range_Rover_Classic_13.jpg)), and about 90 mm ([photo](https://commons.wikimedia.org/wiki/File:Automobile_IMG_2016-08-31_105905_HDR_(29284849181).jpg)). Across the car the pillar stays 125 mm; narrowing it needs a wider windscreen.
+- The classic 4x4's steering wheel is a slim ring with flat spokes and a round boss, drawn smooth so its rim reads round from the seat, and stands lower and further from the driver, so it and the lowered instrument nacelle take less of the seated view of the road.
+  
+  The wheel stays 406 mm across, the car's 16 inches from [its workshop data](https://workshop-manuals.com/landrover/rrc/04_general_specification_data/information/steering/); its rim's 22 mm section, the hub's place and the column's 35-degree rake are estimates, as no source gives them.
+  
+  Drawn smooth, the wheel collides as its 37 solids where it had 21 pieces, and its files grow: `classic_4x4_steering_wheel.model.json` from 47 KB to 129 KB, its `.glb` from 22 KB to 84 KB and its smooth pack's `.glb` from 44 KB to 61 KB. The classic 4x4's own parts' output grows from 3.86 MB to 3.95 MB.
+- The build now proves every vehicle opening clear on the convex collision pieces as well as on the collision boxes, so a game may collide with either and still find each doorway or hatch as `docs/decisions/0028-vehicle-openings.md` promises.
+  
+  A convex piece stands off the drawn voxels by up to a grain (31 mm), so the open door's own piece reached into the doorway at its hinge end. The doorways of every hinged front door of the vans and ambulances, of every door of every car-body car (front and rear), and of the trucks' cab and crew doors, now stop a grain further short of the pins, along the vehicle only. Every truck-cab doorway also starts a grain further on at its rear, where the jamb (the b-pillar's, the centre pillar's on a crew cab, or the crew cab's rear one) steps and its piece stands off the same way. No doorway changes in height.
+- The road roller's engine hood draws its air in through slots in its front wall, across the radiator's face, and lets it out through slots in its rear wall, where the dark plate on a solid wall was; it now weighs 67.2 kg from its drawn sheet instead of a set 110 kg.
+  
+  The hood's 2 mm steel sheet is an estimate; no source gives it.
+  
+  The slotted walls grow the hood's files: `road_roller_engine_hood.model.json` from 73 KB to 131 KB, its `.glb` from 12 KB to 25 KB and its smooth pack's `.glb` from 11 KB to 23 KB, and the road roller's own parts' output from 1.00 MB to 1.09 MB.
+- The doll's wield and locomotion clips write each frame's root and rotations to seven places, so the clips files a game
+  downloads are smaller: `doll.melee.json` 2593115 to 1680352 bytes, `doll.guns.json` 2334081 to 1511437 and
+  `doll.locomotion.json` 102717 to 65579. A rotation is no longer exactly unit length but within 1e-7 of it, inside
+  the 1e-6 a game checks each frame rotation against.
+
+### Fixed
+
+- The air ambulance's sliding doors no longer sink 0.64 mm into the roof at rest: the door head stands the kit's 0.4° seam below the roof's lower edge. The doors, their openings and their slide are unchanged, and the head's top edge sits a few millimetres lower.
+- Two vehicle doors now close their doorways when shut. The coach's swing-out door leaf reaches the far end of its doorway. The air ambulance's clamshell halves meet at the centreline and carry a lining across their front face, so the shut pair closes off the cabin's rear.
+
 ## 0.20.0 - 2026-12-16
 
 ### Breaking
