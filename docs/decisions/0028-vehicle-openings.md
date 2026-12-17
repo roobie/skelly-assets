@@ -107,8 +107,9 @@ whole; a stowing slide's plane clips nothing, as the game clips nothing.
 allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
 `docs/decisions/0011-clearance-classified.md` or `docs/decisions/0016-swing-check.md`, whose allowances judge authored
 pieces for looks. Inaccurate collision is fixed at its cause, by authoring the piece so its collision is tight or by
-convex collision, and is never recorded as accepted. A lid that lies on the owner's outer face covers the volume only
-if the owner's collision reaches that face, so the face is authored on a lattice plane.
+convex collision, and is never recorded as accepted, bar the grain at a doorway's hinge or jamb end, below. A lid that
+lies on the owner's outer face covers the volume only if the owner's collision reaches that face, so the face is
+authored on a lattice plane.
 
 **Authoring helpers** (`models/vehicles/opening.libsonnet`) build the port and its row mixin as
 `models/stowage.libsonnet` builds slots, and derive the volume from the spec values or the hole record that cut the
@@ -117,8 +118,10 @@ grain. Derivation keeps the hole and its volume from drifting apart; it is a con
 the open closure stands in its own cutout, as a hinged door's thickness does at its hinge end or a folding leaf's stack
 at its jamb, the opening is the clear passage beside it, because that is all a game may admit through. A convex piece
 stands off the drawn voxels by up to a grain, so a door's own piece, and a frame piece at a stepped jamb, may reach into
-the cutout beyond what its boxes do. Declaring the clear passage the collision leaves there, a grain short at that end,
-is pending the owner's ruling on whether it amends the rule above that inaccurate collision is fixed at its cause.
+the cutout beyond what its boxes do. The doorway is declared as the clear passage the collision leaves there, a grain
+short at that end, rather than the pieces cut tight to the drawn voxels: the declaration says what a game may pass
+through, and whether that is wide enough is the game's to judge, as a player's size is. A game whose dolls need the
+grain to enter is when the pieces are tightened instead.
 
 ## Rejected options
 
@@ -128,6 +131,8 @@ is pending the owner's ruling on whether it amends the rule above that inaccurat
 - **Inferring openings from collision:** the guess this replaces.
 - **Reusing `up` as the exit:** a frame axis cannot say it is meant as a direction.
 - **A player-size constant in assets:** the size a player needs is the game's; assets prove only what is clear.
+- **Tightening the pieces at a doorway:** every door's convex pieces, and every stepped jamb's, would be cut to the
+  drawn voxels, for more pieces, a longer build and larger files, to win back a grain no consumer yet reads.
 - **Coupled members at independent clocks:** it proves poses no game reaches, such as a free panel shut on an opened
   jamb, and fails doors that work.
 - **One opening per leaf or per panel:** a coupled door has no part that shuts a smaller opening by itself, and the

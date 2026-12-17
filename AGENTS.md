@@ -47,9 +47,9 @@ guess.
 - batching: every merge runs a clean build of the library on main, and a PR that touches anything but Markdown runs
   two more besides (a change to a tool's code, comments included, regenerates every model that tool makes), so a
   cosmetic fix to a code file (a comment's wording, a stale name) waits on the backlog to ride with the next PR that
-  changes the file, and fixes found together ship together; whatever still waits at the overarching review ships
-  then as one PR. A comment that misleads into wrong code is a defect and ships now. A push cancels the PR's running
-  CI, so a review's findings land in one push
+  changes the file, so a PR takes up such items naming its files before it pushes, and fixes found together ship
+  together; whatever still waits at the overarching review ships then as one PR. A comment that misleads into wrong
+  code is a defect and ships now. A push cancels the PR's running CI, so a review's findings land in one push
 - owner-only: looks judged by eye, which reference a model follows, scope, and anything sent to another project. A
   pass's calls go on one dert review sheet, never a blocking question, and work that does not wait on them goes on
 - pull rule: harness, CI, tooling or records work starts only when a model being curated needs it, it is a defect on
@@ -75,4 +75,5 @@ It checks:
 
 Either side can be wrong, and each finding says which and why. Not a bug hunt, a re-review of unit diffs or a
 redesign: a settled call that no longer fits goes to the owner. The report goes on the shelf beside the project; each
-finding becomes a backlog item, a record or doc error is fixed directly (a code comment's under `batching`), and calls for the owner go on one sheet.
+finding becomes a backlog item, a record or doc error is fixed directly (a code comment's under `batching`), and calls
+for the owner go on one sheet.
