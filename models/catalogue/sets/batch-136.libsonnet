@@ -123,12 +123,16 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
   // hairline and the cap is drawn as little bigger than authored as covers the crown there (`fit.headStretch`), its
   // pads, flaps and fittings at their own size. Its rim stands on the voxel grain, so it is drawn where its anchor
   // puts the hairline.
-  local y0 = 0.072, a = 0.121, ht = 0.13, grain = 0.004;
+  // The padded rolls end padFoot below the rim, on the brow roll, wherever the cap's sphere is centred: a cap drawn
+  // wider is shallower for its height, so rolls swept through a fixed angle would hang down over the eyes.
+  local y0 = 0.072, a = 0.121, ht = 0.13, grain = 0.004, padFoot = 0.011;
   // The helmet drawn at stretch f: the cap's [height, radius] points from its rim up, which is what holds the head,
   // and its pieces.
   local drawn(f) =
     local A = f.r(a), Y0 = f.y(y0), HT = f.y(y0 + ht) - Y0, R = (A * A + HT * HT) / (2 * HT), c = HT - R;
     local cap = [[0, 0], [0, A]] + [[v, std.sqrt(R * R - (v - c) * (v - c))] for v in [HT * u / ht for u in [0.03, 0.06, 0.09, 0.11, 0.122]]] + [[HT, 0]];
+    // The angle off straight up at which a roll of inner radius r about the sphere's centre comes down to padFoot.
+    local padEnd(r) = std.acos((-padFoot - c) / r) * 180 / std.pi;
     // A detail's span [at - half, at + half] along z, moved with the plan and kept its size.
     local along(at, half) = [f.r(at) - half, f.r(at) + half];
     local strapZ = along(0.0375, 0.0075), buckleZ = along(0.037, 0.011);
@@ -138,9 +142,10 @@ local closeHelm(id, mass, comb, lames, reinforce, raised) =
               // The back of the cap reaching down over the nape.
               + h.crescent('nape', 'cap', A - 0.007, A + 0.002, 120, 240, 8, Y0 - 0.05, Y0 + 0.01)
               + std.flattenArrays([
-                arcX('pad-%d' % i, 'pad', std.sqrt(R * R - cx * cx) - 0.004, std.sqrt(R * R - cx * cx) + 0.02, -100, 100, 14, 0.028, Y0 + c, cx)
+                arcX('pad-%d' % i, 'pad', r0, r0 + 0.024, -padEnd(r0), padEnd(r0), 14, 0.028, Y0 + c, cx)
                 for i in [0, 1, 2]
                 for cx in [f.r([-0.042, 0, 0.042][i])]
+                for r0 in [std.sqrt(R * R - cx * cx) - 0.004]
               ])
               + wrapBand('brow', 'pad', A + 0.017, 0.02, -100, 100, 20, flatAt(Y0 - 0.002), flatAt(Y0 + 0.026))
               + std.flattenArrays([

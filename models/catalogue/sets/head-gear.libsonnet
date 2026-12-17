@@ -54,8 +54,10 @@ local found = {
   // The curtain flares out just above the chin and falls past it, so it covers the nape.
   curtainFlare: -0.0945,
   curtainBottom: -0.1445,
-  // The chin strap's inside, either side of the jaw, the strap's top and the tab joining it to the shell.
+  // The chin strap's inside, either side of the jaw, its span front to back, in front of the ear lobe, the strap's
+  // top and the tab joining it to the shell.
   strapX: 0.088,
+  strapZ: [0, 0.02],
   strapTop: -0.025,
   strapTab: [-0.035, -0.02],
 };
@@ -81,6 +83,7 @@ local sized(f) = {
   curtainFlare: y(found.curtainFlare),
   curtainBottom: y(found.curtainBottom),
   strapX: r(found.strapX),
+  strapZ: [r(found.strapZ[0]), r(found.strapZ[0]) + found.strapZ[1] - found.strapZ[0]],
   strapTop: y(found.strapTop),
   strapTab: f.band(found.strapTab),
 };
@@ -106,7 +109,7 @@ local clearPlan(s) =
     fit.arcWall(s.inner + 0.005, p, 360 - p, (360 - 2 * p) / 20, s.curtainFlare, s.skirtBottom + 0.005),
     fit.arcWall(s.outer - 0.002, p, 360 - p, (360 - 2 * p) / 20, s.curtainBottom, s.curtainFlare),
   ] + [
-    fit.wall([s.visorBottom, s.strapTab[1]], [[side * s.strapX, -0.005], [side * s.strapX, 0.015]])
+    fit.wall([s.visorBottom, s.strapTab[1]], [[side * s.strapX, s.strapZ[0]], [side * s.strapX, s.strapZ[1]]])
     for side in [-1, 1]
   ];
   local below = fit.wallsPlan(walls, open=true);
@@ -123,8 +126,8 @@ local pivot(side) = [
   turned('pivot_knob_%s' % side, 'metal', 'x', disc(0.009, 0.008), [if side == 'left' then riot.outer + 0.018 else -(riot.outer + 0.018) - 0.008, riot.pivotHeight, pivotZ]),
 ];
 local strap(sign) = [
-  box('chin_strap_%d' % (if sign > 0 then 1 else 2), 'strap', [std.min(sign * riot.strapX, sign * (riot.strapX + 0.01)), riot.cupBottom, -0.005], [std.max(sign * riot.strapX, sign * (riot.strapX + 0.01)), riot.strapTop, 0.015]),
-  box('strap_tab_%d' % (if sign > 0 then 1 else 2), 'strap', [std.min(sign * riot.strapX, sign * (riot.inner + 0.005)), riot.strapTab[0], -0.005], [std.max(sign * riot.strapX, sign * (riot.inner + 0.005)), riot.strapTab[1], 0.015]),
+  box('chin_strap_%d' % (if sign > 0 then 1 else 2), 'strap', [std.min(sign * riot.strapX, sign * (riot.strapX + 0.01)), riot.cupBottom, riot.strapZ[0]], [std.max(sign * riot.strapX, sign * (riot.strapX + 0.01)), riot.strapTop, riot.strapZ[1]]),
+  box('strap_tab_%d' % (if sign > 0 then 1 else 2), 'strap', [std.min(sign * riot.strapX, sign * (riot.inner + 0.005)), riot.strapTab[0], riot.strapZ[0]], [std.max(sign * riot.strapX, sign * (riot.inner + 0.005)), riot.strapTab[1], riot.strapZ[1]]),
 ];
 local o = found.opening, p = found.pivotBearing;
 local pieces = compound.moved(
@@ -141,7 +144,7 @@ local pieces = compound.moved(
   + arc('curtain_lower', 'curtain', [riot.outer - 0.002, riot.outer + 0.012], [p, 360 - p], 20, [riot.curtainBottom, riot.curtainFlare], 0)
   + pivot('left') + pivot('right')
   + strap(1) + strap(-1)
-  + [box('chin_cup', 'strap', [-0.098, riot.cupBottom, -0.005], [0.098, riot.cupTop, 0.06])],
+  + [box('chin_cup', 'strap', [-0.098, riot.cupBottom, riot.strapZ[0]], [0.098, riot.cupTop, 0.06])],
   [0, riotRise, 0],
 );
 local g = {
