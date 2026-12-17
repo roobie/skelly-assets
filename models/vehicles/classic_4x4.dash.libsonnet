@@ -40,18 +40,22 @@ local wheel = {
   rim: 0.011,
   radius: 0.4064 / 2 - self.rim,
   column: 0.025,
-  rake: 35 * std.pi / 180,
+  rake: k.rad(35),
   // The wheel's own up and the column's forward line, in (x, y).
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
-  // The top of the column's section where it passes `x`.
-  columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
+// The instruments' boards, from their face to the facia's, which they stand on.
+local board = [face - 0.016, face];
 // The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board, which stands on the nacelle's face a little over where the column meets the facia (by
-// an estimate), so the seated eye's lines to the dials' edges pass the wheel at rest, the dash and the hood, and the
-// nacelle stays under the eye's line over the bonnet. That holds for the edges' sampled points, not for the bezels or
-// the wheel turned.
+// overhanging the dials' board. The board stands where the seated eye, looking level down the road, sees the
+// speedometer's middle on it `glance` under its line: the angle the board already stood at, kept by the owner's call;
+// set from the eye so a change to the wheel or column no longer moves the dials. No source gives it.
+// That middle drops to the middle of a cell of the instruments' lattice, where the nacelle's dials' and lamps' centres
+// across the car lie too, so they draw symmetric on the lattice. The eye's lines to the dials' edges then pass the
+// wheel at rest, the dash and the hood, and the nacelle stays under the eye's line over the bonnet. That holds for the
+// edges' sampled points, not for the bezels or the wheel turned.
+local glance = k.rad(33);
 // The six warning lamps down the board between the dials, top to bottom, each `inset` from the board's edge to its
 // centre; which lamp is which colour is not sourced.
 local lamps = { colours: ['red', 'amber', 'green', 'blue', 'amber', 'red'], radius: 0.006, pitch: 0.016, inset: 0.012 };
@@ -60,7 +64,10 @@ local nacelle = {
   // The board is as tall as its column of lamps, which is taller than the dials, so the hood over it clears the dials'
   // tops.
   local tall = 2 * lamps.inset + lamps.pitch * (std.length(lamps.colours) - 1),
-  board: [wheel.columnTop(face - 0.016) + 0.040, self.board[0] + tall],
+  local eye = seated.pose.eye,
+  local sighted = eye[1] - std.tan(glance) * (board[0] - eye[0]),
+  local middle = (std.floor(sighted / instrumentGrain - 0.5) + 0.5) * instrumentGrain,
+  board: [middle - tall / 2, middle + tall / 2],
   top: self.board[1] + 0.03,
 };
 assert glassAt(nacelle.top) - 0.02 > face : 'the nacelle must stand under the windscreen';
@@ -215,7 +222,6 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
-      local board = [face - 0.016, face];
       // A dial's bezel, face and needles stand on the board's face, with its rim 6 mm wide (`k.dial`).
       local dial(name, y, z, r, needles) = k.dial(name, board[0], y, z, r, 0.006, needles);
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
