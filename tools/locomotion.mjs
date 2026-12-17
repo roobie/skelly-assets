@@ -17,7 +17,7 @@ import { dollDressing, PLAYER } from './dress.mjs';
 import { readDoll, readDressing } from './dressingFiles.mjs';
 import { askedClamps, walkAngles, walkLoop } from './gait.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
-import { standing } from './keyFrames.mjs';
+import { roundedClips, standing } from './keyFrames.mjs';
 import { outputPath } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -112,7 +112,7 @@ export function exportLocomotion(out, manifest, root = repo) {
   mkdirSync(dirname(join(out, file)), { recursive: true });
   writeFileSync(
     join(out, file),
-    `${JSON.stringify({ _doc: CLIPS_DOC, rig: { id: rig.id, revision: rig.revision }, clips })}\n`,
+    `${JSON.stringify({ _doc: CLIPS_DOC, rig: { id: rig.id, revision: rig.revision }, clips: roundedClips(clips) })}\n`,
   );
   return { files: [file], motions: [{ ...MOTIONS, pack: dressing.pack, rig: dressing.rigPath }] };
 }

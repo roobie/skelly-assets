@@ -28,6 +28,7 @@ import {
   poseIssues,
   rigFrame,
 } from '../../site/poseFile.mjs';
+import { CLIP_PLACES, roundedClips } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
 import { itemAt } from './itemAt.mjs';
 
@@ -291,4 +292,26 @@ test('a clip whose timing is not the kind the page reads is refused naming each 
     { message: 'clip does not fit rig fixture: loop is true or false' },
     'a clip refused by its timing is refused by checkedClip with the issue',
   );
+});
+
+test('a rounded clip decodes to the pose it was rounded from, within the rounding', () => {
+  const { frame } = compilePose(rig, {
+    rig: ours,
+    root: [0.123456, 0.987654, -0.314159],
+    angles: { upper: [33, 21, -12], fore: [71, 0, 0] },
+  });
+  const { walk, idle } = roundedClips({ walk: { frames: [frame] }, idle: { base: frame } });
+  const [rounded] = walk?.frames ?? [];
+  assert.ok(rounded);
+  assert.deepEqual(idle?.base, rounded);
+  const [exact, read] = [decodeFrame(frame), decodeFrame(rounded)];
+  // Rounding moves each root coordinate and each quaternion component by at most half a unit of the last place. Since
+  // `quatToMat3` normalises, a matrix element moves by at most 2‖δ‖₂, and ‖δ‖₂ ≤ 2·half over four components.
+  const half = 0.5 * 10 ** -CLIP_PLACES;
+  for (const [i, c] of read.root.entries()) assert.ok(Math.abs(c - (exact.root[i] ?? NaN)) <= half, `root[${i}]`);
+  assert.ok(Object.keys(frame.rotations).length > 0);
+  for (const [id, was] of Object.entries(exact.rotations)) {
+    const now = lookup(read.rotations, id, 'decoded turn');
+    for (const [i, m] of now.entries()) assert.ok(Math.abs(m - (was[i] ?? NaN)) <= 4 * half, `${id}[${i}]`);
+  }
 });

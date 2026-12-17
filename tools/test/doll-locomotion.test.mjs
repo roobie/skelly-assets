@@ -11,6 +11,7 @@ import { gaitAngles } from '../gait.mjs';
 import { boneIn } from '../keyFrames.mjs';
 import { exportLocomotion, locomotionClips, locomotionProblems, readLocomotion } from '../locomotion.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
+import { assertUnitRotations } from './unitRotations.mjs';
 
 // The doll alone, so the gait is checked on the legs it ships with, and every other doll's parts for the rig export.
 const { built, manifest, rig } = dollTree({ everyDoll: true });
@@ -170,8 +171,9 @@ test('the export writes the clips beside the rig, naming its revision, and the m
   assert.deepEqual(files, ['skelly.body/motions/doll.locomotion.json']);
   const [file] = files;
   assert.ok(file, 'no clips file written');
-  /** @type {{ rig: unknown; clips: Record<string, unknown> }} */
+  /** @type {{ rig: unknown; clips: Record<string, { frames?: readonly Frame[]; base?: Frame }> }} */
   const written = JSON.parse(readFileSync(join(built, file), 'utf8'));
   assert.deepEqual(written.rig, { id: rig.id, revision: rig.revision });
   assert.deepEqual(Object.keys(written.clips).sort(), Object.keys(clips).sort());
+  assertUnitRotations(written.clips);
 });

@@ -27,7 +27,7 @@ import { readDressing } from './dressingFiles.mjs';
 import { shardUnits } from './generation.mjs';
 import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
-import { poseJson, r4 } from './keyFrames.mjs';
+import { poseJson, r4, roundedClips } from './keyFrames.mjs';
 import { outputPath, SIDECAR_DIRECTORIES, sidecarFile } from './layout.mjs';
 import { readLocomotion } from './locomotion.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
@@ -477,7 +477,7 @@ export async function exportWields(out, manifest, { root = repo, sets = WIELD_SE
     files.set(outputPath(dressing.pack, motions.path), {
       _doc: doc,
       rig: { id: rig.id, revision: rig.revision },
-      clips: lookup(baked, name, 'baked wield set').clips,
+      clips: roundedClips(lookup(baked, name, 'baked wield set').clips),
     });
   }
   for (const [file, value] of files) {
