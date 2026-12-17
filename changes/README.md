@@ -20,6 +20,10 @@ A note on a curated model may follow those lines with a paragraph of its figures
 the curation rule in `AGENTS.md` cites every reference figure in the note; a reader then tells a sourced value from a
 guess where the change is reviewed and released, while the lines above stay what a consumer reads first.
 
+A note whose change grows or shrinks what a consumer downloads may close with one line of that size change: the
+files and their sizes before and after. Build time stays out of the note: it is not a consumer's concern, and
+timings on the shared build host vary by a factor of two from load alone.
+
 A breaking note also says what a consumer must do, after a line `Upgrade:`. A consumer moves its pin over one or
 more releases in a single commit, with the changes the new assets need, so each release gathers its notes' steps
 into one "Upgrading from" list rather than leaving them to be dug out of the changes. A rename or merger needs no separate
