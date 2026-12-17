@@ -40,18 +40,22 @@ local wheel = {
   rim: 0.011,
   radius: 0.4064 / 2 - self.rim,
   column: 0.025,
-  rake: 35 * std.pi / 180,
+  rake: k.rad(35),
   // The wheel's own up and the column's forward line, in (x, y).
   up: [std.sin(self.rake), std.cos(self.rake)],
   along: [std.cos(self.rake), -std.sin(self.rake)],
-  // The top of the column's section where it passes `x`.
-  columnTop(x): self.hub[1] + (x - self.hub[0]) * self.along[1] / self.along[0] + self.column / self.along[0],
 };
+// The instruments' boards, from their face to the facia's, which they stand on.
+local board = [face - 0.016, face];
 // The nacelle stands on the facia's top ahead of the driver, its back sloping under the windscreen, its hood
-// overhanging the dials' board, which stands on the nacelle's face a little over where the column meets the facia (by
-// an estimate), so the seated eye's lines to the dials' edges pass the wheel at rest, the dash and the hood, and the
-// nacelle stays under the eye's line over the bonnet. That holds for the edges' sampled points, not for the bezels or
-// the wheel turned.
+// overhanging the dials' board. The board stands where the seated eye, looking level down the road, sees the
+// speedometer's middle on it `glance` under its line: the angle the board already stood at, kept by the owner's call;
+// set from the eye so a change to the wheel or column no longer moves the dials. No source gives it.
+// That middle drops to the middle of a cell of the instruments' lattice, where the nacelle's dials' and lamps' centres
+// across the car lie too, so they draw symmetric on the lattice. The eye's lines to the dials' edges then pass the
+// wheel at rest, the dash and the hood, and the nacelle stays under the eye's line over the bonnet. That holds for the
+// edges' sampled points, not for the bezels or the wheel turned.
+local glance = k.rad(33);
 // The six warning lamps down the board between the dials, top to bottom, each `inset` from the board's edge to its
 // centre; which lamp is which colour is not sourced.
 local lamps = { colours: ['red', 'amber', 'green', 'blue', 'amber', 'red'], radius: 0.006, pitch: 0.016, inset: 0.012 };
@@ -60,7 +64,10 @@ local nacelle = {
   // The board is as tall as its column of lamps, which is taller than the dials, so the hood over it clears the dials'
   // tops.
   local tall = 2 * lamps.inset + lamps.pitch * (std.length(lamps.colours) - 1),
-  board: [wheel.columnTop(face - 0.016) + 0.040, self.board[0] + tall],
+  local eye = seated.pose.eye,
+  local sighted = eye[1] - std.tan(glance) * (board[0] - eye[0]),
+  local middle = (std.floor(sighted / instrumentGrain - 0.5) + 0.5) * instrumentGrain,
+  board: [middle - tall / 2, middle + tall / 2],
   top: self.board[1] + 0.03,
 };
 assert glassAt(nacelle.top) - 0.02 > face : 'the nacelle must stand under the windscreen';
@@ -215,45 +222,39 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
-      local board = [face - 0.016, face];
-      local dial(n, z, y, r, needles) = [
-        k.turned('bezel_' + n, 'bezel', 'x', k.annulus(r - 0.006, r, board[0] - 0.008, board[0]), [0, y, z]),
-        k.turned('face_' + n, 'dial', 'x', k.disc(r - 0.006, board[0] - 0.004, board[0]), [0, y, z]),
-      ] + [
-        local at = [std.cos(needle[1]), std.sin(needle[1])];
-        local reach = 0.8 * (r - 0.006);
-        local w = 0.004;
-        k.xPrism('needle_' + needle[0], 'needle', [
-          [y + w * at[1], z - w * at[0]],
-          [y + reach * at[0] + w * at[1], z + reach * at[1] - w * at[0]],
-          [y + reach * at[0] - w * at[1], z + reach * at[1] + w * at[0]],
-          [y - w * at[1], z + w * at[0]],
-        ], [board[0] - 0.008, board[0] - 0.004])
-        // `needle[1]` is its angle in the board's (up, near) plane.
-        for needle in needles
-      ];
+      // A dial's bezel, face and needles stand on the board's face, with its rim 6 mm wide (`k.dial`).
+      local dial(name, y, z, r, needles, scale=null) =
+        if scale == null then k.dial(name, board[0], y, z, r, 0.006, needles)
+        else k.dial(name, board[0], y, z, r, 0.006, needles, scale.needle, scale.marks);
+      // The grain draws no figures, so a nacelle dial's needles are read against a scale of marks at `angles` round its
+      // face. The needles shorten to `needle` of the face's radius and the marks stand at `reach` of it, which leaves a
+      // clear cell between a mark and the bezel's steps; each needle stands between two marks, far enough from both to
+      // leave a clear cell (`classic-4x4-driver.test.mjs` holds both).
+      local scale(angles) = { needle: 0.6, marks: { angles: angles, reach: 0.75, grain: instrumentGrain } };
+      // `count` angles evenly from `from` to `to`.
+      local sweep(from, to, count) = [from + (to - from) * i / (count - 1) for i in std.range(0, count - 1)];
       local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
       local centreY = 0.98;
       part('_instruments', 'instruments', {
-        board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded,
+        board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded, mark: m.moulded,
         red: m.moulded, amber: m.moulded, green: m.moulded, blue: m.moulded,
       }, [
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
-      ] + dial('speedometer', driver - 0.08, dialY, 0.045, [['speed', 0.7]])
-      // The second dial carries the water temperature's needle and the fuel's.
-      + dial('gauges', driver + 0.08, dialY, 0.045, [['temperature', 1.9], ['fuel', -1.9]])
+      ] + dial('speedometer', dialY, driver - 0.08, 0.045, [['speed', k.rad(50.625)]], scale(sweep(k.rad(-135), k.rad(135), 9)))
+      // The second dial carries the water temperature's needle and the fuel's in a V from one pivot, each over a scale
+      // of its own on its half of the face.
+      + dial('gauges', dialY, driver + 0.08, 0.045, [['temperature', k.rad(-45)], ['fuel', k.rad(45)]], scale(sweep(k.rad(-110), k.rad(-20), 3) + sweep(k.rad(20), k.rad(110), 3)))
       + [
         k.turned('lamp_' + i, lamps.colours[i], 'x', k.disc(lamps.radius, board[0] - 0.006, board[0]), [0, nacelle.board[1] - lamps.inset - lamps.pitch * i, driver])
         for i in std.range(0, std.length(lamps.colours) - 1)
       ]
-      // The clock on the left of the centre, and the blanks for three more instruments.
-      + dial('clock', -0.135, centreY, 0.035, [['hours', 2.2], ['minutes', 0.3]])
-      + [
-        k.turned('blank_' + i, 'dial', 'x', k.disc(0.035, board[0] - 0.004, board[0]), [0, centreY, [-0.045, 0.045, 0.135][i]])
-        for i in [0, 1, 2]
-      ], {
-        board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white',
+      // The clock on the left of the centre, and the blanks for three more instruments, each rimmed as a dial is, so
+      // the row reads as the clock's fellows rather than as holes in the board. The blanks stand on the middles of
+      // the lattice's cells across the car, so their rims draw symmetric.
+      + dial('clock', centreY, -0.135, 0.035, [['hours', 2.2], ['minutes', 0.3]])
+      + std.flattenArrays([dial('blank_' + i, centreY, [-0.046, 0.046, 0.134][i], 0.035, []) for i in [0, 1, 2]]), {
+        board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white', mark: 'plastic-white',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
       }) + { voxelGrain: instrumentGrain },
       // The wheel is drawn smooth, as the dinghy's rigging is, and so collides as its 37 solids, the column's two pins

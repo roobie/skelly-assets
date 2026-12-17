@@ -224,6 +224,37 @@ local bounds(piece) =
   rad: rad,
   arc: arc,
   bar: bar,
+  // A round instrument `name` of radius `r` centred at (y, z) on a board whose face is at x `face`: a bezel ring
+  // `inset` wide round a face, and `needles`, each [name, angle], pivoting at the centre and reaching `reach` of the
+  // face's radius. Angles are in radians round from the dial's top toward +z. `marks`, { angles, reach, grain }, draws a
+  // scale whose every mark is the one cell of the lattice of `grain` its point falls in, so it draws as a clean square
+  // at any angle where a slanted bar would break into steps. The marks have a slot of their own so a consumer can
+  // recolour the scale apart from the needles.
+  dial(name, face, y, z, r, inset, needles, reach=0.8, marks=null):
+    local radius = r - inset;
+    local needleHalf = 0.004;
+    [
+      turned('bezel_' + name, 'bezel', 'x', annulus(radius, r, face - 0.008, face), [0, y, z]),
+      turned('face_' + name, 'dial', 'x', disc(radius, face - 0.004, face), [0, y, z]),
+    ] + [
+      local at = [std.cos(needle[1]), std.sin(needle[1])];
+      local tip = reach * radius;
+      xPrism('needle_' + needle[0], 'needle', [
+        [y + needleHalf * at[1], z - needleHalf * at[0]],
+        [y + tip * at[0] + needleHalf * at[1], z + tip * at[1] - needleHalf * at[0]],
+        [y + tip * at[0] - needleHalf * at[1], z + tip * at[1] + needleHalf * at[0]],
+        [y - needleHalf * at[1], z + needleHalf * at[0]],
+      ], [face - 0.008, face - 0.004])
+      for needle in needles
+    ] + (
+      if marks == null then [] else [
+        local out = marks.reach * radius;
+        local cell(p) = std.floor(p / marks.grain) * marks.grain;
+        local at = [cell(y + out * std.cos(marks.angles[i])), cell(z + out * std.sin(marks.angles[i]))];
+        box('mark_' + name + '_' + i, 'mark', [face - 0.008, at[0], at[1]], [face - 0.004, at[0] + marks.grain, at[1] + marks.grain])
+        for i in std.range(0, std.length(marks.angles) - 1)
+      ]
+    ),
   // The plane through three (x, y, z) points as a cut that keeps the side holding `inside`, so an armour plate is
   // authored by its corners rather than by a normal worked out by hand.
   plate(a, b, c, inside):

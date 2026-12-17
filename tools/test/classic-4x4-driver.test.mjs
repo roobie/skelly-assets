@@ -8,6 +8,9 @@ import {
   clippedExtrudedPolygonPolyhedron,
   distanceFieldConvex,
 } from '../packages/construct/src/shapes/geometry.ts';
+import { meshForSolid } from '../packages/construct/src/shapes/mesh.ts';
+import { compound } from '../packages/thing-authoring-tool/src/families/compound.ts';
+import { fillVoxels } from '../packages/thing-export/src/voxelize.ts';
 
 /** @import { Authored } from './pieces.mjs' */
 /** @import { ClipPlane } from '../packages/construct/src/shapes/solid.ts' */
@@ -582,6 +585,46 @@ test("the classic 4x4 wheel and dash leave the driver's sight lines to both dial
       const edge = [front, face.origin[1] + radius * Math.cos(angle), face.origin[2] + radius * Math.sin(angle)];
       const met = blocking(eye, edge, pieces);
       assert.equal(met, undefined, `${met?.id} hides the ${face.id}'s edge at ${(angle * 180) / Math.PI} degrees`);
+    }
+  }
+});
+
+// A mark that touches a needle or a bezel, even corner to corner, merges with it into one blot on the lattice.
+test('every classic 4x4 dial mark draws with a clear cell between it and each needle and bezel', () => {
+  /** @type {{ params: Record<string, string>; grain: number; turnedSides: number; facets: number }} */
+  const instruments = JSON.parse(
+    evaluateJsonnet(`
+local settings = import 'models/item-settings.libsonnet';
+local rows = std.flattenArrays(std.objectValues(import 'models/vehicles/index.libsonnet'));
+local row = [row for row in rows if row.id == 'classic_4x4_instruments'][0];
+{ params: row.parts[0].params, grain: row.voxelGrain, turnedSides: settings.turnedSides, facets: settings.facets }`),
+  );
+  const solids = compound(instruments.params, instruments.turnedSides);
+  // Filled on the lattice anchored at the part's origin, as the build fills it.
+  const fill = fillVoxels(
+    solids.map((solid) => meshForSolid(solid, 0, instruments.facets)),
+    instruments.grain,
+  );
+  /** @type {Map<string, [number, number, number][]>} */
+  const cells = new Map([
+    ['mark', []],
+    ['needle', []],
+    ['bezel', []],
+  ]);
+  for (const key of fill.cells.keys()) {
+    const source = fill.cells.get(key);
+    const kind = source === undefined ? undefined : solids[source]?.id.split('_')[0];
+    if (kind !== undefined) cells.get(kind)?.push([...fill.cells.voxelOf(key)]);
+  }
+  const marks = cells.get('mark') ?? [];
+  assert.ok(marks.length > 0, 'the dials draw marks');
+  for (const other of ['needle', 'bezel']) {
+    for (const mark of marks) {
+      for (const cell of cells.get(other) ?? []) {
+        // Cells apart across the board, in its (up, across) plane; 1 is touching.
+        const apart = Math.max(Math.abs(mark[1] - cell[1]), Math.abs(mark[2] - cell[2]));
+        assert.ok(apart >= 2, `the mark's cell ${mark.join(',')} touches a ${other}'s cell ${cell.join(',')}`);
+      }
     }
   }
 });
