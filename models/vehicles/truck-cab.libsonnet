@@ -293,8 +293,16 @@ local pressings(id, title, s0) = {
     jamb('crew_rear_jamb', s.crew[0]),
   ])),
   // A door's doorway stops short of its pins by the door's depth at them, because the door's inner face swings forward
-  // into the cutout as it opens, and a grain more for the lattice its collision is baked on.
-  local doorway(id, rear, front) = opening.doors(id, { x: [rear, front - (s.side + 2 * k.grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, k.grain),
+  // into the cutout as it opens, a grain more for the lattice its collision is baked on, and another for the door's own
+  // convex collision piece, which stands off the drawn voxels by up to a grain into the cutout at the hinge end. Every
+  // door has a jamb at its rear, the b-pillar's, the centre pillar's or the crew cab's rear one, which steps, so its
+  // convex piece stands off the same way and the doorway starts a grain further on.
+  local doorway(id, rear, front) = opening.doors(id, {
+    x: [rear + k.grain, front - (s.side + 3 * k.grain - s.skin)],
+    y: [s.floor, s.waist],
+    inner: s.skin,
+    outer: s.side,
+  }, k.grain),
   local doorways = doorway('door', s.doorRear, s.doorFront)
     + (if s.crew != null then doorway('crew_door', s.crew[0], s.crew[1]) else []),
   pressings: opening.fit(rows, id + '_cab', doorways),

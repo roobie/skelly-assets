@@ -136,3 +136,15 @@ test('an opening in a wall thinner than a cell gets one cell of depth from its o
   assert.ok(Math.abs(door.z[1] - door.z[0] - GRAIN) < 1e-9, 'one cell deep');
   assert.ok(door.z[1] <= thin.outer && door.z[1] > thin.outer - GRAIN, 'the outer plane is inside the wall');
 });
+
+// A doorway that holds no lattice plane's width is a mistake in its rectangle, and the build says which opening.
+test('a door whose rectangle holds no lattice cell is refused by name', () => {
+  assert.throws(
+    () =>
+      evaluateJsonnet(`
+        local opening = import 'models/vehicles/opening.libsonnet';
+        opening.door('narrow_door', { x: [0.01, 0.05], y: [0.3, 1.2], inner: 0.7, outer: 0.9 }, ${GRAIN})
+      `),
+    /opening narrow_door: the interval 0\.01 to 0\.05 holds no lattice cell/,
+  );
+});

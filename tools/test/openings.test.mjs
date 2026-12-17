@@ -51,8 +51,25 @@ const motion = (...stages) => ({
 });
 /** @param {Entry['parts']} parts @param {Partial<Entry>} [more] @returns {Entry} */
 const entry = (parts, more = {}) => ({ parts, ...more });
-/** @param {...ReturnType<typeof box>} boxes */
-const solid = (...boxes) => ({ body: { collision: boxes } });
+/**
+ * The eight corners of a box as a convex piece, as the export bakes one, so a part's pieces fill what its boxes do.
+ * @param {ReturnType<typeof box>} bounds
+ */
+const pieceOf = ({ min, max }) => ({
+  vertices: [0, 1, 2, 3, 4, 5, 6, 7].map(
+    (i) => /** @type {Triple} */ ([i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]]),
+  ),
+  faces: [
+    [0, 1, 3, 2],
+    [4, 6, 7, 5],
+    [0, 4, 5, 1],
+    [2, 3, 7, 6],
+    [0, 2, 6, 4],
+    [1, 5, 7, 3],
+  ],
+});
+/** A part collided with as the same boxes and as pieces filling them. @param {...ReturnType<typeof box>} boxes */
+const solid = (...boxes) => ({ body: { collision: boxes, collisionPieces: boxes.map(pieceOf) } });
 
 /**
  * One vehicle: the body with its doorway, the door that shuts it, and whatever else a case adds. `models` replaces or
@@ -108,7 +125,7 @@ test('a side bound to null needs no closure, yet whatever stands in its volume i
   assert.equal(problems(openByDesign(1.05)), '');
   assert.match(
     problems(openByDesign(0.95)),
-    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision/,
+    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision box/,
   );
 });
 
@@ -118,7 +135,7 @@ test('a thin panel of another site standing in the opening is a problem, and the
   const sites = [{ id: 'panel', part: 'panel' }];
   assert.match(
     problems(vehicle({ sites, models: panel(0.95) })),
-    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision/,
+    /fixture\/body\.door: something else stands in the opening \(at rest\): panel collision box/,
   );
   assert.equal(problems(vehicle({ sites, models: panel(1.05) })), '');
 });
@@ -127,7 +144,7 @@ test('a box of the owner itself reaching into the opening is a problem, so the o
   const creeping = [...wall, box([0.9, -0.5, 0.3], [1, 0.5, 0.4 + 0.01])];
   assert.match(
     problems(vehicle({ models: { body: entry(solid(...creeping), { openings: [doorway] }) } })),
-    /body collision reaches into the opening/,
+    /body collision box reaches into the opening/,
   );
 });
 
@@ -183,14 +200,12 @@ test('a closure piece meeting the slab only at a corner covers nothing though it
 test('a model without parts, or with a part lacking collision, is a problem and not an empty obstruction', () => {
   const owner = (/** @type {Entry['parts']} */ parts) => ({ body: entry(parts, { openings: [doorway] }) });
   assert.match(
-    problems(vehicle({ models: owner({ frame: { collision: wall }, trim: {} }) })),
-    /body has no collision on trim/,
+    problems(vehicle({ models: owner({ frame: solid(...wall).body, trim: {} }) })),
+    /body has no collision boxes on trim/,
   );
   assert.match(problems(vehicle({ models: owner({}) })), /body has no parts/);
   assert.equal(
-    problems(
-      vehicle({ models: owner({ frame: { collision: wall }, trim: { collision: [box([5, 5, 5], [6, 6, 6])] } }) }),
-    ),
+    problems(vehicle({ models: owner({ frame: solid(...wall).body, trim: solid(box([5, 5, 5], [6, 6, 6])).body }) })),
     '',
   );
 });
@@ -207,7 +222,7 @@ const riding = (/** @type {string} */ part) => [{ id: part, part, rides: 'door' 
 test('a rider that stands in the opening when the door is open is a problem though the door alone clears', () => {
   assert.match(
     problems(vehicle({ sites: riding('badge'), models: { badge: badgeAt(SWINGS_IN) } })),
-    /the open assembly stands in the opening \(door at 1\): badge collision/,
+    /the open assembly stands in the opening \(door at 1\): badge collision box/,
   );
   assert.equal(problems(vehicle({ sites: riding('badge'), models: { badge: badgeAt(SWINGS_PAST) } })), '');
 });
@@ -363,4 +378,79 @@ test('a variant that adds an intruding rider fails alone while its parent passes
     entries: new Map([...parent.entries, ...child.entries]),
   });
   assert.ok(found.length > 0 && found.every((message) => message.startsWith('child/')), found.join('\n'));
+});
+
+// The same doorway proved on the convex pieces a game may collide with instead of the boxes: a piece may reach where
+// its solid's box does not, and may leave a slit that the box closes.
+/**
+ * A prism of a convex profile in the xz plane, between two heights, as a convex piece.
+ * @param {readonly [number, number][]} profile
+ */
+const prism = (profile, bottom = -0.1, top = 0.1) => {
+  const n = profile.length;
+  return {
+    vertices: [bottom, top].flatMap((y) => profile.map(([x, z]) => /** @type {Triple} */ ([x, y, z]))),
+    faces: [
+      profile.map((_, i) => i),
+      profile.map((_, i) => n + i),
+      ...profile.map((_, i) => [i, (i + 1) % n, n + ((i + 1) % n), n + i]),
+    ],
+  };
+};
+/** A sliver beside the doorway on the wall's inner side, whose hypotenuse cuts the doorway's corner from z0. */
+const sliver = (/** @type {number} */ z0) =>
+  prism([
+    [0.8, z0],
+    [0.8, 0.5],
+    [0.95, 0.5],
+  ]);
+
+test('a piece that reaches into the opening is a problem though its boxes leave it clear', () => {
+  const owner = (/** @type {number} */ z0) => ({
+    body: entry(
+      { body: { collision: wall, collisionPieces: [...wall.map(pieceOf), sliver(z0)] } },
+      { openings: [doorway] },
+    ),
+  });
+  // The sliver's bounding box overlaps the doorway in both, and only its slanted face tells reaching in from clear.
+  assert.equal(problems(vehicle({ models: owner(0.3) })), '');
+  const found = problems(vehicle({ models: owner(0.1) }));
+  assert.match(
+    found,
+    /fixture\/body\.door: something else stands in the opening \(at rest\): body collision piece reaches/,
+  );
+  assert.doesNotMatch(found, /collision box/);
+});
+
+test('a closure whose pieces leave a slit its boxes close does not cover the opening', () => {
+  const door = (/** @type {number} */ slit) => ({
+    door: entry(
+      {
+        body: {
+          collision: [leaf],
+          collisionPieces: [
+            pieceOf(box([0.9, -0.5, -0.4], [1, 0.5, -slit / 2])),
+            pieceOf(box([0.9, -0.5, slit / 2], [1, 0.5, 0.4])),
+          ],
+        },
+      },
+      { motion: motion(hinge(-90)) },
+    ),
+  });
+  assert.equal(problems(vehicle({ models: door(0) })), '');
+  const found = problems(vehicle({ models: door(0.05) }));
+  assert.match(found, /the shut closure leaves a gap \(door at 0\): door does not cover .* on its collision pieces/);
+  assert.doesNotMatch(found, /collision boxes/);
+});
+
+test('a part with boxes but no pieces is a problem and not an empty set', () => {
+  const trimmed = {
+    body: entry(
+      { frame: solid(...wall).body, trim: { collision: [box([5, 5, 5], [6, 6, 6])] } },
+      { openings: [doorway] },
+    ),
+  };
+  const found = problems(vehicle({ models: trimmed }));
+  assert.match(found, /body has no collision pieces on trim/);
+  assert.doesNotMatch(found, /no collision boxes/);
 });

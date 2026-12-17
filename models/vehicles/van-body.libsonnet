@@ -431,10 +431,13 @@ local pressings(id, title, s0) = {
   ] else []),
   // The cab's doorways, one per front door, and the sliding side door's where `s.sideDoorway` says seats lie behind it.
   // The front doorway stops short of the door's pins by the door's depth at them, because the door's inner face swings
-  // forward into the cutout as it opens. The side door's frames are in the box on a box body, and in the shell otherwise.
-  local frontDoorways = opening.doors('front_door', { x: [frontDoorRearOf(s), frontDoorFrontOf(s) - (s.side + grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, grain),
+  // forward into the cutout as it opens, a grain more for the lattice its collision is baked on, and another for the
+  // door's own convex collision piece, which stands off the drawn voxels by up to a grain into the cutout at the hinge
+  // end. The side door's frames are in the box on a box body, and in the shell otherwise.
+  local frontDoorways = opening.doors('front_door', { x: [frontDoorRearOf(s), frontDoorFrontOf(s) - (s.side + 2 * grain - s.skin)], y: [s.floor, s.waist], inner: s.skin, outer: s.side }, grain),
   local sideDoorway = opening.door('side_door', { x: [s.slideRear, slideFront], y: [b.floor, b.doorTop], inner: b.skin, outer: b.side }, grain),
-  // A rear leaf's volume stops short of its hinge by the leaf's depth there, as the front doorway does.
+  // A rear leaf's volume stops short of its hinge by the leaf's depth there, and no further: it is the one door whose
+  // proof has not shown its piece reaching into the volume, so it takes no grain for a piece's stand-off.
   local rearDoorways = [
     opening.endDoor('rear_door_' + side[0], {
       z: std.sort([side[1] * 0.005, side[1] * (b.hatchSide - 0.05 - grain)]),
