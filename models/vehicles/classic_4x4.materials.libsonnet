@@ -5,7 +5,7 @@
 // usual one for its kind of part, not one measured on the car.
 local k = import 'kit.libsonnet';
 local shared = import 'densities.libsonnet';
-local density = { steel: 7850, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400, polythene: shared.polythene, paper: 700, polyester: 1380, water: 1000, brakeFluid: 1050 };
+local density = { steel: shared.steel, castIron: 7200, aluminium: 2700, glass: 2500, plastic: 1200, rubber: 1200, brass: 8500, copper: 8960, pvc: 1400, polythene: shared.polythene, paper: 700, polyester: 1380, water: 1000, brakeFluid: 1050 };
 local sheet(thickMm, kgPerM3) = { kgPerM2: thickMm / 1000 * kgPerM3 };
 local solid(kgPerM3, fill=1) = { kgPerM3: kgPerM3 * fill };
 {

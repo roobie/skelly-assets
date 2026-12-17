@@ -2,14 +2,64 @@ local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'machine-kit.libsonnet';
 local s = import 'road_roller.spec.libsonnet';
+local densities = import 'densities.libsonnet';
+local radiators = import 'radiators.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
+local grain = k.grain;
 // The engine hood is sheet-metal panels round an open bay, so the engine and radiator stand inside it rather than in a solid block.
 local hood = {
   skin: 0.03,
-  profile: [[-2.02, 1.28], [-0.68, 1.28], [-0.68, s.hoodTop], [-1.84, s.hoodTop], [-2.02, s.hoodTop - 0.16]],
+  half: 0.62,
+  front: -0.68,
+  rear: -2.02,
+  profile: [[$.rear, 1.28], [$.front, 1.28], [$.front, s.hoodTop], [-1.84, s.hoodTop], [$.rear, s.hoodTop - 0.16]],
+  // Pressed steel sheet 2 mm thick (an estimate), so the hood weighs what it draws.
+  steel: { kgPerM2: 0.002 * densities.steel },
 };
+// The fan behind the radiator draws air in through the hood's front wall and blows it back over the engine and out
+// through its rear wall, so the front wall is slotted across the radiator's face and the rear wall through the same
+// window, as high as it reaches. Slats and slots are each one voxel tall, the least pitch the vehicle grain keeps
+// apart, and the window's edges lie on the lattice, so every slot exports open.
+local radiator = radiators[s.radiator.part];
+local window = {
+  half: std.ceil(radiator.width / 2 / grain) * grain,
+  foot: std.floor(s.radiator.foot / grain) * grain,
+  // Enough slats to reach the radiator's top, or as many as a wall `top` high holds with a slot under its rim.
+  slats(top):
+    local cover = std.ceil(((s.radiator.foot + radiator.height - self.foot) / grain - 1) / 2);
+    std.min(cover, std.floor(((top - self.foot) / grain - 1) / 2)),
+};
+// A wall from x[0] to x[1] and y[0] to y[1], across the hood, slotted through `window`.
+local slotted(id, x, y) =
+  local slats = window.slats(y[1]);
+  local top = window.foot + (2 * slats + 1) * grain;
+  assert slats >= 1 : 'the hood\'s ' + id + ' wall is too low to hold a slat';
+  assert window.foot > y[0] : 'the hood\'s ' + id + ' window starts at or below the wall\'s foot';
+  assert top < y[1] : 'the hood\'s ' + id + ' window leaves no rim under the wall\'s top';
+  assert window.half < hood.half - hood.skin : 'the hood\'s ' + id + ' window is wider than the walls between its sides';
+  [
+    box(id + '_foot', 'paint', [x[0], y[0], -hood.half], [x[1], window.foot, hood.half]),
+    box(id + '_head', 'paint', [x[0], top, -hood.half], [x[1], y[1], hood.half]),
+  ] + bothSides([
+    box(id + '_cheek', 'paint', [x[0], window.foot, window.half], [x[1], top, hood.half]),
+  ]) + [
+    local y0 = window.foot + (2 * i + 1) * grain;
+    box(id + '_slat_' + i, 'paint', [x[0], y0, -window.half], [x[1], y0 + grain, window.half])
+    for i in std.range(0, slats - 1)
+  ];
+local hoodPieces = [
+  prism('side_near', 'paint', hood.profile, [hood.half - hood.skin, hood.half]),
+  prism('side_far', 'paint', hood.profile, [-hood.half, -hood.half + hood.skin]),
+  box('top', 'paint', [-1.84, s.hoodTop - hood.skin, -hood.half], [hood.front, s.hoodTop, hood.half]),
+  prism('slope', 'paint', [[hood.rear, s.hoodTop - 0.16 - hood.skin], [-1.84, s.hoodTop - hood.skin], [-1.84, s.hoodTop], [hood.rear, s.hoodTop - 0.16]], [-hood.half, hood.half]),
+] + slotted('rear', [hood.rear, hood.rear + hood.skin], [1.28, s.hoodTop - 0.16])
+  + slotted('front', [hood.front - hood.skin, hood.front], [1.28, s.hoodTop])
+  + bothSides([
+    box('vent_a', 'dark', [-1.7, 1.4, hood.half], [-0.9, 1.44, hood.half + 0.01]),
+    box('vent_b', 'dark', [-1.7, 1.5, hood.half], [-0.9, 1.54, hood.half + 0.01]),
+  ]);
 local yoke(id, x, back) = k.compound(id, 240, [
   box('head', 'paint', [x - 0.42, 1.18, -s.drumHalf - 0.08], [x + 0.42, 1.28, s.drumHalf + 0.08]),
   box('neck', 'paint', [back - 0.02, 0.88, -0.28], [x - 0.3 * std.sign(x), 1.2, 0.28]),
@@ -39,18 +89,9 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['plant'] } }, [
     box('guard_post_front', 'dark', [-0.24, s.deck, s.side + 0.06], [-0.2, 1.6, s.side + 0.1]),
     box('guard_post_rear', 'dark', [-0.68, s.deck, s.side + 0.06], [-0.64, 1.6, s.side + 0.1]),
   ]), { dark: 'paint-charcoal', mat: 'rubber-black', paint: s.paint }) + { title: 'Road roller platform' },
-  k.compound('road_roller_engine_hood', 110, [
-    prism('side_near', 'paint', hood.profile, [0.62 - hood.skin, 0.62]),
-    prism('side_far', 'paint', hood.profile, [-0.62, -0.62 + hood.skin]),
-    box('top', 'paint', [-1.84, s.hoodTop - hood.skin, -0.62], [-0.68, s.hoodTop, 0.62]),
-    prism('slope', 'paint', [[-2.02, s.hoodTop - 0.16 - hood.skin], [-1.84, s.hoodTop - hood.skin], [-1.84, s.hoodTop], [-2.02, s.hoodTop - 0.16]], [-0.62, 0.62]),
-    box('rear', 'paint', [-2.02, 1.28, -0.62], [-2.02 + hood.skin, s.hoodTop - 0.16, 0.62]),
-    box('front', 'paint', [-0.68 - hood.skin, 1.28, -0.62], [-0.68, s.hoodTop, 0.62]),
-    box('rear_panel', 'dark', [-2.04, 1.3, -0.5], [-2.02, s.hoodTop - 0.2, 0.5]),
-  ] + bothSides([
-    box('vent_a', 'dark', [-1.7, 1.4, 0.62], [-0.9, 1.44, 0.63]),
-    box('vent_b', 'dark', [-1.7, 1.5, 0.62], [-0.9, 1.54, 0.63]),
-  ]), { paint: s.paint, dark: 'paint-charcoal' }) + { title: 'Road roller engine hood' },
+  // The side vents are louvre strips fixed over the side sheet, of the same steel.
+  k.compound('road_roller_engine_hood', k.weigh(hoodPieces, { paint: hood.steel, dark: hood.steel }), hoodPieces,
+             { paint: s.paint, dark: 'paint-charcoal' }) + { title: 'Road roller engine hood' },
   k.compound('road_roller_water_tank', 90, [
     prism('tank', 'paint', [[0.68, 1.28], [2.0, 1.28], [2.0, 1.5], [1.86, 1.62], [0.68, 1.62]], [-0.62, 0.62]),
     k.turned('filler', 'dark', 'y', k.disc(0.09, 1.62, 1.68), [1.3, 0, 0]) + { sides: 12 },
