@@ -20,14 +20,20 @@ const GAP_AREA = SLACK * SLACK;
 /**
  * What a model's sidecar holds that the check reads.
  * @typedef {object} Entry
- * @property {Readonly<Record<string, { collision?: readonly Box[] }>> | undefined} [parts]
+ * @property {Readonly<Record<string, { collision?: readonly Box[]; collisionPieces?: readonly Piece[] }>> | undefined} [parts]
  * @property {readonly Opening[] | undefined} [openings]
  * @property {{ slots?: readonly { frame: Frame; envelope?: Box }[] } | undefined} [stowage]
  * @property {Motion | undefined} [motion]
  */
 /** @typedef {{ position: Vec3; normal: Vec3; up: Vec3 }} Frame */
 /** @typedef {{ id: string; frame: Frame; envelope: Box; exit?: Vec3 | undefined }} Opening */
-/** @typedef {readonly Vec3[]} Corners the eight corners of a box, bit i of the index choosing max over min on axis i */
+/** @typedef {{ vertices: readonly Vec3[]; faces: readonly (readonly number[])[] }} Piece a baked convex collision piece */
+/**
+ * What a convex solid is made of apart from where it stands: the faces that bound it, as indices of its points, and the
+ * edges between them, each once.
+ * @typedef {{ faces: readonly (readonly number[])[]; edges: readonly (readonly [number, number])[] }} Shape
+ */
+/** @typedef {{ shape: Shape; points: readonly Vec3[] }} Convex a convex solid standing somewhere: its shape and its points */
 /** @typedef {readonly [number, number]} Point2 */
 
 /**
@@ -102,13 +108,72 @@ const place = (m, p) => {
 };
 
 /**
- * @param {Box} box
- * @returns {Corners}
+ * The shape of a convex solid whose faces are known: its edges are the sides its faces share, each once.
+ * @param {readonly (readonly number[])[]} faces
+ * @returns {Shape}
  */
-const cornersOf = ({ min, max }) =>
-  [0, 1, 2, 3, 4, 5, 6, 7].map(
+function shapeOf(faces) {
+  /** @type {Map<string, readonly [number, number]>} */
+  const edges = new Map();
+  for (const face of faces)
+    face.forEach((from, i) => {
+      const to = /** @type {number} */ (face[(i + 1) % face.length]);
+      const edge = /** @type {const} */ ([Math.min(from, to), Math.max(from, to)]);
+      edges.set(`${edge[0]}-${edge[1]}`, edge);
+    });
+  return { faces, edges: [...edges.values()] };
+}
+
+/** A box's shape, its corners numbered with bit i of the index choosing max over min on axis i. */
+const BOX = shapeOf([
+  [0, 1, 3, 2],
+  [4, 5, 7, 6],
+  [0, 1, 5, 4],
+  [2, 3, 7, 6],
+  [0, 2, 6, 4],
+  [1, 3, 7, 5],
+]);
+
+/**
+ * @param {Box} box
+ * @returns {Convex}
+ */
+const convexOfBox = ({ min, max }) => ({
+  shape: BOX,
+  points: [0, 1, 2, 3, 4, 5, 6, 7].map(
     (i) => /** @type {Vec3} */ ([i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]]),
-  );
+  ),
+});
+
+/**
+ * @param {Piece} piece
+ * @returns {Convex}
+ */
+const convexOfPiece = ({ vertices, faces }) => ({ shape: shapeOf(faces), points: vertices });
+
+/**
+ * The directions a convex solid's faces face, each face's normal in the points' own frame. Faces without area, which
+ * name no direction, are left out.
+ * @param {Convex} solid
+ * @returns {Vec3[]}
+ */
+function faceNormals({ shape, points }) {
+  return shape.faces.flatMap((face) => {
+    // Newell's sum, which holds for any planar polygon whatever its winding.
+    /** @type {Vec3} */
+    let sum = [0, 0, 0];
+    face.forEach((from, i) => {
+      const p = /** @type {Vec3} */ (points[from]);
+      const q = /** @type {Vec3} */ (points[/** @type {number} */ (face[(i + 1) % face.length])]);
+      sum = [
+        sum[0] + (p[1] - q[1]) * (p[2] + q[2]),
+        sum[1] + (p[2] - q[2]) * (p[0] + q[0]),
+        sum[2] + (p[0] - q[0]) * (p[1] + q[1]),
+      ];
+    });
+    return length(sum) > 0 ? [unit(sum)] : [];
+  });
+}
 
 /**
  * A site's own place, in the model frame: reflected across the centre plane when it is a far twin, then moved to `at`.
@@ -121,37 +186,44 @@ export function placement({ at, mirror }) {
 }
 
 /**
- * A box-shaped piece against an axis-aligned `box`, both in the opening's frame: whether they share more than float
- * slack along every axis a separating plane could take, the box's, the piece's and the edges' crossings. Touching is
- * clear.
- * @param {Corners} piece
+ * A convex solid against an axis-aligned `box`, both in the opening's frame: whether they share more than float slack
+ * along every axis a separating plane could take, the box's, the solid's faces' and the crossings of its edges with the
+ * box's. Touching is clear.
+ * @param {Convex} solid
  * @param {Box} box
  */
-function intrudes(piece, box) {
-  const edges = [1, 2, 4].map((i) => minus(/** @type {Vec3} */ (piece[i]), /** @type {Vec3} */ (piece[0])));
+function intrudes(solid, box) {
   /** @type {Vec3[]} */
   const frameAxes = [
     [1, 0, 0],
     [0, 1, 0],
     [0, 0, 1],
   ];
-  /** @type {Vec3[]} */
-  const axes = [...frameAxes, ...edges.map(unit)];
-  for (const edge of edges)
-    for (const axis of frameAxes) {
-      const normal = cross(edge, axis);
-      if (length(normal) > 1e-9 * length(edge)) axes.push(unit(normal));
+  /** @returns {Generator<Vec3>} the solid's own axes, worked out only if the frame's do not already part them */
+  function* more() {
+    yield* faceNormals(solid);
+    for (const [from, to] of solid.shape.edges) {
+      const edge = minus(/** @type {Vec3} */ (solid.points[to]), /** @type {Vec3} */ (solid.points[from]));
+      for (const axis of frameAxes) {
+        const normal = cross(edge, axis);
+        if (length(normal) > 1e-9 * length(edge)) yield unit(normal);
+      }
     }
-  const volume = cornersOf(box);
-  return axes.every((axis) => {
-    const shadow = (/** @type {Corners} */ points) => {
+  }
+  const volume = convexOfBox(box).points;
+  /** @param {Vec3} axis */
+  const shares = (axis) => {
+    const shadow = (/** @type {readonly Vec3[]} */ points) => {
       const along = points.map((p) => dot(p, axis));
       return [Math.min(...along), Math.max(...along)];
     };
-    const [lowA = 0, highA = 0] = shadow(piece);
+    const [lowA = 0, highA = 0] = shadow(solid.points);
     const [lowB = 0, highB = 0] = shadow(volume);
     return Math.min(highA, highB) - Math.max(lowA, lowB) > SLACK;
-  });
+  };
+  if (!frameAxes.every(shares)) return false;
+  for (const axis of more()) if (!shares(axis)) return false;
+  return true;
 }
 
 // ---- cover: the union of what a closure leaves in the slab, as convex polygons ----
@@ -184,36 +256,23 @@ function hull(points) {
 }
 
 /**
- * What of a piece lies between the planes `low` and `high` of axis x, projected along x onto the other two axes: the
- * hull of its corners inside the slab and of where its edges cross the slab's faces. A piece that only touches the
- * slab at a corner or an edge leaves a hull with no area.
- * @param {Corners} piece
+ * What of a convex solid lies between the planes `low` and `high` of axis x, projected along x onto the other two
+ * axes: the hull of its points inside the slab and of where its edges cross the slab's faces. A solid that only touches
+ * the slab at a corner or an edge leaves a hull with no area.
+ * @param {Convex} solid
  * @param {number} low
  * @param {number} high
  * @returns {Point2[]}
  */
-function slice(piece, low, high) {
+function slice({ shape, points: corners }, low, high) {
   /** @type {Point2[]} */
   const points = [];
   /** @param {Vec3} p */
   const flat = (p) => /** @type {Point2} */ ([p[1], p[2]]);
-  for (const p of piece) if (p[0] >= low - SLACK && p[0] <= high + SLACK) points.push(flat(p));
-  for (const [i, j] of [
-    [0, 1],
-    [2, 3],
-    [4, 5],
-    [6, 7],
-    [0, 2],
-    [1, 3],
-    [4, 6],
-    [5, 7],
-    [0, 4],
-    [1, 5],
-    [2, 6],
-    [3, 7],
-  ]) {
-    const p = /** @type {Vec3} */ (piece[/** @type {number} */ (i)]);
-    const q = /** @type {Vec3} */ (piece[/** @type {number} */ (j)]);
+  for (const p of corners) if (p[0] >= low - SLACK && p[0] <= high + SLACK) points.push(flat(p));
+  for (const [i, j] of shape.edges) {
+    const p = /** @type {Vec3} */ (corners[i]);
+    const q = /** @type {Vec3} */ (corners[j]);
     for (const plane of [low, high]) {
       if ((p[0] - plane) * (q[0] - plane) >= 0) continue;
       const t = (plane - p[0]) / (q[0] - p[0]);
@@ -329,31 +388,52 @@ function extent(points) {
   });
   return `along the normal ${axes[0] ?? ''}, up ${axes[1] ?? ''}, across ${axes[2] ?? ''}`;
 }
-/** @param {Corners} corners */
-const footprint = (corners) => `, which spans mm ${extent(corners)}`;
+/** @param {readonly Vec3[]} points */
+const footprint = (points) => `, which spans mm ${extent(points)}`;
 /** @param {readonly Point2[]} gap */
 const describe = (gap) =>
   `mm up [${mm(Math.min(...gap.map((p) => p[0])))}, ${mm(Math.max(...gap.map((p) => p[0])))}], across [${mm(Math.min(...gap.map((p) => p[1])))}, ${mm(Math.max(...gap.map((p) => p[1])))}]`;
 
+/** @typedef {{ solids: Convex[]; envelopes: Convex[] }} Body a part's solids in its own frame, and what stands beside them */
+
 /**
- * A part's solids in its own frame, or why they cannot be read: its collision boxes, every part's, as a game flattens
- * them, and its stowage slots' envelopes. A model without parts, or with a part without collision, is refused rather
- * than read as empty, since a gap would then pass for clear doorway that a game refuses to load.
+ * A baked collision a game may collide with, and so each opening is proved on: where the sidecar keeps it, what to call
+ * one solid of it and all of them in a message, and how to read one as a convex solid. The proof runs once for each,
+ * since a game chooses between them and either must keep its promise.
+ * @typedef {object} Collision
+ * @property {'collision' | 'collisionPieces'} field
+ * @property {string} one
+ * @property {string} many
+ * @property {(solid: any) => Convex} convexOf
+ */
+/** @type {readonly Collision[]} */
+const COLLISIONS = [
+  { field: 'collision', one: 'collision box', many: 'collision boxes', convexOf: convexOfBox },
+  { field: 'collisionPieces', one: 'collision piece', many: 'collision pieces', convexOf: convexOfPiece },
+];
+
+/**
+ * A part's solids in its own frame, or why they cannot be read: `collision`'s solids, every part's, as a game flattens
+ * them, and its stowage slots' envelopes, which are authored boxes whichever collision is read. A model without parts,
+ * or with a part without that collision, is refused rather than read as empty, since a gap would then pass for clear doorway that a game refuses to load.
  * @param {string} part
  * @param {Entry | undefined} entry
- * @returns {{ body?: { pieces: Corners[]; envelopes: Corners[] }; problem?: string }}
+ * @param {Collision} collision
+ * @returns {{ body?: Body; problem?: string }}
  */
-function readBody(part, entry) {
+function readBody(part, entry, { field, many, convexOf }) {
   if (entry === undefined) return { problem: `${part} has no built model` };
   const parts = Object.entries(entry.parts ?? {});
-  if (parts.length === 0) return { problem: `${part} has no parts, so no collision` };
-  const bare = parts.filter(([, { collision }]) => !Array.isArray(collision)).map(([name]) => name);
-  if (bare.length > 0) return { problem: `${part} has no collision on ${bare.join(', ')}` };
+  if (parts.length === 0) return { problem: `${part} has no parts, so no ${many}` };
+  const bare = parts.filter(([, held]) => !Array.isArray(held[field])).map(([name]) => name);
+  if (bare.length > 0) return { problem: `${part} has no ${many} on ${bare.join(', ')}` };
   return {
     body: {
-      pieces: parts.flatMap(([, { collision }]) => (collision ?? []).map(cornersOf)),
+      solids: parts.flatMap(([, held]) => (held[field] ?? []).map(convexOf)),
       envelopes: (entry.stowage?.slots ?? []).flatMap(({ frame, envelope }) =>
-        envelope === undefined ? [] : [cornersOf(envelope).map(([x, y, z]) => inFrame(frame, [x, y, z]))],
+        envelope === undefined
+          ? []
+          : [{ shape: BOX, points: convexOfBox(envelope).points.map(([x, y, z]) => inFrame(frame, [x, y, z])) }],
       ),
     },
   };
@@ -418,16 +498,24 @@ function carried(sites, members) {
  * @returns {string[]}
  */
 export function openingProblems({ vehicles, entries }) {
-  return Object.entries(vehicles).flatMap(([vehicle, sites]) => vehicleProblems(vehicle, sites, entries));
+  return [
+    // Each collision's pass proves the stowage envelopes too, so the same message may come twice: the Set keeps one.
+    ...new Set(
+      Object.entries(vehicles).flatMap(([vehicle, sites]) =>
+        COLLISIONS.flatMap((collision) => vehicleProblems(vehicle, sites, entries, collision)),
+      ),
+    ),
+  ];
 }
 
 /**
  * @param {string} vehicle
  * @param {readonly ModelSite[]} sites
  * @param {ReadonlyMap<string, Entry>} entries
+ * @param {Collision} collision the baked collision every part is read as
  * @returns {string[]}
  */
-function vehicleProblems(vehicle, sites, entries) {
+function vehicleProblems(vehicle, sites, entries, collision) {
   const bound = sites.flatMap((owner) =>
     Object.entries(owner.openings ?? {}).map(([port, closure]) => ({ owner, port, closure })),
   );
@@ -461,12 +549,12 @@ function vehicleProblems(vehicle, sites, entries) {
   };
   /** @type {string[]} */
   const unread = [];
-  /** @type {Map<string, { pieces: Corners[]; envelopes: Corners[] } | undefined>} */
+  /** @type {Map<string, Body | undefined>} */
   const bodies = new Map();
   /** @param {ModelSite} site */
   const bodyOf = (site) => {
     if (!bodies.has(site.part)) {
-      const { body, problem } = readBody(site.part, entries.get(site.part));
+      const { body, problem } = readBody(site.part, entries.get(site.part), collision);
       if (problem !== undefined) unread.push(`${vehicle}/${site.id}: ${problem}`);
       bodies.set(site.part, body);
     }
@@ -481,8 +569,8 @@ function vehicleProblems(vehicle, sites, entries) {
     }
     const rest = new Map();
     const frame = frameIn(opening.frame, poseOf(owner, rest));
-    /** @param {Corners} corners */
-    const local = (corners) => corners.map((p) => toFrame(frame, p));
+    /** @param {Convex} solid @param {Pose} pose */
+    const local = ({ shape, points }, pose) => ({ shape, points: points.map((p) => toFrame(frame, place(pose, p))) });
     /**
      * @param {ModelSite} site
      * @param {ReadonlyMap<string, number>} clocks
@@ -492,9 +580,9 @@ function vehicleProblems(vehicle, sites, entries) {
       if (body === undefined) return [];
       const pose = poseOf(site, clocks);
       return [
-        ...body.pieces.map((piece) => ({ piece, kind: 'collision' })),
-        ...body.envelopes.map((piece) => ({ piece, kind: 'stowage slot' })),
-      ].map(({ piece, kind }) => ({ kind, corners: local(piece.map((p) => place(pose, p))) }));
+        ...body.solids.map((solid) => ({ solid, label: collision.one, covers: true })),
+        ...body.envelopes.map((solid) => ({ solid, label: 'stowage slot', covers: false })),
+      ].map(({ solid, label, covers }) => ({ label, covers, solid: local(solid, pose) }));
     };
     // An opening open by design has no closure to cover it or open assembly to clear, but all else still stands at rest.
     const members = new Set(closure);
@@ -510,12 +598,12 @@ function vehicleProblems(vehicle, sites, entries) {
     /**
      * @param {string} rule
      * @param {string} pose
-     * @param {{ kind: string; site: string; corners: Corners }[]} found
+     * @param {{ label: string; site: string; solid: Convex }[]} found
      */
     const standing = (rule, pose, found) =>
       found.map(
-        ({ kind, site, corners }) =>
-          `${where}: ${rule} (${pose}): ${site} ${kind} reaches into the opening${footprint(corners)}`,
+        ({ label, site, solid }) =>
+          `${where}: ${rule} (${pose}): ${site} ${label} reaches into the opening${footprint(solid.points)}`,
       );
     /** @param {Map<string, number>} clocks */
     const posed = (clocks) =>
@@ -539,8 +627,8 @@ function vehicleProblems(vehicle, sites, entries) {
         : product(riderClocks).flatMap((chosen) => {
             const clocks = clocksOf(0, chosen);
             const polygons = posed(clocks)
-              .filter(({ kind }) => kind === 'collision')
-              .map(({ corners }) => slice(corners, volume.min[0], volume.max[0]))
+              .filter(({ covers }) => covers)
+              .map(({ solid }) => slice(solid, volume.min[0], volume.max[0]))
               .filter((polygon) => polygon.length >= 3);
             const rectangle = /** @type {Point2[]} */ ([
               [volume.min[1], volume.min[2]],
@@ -550,7 +638,7 @@ function vehicleProblems(vehicle, sites, entries) {
             ]);
             return uncovered(rectangle, polygons).map(
               (gap) =>
-                `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${label} does not cover ${describe(gap)}`,
+                `${where}: the shut closure leaves a gap (${poseName(clocks)}): ${label} does not cover ${describe(gap)} on its ${collision.many}`,
             );
           });
     // 2. Open, nothing it carries stands in the opening.
@@ -571,14 +659,14 @@ function vehicleProblems(vehicle, sites, entries) {
       standing(
         'the open assembly stands in the opening',
         poseName(clocks),
-        posed(clocks).filter(({ corners }) => intrudes(corners, volume)),
+        posed(clocks).filter(({ solid }) => intrudes(solid, volume)),
       ),
     );
-    // 3. Nothing else stands in it, the owner's own boxes included.
+    // 3. Nothing else stands in it, the owner's own collision included.
     const others = sites
       .filter(({ id }) => !ids.has(id))
       .flatMap((site) => solidsOf(site, rest).map((solid) => ({ ...solid, site: site.id })))
-      .filter(({ corners }) => intrudes(corners, volume));
+      .filter(({ solid }) => intrudes(solid, volume));
     return [...coverage, ...intrusion, ...standing('something else stands in the opening', 'at rest', others)];
   });
   return [...new Set(unread), ...problems];

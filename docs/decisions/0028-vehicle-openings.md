@@ -72,7 +72,10 @@ A consumer places an opening by composing the node chain to its port node, and t
 (`tools/openingFrames.mjs`, `treeOpeningFrameFindings`).
 
 **The build proves three failures** over the complete baked collision of every expanded vehicle, in the model frame the
-placements export, the owner's own boxes included (`tools/openings.mjs`):
+placements export, the owner's own collision included (`tools/openings.mjs`). The baked collision is two: the boxes
+around each solid and the convex pieces that fill what the file draws, and a game may collide with either, so the three
+are proved on each, by one proof read twice (`COLLISIONS`). Boxes alone would leave a piece free to bridge a slit the
+boxes leave open, or to reach into a doorway the boxes clear:
 
 1. The shut closure does not cover the opening. Each piece of the carried set, every member and what rides any of
    them, is clipped to the volume's closed depth slab, then the union of the projections along the normal must cover
@@ -85,9 +88,9 @@ placements export, the owner's own boxes included (`tools/openings.mjs`):
    envelope of the vehicle. The owner is not exempt, because its frame boxes are exactly the ones that creep into a
    doorway.
 
-Collision is read fail-closed: every physical part of every participating site's model must carry baked collision, and
-a missing one is a reported problem, never an empty obstruction set, since the sidecar leaves collision optional per
-part and a silent gap would read as a clear doorway the game then refuses to load.
+Collision is read fail-closed: every physical part of every participating site's model must carry both baked collisions,
+boxes and convex pieces, and a missing one is a reported problem, never an empty obstruction set, since the sidecar
+leaves each optional per part and a silent gap would read as a clear doorway the game then refuses to load.
 
 **The poses are the game's.** Each fitting stands at clock 0 or 1, its own saved state, and a rider's pose is its
 carrier's composed with its own motion at its own clock. A closure is one fitting, so its members share one clock: a
