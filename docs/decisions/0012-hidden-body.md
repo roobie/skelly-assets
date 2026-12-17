@@ -33,8 +33,8 @@ content (a doll's record in `models/dolls/<id>/doll.libsonnet`, `regions`), so a
 (`tools/packages/thing-export/src/glb.ts`, `voxelPrimitivesFor`), so hiding one region shows the other's closed face,
 not a hole into the body. The faces this adds lie inside the doll and never show while both regions are drawn.
 
-**Content declares, code verifies.** A shell names what it covers in `covers`, declared once for its row and its game
-entries (`tools/packages/thing-authoring-tool/worn-fit.libsonnet`, `worn`), so the declaration is moddable. A name is
+**Content declares, code verifies.** A shell names what it covers in `covers`, declared once, on its row
+(`tools/packages/thing-authoring-tool/worn-fit.libsonnet`, `shell`), so the declaration is moddable. A name is
 the doll part the shell is drawn on, which hides all of it, or a region of that part. The build refuses a declaration
 whose hidden surface is not enclosed at rest by the shell and the other pieces drawn on the same part copy
 (`tools/dollRig.mjs`, `coverGaps`), using the clearance probe's test of enclosure; it runs with the rest probe of
