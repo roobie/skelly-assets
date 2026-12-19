@@ -183,10 +183,10 @@ report holds each vehicle's parts at different sites clear of each other; see `s
 
 Treat the manifest as the produced-file authority. See `manifest.mjs`, `buildManifest`, `mobManifest`, `soundManifest`
 and `readCredits`, for model identity, actor companions, sound takes and attribution. `check-built.mjs` first holds the
-manifest to `ManifestSchema` and its `formatVersion`, and the checks that read it wait on that, since a manifest that
-breaks its schema cannot be read further. It then holds a fresh build to the manifest and the declared packs
-(`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and no declared pack goes unbuilt. CI hands the
-check two independent builds from `build-all.mjs`, `buildAll`, and requires them byte-equal (`check-built.mjs`,
+manifest to `ManifestSchema` and its `formatVersion`, and the checks that read it are skipped when it fails, since a
+manifest that breaks its schema cannot be read further. It then holds a fresh build to the manifest and the declared
+packs (`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and no declared pack goes unbuilt. CI hands
+the check two independent builds from `build-all.mjs`, `buildAll`, and requires them byte-equal (`check-built.mjs`,
 `treeMismatches`), so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are
 held to the same fit checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs`
 and `../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its
@@ -198,11 +198,11 @@ key is made of, never a second reading of it (`packages/thing-export/src/recipe.
 `MobInputs`; `siteOverlap.mjs`, `measureTask`). An over-wide key costs only a miss. The code in a key is the import
 closure of the module that does the work, never a list kept by hand, which misses the import nobody added to it; see
 `importClosure.mjs`, `importClosure`. `codeFingerprint` also hashes the code that writes the stores into every key,
-since a closure that imports the cache only for its types leaves that code out, and a change to how an entry is stored
-would otherwise serve entries stored the old way. The checks that cache their results are keyed the same way, so a
-module that reads built models as bytes keeps the tool that built them out of its imports, or every edit to that tool
-would cost the check again; see `dollParts.mjs`. The rest and swing checks key by the closure of the function that
-computes their value, pinning only the lockfile entries of the packages it imports (`importClosure.mjs`,
+since a closure that does not import the cache, or imports it only for its types, leaves that code out, and a change to
+how an entry is stored would otherwise serve entries stored the old way. The checks that cache their results are keyed
+the same way, so a module that reads built models as bytes keeps the tool that built them out of its imports, or every
+edit to that tool would cost the check again; see `dollParts.mjs`. The rest and swing checks key by the closure of the
+function that computes their value, pinning only the lockfile entries of the packages it imports (`importClosure.mjs`,
 `pinnedClosure`), so a lockfile change misses them only when it touches one of those. A complete build prunes the
 entries it did not use, so the cache holds what the next build can reuse rather than an entry for every edit ever built.
 Worktrees and users on one host can share a cache, since a fresh worktree would otherwise regenerate the whole
