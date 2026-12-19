@@ -25,8 +25,7 @@ export const CONSUMER_PATHS = [
   { path: 'models/poses/press-check.libsonnet', fields: ['easing', 'frames', 'rifle'] },
 
   // skelly lists the root and every folder of the packages as its workspaces, and runs sources.mjs as its postinstall,
-  // which installs the compiler into jsonnet/bin; its CI caches that folder, keyed on runtime.json. The Jsonnet entries
-  // above install the compiler on first use, so the folder exists by the time the test reaches it.
+  // which installs the compiler into jsonnet/bin; its CI caches that folder, keyed on runtime.json.
   { path: 'tools/package.json' },
   { path: 'tools/packages/' },
   { path: 'tools/sources.mjs' },

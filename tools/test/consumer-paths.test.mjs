@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { CONSUMER_PATHS } from '../consumerPaths.mjs';
-import { compileJsonnetFile } from '../jsonnet/index.mjs';
+import { compileJsonnetFile, evaluateJsonnet } from '../jsonnet/index.mjs';
 import { finishLibrary } from '../packages/thing-authoring-tool/src/exports.ts';
 import { settings } from '../packages/thing-authoring-tool/src/settings.ts';
 
@@ -16,6 +16,10 @@ const isJsonnet = (path) => path.endsWith('.jsonnet') || path.endsWith('.libsonn
 
 /** @param {string} path */
 const evaluate = (path) => JSON.parse(compileJsonnetFile(path, ROOT));
+
+// The compiler installs itself into tools/jsonnet/bin/ on first use, so a fresh checkout has the listed folder only
+// after one evaluation, whatever the list's order.
+evaluateJsonnet('null', ROOT);
 
 for (const { path, fields = [], exports = [], specifier } of CONSUMER_PATHS) {
   test(`consumer path ${path} holds`, async () => {
