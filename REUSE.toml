@@ -12,7 +12,7 @@ SPDX-FileCopyrightText = "Quaternius"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
-path = ["tools/**", "site/**", "docs/**", ".github/**", ".agents/**", ".claude/skills", "README.md", "LICENSE", "REUSE.toml", ".gitignore"]
+path = ["tools/**", "site/**", "docs/**", "changes/**", ".github/**", ".agents/**", ".claude/hooks/**", ".claude/settings.json", ".claude/skills", "README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "LICENSE", "REUSE.toml", ".gitignore", ".node-version", "biome.jsonc"]
 SPDX-FileCopyrightText = "Björn Roberg"
 SPDX-License-Identifier = "EUPL-1.2"
 
@@ -27,3 +27,10 @@ SPDX-License-Identifier = "CC0-1.0"
 path = "tools/packages/mobgen/reference/fgc_skeleton.blend"
 SPDX-FileCopyrightText = "Gord Goodwin"
 SPDX-License-Identifier = "CC0-1.0"
+
+# The smooth-fit fixtures are copies of built models, inside `tools/**`; they keep the models' licence, so this
+# carve-out must stay below it.
+[[annotations]]
+path = "tools/test/fixtures/smooth-fit/**"
+SPDX-FileCopyrightText = "Björn Roberg"
+SPDX-License-Identifier = "CC-BY-NC-SA-4.0"
