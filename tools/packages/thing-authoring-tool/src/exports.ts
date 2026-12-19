@@ -191,11 +191,14 @@ const kinds = { item: itemKind };
 // The recipe row kinds this tool owns; a driver hands it only rows of these kinds.
 export const THING_KINDS: readonly string[] = Object.freeze(Object.keys(kinds));
 export const loadThingRecipe = (value: unknown, catalogue: Catalogue) => {
-  const loaded = Object.entries(kinds).map(([kind, of]) => [kind, of(catalogue)] as const);
   return loadRecipe(
     value,
-    Object.fromEntries(loaded.map(([kind, { exporter }]) => [kind, exporter])),
-    Object.fromEntries(loaded.map(([kind, { inputs }]) => [kind, inputs])),
+    Object.fromEntries(
+      Object.entries(kinds).map(([kind, of]) => {
+        const { exporter, inputs } = of(catalogue);
+        return [kind, (row: RecipeRow) => ({ generate: exporter(row), inputs: () => inputs(row) })];
+      }),
+    ),
   );
 };
 /**

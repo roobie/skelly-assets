@@ -371,3 +371,16 @@ test('the wield bake is keyed by the gait, the key frames and the pose compiler 
   for (const file of ['wields.mjs', 'locomotion.mjs', 'workerPool.mjs', 'plainData.mjs'])
     assert.ok(!code.includes(file), file);
 });
+
+// Data a module imports as JSON is in its closure, so a cache names a data folder only for what its code reads by a path
+// it builds when it runs.
+test('the mob and gun exports are keyed by the data they import, so no folder names it again', async () => {
+  const repo = resolve(tools, '..');
+  const closure = (/** @type {string[]} */ entries) => new Set(importClosure(entries));
+  const mobs = closure([join(tools, 'mobs.mjs')]);
+  for (const file of ['models/mobs/acidTemplate.json', 'models/mobs/walker/walker.json'])
+    assert.ok(mobs.has(join(repo, file)), file);
+  const guns = closure([join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts')]);
+  for (const file of ['models/guns/tables/physical.json', 'models/finishes.json'])
+    assert.ok(guns.has(join(repo, file)), file);
+});

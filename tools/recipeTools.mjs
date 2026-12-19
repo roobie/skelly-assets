@@ -63,8 +63,9 @@ const loadRecipeTools = async () => {
       directory: SIDECAR_DIRECTORIES.gun,
       index: false,
       code: ['packages/gun-authoring-tool/src/cli/exportRecipe.ts'],
-      // The gun code reads its tables, cartridges and the materials whatever the row, and not only by importing them.
-      data: ['../models/guns/tables', '../models/guns/cartridges', '../models/finishes.json'],
+      // The tables and finishes the gun code imports are in its closure. A cartridge it reads by id is not: the path is
+      // built when it runs, which no scan of the imports can follow, so the folder is named.
+      data: ['../models/guns/cartridges'],
     },
     thing: {
       kinds: thing.THING_KINDS,

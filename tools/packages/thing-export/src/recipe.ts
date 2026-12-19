@@ -81,25 +81,44 @@ const contextual = <T>(row: RecipeRow, work: () => T): T => {
 };
 /** The rows of a recipe file, each as the schema holds it, or the refusal of the file. */
 export const readRecipeRows = (value: unknown): readonly RecipeRow[] => parse(RecipeSchema, value);
+/** One row's loaded export, with the data that, with the generator code, fixes its output when the row declares it. */
+export interface RecipeKindLoad<Model extends NeutralModel = NeutralModel> {
+  readonly generate: () => ModelExport<Model>;
+  readonly inputs?: () => unknown;
+}
+/** A kind's loader: the row's export, and what the export reads besides code. */
+export type RecipeKind<Model extends NeutralModel = NeutralModel> = (row: RecipeRow) => RecipeKindLoad<Model>;
+/**
+ * A kind whose export reads everything it takes from outside the row through `read`, once: the export is handed the
+ * value `read` made and the cache keys by that same value, so the export cannot read what the key lacks.
+ */
+export const keyedKind =
+  <Model extends NeutralModel, Inputs>(
+    read: (row: RecipeRow) => Inputs,
+    exporter: (row: RecipeRow, inputs: Inputs) => () => ModelExport<Model>,
+  ): RecipeKind<Model> =>
+  (row) => {
+    const inputs = read(row);
+    return { generate: exporter(row, inputs), inputs: () => inputs };
+  };
 export const loadRecipe = <Model extends NeutralModel>(
   value: unknown,
-  exporters: Readonly<Record<string, (row: RecipeRow) => () => ModelExport<Model>>>,
-  /** Per kind, what a row's export reads besides code; rows of a kind not named here are never cached. */
-  inputsOf: Readonly<Record<string, (row: RecipeRow) => unknown>> = {},
+  /** A row of a kind with no `inputs` is never cached. */
+  kinds: Readonly<Record<string, RecipeKind<Model>>>,
 ): readonly RecipeExport<Model>[] =>
   readRecipeRows(value).map((row) =>
     contextual(row, () => {
-      if (!Object.hasOwn(exporters, row.kind)) {
+      if (!Object.hasOwn(kinds, row.kind)) {
         throw new Error('unknown export kind');
       }
-      const generate = exporters[row.kind]!(row);
+      const { generate, inputs } = kinds[row.kind]!(row);
       return {
         id: row.id,
         kind: row.kind,
         source: row.source,
         voxel: recipeVoxel(row),
         generate: () => contextual(row, generate),
-        ...(Object.hasOwn(inputsOf, row.kind) ? { inputs: () => ({ row, data: inputsOf[row.kind]!(row) }) } : {}),
+        ...(inputs === undefined ? {} : { inputs: () => ({ row, data: inputs() }) }),
       };
     }),
   );
