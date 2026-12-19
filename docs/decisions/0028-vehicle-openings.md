@@ -66,7 +66,9 @@ posed with it.
 **Export.** The GLB port node carries the metadata with `exit` turned as a direction with its part. The model's sidecar
 gains `openings`, in metres in the model frame, so a consumer reads the volume without walking the GLB. Placements
 carry the binding as authored, with closure ids suffixed; the game joins owner site, port and closure itself, and the
-export does not copy volumes into placements, since a copy could drift. `tools/manifest.mjs` describes both fields.
+export does not copy volumes into placements, since a copy could drift. The sidecar's `openings` is described in
+`tools/packages/thing-core/src/schema.ts`, `NeutralModelSchema`, and the binding in
+`tools/packages/thing-core/src/manifestSchema.ts`, `ManifestSchema`, on the vehicle's `path`.
 A consumer places an opening by composing the node chain to its port node, and the proof runs on the sidecar frame, so
 `tools/check-built.mjs` compares the two at each site's own placement, a far twin's reflection included
 (`tools/openingFrames.mjs`, `treeOpeningFrameFindings`).
