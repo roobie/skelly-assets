@@ -282,7 +282,7 @@ measured here:
 - A name with `:` (a part node) or `.` (a port node, a rigged joint) is rewritten; the original is in `userData.name`.
 - A part with several finishes loads as a `Group` whose child meshes carry no `userData`, so picking walks up to the
   group.
-- The `_EMISSIVE`, `_BONE`, `_CROWD_EMISSION`, `_CELL` and `_PAINT` attributes arrive lower-cased.
+- The `_EMISSIVE`, `_BONE`, `_CROWD_EMISSION`, `_CELL`, `_PAINT` and `_WEAR_REGION` attributes arrive lower-cased.
 
 A tidying stage added to the pipeline needs care here: the port nodes that carry only `extras` are what glTF
 Transform's `prune()` and `flatten()` remove, and gltfpack drops the `extras` on animations.
