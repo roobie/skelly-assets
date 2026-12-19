@@ -13,8 +13,10 @@ export type CartridgeTextResult =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly message: string };
 
-/** The text of the cartridge file `id` names under the repository at `root`, which a caller keys and parses. `root` has
- * no default, so that no reader takes a root its key does not hold. */
+/**
+ * The text of the cartridge file `id` names under the repository at `root`, which a caller keys and parses. `root` has
+ * no default, so that no reader takes a root its key does not hold.
+ */
 export const readCartridgeText = (id: string, root: string): CartridgeTextResult => {
   try {
     calibreSlug(id);

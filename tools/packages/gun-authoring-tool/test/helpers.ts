@@ -8,7 +8,7 @@ import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Motion } from '@skelly/motion/motion';
 import { CARTRIDGES, DESIGNS, REPO_ROOT } from '../src/cli/content.ts';
 import { calibreOf, type ExportFileResult, exportFileText } from '../src/cli/exportFile.ts';
-import { readCartridge } from '../src/cli/readCartridge.ts';
+import { parseCartridgeText, readCartridgeText } from '../src/cli/readCartridge.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { loadGunDesign } from '../src/gun/designLoader.ts';
 import type { PartItems } from '../src/gun/physical.ts';
@@ -24,18 +24,23 @@ export const cartridgeText = (id: string): string => readFileSync(join(CARTRIDGE
 
 /**
  * `exportFileText` with the cartridge the file's calibre names, when there is data for it: a design that is wrong in
- * itself is refused for that before a missing cartridge is.
+ * itself is refused for that before a missing or unreadable cartridge is.
  */
 export const exportDesignText = (
   ...[text, asset, metadata = {}, voxel]: Parameters<typeof exportFileText>
 ): ExportFileResult => {
-  const found = metadata.cartridge === undefined ? readCartridge(calibreOf(text), REPO_ROOT) : undefined;
-  return exportFileText(
+  const calibre = metadata.cartridge === undefined ? calibreOf(text) : undefined;
+  const found = calibre === undefined ? undefined : readCartridgeText(calibre, REPO_ROOT);
+  const parsed = found?.ok ? parseCartridgeText(found.text) : undefined;
+  const result = exportFileText(
     text,
     asset,
-    found?.ok && found.cartridge ? { ...metadata, cartridge: found.cartridge } : metadata,
+    parsed?.ok && parsed.cartridge ? { ...metadata, cartridge: parsed.cartridge } : metadata,
     voxel,
   );
+  return parsed?.ok === false && !result.ok && result.message.startsWith('calibre: no cartridge supplied')
+    ? { ok: false, message: `calibre: ${parsed.message}` }
+    : result;
 };
 
 export const expectWatertightMesh = (mesh: TriangleMesh, label = 'mesh'): number => {
