@@ -262,6 +262,8 @@ A thing's model entry likewise repeats its opening ports as `openings`, the clea
 through, and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build
 proves of it is in `docs/decisions/0028-vehicle-openings.md`.
 
+The source paths a consumer may rely on are listed in `tools/consumerPaths.mjs`, which says how they are held.
+
 The `.glb` files load in any engine or tool that reads glTF 2.0. Engine-specific sidecar files, such as Godot's
 `*.import`, are ignored here, so each game generates its own.
 
