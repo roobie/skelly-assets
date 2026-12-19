@@ -675,7 +675,7 @@ export function stillInstance(loaded, model) {
   return obj;
 }
 
-// ---- rigid posing: each vertex follows its body bone (TEXCOORD_1.x) ----
+// ---- rigid posing: each vertex follows its body bone (_BONE.x) ----
 
 /**
  * Vertex `v` of a flat array of xyz triples, which must hold it.
@@ -716,7 +716,7 @@ export function pose(scene, body, clip, time) {
   scene.traverse((o) => {
     if (!isMesh(o) || !o.geometry.userData.rest) return;
     const g = o.geometry,
-      bone = attributeOf(g, 'uv1').array,
+      bone = attributeOf(g, '_bone').array,
       /** @type {ArrayLike<number>} */
       rest = g.userData.rest,
       /** @type {ArrayLike<number>} */

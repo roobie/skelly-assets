@@ -253,7 +253,7 @@ test('a still creature stands in its first clip, on a copy of its geometry that 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(rest, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  geometry.setAttribute('uv1', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
+  geometry.setAttribute('_bone', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2));
   /** @type {Rig} */
   const body = { bones: [{ id: 'root', parent: null, head: [0, 0, 0], tail: [0, 1, 0] }] };
   const clips = { idle: { kind: 'pose', loop: true, frames: [{ root: [0, 2, 0], rotations: {} }] } };

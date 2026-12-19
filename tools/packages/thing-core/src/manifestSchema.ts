@@ -92,10 +92,10 @@ const RiggedSchema = pipe(
     'On a mob, the same GLB skinned to a joint per body bone, each clip of its clips file a glTF animation named by',
     "its path through the file: the GLB at path under pack, a pack of its own that depends on the mob's.",
     "A clip composed over another pose or a live clock is keyed over its stance's idle with side 1 at the mob's walk",
-    "speed, as each animation's extras.baked states, and the mesh's colour holds no emissive, which with the bone,",
-    'crowd emission, cell, paint and wear region data has an attribute of its own: _EMISSIVE, _BONE, _CROWD_EMISSION,',
-    "_CELL, _PAINT and _WEAR_REGION (a dressable body's index into its node's extras.wearRegions, as its sidecar's",
-    "wearRegions lists them, or zero where no garment hides the face; the plain GLB's TEXCOORD_5).",
+    "speed, as each animation's extras.baked states. The mesh's colour holds no emissive, which with the bone,",
+    'crowd emission, cell, paint and wear region data has an attribute of its own, in the plain GLB as in this one:',
+    "_EMISSIVE, _BONE, _CROWD_EMISSION, _CELL, _PAINT and _WEAR_REGION (a dressable body's index into its node's",
+    "extras.wearRegions, as its sidecar's wearRegions lists them, or zero where no garment hides the face).",
   ),
 );
 

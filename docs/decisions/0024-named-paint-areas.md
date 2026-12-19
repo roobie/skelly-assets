@@ -38,9 +38,9 @@ placement sites. A paintable surface takes no role shade, because a shade would 
 differ from what an export in that finish carries.
 
 Painted colour is the finish colour multiplied by the vertex's baked shade. A model intended to look flat bakes shade
-one. The shade is `TEXCOORD_4.y` on a crowd body and `_SHADE` on a material-surfaced model, which has `COLOR_0`
-instead where it has no `_SHADE`; when that attribute is absent, the consumer uses one. Keeping the surface variation
-as a separate multiplier preserves its look when a finish changes, without tinting the new finish by the old colour or
+one. The shade is `_PAINT.y` on a crowd body and `_SHADE` on a material-surfaced model, which has `COLOR_0` instead
+where it has no `_SHADE`; when that attribute is absent, the consumer uses one. Keeping the surface variation as a
+separate multiplier preserves its look when a finish changes, without tinting the new finish by the old colour or
 flattening every painted copy.
 
 Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
@@ -53,7 +53,7 @@ another row shape. Without a map it keeps its existing baked colours and file la
 cut material: the row boundary refuses those materials before either body or part export.
 
 An opted-in crowd body carries the area on each vertex because its single primitive has no separate material
-surfaces to mark. Its `TEXCOORD_4` is a float pair: x is zero for an unpainted vertex or a one-based index into the
+surfaces to mark. Its `_PAINT` is a float pair: x is zero for an unpainted vertex or a one-based index into the
 node's `extras.paintAreas`; y carries the original voxel shade factor, or one for an unpainted vertex. The GLB owns
 its ordered name table so changing a shared vocabulary's order cannot change what an index means. Existing vertex
 colours remain the fallback.

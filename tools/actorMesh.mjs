@@ -1,6 +1,6 @@
 // An actor's mesh at rest in the model frame (tools/actorFrame.mjs), as its GLBs carry it: the plain GLB a consumer
-// poses itself from the body and clips (tools/actorBake.mjs), and the rigged one (tools/actorRig.mjs), each laying
-// the same vertex data out under its own attribute names.
+// poses itself from the body and clips (tools/actorBake.mjs), and the rigged one (tools/actorRig.mjs), which lays the
+// same vertex data out under the same attribute names.
 /** @import { GlbBuilder } from './glb.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { BoneMesh } from './packages/mobgen/src/core/mesh.ts' */
@@ -151,6 +151,33 @@ const attributeFields = (name, data) => {
   if (name.startsWith('WEIGHTS_') && !(data instanceof Float32Array)) return { normalized: true };
   return {};
 };
+
+/**
+ * The attributes every GLB of an actor starts with: its shape and its colour, held to 0..1 as glTF holds a vertex colour.
+ * @param {Pick<ActorMesh, 'positions' | 'normals' | 'colors'>} mesh
+ * @returns {MeshAttribute[]}
+ */
+export const surfaceAttributes = ({ positions, normals, colors }) => [
+  ['POSITION', 'VEC3', positions],
+  ['NORMAL', 'VEC3', normals],
+  ['COLOR_0', 'VEC3', colors],
+];
+
+/**
+ * What the mesh carries beside its surface, each in an attribute of its own, as glTF names a custom one: the
+ * material's emissive, the bone and neighbour bone, the crowd emission and, where the body has them, a fused mass's
+ * cell, a painted body's paint and a dressable body's wear region.
+ * @param {Pick<ActorMesh, 'emissive' | 'bones' | 'crowdEmission' | 'cells' | 'paint' | 'wearRegion'>} mesh
+ * @returns {MeshAttribute[]}
+ */
+export const carriedAttributes = ({ emissive, bones, crowdEmission, cells, paint, wearRegion }) => [
+  ['_EMISSIVE', 'SCALAR', emissive],
+  ['_BONE', 'VEC2', bones],
+  ['_CROWD_EMISSION', 'VEC2', crowdEmission],
+  ...(cells ? [/** @type {MeshAttribute} */ (['_CELL', 'VEC2', cells])] : []),
+  ...(paint ? [/** @type {MeshAttribute} */ (['_PAINT', 'VEC2', paint])] : []),
+  ...(wearRegion ? [/** @type {MeshAttribute} */ (['_WEAR_REGION', 'VEC2', wearRegion])] : []),
+];
 
 /**
  * A triangle primitive of the attributes, in their order, and the mesh's indices, its accessors added to `glb`.
