@@ -162,7 +162,7 @@ const itemOptions = pipe(
  * catalogue, and its key is made of them: the materials it draws are in the code's closure, as the finishes they come
  * from are imported.
  */
-const itemKind = ({ items, ...settings }: Catalogue) => {
+const itemKind = ({ items, ...catalogueSettings }: Catalogue) => {
   const byId = new Map(items.map((item) => [item.id, item]));
   return keyedKind(
     (row: RecipeRow) => {
@@ -171,9 +171,9 @@ const itemKind = ({ items, ...settings }: Catalogue) => {
       if (!item) {
         throw new Error(`Unknown tool item ${row.source}`);
       }
-      return { options, item, settings };
+      return { options, item, settings: catalogueSettings };
     },
-    (row, { options, item }) => {
+    (row, { options, item, settings }) => {
       if (options.mass !== item.exportMass) {
         throw new Error(`Recipe mass ownership differs from tool item ${row.source}`);
       }
