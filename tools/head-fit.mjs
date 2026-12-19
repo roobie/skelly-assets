@@ -2,8 +2,8 @@
 // (models/head-seats.libsonnet). The game draws both from these models, so a shell that dips into the hair here lets
 // the hair show through it in the game; the consumer holds the worn shells to the same rule:
 // https://github.com/roobie/skelly, `packages/deadvox/test/playerFigure.test.ts`, `wearOnFigure`.
-// And check that each piece enclosing the head (models/head-meets.libsonnet) meets it as that list says, clearing or
-// hiding it, seated by its brow anchor as the showcase dresses it; a piece seated so that no list names it would go
+// And check that each piece drawn to hold the head (models/head-meets.libsonnet) meets it as that list says, clearing
+// or hiding it, seated by its brow anchor as the showcase dresses it; a piece seated so that no list names it would go
 // unchecked, so that is a finding too.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from '../site/clearance.mjs' */
@@ -83,8 +83,8 @@ function sunkFindings(head, points, model) {
 }
 
 /**
- * The seat findings of every seated shell in a built tree, whose manifest is `manifest`; `seats` is where the game wears
- * each. An empty table is a finding, so the check never passes having checked nothing.
+ * The seat findings of every seated shell in a built tree, whose manifest is `manifest`; `seats` is where the game
+ * wears each. An empty table is a finding, so the check never passes having checked nothing.
  * @param {string} built
  * @param {{ models: readonly BuiltModel[] }} manifest
  * @param {string} [root]
@@ -166,7 +166,7 @@ export function meetsFindings({ head, headBrow, meshes, brow, meets, model }) {
  * a model worn by its brow anchor (`models`, the manifest's) that has one and that `named` (every list's ids) leaves
  * out would go unchecked, and a piece `listed` names that has no brow anchor cannot be seated. A model worn by its
  * brow anchor that has none goes unseen here by design: nothing seats it by its brow, so nothing says it meets the
- * head, and keeping an anchor on every piece that encloses the head is the authoring's to keep.
+ * head, and keeping an anchor on every piece drawn to hold the head is the authoring's to keep.
  * @param {readonly { id: string; wornOn?: WornOn | undefined }[]} models
  * @param {(id: string) => { brow?: Vec3 | undefined }} anchorsOf
  * @param {readonly string[]} listed

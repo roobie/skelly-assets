@@ -1,6 +1,6 @@
 // The source paths of this repository that skelly, a consumer, reads directly because no `exports` map declares them.
 // A listed path moves only with a change note: tools/test/consumer-paths.test.mjs fails when one is missing, loses a
-// listed name or stops evaluating, and tools/changelog.mjs makes a change to this list require a note, even from a PR
+// listed name or stops evaluating, and tools/changelog.mjs makes a change to this file require a note, even from a PR
 // labelled no-changelog. An unlisted path is the importer's risk. A trailing slash marks a folder; a Jsonnet file must
 // evaluate and holds the `fields` consumers read; a module holds the `exports` they import.
 

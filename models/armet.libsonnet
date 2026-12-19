@@ -30,7 +30,7 @@ local drawn(f) =
       round(h.dome('crown', 'plate', r, crownHt, 0.014, 'y', [0, crownBase, 0])),
       round(h.cylinder('brim', 'trim', 'y', r + 0.007, rim - 0.015, rim)),
       h.box('comb', 'trim', [-0.012, rim, -(r - 0.015)], [0.012, rim + 0.055, r - 0.025]),
-      // Pointed visor, hinged at the sides, over a pale slit.
+      // Pointed visor, hinged at the sides, over a rubber-black eye slit.
       h.prism('visor', 'plate', 'x', [
         [y(0.15), r - 0.02],
         [y(0.25), r - 0.02],

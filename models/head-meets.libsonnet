@@ -1,6 +1,6 @@
-// Every rigid head piece that encloses the head, its walls running round the head's sides and back, closed or open at
-// the face: each is drawn to hold the head (worn-fit.libsonnet, `headStretch`) and worn by its brow anchor as the
-// showcase dresses it (models/dolls/player/doll.libsonnet). Each names how it meets the player bust's head, which
+// Every head piece drawn to hold the head (worn-fit.libsonnet, `headStretch`) and worn by its brow anchor as the
+// showcase dresses it (models/dolls/player/doll.libsonnet); other rigid pieces that enclose the head, a galea or a
+// conical helm for one, are drawn as authored and are not named. Each names how it meets the player bust's head, which
 // tools/head-fit.mjs holds it to: 'clear', a hollow shell none of whose surface may lie inside the head; 'hide', a
 // solid piece the head fills, so none of the head may show outside it; 'cap', a solid piece over the crown, which
 // hides the head above the hairline and leaves the face open. A piece that hangs parts below where it meets the head,

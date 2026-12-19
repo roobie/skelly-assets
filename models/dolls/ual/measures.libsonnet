@@ -44,7 +44,9 @@ local bust = {
   'trapeziusDrop', 'deltoidCrown', 'deltoidRadius', 'neckWidth', 'neckHeight',
 ]) + the(playerBust, [
   'chestLowShare', 'headWidth', 'headHeight', 'headDepth', 'jawHeight', 'torsoChamfer', 'chestChamfer', 'eyeShare',
-  'earOut', 'earDrop', 'earBack', 'earHalfHeight', 'earHalfDepth', 'noseOut', 'noseHalfWidth', 'noseDrop', 'noseBridgeRise', 'hairCover', 'hairThickness', 'fringeDrop', 'fringeRise', 'facePower', 'hairSweep', 'hairRise', 'hairCrownShare', 'hairCrownBack',
+  'earOut', 'earDrop', 'earBack', 'earHalfHeight', 'earHalfDepth', 'noseOut', 'noseHalfWidth', 'noseDrop',
+  'noseBridgeRise', 'hairCover', 'hairThickness', 'fringeDrop', 'fringeRise', 'facePower', 'hairSweep', 'hairRise',
+  'hairCrownShare', 'hairCrownBack',
   'hairLayerCount',
 ]);
 
