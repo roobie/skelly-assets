@@ -24,6 +24,7 @@ import {
   tuple,
 } from 'valibot';
 import { BuildingReaderSchema } from './building.ts';
+import { CALIBRE_ID_PATTERN } from './idPattern.ts';
 import { CoversSchema, LabelSchema, SoleLiftSchema, SURFACE_ENTRIES } from './modelFields.ts';
 import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
@@ -36,7 +37,6 @@ export { MotionSchema, OpenAngleSchema, StopsSchema } from './motionSchema.ts';
 export { ID_PATTERN, Id, Name } from './schemaPrimitives.ts';
 export { ModelPointSchema };
 
-const CALIBRE_ID_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 export const CalibreId = pipe(string(), regex(CALIBRE_ID_PATTERN, 'must be a cartridge-data id'));
 
 export { type FirearmPrimitives, firearmModelSchema } from './firearmModelSchema.ts';

@@ -1,11 +1,10 @@
+import { CALIBRE_ID_PATTERN } from '@skelly/thing-core/id-pattern';
 import type { GlbAssetIdentity } from '@skelly/thing-export/exportTypes.ts';
 
 /**
  * Convert a source cartridge id to the restricted deadvox model/file slug.
  * The original id remains in `calibre`; this is only for model ids and paths.
  */
-const CALIBRE_ID_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
-
 export const calibreSlug = (id: string): string => {
   if (!CALIBRE_ID_PATTERN.test(id)) {
     throw new Error(`invalid cartridge id for a model slug: ${JSON.stringify(id)}`);
