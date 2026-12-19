@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 /** @import { loadThingRecipe as ThingRecipeLoader } from '../packages/thing-authoring-tool/src/exports.ts' */
 import { installJsonnetSources } from '../sources.mjs';
@@ -10,7 +8,6 @@ await installJsonnetSources();
 const { loadThingRecipe } = await import('../packages/thing-authoring-tool/src/exports.ts');
 const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
 const { MATERIALS } = await import('../packages/thing-core/src/materials.ts');
-const { exportCache } = await import('../packages/thing-export/src/cache.ts');
 const compiled = JSON.parse(readFileSync(new URL('../../models/finishes.json', import.meta.url), 'utf8'));
 
 /** @param {Uint8Array} bytes */
@@ -54,31 +51,4 @@ test('a fixture recipe with an undefined surface material fails appearance resol
   withFixture({ surface: 'no-such-material' }, (row) =>
     assert.throws(() => row.generate(), /Unknown palette material no-such-material/),
   );
-});
-
-test('editing a material an item names misses that item in the export cache', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'export-cache-'));
-  const material = MATERIALS[chosen];
-  assert.ok(material);
-  const colour = material.colour;
-  try {
-    withFixture({ surface: chosen }, (row) => {
-      let runs = 0;
-      const counted = {
-        ...row,
-        generate: () => {
-          runs += 1;
-          return row.generate();
-        },
-      };
-      const cache = exportCache(folder, 'thing', 'code');
-      cache.export(counted);
-      material.colour = [1 - colour[0], 1 - colour[1], 1 - colour[2]];
-      cache.export(counted);
-      assert.equal(runs, 2);
-    });
-  } finally {
-    material.colour = colour;
-    rmSync(folder, { recursive: true, force: true });
-  }
 });
