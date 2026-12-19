@@ -133,6 +133,18 @@ export const attributeOf = ({ attributes }, name) => {
 
 // ---- loading ----
 
+// A painted severed part's colour is its shade clamped to 0..1, which glTF holds a vertex colour to, and `_SHADE` is
+// the exact shade, which the light shades exceed. Vertex colours multiply the finish, so the exact shade replaces the
+// colour and a repainted part keeps its highlights, as a game multiplying by `_SHADE` shows it.
+/** @param {THREE.BufferGeometry} geometry */
+export function carryShade(geometry) {
+  const shade = geometry.attributes._shade;
+  if (!shade) return;
+  const rgb = new Float32Array(shade.count * 3);
+  for (let v = 0; v < shade.count; v++) rgb.fill(shade.getX(v), v * 3, v * 3 + 3);
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+}
+
 const loader = new GLTFLoader();
 /** @type {Map<string, Promise<Loaded>>} */
 const cache = new Map();
@@ -175,6 +187,7 @@ function load(model) {
         if (!isMesh(o)) return;
         const g = o.geometry;
         triangles += (g.index ? g.index.count : attributeOf(g, 'position').count) / 3;
+        carryShade(g);
         // A primitive with no material gets glTF's default, fully metallic; vertex-coloured mobs want a matte one.
         if (
           g.attributes.color &&
@@ -662,7 +675,7 @@ export function stillInstance(loaded, model) {
   return obj;
 }
 
-// ---- rigid posing: each vertex follows its body bone (TEXCOORD_1.x) ----
+// ---- rigid posing: each vertex follows its body bone (_BONE.x) ----
 
 /**
  * Vertex `v` of a flat array of xyz triples, which must hold it.
@@ -703,7 +716,7 @@ export function pose(scene, body, clip, time) {
   scene.traverse((o) => {
     if (!isMesh(o) || !o.geometry.userData.rest) return;
     const g = o.geometry,
-      bone = attributeOf(g, 'uv1').array,
+      bone = attributeOf(g, '_bone').array,
       /** @type {ArrayLike<number>} */
       rest = g.userData.rest,
       /** @type {ArrayLike<number>} */

@@ -1213,8 +1213,8 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
     const pos = present(geometry.getAttribute('position'), 'the glb has positions');
     const nor = present(geometry.getAttribute('normal'), 'the glb has normals');
     const color = present(geometry.getAttribute('color'), 'the glb has colors');
-    const bone = present(geometry.getAttribute('uv1'), 'the glb has bone owners');
-    const emission = present(geometry.getAttribute('uv2'), 'the glb has emission');
+    const bone = present(geometry.getAttribute('_bone'), 'the glb has bone owners');
+    const emission = present(geometry.getAttribute('_crowd_emission'), 'the glb has emission');
     const indices = present(geometry.index, 'the glb is indexed');
     /** @type {unknown} */
     const bonesNamed = node.userData.bones;
@@ -1336,7 +1336,7 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
       assert(!Object.hasOwn(body.animation, 'death'));
     }
     if (model === 'fused-mass') {
-      const cell = present(geometry.getAttribute('uv3'), 'a fused mass glb has cell indices');
+      const cell = present(geometry.getAttribute('_cell'), 'a fused mass glb has cell indices');
       assert.equal(cell.count, pos.count);
       /** @type {Map<number, number>} */
       const filled = new Map();
@@ -1351,7 +1351,7 @@ test('pose fixture rows bake nested GLBs and JSON with matching bone, emission, 
           assert.equal(filled.get(index), bone.getX(v) + 1);
         }
       }
-    } else assert.equal(geometry.getAttribute('uv3'), undefined);
+    } else assert.equal(geometry.getAttribute('_cell'), undefined);
   }
   assert(sawCharged && sawEmission);
 });
@@ -1775,20 +1775,20 @@ test('opted-in actor vertices carry their own area table and shade without chang
     const before = read(unpainted);
     const after = read(painted);
     assert(!Object.hasOwn(present(glbItem(before.json.nodes, 0, 'node').extras, 'the node has extras'), 'paintAreas'));
-    assert(!Object.hasOwn(before.primitive.attributes, 'TEXCOORD_4'));
+    assert(!Object.hasOwn(before.primitive.attributes, '_PAINT'));
     for (const name of Object.keys(before.primitive.attributes))
       assert.deepEqual(after.attribute(name), before.attribute(name), name);
     assert.deepEqual(
       glbAccessor(painted, after.json, present(after.primitive.indices, 'the painted primitive is indexed')),
       glbAccessor(unpainted, before.json, present(before.primitive.indices, 'the plain primitive is indexed')),
     );
-    const accessor = glbItem(after.json.accessors, after.accessorOf('TEXCOORD_4'), 'accessor');
+    const accessor = glbItem(after.json.accessors, after.accessorOf('_PAINT'), 'accessor');
     assert.equal(accessor.type, 'VEC2');
     assert.equal(accessor.componentType, 5126);
     assert.equal(accessor.count, glbItem(before.json.accessors, before.accessorOf('POSITION'), 'accessor').count);
     const areas = present(glbItem(after.json.nodes, 0, 'node').extras?.paintAreas, 'the painted node names its areas');
     assert.equal(new Set(areas).size, areas.length);
-    const values = after.attribute('TEXCOORD_4');
+    const values = after.attribute('_PAINT');
     let vertex = 0;
     /** @type {Set<number>} */
     const seenShades = new Set();
@@ -1820,14 +1820,14 @@ test('opted-in actor vertices carry their own area table and shade without chang
     const loadedAreas = loadedNode.userData.paintAreas;
     assert.deepEqual(loadedAreas, areas);
     assert.deepEqual(
-      Array.from(present(loadedNode.geometry.getAttribute('texcoord_4'), 'the glb has paint').array),
+      Array.from(present(loadedNode.geometry.getAttribute('_paint'), 'the glb has paint').array),
       values,
     );
     // Type identity is not part of the geometry contract; indices and their table are.
     const anotherType = bake({ ...plain, fused, paint, type: 'another' }, meshes);
     assert.deepEqual(anotherType, painted);
     const changed = read(bake({ ...plain, fused, paint: { areas: { ...paint.areas, tuft: 'skin' } } }, meshes));
-    assert.notDeepEqual(changed.attribute('TEXCOORD_4'), values, 'different indices cannot merge as equal geometry');
+    assert.notDeepEqual(changed.attribute('_PAINT'), values, 'different indices cannot merge as equal geometry');
   }
 });
 

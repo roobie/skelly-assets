@@ -46,10 +46,13 @@ const toCut = (colour) => perAxis((a) => colour[a] + (CUT_FACE.color[a] - colour
 /**
  * One part's GLB: the faces of the part's bone meshes that face out of it, one primitive per catalogue material the
  * plan draws its mobgen materials and its cut faces as, named by it so a consumer classes its wear as it does any drawn
- * model's. Painted groups also separate source materials so their colour can live in the material while COLOR_0
- * carries only voxel shade. A face between two bones of the part lies inside it and is left out. Only a face on the cut bone's parent,
- * or on a bone already cut away below, is a cut: another bone the part merely touches, such as a hanging hand against a
- * thigh, leaves skin there. Unpainted and cut colours stay in the vertices; the origin is the part's centre of mass.
+ * model's. Painted groups also separate source materials so their colour can live in the material while COLOR_0 carries
+ * only voxel shade, clamped to the 0..1 glTF holds a vertex colour to, and `_SHADE` carries the shade itself, which the
+ * light shades exceed (SHADE_FACTORS): a repainted part multiplies its finish by `_SHADE`, as a painted actor does by
+ * its `_PAINT` shade (tools/actorMesh.mjs). A face between two bones of the part lies inside it and is left out. Only a
+ * face on the cut bone's parent, or on a bone already cut away below, is a cut: another bone the part merely touches,
+ * such as a hanging hand against a thigh, leaves skin there. Unpainted and cut colours stay in the vertices; the origin
+ * is the part's centre of mass.
  * @param {string} id
  * @param {Pick<Realized, 'meshes' | 'voxels' | 'body'>} realized
  * @param {ReadonlySet<number>} subtree
@@ -66,7 +69,7 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       throw new Error(`models/mobs.json severed: materials does not draw ${name}, a material of ${id}`);
     return drawn;
   };
-  /** @typedef {{ name: string; colour: Vec3; positions: number[]; normals: number[]; colours: number[]; indices: number[]; seen: Map<string, number>; area: string | undefined }} Group */
+  /** @typedef {{ name: string; colour: Vec3; positions: number[]; normals: number[]; colours: number[]; shades: number[]; indices: number[]; seen: Map<string, number>; area: string | undefined }} Group */
   /** @type {Map<string, Group>} */
   const groups = new Map();
   /** @type {Map<string, string | undefined>} */
@@ -106,6 +109,7 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
           positions: [],
           normals: [],
           colours: [],
+          shades: [],
           indices: [],
           seen: new Map(),
           area,
@@ -127,7 +131,8 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
           if (!drawn) throw new Error(`severed part mesh: the body has no material ${material}`);
           if (area !== undefined) {
             const shade = itemAt(SHADE_FACTORS, shadeOf(byte), 'shade');
-            group.colours.push(shade, shade, shade);
+            group.colours.push(Math.min(1, shade), Math.min(1, shade), Math.min(1, shade));
+            group.shades.push(shade);
           } else {
             const colour = shaded(drawn.color, byte);
             group.colours.push(...(cut ? toCut(colour) : colour));
@@ -146,11 +151,13 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
   const primitives = drawn.map(([, group], material) => {
     const first = arrays.length;
     const position = new Float32Array(group.positions);
+    const painted = group.area !== undefined;
     arrays.push(
       position,
       new Float32Array(group.normals),
       new Float32Array(group.colours),
       new Uint32Array(group.indices),
+      ...(painted ? [new Float32Array(group.shades)] : []),
     );
     const count = group.colours.length / 3;
     accessors.push(
@@ -158,9 +165,10 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
       { bufferView: first + 1, componentType: 5126, count, type: 'VEC3' },
       { bufferView: first + 2, componentType: 5126, count, type: 'VEC3' },
       { bufferView: first + 3, componentType: 5125, count: group.indices.length, type: 'SCALAR' },
+      ...(painted ? [{ bufferView: first + 4, componentType: 5126, count, type: 'SCALAR' }] : []),
     );
     return {
-      attributes: { POSITION: first, NORMAL: first + 1, COLOR_0: first + 2 },
+      attributes: { POSITION: first, NORMAL: first + 1, COLOR_0: first + 2, ...(painted ? { _SHADE: first + 4 } : {}) },
       indices: first + 3,
       material,
       mode: 4,

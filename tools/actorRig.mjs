@@ -10,14 +10,14 @@
 // Blender export lays them out: raylib reads the root joint's parent without asking whether it has one.
 //
 // A generic player reads every standard attribute for what glTF says it is, so the colour is only colour and the
-// data the plain GLB packs into its alpha and texture coordinates go under names of the application's own: alpha
-// would read the emissive as see-through, and a second UV set would read bone indices.
+// data that is not one goes under names of the application's own, in the plain GLB as here: alpha would read the
+// emissive as see-through, and a second UV set would read bone indices.
 /** @import { Bone } from './packages/mobgen/src/core/body.ts' */
 /** @import { Vec3 } from './packages/mobgen/src/core/math.ts' */
-/** @import { ActorMesh, MeshAttribute } from './actorMesh.mjs' */
+/** @import { ActorMesh } from './actorMesh.mjs' */
 /** @import { Timeline } from './actorRigClips.mjs' */
 /** @import { GlbBuilder } from './glb.mjs' */
-import { GLB_ASSET, meshNode, meshPrimitive } from './actorMesh.mjs';
+import { carriedAttributes, GLB_ASSET, meshNode, meshPrimitive, surfaceAttributes } from './actorMesh.mjs';
 import { glbBuilder } from './glb.mjs';
 
 // A consumer that reads names into fixed buffers (raylib keeps 31 bytes of an animation's, in its `name[32]`) would
@@ -198,17 +198,10 @@ export function riggedGlb(id, bones, mesh, timelines) {
   const primitive = meshPrimitive(
     glb,
     [
-      ['POSITION', 'VEC3', mesh.positions],
-      ['NORMAL', 'VEC3', mesh.normals],
-      ['COLOR_0', 'VEC3', mesh.colors],
+      ...surfaceAttributes(mesh),
       ['JOINTS_0', 'VEC4', joints],
       ['WEIGHTS_0', 'VEC4', weights],
-      ['_EMISSIVE', 'SCALAR', mesh.emissive],
-      ['_BONE', 'VEC2', mesh.bones],
-      ['_CROWD_EMISSION', 'VEC2', mesh.crowdEmission],
-      ...(mesh.cells ? [/** @type {MeshAttribute} */ (['_CELL', 'VEC2', mesh.cells])] : []),
-      ...(mesh.paint ? [/** @type {MeshAttribute} */ (['_PAINT', 'VEC2', mesh.paint])] : []),
-      ...(mesh.wearRegion ? [/** @type {MeshAttribute} */ (['_WEAR_REGION', 'VEC2', mesh.wearRegion])] : []),
+      ...carriedAttributes(mesh),
     ],
     mesh.indices,
   );

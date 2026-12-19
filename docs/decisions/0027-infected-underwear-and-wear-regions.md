@@ -46,9 +46,9 @@ leaves them out, as it leaves out the faces toward its own subtree.
 
 **The export carries the table and the index.** A dressable body's sidecar lists its regions in order
 (`tools/actorBody.mjs`, `actorBody`, `wearRegions`), its mesh node names them in `extras.wearRegions`, and each vertex
-holds a one-based index into them, or zero where nothing hides it, as `TEXCOORD_5` in the plain GLB and `_WEAR_REGION`
-in the rigged one (`tools/actorBake.mjs`, `actorGlb`; `tools/actorRig.mjs`, `riggedGlb`). The index and the paint
-index are separate attributes, since a vertex has both.
+holds a one-based index into them, or zero where nothing hides it, as `_WEAR_REGION` in both GLBs
+(`tools/actorBake.mjs`, `actorGlb`; `tools/actorRig.mjs`, `riggedGlb`). The index and the paint index are separate
+attributes, since a vertex has both.
 
 ## Consequences
 

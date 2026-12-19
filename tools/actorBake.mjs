@@ -1,6 +1,6 @@
 /** @import { Clips } from './actorFrame.mjs' */
 /** @import { Figure } from './actorFigure.mjs' */
-/** @import { ActorMesh, MeshAttribute } from './actorMesh.mjs' */
+/** @import { ActorMesh } from './actorMesh.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { Realized } from './packages/mobgen/src/core/generate.ts' */
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
@@ -8,7 +8,7 @@ import { actorBody } from './actorBody.mjs';
 import { acidClips, creatureClips, fusedClips, humanoidClips, leaperClips, walkerClips } from './actorClips.mjs';
 import { figureFor } from './actorFigure.mjs';
 import { fileBody, fileClips } from './actorFrame.mjs';
-import { actorMesh, GLB_ASSET, meshNode, meshPrimitive } from './actorMesh.mjs';
+import { actorMesh, carriedAttributes, GLB_ASSET, meshNode, meshPrimitive, surfaceAttributes } from './actorMesh.mjs';
 import { riggedGlb } from './actorRig.mjs';
 import { rigTimelines } from './actorRigClips.mjs';
 import { moveClips, nestedClips } from './clipPaths.mjs';
@@ -32,34 +32,15 @@ const clipEmitters = {
 };
 
 /**
- * The plain GLB: the mesh at rest under one node, which a consumer poses from the body and clips itself. Its colour
- * carries the material's emissive in alpha, its bone and neighbour bone are TEXCOORD_1, its crowd emission
- * TEXCOORD_2, a fused mass's cell TEXCOORD_3, a painted body's paint TEXCOORD_4 and a dressable body's wear region
- * TEXCOORD_5.
+ * The plain GLB: the mesh at rest under one node, which a consumer poses from the body and clips itself. It is the
+ * rigged GLB without its skin (tools/actorRig.mjs), so it holds the same attributes.
  * @param {string} id
  * @param {Pick<Realized, 'body'>} realized
  * @param {ActorMesh} mesh
  */
 export function actorGlb(id, realized, mesh) {
   const glb = glbBuilder();
-  const colors = new Float32Array(mesh.emissive.length * 4);
-  mesh.emissive.forEach((emissive, v) => {
-    colors.set([...mesh.colors.subarray(v * 3, v * 3 + 3), emissive], v * 4);
-  });
-  const primitive = meshPrimitive(
-    glb,
-    [
-      ['POSITION', 'VEC3', mesh.positions],
-      ['NORMAL', 'VEC3', mesh.normals],
-      ['COLOR_0', 'VEC4', colors],
-      ['TEXCOORD_1', 'VEC2', mesh.bones],
-      ['TEXCOORD_2', 'VEC2', mesh.crowdEmission],
-      ...(mesh.cells ? [/** @type {MeshAttribute} */ (['TEXCOORD_3', 'VEC2', mesh.cells])] : []),
-      ...(mesh.paint ? [/** @type {MeshAttribute} */ (['TEXCOORD_4', 'VEC2', mesh.paint])] : []),
-      ...(mesh.wearRegion ? [/** @type {MeshAttribute} */ (['TEXCOORD_5', 'VEC2', mesh.wearRegion])] : []),
-    ],
-    mesh.indices,
-  );
+  const primitive = meshPrimitive(glb, [...surfaceAttributes(mesh), ...carriedAttributes(mesh)], mesh.indices);
   return glb.write({
     asset: GLB_ASSET,
     scene: 0,

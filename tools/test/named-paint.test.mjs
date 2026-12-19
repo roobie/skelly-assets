@@ -55,7 +55,7 @@ const drawnAt = (group, index) => {
   return { geometry: mesh.geometry, material: mesh.material };
 };
 
-test('painted part primitives carry source colour in the material and unclamped shade alone in vertices', async () => {
+test('painted part primitives carry source colour in the material, a clamped shade in COLOR_0 and the unclamped shade in _SHADE', async () => {
   const { installJsonnetSources } = await import('../sources.mjs');
   await installJsonnetSources();
   const { partGlb } = await import('../severedPartBake.mjs');
@@ -124,10 +124,12 @@ test('painted part primitives carry source colour in the material and unclamped 
       assert.equal(material.name, lookup(materials, source, 'finish'));
       assert.equal(material.extras.paintable, lookup(paint.areas, source, 'paint area'));
       assert(colour.some((v) => v !== 1));
+      const exact = glbAccessor(painted, after, lookup(primitive.attributes, '_SHADE', 'attribute'));
+      assert.equal(exact.length * 3, values.length);
       for (let i = 0; i < values.length; i += 3) {
-        const shade = itemAt(values, i);
-        assert.equal(values[i + 1], shade);
-        assert.equal(values[i + 2], shade);
+        const shade = itemAt(exact, i / 3);
+        const clamped = Math.min(1, shade);
+        assert.deepEqual([values[i], values[i + 1], values[i + 2]], [clamped, clamped, clamped]);
         assert(SHADE_FACTORS.some((s) => Math.fround(s) === shade));
         shades.add(shade);
         if (colour.some((v) => v * shade > 1)) brighter++;
@@ -150,7 +152,7 @@ test('painted part primitives carry source colour in the material and unclamped 
   }
   assert.deepEqual([...paintedSources].sort(), Object.keys(paint.areas).sort());
   assert.deepEqual([...shades].sort(), SHADE_FACTORS.map(Math.fround).sort());
-  assert(brighter > 0, 'unclamped bright shade must be exercised');
+  assert(brighter > 0, 'a shade above 1 must be exercised');
   assert(unpainted > 0, 'unpainted and cut groups must be exercised');
 });
 

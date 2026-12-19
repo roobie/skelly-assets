@@ -37,10 +37,11 @@ with a library entry that many unrelated surfaces share. Later repainting need n
 placement sites. A paintable surface takes no role shade, because a shade would make the swapped library material
 differ from what an export in that finish carries.
 
-Painted colour is the finish colour multiplied by the vertex's baked shade. A model intended to look flat bakes
-shade one. The shade is `TEXCOORD_4.y` on a crowd body and `COLOR_0` on a material-surfaced model; when that attribute
-is absent, the consumer uses one. Keeping the surface variation as a separate multiplier preserves its look when a
-finish changes, without tinting the new finish by the old colour or flattening every painted copy.
+Painted colour is the finish colour multiplied by the vertex's baked shade. A model intended to look flat bakes shade
+one. The shade is `_PAINT.y` on a crowd body and `_SHADE` on a material-surfaced model, which has `COLOR_0` instead
+where it has no `_SHADE`; when that attribute is absent, the consumer uses one. Keeping the surface variation as a
+separate multiplier preserves its look when a finish changes, without tinting the new finish by the old colour or
+flattening every painted copy.
 
 Rows differing only in paint remain one shared model, with colours seeded at their sites. This replaces the former
 vehicle-paint decision: the same ownership applies to every model that declares an area, not only vehicle panels.
@@ -52,7 +53,7 @@ another row shape. Without a map it keeps its existing baked colours and file la
 cut material: the row boundary refuses those materials before either body or part export.
 
 An opted-in crowd body carries the area on each vertex because its single primitive has no separate material
-surfaces to mark. Its `TEXCOORD_4` is a float pair: x is zero for an unpainted vertex or a one-based index into the
+surfaces to mark. Its `_PAINT` is a float pair: x is zero for an unpainted vertex or a one-based index into the
 node's `extras.paintAreas`; y carries the original voxel shade factor, or one for an unpainted vertex. The GLB owns
 its ordered name table so changing a shared vocabulary's order cannot change what an index means. Existing vertex
 colours remain the fallback.
@@ -64,12 +65,13 @@ chosen outfit items, not to the kind's body finish set, so a body that bakes clo
 that map (`docs/decisions/0027-infected-underwear-and-wear-regions.md`). Body paint does not provide clothing, armour,
 loot or garment coverage.
 
-A cut part marks its finish materials with the same area names as its source body. Each finish group must have one
-area, including whether it is unpainted, because one material cannot selectively repaint two surfaces within it.
-Cut faces and gore remain unmarked; a flesh chunk marks only its skin underside. Parts use the ordinary thing
-paint contract, not the body's vertex attribute. Each painted part primitive keeps one source colour in its material
-and the voxel shade alone in all three `COLOR_0` channels, without clamping the multiplier. Unpainted and cut groups
-keep their baked vertex colours under a white material. Thing models with no colour attribute have shade one.
+A cut part marks its finish materials with the same area names as its source body. Each finish group must have one area,
+including whether it is unpainted, because one material cannot selectively repaint two surfaces within it. Cut faces and
+gore remain unmarked; a flesh chunk marks only its skin underside. Parts use the ordinary thing paint contract, not the
+body's vertex attribute. Each painted part primitive keeps one source colour in its material and the voxel shade alone
+in all three `COLOR_0` channels, clamped to one as glTF holds a vertex colour to, and the exact shade, which the light
+shades exceed, in `_SHADE`. Unpainted and cut groups keep their baked vertex colours under a white material. Thing
+models with no colour attribute have shade one.
 
 A gun design opts in through its own list of paintable finish slots, since a gun's slots (metal, furniture, accent)
 belong to the whole gun rather than to one part. A slot is paintable only if it is a shared area, so wood or polymer

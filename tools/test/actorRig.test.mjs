@@ -426,7 +426,7 @@ for (const id of MOBS) {
     });
 
   // A consumer that switches to the rigged GLB keeps every vertex datum the plain one gave it, paint included.
-  test(`the rigged ${id} carries the plain GLB's vertex data under its own names`, () => {
+  test(`the rigged ${id} carries the plain GLB's vertex data`, () => {
     /** @param {Buffer} glb */
     const attributes = (glb) => {
       const gltf = glbJson(glb);
@@ -444,20 +444,8 @@ for (const id of MOBS) {
     };
     const plain = attributes(baked.plain);
     const rig = attributes(rigged);
-    const { COLOR_0, TEXCOORD_1, TEXCOORD_2, TEXCOORD_3, TEXCOORD_4, TEXCOORD_5, ...shared } = plain.data;
-    const colour = present(COLOR_0, 'the plain GLB has COLOR_0');
-    const named = {
-      ...shared,
-      COLOR_0: colour.filter((_, i) => i % 4 !== 3),
-      _EMISSIVE: colour.filter((_, i) => i % 4 === 3),
-      _BONE: present(TEXCOORD_1, 'the plain GLB has TEXCOORD_1'),
-      _CROWD_EMISSION: present(TEXCOORD_2, 'the plain GLB has TEXCOORD_2'),
-      ...(TEXCOORD_3 ? { _CELL: TEXCOORD_3 } : {}),
-      ...(TEXCOORD_4 ? { _PAINT: TEXCOORD_4 } : {}),
-      ...(TEXCOORD_5 ? { _WEAR_REGION: TEXCOORD_5 } : {}),
-    };
     const { JOINTS_0, WEIGHTS_0, ...carried } = rig.data;
-    assert.deepEqual(carried, named);
+    assert.deepEqual(carried, plain.data);
     assert.deepEqual(rig.indices, plain.indices);
     assert.deepEqual(rig.extras, plain.extras);
   });
@@ -479,7 +467,7 @@ for (const id of MOBS) {
       const regions = body.wearRegions ?? [];
       assert.ok(regions.length > 0);
       for (const { glb, attribute } of [
-        { glb: baked.plain, attribute: 'TEXCOORD_5' },
+        { glb: baked.plain, attribute: '_WEAR_REGION' },
         { glb: rigged, attribute: '_WEAR_REGION' },
       ]) {
         const gltf = glbJson(glb);
