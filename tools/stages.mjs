@@ -283,9 +283,7 @@ export const STAGES = [
       const store = mobs.mobStore(cache);
       if (shard !== undefined) {
         const mine = shardUnits(wanted, shard);
-        const reused = mine.filter(
-          (row) => mobs.storedMob(store, mobs.mobInputs(row, plans.get(row.id))).reused,
-        ).length;
+        const reused = mine.filter((row) => mobs.storedMob(store, mobs.mobTask(row, plans.get(row.id))).reused).length;
         log(mobs.mobCacheReport(reused, mine.length));
         return { claims, files: [], modelRecords: [] };
       }
@@ -351,7 +349,7 @@ export const STAGES = [
     },
   }),
   // What a build by id can build: the roster's rows, or every row of the roster source when ids are asked for, and every
-  // recipe row. Read from the rows alone, so a build of one id does no row's tasks.
+  // recipe row. Read from the rows alone, so a build of one id does no row's jobs.
   stage({
     name: 'rowClaims',
     takes: [],
@@ -390,14 +388,14 @@ export const STAGES = [
       const tools = await recipeTools();
       const roster = new Set(readRoster(root).map(({ id }) => id));
       const thingRows = exports.rosterSource().filter((row) => roster.has(row.id));
-      const units = await exports.withTasks(tools, [
+      const units = await exports.withJobs(tools, [
         ...(thingRows.length > 0 ? [{ name: /** @type {const} */ ('thing'), rows: thingRows }] : []),
         ...exports.recipeUnits(root, tools, exports.PRODUCTION_RECIPE_TOOLS),
       ]);
       const wanted = shard === undefined ? units : units.filter(({ name }) => tools[name].code !== undefined);
       if (shard !== undefined) {
-        const tasks = wanted.flatMap(({ name, tasks }) => tasks.map((task) => ({ tool: name, task })));
-        await Promise.all(shardUnits(tasks, shard).map((task) => pool.run(task)));
+        const jobs = wanted.flatMap(({ name, jobs }) => jobs.map((job) => ({ tool: name, job })));
+        await Promise.all(shardUnits(jobs, shard).map((job) => pool.run(job)));
       }
       return { generated: exports.generatedModels(wanted, pool) };
     },

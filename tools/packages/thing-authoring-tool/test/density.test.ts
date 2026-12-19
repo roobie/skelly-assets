@@ -94,7 +94,7 @@ describe('the key of an item row', () => {
       ],
       cube(massKg, material),
     );
-    return JSON.stringify(row!.inputs?.());
+    return JSON.stringify(row!.task?.());
   };
   it('is made of the item and the settings the export is handed', () => {
     expect(keyOf(0.5, 'steel-grey')).not.toBe(keyOf(0.6, 'steel-grey'));

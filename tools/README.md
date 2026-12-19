@@ -189,13 +189,13 @@ packs (`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and 
 the check two independent builds from `build.mjs`, and requires them byte-equal (`check-built.mjs`, `treeMismatches`),
 so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are held to the same fit
 checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs` and
-`../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its cost
+`../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and task are unchanged, so its cost
 follows what changed rather than the size of the catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`. Keys
 are the content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose
 compiled rows it changes, and nothing has to be kept in step with the imports. A key that leaves out something an export
-reads would serve stale bytes, so a tool caches only rows that name their inputs, and an export is handed the value its
+reads would serve stale bytes, so a tool caches only rows that declare a task, and an export is handed the value its
 key is made of, never a second reading of it (`packages/thing-export/src/recipe.ts`, `keyedKind`; `mobs.mjs`,
-`MobInputs`; `siteOverlap.mjs`, `measureTask`). An over-wide key costs only a miss. The code in a key is the import
+`MobTask`; `siteOverlap.mjs`, `measureTask`). An over-wide key costs only a miss. The code in a key is the import
 closure of the module that does the work, never a list kept by hand, which misses the import nobody added to it; see
 `importClosure.mjs`, `importClosure`. `codeFingerprint` also hashes the code that writes the stores into every key,
 since a closure that does not import the cache, or imports it only for its types, leaves that code out, and a change to
@@ -211,9 +211,9 @@ is setgid and group-writable is treated as shared. One build there cannot name t
 so a shared cache instead drops an entry no build has used for an entry life, and the cache gives the group the access
 its owner has to whatever it makes, whatever each user's umask; see `entryFolder.mjs`, `SHARED_ENTRY_LIFE_MS` and
 `prune`. The determinism check builds uncached, since a check that read the cache could not show the cache was right. A
-worker exports a row from the task its tool hands it, the row with the slice of its sources the export reads, because
+worker exports a row from the job its tool hands it, the row with the slice of its sources the export reads, because
 loading the whole item catalogue in every worker costs more than most exports; see `recipeTools.mjs`, `recipeTools`, and
-`packages/thing-authoring-tool/src/exports.ts`, `thingTasks`. A thing row's slice gives it the inputs the whole
+`packages/thing-authoring-tool/src/exports.ts`, `thingJobs`. A thing row's slice gives it the task the whole
 catalogue does, so its cache key does not depend on which side loaded it. Release archives are byte-reproducible for the
 same reason; see `pack-release.mjs`, `packRelease`. The showcase reads this authority rather than maintaining its own
 model selection; see `../site/build.mjs`.

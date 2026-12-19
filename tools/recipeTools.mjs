@@ -1,15 +1,15 @@
 // The tools a recipe row can belong to, each with the kinds it owns, its layout under a pack, and the two halves of its
-// loader: `tasks` checks a tool's rows together and gives each the portable data its export needs, and `exportOf`
-// turns one task into its export on a worker thread.
+// loader: `jobs` checks a tool's rows together and gives each the portable data its export needs, and `exportOf`
+// turns one job into its export on a worker thread.
 // Gun rows name their sources relative to the repository root, which GAT's loader resolves them against. A tool whose
-// rows declare their inputs names the module that loads its exports, whose import closure is the code they run
-// (tools/importClosure.mjs), so tools/build.mjs can cache them; what else they read is the inputs the loader hands
+// rows declare their task names the module that loads its exports, whose import closure is the code they run
+// (tools/importClosure.mjs), so tools/build.mjs can cache them; what else they read is the task the loader hands
 // them, which the cache keys by (thing-export's recipe.ts, keyedKind).
 // Import after tools/sources.mjs, installJsonnetSources: the loaders read the compiled Jsonnet twins.
 /** @import { ExportCache } from './packages/thing-export/src/cache.ts' */
 /** @import { GeneratedModel } from './packages/thing-export/src/files.ts' */
 /** @import { RecipeExport, RecipeRow } from './packages/thing-export/src/recipe.ts' */
-/** @import { thingTasks } from './packages/thing-authoring-tool/src/exports.ts' */
+/** @import { thingJobs } from './packages/thing-authoring-tool/src/exports.ts' */
 import { join } from 'node:path';
 import { closureCode } from './importClosure.mjs';
 import { SIDECAR_DIRECTORIES } from './layout.mjs';
@@ -19,19 +19,19 @@ const here = import.meta.dirname;
 /** @typedef {'gun' | 'thing'} RecipeToolName */
 
 /**
- * One recipe tool. A task crosses to a worker thread by structured clone, so it is opaque past its tool's `tasks`.
+ * One recipe tool. A job crosses to a worker thread by structured clone, so it is opaque past its tool's `jobs`.
  * @typedef {object} RecipeTool
  * @property {readonly string[]} kinds
- * @property {(rows: readonly unknown[]) => readonly unknown[] | Promise<readonly unknown[]>} tasks
- * @property {(task: unknown) => RecipeExport} exportOf
+ * @property {(rows: readonly unknown[]) => readonly unknown[] | Promise<readonly unknown[]>} jobs
+ * @property {(job: unknown) => RecipeExport} exportOf
  * @property {string} directory
  * @property {boolean} index
  * @property {readonly string[]} [code] The modules its exports run, from this folder; the cache keys by their closure.
  */
 
 /**
- * One row's generation as a worker runs it: the owning tool and the task its `tasks` gave the row.
- * @typedef {{ tool: RecipeToolName; task: unknown }} RecipeTask
+ * One row's generation as a worker runs it: the owning tool and the job its `jobs` gave the row.
+ * @typedef {{ tool: RecipeToolName; job: unknown }} RecipeJob
  */
 
 /**
@@ -54,7 +54,7 @@ const loadRecipeTools = async () => {
   return {
     gun: {
       kinds: gun.GUN_KINDS,
-      tasks: (rows) => {
+      jobs: (rows) => {
         gun.loadExportRecipe(rows);
         return rows;
       },
@@ -66,13 +66,13 @@ const loadRecipeTools = async () => {
     thing: {
       kinds: thing.THING_KINDS,
       // Only the parent reads the rows the recipes select; a worker gets its row's slice.
-      tasks: async (rows) =>
-        thing.thingTasks(
+      jobs: async (rows) =>
+        thing.thingJobs(
           /** @type {readonly RecipeRow[]} */ (rows),
           (await import('./packages/thing-authoring-tool/src/cli/content.ts')).readCatalogue,
         ),
-      exportOf: (task) => {
-        const { row, catalogue } = /** @type {ReturnType<typeof thingTasks>[number]} */ (task);
+      exportOf: (job) => {
+        const { row, catalogue } = /** @type {ReturnType<typeof thingJobs>[number]} */ (job);
         return onlyExport(thing.loadThingRecipe([row], catalogue));
       },
       directory: SIDECAR_DIRECTORIES.thing,
@@ -121,13 +121,13 @@ const cacheOf = async (folder, name, code) => {
 };
 
 /**
- * Generates one recipe row from its tool's task, from the cache folder when given: the unit tools/workerPool.mjs runs,
+ * Generates one recipe row from its tool's job, from the cache folder when given: the unit tools/workerPool.mjs runs,
  * since rows export independently.
- * @param {RecipeTask & { cache?: string | undefined }} input
+ * @param {RecipeJob & { cache?: string | undefined }} input
  * @returns {Promise<GeneratedModel>}
  */
-export async function generateRow({ tool, task, cache }) {
+export async function generateRow({ tool, job, cache }) {
   const { generateModel } = await import('./packages/thing-export/src/files.ts');
   const owner = (await recipeTools())[tool];
-  return generateModel(owner.exportOf(task), cache && owner.code ? await cacheOf(cache, tool, owner.code) : undefined);
+  return generateModel(owner.exportOf(job), cache && owner.code ? await cacheOf(cache, tool, owner.code) : undefined);
 }

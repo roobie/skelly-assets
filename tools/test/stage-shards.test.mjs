@@ -8,7 +8,7 @@ import { treeMismatches } from '../check-built.mjs';
 import { entryFolder } from '../entryFolder.mjs';
 import { exportPool, exportRecipes, PRODUCTION_RECIPE_TOOLS } from '../exports.mjs';
 import { readMobRows } from '../layout.mjs';
-import { CACHE_FOLDER as MOB_FOLDER, mobInputs, mobStore, storedMob } from '../mobs.mjs';
+import { CACHE_FOLDER as MOB_FOLDER, mobStore, mobTask, storedMob } from '../mobs.mjs';
 import { CACHE_FOLDER as REST_FOLDER } from '../restPoke.mjs';
 import { readSeveredParts } from '../severedParts.mjs';
 import { CACHE_FOLDER as OVERLAP_FOLDER } from '../siteOverlap.mjs';
@@ -294,7 +294,7 @@ const FIXTURES = {
         const store = mobStore(cache);
         return readMobRows(at).map((row) => ({
           id: row.id,
-          files: Object.entries(storedMob(store, mobInputs(row, plans.get(row.id))).files).map(([file, bytes]) => [
+          files: Object.entries(storedMob(store, mobTask(row, plans.get(row.id))).files).map(([file, bytes]) => [
             file,
             digest(typeof bytes === 'string' ? Buffer.from(bytes) : bytes),
           ]),

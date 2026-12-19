@@ -40,7 +40,7 @@ pieces do not enclose. See `tools/restPoke.mjs`.
 
 The probe samples the doll's whole surface for each garment, which is minutes of work over the catalogue, too slow
 for a test but a small part of a clean build, and needless when nothing it reads has changed. It is therefore cached
-by its inputs, as the swing check is (`docs/decisions/0016-swing-check.md`): the doll's and the pieces' GLBs and
+by its task, as the swing check is (`docs/decisions/0016-swing-check.md`): the doll's and the pieces' GLBs and
 declarations, the dressing, the rig and the checker's code. A key made from what was built rather than from the
 sources' rows holds whatever path built them, and a change to a model's code that leaves its GLB alone costs no probe.
 

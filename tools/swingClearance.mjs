@@ -91,8 +91,8 @@ const taskHash = (task, checker) =>
   createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 export const CACHE_FOLDER = 'swing';
 
-// The sweeps of every vehicle with a moving part: from the cache folder when a vehicle's inputs and the checker are as
-// they were, else swept on worker threads, one vehicle each, and kept. Vehicles with the same inputs share one sweep.
+// The sweeps of every vehicle with a moving part: from the cache folder when a vehicle's task and the checker are as
+// they were, else swept on worker threads, one vehicle each, and kept. Vehicles with the same task share one sweep.
 // `checker` is the fingerprint of the code that sweeps, which a test may change. With `shard`, only that shard of the
 // distinct sweeps is made, so CI can spread a clean build's sweeps over runners like its models (tools/stages.mjs).
 // `used` holds the keys of every vehicle's sweep, which a walk over every vehicle keeps.

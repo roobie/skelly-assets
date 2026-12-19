@@ -739,7 +739,7 @@ test('metadata-only edits change model cache keys without changing either GLB', 
     const recipeOf = (source) => itemAt(loadThingRecipe([row], loadCatalogue({ ...settings, items: [source] })), 0);
     const cache = exportCache(root, 'thing', 'fixture-code');
     /**
-     * The cache's account of an export, which a row with inputs has.
+     * The cache's account of an export, which a row with a task has.
      * @param {ToolItem} source
      */
     const exported = (source) => {

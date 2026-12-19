@@ -160,8 +160,8 @@ for (const row of rows) {
         .filter(([, { kinds }]) => kinds.includes(row.kind))
         .map(([name]) => name)
     );
-    const [task] = await tools[tool].tasks([row]);
-    const { glb } = await generateRow({ tool, task });
+    const [job] = await tools[tool].jobs([row]);
+    const { glb } = await generateRow({ tool, job });
     assert.deepEqual(voxelHoles(Buffer.from(glb)), AUTHORED_SEAMS[row.id] ?? []);
   });
 }
