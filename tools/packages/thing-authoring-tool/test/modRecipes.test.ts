@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { exportRecipes } from '../../../build.mjs';
+import { exportRecipes } from '../../../exports.mjs';
 import { generateRow } from '../../../recipeTools.mjs';
 import { installJsonnetSources } from '../../../sources.mjs';
 import { readCatalogue } from '../src/cli/content.ts';

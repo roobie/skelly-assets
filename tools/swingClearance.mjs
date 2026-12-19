@@ -94,8 +94,8 @@ const CACHE_FOLDER = 'swing';
 // The sweeps of every vehicle with a moving part: from the cache folder when a vehicle's inputs and the checker are as
 // they were, else swept on worker threads, one vehicle each, and kept. Vehicles with the same inputs share one sweep.
 // `checker` is the fingerprint of the code that sweeps, which a test may change. With `shard`, only that shard of the
-// distinct sweeps is made, so CI can spread a clean build's sweeps over runners like its models (tools/build.mjs,
-// fillCacheShard). With `prune`, entries no vehicle uses any more go, as a full build is the only run that knows them all.
+// distinct sweeps is made, so CI can spread a clean build's sweeps over runners like its models (tools/stages.mjs).
+// With `prune`, entries no vehicle uses any more go, as a full build is the only run that knows them all.
 /**
  * @param {Pick<SitePieces, 'grain' | 'motions' | 'vehicles'>} data
  * @param {{

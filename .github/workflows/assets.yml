@@ -89,7 +89,6 @@ jobs:
           entries() { (cd "$cache" && find . -type f | sort); }
           entries > "$RUNNER_TEMP/seeded"
           node tools/build.mjs --shard "${{ matrix.shard }}/$SHARDS" --cache "$cache"
-          node tools/mobs.mjs --shard "${{ matrix.shard }}/$SHARDS" --cache "$cache"
           entries | comm -13 "$RUNNER_TEMP/seeded" - | tar -C "$cache" -cf - -T - | tar -C "$RUNNER_TEMP/generated" -xf -
       - uses: actions/upload-artifact@v7
         with:

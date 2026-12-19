@@ -148,7 +148,7 @@ Choose pack ownership before choosing an exporter; the shared rule and consumer 
 files, not stale JSON twins; see `recipes.mjs`, `readRecipes`. The common row schema is
 `packages/thing-export/src/recipe.ts`, `RowSchema`.
 
-Keep one recipe driver so tool ownership is checked before either loader runs. See `build.mjs`,
+Keep one recipe driver so tool ownership is checked before either loader runs. See `exports.mjs`,
 `partitionRecipe` and `exportRecipes`, for kind dispatch and duplicate-producer refusal; the owning boundaries
 are `packages/gun-authoring-tool/src/cli/exportRecipe.ts`, `GUN_KINDS`, and
 `packages/thing-authoring-tool/src/exports.ts`, `THING_KINDS`. Gun source paths resolve against the
@@ -156,7 +156,7 @@ repository root, not a game's checkout, so a recipe can name gun content under `
 `recipeTools.mjs`, `loadRecipeTools`.
 
 Use the production entry for the complete roster/recipe set, not a tool-local refresh into a consumer tree.
-See `build.mjs`, `main`, `buildRoster` and `PRODUCTION_RECIPE_TOOLS`. Output paths and metadata/index writing
+See `build.mjs`, `main`, and `exports.mjs`, `buildRoster` and `PRODUCTION_RECIPE_TOOLS`. Output paths and metadata/index writing
 are owned by `packages/thing-export/src/files.ts`, `writeRecipeExports`; pack containment is owned by
 `layout.mjs`, `outputPath`. For a thing-only recipe export into an alternate output root, see
 `packages/thing-authoring-tool/src/cli/export.ts`, `exportThingRecipes`.
@@ -177,7 +177,7 @@ from and every cut point has one; see `severedParts.mjs`, `severedPartPlan`, and
 
 The taxonomy is checked before anything is built, from the source rows rather than from the export tools, so
 one report covers the roster, the recipes and the mob sheet alike, and the export tools only carry the field. See
-`check-sources.mjs`, `modelSources`, and `build.mjs`, `withSources`; the why is in `../models/TAXONOMY.md`. The same
+`check-sources.mjs`, `modelSources`, and `exports.mjs`, `withSources`; the why is in `../models/TAXONOMY.md`. The same
 report holds each vehicle's parts at different sites clear of each other; see `siteOverlap.mjs`, `siteOverlaps`, and
 `../docs/decisions/0014-site-overlap.md`.
 

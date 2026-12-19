@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { exportRecipes } from '../../../../build.mjs';
+import { exportRecipes } from '../../../../exports.mjs';
 
 // The thing partition of every recipe file, through the one driver, into <out>/<packId>/things/ and assets/models/.
 export const exportThingRecipes = (

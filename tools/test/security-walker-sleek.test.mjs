@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'valibot';
 import { lookup } from '../../site/lookup.mjs';
-import { exportPool, exportRecipes } from '../build.mjs';
+import { exportPool, exportRecipes } from '../exports.mjs';
 import { DEFAULT_CACHE } from '../generation.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { thingEntryFile } from '../layout.mjs';

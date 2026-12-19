@@ -1,5 +1,5 @@
-// Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...], or node tools/mobs.mjs --shard i/n
-// [--cache dir] to only fill the cache with one shard of the mob rows. With no ids it builds every models/mobs.json row.
+// Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...]. With no ids it builds every
+// models/mobs.json row.
 // Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack,
 // and the rigged GLB at the GLB's path under the row's rigged pack. A type's severed-part source row also bakes its
 // parts (tools/severedParts.mjs), and a run over every row writes their pack's index of them. The cache is
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
+import { CACHE_OPTIONS, cacheFolder } from './generation.mjs';
 import { closureCode } from './importClosure.mjs';
 import { MOB_INDEX, outputPath, readMobRows, riggedPack } from './layout.mjs';
 import { readSeveredParts, SEVERED_INDEX } from './severedParts.mjs';
@@ -55,7 +55,7 @@ const refuseStrayParams = (row, template, genome) => {
  * @param {SeveredPlan} [severed]
  * @returns {MobInputs}
  */
-const mobInputs = (row, severed) => ({ row, severed: severed && severedBake(severed) });
+export const mobInputs = (row, severed) => ({ row, severed: severed && severedBake(severed) });
 
 // The row's files by role; a row that is its type's severed-part source (tools/severedParts.mjs) also bakes the parts.
 /** @param {MobInputs} inputs */
@@ -117,10 +117,11 @@ export const mobStore = (cache) =>
   entryStore(cache, 'mob', codeFingerprint(here, closureCode(here, [import.meta.filename])));
 
 /**
+ * The row's files as the store keeps them, baked and kept when it holds none.
  * @param {EntryStore} store
  * @param {MobInputs} inputs
  */
-const storedMob = (store, inputs) => store.entry(mobRoles(inputs), inputs, () => bakeMob(inputs));
+export const storedMob = (store, inputs) => store.entry(mobRoles(inputs), inputs, () => bakeMob(inputs));
 
 /**
  * @param {string} out
@@ -214,23 +215,17 @@ export function severedIndexFiles(plans, cutsByMob) {
  * @param {number} reused
  * @param {number} total
  */
-const reportCache = (reused, total) => console.log(`mob cache: ${reused} mob(s) reused, ${total - reused} baked`);
+export const mobCacheReport = (reused, total) => `mob cache: ${reused} mob(s) reused, ${total - reused} baked`;
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { out: { type: 'string', default: join(repo, 'built') }, ...CACHE_OPTIONS, shard: { type: 'string' } },
+    options: { out: { type: 'string', default: join(repo, 'built') }, ...CACHE_OPTIONS },
   });
   const rows = readMobRows(repo);
   const plans = new Map((await readSeveredParts(repo)).map((plan) => [plan.source.id, plan]));
   const cache = cacheFolder(values);
   const store = cache === undefined ? undefined : mobStore(cache);
-  if (values.shard !== undefined) {
-    if (store === undefined || positionals.length > 0) throw new Error('--shard fills a cache and takes no ids');
-    const shard = shardUnits(rows, parseShard(values.shard));
-    reportCache(shard.filter((row) => storedMob(store, mobInputs(row, plans.get(row.id))).reused).length, shard.length);
-    return 0;
-  }
   const wanted = positionals.length > 0 ? positionals : rows.map((row) => row.id);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const unknown = wanted.filter((id) => !byId.has(id));
@@ -270,7 +265,7 @@ async function main() {
     for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)])
       writeOut(out, file, json);
   }
-  reportCache(reused, wanted.length);
+  console.log(mobCacheReport(reused, wanted.length));
   return failed ? 1 : 0;
 }
 
