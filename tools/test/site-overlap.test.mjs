@@ -350,6 +350,20 @@ test('a vehicle measured once is read from the cache, and a changed piece, site 
   }
 });
 
+test('the measure is handed the sites as keyed, with no field the key leaves out', () => {
+  const cache = mkdtempSync(join(tmpdir(), 'overlap-cache-'));
+  try {
+    /** @param {PiecedSite[]} sites */
+    const measured = (sites) => overlapResults({ grain: GRAIN, vehicles: { van: vehicle(sites) } }, { cache });
+    const first = measured(bodyAndLamp);
+    const moved = bodyAndLamp.map((placed) => ({ ...placed, at: /** @type {Vec3} */ ([9, 9, 9]) }));
+    const again = measured(moved);
+    assert.deepEqual([again.measured, again.reused, again.results], [0, 1, first.results]);
+  } finally {
+    rmSync(cache, { recursive: true });
+  }
+});
+
 // CI measures a clean build's vehicles in shards, and the build then reads every one of them back.
 test("the shards' measures together are every measure a full run reads", () => {
   const cache = mkdtempSync(join(tmpdir(), 'overlap-shards-'));

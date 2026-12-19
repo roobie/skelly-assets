@@ -70,7 +70,6 @@ import { solid } from './pieceSolid.mjs';
  * @property {Readonly<Record<string, PartMotion>>} motions
  * @property {Readonly<Record<string, SiteVehicle>>} vehicles
  */
-/** @typedef {Pick<PiecedSite, 'id' | 'part' | 'grain' | 'pieces'>} OverlapSite What `siteOverlaps` reads of a site. */
 /**
  * The deepest overlap of two sites' pieces.
  * @typedef {object} SiteOverlap
@@ -289,15 +288,19 @@ const HERE = import.meta.dirname;
 const measureHash = () => codeFingerprint(HERE, closureCode(HERE, [import.meta.filename]));
 const CACHE_FOLDER = 'overlap';
 
+// The fields of a site `siteOverlaps` reads, which the key is made of and the type of what it is handed.
+const SITE_FIELDS = /** @type {const} */ (['id', 'part', 'grain', 'pieces']);
+/** @typedef {Pick<PiecedSite, (typeof SITE_FIELDS)[number]>} OverlapSite */
+/** @param {PiecedSite} site */
+const overlapSite = (site) =>
+  /** @type {OverlapSite} */ (Object.fromEntries(SITE_FIELDS.map((field) => [field, site[field]])));
 /**
- * What `siteOverlaps` reads of a vehicle, so its key changes with nothing else the placements say.
- * @param {readonly OverlapSite[]} sites
+ * A vehicle's measure: all `siteOverlaps` is handed, and so all its key is made of, so that changes with nothing else
+ * the placements say and the measure cannot read what the key lacks.
+ * @param {readonly PiecedSite[]} sites
  * @param {number} grain
  */
-const measureTask = (sites, grain) => ({
-  grain,
-  sites: sites.map(({ id, part, grain: own, pieces }) => ({ id, part, grain: own, pieces })),
-});
+const measureTask = (sites, grain) => ({ grain, sites: sites.map(overlapSite) });
 /**
  * @param {unknown} task
  * @param {string} measure
@@ -323,20 +326,21 @@ const taskHash = (task, measure) =>
 export function overlapResults({ grain, vehicles }, { cache, prune = false, shard, measure = measureHash() } = {}) {
   /** @type {ResultFolder<SiteOverlap[]> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
-  /** @type {Map<string, { sites: readonly PiecedSite[]; vehicles: string[] }>} */
+  /** @type {Map<string, { task: ReturnType<typeof measureTask>; vehicles: string[] }>} */
   const byHash = new Map();
   for (const [vehicle, { sites }] of Object.entries(vehicles)) {
-    const hash = taskHash(measureTask(sites, grain), measure);
-    byHash.set(hash, { sites, vehicles: [...(byHash.get(hash)?.vehicles ?? []), vehicle] });
+    const task = measureTask(sites, grain);
+    const hash = taskHash(task, measure);
+    byHash.set(hash, { task, vehicles: [...(byHash.get(hash)?.vehicles ?? []), vehicle] });
   }
   const mine = shard === undefined ? [...byHash] : shardUnits([...byHash], shard);
   let reused = 0;
   /** @type {Record<string, readonly SiteOverlap[]>} */
   const results = {};
-  for (const [hash, { sites, vehicles: sharing }] of mine) {
+  for (const [hash, { task, vehicles: sharing }] of mine) {
     let overlaps = folder?.get(hash);
     if (overlaps === undefined) {
-      overlaps = siteOverlaps(sites, grain);
+      overlaps = siteOverlaps(task.sites, task.grain);
       folder?.put(hash, overlaps);
     } else reused++;
     for (const vehicle of sharing) results[vehicle] = overlaps;
