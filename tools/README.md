@@ -26,7 +26,7 @@ compiler and Jsonnet twins before parallel tests. Generated twins stay ignored s
 of truth; see `sources.mjs`, `installJsonnetSources`. Every package pre-script asks for the twins, and the
 catalogue is costly to compile, so a refresh recompiles only what an edit reaches; see `sources.mjs`,
 `refreshJsonnetTwins`. A row file is keyed by its import closure, found by scanning the import literals rather than
-evaluating, so an edit invalidates exactly the files that can see it. Every row file compiles on its own into a
+evaluating, so an edit invalidates exactly the files that can see it. Every key also holds the compiler's code, `sources.mjs`'s import closure and the Jsonnet library and compiler pin beside it (`compilerCode`). Every row file compiles on its own into a
 fragment and the heads of its rows, in parallel. A twin is not
 keyed by the row files it reads but by the digest of what stands in for them, so an edit that leaves a fragment as it
 was recompiles no twin: the scan of its closure stops at a row file and at `models/catalogue/heads.libsonnet`, which a
@@ -194,9 +194,9 @@ every export whose code and inputs are unchanged, so its cost follows what chang
 catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`. Keys are the
 content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose compiled
 rows it changes, and nothing has to be kept in step with the imports. A key that leaves out something an export reads
-would serve stale bytes, so a tool caches only rows that name their inputs, data its code reads whatever the row
-counts whole beside the code (`recipeTools.mjs`, `recipeTools`, and `mobs.mjs`, `mobStore`), and an over-wide key
-costs only a miss. The code in a key is the import closure of the module that does the work, never a list kept by
+would serve stale bytes, so a tool caches only rows that name their inputs, and an export is handed the value its key
+is made of, never a second reading of it (`packages/thing-export/src/recipe.ts`, `keyedKind`; `mobs.mjs`, `MobInputs`;
+`siteOverlap.mjs`, `measureTask`). An over-wide key costs only a miss. The code in a key is the import closure of the module that does the work, never a list kept by
 hand, which misses the import nobody added to it; see `importClosure.mjs`, `importClosure`. The checks that cache
 their results are keyed the same way, so a module that reads built models as bytes keeps the tool that built them out
 of its imports, or every edit to that tool would cost the check again; see `dollParts.mjs`. The rest and swing

@@ -350,7 +350,7 @@ test('a vehicle measured once is read from the cache, and a changed piece, site 
   }
 });
 
-test('the measure is handed the sites as keyed, with no field the key leaves out', () => {
+test('a field of a site the measure does not read leaves its cached overlaps as they were', () => {
   const cache = mkdtempSync(join(tmpdir(), 'overlap-cache-'));
   try {
     /** @param {PiecedSite[]} sites */

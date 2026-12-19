@@ -81,9 +81,7 @@ const bakeMob = ({ row, severed }) => {
   };
 };
 
-// A mob's files are fixed by its resolved row and the code that bakes it: mobgen with the data it imports, and the
-// actor modules here. Every module of this folder counts, since naming them one by one would miss a new one, and an
-// edit to another costs only a rebake of the mobs.
+// A mob's files are fixed by its inputs (`MobInputs`) and the code that bakes it (`mobStore`).
 const MOB_FILES = /** @type {const} */ (['body', 'clips', 'genome', 'glb']);
 // The rigged GLB, at the plain GLB's path in the row's rigged pack.
 const RIGGED_ROLE = 'rigged';
