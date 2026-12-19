@@ -415,7 +415,8 @@ const COLLISIONS = [
 /**
  * A part's solids in its own frame, or why they cannot be read: `collision`'s solids, every part's, as a game flattens
  * them, and its stowage slots' envelopes, which are authored boxes whichever collision is read. A model without parts,
- * or with a part without that collision, is refused rather than read as empty, since a gap would then pass for clear doorway that a game refuses to load.
+ * or with a part without that collision, is refused rather than read as empty, since a gap would then pass for clear
+ * doorway that a game refuses to load.
  * @param {string} part
  * @param {Entry | undefined} entry
  * @param {Collision} collision
@@ -451,8 +452,8 @@ function inFrame({ position, normal, up }, [x, y, z]) {
 }
 
 /**
- * The clocks sites moving as one stop at when opened: the stop, and wherever any one's swing stays clear, rest included,
- * since a swing clear only at rest leaves the closure shut in its opening.
+ * The clocks sites moving as one stop at when opened: the stop, and wherever any one's swing stays clear, rest
+ * included, since a swing clear only at rest leaves the closure shut in its opening.
  * @param {readonly ModelSite[]} sites
  * @returns {number[]}
  */
@@ -491,8 +492,8 @@ function carried(sites, members) {
 }
 
 /**
- * Every opening of every vehicle that a closure shuts, proved shut, clear and free, as the problems found. `vehicles` are
- * the model-frame sites the placements export writes (`exportPlacements`), `entries` the built models they place
+ * Every opening of every vehicle that a closure shuts, proved shut, clear and free, as the problems found. `vehicles`
+ * are the model-frame sites the placements export writes (`exportPlacements`), `entries` the built models they place
  * (`readEntries`), so what is proved is what a consumer is given.
  * @param {{ vehicles: Readonly<Record<string, readonly ModelSite[]>>; entries: ReadonlyMap<string, Entry> }} input
  * @returns {string[]}
@@ -584,7 +585,8 @@ function vehicleProblems(vehicle, sites, entries, collision) {
         ...body.envelopes.map((solid) => ({ solid, label: 'stowage slot', covers: false })),
       ].map(({ solid, label, covers }) => ({ label, covers, solid: local(solid, pose) }));
     };
-    // An opening open by design has no closure to cover it or open assembly to clear, but all else still stands at rest.
+    // An opening open by design has no closure to cover it or open assembly to clear, but all else
+    // still stands at rest.
     const members = new Set(closure);
     const set = carried(sites, members);
     const ids = new Set(set.map(({ id }) => id));
