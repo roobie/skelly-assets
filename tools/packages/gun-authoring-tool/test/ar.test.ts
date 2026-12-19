@@ -12,7 +12,7 @@ import { RAIL_SLOT_PITCH_U } from '../src/gun/mounts.ts';
 import { BOLT_CARRIER_ENVELOPES, FAMILIES } from '../src/gun/parts.ts';
 import type { GunPortDef } from '../src/gun/portData.ts';
 import { loadCartridgeFile } from './ammoHelpers.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly } from './helpers.ts';
 
 describe('AR-pattern parts', () => {
   it('places a rear-top charging handle behind the flat-top rail', () => {
@@ -103,14 +103,14 @@ describe('AR-pattern parts', () => {
       }
     }
     expect((magazine.ports.find(({ id }) => id === 'top') as GunPortDef | undefined)?.seat).toBe('well');
-    expect(validate(loadFixture('archetype-ar'), gunDomain).ok).toBe(true);
+    expect(validate(loadDesignAssembly('archetype-ar'), gunDomain).ok).toBe(true);
   });
 
   it.each([
     ['STANAG 20', { length: 'M', profile: 'stanag-straight' }],
     ['STANAG 30', { length: 'L', profile: 'stanag-curved' }],
   ])('seats the %s feed lips below the AR bolt path', (_label, params) => {
-    const assembly = variant('archetype-ar', (draft) => {
+    const assembly = designVariant('archetype-ar', (draft) => {
       draft.parts.magazine!.params = params;
     });
     const resolved = resolve(assembly, gunDomain);

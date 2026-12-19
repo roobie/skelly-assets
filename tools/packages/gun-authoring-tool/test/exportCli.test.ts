@@ -14,17 +14,17 @@ import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { GUN_PALETTE, resolveAppearance } from '../src/gun/palette.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { readGlb } from './glbReader.ts';
-import { designText, exportDesignText } from './helpers.ts';
+import { designText, exportDesignText, loadDesignAssembly } from './helpers.ts';
 
-const fixtureText = (name: string): string =>
-  readFileSync(join(import.meta.dirname, '..', 'fixtures', `${name}.json`), 'utf8');
+/** A design's assembly alone, as a bare assembly file the export reads by the assembly's name. */
+const bareAssemblyText = (name: string): string => JSON.stringify(loadDesignAssembly(name));
 const SILENT = { log: () => {}, warn: () => {}, error: () => {} };
 const ASSET = { id: 'ar', file: 'assets/models/ar.glb' } as const;
 
 describe('export CLI core', () => {
-  it('exports a design file and a fixture to the same model', () => {
+  it('exports a design file and its bare assembly to the same model', () => {
     const fromDesign = exportDesignText(designText('archetype-ar'), ASSET);
-    const fixture = parseAssemblyJson(fixtureText('archetype-ar'));
+    const fixture = parseAssemblyJson(bareAssemblyText('archetype-ar'));
     expect(fromDesign.ok && fixture.ok).toBe(true);
     if (fromDesign.ok && fixture.ok) {
       const fromFixture = exportGunGlb(fixture.assembly, ASSET, { appearanceProfile: 'ar' });
@@ -40,7 +40,7 @@ describe('export CLI core', () => {
 
   it("exports the weapon's eye point and sight axes for ADS", () => {
     const optic = exportDesignText(designText('archetype-battle-rifle'), ASSET);
-    const irons = exportDesignText(fixtureText('archetype-ak'), ASSET);
+    const irons = exportDesignText(bareAssemblyText('archetype-ak'), ASSET);
     expect(optic.ok && irons.ok).toBe(true);
     if (!(optic.ok && irons.ok)) {
       return;
@@ -57,7 +57,7 @@ describe('export CLI core', () => {
 
   it('preserves curated AWM and bare AK fixture appearances on the file-export path', () => {
     const awm = exportDesignText(designText('archetype-awm'), ASSET);
-    const ak = exportDesignText(fixtureText('archetype-ak'), ASSET);
+    const ak = exportDesignText(bareAssemblyText('archetype-ak'), ASSET);
     expect(awm.ok && ak.ok).toBe(true);
     if (!(awm.ok && ak.ok)) {
       return;
@@ -183,7 +183,7 @@ describe('export CLI core', () => {
   });
 
   it('refuses a bare assembly with no appearance profile instead of exporting it unstyled', () => {
-    const unprofiled = JSON.stringify({ ...JSON.parse(fixtureText('archetype-ak')), name: 'no-such-fixture' });
+    const unprofiled = JSON.stringify({ ...JSON.parse(bareAssemblyText('archetype-ak')), name: 'no-such-fixture' });
     expect(exportDesignText(unprofiled, ASSET)).toMatchObject({
       ok: false,
       message: expect.stringContaining('no-such-fixture'),

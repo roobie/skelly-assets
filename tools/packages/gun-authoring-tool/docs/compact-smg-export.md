@@ -77,7 +77,7 @@ Profiles, the slot's ends, notch placement and turn duration, and stock lengths 
 
 ## Archetype decision
 
-Keep the traced compact SMG separate from its canonical generator fixture. Replacing the fixture would change generator output that other checks rely on; extending it in place would bend the generic fixture toward one traced gun. A separate appearance profile keeps that boundary explicit; see `src/cli/exportFile.ts`, `FIXTURE_APPEARANCE`.
+Keep the traced compact SMG separate from the `archetype-smg` design. Replacing the design would change output that other checks rely on; extending it in place would bend the generic design toward one traced gun. A separate appearance profile keeps that boundary explicit; see `src/cli/exportFile.ts`, `FIXTURE_APPEARANCE`.
 
 ## Build split
 

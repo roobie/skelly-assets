@@ -9,14 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import gunVoxel from '../src/gun/gunVoxel.json' with { type: 'json' };
 import { pistolBarrelCrown } from '../src/gun/rules.ts';
-import { loadFixture, scopedArDesign, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly, loadFixture, type MutableAssembly, scopedArDesign } from './helpers.ts';
 
 const rulesFailed = (a: Assembly, domain: Domain = gunDomain) =>
   [...new Set(validate(a, domain).issues.map((i) => i.rule))].sort();
 
 describe('rules', () => {
   it('port-compat: rejects mismatched mounts', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       const swapped: Record<string, (typeof x.connections)[number]> = {
         'stock.front': { from: 'receiver.stock', to: 'grip.top' },
         'grip.top': { from: 'lower.grip', to: 'stock.front' },
@@ -31,7 +31,7 @@ describe('rules', () => {
   });
 
   it('port-compat: rejects two parts on one rail slot', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       x.parts.sight2 = { family: 'sight' };
       x.connections.push({ from: 'receiver.rail', slot: 7, to: 'sight2.base' });
     });
@@ -57,12 +57,12 @@ describe('rules', () => {
         },
       },
     };
-    const { issues } = validate(loadFixture('archetype-battle-rifle'), domain);
+    const { issues } = validate(loadDesignAssembly('archetype-battle-rifle'), domain);
     expect(issues.map((i) => i.message)).toEqual(['The bore axis of barrel is 1u off the main axis.']);
   });
 
   it('axis-alignment: rejects an assembly not rooted on the bore line', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       x.root = 'grip';
     });
     expect(rulesFailed(a)).toEqual(['axis-alignment']);
@@ -114,7 +114,7 @@ describe('rules', () => {
         },
       },
     };
-    const issues = validate(loadFixture('archetype-battle-rifle'), domain).issues.filter(
+    const issues = validate(loadDesignAssembly('archetype-battle-rifle'), domain).issues.filter(
       (issue) => issue.rule === 'keep-out',
     );
     expect(issues).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('rules', () => {
   });
 
   it('solid-overlap: mount-specific zero allowance rejects a too-tight clamp', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       x.parts.handguard = { family: 'handguard', params: { barrelBore: 'S', fit: 'too-tight' } };
     });
     const issues = validate(a, gunDomain).issues.filter((issue) => issue.rule === 'solid-overlap');
@@ -136,7 +136,7 @@ describe('rules', () => {
   });
 
   it('measures the pistol crown between the placed barrel and slide ends', () => {
-    const { resolved } = validate(loadFixture('archetype-pistol'), gunDomain);
+    const { resolved } = validate(loadDesignAssembly('archetype-pistol'), gunDomain);
     const placed = new Map(resolved.placed);
     const barrel = placed.get('barrel')!;
     placed.set('barrel', { ...barrel, t: [barrel.t[0] + 2, barrel.t[1], barrel.t[2]] });
@@ -154,9 +154,16 @@ describe('rules', () => {
     expect(issues[0]?.parts).toEqual(expect.arrayContaining(['barrel', 'slide']));
   });
 
+  // The tube is the source of the tube length: the barrel and forend take it from it.
+  const inheritTubeLength = (x: MutableAssembly) => {
+    delete x.parts.barrel!.params!.tubeLengthPercent;
+    delete x.parts.forend!.params!.lengthPercent;
+  };
+
   it('refuses a pump tube longer than its barrel while allowing an equal-length tube', () => {
-    const equalLength = variant('archetype-pump-shotgun', (x) => {
-      x.parts.tube!.params = { lengthPercent: '100' };
+    const equalLength = designVariant('archetype-pump-shotgun', (x) => {
+      inheritTubeLength(x);
+      x.parts.tube!.params!.lengthPercent = '100';
     });
     expect(validate(equalLength, gunDomain).ok).toBe(true);
 
@@ -176,8 +183,9 @@ describe('rules', () => {
         },
       },
     };
-    const tooLong = variant('archetype-pump-shotgun', (x) => {
-      x.parts.tube!.params = { lengthPercent: longer };
+    const tooLong = designVariant('archetype-pump-shotgun', (x) => {
+      inheritTubeLength(x);
+      x.parts.tube!.params!.lengthPercent = longer;
     });
     expect(validate(tooLong, domain).issues).toEqual(
       expect.arrayContaining([
@@ -190,7 +198,7 @@ describe('rules', () => {
   });
 
   it('feed-match: tube-fed receiver on a lower with a magazine well', () => {
-    const a = variant('archetype-pump-shotgun', (x) => {
+    const a = designVariant('archetype-pump-shotgun', (x) => {
       x.parts.lower = { family: 'lower', params: { layout: 'conventional' } };
       x.parts.magazine = { family: 'magazine' };
       x.connections.push({ from: 'lower.magazine', to: 'magazine.top' });
@@ -255,7 +263,7 @@ describe('min-feature', () => {
     };
   };
   const minFeatureMessages = (domain: Domain) =>
-    validate(loadFixture('archetype-battle-rifle'), domain)
+    validate(loadDesignAssembly('archetype-battle-rifle'), domain)
       .issues.filter((i) => i.rule === 'min-feature')
       .map((i) => i.message);
 

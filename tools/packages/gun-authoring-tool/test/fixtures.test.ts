@@ -2,7 +2,7 @@ import { validate } from '@skelly/construct/assembly/validate.ts';
 import { CORE_RULE_IDS } from '@skelly/construct/foundation/issue.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadFixtures } from './helpers.ts';
+import { loadArchetypes, loadFixtures } from './helpers.ts';
 
 const fixtures = loadFixtures();
 
@@ -33,10 +33,10 @@ describe('fixtures', () => {
   });
 
   it('keeps a nonempty valid archetype corpus', () => {
-    const archetypes = fixtures.filter((f) => f.name.startsWith('archetype-'));
+    const archetypes = loadArchetypes();
     expect(archetypes.length).toBeGreaterThan(0);
-    for (const f of archetypes) {
-      expect(f.expect).toEqual([]);
+    for (const archetype of archetypes) {
+      expect(validate(archetype, gunDomain).ok, archetype.name).toBe(true);
     }
   });
 
@@ -51,7 +51,7 @@ describe('fixtures', () => {
   // Resolves every fixture and checks all of its parts. A fixture broken in structure names a port its part lacks, so
   // what hangs from that port cannot be placed.
   it('places every part of every fixture', () => {
-    for (const fixture of fixtures.filter((f) => !f.expect?.includes('structure'))) {
+    for (const fixture of [...fixtures, ...loadArchetypes()].filter((f) => !f.expect?.includes('structure'))) {
       const { resolved } = validate(fixture, gunDomain);
       expect([...resolved.placed.keys()].sort()).toEqual(Object.keys(fixture.parts).sort());
     }

@@ -4,9 +4,9 @@ import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { PISTOL_CROWN_LENGTH_U } from '../src/gun/parts.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly } from './helpers.ts';
 
-const assembly = loadFixture('archetype-pistol');
+const assembly = loadDesignAssembly('archetype-pistol');
 const report = validate(assembly, gunDomain);
 const maxLocalX = (solids: readonly Solid[]): number =>
   Math.max(...solids.map((solid) => localSolidBounds(solid)[1][0]));
@@ -47,7 +47,7 @@ describe('pistol model', () => {
     }
     for (const gripLength of gripLengths) {
       const variantReport = validate(
-        variant('archetype-pistol', (draft) => {
+        designVariant('archetype-pistol', (draft) => {
           draft.parts.frame!.params!.gripLength = gripLength;
         }),
         gunDomain,

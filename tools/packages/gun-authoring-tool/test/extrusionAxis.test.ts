@@ -21,7 +21,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { GUN_PALETTE } from '../src/gun/palette.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
 import { readGlb } from './glbReader.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 const profile = [
   [-1, -2],
@@ -197,7 +197,7 @@ describe('extruded polygon axes', () => {
   });
 
   it('exports an X-axis prism with valid glTF and outward normals', async () => {
-    const fixture = loadFixture('archetype-battle-rifle');
+    const fixture = loadDesignAssembly('archetype-battle-rifle');
     const grip = gunDomain.families.grip!;
     const axisPrism: ExtrudedPolygonSolid = { ...prism('x'), id: 'body' };
     const domain: Domain = {

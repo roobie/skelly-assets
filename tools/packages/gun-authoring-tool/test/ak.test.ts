@@ -11,10 +11,10 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { AK_REAR_BEVEL, FAMILIES, RECEIVER_SECTION } from '../src/gun/parts.ts';
 import type { GunPortDef } from '../src/gun/portData.ts';
 import { ak } from '../src/gun/templates.ts';
-import { loadFixture, variant as variantOf } from './helpers.ts';
+import { designVariant, loadDesignAssembly, loadFixture } from './helpers.ts';
 import { sweepGroup } from './sweeps.ts';
 
-const akFixture = loadFixture('archetype-ak');
+const akFixture = loadDesignAssembly('archetype-ak');
 const extrudedOf = (solid: Solid): Extract<Solid, { kind: 'extruded-polygon' }> => {
   if (solid.kind !== 'extruded-polygon') {
     throw new Error('Expected a convex extruded AK prism.');
@@ -396,11 +396,11 @@ describe('AK-pattern archetype', () => {
     );
   });
   it('takes a standard handguard on the AK receiver: the gas-cylinder port sits on the cylinder axis in both layouts', () => {
-    const standard = variantOf('archetype-ak', (a) => {
-      a.parts.handguard!.params = { layout: 'standard' };
+    const standard = designVariant('archetype-ak', (a) => {
+      a.parts.barrel!.params!.handguardLayout = 'standard';
+      a.parts.handguard!.params!.layout = 'standard';
     });
     expect(validate(standard, gunDomain).issues).toEqual([]);
-    expect(validate(loadFixture('ak-standard-handguard'), gunDomain).issues).toEqual([]);
     const receiverPort = FAMILIES['ak-receiver']!.build({ bore: 'S' }).ports.find(({ id }) => id === 'gas-cylinder')!;
     for (const layout of ['ak', 'standard']) {
       const port = FAMILIES.handguard!.build({ layout }).ports.find(({ id }) => id === 'gas-cylinder')!;

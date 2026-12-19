@@ -8,7 +8,7 @@ import type { PartItems } from '../gun/physical.ts';
 import type { PlatformChoice } from '../gun/platforms.ts';
 import { TEMPLATES } from '../gun/templates.ts';
 
-/** Canonical fixture identities supply appearance independently from their mechanical templates. */
+/** Canonical archetype names supply appearance independently from their mechanical templates. */
 const FIXTURE_APPEARANCE: Readonly<Record<string, AppearanceContext>> = Object.fromEntries(
   Object.entries(GUN_APPEARANCE.fixtureProfiles).map(([id, appearanceProfile]) => [id, { appearanceProfile }]),
 );
@@ -115,7 +115,7 @@ const readFixtureAssembly = (text: string, raw: unknown): ReadAssemblyResult => 
   }
   const appearance = metadata.context ?? FIXTURE_APPEARANCE[parsed.assembly.name];
   if (!appearance) {
-    return { message: `no appearance profile for fixture ${JSON.stringify(parsed.assembly.name)}` };
+    return { message: `no appearance profile for assembly ${JSON.stringify(parsed.assembly.name)}` };
   }
   return {
     assembly: parsed.assembly,

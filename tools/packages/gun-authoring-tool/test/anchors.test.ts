@@ -14,10 +14,10 @@ import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { ejectionPoint } from '../src/gun/ejection.ts';
 import { REVOLVER_GRIP_RAKE_DEGREES } from '../src/gun/revolver.ts';
-import { loadCorpus, loadFixture, loadFixtures } from './helpers.ts';
+import { loadArchetypes, loadCorpus, loadDesignAssembly, loadFixture } from './helpers.ts';
 
 const EPS = 1e-6;
-const ARCHETYPES = loadFixtures().filter((a) => a.name.startsWith('archetype'));
+const ARCHETYPES = loadArchetypes();
 
 const select = (assembly: Assembly, declarations: GunAnchorDeclarations = GUN_ANCHORS) =>
   selectGunAnchors(resolve(assembly, gunDomain), declarations, GUN_ANCHOR_POLICY);
@@ -116,10 +116,9 @@ describe('resolveAnchors (core)', () => {
 });
 
 describe('hold selection', () => {
-  // Check hold selection across every fixture and published design, not just generated samples.
-  it('every fixture and design resolves exactly one hold without a selection error', () => {
+  // Check hold selection across every published design, not just generated samples.
+  it('every design resolves exactly one hold without a selection error', () => {
     const corpus = loadCorpus();
-    expect(corpus.some(({ label }) => label.startsWith('fixture '))).toBe(true);
     expect(corpus.some(({ label }) => label.startsWith('design '))).toBe(true);
     for (const { label, assembly } of corpus) {
       const result = select(assembly);
@@ -129,7 +128,7 @@ describe('hold selection', () => {
   });
 
   it('holds the integrated pistol grip', () => {
-    const a = loadFixture('archetype-pistol');
+    const a = loadDesignAssembly('archetype-pistol');
     const resolved = resolve(a, gunDomain);
     expect(partsOf(a, 'grip')).toHaveLength(0);
     const [frameId] = partsOf(a, 'frame')[0]!;
@@ -169,7 +168,7 @@ describe('hold selection', () => {
   });
 
   it('holds a stock wrist when there is no grip', () => {
-    const a = loadFixture('archetype-bolt-rifle');
+    const a = loadDesignAssembly('archetype-bolt-rifle');
     expect(partsOf(a, 'grip')).toHaveLength(0);
     const [stockId, stock] = partsOf(a, 'stock')[0]!;
     expect(stock.params?.style).toBe('sporting');
@@ -179,7 +178,7 @@ describe('hold selection', () => {
   });
 
   it('a grip beats a FIRING_GRIP stock', () => {
-    const ar = loadFixture('archetype-ar');
+    const ar = loadDesignAssembly('archetype-ar');
     const [gripId] = partsOf(ar, 'grip')[0]!;
     const [stockId, stock] = partsOf(ar, 'stock')[0]!;
     const a: Assembly = {
@@ -194,7 +193,7 @@ describe('hold selection', () => {
   });
 
   it('refuses two equal-rank holds', () => {
-    const ar = loadFixture('archetype-ar');
+    const ar = loadDesignAssembly('archetype-ar');
     const [gripId, grip] = partsOf(ar, 'grip')[0]!;
     const touches = (ref: string) => ref.startsWith(`${gripId}.`);
     const swap = (ref: string) => ref.replace(`${gripId}.`, 'grip2.');
@@ -218,7 +217,7 @@ describe('hold selection', () => {
   });
 
   it('ranks by the declaration, so equal ranks tie', () => {
-    const ar = loadFixture('archetype-ar');
+    const ar = loadDesignAssembly('archetype-ar');
     const [stockId, stock] = partsOf(ar, 'stock')[0]!;
     const a: Assembly = {
       ...ar,
@@ -251,7 +250,7 @@ describe('anchor data', () => {
   };
 
   it('leans the revolver hold frame with the grip rake', () => {
-    const declared = localFrames(loadFixture('archetype-revolver')).find(({ name }) => name === 'hold');
+    const declared = localFrames(loadDesignAssembly('archetype-revolver')).find(({ name }) => name === 'hold');
     expect(declared).toBeDefined();
     expect(declared!.label).toBe('archetype-revolver grip');
     const rake = (REVOLVER_GRIP_RAKE_DEGREES * Math.PI) / 180;
@@ -262,7 +261,7 @@ describe('anchor data', () => {
   });
 
   // Check selected-frame validity across the authored corpus, not only generated samples.
-  it('fixture and design frames are unit-length and right-handed; hold frames sit within their part', () => {
+  it('design frames are unit-length and right-handed; hold frames sit within their part', () => {
     const facts = frameFacts(loadCorpus().map(({ assembly }) => assembly));
     expect(facts.defective).toEqual([]);
     expect(facts.outside).toEqual([]);
@@ -280,9 +279,9 @@ describe('anchor data', () => {
     }
   });
 
-  it('selects the ejection anchor at the receiver port on AK and AR fixtures', () => {
+  it('selects the ejection anchor at the receiver port on the AK and AR designs', () => {
     for (const name of ['archetype-ak', 'archetype-ar']) {
-      const resolved = resolve(loadFixture(name), gunDomain);
+      const resolved = resolve(loadDesignAssembly(name), gunDomain);
       const anchors = selectGunAnchors(resolved, GUN_ANCHORS, GUN_ANCHOR_POLICY);
       expect('code' in anchors ? anchors : anchors.others.ejection?.position).toEqual(ejectionPoint(resolved));
     }

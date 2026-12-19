@@ -3,11 +3,11 @@ import { validate } from '@skelly/construct/assembly/validate.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly } from './helpers.ts';
 import { sweepGroup } from './sweeps.ts';
 
 const freeFloat = (barrelLength: string, handguardLength: string, fit = 'receiver') =>
-  variant('archetype-ar', (draft) => {
+  designVariant('archetype-ar', (draft) => {
     draft.parts.handguard!.params = {
       ...draft.parts.handguard!.params,
       mount: 'free-float',
@@ -100,7 +100,7 @@ describe('free-floating handguards', () => {
   });
 
   it('keeps the clamped mount and front connection as the default', () => {
-    const assembly = loadFixture('archetype-ar');
+    const assembly = loadDesignAssembly('archetype-ar');
     const report = validate(assembly, gunDomain);
     expect(report.ok).toBe(true);
     expect(report.resolved.params.get('handguard')?.mount?.value).toBe('clamped');

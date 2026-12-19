@@ -1,10 +1,10 @@
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
-import { variant } from './helpers.ts';
+import { designVariant } from './helpers.ts';
 
-const tiltedMagazine = (template: string, profile = 'standard') =>
-  variant(template, (draft) => {
+const tiltedMagazine = (design: string, profile = 'standard') =>
+  designVariant(design, (draft) => {
     draft.parts.magazine!.params!.orientation = 'tilt';
     draft.parts.magazine!.params!.profile = profile;
   });
@@ -29,7 +29,7 @@ describe('tilted magazine well layout support', () => {
 
 describe('recessed magazine well sized to the magazine profile', () => {
   it('seats the narrower SMG magazine in a recessed well without a contact gap', () => {
-    const assembly = variant('archetype-smg', (draft) => {
+    const assembly = designVariant('archetype-smg', (draft) => {
       draft.parts.lower!.params!.magazineWell = 'recessed';
     });
     const report = validate(assembly, gunDomain);

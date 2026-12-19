@@ -13,7 +13,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { GUN_PALETTE } from '../src/gun/palette.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
 import { readGlb } from './glbReader.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 const hints = { bevel: false, outline: false };
 const gripFamily = gunDomain.families.grip!;
@@ -34,7 +34,7 @@ const hintedDomain: Domain = {
   },
 };
 
-const rifle = loadFixture('archetype-battle-rifle');
+const rifle = loadDesignAssembly('archetype-battle-rifle');
 const ASSET = { id: 'hint-test', file: 'assets/models/hint-test.glb' } as const;
 
 describe('per-solid display hints', () => {

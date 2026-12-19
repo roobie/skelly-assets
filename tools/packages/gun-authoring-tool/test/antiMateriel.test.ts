@@ -53,7 +53,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { RAIL_SLOT_PITCH_U } from '../src/gun/mounts.ts';
 import { EJECTION_PORT_MARGIN_U, FAMILIES, GRIP_MOUNT_PROFILE, TRIGGER_GUARD } from '../src/gun/parts.ts';
-import { fitAntiMaterielScope, loadDesignAssembly, motionOf, strokeOf, variant } from './helpers.ts';
+import { designVariant, fitAntiMaterielScope, loadDesignAssembly, motionOf, strokeOf } from './helpers.ts';
 
 const family = (key: string): PartFamily => FAMILIES[key]!;
 const solidById = (def: PartDef, id: string): Solid => {
@@ -199,7 +199,7 @@ describe('.50 BMG magazine, well and action', () => {
 
 describe('anti-materiel charging handle', () => {
   const design = () =>
-    variant('archetype-anti-materiel', (draft) => {
+    designVariant('archetype-anti-materiel', (draft) => {
       draft.parts.trunnion!.params = { pose: 'stowed' };
     });
   const resolved = resolve(design(), gunDomain);
@@ -319,7 +319,7 @@ describe('muzzle brake', () => {
   });
 
   it('takes its bore and profile from the barrel it is threaded on', () => {
-    const assembly = variant('archetype-anti-materiel', (draft) => {
+    const assembly = designVariant('archetype-anti-materiel', (draft) => {
       draft.parts.receiver!.params!.bore = 'M';
       draft.parts.barrel!.params!.profile = 'heavy';
     });
@@ -329,7 +329,7 @@ describe('muzzle brake', () => {
   });
 
   it('refuses a pistol barrel: this is a rifle brake', () => {
-    const assembly = variant('archetype-anti-materiel', (draft) => {
+    const assembly = designVariant('archetype-anti-materiel', (draft) => {
       draft.parts.barrel!.params!.profile = 'pistol';
     });
     const { issues } = resolve(assembly, gunDomain);
@@ -407,7 +407,7 @@ describe('bipod', () => {
  * largest scope its rail takes, which the handle must clear.
  */
 const withHandlePose = (pose: 'carry' | 'stowed', bipodPose = 'folded') =>
-  variant('archetype-anti-materiel', (draft) => {
+  designVariant('archetype-anti-materiel', (draft) => {
     draft.parts.trunnion!.params = { pose };
     draft.parts.bipod!.params!.pose = bipodPose;
     fitAntiMaterielScope(draft);

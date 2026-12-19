@@ -8,13 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES, M4_STOCK_GEOMETRY } from '../src/gun/parts.ts';
-import { loadDesignAssembly, loadFixture, motionOf } from './helpers.ts';
+import { loadDesignAssembly, motionOf } from './helpers.ts';
 
 const CLIP_BEVEL_ERROR = /set display\.bevel to false/;
 const stockSamples: readonly { readonly assembly: Assembly; readonly label: string }[] = [
-  { assembly: loadFixture('archetype-ar'), label: 'AR fixture' },
   { assembly: loadDesignAssembly('archetype-ar'), label: 'archetype-ar design' },
-  { assembly: loadFixture('archetype-ar-free-float'), label: 'AR free-float fixture' },
   { assembly: loadDesignAssembly('archetype-ar-free-float'), label: 'archetype-ar-free-float design' },
 ];
 

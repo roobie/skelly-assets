@@ -2,11 +2,11 @@ import { connectionMismatch, resolve } from '@skelly/construct/assembly/resolve.
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { PUMP_REAR_SLOPE } from '../src/gun/parts.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 describe('pump receiver rear lean', () => {
   it('keeps the stock interface flush below the long rear taper', () => {
-    const resolved = resolve(loadFixture('archetype-pump-shotgun'), gunDomain);
+    const resolved = resolve(loadDesignAssembly('archetype-pump-shotgun'), gunDomain);
     const connection = resolved.connections.find(
       ({ from, to }) =>
         (from.part === 'receiver' && from.port.id === 'stock' && to.part === 'stock') ||

@@ -5,9 +5,9 @@ import { applyPoint, invert } from '@skelly/construct/foundation/math.ts';
 import { localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly, loadFixture, variant } from './helpers.ts';
 
-const valid = loadFixture('archetype-battle-rifle');
+const valid = loadDesignAssembly('archetype-battle-rifle');
 const at = (r: ReturnType<typeof resolve>, part: string, p: readonly [number, number, number] = [0, 0, 0]) =>
   applyPoint(r.placed.get(part)!, p);
 
@@ -115,7 +115,7 @@ describe('resolve', () => {
   });
 
   it('places the same whichever side of a connection comes first', () => {
-    const flipped = variant('archetype-battle-rifle', (a) => {
+    const flipped = designVariant('archetype-battle-rifle', (a) => {
       a.connections = a.connections.map((c) => (c.slot === undefined ? { from: c.to, to: c.from } : c));
     });
     const rf = resolve(flipped, gunDomain);
@@ -125,7 +125,7 @@ describe('resolve', () => {
   });
 
   it('places the same when placing a rolled part from its own side', () => {
-    const rolled = variant('archetype-battle-rifle', (a) => {
+    const rolled = designVariant('archetype-battle-rifle', (a) => {
       a.connections.find((c) => c.to === 'sight.base')!.roll = 90;
     });
     // Root the assembly at the sight: the receiver is placed from the sight.
@@ -153,8 +153,8 @@ describe('resolve', () => {
 });
 
 describe('resolve: structure issues', () => {
-  const structure = (edit: Parameters<typeof variant>[1]) =>
-    resolve(variant('archetype-battle-rifle', edit), gunDomain).issues.map((i) => i.message);
+  const structure = (edit: Parameters<typeof designVariant>[1]) =>
+    resolve(designVariant('archetype-battle-rifle', edit), gunDomain).issues.map((i) => i.message);
 
   it('reports unknown families and bad params', () => {
     expect(
@@ -196,7 +196,7 @@ describe('resolve: structure issues', () => {
         },
       },
     };
-    const r = resolve(loadFixture('archetype-battle-rifle'), domain);
+    const r = resolve(loadDesignAssembly('archetype-battle-rifle'), domain);
     expect(r.issues.map((i) => i.message)).toContain(
       'Part "grip" solid "bad-profile" is invalid: profile is self-intersecting.',
     );
@@ -223,7 +223,7 @@ describe('resolve: structure issues', () => {
 
   it('leaves parts that nothing connects unplaced', () => {
     const r = resolve(
-      variant('archetype-battle-rifle', (a) => {
+      designVariant('archetype-battle-rifle', (a) => {
         a.connections = a.connections.filter((c) => c.to !== 'stock.front');
       }),
       gunDomain,
@@ -245,7 +245,7 @@ describe('resolve: params from neighbours', () => {
 
   it('re-sizes a clamped handguard to whatever barrel it clamps to', () => {
     for (const length of ['S', 'M', 'L']) {
-      const a = variant('archetype-battle-rifle', (x) => {
+      const a = designVariant('archetype-battle-rifle', (x) => {
         x.parts.barrel!.params = { length };
       });
       const report = validate(a, gunDomain);
@@ -256,7 +256,7 @@ describe('resolve: params from neighbours', () => {
 
   it('sizes the selected tube percentage from the actual barrel and shares it with the lug', () => {
     for (const length of ['S', 'M', 'L'] as const) {
-      const a = variant('archetype-pump-shotgun', (x) => {
+      const a = designVariant('archetype-pump-shotgun', (x) => {
         x.parts.barrel!.params = { length };
         x.parts.tube!.params = { lengthPercent: '100' };
       });
@@ -315,7 +315,7 @@ describe('resolve: params from neighbours', () => {
   });
 
   it('resolves chains of neighbours', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       x.parts.receiver!.params = { ...x.parts.receiver!.params, bore: 'L' };
       const { params: _, ...withoutParams } = x.parts.handguard!;
       x.parts.handguard = withoutParams;
@@ -326,7 +326,7 @@ describe('resolve: params from neighbours', () => {
   });
 
   it('reports a neighbour value the param does not allow', () => {
-    const a = variant('archetype-battle-rifle', (x) => {
+    const a = designVariant('archetype-battle-rifle', (x) => {
       x.parts.receiver!.params = { ...x.parts.receiver!.params, bore: 'L' };
       const { params: _, ...withoutParams } = x.parts.handguard!;
       x.parts.handguard = withoutParams;

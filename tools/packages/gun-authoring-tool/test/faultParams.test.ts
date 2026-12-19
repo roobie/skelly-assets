@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
-import { loadFixture, loadFixtures } from './helpers.ts';
+import { loadArchetypes, loadFixture } from './helpers.ts';
 
 const faultTable = {
   handguard: { fit: ['oversized', 'too-tight'] },
@@ -63,8 +63,8 @@ describe('fault-only parameter values', () => {
     }
   });
 
-  it('no archetype fixture uses a fault value', () => {
-    for (const fixture of loadFixtures().filter((candidate) => candidate.name.startsWith('archetype-'))) {
+  it('no archetype design uses a fault value', () => {
+    for (const fixture of loadArchetypes()) {
       for (const [id, part] of Object.entries(fixture.parts)) {
         const specs = gunDomain.families[part.family]!.params;
         for (const [name, value] of Object.entries(part.params ?? {})) {

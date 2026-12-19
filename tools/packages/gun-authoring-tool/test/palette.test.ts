@@ -56,7 +56,7 @@ describe('palette coverage', () => {
     }
   });
 
-  it('never needs the fallback for any solid of any fixture or design', () => {
+  it('never needs the fallback for any solid of any broken input or design', () => {
     const solids = renderedSolids(loadCorpus(() => true).map(({ assembly }) => assembly));
     expect(solids.length).toBeGreaterThan(0);
     const fallback = srgbToHex(GUN_PALETTE.fallbackColor);

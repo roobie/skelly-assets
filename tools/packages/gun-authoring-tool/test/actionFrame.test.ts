@@ -17,7 +17,7 @@ import {
   SMALL_AR_FRAME,
 } from '../src/gun/arFrames.ts';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadDesignAssembly, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly } from './helpers.ts';
 
 const MISSING_RANK = /frames\.0\.rank/;
 const NOT_A_CARTRIDGE = /cartridge is not a cartridge document/;
@@ -183,7 +183,7 @@ describe('AR action-frame selection', () => {
   });
 
   it('rejects hand-edited receiver dimensions as unknown design parameters', () => {
-    const edited = variant('archetype-ar', (assembly) => {
+    const edited = designVariant('archetype-ar', (assembly) => {
       assembly.parts.receiver!.params = { ...assembly.parts.receiver!.params, receiverLengthMm: '999' };
     });
 

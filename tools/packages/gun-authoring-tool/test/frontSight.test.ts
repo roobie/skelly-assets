@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { ar } from '../src/gun/templates.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 const fixedSight = (design: string, sightId: string) => {
-  const report = validate(loadFixture(design), gunDomain);
+  const report = validate(loadDesignAssembly(design), gunDomain);
   if (!report.ok) {
     throw new Error(`${design} must validate: ${report.issues.map(({ message }) => message).join('; ')}`);
   }
@@ -172,7 +172,7 @@ describe('front-sight families', () => {
     expect(handguardFront[0]).toBe(collarRear[0]);
     expect(classic.report.issues.filter(({ rule }) => rule === 'handguard-fit')).toEqual([]);
 
-    const floating = validate(loadFixture('archetype-ar-free-float'), gunDomain);
+    const floating = validate(loadDesignAssembly('archetype-ar-free-float'), gunDomain);
     expect(floating.issues.filter(({ rule }) => rule === 'free-float-clearance')).toEqual([]);
   });
 

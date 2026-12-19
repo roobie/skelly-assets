@@ -13,7 +13,7 @@ import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { createCycleView } from '../src/viewer/cycleView.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
-import { loadFixture, strokeOf } from './helpers.ts';
+import { loadDesignAssembly, strokeOf } from './helpers.ts';
 
 class Control extends EventTarget {
   hidden = false;
@@ -115,7 +115,7 @@ describe('action cycle viewer', () => {
   });
   it('moves the real AR handle with the hand stroke but keeps it home during firing', () => {
     const controls = stubControls();
-    const assembly = loadFixture('archetype-ar');
+    const assembly = loadDesignAssembly('archetype-ar');
     const resolved = resolve(assembly, gunDomain);
     const action = resolveGunAction(resolved)!;
     const layers = buildLayers(validate(assembly, gunDomain), []);
@@ -230,7 +230,7 @@ describe('action cycle viewer', () => {
 
   it('restores the canonical AR carrier pose when rebinding the same meshes after a mode switch', () => {
     const controls = stubControls();
-    const assembly = loadFixture('archetype-ar');
+    const assembly = loadDesignAssembly('archetype-ar');
     const resolved = resolve(assembly, gunDomain);
     const layers = buildLayers(validate(assembly, gunDomain), []);
     try {

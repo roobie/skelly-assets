@@ -30,7 +30,7 @@ import {
 import { PUMP_SHELL_LOADED_LENGTH_U } from '../src/gun/pumpShell.ts';
 import { buildReceiverSection } from '../src/gun/receiverSection.ts';
 import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/runningClearance.ts';
-import { loadCorpus, loadFixture, motionOf, strokeOf } from './helpers.ts';
+import { loadCorpus, loadDesignAssembly, motionOf, strokeOf } from './helpers.ts';
 
 // A private copy of the parts module (and, imported after it, of the domain), so a test may move an
 // envelope or catalog entry without touching the instance every other test builds from.
@@ -805,7 +805,7 @@ describe('procedural bolt carrier', () => {
   });
 
   it('encloses the AR ejection opening on all four sides and seats the breech inside the upper', () => {
-    const resolved = resolve(loadFixture('archetype-ar'), gunDomain);
+    const resolved = resolve(loadDesignAssembly('archetype-ar'), gunDomain);
     const receiver = resolved.defs.get('receiver')!;
     const shell = receiver.solids.filter(({ display }) => display?.mergeGroup === 'receiver-ar');
     const bounds = limits(shell.flatMap(corners));
@@ -835,7 +835,7 @@ describe('procedural bolt carrier', () => {
 
   it('meets the AR bolt face to the breech and clears the hollow buffer tube through full travel', () => {
     const entry = travelCases.find(({ pattern }) => pattern === 'ar')!;
-    const resolved = resolve(loadFixture('archetype-ar'), gunDomain);
+    const resolved = resolve(loadDesignAssembly('archetype-ar'), gunDomain);
     const receiver = resolved.defs.get('receiver')!;
     const carrier = resolved.defs.get('bolt-carrier')!;
     const stock = resolved.defs.get('stock')!;

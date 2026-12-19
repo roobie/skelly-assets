@@ -1,20 +1,32 @@
-import { basename } from 'node:path';
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
 import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import { describe, expect, it } from 'vitest';
-import { loadGunDesign } from '../src/gun/designLoader.ts';
 import { METRES_PER_UNIT } from '../src/gun/exportFrame.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { readGlb } from './glbReader.ts';
-import { designText, expectWatertightMesh, loadFixture } from './helpers.ts';
+import { designVariant, expectWatertightMesh, loadDesignAssembly, loadFixture } from './helpers.ts';
 
 const cases = [
-  { key: 'designs/archetype-ak.json', folder: 'designs', file: 'archetype-ak.json' },
-  { key: 'fixtures/ak-standard-handguard.json', folder: 'fixtures', file: 'ak-standard-handguard.json' },
-  { key: 'fixtures/broken-ak-gas-block.json', folder: 'fixtures', file: 'broken-ak-gas-block.json' },
-  { key: 'fixtures/broken-ak-gas-cylinder.json', folder: 'fixtures', file: 'broken-ak-gas-cylinder.json' },
-  { key: 'fixtures/broken-connection-contact.json', folder: 'fixtures', file: 'broken-connection-contact.json' },
-] as const;
+  {
+    key: 'designs/archetype-ak.json',
+    id: 'archetype_ak',
+    assembly: () => loadDesignAssembly('archetype-ak'),
+  },
+  {
+    key: 'designs/archetype-ak.json with the standard handguard',
+    id: 'archetype_ak_standard_handguard',
+    assembly: () =>
+      designVariant('archetype-ak', (a) => {
+        a.parts.barrel!.params!.handguardLayout = 'standard';
+        a.parts.handguard!.params!.layout = 'standard';
+      }),
+  },
+  ...['broken-ak-gas-block', 'broken-ak-gas-cylinder', 'broken-connection-contact'].map((name) => ({
+    key: `fixtures/${name}.json`,
+    id: name.replaceAll('-', '_'),
+    assembly: () => loadFixture(name),
+  })),
+];
 
 const subtract = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -38,21 +50,9 @@ const surfaceTriangles = (positions: readonly number[], indices: readonly number
   );
 };
 
-const assemblyFor = (key: string, folder: string, file: string) => {
-  if (folder !== 'designs') {
-    return loadFixture(basename(file, '.json'));
-  }
-  const loaded = loadGunDesign(designText(basename(file, '.json')));
-  if (!loaded.ok) {
-    throw new Error(`${key}: ${loaded.error.message}`);
-  }
-  return loaded.design.assembly;
-};
-
 describe('AK receiver export topology', () => {
-  it.each(cases)('$key keeps the AK receiver export watertight', ({ key, folder, file }) => {
-    const assembly = assemblyFor(key, folder, file);
-    const id = basename(file, '.json').replaceAll('-', '_');
+  it.each(cases)('$key keeps the AK receiver export watertight', ({ key, id, assembly: build }) => {
+    const assembly = build();
     const result = exportGunGlb(assembly, { id, file: `assets/models/${id}.glb` }, {});
     if (!result.ok) {
       throw new Error(`${key}: ${result.error.code}`);

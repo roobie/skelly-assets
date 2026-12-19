@@ -9,9 +9,9 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { FAL_FOLDING_STOCK, FOLDED_STOP, parseFalFoldingStock } from '../src/gun/falFoldingStock.ts';
 import { EXTENDED_STOP } from '../src/gun/stockStops.ts';
 import { sweepStops } from '../src/gun/stopSweep.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
-const rifle = loadFixture('archetype-battle-rifle');
+const rifle = loadDesignAssembly('archetype-battle-rifle');
 const folding = resolve(
   { ...rifle, parts: { ...rifle.parts, stock: { family: 'stock', params: { length: 'M', style: 'fal-folding' } } } },
   gunDomain,

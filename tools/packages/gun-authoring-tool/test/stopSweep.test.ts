@@ -12,7 +12,7 @@ import { AR15_FRAME, u } from '../src/gun/arModular/frame.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAL_FOLDING_STOCK } from '../src/gun/falFoldingStock.ts';
 import { sweepPartStops, sweepStops } from '../src/gun/stopSweep.ts';
-import { loadCorpus, loadDesignAssembly, loadFixture } from './helpers.ts';
+import { loadCorpus, loadDesignAssembly } from './helpers.ts';
 
 const centreOf = (solid: Parameters<typeof localSolidBounds>[0]): Vec3 => {
   const [min, max] = localSolidBounds(solid);
@@ -56,7 +56,7 @@ const withBlocker = (assembly: Assembly, baseline: Resolved, centre: Vec3, half 
 
 describe('the stop sweep', () => {
   it.each(['turn', 'draw'] as const)('detects a %s obstruction between clear endpoint poses', (phase) => {
-    const assembly = loadFixture('archetype-bolt-rifle');
+    const assembly = loadDesignAssembly('archetype-bolt-rifle');
     const baseline = resolve(assembly, gunDomain);
     const knob = resolveGunAction(baseline)!.parts.knob!;
     const solid = knob.def.solids[0]!;
@@ -211,7 +211,7 @@ describe('the stop sweep', () => {
   });
 
   it('fails a stop that sits in a keep-out, naming the stop and the volume', () => {
-    const rifle = loadFixture('archetype-battle-rifle');
+    const rifle = loadDesignAssembly('archetype-battle-rifle');
     const folding = resolve(
       {
         ...rifle,
