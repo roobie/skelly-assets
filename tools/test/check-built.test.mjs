@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { treeMismatches } from '../check-built.mjs';
+import { freshDifferences, treeMismatches } from '../check-built.mjs';
 
 /**
  * @param {string} root
@@ -42,6 +42,20 @@ test('a further fresh tree must equal the first: a missing, an extra and a chang
         `${file} is not reported:\n${mismatches.join('\n')}`,
       );
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a fresh tree whose manifest breaks its schema is refused, with the departure named', () => {
+  const root = mkdtempSync(join(tmpdir(), 'check-built-'));
+  try {
+    writeTree(root, { 'manifest.json': JSON.stringify({ formatVersion: 2 }) });
+    const differences = freshDifferences(root, []);
+    assert.ok(
+      differences.some((line) => line.startsWith('manifest.json breaks its schema at formatVersion:')),
+      differences.join('\n'),
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

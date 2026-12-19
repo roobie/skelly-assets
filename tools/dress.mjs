@@ -133,7 +133,7 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  */
 /** @typedef {LooseSite | PieceSite} WornSite */
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
-/** @typedef {{ part: string; both?: boolean; side?: string; anchor?: string }} WornOn */
+/** @typedef {{ part: string; both?: true | undefined; side?: string | undefined; anchor?: string | undefined }} WornOn */
 
 /**
  * Whether a site of a worn view draws a piece on a doll part copy, rather than a whole model.
@@ -939,7 +939,11 @@ function placedOn(model, dressing, { anchors, sided }) {
   const place = placeOf(model, dressing);
   const part = place.anchor === undefined ? place.part : anchors[place.anchor];
   if (!part) throw new Error(`${model.id}: the doll's bust has no anchor ${place.anchor} on a part`);
-  const copy = place.both ? { both: true } : sided.includes(part) ? { side: dressing.sides[0] } : {};
+  const copy = place.both
+    ? { both: /** @type {const} */ (true) }
+    : sided.includes(part)
+      ? { side: dressing.sides[0] }
+      : {};
   return { part, ...copy, ...(place.anchor === undefined ? {} : { anchor: place.anchor }) };
 }
 

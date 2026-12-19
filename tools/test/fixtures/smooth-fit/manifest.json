@@ -1,17 +1,99 @@
 {
+  "formatVersion": 1,
+  "packs": {
+    "skelly.body.smooth": {
+      "dependsOn": [
+        "skelly.body"
+      ],
+      "files": [
+        "assets/models/player_arm.glb",
+        "assets/models/player_bust.glb",
+        "assets/models/player_clavicle.glb",
+        "assets/models/player_leg.glb",
+        "assets/models/player_thumb.glb",
+        "assets/models/ual_arm.glb",
+        "assets/models/ual_bust.glb",
+        "assets/models/ual_leg.glb",
+        "assets/models/ual_thumb.glb"
+      ]
+    },
+    "skelly.body": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/player_arm.glb",
+        "assets/models/player_bust.glb",
+        "assets/models/player_clavicle.glb",
+        "assets/models/player_leg.glb",
+        "assets/models/player_thumb.glb",
+        "assets/models/ual_arm.glb",
+        "assets/models/ual_bust.glb",
+        "assets/models/ual_leg.glb",
+        "assets/models/ual_thumb.glb",
+        "things/player_arm.model.json",
+        "things/player_bust.model.json",
+        "things/player_clavicle.model.json",
+        "things/player_leg.model.json",
+        "things/player_thumb.model.json",
+        "things/ual_arm.model.json",
+        "things/ual_bust.model.json",
+        "things/ual_leg.model.json",
+        "things/ual_thumb.model.json"
+      ]
+    },
+    "skelly.light-sources.smooth": {
+      "dependsOn": [
+        "skelly.light-sources"
+      ],
+      "files": [
+        "assets/models/headlamp.glb"
+      ]
+    },
+    "skelly.light-sources": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/headlamp.glb",
+        "things/headlamp.model.json"
+      ]
+    },
+    "skelly.wearables.smooth": {
+      "dependsOn": [
+        "skelly.wearables"
+      ],
+      "files": [
+        "assets/models/leather_gloves.glb",
+        "assets/models/leather_gloves_worn_palm.glb",
+        "assets/models/riot_helmet.glb"
+      ]
+    },
+    "skelly.wearables": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/leather_gloves.glb",
+        "assets/models/leather_gloves_worn_palm.glb",
+        "assets/models/riot_helmet.glb"
+      ]
+    }
+  },
   "models": [
-    { "id": "player_arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_arm.glb" } },
-    { "id": "player_bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_bust.glb" } },
-    { "id": "player_clavicle", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_clavicle.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_clavicle.glb" } },
-    { "id": "player_leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_leg.glb" } },
-    { "id": "player_thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_thumb.glb" } },
-    { "id": "ual_arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_arm.glb" } },
-    { "id": "ual_bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_bust.glb" } },
-    { "id": "ual_leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_leg.glb" } },
-    { "id": "ual_thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_thumb.glb" } },
-    { "id": "headlamp", "kind": "item", "pack": "skelly.light-sources", "path": "assets/models/headlamp.glb", "smooth": { "pack": "skelly.light-sources.smooth", "path": "assets/models/headlamp.glb" } },
-    { "id": "leather_gloves", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves.glb" } },
-    { "id": "leather_gloves_worn_palm", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves_worn_palm.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves_worn_palm.glb" }, "tags": { "fit": ["worn"] }, "wornOn": { "part": "palm" }, "covers": ["palm"] },
-    { "id": "riot_helmet", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/riot_helmet.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/riot_helmet.glb" } }
-  ]
+    { "id": "player_arm", "title": "player arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_arm.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "player_bust", "title": "player bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_bust.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "player_clavicle", "title": "player clavicle", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_clavicle.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_clavicle.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "player_leg", "title": "player leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_leg.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "player_thumb", "title": "player thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_thumb.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "ual_arm", "title": "ual arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_arm.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "ual_bust", "title": "ual bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_bust.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "ual_leg", "title": "ual leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_leg.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "ual_thumb", "title": "ual thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_thumb.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "headlamp", "title": "headlamp", "kind": "item", "pack": "skelly.light-sources", "path": "assets/models/headlamp.glb", "smooth": { "pack": "skelly.light-sources.smooth", "path": "assets/models/headlamp.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "leather_gloves", "title": "leather gloves", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "leather_gloves_worn_palm", "title": "leather gloves worn palm", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves_worn_palm.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves_worn_palm.glb" }, "tags": { "fit": ["worn"] }, "wornOn": { "part": "palm" }, "covers": ["palm"], "credits": { "author": "Fixture Author", "licence": "fixture-licence" } },
+    { "id": "riot_helmet", "title": "riot helmet", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/riot_helmet.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/riot_helmet.glb" }, "credits": { "author": "Fixture Author", "licence": "fixture-licence" } }
+  ],
+  "vehicles": [],
+  "dolls": [],
+  "motions": [],
+  "sounds": [],
+  "renames": {},
+  "finishes": {},
+  "surfaceContract": 1
 }

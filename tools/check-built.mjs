@@ -1,23 +1,25 @@
-// Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree must satisfy its manifest and the
-// declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs),
+// Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree's manifest must hold to its schema
+// (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that manifest and the declared packs
+// (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs),
 // seat the rigid head shells clear of it and each piece drawn to hold it as models/head-meets.libsonnet says it meets
 // it (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
 // every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
 // independent runs.
 // Usage: node tools/check-built.mjs [--fresh dir ...]. With no --fresh it builds one tree into a folder under
 // tools/.build.
-/** @import { Manifest } from './manifest.mjs' */
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { getDotPath, safeParse } from 'valibot';
 import { buildAll } from './build-all.mjs';
 import { makeBuildDir } from './buildDir.mjs';
 import { treeMeetsFindings, treeSeatFindings } from './head-fit.mjs';
 import { declaredPacks } from './layout.mjs';
 import { MANIFEST, treeDifferences } from './manifest.mjs';
 import { treeOpeningFrameFindings } from './openingFrames.mjs';
+import { ManifestSchema } from './packages/thing-core/src/manifestSchema.ts';
 import { treeStrapFindings } from './strap-fit.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -50,14 +52,28 @@ export function treeMismatches(first, other) {
   ];
 }
 
+const MANIFEST_PROBLEMS_SHOWN = 20;
+
+// How a manifest departs from its schema, the first few departures named, so a shape that is wrong everywhere does not
+// print a line per model.
+/** @param {import('valibot').BaseIssue<unknown>[]} issues */
+function manifestProblems(issues) {
+  const shown = issues
+    .slice(0, MANIFEST_PROBLEMS_SHOWN)
+    .map((issue) => `${MANIFEST} breaks its schema at ${getDotPath(issue) ?? 'its root'}: ${issue.message}`);
+  const more = issues.length - shown.length;
+  return more > 0 ? [...shown, `${MANIFEST} breaks its schema in ${more} more places`] : shown;
+}
+
 // Every way the fresh trees fail the check, the first of them being the reference.
 /**
  * @param {string} reference
  * @param {readonly string[]} others
  */
-function freshDifferences(reference, others) {
-  /** @type {Manifest} */
-  const manifest = JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8'));
+export function freshDifferences(reference, others) {
+  const parsed = safeParse(ManifestSchema, JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8')));
+  if (!parsed.success) return manifestProblems(parsed.issues);
+  const manifest = parsed.output;
   const files = treeFiles(reference).map((file) => `built/${file}`);
   return [
     ...treeDifferences({ files, manifest, declared: declaredPacks(repo) }),
