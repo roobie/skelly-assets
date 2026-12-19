@@ -11,7 +11,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path';
 import process from 'node:process';
 import { jsonText, readGenerated, replaceFileIfChanged } from './generated-json.mjs';
-import { ID_PATTERN } from './packages/thing-core/src/schema.ts';
+import { ID_PATTERN } from './packages/thing-core/src/idPattern.ts';
 
 /** @typedef {{ folder: string, manifest: string }} CatalogueOutput Where the rows go, and the manifest that lists them. */
 /**
