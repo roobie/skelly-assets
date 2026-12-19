@@ -44,6 +44,12 @@ local the(measures, names) = { [name]: measures[name] for name in names };
   // half depth; the nose's half width, how far its tip lies below the eyes and its bridge's top above them.
   earOut: 0.012, earDrop: 0.012, earBack: 0.004, earHalfHeight: 0.03, earHalfDepth: 0.022,
   noseOut: 0.017, noseHalfWidth: 0.013, noseDrop: 0.05, noseBridgeRise: 0.004,
+  // How far the ears and the nose sink into the skull, so no seam shows. They stay within what the head piece holds of
+  // them: earOut, noseOut, noseDrop and noseBridgeRise.
+  earSink: 0.004, noseSink: 0.003,
+  // The nose's bridge, its half width, how far its foot lies below the eyes and how far it stands out; and how far the
+  // nose's top lies below the eyes, where the bridge takes over.
+  noseBridgeHalfWidth: 0.008, noseBridgeDrop: 0.034, noseBridgeOut: 0.009, noseTopDrop: 0.03,
   // How far the hair lies off the skull, and the exponent of the plan superellipse the face, skull and hair share.
   hairThickness: 0.005, facePower: 2.8,
   // How far the fringe falls below the hairline, where it hangs fullest, and how far over it it reaches.

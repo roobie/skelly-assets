@@ -45,9 +45,9 @@ local bust = {
 ]) + the(playerBust, [
   'chestLowShare', 'headWidth', 'headHeight', 'headDepth', 'jawHeight', 'torsoChamfer', 'chestChamfer', 'eyeShare',
   'earOut', 'earDrop', 'earBack', 'earHalfHeight', 'earHalfDepth', 'noseOut', 'noseHalfWidth', 'noseDrop',
-  'noseBridgeRise', 'hairCover', 'hairThickness', 'fringeDrop', 'fringeRise', 'facePower', 'hairSweep', 'hairRise',
-  'hairCrownShare', 'hairCrownBack',
-  'hairLayerCount',
+  'noseBridgeRise', 'earSink', 'noseSink', 'noseBridgeHalfWidth', 'noseBridgeDrop', 'noseBridgeOut', 'noseTopDrop',
+  'hairCover', 'hairThickness', 'fringeDrop', 'fringeRise', 'facePower', 'hairSweep', 'hairRise', 'hairCrownShare',
+  'hairCrownBack', 'hairLayerCount',
 ]);
 
 local arm = joints.arm {
