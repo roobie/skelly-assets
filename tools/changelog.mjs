@@ -4,7 +4,7 @@
 //        node tools/changelog.mjs require-note <base>   fail unless a note was added since <base>
 //        node tools/changelog.mjs require-consumer-note <base>
 //                                                       fail unless a note was added since <base>, if it changed
-//                                                       the consumer paths
+//                                                       tools/consumerPaths.mjs
 //        node tools/changelog.mjs unreleased            print the pending notes as a release body
 //        node tools/changelog.mjs release <version>     write the version's section and delete its notes
 //        node tools/changelog.mjs notes <version>       print the version's section as a release body
@@ -269,8 +269,8 @@ export function touchedNotes(root, base, env = process.env) {
 }
 
 /**
- * Whether a commit range changes the list of paths consumers rely on without adding or editing a note, which no
- * label excuses: a listed path moves only with a change note.
+ * Whether a commit range changes tools/consumerPaths.mjs without adding or editing a note, which no label excuses:
+ * a listed path moves only with a change note.
  * @param {string} root
  * @param {string} base
  * @param {NodeJS.ProcessEnv} [env]
@@ -298,7 +298,8 @@ function main([command, arg]) {
       const touched = touchedNotes(ROOT, arg);
       if (!touched.length) {
         throw new Error(
-          `add or edit a change note under ${NOTES_DIR}/ (see ${NOTES_DIR}/${GUIDE}), or label the PR no-changelog if consumers notice nothing`,
+          `add or edit a change note under ${NOTES_DIR}/ (see ${NOTES_DIR}/${GUIDE}), ` +
+            'or label the PR no-changelog if consumers notice nothing',
         );
       }
       console.log(`changes ${touched.join(' ')}`);

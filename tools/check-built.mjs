@@ -1,8 +1,9 @@
 // Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree must satisfy its manifest and the
 // declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs),
-// seat the rigid head shells clear of it and each piece enclosing it as it says it meets it (tools/head-fit.mjs), and
-// place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs); every further fresh tree must
-// equal the first byte for byte, which shows the build is deterministic across independent runs.
+// seat the rigid head shells clear of it and each piece drawn to hold it as models/head-meets.libsonnet says it meets
+// it (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
+// every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
+// independent runs.
 // Usage: node tools/check-built.mjs [--fresh dir ...]. With no --fresh it builds one tree into a folder under
 // tools/.build.
 /** @import { Manifest } from './manifest.mjs' */
