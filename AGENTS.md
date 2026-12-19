@@ -27,6 +27,19 @@ A model is curated toward a sourced reference, in steps that each ship as their 
 Every figure taken from the reference is cited in the change note, so a later reader can tell a sourced value from a
 guess.
 
+A PR that adds or changes a model carries its model sheet, the tiles `tools/model-sheet.mjs` draws of the rows it
+means to change (or the picture `tools/README.md` names for what the change moves, such as a pose or a driver's
+view): its author draws and reads it before offering the PR, and the PR body shows it. The checks return numbers, and
+a fault every number passes shows in the picture. An author also misreads their own picture, seeing faults that are
+not there and missing ones that are, so the reviewer reads it too; where a second opinion is wanted, a reader given
+only the picture and asked to list what differs is cheap, and its list, not its count, is what to act on. Author and
+reviewer read it for faults (a part floating, buried or misplaced); whether it looks right stays the owner's call. The
+picture is hosted as an asset of the `pr-previews`
+prerelease, so no binary enters the history. Unlike the owner's review sheets, which carry private calls and stay on
+the shelf, it shows only the model's own render, so it may go public. A reference photograph, or a picture composed
+over one, stays out of the PR as it stays out of the repo (`tools/packages/gun-authoring-tool/docs/tracing.md`): it is
+not ours to redistribute.
+
 ## Drive
 
 - host: what the host can carry and everything else that names it (parallelism, the models per role, the review
