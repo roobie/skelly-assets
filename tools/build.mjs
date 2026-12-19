@@ -1,7 +1,8 @@
 // Builds the repo's models from their sources in models/ into GLB files.
 // Usage: node tools/build.mjs [--out dir] [--cache dir | --no-cache] [rowId ...], or node tools/build.mjs --shard i/n
-// [--cache dir] to only fill the cache with one shard of the complete build's cacheable rows (fillCacheShard). The cache
-// is tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; --no-cache generates every model.
+// [--cache dir] to only fill the cache with one shard of every cached stage (tools/stages.mjs), which is the complete
+// build's cacheable rows, mobs, vehicle overlaps and swings, rest checks and wield bakes. The cache is
+// tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; --no-cache generates every model.
 // With no row ids it first holds every model's title and taxonomy to their rules and every vehicle's parts at different
 // sites clear of each other (tools/check-sources.mjs), then builds every
 // id of the roster, models/export.json, every row of every recipe file in models/recipes/, every vehicle's placements
@@ -15,8 +16,6 @@
 // at its pack's path (tools/layout.mjs, outputPath), with its sidecar; a roster-source id outside the roster is written
 // flat, as its GLB alone, for comparison builds into a scratch folder. Needs the node in .node-version, which runs the TypeScript directly, and
 // `npm ci` in tools.
-/** @import { BaseIssue } from 'valibot' */
-/** @import { WieldSets } from './wields.mjs' */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -33,15 +32,12 @@ import {
   cacheReport,
   exportPool,
   exportRecipes,
-  generatedModels,
   PRODUCTION_RECIPE_TOOLS,
-  recipeUnits,
   rosterSource,
   withSources,
-  withTasks,
   withWornOn,
 } from './exports.mjs';
-import { CACHE_OPTIONS, cacheFolder, parseShard, shardUnits } from './generation.mjs';
+import { CACHE_OPTIONS, cacheFolder, parseShard } from './generation.mjs';
 import { declaredPacks, readMobRows, readRoster, readSoundRows } from './layout.mjs';
 import { exportLocomotion } from './locomotion.mjs';
 import {
@@ -58,16 +54,15 @@ import { readDependencies } from './packs.mjs';
 import { danglingPartItems } from './partItems.mjs';
 import { exportPlacements, readPlacements, readVehicleRows } from './placements.mjs';
 import { recipeTools } from './recipeTools.mjs';
-import { restPokeCheck, restPokeResults, treeModels } from './restPoke.mjs';
+import { restPokeCheck, treeModels } from './restPoke.mjs';
 import { readSeveredParts } from './severedParts.mjs';
-import { overlapResults, readSitePieces } from './siteOverlap.mjs';
 import { SOUND_SAMPLE_RATE } from './sounds.mjs';
 import { installJsonnetSources } from './sources.mjs';
+import { rowErrorLines, walk } from './stages.mjs';
 import { loadOutStowage } from './stowage.mjs';
-import { swingResults } from './swingClearance.mjs';
 import { readVocabulary } from './taxonomy.mjs';
 import { wieldClassProblems } from './wieldClasses.mjs';
-import { exportWields, readWields, wieldShard } from './wields.mjs';
+import { exportWields, readWields } from './wields.mjs';
 
 const here = import.meta.dirname;
 const repo = resolve(here, '..');
@@ -80,55 +75,6 @@ const finishLibrary = async () => {
   return (await import('./packages/thing-authoring-tool/src/exports.ts')).finishLibrary(settings);
 };
 
-/**
- * Generates one shard of the production build's cacheable rows into the cache and writes no tree. CI spreads a clean
- * build's generation over runners this way, then builds the tree from their merged caches, where every cacheable row
- * is a hit. The tree is the same as an uncached build's: a hit returns the stored GLB and the parse of the stored JSON,
- * which serialises back to the same text. `sitePieces` are the vehicle sites whose overlaps and swings the shard
- * measures, by default the root's (readSitePieces), and `wieldSets` the sets whose classes it bakes, by default
- * WIELD_SETS, so a fixture root can name a fleet and sets of its own.
- * @param {object} options
- * @param {string} [options.root]
- * @param {ReturnType<typeof parseShard>} options.shard
- * @param {string} options.cache
- * @param {ReturnType<typeof readSitePieces>} [options.sitePieces]
- * @param {WieldSets} [options.wieldSets]
- */
-export async function fillCacheShard({ root = repo, shard, cache, sitePieces, wieldSets }) {
-  await installJsonnetSources();
-  const tools = await recipeTools();
-  const roster = new Set(readRoster(root).map(({ id }) => id));
-  const units = await withTasks(
-    tools,
-    [
-      { name: /** @type {const} */ ('thing'), rows: rosterSource().filter((row) => roster.has(row.id)) },
-      ...recipeUnits(root, tools, PRODUCTION_RECIPE_TOOLS),
-    ].filter(({ name, rows }) => tools[name].code !== undefined && rows.length > 0),
-  );
-  const tasks = units.flatMap(({ name, tasks }) => tasks.map((task) => ({ tool: name, task })));
-  const pool = exportPool(cache);
-  try {
-    await Promise.all(shardUnits(tasks, shard).map((task) => pool.run(task)));
-    const generated = generatedModels(units, pool);
-    await restPokeResults(generated, { root, cache, shard });
-    await wieldShard(generated.modelOf, { root, sets: wieldSets, cache, shard });
-    console.log(cacheReport(pool.usage()));
-    const pieces = sitePieces ?? readSitePieces(root);
-    overlapResults(pieces, { cache, shard });
-    await swingResults(pieces, { cache, shard });
-  } finally {
-    await pool.close();
-  }
-}
-
-/**
- * The schema issues a row error carries, thrown here or revived from a worker (tools/workerPool.mjs).
- * @param {unknown} error
- * @returns {readonly BaseIssue<unknown>[] | undefined}
- */
-const rowIssues = (error) =>
-  error instanceof Error && 'issues' in error && Array.isArray(error.issues) ? error.issues : undefined;
-
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -137,7 +83,8 @@ async function main() {
   const cache = cacheFolder(values);
   if (values.shard !== undefined) {
     if (cache === undefined || positionals.length > 0) throw new Error('--shard fills a cache and takes no ids');
-    await fillCacheShard({ shard: parseShard(values.shard), cache });
+    const { failed } = await walk({ root: repo, cache, shard: parseShard(values.shard) });
+    process.exitCode = failed ? 1 : 0;
     return;
   }
   const roster = new Map(readRoster().map((row) => [row.id, row]));
@@ -268,15 +215,11 @@ async function main() {
     console.log(cacheReport(pool.usage()));
   } catch (error) {
     // A row error arrives as a long issue dump; one line per issue with its path is what an author needs.
-    const issues = rowIssues(error);
-    if (issues === undefined) {
+    const lines = rowErrorLines(error);
+    if (lines === undefined) {
       throw error;
     }
-    for (const issue of issues) {
-      console.log(
-        `ROW ERROR ${(issue.path ?? []).map((p) => p.key).join('.')}: ${issue.message} (${JSON.stringify(issue.input)})`,
-      );
-    }
+    for (const line of lines) console.log(line);
     failed = true;
   } finally {
     await pool.close();

@@ -114,8 +114,8 @@ const taskHash = (task, checker) =>
 // then garment (`probeGarment`): from the cache folder when a garment's inputs and the checker are as they were, else
 // probed on worker threads, one garment each, and kept. `modelOf(id)` gives a model's { glb, entry }, its GLB and model
 // entry, from a built tree or as generated. With `shard`, only that shard of the garments is probed, so CI can spread a
-// clean build's probes over runners like its models (tools/build.mjs, fillCacheShard). With `prune`, entries no
-// garment uses any more go, as a full build is the only run that knows them all.
+// clean build's probes over runners like its models (tools/stages.mjs). With `prune`, entries no garment uses any more
+// go, as a full build is the only run that knows them all.
 /** @typedef {{ models: readonly DressModel[]; modelOf: (id: string) => Promise<ModelFiles> }} GeneratedModels */
 /** @typedef {Record<string, Record<string, GarmentProbe>>} RestResults each garment's probe, by doll then garment */
 /**
@@ -174,26 +174,34 @@ export async function restPokeResults(
   });
   /** @type {ResultFolder<GarmentProbe> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
+  /** @type {Map<string, GarmentProbe>} */
+  const probes = new Map();
   const missing = [];
   for (const entry of tasks) {
     const stored = folder?.get(entry.hash);
     if (stored === undefined) missing.push(entry);
-    else entry.into[entry.garment] = stored;
+    else probes.set(entry.hash, stored);
   }
   if (missing.length > 0) {
     /** @type {WorkerPool<typeof probeGarment>} */
     const pool = workerPool(PROBE, 'probeGarment', Math.min(workers, missing.length));
     try {
       await Promise.all(
-        missing.map(async ({ into, garment, task, hash }) => {
+        missing.map(async ({ task, hash }) => {
           const probe = await pool.run(task);
-          into[garment] = probe;
+          probes.set(hash, probe);
           folder?.put(hash, probe);
         }),
       );
     } finally {
       await pool.close();
     }
+  }
+  // In task order, not the order the workers finished in, so a hit and a fresh run list the garments alike.
+  for (const { into, garment, hash } of tasks) {
+    const probe = probes.get(hash);
+    if (probe === undefined) throw new Error(`no probe of ${garment}`);
+    into[garment] = probe;
   }
   if (prune) folder?.prune(new Set(tasks.map(({ hash }) => hash)));
   return { results, reused: tasks.length - missing.length, probed: missing.length };

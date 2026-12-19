@@ -317,7 +317,7 @@ published until the two agree.
 Each copy spreads its model generation over several runners and builds its tree from their merged caches, so a
 clean copy no longer waits on one runner generating the whole catalogue. Sharding
 the cache rather than the tree keeps every copy built by the one build entry, and a cache hit returns what its
-generation stored, so the tree is the one an unsharded build makes; see `tools/build.mjs`, `fillCacheShard`.
+generation stored, so the tree is the one an unsharded build makes; see `tools/build.mjs`, `--shard`.
 
 Every push to main also replaces the `edge` pre-release with that commit's build, so the latest main stays
 fetchable after CI's build artifacts expire. `edge` is unpinned and moves on every push; it is never marked

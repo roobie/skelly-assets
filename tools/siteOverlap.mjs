@@ -312,8 +312,8 @@ const taskHash = (task, measure) =>
 // else measured and kept, since measuring every vehicle is most of a warm build's report. Vehicles with the same sites
 // share one measure. `measure` is the fingerprint of the code that measures, which a test may change. With `shard`,
 // only that shard of the distinct measures is made, so CI can spread a clean build's measures over runners like its
-// models (tools/build.mjs, fillCacheShard). With `prune`, entries no vehicle uses any more go, as only a run over every
-// vehicle knows them all.
+// models (tools/stages.mjs). With `prune`, entries no vehicle uses any more go, as only a run over every vehicle knows
+// them all.
 /**
  * @param {Pick<SitePieces, 'grain' | 'vehicles'>} pieces
  * @param {{
