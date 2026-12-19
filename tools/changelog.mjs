@@ -2,7 +2,9 @@
 // changes/README.md.
 // Usage: node tools/changelog.mjs check                 validate every pending note
 //        node tools/changelog.mjs require-note <base>   fail unless a note was added since <base>
-//        node tools/changelog.mjs require-consumer-note <base>   fail unless a note was added since <base>, if it changed the consumer paths
+//        node tools/changelog.mjs require-consumer-note <base>
+//                                                       fail unless a note was added since <base>, if it changed
+//                                                       the consumer paths
 //        node tools/changelog.mjs unreleased            print the pending notes as a release body
 //        node tools/changelog.mjs release <version>     write the version's section and delete its notes
 //        node tools/changelog.mjs notes <version>       print the version's section as a release body
@@ -327,7 +329,8 @@ function main([command, arg]) {
       return;
     default:
       throw new Error(
-        'usage: node tools/changelog.mjs check | require-note <base> | require-consumer-note <base> | unreleased | release <version> | notes <version>',
+        'usage: node tools/changelog.mjs check | require-note <base> | require-consumer-note <base> | ' +
+          'unreleased | release <version> | notes <version>',
       );
   }
 }
