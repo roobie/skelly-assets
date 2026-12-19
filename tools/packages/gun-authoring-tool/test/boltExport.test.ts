@@ -5,6 +5,7 @@ import { applyDir, applyPoint, invert, length, sub } from '@skelly/construct/fou
 import { localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
 import { expect, it } from 'vitest';
 import { compareCodeUnits } from '../../../codeUnitOrder.mjs';
+import { REPO_ROOT } from '../src/cli/content.ts';
 import { readCartridge } from '../src/cli/readCartridge.ts';
 import { resolveGunAction } from '../src/gun/actionDescription.ts';
 import { hingeOf } from '../src/gun/actionMotion.ts';
@@ -108,7 +109,7 @@ it('derives travel from the cartridge even beyond the old class stroke', () => {
 });
 
 it('sizes a bolt design action and integral well from its selected calibre', () => {
-  const selected = readCartridge('338-lapua-magnum');
+  const selected = readCartridge('338-lapua-magnum', REPO_ROOT);
   if (!(selected.ok && selected.cartridge)) {
     throw new Error('missing alternate cartridge fixture');
   }

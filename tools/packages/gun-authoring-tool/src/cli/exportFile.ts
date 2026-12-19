@@ -136,10 +136,14 @@ const readAssembly = (text: string): ReadAssemblyResult => {
   return isRecord(raw) && 'format' in raw ? readDesignAssembly(text) : readFixtureAssembly(text, raw);
 };
 
-/** The cartridge id a design or fixture file's text names, for the caller to read the cartridge by. */
+/** The cartridge id a file names, for the caller to read the cartridge by; only the file's own `calibre` names one. */
 export const calibreOf = (text: string): string | undefined => {
-  const read = readAssembly(text);
-  return 'message' in read ? undefined : read.calibre;
+  try {
+    const { calibre } = JSON.parse(text) as { calibre?: unknown };
+    return typeof calibre === 'string' && calibre.trim() !== '' ? calibre : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /**

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateValid } from '@skelly/construct/assembly/generate.ts';
@@ -158,6 +158,25 @@ describe('export CLI core', () => {
       expect(entry.anchors?.magwell).toBeUndefined();
       expect(entry.gun.slots?.magazine?.node).toBeTruthy();
       expect(entry.gun.slots?.magazine?.at).toHaveLength(3);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a design that names no cartridge data as a failing design, and a bad --calibre as a usage error', () => {
+    const temp = mkdtempSync(join(tmpdir(), 'gungen-export-calibre-'));
+    try {
+      const design = join(temp, 'design.json');
+      writeFileSync(
+        design,
+        JSON.stringify({ ...JSON.parse(designText('archetype-ak-akm')), calibre: 'no-such-calibre' }),
+      );
+      const errors: string[] = [];
+      const log = { log: () => {}, warn: () => {}, error: (message: string) => errors.push(message) };
+      expect(runExport([design, '--out', temp], log)).toBe(1);
+      expect(errors[0]).toContain(`FAIL ${design}: calibre:`);
+      expect(runExport([design, '--out', temp, '--calibre', 'no-such-calibre'], log)).toBe(2);
+      expect(errors[1]).toContain('FAIL --calibre:');
     } finally {
       rmSync(temp, { recursive: true, force: true });
     }

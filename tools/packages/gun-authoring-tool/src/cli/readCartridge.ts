@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { calibreSlug } from '../ammo/calibreSlug.ts';
 import type { Cartridge } from '../ammo/cartridge.ts';
 import { formatCartridgeParseError, parseCartridgeJson } from '../ammo/parseCartridge.ts';
-import { CARTRIDGE_FOLDER, REPO_ROOT } from './content.ts';
+import { CARTRIDGE_FOLDER } from './content.ts';
 
 export type ReadCartridgeResult =
   | { readonly ok: true; readonly cartridge?: Cartridge }
@@ -13,8 +13,9 @@ export type CartridgeTextResult =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly message: string };
 
-/** The text of the cartridge file `id` names under the repository at `root`, which a caller keys and parses. */
-export const readCartridgeText = (id: string, root = REPO_ROOT): CartridgeTextResult => {
+/** The text of the cartridge file `id` names under the repository at `root`, which a caller keys and parses. `root` has
+ * no default, so that no reader takes a root its key does not hold. */
+export const readCartridgeText = (id: string, root: string): CartridgeTextResult => {
   try {
     calibreSlug(id);
   } catch (error) {
@@ -34,7 +35,7 @@ export const parseCartridgeText = (text: string): ReadCartridgeResult => {
     : { ok: false, message: formatCartridgeParseError(parsed.error) };
 };
 
-export const readCartridge = (id: string | undefined, root = REPO_ROOT): ReadCartridgeResult => {
+export const readCartridge = (id: string | undefined, root: string): ReadCartridgeResult => {
   if (id === undefined) {
     return { ok: true };
   }

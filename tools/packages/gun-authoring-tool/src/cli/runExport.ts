@@ -6,6 +6,7 @@ import { modelEntryJson } from '@skelly/thing-export/files.ts';
 import { recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import type { DeadvoxModelFile } from '../gun/exportGlb.ts';
 import gunVoxel from '../gun/gunVoxel.json' with { type: 'json' };
+import { REPO_ROOT } from './content.ts';
 import { calibreOf, type ExportFileResult, exportFileText } from './exportFile.ts';
 import { readCartridge } from './readCartridge.ts';
 
@@ -26,30 +27,28 @@ export const runExport = (args: string[], log: Pick<Console, 'log' | 'warn' | 'e
   const out = flag(args, '--out') ?? '.';
   const entryOut = flag(args, '--entry-out') ?? out;
   const id = flag(args, '--id') ?? basename(input, '.json').replaceAll('-', '_');
-  // The calibre a design names is read like the flag's, since the export reads no cartridge of its own.
-  let text: string;
-  try {
-    text = readFileSync(input, 'utf8');
-  } catch (error) {
-    log.error(`FAIL ${input}: ${error instanceof Error ? error.message : String(error)}`);
-    return 1;
-  }
-  const cartridgeResult = readCartridge(flag(args, '--calibre') ?? calibreOf(text));
-  if (!cartridgeResult.ok) {
-    log.error(`FAIL calibre: ${cartridgeResult.message}`);
+  const flagged = readCartridge(flag(args, '--calibre'), REPO_ROOT);
+  if (!flagged.ok) {
+    log.error(`FAIL --calibre: ${flagged.message}`);
     return 2;
   }
   // The exporter throws where the voxels cannot draw what a design asks for, such as a sight notch narrower than the
   // gun grain. That is a failing design, reported like any other, not a crash of the tool.
   let result: ExportFileResult;
   try {
+    const text = readFileSync(input, 'utf8');
+    // The export reads no cartridge of its own, so the one a design names is read here, as the flag's is.
+    const named = flagged.cartridge === undefined ? readCartridge(calibreOf(text), REPO_ROOT) : flagged;
+    if (!named.ok) {
+      throw new Error(`calibre: ${named.message}`);
+    }
     result = exportFileText(
       text,
       {
         id,
         file: `assets/models/${id}.glb` as DeadvoxModelFile,
       },
-      cartridgeResult.cartridge === undefined ? {} : { cartridge: cartridgeResult.cartridge },
+      named.cartridge === undefined ? {} : { cartridge: named.cartridge },
       recipeVoxel({ voxel: gunVoxel }),
     );
   } catch (error) {

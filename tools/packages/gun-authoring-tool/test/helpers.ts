@@ -6,7 +6,7 @@ import { cross, fromColumns, normalize, scale, sub, type Vec3 } from '@skelly/co
 import { worldBox } from '@skelly/construct/shapes/geometry.ts';
 import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Motion } from '@skelly/motion/motion';
-import { CARTRIDGES, DESIGNS } from '../src/cli/content.ts';
+import { CARTRIDGES, DESIGNS, REPO_ROOT } from '../src/cli/content.ts';
 import { calibreOf, type ExportFileResult, exportFileText } from '../src/cli/exportFile.ts';
 import { readCartridge } from '../src/cli/readCartridge.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
@@ -22,19 +22,18 @@ export const designText = (name: string): string => readFileSync(join(DESIGNS, `
 /** A cartridge data file's text, by its id. */
 export const cartridgeText = (id: string): string => readFileSync(join(CARTRIDGES, `${id}.json`), 'utf8');
 
-/** `exportFileText` with the cartridge the file's calibre names, as the export command reads it. */
+/**
+ * `exportFileText` with the cartridge the file's calibre names, when there is data for it: a design that is wrong in
+ * itself is refused for that before a missing cartridge is.
+ */
 export const exportDesignText = (
   ...[text, asset, metadata = {}, voxel]: Parameters<typeof exportFileText>
 ): ExportFileResult => {
-  const calibre = metadata.cartridge === undefined ? calibreOf(text) : undefined;
-  const found = readCartridge(calibre);
-  if (!found.ok) {
-    return { ok: false, message: `calibre: ${found.message}` };
-  }
+  const found = metadata.cartridge === undefined ? readCartridge(calibreOf(text), REPO_ROOT) : undefined;
   return exportFileText(
     text,
     asset,
-    found.cartridge === undefined ? metadata : { ...metadata, cartridge: found.cartridge },
+    found?.ok && found.cartridge ? { ...metadata, cartridge: found.cartridge } : metadata,
     voxel,
   );
 };

@@ -12,6 +12,7 @@ import type { Assembly } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import { gunDomain } from '../gun/domain.ts';
 import { TEMPLATES } from '../gun/templates.ts';
+import { REPO_ROOT } from './content.ts';
 import { generatedAssemblyJson } from './generatedAssemblyJson.ts';
 import { readCartridge } from './readCartridge.ts';
 
@@ -31,7 +32,7 @@ if (!template) {
   process.exit(2);
 }
 if (template.variant !== undefined) {
-  const cartridge = readCartridge(template.variant);
+  const cartridge = readCartridge(template.variant, REPO_ROOT);
   if (!(cartridge.ok && cartridge.cartridge)) {
     console.error(
       `Template ${template.name} calibre: ${cartridge.ok ? 'cartridge data is missing' : cartridge.message}`,

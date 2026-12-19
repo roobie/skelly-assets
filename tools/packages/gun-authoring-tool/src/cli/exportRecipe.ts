@@ -23,7 +23,7 @@ import { calibreOf, exportFileText } from './exportFile.ts';
 import { exportPartItem } from './exportPart.ts';
 import { readCartridgeText } from './readCartridge.ts';
 
-/** The text of a file a row names, under the repository root: what the row's export is handed and its key is made of. */
+/** The text of a file a row names, under `root`: what the row's export is handed and its key is made of. */
 const textAt = (source: string, root: string) => readFileSync(resolve(root, source), 'utf8');
 /** The text of the cartridge a design names as its calibre, read the way a file a row names is. */
 const cartridgeTextOf = (calibre: string, root: string) => {
@@ -41,8 +41,8 @@ const cartridgeOf = (text: string) => {
   return parsed.cartridge;
 };
 
-// Each kind reads the files its row names, and the cartridge a design's calibre names, once and only here: the export is
-// handed that text and the cache keys by it, so neither can differ from the other. What the code imports is the
+// Each kind reads the files its row names, and the cartridge a design's calibre names, once and only here: the export
+// is handed that text and the cache keys by it, so neither can differ from the other. What the code imports is the
 // driver's to key, since it is the same for every row.
 const kindsAt = (root: string) => ({
   design: keyedKind(
