@@ -66,10 +66,17 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
  * @property {{ tilt?: number; jut?: number; lean?: number }} [sight]
  */
 /**
+ * The block of a game's world a strike sets or breaks at its hit (models/poses/wields/wields.libsonnet): the block its
+ * hit keys are tuned to, which the doll tests hold the hand to. The bake carries it with the strike and makes nothing
+ * of it.
+ * @typedef {{ min: Vec3; max: Vec3; landing: 'rest' | 'blow' }} WorkedBlock
+ */
+/**
  * @typedef {object} Strike
  * @property {number} seconds
  * @property {Readonly<Partial<Record<Phase, number>>>} [shares]
  * @property {Readonly<Partial<Record<Phase, string>>>} [easing]
+ * @property {WorkedBlock} [block]
  * @property {KeyFrame} windup
  * @property {KeyFrame} hit
  * @property {KeyFrame} follow
