@@ -7,15 +7,18 @@ import { outputPath, readSoundRows } from '../layout.mjs';
 import { buildManifest, readCredits, soundManifest } from '../manifest.mjs';
 import { bakeSounds, SOUND_SAMPLE_RATE } from '../sounds.mjs';
 
-test('the bake writes every sound row as data and a take per seed, and the manifest names each row and its files', async () => {
+test('the bake writes every sound row as data and a take per seed, and the manifest names each row', async () => {
   const out = mkdtempSync(join(tmpdir(), 'sounds-'));
   try {
     const rows = readSoundRows();
     const files = await bakeSounds(out, rows);
     assert.ok(rows.length > 0, 'no sound rows to bake');
-    const { sounds, files: named } = soundManifest(rows, SOUND_SAMPLE_RATE);
-    assert.deepEqual([...files].sort(), [...named].sort());
-    const manifest = buildManifest({ models: [], sounds, files, credit: readCredits() });
+    const manifest = buildManifest({
+      models: [],
+      sounds: soundManifest(rows, SOUND_SAMPLE_RATE),
+      files,
+      credit: readCredits(),
+    });
     for (const { id, pack, row, data, variants } of rows) {
       const entry = manifest.sounds.find((sound) => sound.pack === pack && sound.id === id);
       assert.ok(entry, `${pack}/${id} has no manifest entry`);

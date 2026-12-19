@@ -60,7 +60,7 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {ReturnType<typeof exportPlacements>['vehicles']} vehicles
  * @property {ReturnType<typeof exportDollRigs>['dolls']} dolls
  * @property {ReturnType<typeof exportLocomotion>['motions']} motions
- * @property {ReturnType<typeof soundManifest>['sounds']} sounds
+ * @property {ReturnType<typeof soundManifest>} sounds
  */
 
 /**
@@ -281,7 +281,7 @@ export const STAGES = [
         log(mobs.mobCacheReport(reused, mine.length));
         return { claims, files: [], modelRecords: [] };
       }
-      const { used, reused, failed } = mobs.exportMobs(wanted, {
+      const { files, used, reused, failed } = mobs.exportMobs(wanted, {
         out: outOf(ctx),
         store,
         plans,
@@ -293,11 +293,11 @@ export const STAGES = [
       if (prune && !failed) store.prune(used);
       log(mobs.mobCacheReport(reused, wanted.length));
       const { mobManifest } = await import('./manifest.mjs');
-      const listed = mobManifest(
+      const modelRecords = mobManifest(
         wanted,
         wanted.flatMap(({ id }) => plans.get(id) ?? []),
       );
-      return { claims, files: listed.files, modelRecords: listed.models };
+      return { claims, files, modelRecords };
     },
   }),
   stage({
@@ -320,7 +320,7 @@ export const STAGES = [
       if (wanted.length === 0) return { claims, files: [], sounds: [] };
       const files = await bakeSounds(outOf(ctx), wanted);
       for (const file of files) log(`built ${file}`);
-      return { claims, files, sounds: soundManifest(wanted, SOUND_SAMPLE_RATE).sounds };
+      return { claims, files, sounds: soundManifest(wanted, SOUND_SAMPLE_RATE) };
     },
   }),
   // The worker threads that generate the rows. What the cache did is reported when the walk ends, after the stages that

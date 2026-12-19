@@ -141,7 +141,8 @@ const bakedBody = (file) => JSON.parse(String(file));
 const bakedCuts = (file) => JSON.parse(String(file));
 
 // Bakes the row, or takes its files from the store, and writes each where its row field, or its severed-part plan,
-// places it; returns the store entry when there is one, and by bone the parts the row is cut into.
+// places it; returns the files written as <pack>/<logical path>, the store entry when there is one, and by bone the
+// parts the row is cut into.
 /**
  * @param {MobRow} row
  * @param {string} out
@@ -159,9 +160,11 @@ export function exportMob(row, out, store, severed) {
     if (file === undefined) throw new Error(`${row.id} was baked without its ${role} file`);
     return file;
   };
-  for (const [role, file] of mobFiles(inputs)) writeOut(out, file, fileOf(role));
+  const written = mobFiles(inputs);
+  for (const [role, file] of written) writeOut(out, file, fileOf(role));
   const { paintable } = bakedBody(fileOf('body'));
   return {
+    files: written.map(([, file]) => file),
     model: {
       id: row.id,
       file: row.glb,
@@ -217,9 +220,12 @@ export const mobCacheReport = (reused, total) => `mob cache: ${reused} mob(s) re
  * the packs' mob indexes and severed-part indexes are written too: an index of some rows would hide the others.
  * @param {readonly MobRow[]} rows
  * @param {{ out: string; store: EntryStore; plans: ReadonlyMap<string, SeveredPlan>; indexes: boolean; log: (line: string) => void }} options
- * @returns {{ used: Set<string>; reused: number; failed: boolean }} The store keys the rows used, how many were reused from it, and whether any row failed.
+ * @returns {{ files: string[]; used: Set<string>; reused: number; failed: boolean }} The files written as <pack>/<logical
+ *   path>, the store keys the rows used, how many were reused from it, and whether any row failed.
  */
 export function exportMobs(rows, { out, store, plans, indexes, log }) {
+  /** @type {string[]} */
+  const files = [];
   /** @type {Set<string>} */
   const used = new Set();
   let reused = 0;
@@ -231,7 +237,8 @@ export function exportMobs(rows, { out, store, plans, indexes, log }) {
   for (const row of rows) {
     try {
       const plan = plans.get(row.id);
-      const { entry, cuts, model } = exportMob(row, out, store, plan);
+      const { entry, cuts, model, files: written } = exportMob(row, out, store, plan);
+      files.push(...written);
       modelsByPack.set(row.pack, [...(modelsByPack.get(row.pack) ?? []), model]);
       if (plan && cuts) cutsByMob.set(plan.mob, cuts);
       if (entry) used.add(entry.key);
@@ -242,8 +249,10 @@ export function exportMobs(rows, { out, store, plans, indexes, log }) {
     }
   }
   if (indexes && !failed) {
-    for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)])
+    for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)]) {
       writeOut(out, file, json);
+      files.push(file);
+    }
   }
-  return { used, reused, failed };
+  return { files, used, reused, failed };
 }

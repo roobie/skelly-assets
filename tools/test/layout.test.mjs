@@ -261,7 +261,7 @@ test("the showcase lists every model of the manifest at its pack path, ships the
     const path = `assets/models/${id}.glb`;
     const thing = { id, title: id, kind: 'thing', pack: packId, path, smooth: { pack: smoothPack(packId), path } };
     const manifest = buildManifest({
-      models: [...mobManifest(rows, [paintedPlan]).models, thing],
+      models: [...mobManifest(rows, [paintedPlan]), thing],
       finishes: finishLibrary(settings),
       files: filesUnder(built),
       credit: readCredits(repo),
