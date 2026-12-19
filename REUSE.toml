@@ -16,8 +16,8 @@ path = ["tools/**", "site/**", "docs/**", ".github/**", ".agents/**", ".claude/s
 SPDX-FileCopyrightText = "Björn Roberg"
 SPDX-License-Identifier = "EUPL-1.2"
 
-# mobgen's reference figures sit beside the scripts that measure them, so these carve-outs out of `tools/**` must stay
-# below it.
+# mobgen's reference figures sit beside the scripts that measure them, inside `tools/**`; later annotations override
+# earlier ones, so these carve-outs must stay below it.
 [[annotations]]
 path = "tools/packages/mobgen/reference/human_male.blend"
 SPDX-FileCopyrightText = "VideroBoy"
