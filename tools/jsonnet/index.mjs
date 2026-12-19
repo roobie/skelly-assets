@@ -1,7 +1,7 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -11,14 +11,14 @@ import { promisify } from 'node:util';
  * @property {string} [overlay] A folder searched before the repository for root-relative imports.
  */
 
+const JSONNET_DIR = fileURLToPath(new URL('./', import.meta.url));
 /** @type {string} */
-export const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const TOOLS_DIR = fileURLToPath(new URL('./', import.meta.url));
+export const REPOSITORY_ROOT = resolve(JSONNET_DIR, '../..');
 /** @type {{ version: string }} */
-const RUNTIME_PIN = JSON.parse(readFileSync(resolve(TOOLS_DIR, 'runtime.json'), 'utf8'));
+const RUNTIME_PIN = JSON.parse(readFileSync(resolve(JSONNET_DIR, 'runtime.json'), 'utf8'));
 const JSONNET_NAME = process.platform === 'win32' ? 'jsonnet.exe' : 'jsonnet';
-const JSONNET_EXECUTABLE = resolve(TOOLS_DIR, 'bin', RUNTIME_PIN.version, JSONNET_NAME);
-const SETUP_SCRIPT = resolve(TOOLS_DIR, 'setup.mjs');
+const JSONNET_EXECUTABLE = resolve(JSONNET_DIR, 'bin', RUNTIME_PIN.version, JSONNET_NAME);
+const SETUP_SCRIPT = resolve(JSONNET_DIR, 'setup.mjs');
 
 function jsonnetExecutable() {
   if (!existsSync(JSONNET_EXECUTABLE)) {
@@ -35,11 +35,12 @@ function jsonnetExecutable() {
 }
 
 /**
- * The library folders in the order go-jsonnet searches them: it takes `-J` paths right to left.
+ * The library folders in the order go-jsonnet searches them: it takes `-J` paths right to left. The repository is for
+ * imports named from its root (`models/...`), its tools folder for those named from there (`packages/...`).
  * @param {string} [repositoryRoot]
  * @returns {string[]}
  */
-export const libraryPaths = (repositoryRoot = REPOSITORY_ROOT) => [resolve(repositoryRoot, '..'), repositoryRoot];
+export const libraryPaths = (repositoryRoot = REPOSITORY_ROOT) => [repositoryRoot, join(repositoryRoot, 'tools')];
 
 /**
  * The overlay comes last, so it is searched first.
@@ -50,10 +51,18 @@ const libraryArgs = (repositoryRoot, overlay) =>
   [...libraryPaths(repositoryRoot).toReversed(), ...(overlay ? [overlay] : [])].flatMap((path) => ['-J', path]);
 
 /**
+ * Where jsonnet runs: go-jsonnet looks an expression's import up beside the working folder before any library path, so
+ * an overlay has to be that folder for its files to be found first there too.
  * @param {string} repositoryRoot
+ * @param {string} [overlay]
+ */
+const workingFolder = (repositoryRoot, overlay) => overlay ?? repositoryRoot;
+
+/**
+ * @param {string} cwd
  * @returns {import('node:child_process').ExecFileSyncOptionsWithStringEncoding}
  */
-const runOptions = (repositoryRoot) => ({ cwd: repositoryRoot, encoding: 'utf8', maxBuffer: Number.POSITIVE_INFINITY });
+const runOptions = (cwd) => ({ cwd, encoding: 'utf8', maxBuffer: Number.POSITIVE_INFINITY });
 
 /**
  * @param {unknown} error
@@ -66,14 +75,14 @@ const compileError = (error, label) => {
 
 /**
  * @param {string[]} args
- * @param {string} repositoryRoot
+ * @param {string} cwd
  * @param {string} label
  * @returns {string}
  */
-function runJsonnet(args, repositoryRoot, label) {
+function runJsonnet(args, cwd, label) {
   const executable = jsonnetExecutable();
   try {
-    return execFileSync(executable, args, runOptions(repositoryRoot));
+    return execFileSync(executable, args, runOptions(cwd));
   } catch (error) {
     throw compileError(error, label);
   }
@@ -81,14 +90,14 @@ function runJsonnet(args, repositoryRoot, label) {
 
 /**
  * @param {string[]} args
- * @param {string} repositoryRoot
+ * @param {string} cwd
  * @param {string} label
  * @returns {Promise<string>}
  */
-async function runJsonnetAsync(args, repositoryRoot, label) {
+async function runJsonnetAsync(args, cwd, label) {
   const executable = jsonnetExecutable();
   try {
-    return (await promisify(execFile)(executable, args, runOptions(repositoryRoot))).stdout;
+    return (await promisify(execFile)(executable, args, runOptions(cwd))).stdout;
   } catch (error) {
     throw compileError(error, label);
   }
@@ -104,7 +113,7 @@ const fileArgs = (sourcePath, repositoryRoot, overlay) => {
   const absoluteSource = resolve(repositoryRoot, sourcePath);
   return [
     [...libraryArgs(repositoryRoot, overlay), absoluteSource],
-    repositoryRoot,
+    workingFolder(repositoryRoot, overlay),
     relative(repositoryRoot, absoluteSource),
   ];
 };
@@ -145,7 +154,11 @@ export function evaluateJsonnetAsync(
   repositoryRoot = REPOSITORY_ROOT,
   { label = expression, overlay } = {},
 ) {
-  return runJsonnetAsync([...libraryArgs(repositoryRoot, overlay), '-e', expression], repositoryRoot, label);
+  return runJsonnetAsync(
+    [...libraryArgs(repositoryRoot, overlay), '-e', expression],
+    workingFolder(repositoryRoot, overlay),
+    label,
+  );
 }
 
 /**
@@ -164,7 +177,7 @@ export function compileJsonnetFiles(sourcePaths, repositoryRoot = REPOSITORY_ROO
     );
     runJsonnet(
       [...libraryArgs(repositoryRoot, overlay), '-m', out, '-e', `{${fields.join(',')}}`],
-      repositoryRoot,
+      workingFolder(repositoryRoot, overlay),
       `${sourcePaths.length} sources`,
     );
     return sourcePaths.map((_, at) => readFileSync(join(out, String(at)), 'utf8'));

@@ -9,14 +9,11 @@
 /** @import { Mesh } from '../site/clearance.mjs' */
 /** @import { BuiltModel, HeadFrame, HeadSeat } from './strap-fit.mjs' */
 /** @import { WornOn } from './dress.mjs' */
-import { resolve } from 'node:path';
 import { COINCIDENT, meshProbe, sampledSurface } from '../site/clearance.mjs';
 import { modelMeshes, pointAt } from './dress.mjs';
-import { evaluateJsonnet } from './jsonnet/index.mjs';
+import { evaluateJsonnet, REPOSITORY_ROOT } from './jsonnet/index.mjs';
 import { perAxis } from './packages/construct/src/foundation/math.ts';
 import { at, builtModels, millimetres, placed, readBandFit } from './strap-fit.mjs';
-
-const repo = resolve(import.meta.dirname, '..');
 
 /**
  * @param {string} root
@@ -90,7 +87,7 @@ function sunkFindings(head, points, model) {
  * @param {string} [root]
  * @param {Readonly<Record<string, HeadSeat>>} [seats]
  */
-export function treeSeatFindings(built, manifest, root = repo, seats = readSeats(root)) {
+export function treeSeatFindings(built, manifest, root = REPOSITORY_ROOT, seats = readSeats(root)) {
   if (Object.keys(seats).length === 0) return ['models/head-seats.libsonnet seats no shell'];
   const { frame } = readBandFit(root);
   const { glbOf, head } = builtModels(built, manifest);
@@ -197,7 +194,13 @@ export function listingFindings(models, anchorsOf, listed, named) {
  * @param {Readonly<Record<string, MeetsEntry>>} [entries]
  * @param {Readonly<Record<string, HeadSeat>>} [seats]
  */
-export function treeMeetsFindings(built, manifest, root = repo, entries = readMeets(root), seats = readSeats(root)) {
+export function treeMeetsFindings(
+  built,
+  manifest,
+  root = REPOSITORY_ROOT,
+  entries = readMeets(root),
+  seats = readSeats(root),
+) {
   if (Object.keys(entries).length === 0) return ['models/head-meets.libsonnet lists no head piece'];
   const { glbOf, anchorsOf, head, headBrow } = builtModels(built, manifest);
   if (!headBrow) throw new Error('the built player bust has no brow anchor');

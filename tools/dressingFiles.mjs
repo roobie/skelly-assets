@@ -3,15 +3,14 @@
 // therefore imports no file reader or Jsonnet runner.
 /** @import { DollDressing, Dressing } from './dress.mjs' */
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { dollFrom } from './dress.mjs';
-import { evaluateJsonnet } from './jsonnet/index.mjs';
+import { evaluateJsonnet, REPOSITORY_ROOT } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
 
-const repo = resolve(import.meta.dirname, '..');
-
 /** @returns {Dressing} */
-export const readDressing = (root = repo) => JSON.parse(evaluateJsonnet("import 'models/dressing.libsonnet'", root));
+export const readDressing = (root = REPOSITORY_ROOT) =>
+  JSON.parse(evaluateJsonnet("import 'models/dressing.libsonnet'", root));
 
 /**
  * The doll as the built tree holds it.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, join } from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { compileJsonnetFiles, evaluateJsonnet, REPOSITORY_ROOT } from '../jsonnet/index.mjs';
@@ -9,10 +9,8 @@ import { HEADS, headsIndex, INDEX, ROW_DIRS } from '../row-index.mjs';
 import { compilerCode, refreshJsonnetTwins } from '../sources.mjs';
 
 const HEADS_IMPORT = "import 'models/catalogue/heads.libsonnet'";
-// The jsonnet module's root is the tools folder, which it searches beside the folder above it.
-const REPOSITORY = resolve(REPOSITORY_ROOT, '..');
-const RECIPES = join(REPOSITORY, 'models/recipes');
-const DEADVOX = join(REPOSITORY, 'tools/packages/thing-authoring-tool/exports/deadvox.jsonnet');
+const RECIPES = join(REPOSITORY_ROOT, 'models/recipes');
+const DEADVOX = join(REPOSITORY_ROOT, 'tools/packages/thing-authoring-tool/exports/deadvox.jsonnet');
 
 /** @type {string} */
 let scratch;
@@ -25,7 +23,7 @@ before(async () => {
   const source = join(scratch, 'heads.jsonnet');
   writeFileSync(source, HEADS_IMPORT);
   await refreshJsonnetTwins([source], {
-    root: REPOSITORY,
+    root: REPOSITORY_ROOT,
     stamp: join(scratch, 'stamp'),
     store: join(scratch, 'store'),
     code: compilerCode(),

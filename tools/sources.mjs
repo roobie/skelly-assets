@@ -69,12 +69,6 @@ export const jsonnetFiles = (directory) => {
 /** @param {string} source */
 const twinOf = (source) => source.replace(/\.jsonnet$/, '.json');
 
-/**
- * The compiler's library root under `root`, as the compile passes it; see jsonnet/index.mjs, libraryPaths.
- * @param {string} root
- */
-const compileRoot = (root) => join(root, 'tools');
-
 const IMPORT = /\bimport(?:str|bin)?\s*@?(['"])((?:\\.|(?!\1).)*)\1/g;
 const TEXT_BLOCK_IMPORT = /\bimport(?:str|bin)?\s*\|\|\|/;
 
@@ -203,7 +197,7 @@ const unitKeys = (root, code) => {
 // are the row files, whose fragments the twins read, and the heads file, whose heads they read.
 /** @param {PlanOptions} options */
 const planNow = ({ root, code, rowIndexes, heads }) => {
-  const searchPaths = libraryPaths(compileRoot(root));
+  const searchPaths = libraryPaths(root);
   const indexes = importScanner(root, searchPaths, new Set());
   const rowPaths = [...new Set(rowIndexes.flatMap((index) => indexes.importsOf(resolve(index))))];
   const headsPath = heads === undefined ? undefined : resolve(heads);
@@ -399,7 +393,7 @@ const compileFragments = async (rows, options) => {
         (overlay) =>
           forEachConcurrently(missing, async (row) => {
             const label = relative(root, row.path);
-            const text = await evaluateJsonnetAsync(rowsWithHeads(row.path), compileRoot(root), { label, overlay });
+            const text = await evaluateJsonnetAsync(rowsWithHeads(row.path), root, { label, overlay });
             const { rows: fragment, heads } = JSON.parse(text);
             compiled.set(row, { fragment: jsonText(fragment), heads: jsonText(heads) });
           }),
@@ -757,7 +751,7 @@ const compileTwins = async (twins, rows, outputs, headsText, options, digest, un
     (overlay) =>
       forEachConcurrently(twins, async (twin) => {
         const label = relative(options.root, twin.path);
-        const json = await evaluateJsonnetAsync(`import ${JSON.stringify(twin.path)}`, compileRoot(options.root), {
+        const json = await evaluateJsonnetAsync(`import ${JSON.stringify(twin.path)}`, options.root, {
           label,
           overlay,
         });
