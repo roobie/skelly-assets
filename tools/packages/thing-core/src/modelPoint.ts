@@ -1,3 +1,7 @@
-import { finite, number, pipe, tuple } from 'valibot';
+import { finite, number, pipe, strictTuple } from 'valibot';
 
-export const ModelPointSchema = tuple([pipe(number(), finite()), pipe(number(), finite()), pipe(number(), finite())]);
+export const ModelPointSchema = strictTuple([
+  pipe(number(), finite()),
+  pipe(number(), finite()),
+  pipe(number(), finite()),
+]);

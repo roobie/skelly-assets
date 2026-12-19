@@ -18,10 +18,11 @@ import { exportBuildingKits, readBuildingKits } from '../buildingKits.mjs';
 import { exportPool, exportRecipes } from '../exports.mjs';
 import { isObject } from '../facetTerms.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
-import { buildManifest, manifestJson, treeDifferences } from '../manifest.mjs';
+import { buildManifest, MANIFEST_SCHEMA, manifestJson, treeDifferences } from '../manifest.mjs';
 import { itemBuilding, loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { loadThingRecipe } from '../packages/thing-authoring-tool/src/exports.ts';
 import { readBuilding, readBuildingKit } from '../packages/thing-core/src/building.ts';
+import { manifestJsonSchema } from '../packages/thing-core/src/manifestJsonSchema.ts';
 import { exportCache } from '../packages/thing-export/src/cache.ts';
 import { installJsonnetSources } from '../sources.mjs';
 import { close, glbBounds } from './architecture-helpers.mjs';
@@ -468,6 +469,7 @@ test('production building sidecars, kit discovery, geometry and cached rebuilds 
         credit,
       });
       writeFileSync(join(out, 'manifest.json'), manifestJson(manifest));
+      writeFileSync(join(out, MANIFEST_SCHEMA), manifestJson(manifestJsonSchema()));
       assert.deepEqual(
         treeDifferences({
           files: filesUnder(out).map((file) => `built/${file}`),

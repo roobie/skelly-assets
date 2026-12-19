@@ -9,8 +9,9 @@
 // of every recipe file in models/recipes/, every mob row and sound row, every vehicle's placements
 // (tools/placements.mjs), each doll's rig (tools/dollRigExport.mjs), the player's baked wields and locomotion
 // (tools/wields.mjs and tools/locomotion.mjs) and built/manifest.json over them, with each pack's dependencies
-// (tools/packs.mjs) and the finish library (tools/manifest.mjs). With ids it builds only those rows, a model's from the
-// roster source or a recipe file, a mob's or a sound's, with no pack index, placements or manifest; referenced
+// (tools/packs.mjs) and the finish library (tools/manifest.mjs), and beside it the JSON Schema that checks it,
+// built/manifest.schema.json. With ids it builds only those rows, a model's from the roster source or a recipe file, a
+// mob's or a sound's, with no pack index, placements or manifest; referenced
 // building-kit definitions still accompany their sidecars, so one model builds without the rest. Each model is written
 // into --out (by default built/) at its pack's path (tools/layout.mjs, outputPath), with its sidecar; a roster-source id
 // outside the roster is written flat, as its GLB alone, for comparison builds into a scratch folder. Needs the node in

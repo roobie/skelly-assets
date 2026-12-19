@@ -1,7 +1,8 @@
 // Packs a built tree into release assets: one <packId>.tar.gz per pack directory, holding <packId>/..., plus the
-// manifest beside them, so a consumer pinning a release fetches only the packs it bundles. The manifest's renames also
-// ship alone as renames.json, so a consumer moving its pin maps its saved ids without reading the whole manifest, and
-// its finishes as finishes.json, so a consumer that repaints vehicle parts at spawn bundles the library alone.
+// manifest and its schema beside them, so a consumer pinning a release fetches only the packs it bundles and checks
+// the manifest without this repository. The manifest's renames also ship alone as renames.json, so a consumer moving
+// its pin maps its saved ids without reading the whole manifest, and its finishes as finishes.json, so a consumer that
+// repaints vehicle parts at spawn bundles the library alone.
 // The archives are reproducible: the same tree yields the same bytes whatever its file times, owners or modes, so a
 // rebuilt release can be compared with the one published. Needs GNU tar.
 // Usage: node tools/pack-release.mjs <built tree> <out dir>
@@ -11,7 +12,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { MANIFEST } from './manifest.mjs';
+import { FLAT_FILES, MANIFEST } from './manifest.mjs';
 
 export const RENAMES_ASSET = 'renames.json';
 export const FINISHES_ASSET = 'finishes.json';
@@ -33,9 +34,13 @@ const TAR_NORMALIZE = [
  */
 export function packRelease(tree, out) {
   const entries = readdirSync(tree, { withFileTypes: true });
-  const strays = entries.filter((entry) => !entry.isDirectory() && entry.name !== MANIFEST).map((entry) => entry.name);
+  const strays = entries
+    .filter((entry) => !entry.isDirectory() && !FLAT_FILES.includes(entry.name))
+    .map((entry) => entry.name);
   if (strays.length)
-    throw new Error(`only pack directories and ${MANIFEST} belong in a release, found: ${strays.join(' ')}`);
+    throw new Error(
+      `only pack directories and ${FLAT_FILES.join(' and ')} belong in a release, found: ${strays.join(' ')}`,
+    );
   const { renames, finishes } = JSON.parse(readFileSync(join(tree, MANIFEST), 'utf8'));
   if (renames === undefined) throw new Error(`${MANIFEST} has no renames to release as ${RENAMES_ASSET}`);
   if (finishes === undefined) throw new Error(`${MANIFEST} has no finishes to release as ${FINISHES_ASSET}`);
@@ -49,7 +54,7 @@ export function packRelease(tree, out) {
     // Node's gzip header carries no name and a zero time, as `gzip -n` writes.
     writeFileSync(join(out, `${pack}.tar.gz`), gzipSync(tar, { level: 9 }));
   }
-  copyFileSync(join(tree, MANIFEST), join(out, MANIFEST));
+  for (const file of FLAT_FILES) copyFileSync(join(tree, file), join(out, file));
   writeFileSync(join(out, RENAMES_ASSET), `${JSON.stringify(renames, null, 2)}\n`);
   writeFileSync(join(out, FINISHES_ASSET), `${JSON.stringify(finishes, null, 2)}\n`);
   return packs;

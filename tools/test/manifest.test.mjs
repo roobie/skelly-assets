@@ -4,10 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { safeParse } from 'valibot';
+import { schemaViolations } from '../check-built.mjs';
 import { outputPath } from '../layout.mjs';
 import { buildManifest, manifestFiles, manifestJson, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
 import { MANIFEST_FORMAT_VERSION } from '../packages/thing-core/src/manifestFormat.ts';
+import { manifestJsonSchema } from '../packages/thing-core/src/manifestJsonSchema.ts';
 import { ManifestSchema } from '../packages/thing-core/src/manifestSchema.ts';
 
 /**
@@ -328,7 +330,7 @@ test('a mob row joins the manifest with its actor files, its rigged GLB and no p
 
 test('the tree check holds a fresh tree to its manifest and the declared packs', () => {
   const manifest = fixtureManifest();
-  const files = [...manifestFiles(manifest)].sort();
+  const files = [...manifestFiles(manifest), 'built/manifest.schema.json'].sort();
   const declared = new Set(Object.keys(manifest.packs));
   /**
    * @param {string[]} tree
@@ -345,6 +347,10 @@ test('the tree check holds a fresh tree to its manifest and the declared packs',
       lines.some((line) => line.includes(needle)),
       `${needle} is not reported:\n${lines.join('\n')}`,
     );
+  reports(
+    differences(files.filter((file) => file !== 'built/manifest.schema.json')),
+    'flat file not produced: built/manifest.schema.json',
+  );
   reports(differences([...files, 'built/flat.glb']), 'built/flat.glb');
   reports(differences([...files, 'built/fixture.a/new.glb']), 'built/fixture.a/new.glb');
   reports(differences(files.filter((file) => !file.endsWith('fixture_a.glb'))), 'fixture_a.glb');
@@ -368,7 +374,7 @@ for (const role of /** @type {const} */ (['smooth', 'rigged']))
     const [entry] = manifest.models;
     assert.ok(entry);
     assert.deepEqual(entry[role], companion);
-    const tree = [...files.map((file) => `built/${file}`), 'built/manifest.json'];
+    const tree = [...files.map((file) => `built/${file}`), 'built/manifest.json', 'built/manifest.schema.json'];
     assert.deepEqual(
       treeDifferences({ files: tree, manifest, declared: new Set(['fixture.a', `fixture.a.${role}`]) }),
       [],
@@ -378,3 +384,31 @@ for (const role of /** @type {const} */ (['smooth', 'rigged']))
       new RegExp(`its ${role} file is not a produced file`),
     );
   });
+
+test('the schema a release ships accepts the manifest the build writes and refuses a changed one', () => {
+  const schema = manifestJsonSchema();
+  assert.deepEqual(schemaViolations(schema, fixtureManifest()), []);
+  assert.notDeepEqual(
+    schemaViolations(schema, { ...fixtureManifest(), formatVersion: MANIFEST_FORMAT_VERSION + 1 }),
+    [],
+  );
+  assert.notDeepEqual(schemaViolations(schema, { ...fixtureManifest(), unknown: 1 }), []);
+});
+
+test('the schema a release ships refuses a tuple of the wrong length, as the manifest schema does', () => {
+  const schema = manifestJsonSchema();
+  /** @param {number[]} baseColorFactor */
+  const withFinish = (baseColorFactor) => ({
+    ...fixtureManifest(),
+    finishes: {
+      paint: {
+        name: 'paint',
+        pbrMetallicRoughness: { baseColorFactor, metallicFactor: 0, roughnessFactor: 1 },
+        extras: { materialId: 'paint', colourMultiplier: [1, 1, 1] },
+      },
+    },
+  });
+  assert.deepEqual(schemaViolations(schema, withFinish([1, 1, 1, 1])), []);
+  assert.notDeepEqual(schemaViolations(schema, withFinish([1, 1, 1, 1, 1])), []);
+  assert.notDeepEqual(schemaViolations(schema, withFinish([1, 1, 1])), []);
+});

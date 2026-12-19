@@ -1,6 +1,6 @@
 // Fields of a model that its sidecar and the manifest's entry for it both carry, in a file of their own so that the
 // manifest's schema reuses them without importing the model schema.
-import { array, check, finite, minValue, nonEmpty, number, pipe, strictObject, tuple } from 'valibot';
+import { array, check, finite, minValue, nonEmpty, number, pipe, strictObject, strictTuple } from 'valibot';
 import { ModelPointSchema } from './modelPoint.ts';
 import { dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
@@ -12,7 +12,7 @@ export const SURFACE_ENTRIES = {
   at: ModelPointSchema,
   normal: UnitVectorSchema,
   up: UnitVectorSchema,
-  size: tuple([pipe(number(), finite(), minValue(0)), pipe(number(), finite(), minValue(0))]),
+  size: strictTuple([pipe(number(), finite(), minValue(0)), pipe(number(), finite(), minValue(0))]),
 };
 
 /**
