@@ -7,7 +7,6 @@ import { DoubleSide, Group, Mesh, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { emptyFilter, matches } from '../../site/filter.mjs';
 import { lookup, valueFor } from '../../site/lookup.mjs';
-import { sourceReport } from '../check-sources.mjs';
 import { formOf } from '../components.mjs';
 import { glbItem, glbJson } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
@@ -16,6 +15,7 @@ import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 import { compoundPieces } from '../packages/thing-authoring-tool/src/families/compound.ts';
 import { grown } from '../packages/thing-authoring-tool/src/families/grown.ts';
+import { sourceReport } from '../sourceReport.mjs';
 import { manifestTaxonomy, readVocabulary } from '../taxonomy.mjs';
 import { glbBounds } from './architecture-helpers.mjs';
 import { itemAt, withId } from './itemAt.mjs';

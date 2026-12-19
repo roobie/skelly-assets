@@ -3,7 +3,7 @@
 // tools/stages.mjs walk them; the library's own tests and tools import them from here.
 /** @import { GeneratedModel, WrittenRecipe } from './packages/thing-export/src/files.ts' */
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
-/** @import { ModelSource } from './check-sources.mjs' */
+/** @import { ModelSource } from './sourceReport.mjs' */
 /** @import { WornOn } from './dress.mjs' */
 /** @import { generateRow, RecipeTask, RecipeTool, RecipeToolName } from './recipeTools.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
@@ -65,8 +65,10 @@ export const exportPool = (cache) => {
       const generated = await pool.run({ ...task, cache });
       if (generated.entry === undefined) counts.generated += 1;
       else {
-        counts[generated.entry.reused ? 'reused' : 'generated'] += 1;
-        used.set(task.tool, (used.get(task.tool) ?? new Set()).add(generated.entry.key));
+        // A model counts once, the first time it is run: a stage that reads a model another has written is no reuse.
+        const kept = used.get(task.tool) ?? new Set();
+        if (!kept.has(generated.entry.key)) counts[generated.entry.reused ? 'reused' : 'generated'] += 1;
+        used.set(task.tool, kept.add(generated.entry.key));
       }
       return generated;
     },

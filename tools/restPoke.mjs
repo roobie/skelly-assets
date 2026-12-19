@@ -299,11 +299,3 @@ export const treeModels = (out, models) => {
     },
   };
 };
-
-// The check over a model set, as `restPokeReport` gives it, with every garment probed or reused from the cache.
-/**
- * @param {GeneratedModels} generated
- * @param {Parameters<typeof restPokeResults>[1]} [options]
- */
-export const restPokeCheck = async (generated, { root = repo, ...options } = {}) =>
-  restPokeReport((await restPokeResults(generated, { root, ...options })).results, readRestPokes(root));

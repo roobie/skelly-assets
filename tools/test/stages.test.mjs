@@ -258,7 +258,7 @@ test('a shard fills a cache, so it needs one', async () => {
 // The code a cached value is keyed by is the import closure of the module that computes it (tools/importClosure.mjs), so
 // a compute module that imported the walker or the export helpers would key its entries by them, and every edit to
 // either would regenerate every entry. Only a command line, which keys nothing, and the walker may import them.
-test('only the build command and the walker import the stage list and the export helpers', () => {
+test('only the command lines and the walker import the stage list and the export helpers', () => {
   const tools = join(import.meta.dirname, '..');
   /** @param {string} specifier */
   const importers = (specifier) =>
@@ -266,8 +266,8 @@ test('only the build command and the walker import the stage list and the export
       .filter((file) => file.endsWith('.mjs'))
       .filter((file) => specifiersOf(join(tools, file), readFileSync(join(tools, file), 'utf8')).includes(specifier))
       .sort();
-  assert.deepEqual(importers('./stages.mjs'), ['build.mjs']);
-  assert.deepEqual(importers('./exports.mjs'), ['build.mjs', 'stages.mjs']);
+  assert.deepEqual(importers('./stages.mjs'), ['build.mjs', 'check-sources.mjs']);
+  assert.deepEqual(importers('./exports.mjs'), ['stages.mjs']);
 });
 
 // The modules whose closure keys a cached stage's entries: the mob bake, the overlap check, the swing sweep, the rest-poke

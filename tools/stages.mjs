@@ -1,24 +1,30 @@
 // What a build does, as one list of stages and the walker that runs it, so no entry point keeps its own order of the
 // build's steps. A stage takes products of earlier stages and gives products of its own; `plan` picks the stages a kind
-// of run needs and `walk` runs them. tools/build.mjs is the caller: `--shard` fills the export cache with one share of
-// every cached stage.
+// of run needs and `walk` runs them. tools/build.mjs walks the build, whole or by id, and `--shard` fills the export
+// cache with one share of every cached stage; tools/check-sources.mjs walks the source report.
 //
 // A stage loads the module that computes for it by a dynamic import of a string literal: it keeps this module free of the
 // cycles that make a command line a walker's caller, and a module that reads Jsonnet's output when it loads is imported
 // only after the twins are regenerated. No module that computes a cached value may import this module or
 // tools/exports.mjs, since a cache key is the import closure of the module that computes (tools/importClosure.mjs).
-/** @import { ModelSource } from './check-sources.mjs' */
-/** @import { generatedModels } from './exports.mjs' */
+/** @import { exportBuildingKits } from './buildingKits.mjs' */
+/** @import { ModelSource, sourceReport, vehicleVerdicts } from './sourceReport.mjs' */
+/** @import { exportDollRigs } from './dollRigExport.mjs' */
+/** @import { WornOn } from './dress.mjs' */
+/** @import { exportPool, generatedModels, RecipeModel } from './exports.mjs' */
 /** @import { Shard } from './generation.mjs' */
+/** @import { exportLocomotion } from './locomotion.mjs' */
+/** @import { ManifestModelInput, soundManifest } from './manifest.mjs' */
 /** @import { readDependencies } from './packs.mjs' */
+/** @import { exportPlacements } from './placements.mjs' */
 /** @import { RestResults } from './restPoke.mjs' */
 /** @import { overlapResults, readSitePieces } from './siteOverlap.mjs' */
 /** @import { swingResults } from './swingClearance.mjs' */
 /** @import { Vocabulary } from './taxonomy.mjs' */
 /** @import { BaseIssue } from 'valibot' */
 /** @import { bakeWields, WieldSets } from './wields.mjs' */
-import { rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { makeBuildDir } from './buildDir.mjs';
 import { shardUnits } from './generation.mjs';
 import { installJsonnetSources } from './sources.mjs';
@@ -39,24 +45,42 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {WieldSets} wieldSets
  * @property {RestResults} rest
  * @property {Awaited<ReturnType<typeof bakeWields>>} wieldBakes
+ * @property {ReturnType<typeof sourceReport> & { vehicle: ReturnType<typeof vehicleVerdicts> }} report The source report
+ *   and the vehicles' verdicts.
+ * @property {ReturnType<typeof exportPool>} pool Generates a row, from the cache when it holds it.
+ * @property {{ files: readonly string[]; models: readonly RecipeModel[] }} exported What the roster and recipe exports wrote.
+ * @property {(Products['modelRecords'][number] & { title: unknown; taxonomy: unknown; wornOn?: WornOn })[]} models Every
+ *   model of the build with its source row's title and taxonomy, and the doll part it sits on if it is worn.
+ * @property {RestResults} restOfTree
+ * @property {Awaited<ReturnType<typeof finishLibrary>>} finishes
  * @property {readonly string[]} claims The ids a stage can build.
+ * @property {readonly string[]} files Every file a stage wrote, as <pack>/<logical path>.
+ * @property {readonly (RecipeModel | ManifestModelInput)[]} modelRecords The models a stage built or lists.
+ * @property {ReturnType<typeof exportBuildingKits>['buildingKits']} buildingKits
+ * @property {ReturnType<typeof exportPlacements>['vehicles']} vehicles
+ * @property {ReturnType<typeof exportDollRigs>['dolls']} dolls
+ * @property {ReturnType<typeof exportLocomotion>['motions']} motions
+ * @property {ReturnType<typeof soundManifest>['sounds']} sounds
  */
 
 /**
  * The products that are lists every stage that adds to one contributes to, concatenated in list order, instead of one
  * stage's own: a new kind of asset adds to them and no stage that reads them is edited.
- * @typedef {'claims'} Section
+ * @typedef {'claims' | 'files' | 'modelRecords' | 'buildingKits' | 'vehicles' | 'dolls' | 'motions' | 'sounds'} Section
  */
 
 /**
  * What a stage runs against.
  * @typedef {object} StageContext
  * @property {string} root The repository, or a fixture's.
+ * @property {string | undefined} out The tree a build writes, which a walk that writes none has not.
  * @property {string} cache The export cache folder; a walk given none runs over a scratch folder it deletes.
+ * @property {boolean} prune Whether this walk saw every row, so a cache may drop the entries none of them used.
  * @property {ReadonlySet<string> | undefined} ids The ids a build by id builds.
  * @property {Shard | undefined} shard With one, a stage computes only its share and writes no tree file.
  * @property {(line: string) => void} log
- * @property {(line: string) => void} fail Logs the line and fails the walk, which goes on.
+ * @property {(line?: string) => void} fail Logs the line, if any, and fails the walk, which goes on.
+ * @property {() => boolean} failed Whether the walk has failed so far.
  * @property {(cleanup: () => unknown) => void} onEnd Runs `cleanup` when the walk ends, last first.
  */
 
@@ -114,7 +138,24 @@ export const rowErrorLines = (error) =>
     : undefined;
 
 /**
- * Each stage's results, as `--shard` or a test reads them: the stage's own module does the computing.
+ * The tree a walk writes.
+ * @param {Pick<StageContext, 'out'>} ctx
+ */
+const outOf = ({ out }) => {
+  if (out === undefined) throw new Error('this walk writes no tree, so it has no out');
+  return out;
+};
+
+// The catalogue's finish library, which vehicle sites name their paint from (tools/placements.mjs, siteProblems). Loaded
+// only after installJsonnetSources: the library reads the compiled finishes, which a module graph imported earlier would
+// have read before they were regenerated.
+const finishLibrary = async () => {
+  const { settings } = await import('./packages/thing-authoring-tool/src/settings.ts');
+  return (await import('./packages/thing-authoring-tool/src/exports.ts')).finishLibrary(settings);
+};
+
+/**
+ * Each stage's results, as the build, `--shard` or a test reads them: the stage's own module does the computing.
  * @type {readonly Stage[]}
  */
 export const STAGES = [
@@ -125,7 +166,7 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: false,
-    run: async (_, { root }) => ({ sources: await (await import('./check-sources.mjs')).modelSources(root) }),
+    run: async (_, { root }) => ({ sources: await (await import('./sourceReport.mjs')).modelSources(root) }),
   }),
   stage({
     name: 'vocabulary',
@@ -168,8 +209,8 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ pieces }, { cache, shard }) => ({
-      overlaps: (await import('./siteOverlap.mjs')).overlapResults(pieces, { cache, shard }).results,
+    run: async ({ pieces }, { cache, shard, prune }) => ({
+      overlaps: (await import('./siteOverlap.mjs')).overlapResults(pieces, { cache, shard, prune }).results,
     }),
   }),
   stage({
@@ -179,9 +220,39 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ pieces }, { cache, shard }) => ({
-      swings: (await (await import('./swingClearance.mjs')).swingResults(pieces, { cache, shard })).results,
+    run: async ({ pieces }, { cache, shard, prune }) => ({
+      swings: (await (await import('./swingClearance.mjs')).swingResults(pieces, { cache, shard, prune })).results,
     }),
+  }),
+  stage({
+    name: 'sourceReport',
+    takes: ['sources', 'vocabulary', 'pieces', 'overlaps', 'swings'],
+    gives: ['report'],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ sources, vocabulary, pieces, overlaps, swings }, { root }) => {
+      const { sourceReport, vehicleVerdicts } = await import('./sourceReport.mjs');
+      return {
+        report: { ...sourceReport(sources, vocabulary), vehicle: vehicleVerdicts(root, pieces, { overlaps, swings }) },
+      };
+    },
+  }),
+  // Stops the walk before any file is written, as every report line below says.
+  stage({
+    name: 'sourceGate',
+    takes: ['report'],
+    gives: [],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ report }, { log, fail }) => {
+      for (const { message } of [...report.unlisted, ...report.vehicle.unjudged]) log(`SOURCE note: ${message}`);
+      const problems = [...report.problems, ...report.vehicle.problems];
+      for (const { message } of problems) fail(`SOURCE ${message}`);
+      if (problems.length > 0) throw new StopWalk('the sources have problems');
+      return {};
+    },
   }),
   stage({
     name: 'mobs',
@@ -202,18 +273,39 @@ export const STAGES = [
       return { claims: rows.map(({ id }) => id) };
     },
   }),
+  // The worker threads that generate the rows. What the cache did is reported when the walk ends, after the stages that
+  // read models have generated theirs, and only a green walk that ran every row drops the entries none of them used.
+  stage({
+    name: 'pool',
+    takes: [],
+    gives: ['pool'],
+    adds: [],
+    whole: false,
+    cached: false,
+    run: async (_, { cache, log, onEnd, failed, prune }) => {
+      const { cacheReport, exportPool } = await import('./exports.mjs');
+      const pool = exportPool(cache);
+      onEnd(() => pool.close());
+      onEnd(() => log(cacheReport(pool.usage())));
+      onEnd(async () => {
+        if (prune && !failed()) await pool.prune();
+      });
+      return { pool };
+    },
+  }),
   // A tool is cached when it has `code`: a tool without it generates every row each time, so a shard has nothing of
-  // it to fill and leaves its rows to the build. A shard generates its share of the cached tools' rows; any other
-  // walk generates every row. The models other stages read come through `modelOf`, which on a shard generates the
-  // ones its share did not.
+  // it to fill and leaves its rows to the build. A shard generates its share of the cached tools' rows; any other walk
+  // leaves each row to the stage that reads it, which generates it or takes it from the cache. The models other stages
+  // read come through `modelOf`, which on a shard generates the ones its share did not. A build by id also builds a
+  // roster-source row outside the roster, flat.
   stage({
     name: 'exports',
-    takes: [],
+    takes: ['pool'],
     gives: ['generated'],
     adds: ['claims'],
     whole: false,
     cached: true,
-    run: async (_, { root, cache, shard, log, onEnd }) => {
+    run: async ({ pool }, { root, shard, ids }) => {
       const [exports, { recipeTools }, { readRoster }] = await Promise.all([
         import('./exports.mjs'),
         import('./recipeTools.mjs'),
@@ -221,22 +313,150 @@ export const STAGES = [
       ]);
       const tools = await recipeTools();
       const roster = new Set(readRoster(root).map(({ id }) => id));
-      const thingRows = exports.rosterSource().filter((row) => roster.has(row.id));
+      const thingRows = exports.rosterSource().filter((row) => ids !== undefined || roster.has(row.id));
       const units = await exports.withTasks(tools, [
         ...(thingRows.length > 0 ? [{ name: /** @type {const} */ ('thing'), rows: thingRows }] : []),
         ...exports.recipeUnits(root, tools, exports.PRODUCTION_RECIPE_TOOLS),
       ]);
       const wanted = shard === undefined ? units : units.filter(({ name }) => tools[name].code !== undefined);
-      const tasks = wanted.flatMap(({ name, tasks }) => tasks.map((task) => ({ tool: name, task })));
-      const pool = exports.exportPool(cache);
-      onEnd(() => pool.close());
-      // Reported when the walk ends, after the stages that take `generated` have generated the models they read.
-      onEnd(() => log(exports.cacheReport(pool.usage())));
-      await Promise.all((shard === undefined ? tasks : shardUnits(tasks, shard)).map((task) => pool.run(task)));
+      if (shard !== undefined) {
+        const tasks = wanted.flatMap(({ name, tasks }) => tasks.map((task) => ({ tool: name, task })));
+        await Promise.all(shardUnits(tasks, shard).map((task) => pool.run(task)));
+      }
       return {
         generated: exports.generatedModels(wanted, pool),
         claims: wanted.flatMap(({ rows }) => rows.map(({ id }) => id)),
       };
+    },
+  }),
+  stage({
+    name: 'exportFiles',
+    takes: ['pool'],
+    gives: ['exported'],
+    adds: ['files', 'modelRecords'],
+    whole: false,
+    cached: false,
+    run: async ({ pool }, ctx) => {
+      const { root, ids, log, fail } = ctx;
+      const out = outOf(ctx);
+      const [exports, { recipeTools }, { readRoster }] = await Promise.all([
+        import('./exports.mjs'),
+        import('./recipeTools.mjs'),
+        import('./layout.mjs'),
+      ]);
+      const roster = new Map(readRoster(root).map((row) => [row.id, row]));
+      const rosterRows = exports.rosterSource();
+      const [built, recipes] = await Promise.all([
+        exports.buildRoster(
+          (await recipeTools()).thing,
+          rosterRows,
+          ids === undefined ? [...roster.keys()] : [...ids],
+          out,
+          roster,
+          pool,
+          { index: ids === undefined },
+        ),
+        exports.exportRecipes({ root, out, tools: exports.PRODUCTION_RECIPE_TOOLS, pool, ids }),
+      ]);
+      if (built.failed) fail();
+      for (const file of recipes.files) log(`built ${file}`);
+      // A build by id has the ids it was asked for checked against every row's; a full build's are the roster's, which
+      // only the roster source may supply.
+      if (ids === undefined) {
+        const known = new Set(rosterRows.map(({ id }) => id));
+        const missing = [...roster.keys()].filter((id) => !known.has(id));
+        if (missing.length > 0) fail(`not in the model sources: ${missing.join(' ')}`);
+      }
+      const files = [...built.files, ...recipes.files];
+      const models = [...built.models, ...recipes.models];
+      return { exported: { files, models }, files, modelRecords: models };
+    },
+  }),
+  // A weapon's class is refused as soon as its row is built, in a build by id too.
+  stage({
+    name: 'wieldClasses',
+    takes: ['exported'],
+    gives: [],
+    adds: [],
+    whole: false,
+    cached: false,
+    run: async ({ exported }, ctx) => {
+      const [{ readWields }, { wieldClassProblems }] = await Promise.all([
+        import('./wields.mjs'),
+        import('./wieldClasses.mjs'),
+      ]);
+      const classes = Object.entries(readWields(ctx.root).classes).flatMap(([name, { weapon }]) =>
+        weapon ? [name] : [],
+      );
+      const unclassed = wieldClassProblems({ files: exported.files, out: outOf(ctx), classes });
+      if (unclassed.length > 0) throw new Error(unclassed.join('\n'));
+      return {};
+    },
+  }),
+  stage({
+    name: 'buildingKits',
+    takes: ['exported'],
+    gives: [],
+    adds: ['files', 'buildingKits'],
+    whole: false,
+    cached: false,
+    run: async ({ exported }, ctx) => {
+      const { exportBuildingKits } = await import('./buildingKits.mjs');
+      const kits = exportBuildingKits({
+        models: exported.models,
+        out: outOf(ctx),
+        root: ctx.root,
+        complete: ctx.ids === undefined,
+      });
+      for (const file of kits.files) ctx.log(`built ${file}`);
+      return { files: kits.files, buildingKits: kits.buildingKits };
+    },
+  }),
+  // The mob files and the sound files are written by processes of their own after the build, so the manifest lists them
+  // from their rows.
+  stage({
+    name: 'mobsAndSounds',
+    takes: [],
+    gives: [],
+    adds: ['files', 'modelRecords', 'sounds'],
+    whole: true,
+    cached: false,
+    run: async (_, { root }) => {
+      const [
+        { readMobRows, readSoundRows },
+        { mobManifest, soundManifest },
+        { readSeveredParts },
+        { SOUND_SAMPLE_RATE },
+      ] = await Promise.all([
+        import('./layout.mjs'),
+        import('./manifest.mjs'),
+        import('./severedParts.mjs'),
+        import('./sounds.mjs'),
+      ]);
+      const mobs = mobManifest(readMobRows(root), await readSeveredParts(root));
+      const sounds = soundManifest(readSoundRows(root), SOUND_SAMPLE_RATE);
+      return { files: [...mobs.files, ...sounds.files], modelRecords: mobs.models, sounds: sounds.sounds };
+    },
+  }),
+  stage({
+    name: 'models',
+    takes: ['sources', 'modelRecords'],
+    gives: ['models'],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ sources, modelRecords }, { root }) => {
+      const [{ withSources, withWornOn }, { dollDressing, PLAYER }, { readDressing }, { readDollParts }] =
+        await Promise.all([
+          import('./exports.mjs'),
+          import('./dress.mjs'),
+          import('./dressingFiles.mjs'),
+          import('./dollParts.mjs'),
+        ]);
+      // A wearable's wornOn names the player's parts, whatever the doll: each doll's rig says which of its bones answers
+      // to a name (tools/dollRig.mjs, `bind.wears`).
+      const dressing = dollDressing(readDressing(root), PLAYER);
+      return { models: withWornOn(withSources(modelRecords, sources), dressing, await readDollParts(dressing)) };
     },
   }),
   stage({
@@ -259,6 +479,92 @@ export const STAGES = [
       rest: (await (await import('./restPoke.mjs')).restPokeResults(generated, { root, cache, shard })).results,
     }),
   }),
+  // The build's own rest check reads the built tree, which holds the mob models the exports do not.
+  stage({
+    name: 'restOfTree',
+    takes: ['models'],
+    gives: ['restOfTree'],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ models }, ctx) => {
+      const { restPokeResults, treeModels } = await import('./restPoke.mjs');
+      const { cache, prune, root } = ctx;
+      return { restOfTree: (await restPokeResults(treeModels(outOf(ctx), models), { root, cache, prune })).results };
+    },
+  }),
+  stage({
+    name: 'restGate',
+    takes: ['restOfTree'],
+    gives: [],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ restOfTree }, { root, log, fail }) => {
+      const { readRestPokes, restPokeReport } = await import('./restPoke.mjs');
+      const { notes, problems } = restPokeReport(restOfTree, readRestPokes(root));
+      for (const message of notes) log(`REST note: ${message}`);
+      for (const message of problems) fail(`REST ${message}`);
+      return {};
+    },
+  }),
+  stage({
+    name: 'finishes',
+    takes: [],
+    gives: ['finishes'],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async () => ({ finishes: await finishLibrary() }),
+  }),
+  stage({
+    name: 'placements',
+    takes: ['models', 'dependsOn', 'vocabulary', 'report', 'finishes'],
+    gives: [],
+    adds: ['files', 'vehicles'],
+    whole: true,
+    cached: false,
+    run: async ({ models, dependsOn, vocabulary, report, finishes }, ctx) => {
+      const { root, log, fail } = ctx;
+      const out = outOf(ctx);
+      const [placementsModule, { loadOpenings, openingProblems, readEntries }, { loadOutStowage }] = await Promise.all([
+        import('./placements.mjs'),
+        import('./openings.mjs'),
+        import('./stowage.mjs'),
+      ]);
+      const placements = placementsModule.readPlacements(root);
+      const entries = readEntries(out, models, placements);
+      const placed = placementsModule.exportPlacements({
+        placements,
+        models,
+        vehicleRows: placementsModule.readVehicleRows(root),
+        dependsOn,
+        vocabulary,
+        stowage: loadOutStowage(out, models, placements),
+        openings: loadOpenings(entries),
+        swings: report.vehicle.swing,
+        finishes,
+        out,
+      });
+      for (const file of placed.files) log(`built ${file}`);
+      for (const message of openingProblems({ vehicles: placed.sites, entries })) fail(`OPENING ${message}`);
+      return { files: placed.files, vehicles: placed.vehicles };
+    },
+  }),
+  stage({
+    name: 'dollRigs',
+    takes: ['models'],
+    gives: [],
+    adds: ['files', 'dolls'],
+    whole: true,
+    cached: false,
+    run: async ({ models }, ctx) => {
+      const { exportDollRigs } = await import('./dollRigExport.mjs');
+      const rigs = exportDollRigs(outOf(ctx), { models }, ctx.root);
+      for (const file of rigs.files) ctx.log(`built ${file}`);
+      return { files: rigs.files, dolls: rigs.dolls };
+    },
+  }),
   stage({
     name: 'wieldBakes',
     takes: ['generated', 'wieldSets'],
@@ -274,6 +580,68 @@ export const STAGES = [
         shard,
       }),
     }),
+  }),
+  // The build's own wields read the built tree.
+  stage({
+    name: 'wieldsOfTree',
+    takes: ['models'],
+    gives: [],
+    adds: ['files', 'motions'],
+    whole: true,
+    cached: false,
+    run: async ({ models }, ctx) => {
+      const { exportWields } = await import('./wields.mjs');
+      const { root, cache, prune } = ctx;
+      const wields = await exportWields(outOf(ctx), { models }, { root, cache, prune });
+      for (const file of wields.files) ctx.log(`built ${file}`);
+      return { files: wields.files, motions: wields.motions };
+    },
+  }),
+  stage({
+    name: 'locomotion',
+    takes: ['models'],
+    gives: [],
+    adds: ['files', 'motions'],
+    whole: true,
+    cached: false,
+    run: async ({ models }, ctx) => {
+      const { exportLocomotion } = await import('./locomotion.mjs');
+      const locomotion = exportLocomotion(outOf(ctx), { models }, ctx.root);
+      for (const file of locomotion.files) ctx.log(`built ${file}`);
+      return { files: locomotion.files, motions: locomotion.motions };
+    },
+  }),
+  stage({
+    name: 'partItems',
+    takes: ['files', 'models'],
+    gives: [],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async ({ files, models }, ctx) => {
+      const dangling = (await import('./partItems.mjs')).danglingPartItems({ files, out: outOf(ctx), models });
+      if (dangling.length > 0) throw new Error(dangling.join('\n'));
+      return {};
+    },
+  }),
+  stage({
+    name: 'manifest',
+    takes: ['models', 'files', 'buildingKits', 'vehicles', 'dolls', 'motions', 'sounds', 'dependsOn', 'finishes'],
+    gives: [],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async (input, ctx) => {
+      const { buildManifest, MANIFEST, manifestJson, readCredits, readRenames } = await import('./manifest.mjs');
+      const manifest = buildManifest({
+        ...input,
+        credit: readCredits(ctx.root),
+        renames: readRenames(ctx.root),
+      });
+      writeFileSync(join(outOf(ctx), MANIFEST), manifestJson(manifest));
+      ctx.log(`built ${MANIFEST}`);
+      return {};
+    },
   }),
 ];
 
@@ -331,13 +699,15 @@ const withTaken = (stages, seed) => {
  * - `targets`: the named stages and what they take.
  * Every product a planned stage takes must come from a planned stage before it, so a stage that needs the whole
  * catalogue feeding one that does not is a list error.
+ * A stage in `skip` is left out, which is how a caller leaves to another process what the list holds.
  * @param {'full' | 'byId' | 'fill' | 'targets'} mode
- * @param {{ targets?: readonly string[] | undefined; stages?: readonly Stage[] }} [options]
+ * @param {{ targets?: readonly string[] | undefined; skip?: readonly string[] | undefined; stages?: readonly Stage[] }} [options]
  * @returns {Stage[]}
  */
-export function plan(mode, { targets = [], stages = STAGES } = {}) {
+export function plan(mode, { targets = [], skip = [], stages = STAGES } = {}) {
   assertList(stages);
   const sections = sectionsOf(stages);
+  for (const name of skip) if (!stages.some((stage) => stage.name === name)) throw new Error(`no stage ${name}`);
   const named = targets.map((target) => {
     const found = stages.find(({ name }) => name === target);
     if (found === undefined) throw new Error(`no stage ${target}`);
@@ -353,7 +723,7 @@ export function plan(mode, { targets = [], stages = STAGES } = {}) {
       ),
     targets: () => withTaken(stages, named),
   }[mode]();
-  const planned = stages.filter((stage) => chosen.has(stage));
+  const planned = stages.filter((stage) => chosen.has(stage) && !skip.includes(stage.name));
   const given = new Set();
   for (const { name, takes, gives } of planned) {
     for (const take of takes) {
@@ -369,10 +739,12 @@ export function plan(mode, { targets = [], stages = STAGES } = {}) {
 /**
  * @typedef {object} WalkOptions
  * @property {string} [root] The repository by default.
- * @property {string} [cache] The export cache folder; a walk with none runs over a scratch folder it deletes, so what a
+ * @property {string | undefined} [out] The tree a build writes.
+ * @property {string | undefined} [cache] The export cache folder; a walk with none runs over a scratch folder it deletes, so what a
  *   stage reads back it has just kept.
- * @property {ReadonlySet<string>} [ids]
- * @property {Shard} [shard]
+ * @property {ReadonlySet<string> | undefined} [ids]
+ * @property {Shard | undefined} [shard]
+ * @property {boolean} [prune] The walk saw every row, so a cache may drop the entries none of them used.
  * @property {Readonly<Record<string, unknown>>} [given] Products to start from: the stage that gives them is skipped, and with it
  *   what it adds to a Section.
  * @property {(line: string) => void} [log]
@@ -408,7 +780,10 @@ const guarded = (name, input) =>
  * @param {WalkOptions} [options]
  * @returns {Promise<{ products: Record<string, unknown>; failed: boolean }>}
  */
-export async function execute(stages, { root = repo, cache, ids, shard, given = {}, log = console.log } = {}) {
+export async function execute(
+  stages,
+  { root = repo, out, cache, ids, shard, prune = false, given = {}, log = console.log } = {},
+) {
   if (shard !== undefined && cache === undefined) throw new Error('a shard fills a cache, so it needs one');
   const sections = sectionsOf(stages);
   for (const product of Object.keys(given)) {
@@ -431,19 +806,22 @@ export async function execute(stages, { root = repo, cache, ids, shard, given = 
   const folder = cache ?? makeBuildDir('walk-cache');
   const scratch = cache === undefined ? folder : undefined;
   let failed = false;
-  /** @param {string} line */
+  /** @param {string} [line] */
   const fail = (line) => {
-    log(line);
+    if (line !== undefined) log(line);
     failed = true;
   };
   /** @type {StageContext} */
   const ctx = {
     root,
+    out,
     cache: folder,
+    prune,
     ids,
     shard,
     log,
     fail,
+    failed: () => failed,
     onEnd: (cleanup) => cleanups.push(cleanup),
   };
   try {
@@ -476,8 +854,10 @@ export async function execute(stages, { root = repo, cache, ids, shard, given = 
   } catch (error) {
     const lines = rowErrorLines(error);
     if (error instanceof StopWalk) failed = true;
-    else if (lines === undefined) throw error;
-    else for (const line of lines) fail(line);
+    else if (lines === undefined) {
+      failed = true;
+      throw error;
+    } else for (const line of lines) fail(line);
   } finally {
     try {
       for (const cleanup of cleanups.reverse()) await cleanup();
@@ -490,12 +870,11 @@ export async function execute(stages, { root = repo, cache, ids, shard, given = 
 
 /**
  * Walks the plan for what is asked: with `targets` those stages and what they take, else with a `shard` the fill plan,
- * else with `ids` the build by id, else every stage. `build.mjs` walks only the fill plan so far: its other builds are
- * still its own.
- * @param {Omit<WalkOptions, 'given'> & { targets?: readonly string[]; given?: Partial<Products> }} options
+ * else with `ids` the build by id, else every stage. A full walk over a cache prunes it.
+ * @param {Omit<WalkOptions, 'given' | 'prune'> & { targets?: readonly string[]; skip?: readonly string[]; given?: Partial<Products> }} options
  * @returns {Promise<{ products: Partial<Products>; failed: boolean }>}
  */
-export async function walk({ targets, ...options }) {
+export async function walk({ targets, skip, ...options }) {
   await installJsonnetSources();
   const mode =
     targets !== undefined
@@ -505,7 +884,10 @@ export async function walk({ targets, ...options }) {
         : options.ids !== undefined
           ? 'byId'
           : 'full';
-  const { products, failed } = await execute(plan(mode, { targets }), options);
+  const { products, failed } = await execute(plan(mode, { targets, skip }), {
+    ...options,
+    prune: mode === 'full' && options.cache !== undefined,
+  });
   return { products: /** @type {Partial<Products>} */ (products), failed };
 }
 
