@@ -1,9 +1,8 @@
-// Usage: node tools/mobs.mjs [--out dir] [--cache dir | --no-cache] [mobId ...]. With no ids it builds every
-// models/mobs.json row.
+// Bakes the rows of models/mobs.json, which the stage list (tools/stages.mjs, `mobs`) walks with the rest of the build.
 // Every row is baked as an actor pose: GLB, body, clips and genome files live at their logical paths under the row's pack,
 // and the rigged GLB at the GLB's path under the row's rigged pack. A type's severed-part source row also bakes its
 // parts (tools/severedParts.mjs), and a run over every row writes their pack's index of them. The cache is
-// tools/generation.mjs, DEFAULT_CACHE, unless --cache names another; mob entries are in its mob folder.
+// tools/generation.mjs, DEFAULT_CACHE, unless a build names another; mob entries are in its mob folder.
 /** @import { BodyFile } from './actorBake.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
@@ -11,17 +10,12 @@
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { EntryStore } from './packages/thing-export/src/cache.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import process from 'node:process';
-import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
-import { CACHE_OPTIONS, cacheFolder } from './generation.mjs';
+import { dirname, join } from 'node:path';
 import { closureCode } from './importClosure.mjs';
-import { MOB_INDEX, outputPath, readMobRows, riggedPack } from './layout.mjs';
-import { readSeveredParts, SEVERED_INDEX } from './severedParts.mjs';
+import { MOB_INDEX, outputPath, riggedPack } from './layout.mjs';
+import { SEVERED_INDEX } from './severedParts.mjs';
 
 const here = import.meta.dirname;
-const repo = resolve(here, '..');
 const { templateFor } = await import('./mobTemplates.mjs');
 const { codeFingerprint, entryStore } = await import('./packages/thing-export/src/cache.ts');
 const { generate, generateValid, realize, realizeLod, strayParams } = await import(
@@ -217,57 +211,39 @@ export function severedIndexFiles(plans, cutsByMob) {
  */
 export const mobCacheReport = (reused, total) => `mob cache: ${reused} mob(s) reused, ${total - reused} baked`;
 
-async function main() {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: { out: { type: 'string', default: join(repo, 'built') }, ...CACHE_OPTIONS },
-  });
-  const rows = readMobRows(repo);
-  const plans = new Map((await readSeveredParts(repo)).map((plan) => [plan.source.id, plan]));
-  const cache = cacheFolder(values);
-  const store = cache === undefined ? undefined : mobStore(cache);
-  const wanted = positionals.length > 0 ? positionals : rows.map((row) => row.id);
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const unknown = wanted.filter((id) => !byId.has(id));
-  if (unknown.length > 0) {
-    console.log(`not in models/mobs.json: ${unknown.join(' ')}`);
-    return 1;
-  }
-  const out = resolve(values.out);
-  mkdirSync(out, { recursive: true });
-  let failed = false;
+/**
+ * Bakes each row, or takes its files from the store, and writes them under `out`, one row at a time so that only a row's
+ * files are in memory. A row that fails is logged and left out, and the run goes on. With `indexes`, and every row built,
+ * the packs' mob indexes and severed-part indexes are written too: an index of some rows would hide the others.
+ * @param {readonly MobRow[]} rows
+ * @param {{ out: string; store: EntryStore; plans: ReadonlyMap<string, SeveredPlan>; indexes: boolean; log: (line: string) => void }} options
+ * @returns {{ used: Set<string>; reused: number; failed: boolean }} The store keys the rows used, how many were reused from it, and whether any row failed.
+ */
+export function exportMobs(rows, { out, store, plans, indexes, log }) {
   /** @type {Set<string>} */
   const used = new Set();
   let reused = 0;
+  let failed = false;
   /** @type {Map<string, unknown>} */
   const cutsByMob = new Map();
   /** @type {Map<string, MobIndexModel[]>} */
   const modelsByPack = new Map();
-  for (const id of wanted) {
+  for (const row of rows) {
     try {
-      const row = byId.get(id);
-      if (!row) throw new Error('not in models/mobs.json');
-      const plan = plans.get(id);
+      const plan = plans.get(row.id);
       const { entry, cuts, model } = exportMob(row, out, store, plan);
       modelsByPack.set(row.pack, [...(modelsByPack.get(row.pack) ?? []), model]);
       if (plan && cuts) cutsByMob.set(plan.mob, cuts);
       if (entry) used.add(entry.key);
       if (entry?.reused) reused += 1;
     } catch (error) {
-      console.log(`EXPORT FAILED ${id}: ${error instanceof Error ? error.message : String(error)}`);
+      log(`EXPORT FAILED ${row.id}: ${error instanceof Error ? error.message : String(error)}`);
       failed = true;
     }
   }
-  // Only a run over every row may prune, so the store keeps exactly what the next complete build reuses, or index the
-  // severed parts, since an index of some types would hide the others.
-  if (positionals.length === 0 && !failed) {
-    if (store) store.prune(used);
+  if (indexes && !failed) {
     for (const [file, json] of [...mobIndexFiles(modelsByPack), ...severedIndexFiles(plans.values(), cutsByMob)])
       writeOut(out, file, json);
   }
-  console.log(mobCacheReport(reused, wanted.length));
-  return failed ? 1 : 0;
+  return { used, reused, failed };
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  process.exitCode = await main();

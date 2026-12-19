@@ -30,6 +30,7 @@ import { gunRow, inventoryItems, itemRowOf, recipeRoot } from './recipeFixtures.
  * What a fixture holds a stage to: the root and products to walk it over, and what is compared, as plain data.
  * @typedef {object} Fixture
  * @property {string} [root]
+ * @property {string} [out] The tree a stage that writes one writes.
  * @property {Partial<Products>} [given]
  * @property {(products: Partial<Products>, ctx: StageContext) => Promise<unknown>} [observe] Reads what the stage made
  *   while the walk that made it is open, which a product such as `generated` needs, and its cache for what a stage
@@ -277,6 +278,7 @@ const FIXTURES = {
     );
     return {
       root,
+      out: join(scratch, 'mobs-out'),
       // Each row's files as the cache holds them, which a stage that gives nothing leaves only there.
       observe: async (_, { root: at, cache }) => {
         const plans = new Map((await readSeveredParts(at)).map((one) => [one.source.id, one]));

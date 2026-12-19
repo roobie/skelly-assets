@@ -1,20 +1,20 @@
-// Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree's manifest must hold to its
-// schema (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that manifest and the declared
-// packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs), seat the
-// rigid head shells clear of it and each piece drawn to hold it as models/head-meets.libsonnet says it meets it
-// (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
-// every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
-// independent runs. A manifest that breaks its schema is not read further, so the checks that read it wait, while
-// the openings and the comparison of trees go on.
+// Check fresh builds of the complete tree (tools/build.mjs, which builds it with no ids). The first fresh tree's
+// manifest must hold to its schema (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that
+// manifest and the declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head
+// (tools/strap-fit.mjs), seat the rigid head shells clear of it and each piece drawn to hold it as
+// models/head-meets.libsonnet says it meets it (tools/head-fit.mjs), and place each vehicle opening alike by its
+// sidecar and its GLB (tools/openingFrames.mjs); every further fresh tree must equal the first byte for byte, which
+// shows the build is deterministic across independent runs. A manifest that breaks its schema is not read further, so
+// the checks that read it wait, while the openings and the comparison of trees go on.
 // Usage: node tools/check-built.mjs [--fresh dir ...]. With no --fresh it builds one tree into a folder under
 // tools/.build.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { getDotPath, safeParse } from 'valibot';
-import { buildAll } from './build-all.mjs';
 import { makeBuildDir } from './buildDir.mjs';
 import { treeMeetsFindings, treeSeatFindings } from './head-fit.mjs';
 import { declaredPacks } from './layout.mjs';
@@ -99,7 +99,12 @@ function main() {
   const { values } = parseArgs({ options: { fresh: { type: 'string', multiple: true, default: [] } } });
   const temporary = values.fresh.length === 0 ? makeBuildDir('check-built') : undefined;
   try {
-    if (temporary) buildAll(temporary, { cache: undefined });
+    // Generated without the cache, since a check that read it could not show the cache was right.
+    if (temporary)
+      execFileSync(process.execPath, [join(import.meta.dirname, 'build.mjs'), '--out', temporary, '--no-cache'], {
+        cwd: repo,
+        stdio: 'inherit',
+      });
     const trees = temporary ? [temporary] : values.fresh.map((tree) => resolve(tree));
     for (const tree of trees)
       if (!existsSync(join(tree, MANIFEST))) throw new Error(`not a built tree, no ${MANIFEST}: ${tree}`);

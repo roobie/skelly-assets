@@ -134,7 +134,7 @@ jobs:
         run: |
           entries() { (cd "$RUNNER_TEMP/export-cache" && find . -type f | sort); }
           entries > "$RUNNER_TEMP/merged"
-          node tools/build-all.mjs --out "$RUNNER_TEMP/built" --cache "$RUNNER_TEMP/export-cache"
+          node tools/build.mjs --out "$RUNNER_TEMP/built" --cache "$RUNNER_TEMP/export-cache"
           added=$(entries | comm -13 "$RUNNER_TEMP/merged" - | wc -l)
           if [ "$added" != 0 ]; then
             echo "::error::the build generated $added cache entries that no shard did"

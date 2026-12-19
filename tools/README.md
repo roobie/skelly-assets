@@ -12,9 +12,9 @@ read_if:
 # Model tools
 
 Build sources into `built/` to inspect them; commit only the sources, because CI builds, checks and releases the
-output so consumers need no authoring environment. Use `build_models.sh` for roster and recipe exports, and
-`build_mobs.sh` for generated actors. For the entry points and selection rules, see `build.mjs`, `main`, and `stages.mjs`,
-`STAGES`, which lists what a build does in order, and `mobs.mjs`, `main`, and `sounds.mjs`, `main`.
+output so consumers need no authoring environment. Use `build_models.sh` for the complete build or for chosen
+rows, whether a model, a generated actor or a sound. For the entry point and selection rules, see `build.mjs`, `main`, and
+`stages.mjs`, `STAGES`, which lists what a build does in order.
 
 The Node version in `.node-version` runs TypeScript directly; see `README.md`, "Node". Every package's
 `tsconfig.json` extends `tsconfig.base.json` and adds only what is its own, so a strict check is turned on once for
@@ -186,12 +186,12 @@ and `readCredits`, for model identity, actor companions, sound takes and attribu
 manifest to `ManifestSchema` and its `formatVersion`, and the checks that read it are skipped when it fails, since a
 manifest that breaks its schema cannot be read further. It then holds a fresh build to the manifest and the declared
 packs (`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and no declared pack goes unbuilt. CI hands
-the check two independent builds from `build-all.mjs`, `buildAll`, and requires them byte-equal (`check-built.mjs`,
-`treeMismatches`), so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are
-held to the same fit checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs`
-and `../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its
-cost follows what changed rather than the size of the catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`.
-Keys are the content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose
+the check two independent builds from `build.mjs`, and requires them byte-equal (`check-built.mjs`, `treeMismatches`),
+so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are held to the same fit
+checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs` and
+`../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its cost
+follows what changed rather than the size of the catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`. Keys
+are the content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose
 compiled rows it changes, and nothing has to be kept in step with the imports. A key that leaves out something an export
 reads would serve stale bytes, so a tool caches only rows that name their inputs, and an export is handed the value its
 key is made of, never a second reading of it (`packages/thing-export/src/recipe.ts`, `keyedKind`; `mobs.mjs`,
@@ -229,7 +229,7 @@ node tools/smooth-fit.mjs --built <dir>
 
 A commit older than a week has no artifact. A tagged one has its `v*` release, and the latest main has the `edge`
 release; both are packed per pack, so unpack each archive beside the manifest. Any other commit is built with
-`build-all.mjs`.
+`build.mjs`.
 
 Keep engine import caches in consumers; `.gdignore` excludes the authoring tree from Godot scanning.
 

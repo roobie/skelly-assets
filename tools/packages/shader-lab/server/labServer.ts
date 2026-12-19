@@ -43,7 +43,7 @@ export const labServer = ({ built }: { built: string }): LabServer => {
   const files = () => {
     if (!existsSync(manifest))
       throw new Error(
-        `${tree} has no manifest.json; build the whole tree (node tools/build.mjs --out <dir>, then tools/mobs.mjs and tools/sounds.mjs with the same --out), since a build of chosen ids writes none`,
+        `${tree} has no manifest.json; build the whole tree (node tools/build.mjs --out <dir>), since a build of chosen ids writes none`,
       );
     const stamp = statSync(manifest).mtimeMs;
     if (siteOf?.stamp !== stamp) {

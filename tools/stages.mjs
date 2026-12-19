@@ -253,23 +253,74 @@ export const STAGES = [
       return {};
     },
   }),
+  // Straight after the source gate and before the exports, a mob row at a time: its files go to the tree and are let go, so
+  // the whole run never holds every mob's. A build by id bakes the mobs among its ids; a shard bakes its share into the
+  // cache and writes no file.
   stage({
     name: 'mobs',
     takes: [],
     gives: [],
-    adds: ['claims'],
+    adds: ['claims', 'files', 'modelRecords'],
     whole: false,
     cached: true,
-    run: async (_, { root, cache, shard, log }) => {
-      const [{ mobCacheReport, mobInputs, mobStore, storedMob }, { readMobRows }, { readSeveredParts }] =
-        await Promise.all([import('./mobs.mjs'), import('./layout.mjs'), import('./severedParts.mjs')]);
+    run: async (_, ctx) => {
+      const { root, cache, shard, ids, prune, log, fail } = ctx;
+      const [{ readMobRows }, mobs] = await Promise.all([import('./layout.mjs'), import('./mobs.mjs')]);
       const rows = readMobRows(root);
+      const wanted = ids === undefined ? rows : rows.filter(({ id }) => ids.has(id));
+      const claims = rows.map(({ id }) => id);
+      if (wanted.length === 0) return { claims, files: [], modelRecords: [] };
+      const { readSeveredParts } = await import('./severedParts.mjs');
       const plans = new Map((await readSeveredParts(root)).map((plan) => [plan.source.id, plan]));
-      const store = mobStore(cache);
-      const mine = shard === undefined ? rows : shardUnits(rows, shard);
-      const reused = mine.filter((row) => storedMob(store, mobInputs(row, plans.get(row.id))).reused).length;
-      log(mobCacheReport(reused, mine.length));
-      return { claims: rows.map(({ id }) => id) };
+      const store = mobs.mobStore(cache);
+      if (shard !== undefined) {
+        const mine = shardUnits(wanted, shard);
+        const reused = mine.filter(
+          (row) => mobs.storedMob(store, mobs.mobInputs(row, plans.get(row.id))).reused,
+        ).length;
+        log(mobs.mobCacheReport(reused, mine.length));
+        return { claims, files: [], modelRecords: [] };
+      }
+      const { used, reused, failed } = mobs.exportMobs(wanted, {
+        out: outOf(ctx),
+        store,
+        plans,
+        indexes: ids === undefined,
+        log,
+      });
+      if (failed) fail();
+      // Only a build of every row knows the entries the next one reuses.
+      if (prune && !failed) store.prune(used);
+      log(mobs.mobCacheReport(reused, wanted.length));
+      const { mobManifest } = await import('./manifest.mjs');
+      const listed = mobManifest(
+        wanted,
+        wanted.flatMap(({ id }) => plans.get(id) ?? []),
+      );
+      return { claims, files: listed.files, modelRecords: listed.models };
+    },
+  }),
+  stage({
+    name: 'sounds',
+    takes: [],
+    gives: [],
+    adds: ['claims', 'files', 'sounds'],
+    whole: false,
+    cached: false,
+    run: async (_, ctx) => {
+      const { root, ids, log } = ctx;
+      const [{ readSoundRows }, { bakeSounds, SOUND_SAMPLE_RATE }, { soundManifest }] = await Promise.all([
+        import('./layout.mjs'),
+        import('./sounds.mjs'),
+        import('./manifest.mjs'),
+      ]);
+      const rows = readSoundRows(root);
+      const claims = rows.map(({ id }) => id);
+      const wanted = ids === undefined ? rows : rows.filter(({ id }) => ids.has(id));
+      if (wanted.length === 0) return { claims, files: [], sounds: [] };
+      const files = await bakeSounds(outOf(ctx), wanted);
+      for (const file of files) log(`built ${file}`);
+      return { claims, files, sounds: soundManifest(wanted, SOUND_SAMPLE_RATE).sounds };
     },
   }),
   // The worker threads that generate the rows. What the cache did is reported when the walk ends, after the stages that
@@ -426,32 +477,6 @@ export const STAGES = [
       });
       for (const file of kits.files) ctx.log(`built ${file}`);
       return { files: kits.files, buildingKits: kits.buildingKits };
-    },
-  }),
-  // The mob files and the sound files are written by processes of their own after the build, so the manifest lists them
-  // from their rows.
-  stage({
-    name: 'mobsAndSounds',
-    takes: [],
-    gives: [],
-    adds: ['files', 'modelRecords', 'sounds'],
-    whole: true,
-    cached: false,
-    run: async (_, { root }) => {
-      const [
-        { readMobRows, readSoundRows },
-        { mobManifest, soundManifest },
-        { readSeveredParts },
-        { SOUND_SAMPLE_RATE },
-      ] = await Promise.all([
-        import('./layout.mjs'),
-        import('./manifest.mjs'),
-        import('./severedParts.mjs'),
-        import('./sounds.mjs'),
-      ]);
-      const mobs = mobManifest(readMobRows(root), await readSeveredParts(root));
-      const sounds = soundManifest(readSoundRows(root), SOUND_SAMPLE_RATE);
-      return { files: [...mobs.files, ...sounds.files], modelRecords: mobs.models, sounds: sounds.sounds };
     },
   }),
   stage({
@@ -702,15 +727,13 @@ const withTaken = (stages, seed) => {
  * - `targets`: the named stages and what they take.
  * Every product a planned stage takes must come from a planned stage before it, so a stage that needs the whole
  * catalogue feeding one that does not is a list error.
- * A stage in `skip` is left out, which is how a caller leaves to another process what the list holds.
  * @param {'full' | 'byId' | 'fill' | 'targets'} mode
- * @param {{ targets?: readonly string[] | undefined; skip?: readonly string[] | undefined; stages?: readonly Stage[] }} [options]
+ * @param {{ targets?: readonly string[] | undefined; stages?: readonly Stage[] }} [options]
  * @returns {Stage[]}
  */
-export function plan(mode, { targets = [], skip = [], stages = STAGES } = {}) {
+export function plan(mode, { targets = [], stages = STAGES } = {}) {
   assertList(stages);
   const sections = sectionsOf(stages);
-  for (const name of skip) if (!stages.some((stage) => stage.name === name)) throw new Error(`no stage ${name}`);
   const named = targets.map((target) => {
     const found = stages.find(({ name }) => name === target);
     if (found === undefined) throw new Error(`no stage ${target}`);
@@ -726,7 +749,7 @@ export function plan(mode, { targets = [], skip = [], stages = STAGES } = {}) {
       ),
     targets: () => withTaken(stages, named),
   }[mode]();
-  const planned = stages.filter((stage) => chosen.has(stage) && !skip.includes(stage.name));
+  const planned = stages.filter((stage) => chosen.has(stage));
   const given = new Set();
   for (const { name, takes, gives } of planned) {
     for (const take of takes) {
@@ -856,7 +879,7 @@ export async function execute(
     if (ids !== undefined) {
       const claimed = new Set(contributions.get('claims'));
       const unknown = [...ids].filter((id) => !claimed.has(id));
-      if (unknown.length > 0) fail(`not in the model sources: ${unknown.join(' ')}`);
+      if (unknown.length > 0) fail(`no source row has: ${unknown.join(' ')}`);
     }
   } catch (error) {
     failed = true;
@@ -895,10 +918,10 @@ export async function execute(
 /**
  * Walks the plan for what is asked: with `targets` those stages and what they take, else with a `shard` the fill plan,
  * else with `ids` the build by id, else every stage. A full walk over a cache prunes it.
- * @param {Omit<WalkOptions, 'given' | 'prune'> & { targets?: readonly string[]; skip?: readonly string[]; given?: Partial<Products> }} options
+ * @param {Omit<WalkOptions, 'given' | 'prune'> & { targets?: readonly string[]; given?: Partial<Products> }} options
  * @returns {Promise<{ products: Partial<Products>; failed: boolean }>}
  */
-export async function walk({ targets, skip, ...options }) {
+export async function walk({ targets, ...options }) {
   await installJsonnetSources();
   const mode =
     targets !== undefined
@@ -908,7 +931,7 @@ export async function walk({ targets, skip, ...options }) {
         : options.ids !== undefined
           ? 'byId'
           : 'full';
-  const { products, failed } = await execute(plan(mode, { targets, skip }), {
+  const { products, failed } = await execute(plan(mode, { targets }), {
     ...options,
     prune: mode === 'full' && options.cache !== undefined,
   });

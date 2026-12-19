@@ -27,9 +27,6 @@ import { walk } from './stages.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 
-// What the list holds that this build leaves to others: mobs.mjs bakes the mobs in a process of its own.
-const LEFT_OUT = ['mobs'];
-
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -45,7 +42,7 @@ async function main() {
   const out = resolve(values.out);
   mkdirSync(out, { recursive: true });
   const ids = positionals.length > 0 ? new Set(positionals) : undefined;
-  const { failed } = await walk({ root: repo, out, cache, ids, skip: LEFT_OUT });
+  const { failed } = await walk({ root: repo, out, cache, ids });
   // Not process.exit: on a pipe stdout writes asynchronously, and exiting drops the report lines still queued.
   process.exitCode = failed ? 1 : 0;
 }

@@ -169,7 +169,7 @@ test('a build by id fails on an id no stage claims', async () => {
   const log = (/** @type {string} */ line) => lines.push(line);
   assert.equal((await execute(stages, { ids: new Set(['known']), log })).failed, false);
   const result = await execute(stages, { ids: new Set(['known', 'other', 'more']), log });
-  assert.deepEqual([result.failed, lines], [true, ['not in the model sources: other more']]);
+  assert.deepEqual([result.failed, lines], [true, ['no source row has: other more']]);
 });
 
 test('a stage that stops the walk ends it where it stands, and a failure lets it go on', async () => {
@@ -348,13 +348,6 @@ test('the export pool drops the cache entries no row used only after a walk that
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
-});
-
-test('a plan leaves out the stages it is told to, and refuses a stage the list has not', () => {
-  const stages = [giving('a', 'p'), toy({ name: 'b', takes: ['p'] }), toy({ name: 'c' })];
-  assert.deepEqual(names(plan('full', { stages, skip: ['c'] })), ['a', 'b']);
-  assert.throws(() => plan('full', { stages, skip: ['nowhere'] }), /no stage nowhere/);
-  assert.throws(() => plan('full', { stages, skip: ['a'] }), /takes p, which no stage in the full plan gives/);
 });
 
 test('a shard fills a cache, so it needs one', async () => {
