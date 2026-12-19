@@ -13,8 +13,8 @@ read_if:
 
 Build sources into `built/` to inspect them; commit only the sources, because CI builds, checks and releases the
 output so consumers need no authoring environment. Use `build_models.sh` for roster and recipe exports, and
-`build_mobs.sh` for generated actors. For the entry points and selection rules, see `build.mjs`, `main`,
-`mobs.mjs`, `main`, and `sounds.mjs`, `main`.
+`build_mobs.sh` for generated actors. For the entry points and selection rules, see `build.mjs`, `main`, and `stages.mjs`,
+`STAGES`, which lists what a build does in order, and `mobs.mjs`, `main`, and `sounds.mjs`, `main`.
 
 The Node version in `.node-version` runs TypeScript directly; see `README.md`, "Node". Every package's
 `tsconfig.json` extends `tsconfig.base.json` and adds only what is its own, so a strict check is turned on once for
@@ -156,7 +156,7 @@ repository root, not a game's checkout, so a recipe can name gun content under `
 `recipeTools.mjs`, `loadRecipeTools`.
 
 Use the production entry for the complete roster/recipe set, not a tool-local refresh into a consumer tree.
-See `build.mjs`, `main`, and `exports.mjs`, `buildRoster` and `PRODUCTION_RECIPE_TOOLS`. Output paths and metadata/index writing
+See `build.mjs`, `main`, `stages.mjs`, `STAGES`, and `exports.mjs`, `buildRoster` and `PRODUCTION_RECIPE_TOOLS`. Output paths and metadata/index writing
 are owned by `packages/thing-export/src/files.ts`, `writeRecipeExports`; pack containment is owned by
 `layout.mjs`, `outputPath`. For a thing-only recipe export into an alternate output root, see
 `packages/thing-authoring-tool/src/cli/export.ts`, `exportThingRecipes`.
@@ -177,7 +177,7 @@ from and every cut point has one; see `severedParts.mjs`, `severedPartPlan`, and
 
 The taxonomy is checked before anything is built, from the source rows rather than from the export tools, so
 one report covers the roster, the recipes and the mob sheet alike, and the export tools only carry the field. See
-`check-sources.mjs`, `modelSources`, and `exports.mjs`, `withSources`; the why is in `../models/TAXONOMY.md`. The same
+`sourceReport.mjs`, `modelSources`, and `exports.mjs`, `withSources`; the why is in `../models/TAXONOMY.md`. The same
 report holds each vehicle's parts at different sites clear of each other; see `siteOverlap.mjs`, `siteOverlaps`, and
 `../docs/decisions/0014-site-overlap.md`.
 

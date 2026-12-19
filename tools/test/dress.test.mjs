@@ -6,7 +6,6 @@ import { test } from 'node:test';
 /** @import { WornOptions } from './toyDoll.mjs' */
 /** @import { Gltf, GltfAccessor, GltfMesh } from '../glb.mjs' */
 import { lookup, valueFor } from '../../site/lookup.mjs';
-import { modelSources } from '../check-sources.mjs';
 import { readDollParts } from '../dollParts.mjs';
 import {
   coveringItems,
@@ -32,6 +31,7 @@ import { facetTerms, tagsOf } from '../facetTerms.mjs';
 import { writeGlb } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { modelSources } from '../sourceReport.mjs';
 import { itemAt, withId } from './itemAt.mjs';
 import { box, boxPart, copiesOf, viewOf } from './toyDoll.mjs';
 import { closeVector } from './vectors.mjs';

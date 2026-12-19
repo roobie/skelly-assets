@@ -249,7 +249,7 @@ const FIXTURES = {
         assert.deepEqual(treeMismatches(join(out, 'uncached'), join(out, 'cached')), []);
       },
       // What a model is as written: its GLB and its sidecar's JSON, which a cache hit must give back as it was.
-      observe: async ({ generated, claims }) => {
+      observe: async ({ generated }) => {
         if (generated === undefined) throw new Error('the exports stage gave no models');
         const written = await Promise.all(
           generated.models.map(async ({ id }) => {
@@ -257,7 +257,7 @@ const FIXTURES = {
             return [id, digest(glb), JSON.stringify(entry)];
           }),
         );
-        return { written, claims };
+        return { written };
       },
     };
   },

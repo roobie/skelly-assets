@@ -12,15 +12,12 @@
 /** @import { ResultFolder } from './packages/thing-export/src/cache.ts' */
 /** @import { WorkerPool } from './workerPool.mjs' */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { dollDressings, dollModels, fittedGarments, wornPieces } from './dress.mjs';
 import { readDressing } from './dressingFiles.mjs';
-import { tagsOf } from './facetTerms.mjs';
 import { shardUnits } from './generation.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
-import { thingEntryFile } from './layout.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
 import { pinnedFingerprint } from './pinnedFingerprint.mjs';
 import { workerPool } from './workerPool.mjs';
@@ -277,33 +274,3 @@ export function restPokeReport(resultsByDoll, { pokes: judged, unjudged }) {
   }
   return { problems, notes };
 }
-
-// A built tree's models as `restPokeResults` reads them: `models` is the build's model list, each with its pack, GLB
-// path and taxonomy, and every model entry is the thing export's sidecar beside its GLB.
-/**
- * @param {string} out
- * @param {readonly { id: string; pack: string; path: string; taxonomy?: unknown }[]} models
- * @returns {GeneratedModels}
- */
-export const treeModels = (out, models) => {
-  const byId = new Map(models.map((model) => [model.id, model]));
-  return {
-    models: models.map(({ id, taxonomy }) => ({ id, tags: tagsOf(taxonomy) })),
-    modelOf: async (id) => {
-      const model = byId.get(id);
-      if (model === undefined) throw new Error(`rest check: ${id} is not among the built models`);
-      const { pack, path } = model;
-      /** @type {ModelFiles['entry']} */
-      const entry = JSON.parse(readFileSync(join(out, thingEntryFile(pack, id)), 'utf8'));
-      return { glb: readFileSync(join(out, pack, path)), entry };
-    },
-  };
-};
-
-// The check over a model set, as `restPokeReport` gives it, with every garment probed or reused from the cache.
-/**
- * @param {GeneratedModels} generated
- * @param {Parameters<typeof restPokeResults>[1]} [options]
- */
-export const restPokeCheck = async (generated, { root = repo, ...options } = {}) =>
-  restPokeReport((await restPokeResults(generated, { root, ...options })).results, readRestPokes(root));

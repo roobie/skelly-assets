@@ -312,16 +312,23 @@ export async function wieldResults(
 }
 
 /**
+ * The doll's rig as the files that play the wields name it.
+ * @param {BuiltRig} rig
+ * @param {{ pack: string; rigPath: string }} dressing
+ */
+export const wieldDoll = (rig, { pack, rigPath }) => ({ rig: { id: rig.id, revision: rig.revision }, pack, rigPath });
+
+/**
  * Bakes every wield class of `sets`, or with `shard` one shard of them, into the cache, from `modelOf(id)`, a model's
  * `{ glb, entry }` as a build generates it (tools/stages.mjs), so the classes are baked by the shards rather than by the
  * build that reads them all back. Every shard reads the doll and every weapon, since each class's key holds the rig and
- * its seat. Returns `wieldResults`' results.
+ * its seat. Returns `wieldResults`' results, and the doll's rig as the files that play them name it (`wieldFiles`).
  * @param {(id: string) => Promise<ModelFiles>} modelOf
- * @param {{ root?: string; sets?: WieldSets; cache: string; shard?: Shard | undefined }} options
+ * @param {{ root?: string; sets?: WieldSets; cache: string; shard?: Shard | undefined; prune?: boolean }} options
  */
-export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cache, shard }) {
+export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cache, shard, prune = false }) {
   // With no set there is nothing to bake, and a root without sets, such as a test's, may have no doll.
-  if (Object.keys(sets).length === 0) return {};
+  if (Object.keys(sets).length === 0) return { results: {}, doll: undefined };
   const weapons = Object.values(sets).flatMap(({ file }) =>
     Object.values(readWields(root, file).classes).flatMap(({ weapon }) => (weapon ? [weapon.model] : [])),
   );
@@ -338,8 +345,9 @@ export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cach
     if (found === undefined) throw new Error(`wield shard: no files of ${id}`);
     return found;
   };
-  const { rig, meshOf, sets: read } = wieldModels(filesOf, { root, sets });
-  return (await wieldResults(rig, read, meshOf, { cache, shard })).results;
+  const { rig, dressing, meshOf, sets: read } = wieldModels(filesOf, { root, sets });
+  const { results } = await wieldResults(rig, read, meshOf, { cache, shard, prune });
+  return { results, doll: wieldDoll(rig, dressing) };
 }
 
 /**
@@ -459,36 +467,42 @@ export const WIELD_SETS = {
 /** @typedef {Readonly<Record<string, (typeof WIELD_SETS)[keyof typeof WIELD_SETS]>>} WieldSets */
 
 /**
- * Writes each of `sets` of the player's baked wields (all of `WIELD_SETS` unless given) into the built tree `out`,
- * whose models `manifest` lists, for a game to play on the rig exportDollRigs writes: each set's clips by name. Refuses
- * a set whose frames show any `wieldProblems`. Returns the files written, under their packs, and the manifest's motions
- * entries for them. `cache`, `workers`, `prune` and `bake` are `wieldResults`'.
- * @param {string} out
- * @param {Parameters<typeof treeFiles>[1]} manifest
- * @param {{ root?: string; sets?: WieldSets; cache?: string | undefined; workers?: number; prune?: boolean; bake?: string }} [options]
+ * The files of each of `sets` of the player's baked wields (all of `WIELD_SETS` unless given), by path under their
+ * packs, for a game to play on the rig exportDollRigs writes: each set's clips by name, with the manifest's motions
+ * entries for them. `baked` and `doll` are `bakeWields`'. Refuses a set whose frames show any `wieldProblems`.
+ * @param {Awaited<ReturnType<typeof bakeWields>>} baked
+ * @param {{ sets?: WieldSets }} [options]
  */
-export async function exportWields(out, manifest, { root = repo, sets = WIELD_SETS, ...options } = {}) {
-  const { rig, dressing, meshOf, sets: read } = wieldModels(treeFiles(out, manifest), { root, sets });
-  const { results: baked } = await wieldResults(rig, read, meshOf, options);
-  const problems = Object.values(baked).flatMap(({ problems }) => problems);
+export function wieldFiles({ results, doll }, { sets = WIELD_SETS } = {}) {
+  const problems = Object.values(results).flatMap(({ problems }) => problems);
   if (problems.length > 0) throw new Error(`baked wields: ${problems.join('; ')}`);
   /** @type {Map<string, { _doc: string; rig: Pick<BuiltRig, 'id' | 'revision'>; clips: ClassBake['clips'] }>} */
   const files = new Map();
-  for (const [name, { motions, doc }] of Object.entries(sets)) {
-    files.set(outputPath(dressing.pack, motions.path), {
+  /** @type {{ id: string; path: string; pack: string; rig: string }[]} */
+  const motions = [];
+  // Baked from no set, there is no doll and nothing to write.
+  if (doll === undefined) return { files, motions };
+  for (const [name, { motions: entry, doc }] of Object.entries(sets)) {
+    files.set(outputPath(doll.pack, entry.path), {
       _doc: doc,
-      rig: { id: rig.id, revision: rig.revision },
-      clips: roundedClips(lookup(baked, name, 'baked wield set').clips),
+      rig: doll.rig,
+      clips: roundedClips(lookup(results, name, 'baked wield set').clips),
     });
+    motions.push({ ...entry, pack: doll.pack, rig: doll.rigPath });
   }
+  return { files, motions };
+}
+
+/**
+ * Writes `files` as `wieldFiles` gives them into the built tree `out`.
+ * @param {string} out
+ * @param {ReturnType<typeof wieldFiles>['files']} files
+ */
+export function writeWieldFiles(out, files) {
   for (const [file, value] of files) {
     mkdirSync(dirname(join(out, file)), { recursive: true });
     writeFileSync(join(out, file), `${JSON.stringify(value)}\n`);
   }
-  return {
-    files: [...files.keys()],
-    motions: Object.values(sets).map(({ motions }) => ({ ...motions, pack: dressing.pack, rig: dressing.rigPath })),
-  };
 }
 
 if (import.meta.main) {

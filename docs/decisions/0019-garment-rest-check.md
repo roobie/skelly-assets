@@ -33,8 +33,8 @@ pieces do not enclose. See `tools/restPoke.mjs`.
 - A garment has one set of pieces for all dolls, so each doll is probed against each garment: a piece fitted to the
   player that floats or gapes on another body is a fit bug, not a doll's own business. An allowance therefore names its
   doll.
-- Only the build runs it, not `tools/check-sources.mjs`: it reads the built doll and pieces, which the sources alone
-  do not give.
+- Only the build runs it, not `tools/check-sources.mjs`: it reads the generated doll and pieces, which the sources
+  alone do not give.
 
 ## Why it is built this way
 
