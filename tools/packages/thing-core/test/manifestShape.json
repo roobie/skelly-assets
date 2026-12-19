@@ -45,19 +45,34 @@
           "type": "strict_object",
           "entries": {
             "id": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "title": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "kind": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "pack": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "path": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "smooth": {
               "type": "optional",
@@ -102,7 +117,10 @@
             "category": {
               "type": "optional",
               "wrapped": {
-                "type": "string"
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
               }
             },
             "tags": {
@@ -138,7 +156,10 @@
                   "checks": [
                     "non_empty"
                   ]
-                }
+                },
+                "checks": [
+                  "non_empty"
+                ]
               }
             },
             "nodes": {
@@ -164,14 +185,14 @@
                       "id": {
                         "type": "string",
                         "checks": [
-                          "regex"
+                          "regex:^[a-z0-9_]+$"
                         ]
                       },
                       "revision": {
                         "type": "number",
                         "checks": [
                           "integer",
-                          "min_value"
+                          "min_value:1"
                         ]
                       }
                     }
@@ -236,7 +257,7 @@
                       }
                     ],
                     "checks": [
-                      "check"
+                      "check:must be a unit vector"
                     ]
                   },
                   "up": {
@@ -262,7 +283,7 @@
                       }
                     ],
                     "checks": [
-                      "check"
+                      "check:must be a unit vector"
                     ]
                   },
                   "size": {
@@ -272,14 +293,14 @@
                         "type": "number",
                         "checks": [
                           "finite",
-                          "min_value"
+                          "min_value:0"
                         ]
                       },
                       {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "min_value"
+                          "min_value:0"
                         ]
                       }
                     ]
@@ -290,7 +311,10 @@
                       "non_empty"
                     ]
                   }
-                }
+                },
+                "checks": [
+                  "check:label up must be across its normal"
+                ]
               }
             },
             "wornOn": {
@@ -299,7 +323,10 @@
                 "type": "strict_object",
                 "entries": {
                   "part": {
-                    "type": "string"
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
                   },
                   "both": {
                     "type": "optional",
@@ -311,13 +338,19 @@
                   "side": {
                     "type": "optional",
                     "wrapped": {
-                      "type": "string"
+                      "type": "string",
+                      "checks": [
+                        "non_empty"
+                      ]
                     }
                   },
                   "anchor": {
                     "type": "optional",
                     "wrapped": {
-                      "type": "string"
+                      "type": "string",
+                      "checks": [
+                        "non_empty"
+                      ]
                     }
                   }
                 }
@@ -330,45 +363,70 @@
                 "item": {
                   "type": "string",
                   "checks": [
-                    "regex"
+                    "regex:^[a-z0-9_]+$"
                   ]
-                }
+                },
+                "checks": [
+                  "non_empty",
+                  "check:covers one twice"
+                ]
               }
             },
             "soleLift": {
               "type": "optional",
               "wrapped": {
-                "type": "number"
+                "type": "number",
+                "checks": [
+                  "finite",
+                  "check:must be positive"
+                ]
               }
             },
             "massKg": {
               "type": "optional",
               "wrapped": {
-                "type": "number"
+                "type": "number",
+                "checks": [
+                  "finite",
+                  "min_value:0"
+                ]
               }
             },
             "volumeM3": {
               "type": "optional",
               "wrapped": {
-                "type": "number"
+                "type": "number",
+                "checks": [
+                  "finite",
+                  "min_value:0"
+                ]
               }
             },
             "clips": {
               "type": "optional",
               "wrapped": {
-                "type": "string"
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
               }
             },
             "body": {
               "type": "optional",
               "wrapped": {
-                "type": "string"
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
               }
             },
             "genome": {
               "type": "optional",
               "wrapped": {
-                "type": "string"
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
               }
             },
             "cut": {
@@ -425,7 +483,7 @@
             }
           },
           "checks": [
-            "check"
+            "check:a volume comes with a mass"
           ]
         }
       },
@@ -439,14 +497,14 @@
               "id": {
                 "type": "string",
                 "checks": [
-                  "regex"
+                  "regex:^[a-z0-9_]+$"
                 ]
               },
               "revision": {
                 "type": "number",
                 "checks": [
                   "integer",
-                  "min_value"
+                  "min_value:1"
                 ]
               },
               "pack": {
@@ -473,7 +531,7 @@
             "id": {
               "type": "string",
               "checks": [
-                "regex"
+                "regex:^[a-z0-9_]+$"
               ]
             },
             "title": {
@@ -489,7 +547,10 @@
               ]
             },
             "path": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "tags": {
               "type": "optional",
@@ -543,14 +604,20 @@
             "id": {
               "type": "string",
               "checks": [
-                "regex"
+                "regex:^[a-z0-9_]+$"
               ]
             },
             "pack": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "rig": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "models": {
               "type": "record",
@@ -563,7 +630,7 @@
               "value": {
                 "type": "string",
                 "checks": [
-                  "regex"
+                  "regex:^[a-z0-9_]+$"
                 ]
               }
             }
@@ -578,7 +645,7 @@
             "id": {
               "type": "string",
               "checks": [
-                "regex"
+                "regex:^[a-z0-9_]+$"
               ]
             },
             "pack": {
@@ -588,10 +655,16 @@
               ]
             },
             "path": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "rig": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             }
           }
         }
@@ -604,7 +677,7 @@
             "id": {
               "type": "string",
               "checks": [
-                "regex"
+                "regex:^[a-z0-9_]+$"
               ]
             },
             "pack": {
@@ -614,16 +687,29 @@
               ]
             },
             "object": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "surface": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "sampleRate": {
-              "type": "number"
+              "type": "number",
+              "checks": [
+                "integer",
+                "min_value:1"
+              ]
             },
             "row": {
-              "type": "string"
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
             },
             "variants": {
               "type": "array",
@@ -791,44 +877,52 @@
                     "type": "strict_object",
                     "entries": {
                       "kind": {
-                        "type": "picklist"
+                        "type": "picklist",
+                        "options": [
+                          "woven",
+                          "twill",
+                          "knit",
+                          "felt",
+                          "leather",
+                          "rubber"
+                        ]
                       },
                       "grain": {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "check"
+                          "check:must be a positive length in metres"
                         ]
                       },
                       "relief": {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "min_value",
-                          "max_value"
+                          "min_value:0",
+                          "max_value:1"
                         ]
                       },
                       "noise": {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "min_value",
-                          "max_value"
+                          "min_value:0",
+                          "max_value:1"
                         ]
                       },
                       "crease": {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "min_value",
-                          "max_value"
+                          "min_value:0",
+                          "max_value:1"
                         ]
                       },
                       "fold": {
                         "type": "number",
                         "checks": [
                           "finite",
-                          "check"
+                          "check:must be a positive length in metres"
                         ]
                       }
                     }
@@ -846,7 +940,11 @@
         }
       },
       "surfaceContract": {
-        "type": "number"
+        "type": "number",
+        "checks": [
+          "integer",
+          "min_value:1"
+        ]
       }
     }
   }

@@ -47,13 +47,20 @@ test('a further fresh tree must equal the first: a missing, an extra and a chang
   }
 });
 
-test('a fresh tree whose manifest breaks its schema is refused, with the departure named', () => {
+test('a fresh tree whose manifest breaks its schema is refused, and the trees are still compared', () => {
   const root = mkdtempSync(join(tmpdir(), 'check-built-'));
   try {
-    writeTree(root, { 'manifest.json': JSON.stringify({ formatVersion: 2 }) });
-    const differences = freshDifferences(root, []);
+    const first = join(root, 'first');
+    const other = join(root, 'other');
+    writeTree(first, { 'manifest.json': JSON.stringify({ formatVersion: 2 }) });
+    writeTree(other, { 'manifest.json': JSON.stringify({ formatVersion: 2 }), 'fixture.a/extra.glb': 'y' });
+    const differences = freshDifferences(first, [other]);
     assert.ok(
       differences.some((line) => line.startsWith('manifest.json breaks its schema at formatVersion:')),
+      differences.join('\n'),
+    );
+    assert.ok(
+      differences.some((line) => line === `only in ${other}: fixture.a/extra.glb`),
       differences.join('\n'),
     );
   } finally {

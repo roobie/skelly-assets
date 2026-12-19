@@ -262,6 +262,11 @@ That entry likewise repeats its opening ports as `openings`, the clear volumes a
 and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build proves of
 it is in `docs/decisions/0028-vehicle-openings.md`.
 
+`manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
+shape and says on each field what it means. Its `formatVersion`, which `MANIFEST_FORMAT_VERSION` from the same export
+names, rises only when that shape changes, so a consumer validates the manifest it fetched and refuses one of a version
+it does not know.
+
 A consumer that builds against this repository's sources, as skelly does, relies only on the paths
 `tools/consumerPaths.mjs` lists, which says how they are held.
 
