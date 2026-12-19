@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { safeParse } from 'valibot';
 import { MOB_INDEX, outputPath } from '../layout.mjs';
-import { buildManifest, manifestFiles, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
+import { buildManifest, manifestFiles, manifestJson, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
+import { MANIFEST_FORMAT_VERSION } from '../packages/thing-core/src/manifestFormat.ts';
+import { ManifestSchema } from '../packages/thing-core/src/manifestSchema.ts';
 
 /**
  * @param {string} text
@@ -110,6 +113,34 @@ test('the manifest names every produced file under its pack and every model with
 
 test('the manifest names the surface contract its materials are written for', () => {
   assert.equal(fixtureManifest().surfaceContract, SURFACE_CONTRACT);
+});
+
+test('the manifest states the version of its shape and carries no prose of its own', () => {
+  const manifest = fixtureManifest();
+  assert.equal(manifest.formatVersion, MANIFEST_FORMAT_VERSION);
+  assert.equal(Object.hasOwn(manifest, '_doc'), false);
+});
+
+/** @param {unknown} manifest */
+const schemaIssues = (manifest) => {
+  const result = safeParse(ManifestSchema, manifest);
+  return result.success ? [] : result.issues.map(({ message }) => message);
+};
+
+test('the manifest a build writes holds to its schema', () => {
+  assert.deepEqual(schemaIssues(JSON.parse(manifestJson(fixtureManifest()))), []);
+});
+
+test('the slice of a built tree the smooth-fit checks read holds to the manifest schema', () => {
+  const slice = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/smooth-fit/manifest.json'), 'utf8'));
+  assert.deepEqual(schemaIssues(slice), []);
+});
+
+test('a manifest of another format version, or with a field the schema does not know, is refused', () => {
+  const manifest = JSON.parse(manifestJson(fixtureManifest()));
+  assert.notDeepEqual(schemaIssues({ ...manifest, formatVersion: MANIFEST_FORMAT_VERSION + 1 }), []);
+  assert.notDeepEqual(schemaIssues({ ...manifest, formatVersion: undefined }), []);
+  assert.notDeepEqual(schemaIssues({ ...manifest, _doc: 'prose' }), []);
 });
 
 test('a model whose path is not among the produced files is refused', () => {

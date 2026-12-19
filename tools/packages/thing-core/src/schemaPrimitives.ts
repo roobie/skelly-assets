@@ -1,7 +1,14 @@
 // The small schemas the model schemas share, in a file of their own so that the schemas which import each other do not
 // import one another's primitives in a circle.
-import { check, finite, nonEmpty, number, pipe, string } from 'valibot';
+import { check, finite, maxValue, minValue, nonEmpty, number, pipe, regex, string } from 'valibot';
 import { ModelPointSchema } from './modelPoint.ts';
+
+export const dotOf = (a: readonly number[], b: readonly number[]) =>
+  a.reduce((sum, value, axis) => sum + value * b[axis]!, 0);
+
+export const ID_PATTERN = /^[a-z0-9_]+$/;
+export const Id = pipe(string(), regex(ID_PATTERN, 'must be lowercase letters, digits and _'));
+export const Fraction = pipe(number(), finite(), minValue(0), maxValue(1));
 
 export const Name = pipe(string(), nonEmpty('must not be empty'));
 
@@ -15,3 +22,5 @@ export const PositiveSchema = pipe(
   finite(),
   check((value) => value > 0, 'must be positive'),
 );
+
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;

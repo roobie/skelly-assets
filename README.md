@@ -254,19 +254,38 @@ A vehicle site's `finish` maps paint areas to entries of the release's `finishes
 area-independent glTF materials. Model materials carry their area names in `extras.paintable`. Why the library ships
 and how a copy owns its paint is in `docs/decisions/0024-named-paint-areas.md`.
 
-A thing's model entry repeats its stowage ports as `stowage`, the slots a locker part holds kit in and the seat a
-stowable item stows by, so a game can open a locker as a container from the entry alone, without parsing the GLB's
-port nodes; what a slot and a seat are is in `docs/decisions/0017-stowage-slots.md`.
+A thing's model entry (its `things/<id>.model.json`) repeats its stowage ports as `stowage`, the slots a locker part
+holds kit in and the seat a stowable item stows by, so a game can open a locker as a container from the entry alone,
+without parsing the GLB's port nodes; what a slot and a seat are is in `docs/decisions/0017-stowage-slots.md`.
 
-A thing's model entry likewise repeats its opening ports as `openings`, the clear volumes a player passes into a vehicle
-through, and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build
-proves of it is in `docs/decisions/0028-vehicle-openings.md`.
+That entry likewise repeats its opening ports as `openings`, the clear volumes a player passes into a vehicle through,
+and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build proves of
+it is in `docs/decisions/0028-vehicle-openings.md`.
+
+`manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
+shape and says on each field what it means. Its `formatVersion`, which `MANIFEST_FORMAT_VERSION` from the same export
+names, rises only when that shape changes, so a consumer validates the manifest it fetched and refuses one of a version
+it does not know.
 
 A consumer that builds against this repository's sources, as skelly does, relies only on the paths
 `tools/consumerPaths.mjs` lists, which says how they are held.
 
 The `.glb` files load in any engine or tool that reads glTF 2.0. Engine-specific sidecar files, such as Godot's
 `*.import`, are ignored here, so each game generates its own.
+
+### Reading the files in three.js
+
+A loader rewrites node names, so match a part by `extras.part` and `extras.family`, which every part node carries and
+three exposes as `userData`. What three's `GLTFLoader` changes in these files, as reported from three r187 and not
+measured here:
+
+- A name with `:` (a part node) or `.` (a port node, a rigged joint) is rewritten; the original is in `userData.name`.
+- A part with several finishes loads as a `Group` whose child meshes carry no `userData`, so picking walks up to the
+  group.
+- The `_EMISSIVE`, `_BONE`, `_CROWD_EMISSION`, `_CELL` and `_PAINT` attributes arrive lower-cased.
+
+A tidying stage added to the pipeline needs care here: the port nodes that carry only `extras` are what glTF
+Transform's `prune()` and `flatten()` remove, and gltfpack drops the `extras` on animations.
 
 ## Releases
 

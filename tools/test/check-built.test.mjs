@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { treeMismatches } from '../check-built.mjs';
+import { freshDifferences, treeMismatches } from '../check-built.mjs';
 
 /**
  * @param {string} root
@@ -42,6 +42,27 @@ test('a further fresh tree must equal the first: a missing, an extra and a chang
         `${file} is not reported:\n${mismatches.join('\n')}`,
       );
     }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a fresh tree whose manifest breaks its schema is refused, and the trees are still compared', () => {
+  const root = mkdtempSync(join(tmpdir(), 'check-built-'));
+  try {
+    const first = join(root, 'first');
+    const other = join(root, 'other');
+    writeTree(first, { 'manifest.json': JSON.stringify({ formatVersion: 2 }) });
+    writeTree(other, { 'manifest.json': JSON.stringify({ formatVersion: 2 }), 'fixture.a/extra.glb': 'y' });
+    const differences = freshDifferences(first, [other]);
+    assert.ok(
+      differences.some((line) => line.startsWith('manifest.json breaks its schema at formatVersion:')),
+      differences.join('\n'),
+    );
+    assert.ok(
+      differences.some((line) => line === `only in ${other}: fixture.a/extra.glb`),
+      differences.join('\n'),
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

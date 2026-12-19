@@ -6,6 +6,7 @@
 // copy it rides { part, side } and what of that copy it hides { covers, bodySite } (site/hiding.mjs). Footwear's site
 // carries the lift its sole stands the figure on { soleLift }.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { ManifestModel } from './manifest.mjs' */
 /** @import { GltfMesh, GltfNode } from './glb.mjs' */
 /** @import { RigContent } from './dollRig.mjs' */
 import { mat3ToQuat } from '../site/kinematics.mjs';
@@ -133,7 +134,7 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  */
 /** @typedef {LooseSite | PieceSite} WornSite */
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
-/** @typedef {{ part: string; both?: boolean; side?: string; anchor?: string }} WornOn */
+/** @typedef {NonNullable<ManifestModel['wornOn']>} WornOn */
 
 /**
  * Whether a site of a worn view draws a piece on a doll part copy, rather than a whole model.
@@ -939,7 +940,11 @@ function placedOn(model, dressing, { anchors, sided }) {
   const place = placeOf(model, dressing);
   const part = place.anchor === undefined ? place.part : anchors[place.anchor];
   if (!part) throw new Error(`${model.id}: the doll's bust has no anchor ${place.anchor} on a part`);
-  const copy = place.both ? { both: true } : sided.includes(part) ? { side: dressing.sides[0] } : {};
+  const copy = place.both
+    ? { both: /** @type {const} */ (true) }
+    : sided.includes(part)
+      ? { side: dressing.sides[0] }
+      : {};
   return { part, ...copy, ...(place.anchor === undefined ? {} : { anchor: place.anchor }) };
 }
 

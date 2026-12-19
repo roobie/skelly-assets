@@ -1,45 +1,28 @@
-/** @import { WornOn } from './dress.mjs' */
 /** @import { MobRow, SoundRow } from './layout.mjs' */
-// manifest.json: every produced model by id, kind, pack, logical path, taxonomy, part node names, label, the doll part a
-// wearable sits on (tools/dress.mjs, `wornOnParts`), what a worn shell covers and how far footwear lifts the foot, the authored mass and drawn volume of a model whose tool authors them, and credits, every vehicle's
-// placements file and tags (tools/placements.mjs), every sound row's data and baked files (tools/sounds.mjs), and every
-// pack's dependencies (tools/packs.mjs) and produced files,
-// every retired model id mapped to its current one (models/renames.json), and the finish library a vehicle site names
-// its paint from, and the version of the shader surfaces its materials' extras are written for. tools/build.mjs writes it; tools/check-built.mjs holds every fresh build to it.
+/** @import { Manifest as ManifestOf } from './packages/thing-core/src/manifestSchema.ts' */
+// manifest.json lists what a consumer needs to find, load and credit every produced file; its shape and what each field
+// means are `ManifestSchema` (tools/packages/thing-core/src/manifestSchema.ts). tools/build.mjs writes it and
+// tools/check-built.mjs holds every fresh build to that schema.
 // Credits come from REUSE.toml: the last annotation whose path matches the file names its author and licence.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MOB_INDEX, outputPath, riggedPack, undeclaredDirectories } from './layout.mjs';
 import { SURFACE_CONTRACT } from './packages/surfaces/src/contract.ts';
+import { MANIFEST_FORMAT_VERSION } from './packages/thing-core/src/manifestFormat.ts';
 import { manifestTaxonomy } from './taxonomy.mjs';
 
 /** @typedef {{ path: string[]; 'SPDX-FileCopyrightText': string; 'SPDX-License-Identifier': string }} Annotation */
 /** @typedef {(path: string) => { author: string; licence: string }} Credit A repo path's author and licence. */
-/** @typedef {{ mob: string; bone: string; without: unknown; index: string }} SeveredCut */
-/** @typedef {{ pack: string; path: string }} Companion A model's file in a companion pack (tools/layout.mjs). */
+/** @typedef {ManifestOf} Manifest A manifest as the build writes it and a consumer reads it. */
 /**
- * A built model as the manifest lists it; paths are logical under the pack.
- * @typedef {object} ManifestModel
- * @property {string} id
- * @property {unknown} [title]
- * @property {string} kind
- * @property {string} pack
- * @property {string} path
- * @property {Companion | undefined} [smooth]
- * @property {Companion | undefined} [rigged]
- * @property {unknown} [taxonomy]
- * @property {readonly string[] | undefined} [nodes]
- * @property {{ path: string; kit: { id: string; revision: number } } | undefined} [building]
- * @property {unknown} [label]
- * @property {WornOn | undefined} [wornOn]
- * @property {readonly string[] | undefined} [covers]
- * @property {number | undefined} [soleLift]
- * @property {number | undefined} [massKg]
- * @property {number | undefined} [volumeM3]
- * @property {string | undefined} [clips]
- * @property {string | undefined} [body]
- * @property {string | undefined} [genome]
- * @property {SeveredCut | undefined} [cut]
+ * A model as the manifest lists it; paths are logical under the pack.
+ * @typedef {Manifest['models'][number]} ManifestModel
+ */
+/**
+ * A model as a producer hands it to the manifest: the entry without the credits its path earns and with its taxonomy
+ * as authored, which `manifestTaxonomy` writes as the entry's category, tags and keywords.
+ * @typedef {Omit<ManifestModel, 'credits' | 'category' | 'tags' | 'keywords' | 'title'> &
+ *   { title?: unknown; taxonomy?: unknown }} ManifestModelInput
  */
 /**
  * A severed-part plan (tools/severedParts.mjs).
@@ -47,33 +30,29 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  * @property {string} mob
  * @property {string} pack
  * @property {string} index
- * @property {readonly { bone: string; without: unknown; id: string; title: unknown; path: string; taxonomy: unknown }[]} parts
+ * @property {readonly {
+ *   bone: string;
+ *   without: readonly string[];
+ *   id: string;
+ *   title: string;
+ *   path: string;
+ *   taxonomy: unknown;
+ * }[]} parts
  */
 /** @typedef {ReturnType<typeof soundManifest>['sounds'][number]} ManifestSound */
-/** @typedef {{ id: string; title: unknown; pack: string; path: string; tags: unknown }} ManifestVehicle */
-/** @typedef {{ id: string; pack: string; path: string; rig: string }} ManifestMotion */
-/** @typedef {{ id: string; pack: string; rig: string; models: Record<string, string> }} ManifestDoll */
-/** @typedef {{ id: string; revision: number; pack: string; path: string }} ManifestBuildingKit */
+/**
+ * @typedef {Omit<Manifest['vehicles'][number], 'credits' | 'title' | 'tags'> &
+ *   { title: unknown; tags: unknown }} ManifestVehicle
+ */
+/** @typedef {Manifest['motions'][number]} ManifestMotion */
+/** @typedef {Manifest['dolls'][number]} ManifestDoll */
+/** @typedef {NonNullable<Manifest['buildingKits']>[number]} ManifestBuildingKit */
 /**
  * What of a manifest its file list and the tree check read.
  * @typedef {object} ManifestFiles
  * @property {Readonly<Record<string, { files: readonly string[] }>>} packs
  * @property {readonly ({ pack: string } & { [role in CompanionRole]?: { pack: string } | undefined })[]} models
  * @property {readonly { pack: string }[]} sounds
- */
-
-/** @typedef {ReturnType<typeof manifestTaxonomy>} WrittenTaxonomy The category, tags and keywords an entry of the manifest carries in place of its taxonomy. */
-/** @typedef {{ pbrMetallicRoughness: { baseColorFactor: readonly [number, number, number, number]; metallicFactor: number; roughnessFactor: number } }} ManifestFinish The glTF material a finish gives a paintable surface. */
-/**
- * A manifest as the build writes it.
- * @typedef {Omit<ManifestFiles, 'models' | 'sounds'> & {
- *   models: (ManifestModel & WrittenTaxonomy)[];
- *   vehicles: (ManifestVehicle & WrittenTaxonomy)[];
- *   motions: ManifestMotion[];
- *   sounds: ManifestSound[];
- *   finishes: Readonly<Record<string, ManifestFinish>>;
- *   renames: Readonly<Record<string, string>>;
- * }} Manifest
  */
 
 const repo = resolve(import.meta.dirname, '..');
@@ -214,7 +193,7 @@ function renameProblems(renames, models) {
  * @param {readonly SeveredPlan[]} [severed]
  */
 export function mobManifest(rows, severed = []) {
-  /** @type {ManifestModel[]} */
+  /** @type {ManifestModelInput[]} */
   const models = [];
   /** @type {string[]} */
   const files = [];
@@ -292,7 +271,7 @@ const COMPANIONS = /** @type {const} */ (['smooth', 'rigged']);
 
 /**
  * @param {object} manifest
- * @param {readonly ManifestModel[]} manifest.models
+ * @param {readonly ManifestModelInput[]} manifest.models
  * @param {readonly ManifestBuildingKit[]} [manifest.buildingKits] each kit a building module names
  * @param {readonly ManifestVehicle[]} [manifest.vehicles] each vehicle's placements
  * @param {readonly ManifestDoll[]} [manifest.dolls] each doll and its rig file
@@ -431,7 +410,7 @@ export function buildManifest({
   const stale = renameProblems(renames, models);
   if (stale.length) throw new Error(`${RENAMES}: ${stale.join('; ')}`);
   return {
-    _doc: "Every model the built tree holds, every vehicle's placements and every produced file under its pack, written by tools/build.mjs; paths are logical under <pack>/. smooth: the same model drawn as its authored meshes rather than voxels, the GLB at path under its pack, a pack of its own that depends on the model's; every other field of the entry, and the sidecar, is the voxel file's, so massKg and volumeM3 weigh the voxels and every solid-derived anchor, grip and collision shape is placed on them, within half the model's voxel grain of the smooth surface; building placement datums are instead authored coordinates shared by both representations; the copy has the same part nodes, skin and piece regions. A model drawn only as voxels, such as a mob or a severed part, has none. rigged: on a mob, the same GLB skinned to a joint per body bone, each clip of its clips file a glTF animation named by its path through the file, the GLB at path under its pack, a pack of its own that depends on the mob's; a clip composed over another pose or a live clock is keyed over its stance's idle with side 1 at the mob's walk speed, as each animation's extras.baked states, and the mesh's colour holds no emissive, which with the bone, crowd emission, cell, paint and wear region data has an attribute of its own, _EMISSIVE, _BONE, _CROWD_EMISSION, _CELL, _PAINT and _WEAR_REGION (a dressable body's index into its node's extras.wearRegions, as its sidecar's wearRegions lists them, or zero where no garment hides the face; the plain GLB's TEXCOORD_5). title: what the model is called wherever it is listed or printed, authored with the model. category and tags: the model's shelf and facet terms, defined in models/taxonomy.json. keywords: further search words for the model, kebab-case, of which models/taxonomy.json lists the curated ones. nodes: the GLB part node names of the resolved assembly. building: a locator for the canonical model sidecar and its kit id/revision; coordinates in its building block are authored placement facts shared by voxel and smooth files, not voxel-derived datums. buildingKits: each referenced kit's id, revision, pack and path, whose grid conventions and qualified join profiles the module names; these are geometric assembly semantics, not navigation or interaction. label: the text printed on the model and the rectangle it fills, in metres in the GLB frame; consumers draw it, the GLB has no lettering. openings: on a vehicle part that frames a doorway or hatch, each opening's id, its frame in the model frame, its clear volume (envelope) in metres in that frame's axes, running inward from the frame's origin on the outer face, and, on a hatch, the horizontal exit a player steps off in; a site's openings binds each to its closure. massKg: a model's authored mass, the sum of its parts'. volumeM3: the volume of the voxels it is drawn with, in cubic metres, from which a density follows, left out by a tool that does not measure it. A model whose parts are not all weighed has neither. genome: on a mob, its genome file, every value the generator drew for it after its row narrowed the template, so two releases' bodies of one id can be told re-rolled from rebuilt. cut: on a severed part, the mob type and bone it is cut at, the cut points below it already gone when it is cut, given by their top-most ones, and its pack's severed index, which holds every cut point's parts by mob type and bone, each with those cut points and its neutral model sidecar, so a game finds the item each cut leaves from the bone it severs and the cut points already gone below it, and no mass that already left as another part is counted twice; every variant of the type shares the type's parts. wornOn: on a worn piece and on a wearable with no worn pieces, the doll part it sits on, named as the player doll names it. On any doll's rig, the bones that wear it are those whose bind.wears.part is that name (with bind.side, where wornOn names a side), so a consumer seats it on those bones without a map of one doll's parts onto another's. A worn piece is seated on every such bone by that bone's bind.wears.rest, an offset read as bind.rest is, the mirrored side's with scale [-1, 1, 1]: it is the part's own bind.rest unless the doll's part turns about another joint than the player's, as the UAL doll's chest and pelvis do; a piece fitted over other clothing, <item>_worn_<layer> such as a vest over a jacket, sits where its <item>_worn twin does, one layer out. A wearable with no worn pieces sits whole on one copy of the part, which side names where the doll has two (the bind.side of that copy's bone), or across both copies with both: true; with anchor, its own anchor of that name, or its origin if it has none, goes to the anchor of that name on the doll's bust, the model at the rig's first doll site, an anchor that lies on the part. covers: on a worn shell, what of the doll a consumer stops drawing while it is worn, so skin under the shell never shows through: the doll part it is drawn on, or regions of that part, each drawn on the doll's copy of the part as the GLB primitives whose extras.piece names it. The torso is cut into trunk and shoulders and the foot into ankle and sole; models/dressing.libsonnet, each doll's regions, holds the cut. A consumer hides what every shell it wears declares, on the copy each shell is fitted to. The names are the player doll's; on any doll, the bone a shell rides gives in bind.wears.hides what each of those names hides of the bone's own part (bind.part, in the doll site bind.site): that part's name, for all of it, or the extras.piece of the primitives to hide, and a name it does not list hides nothing on that doll. soleLift: on footwear, in metres, how far its sole stands the bare foot above the ground, since the sole lies under the foot; a consumer stands a figure that much higher, by the largest lift among what it wears. dependsOn: the packs a pack refers to, which a consumer loads with it. vehicles: each vehicle's title, pack and placements file, which holds its sites, the model id of the part at each site, its position in the vehicle frame, whether it is a mirrored far-side twin and its finish map from paint area to finish id, each id a key of finishes; a site whose part holds openings names openings, each opening's id mapped to the ids of the sites of the closure that shuts it, parts that a consumer drives on one clock, or to null for a side open by design, as docs/decisions/0028-vehicle-openings.md says; tags: its body's tags with its own added. dolls: each doll a figure is built as, its id, the pack of its models, its rig file under that pack, and the models of its parts, the bust and the limbs hung on each side of it, arm and leg, or on another limb, as the thumb is on the arm's hand; the rig file's doll lists where each stands at rest, its site; a motions entry's rig is the rig file of the doll its clips pose. motions: each set of clips baked for a figure built of several models, its pack, its clips file and its rig file, the bones its clips' frames turn and the site of each model on them. A rig bone's node is the joint node a game builds for it and a clip's quaternion turns: at the bone's head, its rest rotation node.rotation (a quaternion [x, y, z, w] of its axes in the model's). bind.rest is where the bound part's own model frame sits in that node: a point q of the part lands at rotation * (scale * q) + translation in the node, scale being [-1, 1, 1] for a mirrored copy, so a piece drawn in the part's frame is seated on the node by that one offset. bind.box bounds the part at rest in the model frame. A part its doll rests turned off the way its model hangs, the player's arms swung out from the shoulders clear of the trunk, a T-posed arm or a thumb leaning off its hand, carries bind.turn, the quaternion its site turns the part by after any mirror; a clip turns each bone from that turned rest. A part whose box in the model frame is a loose bound on it, one its site turns, carries bind.bound, its box exact in a frame turned off the model's (box), the quaternion that turns that frame into the model's (turn) and the point it turns about (about), so a reader of where the part's faces lie, as a hand closing on a haft, reads them there. The bone's frame is another thing, the joint-limit frame its pose angles are read in, which a game need not build. A clip's held seat is given in the bone's rest model frame, not in the node. sounds: each sound row, the object and surface it is the sound of, so a consumer picks it by the surface an object lands on, its row as data, which the impact synth renders to the same samples at the same sample rate, and one Ogg Vorbis file per seed, a take of it baked at that rate. credits: from REUSE.toml. renames: every model id an earlier release held and this one does not, mapped to the current id that replaces it, so one lookup moves an id across any number of releases. finishes: every finish a site may name, as the glTF material a paintable surface in that finish carries, which a consumer selects by each marked material's own area entry in the copy's finish map, replacing only materials whose areas the map names. surfaceContract: the version of the shader surfaces (tools/packages/surfaces) that every GLB material's extras.surface is written for, so a game whose shaders read another version knows the looks may not fit them.",
+    formatVersion: MANIFEST_FORMAT_VERSION,
     packs: Object.fromEntries(Object.entries(packs).sort(([a], [b]) => byText(a, b))),
     models: entries,
     ...(buildingKits.length === 0

@@ -1,17 +1,510 @@
 {
+  "formatVersion": 1,
+  "packs": {
+    "skelly.body": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/player_arm.glb",
+        "assets/models/player_bust.glb",
+        "assets/models/player_clavicle.glb",
+        "assets/models/player_leg.glb",
+        "assets/models/player_thumb.glb",
+        "assets/models/ual_arm.glb",
+        "assets/models/ual_bust.glb",
+        "assets/models/ual_leg.glb",
+        "assets/models/ual_thumb.glb",
+        "things/player_arm.model.json",
+        "things/player_bust.model.json",
+        "things/player_clavicle.model.json",
+        "things/player_leg.model.json",
+        "things/player_thumb.model.json",
+        "things/ual_arm.model.json",
+        "things/ual_bust.model.json",
+        "things/ual_leg.model.json",
+        "things/ual_thumb.model.json"
+      ]
+    },
+    "skelly.body.smooth": {
+      "dependsOn": [
+        "skelly.body"
+      ],
+      "files": [
+        "assets/models/player_arm.glb",
+        "assets/models/player_bust.glb",
+        "assets/models/player_clavicle.glb",
+        "assets/models/player_leg.glb",
+        "assets/models/player_thumb.glb",
+        "assets/models/ual_arm.glb",
+        "assets/models/ual_bust.glb",
+        "assets/models/ual_leg.glb",
+        "assets/models/ual_thumb.glb"
+      ]
+    },
+    "skelly.light-sources": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/headlamp.glb",
+        "things/headlamp.model.json"
+      ]
+    },
+    "skelly.light-sources.smooth": {
+      "dependsOn": [
+        "skelly.light-sources"
+      ],
+      "files": [
+        "assets/models/headlamp.glb"
+      ]
+    },
+    "skelly.wearables": {
+      "dependsOn": [],
+      "files": [
+        "assets/models/leather_gloves.glb",
+        "assets/models/leather_gloves_worn_palm.glb",
+        "assets/models/riot_helmet.glb"
+      ]
+    },
+    "skelly.wearables.smooth": {
+      "dependsOn": [
+        "skelly.wearables"
+      ],
+      "files": [
+        "assets/models/leather_gloves.glb",
+        "assets/models/leather_gloves_worn_palm.glb",
+        "assets/models/riot_helmet.glb"
+      ]
+    }
+  },
   "models": [
-    { "id": "player_arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_arm.glb" } },
-    { "id": "player_bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_bust.glb" } },
-    { "id": "player_clavicle", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_clavicle.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_clavicle.glb" } },
-    { "id": "player_leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_leg.glb" } },
-    { "id": "player_thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/player_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/player_thumb.glb" } },
-    { "id": "ual_arm", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_arm.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_arm.glb" } },
-    { "id": "ual_bust", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_bust.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_bust.glb" } },
-    { "id": "ual_leg", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_leg.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_leg.glb" } },
-    { "id": "ual_thumb", "kind": "item", "pack": "skelly.body", "path": "assets/models/ual_thumb.glb", "smooth": { "pack": "skelly.body.smooth", "path": "assets/models/ual_thumb.glb" } },
-    { "id": "headlamp", "kind": "item", "pack": "skelly.light-sources", "path": "assets/models/headlamp.glb", "smooth": { "pack": "skelly.light-sources.smooth", "path": "assets/models/headlamp.glb" } },
-    { "id": "leather_gloves", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves.glb" } },
-    { "id": "leather_gloves_worn_palm", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/leather_gloves_worn_palm.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/leather_gloves_worn_palm.glb" }, "tags": { "fit": ["worn"] }, "wornOn": { "part": "palm" }, "covers": ["palm"] },
-    { "id": "riot_helmet", "kind": "item", "pack": "skelly.wearables", "path": "assets/models/riot_helmet.glb", "smooth": { "pack": "skelly.wearables.smooth", "path": "assets/models/riot_helmet.glb" } }
-  ]
+    {
+      "id": "player_arm",
+      "title": "Player arm",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/player_arm.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/player_arm.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "fore:fore",
+        "index_01:index_01",
+        "index_02:index_02",
+        "index_03:index_03",
+        "middle_01:middle_01",
+        "middle_02:middle_02",
+        "middle_03:middle_03",
+        "palm:palm",
+        "pinky_01:pinky_01",
+        "pinky_02:pinky_02",
+        "pinky_03:pinky_03",
+        "ring_01:ring_01",
+        "ring_02:ring_02",
+        "ring_03:ring_03",
+        "upper:upper"
+      ],
+      "massKg": 3.450000000000002,
+      "volumeM3": 0.008466984,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "player_bust",
+      "title": "Player bust",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/player_bust.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/player_bust.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "head:head",
+        "neck:neck",
+        "pelvis:pelvis",
+        "torso:torso"
+      ],
+      "massKg": 36,
+      "volumeM3": 0.047123424000000004,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "player_clavicle",
+      "title": "Player clavicle",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/player_clavicle.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/player_clavicle.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "clavicle:bust"
+      ],
+      "massKg": 1,
+      "volumeM3": 0.0029337119999999998,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "player_leg",
+      "title": "Player leg",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/player_leg.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/player_leg.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "ball:ball",
+        "foot:foot",
+        "shin:shin",
+        "thigh:thigh"
+      ],
+      "massKg": 11,
+      "volumeM3": 0.020942496,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "player_thumb",
+      "title": "Player thumb",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/player_thumb.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/player_thumb.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "thumb_01:thumb_01",
+        "thumb_02:thumb_02",
+        "thumb_03:thumb_03"
+      ],
+      "massKg": 0.05,
+      "volumeM3": 0.00009504,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "ual_arm",
+      "title": "UAL arm",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/ual_arm.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/ual_arm.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "hand:hand",
+        "index_01:index_01",
+        "index_02:index_02",
+        "index_03:index_03",
+        "lowerarm:lowerarm",
+        "middle_01:middle_01",
+        "middle_02:middle_02",
+        "middle_03:middle_03",
+        "pinky_01:pinky_01",
+        "pinky_02:pinky_02",
+        "pinky_03:pinky_03",
+        "ring_01:ring_01",
+        "ring_02:ring_02",
+        "ring_03:ring_03",
+        "upperarm:upperarm"
+      ],
+      "massKg": 3.450000000000002,
+      "volumeM3": 0.008617967999999997,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "ual_bust",
+      "title": "UAL bust",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/ual_bust.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/ual_bust.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "clavicle_l:clavicle_l",
+        "clavicle_r:clavicle_r",
+        "head:head",
+        "neck_01:neck_01",
+        "pelvis:pelvis",
+        "spine_01:spine_01",
+        "spine_02:spine_02",
+        "spine_03:spine_03"
+      ],
+      "massKg": 38,
+      "volumeM3": 0.053879472,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "ual_leg",
+      "title": "UAL leg",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/ual_leg.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/ual_leg.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "ball:ball",
+        "calf:calf",
+        "foot:foot",
+        "thigh:thigh"
+      ],
+      "massKg": 11,
+      "volumeM3": 0.020942496,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "ual_thumb",
+      "title": "UAL thumb",
+      "kind": "item",
+      "pack": "skelly.body",
+      "path": "assets/models/ual_thumb.glb",
+      "smooth": {
+        "pack": "skelly.body.smooth",
+        "path": "assets/models/ual_thumb.glb"
+      },
+      "category": "body-parts",
+      "tags": {
+        "material": [
+          "flesh"
+        ]
+      },
+      "nodes": [
+        "thumb_01:thumb_01",
+        "thumb_02:thumb_02",
+        "thumb_03:thumb_03"
+      ],
+      "massKg": 0.05,
+      "volumeM3": 0.00009504,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "headlamp",
+      "title": "Headlamp",
+      "kind": "item",
+      "pack": "skelly.light-sources",
+      "path": "assets/models/headlamp.glb",
+      "smooth": {
+        "pack": "skelly.light-sources.smooth",
+        "path": "assets/models/headlamp.glb"
+      },
+      "category": "lighting",
+      "tags": {
+        "material": [
+          "plastic"
+        ],
+        "setting": [
+          "modern"
+        ]
+      },
+      "nodes": [
+        "equipment:headlamp"
+      ],
+      "massKg": 0.18,
+      "volumeM3": 0.00011809599999999999,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "leather_gloves",
+      "title": "Leather gloves",
+      "kind": "item",
+      "pack": "skelly.wearables",
+      "path": "assets/models/leather_gloves.glb",
+      "smooth": {
+        "pack": "skelly.wearables.smooth",
+        "path": "assets/models/leather_gloves.glb"
+      },
+      "category": "clothing",
+      "tags": {
+        "material": [
+          "leather"
+        ],
+        "setting": [
+          "modern"
+        ],
+        "slot": [
+          "hands"
+        ]
+      },
+      "nodes": [
+        "leather_gloves:compound"
+      ],
+      "massKg": 0.19,
+      "volumeM3": 0.0005573120000000001,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "leather_gloves_worn_palm",
+      "title": "Leather gloves, palm",
+      "kind": "item",
+      "pack": "skelly.wearables",
+      "path": "assets/models/leather_gloves_worn_palm.glb",
+      "smooth": {
+        "pack": "skelly.wearables.smooth",
+        "path": "assets/models/leather_gloves_worn_palm.glb"
+      },
+      "category": "clothing",
+      "tags": {
+        "fit": [
+          "worn"
+        ],
+        "material": [
+          "leather"
+        ],
+        "setting": [
+          "modern"
+        ],
+        "slot": [
+          "hands"
+        ]
+      },
+      "nodes": [
+        "leather_gloves_worn_palm:compound"
+      ],
+      "wornOn": {
+        "part": "palm"
+      },
+      "covers": [
+        "palm"
+      ],
+      "massKg": 0.1,
+      "volumeM3": 0.0010442240000000003,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    },
+    {
+      "id": "riot_helmet",
+      "title": "Riot helmet",
+      "kind": "item",
+      "pack": "skelly.wearables",
+      "path": "assets/models/riot_helmet.glb",
+      "smooth": {
+        "pack": "skelly.wearables.smooth",
+        "path": "assets/models/riot_helmet.glb"
+      },
+      "category": "armour",
+      "tags": {
+        "material": [
+          "plastic"
+        ],
+        "setting": [
+          "modern"
+        ],
+        "slot": [
+          "face",
+          "head"
+        ]
+      },
+      "keywords": [
+        "police"
+      ],
+      "nodes": [
+        "helmet:compound"
+      ],
+      "wornOn": {
+        "part": "head",
+        "anchor": "brow"
+      },
+      "massKg": 1.4,
+      "volumeM3": 0.005270000000000002,
+      "credits": {
+        "author": "Björn Roberg",
+        "licence": "CC-BY-NC-SA-4.0"
+      }
+    }
+  ],
+  "vehicles": [],
+  "dolls": [],
+  "motions": [],
+  "sounds": [],
+  "renames": {},
+  "finishes": {},
+  "surfaceContract": 1
 }

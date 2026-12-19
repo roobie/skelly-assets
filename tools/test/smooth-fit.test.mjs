@@ -7,7 +7,10 @@ import { smoothFindings } from '../smooth-fit.mjs';
 
 // A slice of a built tree: both dolls, one band-fitted headlamp, one seated helmet and one covering item with its palm
 // piece, each in voxels and smooth. The other band-fitted model, the night vision goggles, is left out on purpose, so
-// the slice also holds the one finding a check that could not run leaves.
+// the slice also holds the one finding a check that could not run leaves. Its manifest is what `buildManifest` writes
+// for the released v0.19.0 entries of these models over the files held here, so it keeps the writer's shape. To
+// regenerate it, filter the manifest.json asset of the v0.19.0 release to these ids and run `buildManifest` over the
+// files of this folder (`taxonomy` from each entry's category, tags and keywords).
 const built = join(import.meta.dirname, 'fixtures/smooth-fit');
 /** @type {{ models: readonly ManifestModel[] }} */
 const manifest = JSON.parse(readFileSync(join(built, 'manifest.json'), 'utf8'));

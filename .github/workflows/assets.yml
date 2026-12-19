@@ -159,7 +159,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/node
+      # The manifest is held to its schema, which needs the tools' dependencies.
+      - uses: ./.github/actions/tools
       - uses: actions/download-artifact@v8
         with:
           pattern: built-*

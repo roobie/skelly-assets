@@ -355,7 +355,7 @@ test("every worn piece, over other clothing too, and every wearable with no piec
         const { anchor } = place;
         const part = anchor === undefined ? place.part : lookup(dollParts.anchors, anchor, 'bust anchor');
         const copy = place.both
-          ? { both: true }
+          ? { both: /** @type {const} */ (true) }
           : dollParts.sided.includes(part)
             ? { side: itemAt(dressing.sides, 0) }
             : {};

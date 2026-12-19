@@ -2,7 +2,7 @@
 /** @import { AxisIndex, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
 /** @import { Building, BuildingKit } from '../packages/thing-core/src/building.ts' */
-/** @import { ManifestModel } from '../manifest.mjs' */
+/** @import { ManifestModelInput } from '../manifest.mjs' */
 /** @import { ComposedModel, RecipeEntry, Site } from './architecture-helpers.mjs' */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -796,7 +796,7 @@ test('building authoring rejects source conversions rather than silently moving 
 });
 
 test('manifest discovery refuses missing building sidecars and kit files', () => {
-  /** @type {ManifestModel & { building: NonNullable<ManifestModel['building']> }} */
+  /** @type {ManifestModelInput & { building: NonNullable<ManifestModelInput['building']> }} */
   const model = {
     id: 'wall',
     title: 'Wall',
