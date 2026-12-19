@@ -254,17 +254,13 @@ A vehicle site's `finish` maps paint areas to entries of the release's `finishes
 area-independent glTF materials. Model materials carry their area names in `extras.paintable`. Why the library ships
 and how a copy owns its paint is in `docs/decisions/0024-named-paint-areas.md`.
 
-A thing's model entry repeats its stowage ports as `stowage`, the slots a locker part holds kit in and the seat a
-stowable item stows by, so a game can open a locker as a container from the entry alone, without parsing the GLB's
-port nodes; what a slot and a seat are is in `docs/decisions/0017-stowage-slots.md`.
+A thing's model entry (its `things/<id>.model.json`) repeats its stowage ports as `stowage`, the slots a locker part
+holds kit in and the seat a stowable item stows by, so a game can open a locker as a container from the entry alone,
+without parsing the GLB's port nodes; what a slot and a seat are is in `docs/decisions/0017-stowage-slots.md`.
 
-A thing's model entry likewise repeats its opening ports as `openings`, the clear volumes a player passes into a vehicle
-through, and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build
-proves of it is in `docs/decisions/0028-vehicle-openings.md`.
-
-`manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
-shape and says on each field what it means. Its `formatVersion` rises only when that shape changes, so a consumer
-validates the manifest it fetched and refuses one of a version it does not know.
+That entry likewise repeats its opening ports as `openings`, the clear volumes a player passes into a vehicle through,
+and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build proves of
+it is in `docs/decisions/0028-vehicle-openings.md`.
 
 A consumer that builds against this repository's sources, as skelly does, relies only on the paths
 `tools/consumerPaths.mjs` lists, which says how they are held.
