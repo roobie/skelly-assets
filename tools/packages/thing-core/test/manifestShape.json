@@ -1,0 +1,853 @@
+{
+  "formatVersion": 1,
+  "shape": {
+    "type": "strict_object",
+    "entries": {
+      "formatVersion": {
+        "type": "literal",
+        "literal": 1
+      },
+      "packs": {
+        "type": "record",
+        "key": {
+          "type": "string",
+          "checks": [
+            "non_empty"
+          ]
+        },
+        "value": {
+          "type": "strict_object",
+          "entries": {
+            "dependsOn": {
+              "type": "array",
+              "item": {
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
+              }
+            },
+            "files": {
+              "type": "array",
+              "item": {
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "models": {
+        "type": "array",
+        "item": {
+          "type": "strict_object",
+          "entries": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "pack": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "smooth": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "pack": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "rigged": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "pack": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "category": {
+              "type": "optional",
+              "wrapped": {
+                "type": "string"
+              }
+            },
+            "tags": {
+              "type": "optional",
+              "wrapped": {
+                "type": "record",
+                "key": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "value": {
+                  "type": "array",
+                  "item": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            },
+            "keywords": {
+              "type": "optional",
+              "wrapped": {
+                "type": "array",
+                "item": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            },
+            "nodes": {
+              "type": "optional",
+              "wrapped": {
+                "type": "array",
+                "item": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            },
+            "building": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "kit": {
+                    "type": "strict_object",
+                    "entries": {
+                      "id": {
+                        "type": "string",
+                        "checks": [
+                          "regex"
+                        ]
+                      },
+                      "revision": {
+                        "type": "number",
+                        "checks": [
+                          "integer",
+                          "min_value"
+                        ]
+                      }
+                    }
+                  },
+                  "path": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "label": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "at": {
+                    "type": "tuple",
+                    "items": [
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      }
+                    ]
+                  },
+                  "normal": {
+                    "type": "tuple",
+                    "items": [
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      }
+                    ],
+                    "checks": [
+                      "check"
+                    ]
+                  },
+                  "up": {
+                    "type": "tuple",
+                    "items": [
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite"
+                        ]
+                      }
+                    ],
+                    "checks": [
+                      "check"
+                    ]
+                  },
+                  "size": {
+                    "type": "tuple",
+                    "items": [
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "min_value"
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "min_value"
+                        ]
+                      }
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "wornOn": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "part": {
+                    "type": "string"
+                  },
+                  "both": {
+                    "type": "optional",
+                    "wrapped": {
+                      "type": "literal",
+                      "literal": true
+                    }
+                  },
+                  "side": {
+                    "type": "optional",
+                    "wrapped": {
+                      "type": "string"
+                    }
+                  },
+                  "anchor": {
+                    "type": "optional",
+                    "wrapped": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "covers": {
+              "type": "optional",
+              "wrapped": {
+                "type": "array",
+                "item": {
+                  "type": "string",
+                  "checks": [
+                    "regex"
+                  ]
+                }
+              }
+            },
+            "soleLift": {
+              "type": "optional",
+              "wrapped": {
+                "type": "number"
+              }
+            },
+            "massKg": {
+              "type": "optional",
+              "wrapped": {
+                "type": "number"
+              }
+            },
+            "volumeM3": {
+              "type": "optional",
+              "wrapped": {
+                "type": "number"
+              }
+            },
+            "clips": {
+              "type": "optional",
+              "wrapped": {
+                "type": "string"
+              }
+            },
+            "body": {
+              "type": "optional",
+              "wrapped": {
+                "type": "string"
+              }
+            },
+            "genome": {
+              "type": "optional",
+              "wrapped": {
+                "type": "string"
+              }
+            },
+            "cut": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "mob": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "bone": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "without": {
+                    "type": "array",
+                    "item": {
+                      "type": "string",
+                      "checks": [
+                        "non_empty"
+                      ]
+                    }
+                  },
+                  "index": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "credits": {
+              "type": "strict_object",
+              "entries": {
+                "author": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "licence": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            }
+          },
+          "checks": [
+            "check"
+          ]
+        }
+      },
+      "buildingKits": {
+        "type": "optional",
+        "wrapped": {
+          "type": "array",
+          "item": {
+            "type": "strict_object",
+            "entries": {
+              "id": {
+                "type": "string",
+                "checks": [
+                  "regex"
+                ]
+              },
+              "revision": {
+                "type": "number",
+                "checks": [
+                  "integer",
+                  "min_value"
+                ]
+              },
+              "pack": {
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "vehicles": {
+        "type": "array",
+        "item": {
+          "type": "strict_object",
+          "entries": {
+            "id": {
+              "type": "string",
+              "checks": [
+                "regex"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
+            },
+            "pack": {
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
+            },
+            "path": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "optional",
+              "wrapped": {
+                "type": "record",
+                "key": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "value": {
+                  "type": "array",
+                  "item": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  },
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            },
+            "credits": {
+              "type": "strict_object",
+              "entries": {
+                "author": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "licence": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "dolls": {
+        "type": "array",
+        "item": {
+          "type": "strict_object",
+          "entries": {
+            "id": {
+              "type": "string",
+              "checks": [
+                "regex"
+              ]
+            },
+            "pack": {
+              "type": "string"
+            },
+            "rig": {
+              "type": "string"
+            },
+            "models": {
+              "type": "record",
+              "key": {
+                "type": "string",
+                "checks": [
+                  "non_empty"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "checks": [
+                  "regex"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "motions": {
+        "type": "array",
+        "item": {
+          "type": "strict_object",
+          "entries": {
+            "id": {
+              "type": "string",
+              "checks": [
+                "regex"
+              ]
+            },
+            "pack": {
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
+            },
+            "path": {
+              "type": "string"
+            },
+            "rig": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "sounds": {
+        "type": "array",
+        "item": {
+          "type": "strict_object",
+          "entries": {
+            "id": {
+              "type": "string",
+              "checks": [
+                "regex"
+              ]
+            },
+            "pack": {
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
+            },
+            "object": {
+              "type": "string"
+            },
+            "surface": {
+              "type": "string"
+            },
+            "sampleRate": {
+              "type": "number"
+            },
+            "row": {
+              "type": "string"
+            },
+            "variants": {
+              "type": "array",
+              "item": {
+                "type": "strict_object",
+                "entries": {
+                  "seed": {
+                    "type": "number",
+                    "checks": [
+                      "integer"
+                    ]
+                  },
+                  "path": {
+                    "type": "string",
+                    "checks": [
+                      "non_empty"
+                    ]
+                  }
+                }
+              }
+            },
+            "credits": {
+              "type": "strict_object",
+              "entries": {
+                "author": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "licence": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "renames": {
+        "type": "record",
+        "key": {
+          "type": "string",
+          "checks": [
+            "non_empty"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "checks": [
+            "non_empty"
+          ]
+        }
+      },
+      "finishes": {
+        "type": "record",
+        "key": {
+          "type": "string",
+          "checks": [
+            "non_empty"
+          ]
+        },
+        "value": {
+          "type": "strict_object",
+          "entries": {
+            "name": {
+              "type": "string",
+              "checks": [
+                "non_empty"
+              ]
+            },
+            "pbrMetallicRoughness": {
+              "type": "strict_object",
+              "entries": {
+                "baseColorFactor": {
+                  "type": "tuple",
+                  "items": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "metallicFactor": {
+                  "type": "number"
+                },
+                "roughnessFactor": {
+                  "type": "number"
+                }
+              }
+            },
+            "alphaMode": {
+              "type": "optional",
+              "wrapped": {
+                "type": "literal",
+                "literal": "BLEND"
+              }
+            },
+            "extensions": {
+              "type": "optional",
+              "wrapped": {
+                "type": "strict_object",
+                "entries": {
+                  "KHR_materials_sheen": {
+                    "type": "strict_object",
+                    "entries": {
+                      "sheenColorFactor": {
+                        "type": "tuple",
+                        "items": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "sheenRoughnessFactor": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "extras": {
+              "type": "strict_object",
+              "entries": {
+                "materialId": {
+                  "type": "string",
+                  "checks": [
+                    "non_empty"
+                  ]
+                },
+                "colourMultiplier": {
+                  "type": "tuple",
+                  "items": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "fabric": {
+                  "type": "optional",
+                  "wrapped": {
+                    "type": "strict_object",
+                    "entries": {
+                      "kind": {
+                        "type": "picklist"
+                      },
+                      "grain": {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "check"
+                        ]
+                      },
+                      "relief": {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "min_value",
+                          "max_value"
+                        ]
+                      },
+                      "noise": {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "min_value",
+                          "max_value"
+                        ]
+                      },
+                      "crease": {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "min_value",
+                          "max_value"
+                        ]
+                      },
+                      "fold": {
+                        "type": "number",
+                        "checks": [
+                          "finite",
+                          "check"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "surface": {
+                  "type": "optional",
+                  "wrapped": {
+                    "type": "unknown"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "surfaceContract": {
+        "type": "number"
+      }
+    }
+  }
+}

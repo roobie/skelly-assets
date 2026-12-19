@@ -1,7 +1,6 @@
 // A finish's fabric grain, in a file of its own so that the manifest's schema reads it without the finish library.
-import { check, finite, maxValue, minValue, number, picklist, pipe, strictObject } from 'valibot';
-
-export const Fraction = pipe(number(), finite(), minValue(0), maxValue(1));
+import { check, finite, number, picklist, pipe, strictObject } from 'valibot';
+import { Fraction } from './schemaPrimitives.ts';
 
 const Metres = pipe(
   number(),

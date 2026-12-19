@@ -30,6 +30,7 @@ import { MotionSchema } from './motionSchema.ts';
 import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
 export { MANIFEST_FORMAT_VERSION } from './manifestFormat.ts';
+export type { Manifest } from './manifestSchema.ts';
 export { ManifestSchema } from './manifestSchema.ts';
 export { MotionSchema, OpenAngleSchema, StopsSchema } from './motionSchema.ts';
 export { ID_PATTERN, Id, Name } from './schemaPrimitives.ts';

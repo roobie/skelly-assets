@@ -1,6 +1,5 @@
 // The schema of manifest.json, which tools/build.mjs writes and tools/check-built.mjs holds every fresh build to. A
 // field's meaning is its `description`, so a consumer learns it where it validates, not from a prose string beside it.
-import { SurfaceSchema } from '@skelly/surfaces/schema';
 import {
   array,
   check,
@@ -17,6 +16,7 @@ import {
   record,
   strictObject,
   tuple,
+  unknown,
 } from 'valibot';
 import { FabricSchema } from './fabricSchema.ts';
 import { MANIFEST_FORMAT_VERSION } from './manifestFormat.ts';
@@ -42,7 +42,8 @@ const WornOnSchema = strictObject({
   part: pipe(
     Name,
     about(
-      "The doll part it sits on, named as the player doll names it. On any doll's rig, the bones that wear it are those",
+      "The doll part it sits on, named as the player doll names it. On any doll's rig, the bones that wear it are",
+      'those',
       'whose bind.wears.part is that name (with bind.side, where wornOn names a side), so a consumer seats it on those',
       "bones without a map of one doll's parts onto another's.",
     ),
@@ -66,7 +67,8 @@ const WornOnSchema = strictObject({
     pipe(
       Name,
       about(
-        'A wearable with no worn pieces has its own anchor of that name, or its origin if it has none, go to the anchor',
+        'A wearable with no worn pieces has its own anchor of that name, or its origin if it has none, go to the',
+        'anchor',
         "of that name on the doll's bust, the model at the rig's first doll site, an anchor that lies on the part.",
       ),
     ),
@@ -76,7 +78,8 @@ const WornOnSchema = strictObject({
 const SmoothSchema = pipe(
   CompanionSchema,
   about(
-    'The same model drawn as its authored meshes rather than voxels: the GLB at path under pack, a pack of its own that',
+    'The same model drawn as its authored meshes rather than voxels: the GLB at path under pack, a pack of its own',
+    'that',
     "depends on the model's. Every other field of the entry, and the sidecar, is the voxel file's, so massKg and",
     'volumeM3 weigh the voxels and every solid-derived anchor, grip and collision shape is placed on them, within half',
     "the model's voxel grain of the smooth surface; building placement datums are instead authored coordinates shared",
@@ -116,7 +119,10 @@ const CutSchema = pipe(
 
 const ModelSchema = pipe(
   strictObject({
-    id: pipe(Name, about("The model's id, unique within its pack; a mob's variants are `<type>.<n>`.")),
+    id: pipe(
+      Name,
+      about("The model's id, unique within its pack; a mob's is `<type>.<seed>` unless its row names its own id."),
+    ),
     title: pipe(Name, about('What the model is called wherever it is listed or printed, authored with the model.')),
     kind: pipe(Name, about('What sort of model it is, as the row that produced it names it.')),
     pack: pipe(Name, about('The pack the model is in; its files are logical paths under <pack>/.')),
@@ -147,7 +153,8 @@ const ModelSchema = pipe(
       pipe(
         LabelSchema,
         about(
-          'The text printed on the model and the rectangle it fills, in metres in the GLB frame; consumers draw it, the',
+          'The text printed on the model and the rectangle it fills, in metres in the GLB frame; consumers draw it,',
+          'the',
           'GLB has no lettering.',
         ),
       ),
@@ -159,7 +166,8 @@ const ModelSchema = pipe(
           'On a worn piece and on a wearable with no worn pieces. A worn piece is seated on every bone that wears its',
           "part by that bone's bind.wears.rest, an offset read as bind.rest is, the mirrored side's with scale",
           "[-1, 1, 1]: it is the part's own bind.rest unless the doll's part turns about another joint than the",
-          "player's, as the UAL doll's chest and pelvis do. A piece fitted over other clothing, <item>_worn_<layer> such",
+          "player's, as the UAL doll's chest and pelvis do. A piece fitted over other clothing, <item>_worn_<layer>",
+          'such',
           'as a vest over a jacket, sits where its <item>_worn twin does, one layer out.',
         ),
       ),
@@ -198,7 +206,8 @@ const ModelSchema = pipe(
       pipe(
         NonNegative,
         about(
-          'The volume of the voxels the model is drawn with, in cubic metres, from which a density follows, left out by',
+          'The volume of the voxels the model is drawn with, in cubic metres, from which a density follows, left out',
+          'by',
           'a tool that does not measure it. A model whose parts are not all weighed has none.',
         ),
       ),
@@ -236,7 +245,8 @@ const VehicleSchema = strictObject({
   path: pipe(
     Name,
     about(
-      "The vehicle's placements file, under its pack, which holds its sites, the model id of the part at each site, its",
+      "The vehicle's placements file, under its pack, which holds its sites, the model id of the part at each site,",
+      'its',
       'position in the vehicle frame, whether it is a mirrored far-side twin and its finish map from paint area to',
       "finish id, each id a key of finishes; a site whose part holds openings names openings, each opening's id mapped",
       'to the ids of the sites of the closure that shuts it, parts that a consumer drives on one clock, or to null for',
@@ -253,19 +263,23 @@ const DollSchema = strictObject({
   rig: pipe(
     Name,
     about(
-      "The rig file under the pack, whose doll lists where each part stands at rest, its site; a motions entry's rig is",
+      "The rig file under the pack, whose doll lists where each part stands at rest, its site; a motions entry's rig",
+      'is',
       "the rig file of the doll its clips pose. A rig bone's node is the joint node a game builds for it and a clip's",
       "quaternion turns: at the bone's head, its rest rotation node.rotation (a quaternion [x, y, z, w] of its axes in",
-      "the model's). bind.rest is where the bound part's own model frame sits in that node: a point q of the part lands",
+      "the model's). bind.rest is where the bound part's own model frame sits in that node: a point q of the part",
+      'lands',
       'at rotation * (scale * q) + translation in the node, scale being [-1, 1, 1] for a mirrored copy, so a piece',
       "drawn in the part's frame is seated on the node by that one offset. bind.box bounds the part at rest in the",
       "model frame. A part its doll rests turned off the way its model hangs, the player's arms swung out from the",
       'shoulders clear of the trunk, a T-posed arm or a thumb leaning off its hand, carries bind.turn, the quaternion',
       'its site turns the part by after any mirror; a clip turns each bone from that turned rest. A part whose box in',
       'the model frame is a loose bound on it, one its site turns, carries bind.bound, its box exact in a frame turned',
-      "off the model's (box), the quaternion that turns that frame into the model's (turn) and the point it turns about",
+      "off the model's (box), the quaternion that turns that frame into the model's (turn) and the point it turns",
+      'about',
       "(about), so a reader of where the part's faces lie, as a hand closing on a haft, reads them there. The bone's",
-      "frame is another thing, the joint-limit frame its pose angles are read in, which a game need not build. A clip's",
+      'frame is another thing, the joint-limit frame its pose angles are read in, which a game need not build. A',
+      "clip's",
       "held seat is given in the bone's rest model frame, not in the node.",
     ),
   ),
@@ -281,11 +295,14 @@ const DollSchema = strictObject({
 const MotionEntrySchema = strictObject({
   id: Id,
   pack: Name,
-  path: pipe(
+  path: pipe(Name, about('The clips file under the pack.')),
+  rig: pipe(
     Name,
-    about("The clips file under the pack, the bones its clips' frames turn and the site of each model on them."),
+    about(
+      "The rig file under the pack, which lists the bones its clips' frames turn and the site of each model on them:",
+      "the rig file of the doll the clips pose; see a doll's rig.",
+    ),
   ),
-  rig: pipe(Name, about('The rig file under the pack of the doll the clips pose; see the rig of a doll.')),
 });
 
 const SoundSchema = strictObject({
@@ -305,7 +322,8 @@ const SoundSchema = strictObject({
   row: pipe(
     Name,
     about(
-      'The sound row as data, under the pack, which the impact synth renders to the same samples at the same sample rate.',
+      'The sound row as data, under the pack, which the impact synth renders to the same samples at the same sample',
+      'rate.',
     ),
   ),
   variants: pipe(
@@ -315,7 +333,7 @@ const SoundSchema = strictObject({
   credits: CreditsSchema,
 });
 
-const FinishSchema = pipe(
+const FinishMaterialSchema = pipe(
   strictObject({
     name: Name,
     pbrMetallicRoughness: strictObject({
@@ -336,7 +354,15 @@ const FinishSchema = pipe(
       materialId: Name,
       colourMultiplier: tuple([number(), number(), number()]),
       fabric: optional(FabricSchema),
-      surface: optional(SurfaceSchema),
+      surface: optional(
+        pipe(
+          unknown(),
+          about(
+            "A shader-drawn surface's look, left open here: its shape is versioned by surfaceContract, not by",
+            'formatVersion.',
+          ),
+        ),
+      ),
     }),
   }),
   about(
@@ -375,14 +401,16 @@ export const ManifestSchema = pipe(
     motions: pipe(
       array(MotionEntrySchema),
       about(
-        'Each set of clips baked for a figure built of several models, by id: its pack, its clips file and its rig file.',
+        'Each set of clips baked for a figure built of several models, by id: its pack, its clips file and its rig',
+        'file.',
       ),
     ),
     sounds: pipe(
       array(SoundSchema),
       about(
         'Each sound row, the object and surface it is the sound of, so a consumer picks it by the surface an object',
-        'lands on, its row as data, which the impact synth renders to the same samples at the same sample rate, and one',
+        'lands on, its row as data, which the impact synth renders to the same samples at the same sample rate, and',
+        'one',
         'Ogg Vorbis file per seed, a take of it baked at that rate.',
       ),
     ),
@@ -394,7 +422,7 @@ export const ManifestSchema = pipe(
       ),
     ),
     finishes: pipe(
-      record(Name, FinishSchema),
+      record(Name, FinishMaterialSchema),
       about(
         'Every finish a site may name, by id, as the glTF material a paintable surface in that finish carries; a',
         "vehicle site's finish map names them.",

@@ -14,7 +14,8 @@ import {
 } from 'valibot';
 import content from '../../../../models/finishes.json' with { type: 'json' };
 import paintAreas from '../../../../models/paint-areas.json' with { type: 'json' };
-import { FabricSchema, Fraction } from './fabricSchema.ts';
+import { FabricSchema } from './fabricSchema.ts';
+import { Fraction } from './schemaPrimitives.ts';
 
 export { FABRIC_KINDS } from './fabricSchema.ts';
 
