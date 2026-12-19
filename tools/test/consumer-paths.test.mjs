@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import process from 'node:process';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { CONSUMER_PATHS } from '../consumerPaths.mjs';
-import { compileJsonnetFile, evaluateJsonnet } from '../jsonnet/index.mjs';
-import { finishLibrary } from '../packages/thing-authoring-tool/src/exports.ts';
-import { settings } from '../packages/thing-authoring-tool/src/settings.ts';
+import { compileJsonnetFile } from '../jsonnet/index.mjs';
+import { installJsonnetSources } from '../sources.mjs';
+
+// The finish library reads the generated JSON twins, so they are made current before it is imported.
+await installJsonnetSources();
+const { finishLibrary } = await import('../packages/thing-authoring-tool/src/exports.ts');
+const { settings } = await import('../packages/thing-authoring-tool/src/settings.ts');
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const FINISHES = 'models/finishes.jsonnet';
@@ -16,10 +21,6 @@ const isJsonnet = (path) => path.endsWith('.jsonnet') || path.endsWith('.libsonn
 
 /** @param {string} path */
 const evaluate = (path) => JSON.parse(compileJsonnetFile(path, ROOT));
-
-// The compiler installs itself into tools/jsonnet/bin/ on first use, so a fresh checkout has the listed folder only
-// after one evaluation, whatever the list's order.
-evaluateJsonnet('null', ROOT);
 
 for (const { path, fields = [], exports = [], specifier } of CONSUMER_PATHS) {
   test(`consumer path ${path} holds`, async () => {
@@ -40,10 +41,21 @@ for (const { path, fields = [], exports = [], specifier } of CONSUMER_PATHS) {
   });
 }
 
-test('every finish of the library names a material that models/finishes.jsonnet holds', () => {
+// A consumer's CI caches the compiler's folder keyed on runtime.json, so the compiler must sit in it under that
+// version, not merely leave the folder behind.
+test('the compiler is installed under tools/jsonnet/bin/ by the version runtime.json pins', () => {
+  const { version } = JSON.parse(readFileSync(resolve(ROOT, 'tools/jsonnet/runtime.json'), 'utf8'));
+  const name = process.platform === 'win32' ? 'jsonnet.exe' : 'jsonnet';
+  assert.ok(existsSync(resolve(ROOT, 'tools/jsonnet/bin', version, name)));
+});
+
+// A consumer reads each finish's material by its id and takes the first three parts of its colour.
+test('every finish of the library names a material in models/finishes.jsonnet with a colour', () => {
   const materials = evaluate(FINISHES);
   for (const [id, { extras }] of Object.entries(finishLibrary(settings))) {
     const { materialId } = /** @type {{ materialId: string }} */ (extras);
     assert.ok(materialId in materials, `finish ${id} names ${materialId}, not in ${FINISHES}`);
+    const { colour } = materials[materialId];
+    assert.ok(Array.isArray(colour) && colour.length >= 3, `${FINISHES} ${materialId} has no three-part colour`);
   }
 });

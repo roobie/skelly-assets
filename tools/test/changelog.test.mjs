@@ -164,6 +164,10 @@ test('a change to the consumer paths needs a note, and any other change does not
     git('add', '.');
     git('commit', '-qm', 'note');
     assert.equal(consumerPathsUnannounced(root, 'HEAD~2', env), false);
+    write('tools/consumerPaths.mjs', 'three\n');
+    writeNotes(root, { 'list.md': note('changed', 'y') });
+    git('commit', '-qam', 'edit');
+    assert.equal(consumerPathsUnannounced(root, 'HEAD~1', env), false);
   });
 });
 
