@@ -10,6 +10,15 @@ Clean code (maintainability), internal consistency, proper engineering practice 
 A short cut is debt that accrues interest as the library grows: doing the proper thing now is always cheaper than
 deferring it.
 
+While this library is pre-pre-alpha, and its consumers with it, each consumer pins a release and moves the pin on
+purpose, reading that release's notes, so the library owes no backwards compatibility: a model, tool command or
+exported symbol that is replaced is deleted, with no alias, re-export, wrapper or migration shim left behind, since
+each is weight to maintain and the consumer pays for the change once, at that move, either way. The consumer is still
+told what to do at that move: a released model id that is renamed or merged goes in `models/renames.json`, a released
+model with no successor gets a `Drop` step, and every other breaking change, a move of a path
+`tools/consumerPaths.mjs` lists among them, carries its `Upgrade:` step (`changes/README.md`), because each costs a
+line and saves the consumer a hunt. This lapses when the owner calls the library stable.
+
 ## Where the records live
 
 The dev-proc work dir is `.work` in the project's dert shelf (`dert shelf`), a git repo of its own pushed to the
