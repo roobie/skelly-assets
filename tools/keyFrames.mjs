@@ -1,12 +1,13 @@
-// What the generators of key-frame pose files share (tools/press-check.mjs, tools/wields.mjs): how a pose file stands
-// the figure and the figure so stood, so a frame's points are read off the figure as the pose file will stand it, the
-// head turned to look at a point, and the layout pose files are written in; and the rounding that pose files and the
-// clips files a game downloads are both written with.
+// What the generators of key-frame pose files share (tools/press-check.mjs, tools/wields.mjs, tools/locomotion.mjs):
+// how a pose file stands the figure and the figure so stood, so a frame's points are read off the figure as the pose
+// file will stand it, the head turned to look at a point, how a clip's frames are spaced between its key frames, and
+// the layout pose files are written in; and the rounding that pose files and the clips files a game downloads are both
+// written with.
 /** @import { Transform, Vec3 } from './packages/construct/src/foundation/math.ts' */
 /** @import { BuiltRig } from './dollRig.mjs' */
 /** @import { Frame } from '../site/clipFrames.mjs' */
 /** @import { Angles, Quat } from '../site/kinematics.mjs' */
-import { decodeFrame } from '../site/clipFrames.mjs';
+import { decodeFrame, easingOf } from '../site/clipFrames.mjs';
 import { add, applyPoint, boneTransforms, mulMV, sub, transformOf } from '../site/kinematics.mjs';
 import { compilePose } from '../site/poseFile.mjs';
 
@@ -83,6 +84,76 @@ export const unitQuat = (q) => {
   const [x, y, z, w] = q;
   return [x / n, y / n, z / n, w / n];
 };
+
+/**
+ * The vector `w` of the way from `a` to `b`.
+ * @param {Vec3} a
+ * @param {Vec3} b
+ * @param {number} w
+ * @returns {Vec3}
+ */
+export const lerpV = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+
+/**
+ * @typedef {object} KeyMove A key frame's place in its clip and how the clip moves into it.
+ * @property {number} at Its share of the clip's span: the first at 0, a finite clip's last at 1, a loop's last moving
+ *   on to its first over the rest of the span.
+ * @property {string | undefined} [easing] How the clip moves into it from the key before (`EASINGS`), evenly if
+ *   unnamed.
+ */
+/**
+ * @typedef {object} KeySpan A clip's span: once over `seconds`, or a loop every `seconds`.
+ * @property {number} seconds
+ * @property {boolean} [loop]
+ */
+
+/**
+ * Where each frame of a clip falls, as a share of its span: evenly at `framesPerSecond`, a finite clip's first at its
+ * start and its last at its end, a loop's last a frame short of its end, as it moves on to its first.
+ * @param {KeySpan} span
+ * @param {number} framesPerSecond
+ * @returns {number[]}
+ */
+export function frameShares({ seconds, loop = false }, framesPerSecond) {
+  const steps = Math.round(seconds * framesPerSecond);
+  const count = Math.max(2, loop ? steps : steps + 1);
+  return Array.from({ length: count }, (_, k) => k / (loop ? count : count - 1));
+}
+
+/**
+ * The two keys a share `at` of a clip's span falls between, `from` and `to`, and how far it has moved from one to the
+ * other, `w`, by the easing of the move into `to`.
+ * @template {KeyMove} K
+ * @param {readonly K[]} keys
+ * @param {boolean} loop
+ * @param {number} at
+ */
+export function keysAbout(keys, loop, at) {
+  const i = (loop ? keys : keys.slice(0, -1)).findLastIndex(({ at: start }) => start <= at);
+  const j = loop ? (i + 1) % keys.length : i + 1;
+  const [from, to] = [keys[i], keys[j]];
+  if (!from || !to) throw new RangeError(`no key frames about ${at} of the clip`);
+  const end = j === 0 ? 1 : to.at;
+  return { from, to, w: easingOf(to.easing, i)((at - from.at) / (end - from.at)) };
+}
+
+/**
+ * A clip's frames from its key frames: one at each of its `frameShares`, made by `between` from the keys it falls
+ * between and how far it has moved from one to the other (`keysAbout`). What a frame is, and how it stands, is the
+ * caller's.
+ * @template {KeyMove} K
+ * @template F
+ * @param {KeySpan} span
+ * @param {number} framesPerSecond
+ * @param {readonly K[]} keys
+ * @param {(from: K, to: K, w: number) => F} between
+ * @returns {F[]}
+ */
+export const keyedFrames = (span, framesPerSecond, keys, between) =>
+  frameShares(span, framesPerSecond).map((at) => {
+    const { from, to, w } = keysAbout(keys, span.loop ?? false, at);
+    return between(from, to, w);
+  });
 
 /**
  * The head of a generated pose file for `rig`: the figure stood on the ground on level feet. The feet are the player
