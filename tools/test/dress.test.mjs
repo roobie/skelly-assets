@@ -6,7 +6,6 @@ import { test } from 'node:test';
 /** @import { WornOptions } from './toyDoll.mjs' */
 /** @import { Gltf, GltfAccessor, GltfMesh } from '../glb.mjs' */
 import { lookup, valueFor } from '../../site/lookup.mjs';
-import { withWornOn } from '../build.mjs';
 import { modelSources } from '../check-sources.mjs';
 import { readDollParts } from '../dollParts.mjs';
 import {
@@ -28,6 +27,7 @@ import {
   wornSites,
 } from '../dress.mjs';
 import { readDressing } from '../dressingFiles.mjs';
+import { withWornOn } from '../exports.mjs';
 import { facetTerms, tagsOf } from '../facetTerms.mjs';
 import { writeGlb } from '../glb.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';

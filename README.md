@@ -52,7 +52,7 @@ them; see `docs/decisions/0025-rigged-actors.md`.
 
 For a new gun or thing, select its source in `models/recipes/<packId>.jsonnet`, choosing the pack by content,
 not by which game requested it. Keep one recipe file per pack, with owning tool selected by each row's kind;
-see `tools/recipes.mjs`, `readRecipes`, and `tools/build.mjs`, `partitionRecipe`. This lets a pack combine gun
+see `tools/recipes.mjs`, `readRecipes`, and `tools/exports.mjs`, `partitionRecipe`. This lets a pack combine gun
 and thing exports without giving a model two producers. The recipe schema and tool boundaries are in
 `tools/packages/thing-export/src/recipe.ts`, `RowSchema`,
 `tools/packages/gun-authoring-tool/src/cli/exportRecipe.ts`, `GUN_KINDS`, and
@@ -65,7 +65,7 @@ settings. Rows and every value an author tunes, such as masses, measures and fin
 live under `models/` because that tree carries the content licence (`REUSE.toml`); `tools/` keeps only the builder
 functions, which are code. The roster filters that catalogue through
 `tools/packages/thing-authoring-tool/exports/deadvox.jsonnet`, `roster`, using `models/export.json` as the
-authority for which families use the roster; see `tools/layout.mjs`, `readRoster`, and `tools/build.mjs`,
+authority for which families use the roster; see `tools/layout.mjs`, `readRoster`, and `tools/exports.mjs`,
 `buildRoster`. Do not select those models again in a recipe. For guns, author the source named by the recipe
 row's `source`; file-backed sources resolve relative to the repository root, while other gun kinds select their
 source through the owning exporter. See `tools/recipeTools.mjs`, `loadRecipeTools`, and
@@ -139,7 +139,7 @@ family's common name such as AK or AR. The check that it is present and plain is
 
 The no-id production run of `tools/build.mjs` is the roster and recipe entry point: it writes each model under
 its pack, with the owning tool's metadata and, for things, an index for consumer admission. Cue the output
-contract rather than maintaining a second file list: `tools/build.mjs`, `exportRecipes` and
+contract rather than maintaining a second file list: `tools/exports.mjs`, `exportRecipes` and
 `PRODUCTION_RECIPE_TOOLS`, and `tools/packages/thing-export/src/files.ts`, `writeRecipeExports`.
 
 Every model file is written in glTF's frame, so a consumer imports it without converting axes; why, and the frame, is

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { withSources } from '../build.mjs';
+import { withSources } from '../exports.mjs';
 import { compileJsonnetFile } from '../jsonnet/index.mjs';
 import { buildManifest } from '../manifest.mjs';
 /** @import { TaxonomyModel } from '../taxonomy.mjs' */
