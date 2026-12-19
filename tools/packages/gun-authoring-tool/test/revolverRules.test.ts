@@ -9,7 +9,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { REVOLVER_PROPORTIONS, revolverAlignment } from '../src/gun/revolver.ts';
 import { tWiseCases } from './coveringArray.ts';
-import { expectWatertightMesh, loadFixture, variant } from './helpers.ts';
+import { designVariant, expectWatertightMesh, loadDesignAssembly } from './helpers.ts';
 import { runSweeps, sweepGroup } from './sweeps.ts';
 
 const validateFrameSolidMutation = (mutate: (solid: Solid) => Solid, family = 'revolver-frame') => {
@@ -27,7 +27,7 @@ const validateFrameSolidMutation = (mutate: (solid: Solid) => Solid, family = 'r
       },
     },
   };
-  return validate(loadFixture('archetype-revolver'), domain);
+  return validate(loadDesignAssembly('archetype-revolver'), domain);
 };
 
 const shiftPart = (resolved: Resolved, part: string, delta: readonly [number, number, number]): Resolved => {
@@ -88,18 +88,33 @@ const revolverVariants: RevolverVariant[] = runSweeps
 
 const variantAssembly = (combination: RevolverVariant) => {
   const { frameSize, butt, bore, barrelLength, style, gripLength } = combination;
-  return variant('archetype-revolver', (draft) => {
+  return designVariant('archetype-revolver', (draft) => {
+    // The frame is the source of the frame size, butt and bore: the trigger, grip and barrel take them across their ports.
     draft.parts.frame!.params!.frameSize = frameSize;
     draft.parts.frame!.params!.butt = butt;
     draft.parts.frame!.params!.bore = bore;
+    delete draft.parts.trigger!.params!.frameSize;
+    delete draft.parts.grip!.params!.butt;
+    delete draft.parts.barrel!.params!.bore;
     draft.parts.barrel!.params!.length = barrelLength;
     draft.parts.barrel!.params!.style = style;
+    draft.parts.frame!.params!.gripLength = gripLength;
     draft.parts.grip!.params!.length = gripLength;
   });
 };
 
+describe('revolver parameter inheritance', () => {
+  it('gives the grip the butt that is set on the frame alone', () => {
+    const assembly = designVariant('archetype-revolver', (draft) => {
+      draft.parts.frame!.params!.butt = 'square';
+      delete draft.parts.grip!.params!.butt;
+    });
+    expect(resolve(assembly, gunDomain).params.get('grip')?.butt?.value).toBe('square');
+  });
+});
+
 describe('revolver alignment rules', () => {
-  const resolved = () => resolve(loadFixture('archetype-revolver'), gunDomain);
+  const resolved = () => resolve(loadDesignAssembly('archetype-revolver'), gunDomain);
 
   it('rejects a displaced top chamber bore', () => {
     expect(revolverAlignment.topChamberBore(shiftPart(resolved(), 'cylinder', [0, 0.1, 0]))).toBe(false);
@@ -131,7 +146,7 @@ describe('revolver alignment rules', () => {
         },
       },
     };
-    const report = validate(loadFixture('archetype-revolver'), domain);
+    const report = validate(loadDesignAssembly('archetype-revolver'), domain);
     expect(report.issues.some((issue) => issue.rule === 'revolver-top-chamber-bore')).toBe(true);
     expect(report.issues.some((issue) => issue.rule === 'axis-alignment')).toBe(false);
   });
@@ -180,7 +195,7 @@ describe('revolver alignment rules', () => {
         },
       },
     };
-    const report = validate(loadFixture('archetype-revolver'), domain);
+    const report = validate(loadDesignAssembly('archetype-revolver'), domain);
     expect(builds).toBeGreaterThan(0);
     expect(report.resolved.defs.get('cylinder')?.axes).toEqual(resolved().defs.get('cylinder')?.axes);
     expect(report.resolved.defs.get('cylinder')?.ports).toEqual(resolved().defs.get('cylinder')?.ports);
@@ -213,7 +228,7 @@ describe('revolver alignment rules', () => {
         },
       },
     };
-    const report = validate(loadFixture('archetype-revolver'), domain);
+    const report = validate(loadDesignAssembly('archetype-revolver'), domain);
     expect(builds).toBeGreaterThan(0);
     expect(report.resolved.defs.get('grip')?.ports).toEqual(resolved().defs.get('grip')?.ports);
     expect(report.issues.some((issue) => issue.rule === 'revolver-grip-joint')).toBe(true);
@@ -243,7 +258,7 @@ describe('revolver alignment rules', () => {
   });
 
   it('rejects even a sub-grid gap at the frame, guard, or grip bridge', () => {
-    expect(validate(loadFixture('archetype-revolver'), gunDomain).issues).toEqual([]);
+    expect(validate(loadDesignAssembly('archetype-revolver'), gunDomain).issues).toEqual([]);
     const source = FAMILIES['revolver-frame']!;
     const domain = {
       ...gunDomain,
@@ -265,7 +280,7 @@ describe('revolver alignment rules', () => {
         },
       },
     };
-    const report = validate(loadFixture('archetype-revolver'), domain);
+    const report = validate(loadDesignAssembly('archetype-revolver'), domain);
     expect(report.issues.some((issue) => issue.rule === 'revolver-grip-joint')).toBe(true);
   });
 
@@ -279,7 +294,7 @@ describe('revolver alignment rules', () => {
   });
 
   it('rejects all trigger solids moved 10u above the bow from a valid baseline', () => {
-    expect(validate(loadFixture('archetype-revolver'), gunDomain).issues).toEqual([]);
+    expect(validate(loadDesignAssembly('archetype-revolver'), gunDomain).issues).toEqual([]);
     const report = validateFrameSolidMutation(
       (solid) =>
         solid.id.startsWith('curved-trigger-') && solid.kind === 'extruded-polygon'
@@ -291,7 +306,7 @@ describe('revolver alignment rules', () => {
   });
 
   it('rejects all trigger solids moved 10u outside the bow depth from a valid baseline', () => {
-    expect(validate(loadFixture('archetype-revolver'), gunDomain).issues).toEqual([]);
+    expect(validate(loadDesignAssembly('archetype-revolver'), gunDomain).issues).toEqual([]);
     const report = validateFrameSolidMutation(
       (solid) =>
         solid.id.startsWith('curved-trigger-') && solid.kind === 'extruded-polygon'
@@ -303,7 +318,7 @@ describe('revolver alignment rules', () => {
   });
 
   it('rejects a displaced trigger-bow segment with all IDs and ports intact', () => {
-    expect(validate(loadFixture('archetype-revolver'), gunDomain).issues).toEqual([]);
+    expect(validate(loadDesignAssembly('archetype-revolver'), gunDomain).issues).toEqual([]);
     const source = FAMILIES['revolver-frame']!;
     const domain = {
       ...gunDomain,
@@ -325,7 +340,7 @@ describe('revolver alignment rules', () => {
         },
       },
     };
-    const report = validate(loadFixture('archetype-revolver'), domain);
+    const report = validate(loadDesignAssembly('archetype-revolver'), domain);
     expect(report.issues.some((issue) => issue.rule === 'revolver-trigger-bow')).toBe(true);
   });
 

@@ -24,7 +24,7 @@ import {
 import { PUMP_ACTION_TRAVEL_U } from '../src/gun/pumpShell.ts';
 import { assertConvexSection, buildReceiverSection } from '../src/gun/receiverSection.ts';
 import { BOLT_CARRIER_RUNNING_CLEARANCE_U } from '../src/gun/runningClearance.ts';
-import { expectWatertightMesh, loadFixture } from './helpers.ts';
+import { expectWatertightMesh, loadDesignAssembly } from './helpers.ts';
 
 const CONVEX_ERROR = /convex polygon/;
 const COUNTER_CLOCKWISE_ERROR = /counter-clockwise convex polygon/;
@@ -347,7 +347,7 @@ describe('receiver section builder', () => {
   });
 
   it('contains the pump action in the full-height shell at rest and full stroke with one continuous unpatched slope', () => {
-    const resolved = resolve(loadFixture('archetype-pump-shotgun'), gunDomain);
+    const resolved = resolve(loadDesignAssembly('archetype-pump-shotgun'), gunDomain);
     const def = resolved.defs.get('receiver')!;
     const carrier = resolved.defs.get('bolt-carrier')!;
     const solids = def.solids.filter((solid) => solid.display?.mergeGroup === 'receiver-pump');

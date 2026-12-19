@@ -9,10 +9,10 @@ import { ACTION_PART_ROLES, type GunPartFamily } from '../src/gun/actionRoles.ts
 import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
-import { loadDesignAssembly, loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 it('discovers the pump open-pose pair after receiver/carrier/forend renames without moving validation or export', () => {
-  const original = loadFixture('archetype-pump-shotgun');
+  const original = loadDesignAssembly('archetype-pump-shotgun');
   const rename = (id: string): string =>
     ({ receiver: 'housing', 'bolt-carrier': 'slide', forend: 'pump-grip' })[id] ?? id;
   const endpoint = (ref: string): string => {

@@ -1195,7 +1195,7 @@ const revolverGrip: PartFamily = {
   name: 'revolver-grip',
   params: {
     length: size,
-    butt: { ...choice('round', 'square'), from: [{ port: 'frame', param: 'butt' }] },
+    butt: { ...choice('round', 'square'), from: [{ port: 'frame-joint', param: 'butt' }] },
   },
   build(params): PartDef {
     const profiles = gripBandProfiles(params.length ?? 'M', params.butt ?? 'round');

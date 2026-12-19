@@ -76,10 +76,11 @@ import { buildDesignViewModel } from './designViewModel.ts';
 import { buildDetachedMagazine } from './magazineView.ts';
 import { buildLayers, disposeGroup, type Layers } from './scene.ts';
 import { setModelQuery as writeModelQuery } from './shareUrl.ts';
-import { DEFAULT_UI_STATE, parseUiState, UI_STATE_KEY, type UiState } from './uiState.ts';
+import { DEFAULT_DESIGN, DEFAULT_UI_STATE, parseUiState, UI_STATE_KEY, type UiState } from './uiState.ts';
 
-const fixtures = Object.entries(
-  import.meta.glob<string>('../../fixtures/*.json', { eager: true, import: 'default', query: '?raw' }),
+// The rule-test inputs that break one rule each; the folder's other files are not for the viewer.
+const brokenInputs = Object.entries(
+  import.meta.glob<string>('../../fixtures/broken-*.json', { eager: true, import: 'default', query: '?raw' }),
 )
   .map(([path, text]) => {
     const parsed = parseAssemblyJson(text);
@@ -117,7 +118,7 @@ const cartridges = Object.entries(
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = $<HTMLElement>('view');
-const select = $<HTMLSelectElement>('fixture');
+const select = $<HTMLSelectElement>('design');
 const fileInput = $<HTMLInputElement>('file');
 const description = $<HTMLParagraphElement>('description');
 const fitNotice = $<HTMLParagraphElement>('fit-notice');
@@ -361,8 +362,6 @@ const resize = () => {
 resize();
 new ResizeObserver(resize).observe(view);
 
-const GROUP_LABELS: Readonly<Record<string, string>> = { archetype: 'Archetypes', broken: 'Broken (one rule each)' };
-
 const templateForAssembly = (assembly: Assembly): Template | undefined =>
   TEMPLATES.find((template) => assembly.name === `archetype-${template.name}`);
 
@@ -382,9 +381,9 @@ let report: Report | undefined;
 let layers: Layers | undefined;
 let focused: Issue | undefined;
 let framed = false;
-/** The un-edited model panel overrides are measured against: a fixture, an upload, or a generated seed. */
+/** The un-edited model panel overrides are measured against: a design, an upload, or a generated seed. */
 let baseline: Assembly | undefined;
-/** The template `current`/`baseline` were generated from, when they were. Undefined for fixtures and uploads. */
+/** The template `current`/`baseline` were generated from, when they were. Undefined for an upload of a bare assembly. */
 let activeTemplate: Template | undefined;
 /** Connections the last panel edit pruned (a port the edited part no longer has), for the panel's note. */
 let lastDropped: readonly Connection[] = [];
@@ -774,7 +773,7 @@ const load = (assembly: Assembly) => {
 //
 // Lists the current model's parts and params (paramPanel.ts, pure), then
 // turns a click into a new Assembly and runs it through the same load() as
-// picking a fixture: no second code path.
+// opening a design: no second code path.
 
 const paramStateText = (state: PanelParam['state']): string => {
   if (state.kind === 'inherited') {
@@ -1149,18 +1148,18 @@ const applyEditorOverrides = (state: DesignEditorState, overrides: typeof EMPTY_
   return next;
 };
 
-const openDesign = (name: string, overrides = EMPTY_OVERRIDES) => {
-  const file = designs.find((candidate) => candidate.name === name);
-  const source: DesignLoadResult = file
-    ? loadGunDesign(file.text)
-    : {
-        ok: false,
-        declaredStatus: undefined,
-        error: { code: 'invalid-shape', message: `design file "${name}.json" was not found` },
-      };
+const notFound = (message: string): DesignLoadResult => ({
+  ok: false,
+  declaredStatus: undefined,
+  error: { code: 'invalid-shape', message },
+});
+
+const showDesign = (name: string, source: DesignLoadResult, overrides: typeof EMPTY_OVERRIDES) => {
+  framed = false;
   activeDesign = { name, loaded: source };
+  uiState.assembly = { kind: 'design', name };
   uiState.overrides = overrides;
-  select.value = `design:${name}`;
+  select.value = name;
   lastDropped = [];
   if (!source.ok) {
     baseline = undefined;
@@ -1185,45 +1184,53 @@ const openDesign = (name: string, overrides = EMPTY_OVERRIDES) => {
   saveUiState();
 };
 
-const groups = new Map<string, HTMLOptGroupElement>();
-for (const f of fixtures) {
-  const kind = f.name.split('-')[0]!;
-  let group = groups.get(kind);
-  if (!group) {
-    group = document.createElement('optgroup');
-    group.label = GROUP_LABELS[kind] ?? kind;
-    groups.set(kind, group);
-    select.append(group);
-  }
-  group.append(new Option(f.name, f.name));
-}
+const openDesign = (name: string, overrides = EMPTY_OVERRIDES) => {
+  const file = designs.find((candidate) => candidate.name === name);
+  showDesign(name, file ? loadGunDesign(file.text) : notFound(`design file "${name}.json" was not found`), overrides);
+};
+
+const BROKEN_PREFIX = 'broken:';
 const designGroup = document.createElement('optgroup');
 designGroup.label = 'Designs';
 for (const design of designs) {
-  designGroup.append(new Option(design.name, `design:${design.name}`));
+  designGroup.append(new Option(design.name, design.name));
 }
-select.append(designGroup);
-select.addEventListener('change', () => {
-  if (select.value.startsWith('design:')) {
-    openDesign(select.value.slice('design:'.length));
-    return;
-  }
-  const f = fixtures.find((x) => x.name === select.value);
-  if (!f) {
-    return;
-  }
+const brokenGroup = document.createElement('optgroup');
+brokenGroup.label = 'Broken (one rule each)';
+for (const input of brokenInputs) {
+  brokenGroup.append(new Option(input.name, `${BROKEN_PREFIX}${input.name}`));
+}
+select.append(designGroup, brokenGroup);
+
+const openBroken = (assembly: Assembly, overrides = EMPTY_OVERRIDES) => {
   framed = false;
   activeDesign = undefined;
-  activeTemplate = templateForAssembly(f);
-  editorState = createEditorState(activeTemplate, f);
+  activeTemplate = undefined; // no template is named for a broken input
+  editorState = createEditorState(activeTemplate, assembly);
+  if (hasOverrides(overrides)) {
+    editorState = applyEditorOverrides(editorState, overrides);
+  }
   renderDesignInfo();
-  uiState.assembly = { kind: 'fixture', name: f.name };
-  uiState.overrides = EMPTY_OVERRIDES;
-  baseline = f;
+  select.value = `${BROKEN_PREFIX}${assembly.name}`;
+  uiState.assembly = { kind: 'broken', name: assembly.name };
+  uiState.overrides = overrides;
+  baseline = assembly;
   lastDropped = [];
   saveUiState();
   syncUrl();
-  load(f);
+  load(editorState.assembly);
+};
+
+select.addEventListener('change', () => {
+  if (select.value.startsWith(BROKEN_PREFIX)) {
+    const input = brokenInputs.find(({ name }) => name === select.value.slice(BROKEN_PREFIX.length));
+    if (input) {
+      openBroken(input);
+    }
+    // The option an uploaded file adds has no value: it is the model already shown.
+  } else if (select.value !== '') {
+    openDesign(select.value);
+  }
 });
 
 fileInput.addEventListener('change', async () => {
@@ -1471,7 +1478,7 @@ saveButton.addEventListener('click', () => {
   saveMessage.textContent = `Downloaded ${a.download}.${publicationNotice}`;
 });
 
-// ?fixture=<name> opens a fixture; ?design=<name> loads a curated design;
+// ?design=<name> loads a curated design; ?broken=<name> a rule-test input that breaks one rule;
 // ?template=<name>&seed=<n> generates one. AK/AR views also accept ?cycle=fire|hand&cycleSpeed=0.02.
 // `&pose=action-open` is a pump-only, view-only full rearward pose.
 // Each can add &set=<part.param:value,...> to override params, or
@@ -1479,17 +1486,26 @@ saveButton.addEventListener('click', () => {
 const query = new URLSearchParams(location.search);
 pendingCamera = parseCameraState(query.get('camera'));
 const querySet = query.get('set');
-const hasModelQuery = query.has('design') || query.has('template') || query.has('fixture');
+const hasModelQuery = query.has('design') || query.has('broken') || query.has('template');
 uiState.overrides = initialOverrides(
   uiState.overrides,
   querySet === null ? undefined : parseOverrides(querySet),
   hasModelQuery,
 );
 const initialTemplate = TEMPLATES.find((t) => t.name === query.get('template'));
-const queryFixture = fixtures.find((f) => f.name === query.get('fixture'));
 const queryDesign = query.get('design');
+const queryBroken = query.get('broken');
+const hasDesign = (name: string) => designs.some((design) => design.name === name);
+// The stored edits belong to the model they were made on: a name that opens nothing leaves them behind.
 if (queryDesign !== null) {
-  openDesign(queryDesign, uiState.overrides);
+  openDesign(queryDesign, hasDesign(queryDesign) ? uiState.overrides : EMPTY_OVERRIDES);
+} else if (queryBroken !== null) {
+  const input = brokenInputs.find(({ name }) => name === queryBroken);
+  if (input) {
+    openBroken(input, uiState.overrides);
+  } else {
+    showDesign(queryBroken, notFound(`broken input "${queryBroken}" was not found`), EMPTY_OVERRIDES);
+  }
 } else if (initialTemplate) {
   templateSelect.value = initialTemplate.name;
   seedInput.value = query.get('seed') ?? '0';
@@ -1497,40 +1513,18 @@ if (queryDesign !== null) {
   uiState.seed = seedInput.value;
   uiState.assembly = { kind: 'generated' };
   runGenerator(0, true);
-} else if (queryFixture) {
-  select.value = queryFixture.name;
-  uiState.assembly = { kind: 'fixture', name: queryFixture.name };
-  baseline = queryFixture;
-  activeTemplate = templateForAssembly(queryFixture);
-  editorState = createEditorState(activeTemplate, queryFixture);
-  if (hasOverrides(uiState.overrides)) {
-    editorState = applyEditorOverrides(editorState, uiState.overrides);
-  }
-  lastDropped = [];
-  saveUiState();
-  syncUrl();
-  load(editorState.assembly);
 } else if (uiState.assembly.kind === 'generated') {
   runGenerator(0, true);
 } else {
-  const storedFixtureName = uiState.assembly.kind === 'fixture' ? uiState.assembly.name : undefined;
-  const storedFixture = fixtures.find((f) => f.name === storedFixtureName);
-  const start = storedFixture ?? fixtures.find((f) => f.name === 'archetype-battle-rifle') ?? fixtures[0];
-  if (start) {
-    select.value = start.name;
-    uiState.assembly = { kind: 'fixture', name: start.name };
-    baseline = start;
-    activeTemplate = templateForAssembly(start);
-    editorState = createEditorState(activeTemplate, start);
-    if (hasOverrides(uiState.overrides)) {
-      editorState = applyEditorOverrides(editorState, uiState.overrides);
-    }
-    lastDropped = [];
-    saveUiState();
-    syncUrl();
-    load(editorState.assembly);
+  const stored = uiState.assembly;
+  const storedBroken = stored.kind === 'broken' ? brokenInputs.find(({ name }) => name === stored.name) : undefined;
+  const storedDesign = stored.kind === 'design' && hasDesign(stored.name) ? stored.name : undefined;
+  if (storedBroken) {
+    openBroken(storedBroken, uiState.overrides);
+  } else if (storedDesign !== undefined) {
+    openDesign(storedDesign, uiState.overrides);
   } else {
-    saveUiState();
+    openDesign(DEFAULT_DESIGN, EMPTY_OVERRIDES);
   }
 }
 

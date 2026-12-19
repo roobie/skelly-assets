@@ -5,7 +5,7 @@ import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
-import { loadCorpus, loadFixture, variant } from './helpers.ts';
+import { designVariant, loadCorpus, loadDesignAssembly } from './helpers.ts';
 
 const requireOctagon = (solid: Solid) => {
   if (solid.kind !== 'extruded-polygon') {
@@ -82,10 +82,10 @@ describe('octagonal barrel and gas-system geometry', () => {
   );
 
   it('keeps free-float clearance and clamped contact valid around the octagonal barrel', () => {
-    const freeFloat = validate(loadFixture('archetype-ar-free-float'), gunDomain);
+    const freeFloat = validate(loadDesignAssembly('archetype-ar-free-float'), gunDomain);
     expect(freeFloat.issues).toEqual([]);
 
-    const clamped = variant('archetype-ar-free-float', (draft) => {
+    const clamped = designVariant('archetype-ar-free-float', (draft) => {
       const handguard = draft.parts.handguard!;
       handguard.params = { ...handguard.params, mount: 'clamped' };
       draft.connections.push({ from: 'handguard.front', to: 'barrel.clamp' });
@@ -94,7 +94,7 @@ describe('octagonal barrel and gas-system geometry', () => {
   });
 
   it('keeps the pump tube, cap and support lug octagonal with #87 bounds and contacts', () => {
-    const report = validate(loadFixture('archetype-pump-shotgun'), gunDomain);
+    const report = validate(loadDesignAssembly('archetype-pump-shotgun'), gunDomain);
     expect(report.issues).toEqual([]);
     const tube = report.resolved.defs.get('tube')!;
     const barrel = report.resolved.defs.get('barrel')!;

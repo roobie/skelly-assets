@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
-import { variant } from './helpers.ts';
+import { designVariant } from './helpers.ts';
 
 const parameterChoices = (value: ParamChoice | undefined): readonly string[] => {
   if (value === undefined || (typeof value === 'object' && !Array.isArray(value))) {
@@ -95,7 +95,7 @@ describe('magazine length bands', () => {
 
   it('seats both bolt magazines deep and limits protrusion below the well line', () => {
     const measure = (length: '5-round' | '10-round') => {
-      const assembly = variant('archetype-bolt-rifle-box', (draft) => {
+      const assembly = designVariant('archetype-bolt-rifle-box', (draft) => {
         draft.parts.magazine!.params!.length = length;
       });
       const report = validate(assembly, gunDomain);

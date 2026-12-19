@@ -3,11 +3,11 @@ import { penetrationWorld, worldSolid } from '@skelly/construct/shapes/geometry.
 import { describe, expect, it } from 'vitest';
 import { resolveGunAction } from '../src/gun/actionDescription.ts';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 describe('AR charging handle clearance', () => {
   it('clears all actual solids over the continuous hand stroke, including the upper, rail, scope and carrier', () => {
-    const resolved = resolve(loadFixture('archetype-ar'), gunDomain);
+    const resolved = resolve(loadDesignAssembly('archetype-ar'), gunDomain);
     const handle = resolveGunAction(resolved)!.parts.handle!;
     const stroke = -handle.travel[0]!;
     expect(stroke).toBeGreaterThan(0);

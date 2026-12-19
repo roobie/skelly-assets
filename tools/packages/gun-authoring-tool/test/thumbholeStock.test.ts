@@ -13,7 +13,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { FIRING_GRIP } from '../src/gun/firingGrip.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { boltRifle } from '../src/gun/templates.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadDesignAssembly } from './helpers.ts';
 
 const design = JSON.parse(readFileSync(join(DESIGNS, 'archetype-awm.json'), 'utf8')) as {
   assembly: Parameters<typeof validate>[0];
@@ -136,7 +136,7 @@ describe('thumbhole stock and AWM design', () => {
   });
 
   it('keeps the thumbhole grip behind the guard rear wall when the thumbhole moves forward', () => {
-    const boltOverride = variant('archetype-bolt-rifle', (draft) => {
+    const boltOverride = designVariant('archetype-bolt-rifle', (draft) => {
       draft.parts.stock!.params!.style = 'thumbhole';
       draft.parts.lower!.params!.layout = 'thumbhole';
     });
@@ -156,19 +156,19 @@ describe('thumbhole stock and AWM design', () => {
       onMatch: 'thumbhole',
       onMismatch: 'conventional',
     });
-    const existing = variant('archetype-bolt-rifle', (draft) => {
+    const existing = designVariant('archetype-bolt-rifle', (draft) => {
       draft.parts.stock!.params!.style = 'thumbhole';
       draft.parts.lower!.params!.layout = 'thumbhole';
     });
     expect(validate(existing, gunDomain).issues).toEqual([]);
-    const mismatched = variant('archetype-bolt-rifle', (draft) => {
+    const mismatched = designVariant('archetype-bolt-rifle', (draft) => {
       draft.parts.stock!.params!.style = 'thumbhole';
     });
     expect(validate(mismatched, gunDomain).issues.map(({ rule }) => rule)).toContain('thumbhole-grip-match');
   });
 
   it('matches the AR grip bottom while extending both posts in every size', () => {
-    const ar = validate(loadFixture('archetype-ar'), gunDomain);
+    const ar = validate(loadDesignAssembly('archetype-ar'), gunDomain);
     expect(ar.issues).toEqual([]);
     const arGrip = ar.resolved.defs.get('grip')!;
     const [arGripBottom] = worldBounds(arGrip.solids, ar.resolved.placed.get('grip')!, 1);
@@ -195,7 +195,7 @@ describe('thumbhole stock and AWM design', () => {
   it('mates the full thumbhole lower rear face to stock material in world space', () => {
     for (const assembly of [
       design.assembly,
-      variant('archetype-bolt-rifle', (draft) => {
+      designVariant('archetype-bolt-rifle', (draft) => {
         draft.parts.stock!.params!.style = 'thumbhole';
         draft.parts.lower!.params!.layout = 'thumbhole';
       }),

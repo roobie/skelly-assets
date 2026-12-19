@@ -10,7 +10,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { CARRIER_HANDLE_STYLES, FAMILIES, GRIP_MOUNT_PROFILE } from '../src/gun/parts.ts';
 import { REVOLVER_PROPORTIONS } from '../src/gun/revolver.ts';
 import { fullProduct, tWiseCases } from './coveringArray.ts';
-import { expectWatertightMesh, variant } from './helpers.ts';
+import { designVariant, expectWatertightMesh } from './helpers.ts';
 import { ARRAY_SAMPLED_KEYS, acceptedCases, withoutHandleStyle } from './partSweepCases.ts';
 import { definePartChecks } from './partSweepChecks.ts';
 
@@ -787,8 +787,12 @@ describe('pump shotgun tube and barrel contact', () => {
 
   for (const bore of ['S', 'M', 'L']) {
     it(`bore ${bore}: the tube reaches the barrel lug without a contact gap`, () => {
-      const assembly = variant('archetype-pump-shotgun', (draft) => {
+      const assembly = designVariant('archetype-pump-shotgun', (draft) => {
         draft.parts.receiver!.params!.bore = bore;
+        // The other parts take the bore from the receiver.
+        for (const id of ['bolt-carrier', 'barrel', 'tube', 'forend']) {
+          delete draft.parts[id]!.params!.bore;
+        }
       });
       const report = validate(assembly, gunDomain);
       expect(report.issues).toEqual([]);

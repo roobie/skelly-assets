@@ -11,11 +11,11 @@ import {
 } from '../src/gun/cycle.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { ejectionPoint } from '../src/gun/ejection.ts';
-import { loadFixture, motionOf, strokeOf } from './helpers.ts';
+import { loadDesignAssembly, motionOf, strokeOf } from './helpers.ts';
 
-const resolvedFixture = (name: string) => resolve(loadFixture(name), gunDomain);
+const resolvedDesign = (name: string) => resolve(loadDesignAssembly(name), gunDomain);
 const motionFor = (name: string) => {
-  const resolved = resolvedFixture(name);
+  const resolved = resolvedDesign(name);
   const motion = motionOf(resolved, 'bolt-carrier');
   return {
     resolved,

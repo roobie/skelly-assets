@@ -12,14 +12,14 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { RECEIVER_SECTION } from '../src/gun/parts.ts';
 import { isTriggerBlade } from '../src/gun/roundedTriggerGuard.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
-import { expectWatertightMesh, loadFixture } from './helpers.ts';
+import { expectWatertightMesh, loadDesignAssembly, type MutableAssembly, setShared } from './helpers.ts';
 
 const materialAt = (solids: readonly Solid[], position: readonly [number, number, number]) => {
   const probe = worldSolid(IDENTITY, { id: 'probe', kind: 'box', box: { center: position, half: [0.01, 0.01, 0.01] } });
   return solids.some((solid) => penetrationWorld(worldSolid(IDENTITY, solid), probe) > 0);
 };
 const assemblyFor = (style = 'tapered', length = 'M'): Assembly => {
-  const assembly = loadFixture('archetype-pump-shotgun');
+  const assembly = loadDesignAssembly('archetype-pump-shotgun');
   return { ...assembly, parts: { ...assembly.parts, stock: { family: 'stock', params: { style, length } } } };
 };
 
@@ -269,16 +269,12 @@ describe('870-derived pump silhouette', () => {
       ['M', '75', 'S'],
       ['L', '75', 'L'],
     ] as const) {
-      const original = assemblyFor();
-      const assembly = {
-        ...original,
-        parts: {
-          ...original.parts,
-          barrel: { ...original.parts.barrel!, params: { ...original.parts.barrel!.params, length: barrelLength } },
-          tube: { ...original.parts.tube!, params: { ...original.parts.tube!.params, lengthPercent } },
-          receiver: { ...original.parts.receiver!, params: { ...original.parts.receiver!.params, bore } },
-        },
-      };
+      const assembly = structuredClone(assemblyFor()) as MutableAssembly;
+      assembly.parts.barrel!.params!.length = barrelLength;
+      assembly.parts.barrel!.params!.tubeLengthPercent = lengthPercent;
+      setShared(assembly, 'barrelLength', barrelLength);
+      setShared(assembly, 'lengthPercent', lengthPercent);
+      setShared(assembly, 'bore', bore);
       const resolved = resolve(assembly, gunDomain);
       const obstacles = ['barrel', 'tube'].flatMap((part) =>
         resolved.defs.get(part)!.solids.map((fixed) => ({

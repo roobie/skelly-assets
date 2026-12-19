@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES, G3_MAGAZINE_WELL_TILT } from '../src/gun/parts.ts';
 import { battleRifle } from '../src/gun/templates.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 import { sweepGroup } from './sweeps.ts';
 
 const SEED_SCAN_BOUND = 64;
-const rifle = loadFixture('archetype-battle-rifle');
+const rifle = loadDesignAssembly('archetype-battle-rifle');
 const oriented = (orientation: string) => ({
   ...rifle,
   parts: {

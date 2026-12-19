@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { DESIGNS } from '../src/cli/content.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
-import { loadFixtures } from './helpers.ts';
 
 const designFiles = readdirSync(DESIGNS)
   .filter((file) => file.endsWith('.json'))
@@ -74,7 +73,6 @@ const gripMountFace = (assembly: Assembly, gripId: string): readonly Vec3[] => {
   return points;
 };
 
-const fixtures = loadFixtures().filter((fixture) => fixture.name.startsWith('archetype-'));
 const designs = designFiles.map(
   (file) => (JSON.parse(readFileSync(join(DESIGNS, file), 'utf8')) as { assembly: Assembly }).assembly,
 );
@@ -98,13 +96,12 @@ const gripFitViolation = (assembly: Assembly, label: string, lower: string, grip
 };
 
 describe('separate grips fit under lower bodies', () => {
-  const authored = [
-    ...fixtures.map((assembly) => ({ assembly, label: assembly.name })),
-    ...designs.map((assembly) => ({ assembly, label: `design ${assembly.name}` })),
-  ].flatMap(({ assembly, label }) => {
-    const grip = separateGrip(assembly);
-    return grip ? [{ assembly, label, ...grip }] : [];
-  });
+  const authored = designs
+    .map((assembly) => ({ assembly, label: `design ${assembly.name}` }))
+    .flatMap(({ assembly, label }) => {
+      const grip = separateGrip(assembly);
+      return grip ? [{ assembly, label, ...grip }] : [];
+    });
 
   it('has authored assemblies with a separate grip to check', () => {
     expect(authored.length).toBeGreaterThan(0);

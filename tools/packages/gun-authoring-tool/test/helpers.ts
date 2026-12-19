@@ -125,11 +125,33 @@ export const loadFixtures = (): Assembly[] =>
 export const loadFixture = (name: string): Assembly =>
   parseAssemblyOrThrow(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'), `${name}.json`);
 
+/** The archetype designs: the published reference gun of each template, as loaded assemblies. */
+export const loadArchetypes = (): Assembly[] =>
+  loadDesigns()
+    .map(({ assembly }) => assembly)
+    .filter(({ name }) => name.startsWith('archetype-'));
+
 /** A deep-cloned fixture with an edit applied. */
 export const variant = (name: string, edit: (a: MutableAssembly) => void): Assembly => {
   const a = structuredClone(loadFixture(name)) as MutableAssembly;
   edit(a);
   return a;
+};
+
+/** A design's loaded assembly with an edit applied. */
+export const designVariant = (name: string, edit: (a: MutableAssembly) => void): Assembly => {
+  const a = loadDesignAssembly(name);
+  edit(a);
+  return a;
+};
+
+/** Sets a param on every part that carries it: a design pins a value its parts share on each of them. */
+export const setShared = (assembly: MutableAssembly, name: string, value: string): void => {
+  for (const part of Object.values(assembly.parts)) {
+    if (part.params && name in part.params) {
+      part.params[name] = value;
+    }
+  }
 };
 
 type Mutable<T> = { -readonly [K in keyof T]: Mutable<T[K]> };
@@ -224,16 +246,16 @@ export const itemsKept = (assembly: Assembly, items: PartItems): PartItems =>
   Object.fromEntries(Object.entries(items).filter(([id]) => id in assembly.parts));
 
 /**
- * The regression corpus that property tests iterate instead of seeds: every fixture that
- * `applies` to the property (default: all but the `broken-*` fixtures, which exist to break a
- * rule) plus every published design.
+ * The regression corpus that property tests iterate instead of seeds: every published design plus every
+ * fixture that `applies` to the property (default: none, as the fixtures left are the `broken-*` inputs,
+ * which exist to break a rule).
  */
 export const loadCorpus = (
   applies: (fixture: Assembly) => boolean = (a) => !a.name.startsWith('broken-'),
 ): CorpusEntry[] => [
   ...loadFixtures()
     .filter(applies)
-    .map((assembly) => ({ label: `fixture ${assembly.name}`, assembly, items: {} })),
+    .map((assembly) => ({ label: `broken input ${assembly.name}`, assembly, items: {} })),
   ...loadDesigns(),
 ];
 

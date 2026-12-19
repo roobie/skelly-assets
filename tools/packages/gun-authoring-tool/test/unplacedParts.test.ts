@@ -4,7 +4,7 @@ import type { Assembly } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadFixtures, type MutableAssembly, variant } from './helpers.ts';
+import { designVariant, loadArchetypes, loadFixtures, type MutableAssembly } from './helpers.ts';
 import { runSweeps, sweepGroup } from './sweeps.ts';
 
 const ALL_RULES = [...CORE_RULES, ...(gunDomain.rules ?? [])];
@@ -89,7 +89,7 @@ const defineRuleChecks = (resolvedVariants: ResolvedVariant[]): void => {
 };
 
 const cutOffHandguard = () =>
-  variant('archetype-ar-free-float', (x) => {
+  designVariant('archetype-ar-free-float', (x) => {
     x.connections = x.connections.filter((c) => !(touches(c.from, 'handguard') || touches(c.to, 'handguard')));
   });
 
@@ -101,13 +101,13 @@ describe('rules on assemblies with unplaced parts', () => {
   });
 
   it('validate() does not throw when a pistol part is wired to a missing port', () => {
-    const a = variant('archetype-pistol', (x) => {
+    const a = designVariant('archetype-pistol', (x) => {
       x.connections[0]!.to = `${x.connections[0]!.to.split('.')[0]}.no-such-port`;
     });
     expect(() => validate(a, gunDomain)).not.toThrow();
   });
 
-  const fixtures = loadFixtures();
+  const fixtures = [...loadFixtures(), ...loadArchetypes()];
   const sampled = fixtures.flatMap((fixture) => brokenVariants(fixture, true));
 
   it('samples one fixture variant for every unplaced-part cause', () => {

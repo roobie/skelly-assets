@@ -8,9 +8,9 @@ import { GUN_ANCHOR_POLICY, selectGunAnchors } from '../src/gun/anchors.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FAMILIES } from '../src/gun/parts.ts';
 import { ak } from '../src/gun/templates.ts';
-import { loadCorpus, loadFixture } from './helpers.ts';
+import { loadCorpus, loadDesignAssembly } from './helpers.ts';
 
-const akFixture = loadFixture('archetype-ak');
+const akFixture = loadDesignAssembly('archetype-ak');
 const akWithDevice = (style: string) => ({
   ...akFixture,
   parts: { ...akFixture.parts, 'muzzle-device': { family: 'ak-muzzle-device', params: { style } } },

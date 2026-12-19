@@ -2,7 +2,7 @@ import type { Assembly } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import { describe, expect, it } from 'vitest';
 import { gunDomain } from '../src/gun/domain.ts';
-import { loadFixture, variant } from './helpers.ts';
+import { designVariant, loadFixture, variant } from './helpers.ts';
 
 const ARCHETYPE = 'archetype-anti-materiel';
 const failures = (assembly: Assembly) => validate(assembly, gunDomain).issues;
@@ -17,7 +17,7 @@ describe('shroud-fit', () => {
   });
 
   it('fails a shroud that stops too near the muzzle for the brake to sit on a free barrel', () => {
-    const assembly = variant(ARCHETYPE, (draft) => {
+    const assembly = designVariant(ARCHETYPE, (draft) => {
       draft.parts.barrel!.params!.length = 'S';
     });
     const issue = failures(assembly).find(({ rule }) => rule === 'shroud-fit');
@@ -33,7 +33,7 @@ describe('bipod-ground-clearance', () => {
   });
 
   it('judges the legs by their reach, not by the pose the model shows', () => {
-    const shortFolded = variant(ARCHETYPE, (draft) => {
+    const shortFolded = designVariant(ARCHETYPE, (draft) => {
       Object.assign(draft.parts.bipod!.params!, { legs: 'S', pose: 'folded' });
     });
     expect(failedRules(shortFolded)).toEqual(['bipod-ground-clearance']);
@@ -49,7 +49,7 @@ describe('bipod-ground-clearance', () => {
 
 describe('bipod and magazine', () => {
   it('sweeps the long legs of a short shroud through the magazine', () => {
-    const assembly = variant(ARCHETYPE, (draft) => {
+    const assembly = designVariant(ARCHETYPE, (draft) => {
       draft.parts.shroud!.params!.length = 'S';
       draft.parts.bipod!.params!.legs = 'L';
     });
@@ -59,7 +59,7 @@ describe('bipod and magazine', () => {
   });
 
   it('lets the tightest pairing a template offers swing clear: an M shroud with L legs', () => {
-    const assembly = variant(ARCHETYPE, (draft) => {
+    const assembly = designVariant(ARCHETYPE, (draft) => {
       draft.parts.shroud!.params!.length = 'M';
       draft.parts.bipod!.params!.legs = 'L';
     });

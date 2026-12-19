@@ -45,6 +45,7 @@ import { uToMm } from '../src/gun/units.ts';
 import { loadCartridgeFile } from './ammoHelpers.ts';
 import { type ReadGlb, readGlb } from './glbReader.ts';
 import {
+  designVariant,
   expectWatertightMesh,
   LINE_HALF_THICKNESS,
   loadCorpus,
@@ -52,7 +53,6 @@ import {
   motionOf,
   partTriangles,
   segmentBox,
-  variant,
 } from './helpers.ts';
 import { sweepGroup } from './sweeps.ts';
 
@@ -1044,7 +1044,7 @@ describe('glb export: errors', () => {
   const ar = design('archetype-ar');
   const resolved = resolve(ar, gunDomain);
   it('returns structure-issues for a structurally broken assembly', () => {
-    const broken = variant('archetype-ar', (a) => {
+    const broken = designVariant('archetype-ar', (a) => {
       a.connections.push({ from: 'receiver.nope', to: 'grip.top' });
     });
     const result = exportGunGlb(broken, ASSET, { appearanceProfile: 'ar' });

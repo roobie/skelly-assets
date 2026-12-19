@@ -1,7 +1,8 @@
 import { hasOverrides, type Overrides, serializeOverrides } from '@skelly/tool-ui/param-panel';
 
 type AssemblySelection =
-  | { readonly kind: 'fixture'; readonly name: string }
+  | { readonly kind: 'design'; readonly name: string }
+  | { readonly kind: 'broken'; readonly name: string }
   | { readonly kind: 'generated' }
   | { readonly kind: 'upload' };
 
@@ -21,8 +22,8 @@ export const setModelQuery = (params: URLSearchParams, model: ShareModelQuery): 
   } else if (model.assembly.kind === 'generated') {
     params.set('template', model.template);
     params.set('seed', model.seed);
-  } else if (model.assembly.kind === 'fixture') {
-    params.set('fixture', model.assembly.name);
+  } else if (model.assembly.kind === 'broken') {
+    params.set('broken', model.assembly.name);
   }
   if (hasOverrides(model.overrides)) {
     params.set('set', serializeOverrides(model.overrides));

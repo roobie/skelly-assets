@@ -7,7 +7,7 @@ import { parseCartridgeJson } from '../src/ammo/parseCartridge.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FILE_FROM_GUNGEN, toFileAxes } from '../src/gun/exportFrame.ts';
 import { readGlb } from './glbReader.ts';
-import { cartridgeText, designText, exportDesignText, loadFixture } from './helpers.ts';
+import { cartridgeText, designText, exportDesignText, loadDesignAssembly } from './helpers.ts';
 import { modelIssues, parseModel } from './modelSchema.ts';
 
 const exported = exportDesignText(designText('archetype-revolver'), {
@@ -19,7 +19,7 @@ if (!exported.ok) {
 }
 const metadata = exported.modelEntry.gun.revolver!;
 const glb = readGlb(exported.glb);
-const resolved = resolve(loadFixture('archetype-revolver'), gunDomain);
+const resolved = resolve(loadDesignAssembly('archetype-revolver'), gunDomain);
 /** The metadata is written in the file's axes; the assembly checks read it back into gungen's. */
 const toGungen = (value: readonly number[]): Vec3 => toFileAxes(value as unknown as Vec3, transpose(FILE_FROM_GUNGEN));
 const vec = (value: readonly number[]) => new Vector3(value[0], value[1], value[2]);

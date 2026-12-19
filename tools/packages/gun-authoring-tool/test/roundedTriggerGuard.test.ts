@@ -13,7 +13,7 @@ import {
 } from '../src/gun/roundedTriggerGuard.ts';
 import { triggerGuard } from '../src/gun/rules.ts';
 import { TRIGGER_BLADE, type TriggerGuardDimensions } from '../src/gun/triggerGuards.ts';
-import { loadFixture } from './helpers.ts';
+import { loadDesignAssembly } from './helpers.ts';
 
 const dimensions: TriggerGuardDimensions = {
   wallU: 0.6,
@@ -66,7 +66,7 @@ const fixture = (rear: TriggerGuardDimensions['rear'] = 'open') => {
   };
   const port = FAMILIES.lower!.build({ layout: 'ak' }).ports.find(({ id }) => id === 'grip')!;
   const resolved: Resolved = {
-    assembly: loadFixture('archetype-ak'),
+    assembly: loadDesignAssembly('archetype-ak'),
     domain: gunDomain,
     defs: new Map([
       ['lower', lower],

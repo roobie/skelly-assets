@@ -17,12 +17,17 @@ import { GUN_PALETTE } from '../src/gun/palette.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { GUN_UNITS } from '../src/gun/units.ts';
 import { buildLayers, disposeGroup } from '../src/viewer/scene.ts';
-import { loadFixture, strokeOf } from './helpers.ts';
+import { loadDesignAssembly, strokeOf } from './helpers.ts';
 
 describe('viewer geometry', () => {
   // Builds viewer representations for the authored design corpus.
   it('defaults to archetype finishes and preserves role colours as a geometry-check mode', () => {
-    const report = validate(loadFixture('archetype-ar'), gunDomain);
+    // The design's parts name finishes of their own; the context's finish is what applies to an assembly that names none.
+    const unfinished = loadDesignAssembly('archetype-ar');
+    for (const part of Object.values(unfinished.parts)) {
+      delete part.appearance;
+    }
+    const report = validate(unfinished, gunDomain);
     const finish = buildLayers(report, [], 'finish', { appearanceProfile: 'ar' });
     const override = buildLayers(report, [], 'finish', {
       appearanceProfile: 'ar',
@@ -134,7 +139,7 @@ describe('viewer geometry', () => {
   });
 
   it('renders a view-only pump action-open pose by moving the carrier and forend together', () => {
-    const report = validate(loadFixture('archetype-pump-shotgun'), gunDomain);
+    const report = validate(loadDesignAssembly('archetype-pump-shotgun'), gunDomain);
     const [travel] = strokeOf(report.resolved, 'bolt-carrier');
     const offsets = new Map<string, Vec3>([
       ['bolt-carrier', [-travel, 0, 0]],

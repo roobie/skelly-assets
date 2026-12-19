@@ -14,7 +14,7 @@ import { GUN_PLATFORMS } from '../src/gun/platforms.ts';
 import type { PrefabCatalogue } from '../src/gun/prefabs.ts';
 import { ar, TEMPLATES } from '../src/gun/templates.ts';
 import { createEditorState, editorStateFromDesign, saveDesign } from '../src/viewer/designEditor.ts';
-import { exportDesignText, loadFixture } from './helpers.ts';
+import { exportDesignText, loadDesignAssembly, loadFixture } from './helpers.ts';
 import { PART_FIXTURE_ITEMS, partFixtureCatalogue } from './partFixture.ts';
 
 /** A test catalogue; the real content belongs to 3.1. Two revisions of one id coexist. */
@@ -304,7 +304,7 @@ describe('loadDesign: finish validation', () => {
     if (!template) {
       throw new Error('AK template is missing');
     }
-    const state = createEditorState(template, loadFixture('archetype-ak'));
+    const state = createEditorState(template, loadDesignAssembly('archetype-ak'));
     expect(state.calibre).toBeUndefined();
     const saved = saveDesign(state, gunDomain);
     expect(saved.ok).toBe(true);
@@ -434,15 +434,13 @@ describe('loadDesign: change policy', () => {
         barrel: { ...family, params: { ...family.params, length: { ...family.params.length, default: 'L' } } },
       },
     };
-    const fixture = loadFixture('archetype-ar');
-    const handguard = fixture.parts.handguard!;
     const design = makeDesign({
       assembly: {
-        ...fixture,
+        ...baseAssembly,
         parts: {
-          ...fixture.parts,
+          ...baseAssembly.parts,
           barrel: { family: 'barrel' },
-          handguard: { ...handguard, params: { ...handguard.params, mount: 'clamped' } },
+          handguard: { family: 'handguard', params: { layout: 'ar', mount: 'clamped' } },
         },
       },
     });
