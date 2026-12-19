@@ -15,3 +15,15 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["tools/**", "site/**", "docs/**", ".github/**", ".agents/**", ".claude/skills", "README.md", "LICENSE", "REUSE.toml", ".gitignore"]
 SPDX-FileCopyrightText = "Björn Roberg"
 SPDX-License-Identifier = "EUPL-1.2"
+
+# mobgen's reference figures sit beside the scripts that measure them, inside `tools/**`; later annotations override
+# earlier ones, so these carve-outs must stay below it.
+[[annotations]]
+path = "tools/packages/mobgen/reference/human_male.blend"
+SPDX-FileCopyrightText = "VideroBoy"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "tools/packages/mobgen/reference/fgc_skeleton.blend"
+SPDX-FileCopyrightText = "Gord Goodwin"
+SPDX-License-Identifier = "CC0-1.0"
