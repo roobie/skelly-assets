@@ -1,15 +1,10 @@
 import { SurfaceSchema } from '@skelly/surfaces/schema';
 import {
   check,
-  finite,
   type InferOutput,
-  maxValue,
-  minValue,
   nonEmpty,
-  number,
   optional,
   parse,
-  picklist,
   pipe,
   record,
   strictObject,
@@ -19,35 +14,11 @@ import {
 } from 'valibot';
 import content from '../../../../models/finishes.json' with { type: 'json' };
 import paintAreas from '../../../../models/paint-areas.json' with { type: 'json' };
+import { FabricSchema, Fraction } from './fabricSchema.ts';
 
-const Fraction = pipe(number(), finite(), minValue(0), maxValue(1));
+export { FABRIC_KINDS } from './fabricSchema.ts';
+
 const Colour = tuple([Fraction, Fraction, Fraction]);
-const Metres = pipe(
-  number(),
-  finite(),
-  check((metres) => metres > 0, 'must be a positive length in metres'),
-);
-
-/** The surface patterns a renderer draws a fabric finish's grain with, one per kind of cloth, hide or rubber. */
-export const FABRIC_KINDS = ['woven', 'twill', 'knit', 'felt', 'leather', 'rubber'] as const;
-
-/**
- * A finish's fabric grain, drawn by the renderer over its flat colour in the model's own axes, since the export
- * carries no texture coordinates. The why is in `docs/decisions/0013-fabric-finishes.md`, "Decision".
- */
-const FabricSchema = strictObject({
-  kind: picklist(FABRIC_KINDS),
-  /** The pattern's repeat, such as one thread or one knit loop, in metres. */
-  grain: Metres,
-  /** How far the grain tilts the surface's normal, as a share of the strongest relief a renderer draws. */
-  relief: Fraction,
-  /** How far each thread or cell's lightness strays from the colour, as a share of it. */
-  noise: Fraction,
-  /** How much darker the cloth falls in its folds, as a share of the colour. */
-  crease: Fraction,
-  /** The folds' size in metres. */
-  fold: Metres,
-});
 
 const FinishSchema = pipe(
   strictObject({

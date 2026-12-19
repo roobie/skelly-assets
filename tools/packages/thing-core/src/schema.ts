@@ -24,18 +24,18 @@ import {
   tuple,
 } from 'valibot';
 import { BuildingReaderSchema } from './building.ts';
+import { CoversSchema, LabelSchema, SoleLiftSchema, SURFACE_ENTRIES } from './modelFields.ts';
 import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
-import { Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
+import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
+export { MANIFEST_FORMAT_VERSION } from './manifestFormat.ts';
+export { ManifestSchema } from './manifestSchema.ts';
 export { MotionSchema, OpenAngleSchema, StopsSchema } from './motionSchema.ts';
-export { Name } from './schemaPrimitives.ts';
+export { ID_PATTERN, Id, Name } from './schemaPrimitives.ts';
 export { ModelPointSchema };
 
-const dotOf = (a: readonly number[], b: readonly number[]) => a.reduce((sum, value, axis) => sum + value * b[axis]!, 0);
-export const ID_PATTERN = /^[a-z0-9_]+$/;
 const CALIBRE_ID_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
-export const Id = pipe(string(), regex(ID_PATTERN, 'must be lowercase letters, digits and _'));
 export const CalibreId = pipe(string(), regex(CALIBRE_ID_PATTERN, 'must be a cartridge-data id'));
 
 export { type FirearmPrimitives, firearmModelSchema } from './firearmModelSchema.ts';
@@ -169,17 +169,6 @@ export const ModelPartFields = strictObject({
 });
 export const ModelPartSchema = pipe(ModelPartFields, ballastAddsUp());
 
-/**
- * A flat rectangle on a model's surface: its centre, the way it faces, the way its top points, and its width across
- * and height along that top in metres.
- */
-const surfaceEntries = {
-  at: ModelPointSchema,
-  normal: UnitVectorSchema,
-  up: UnitVectorSchema,
-  size: tuple([pipe(number(), finite(), minValue(0)), pipe(number(), finite(), minValue(0))]),
-};
-
 /** A stowage port's frame: its origin, x along its normal, y along its up and z = normal × up. */
 const StowageFrameSchema = pipe(
   strictObject({ position: ModelPointSchema, normal: UnitVectorSchema, up: UnitVectorSchema }),
@@ -276,22 +265,8 @@ export const NeutralModelSchema = strictObject({
   emissiveMaterial: optional(pipe(string(), nonEmpty('must not be empty'))),
   /** Finish slots a host repaints on its copy; the GLB marks their materials `paintable` in their extras. */
   paintable: optional(pipe(array(Id), nonEmpty('lists no slot'))),
-  /**
-   * The doll parts, or pieces of the part a worn shell is drawn on, that a consumer stops drawing while the shell is
-   * worn: skin lying flush under a shell would show through it.
-   */
-  covers: optional(
-    pipe(
-      array(Id),
-      nonEmpty('covers nothing'),
-      check((ids) => new Set(ids).size === ids.length, 'covers one twice'),
-    ),
-  ),
-  /**
-   * On footwear, how far in metres its sole stands the bare foot above the ground: the sole lies under the foot, so a
-   * consumer stands the figure that wears it that much higher, by the largest lift among what it wears.
-   */
-  soleLift: optional(PositiveSchema),
+  covers: optional(CoversSchema),
+  soleLift: optional(SoleLiftSchema),
   /**
    * Where the hand holds the model, and the XYZ Euler turn in degrees that carries the file's axes onto the held axes,
    * working end +z and up +y, so a model that faces its working end forward needs none.
@@ -326,20 +301,11 @@ export const NeutralModelSchema = strictObject({
   /** The screen of an item that shows something. */
   display: optional(
     pipe(
-      strictObject(surfaceEntries),
+      strictObject(SURFACE_ENTRIES),
       check(({ normal, up }) => Math.abs(dotOf(normal, up)) <= 1e-6, 'display up must be across its normal'),
     ),
   ),
-  /**
-   * What is printed on a packaged item and where: the consumer draws the text itself, so the GLB stays free of
-   * baked lettering and a relabel never changes the model's bytes.
-   */
-  label: optional(
-    pipe(
-      strictObject({ ...surfaceEntries, text: Name }),
-      check(({ normal, up }) => Math.abs(dotOf(normal, up)) <= 1e-6, 'label up must be across its normal'),
-    ),
-  ),
+  label: optional(LabelSchema),
 });
 
 export const modelSchema = <const Packs extends ObjectEntries>(packs: Packs) => {
@@ -351,7 +317,6 @@ export const modelSchema = <const Packs extends ObjectEntries>(packs: Packs) => 
   return strictObject({ ...NeutralModelSchema.entries, ...packs });
 };
 
-type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 export type NeutralModel = DeepReadonly<InferOutput<typeof NeutralModelSchema>>;
 export type ModelParts = NonNullable<NeutralModel['parts']>;
 export type ModelBox = DeepReadonly<InferOutput<typeof ModelBoxSchema>>;
