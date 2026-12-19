@@ -40,9 +40,10 @@ pieces do not enclose. See `tools/restPoke.mjs`.
 
 The probe samples the doll's whole surface for each garment, which is minutes of work over the catalogue, too slow
 for a test but a small part of a clean build, and needless when nothing it reads has changed. It is therefore cached
-by its task, as the swing check is (`docs/decisions/0016-swing-check.md`): the doll's and the pieces' GLBs and
-declarations, the dressing, the rig and the checker's code. A key made from what was built rather than from the
-sources' rows holds whatever path built them, and a change to a model's code that leaves its GLB alone costs no probe.
+by its task and a fingerprint of the checker's code and the Node version, as the swing check is
+(`docs/decisions/0016-swing-check.md`); the task holds the doll's and the pieces' GLBs and declarations and the
+dressing with its rig. A key made from what was built rather than from the sources' rows holds whatever path built
+them, and a change to a model's code that leaves its GLB alone costs no probe.
 
 The cover check of decision 12 (`tools/dollRig.mjs`, `coverGaps`) runs in the same probe and is kept in the same
 entry. It reads exactly what the probe reads, so it needs no key of its own, and it was most of the showcase's build,
