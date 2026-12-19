@@ -176,9 +176,10 @@ components, never tagged, so no curated term can disagree with the model; see `t
 
 Use `manifest.json` as the consumer-facing file authority, not a parallel list in documentation; see
 `tools/manifest.mjs`, `buildManifest`, `mobManifest` and `soundManifest`. Credits come from `REUSE.toml` through
-`tools/manifest.mjs`, `readCredits`. Nothing sits flat beside the manifest, so every file belongs to a pack a
-consumer can choose to bundle. CI holds every build to its manifest and to the declared packs before it is
-shown or released; see `tools/check-built.mjs` and `tools/manifest.mjs`, `treeDifferences`.
+`tools/manifest.mjs`, `readCredits`. Only its JSON Schema, `manifest.schema.json`, sits flat beside the manifest, so
+every other file belongs to a pack a consumer can choose to bundle. CI holds every build to its manifest and to the
+declared packs before it is shown or released; see `tools/check-built.mjs` and `tools/manifest.mjs`,
+`treeDifferences`.
 
 Renaming or merging a released model id adds the old id to `models/renames.json`, pointing at its current id, and
 repoints any entry that named it, so a consumer's saved ids keep resolving after it moves its pin. The build refuses
@@ -241,10 +242,10 @@ sound's origin.
 ## Using the assets
 
 Fetch a pinned release rather than building or tracking this repository: from a `v*` release, download
-`manifest.json` and the `<packId>.tar.gz` of each pack you bundle. Each archive holds its pack's tree under
-`<packId>/`, and every manifest path is logical under its pack, so the archives unpacked side by side form the
-same tree for every consumer. Pinning a tag gives you immutable bytes that only change when you move the pin;
-fetching per pack keeps sharing a capability rather than an obligation to take the whole library.
+`manifest.json`, its `manifest.schema.json` and the `<packId>.tar.gz` of each pack you bundle. Each archive holds its
+pack's tree under `<packId>/`, and every manifest path is logical under its pack, so the archives unpacked side by
+side form the same tree for every consumer. Pinning a tag gives you immutable bytes that only change when you move
+the pin; fetching per pack keeps sharing a capability rather than an obligation to take the whole library.
 
 When you move the pin, read the upgrade steps for each release you cross. A `Drop` step names a model that
 has no successor, so remove or replace references to it. For renamed or merged models, the target release’s
@@ -263,9 +264,13 @@ and a vehicle site's `openings` binds each to the closure that shuts it; what an
 it is in `docs/decisions/0028-vehicle-openings.md`.
 
 `manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
-shape and says on each field what it means. Its `formatVersion`, which `MANIFEST_FORMAT_VERSION` from the same export
-names, rises only when that shape changes, so a consumer validates the manifest it fetched and refuses one of a version
-it does not know.
+shape and says on each field what it means, and every release ships the same as `manifest.schema.json`, a JSON Schema
+(draft-07), so a consumer holding only release files can validate with any JSON Schema validator. Its `formatVersion`,
+which `MANIFEST_FORMAT_VERSION` from the same export names, rises only when that shape changes, so a consumer validates
+the manifest it fetched and refuses one of a version it does not know. The JSON Schema checks structure only: the rules
+between fields, for example that a volume comes with a mass, that `covers` appears once, that vectors are unit vectors
+and that lengths are positive, are enforced when the manifest is built, since JSON Schema cannot express them, and
+appear in the file as `$comment`s.
 
 A consumer that builds against this repository's sources, as skelly does, relies only on the paths
 `tools/consumerPaths.mjs` lists, which says how they are held.
