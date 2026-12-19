@@ -310,8 +310,8 @@ it('rejects options not taken by the selected exporter', () => {
 it.for([
   {
     kind: 'design',
-    source: 'models/guns/designs/archetype-ar.json',
-    files: ['models/guns/designs/archetype-ar.json'],
+    source: 'models/guns/designs/ar15-carbine-free-float.json',
+    files: ['models/guns/designs/ar15-carbine-free-float.json', 'models/guns/cartridges/5.56x45.json'],
   },
   {
     kind: 'cartridge',
@@ -338,6 +338,30 @@ it.for([
     for (const file of files) writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}\n`);
     expect(JSON.stringify(loaded!.inputs?.())).toBe(before);
     for (const file of files) expect(before).toContain(JSON.stringify(readFileSync(join(REPO_ROOT, file), 'utf8')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("a design's key holds the text of the cartridge its calibre names", () => {
+  const root = mkdtempSync(join(tmpdir(), 'gun-calibre-'));
+  try {
+    const design = 'models/guns/designs/ar15-carbine-free-float.json';
+    const cartridge = 'models/guns/cartridges/5.56x45.json';
+    for (const file of [design, cartridge]) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      cpSync(join(REPO_ROOT, file), join(root, file));
+    }
+    const keyed = () =>
+      JSON.stringify(
+        loadExportRecipe(
+          [{ id: 'fixture', title: 'Fixture', kind: 'design', source: design, voxel }],
+          root,
+        )[0]!.inputs?.(),
+      );
+    const before = keyed();
+    writeFileSync(join(root, cartridge), `${readFileSync(join(root, cartridge), 'utf8')}\n`);
+    expect(keyed()).not.toBe(before);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

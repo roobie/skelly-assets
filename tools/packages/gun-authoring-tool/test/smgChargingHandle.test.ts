@@ -3,13 +3,12 @@ import { resolve } from '@skelly/construct/assembly/resolve.ts';
 import { length } from '@skelly/construct/foundation/math.ts';
 import { penetrationWorld, worldSolid } from '@skelly/construct/shapes/geometry.ts';
 import { describe, expect, it } from 'vitest';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { resolveGunAction } from '../src/gun/actionDescription.ts';
 import { clockOf } from '../src/gun/actionMotion.ts';
 import { advanceCycleClock, cycleMotion, sweepMovingPart } from '../src/gun/cycle.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { sweepStops } from '../src/gun/stopSweep.ts';
-import { designText, loadCorpus } from './helpers.ts';
+import { designText, exportDesignText, loadCorpus } from './helpers.ts';
 
 const smgCases = loadCorpus().filter(({ label }) => label.includes('smg'));
 
@@ -46,7 +45,7 @@ describe('SMG charging handle', () => {
   });
 
   it('exports the handle as a stroke then a turn, with the notch as a stop no timeline goes to', () => {
-    const exported = exportFileText(designText('compact-smg'), {
+    const exported = exportDesignText(designText('compact-smg'), {
       id: 'compact_smg',
       file: 'assets/models/compact-smg.glb',
     });

@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS } from '../src/cli/content.ts';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { designAppearance, loadGunDesign } from '../src/gun/designLoader.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { GUN_APPEARANCE } from '../src/gun/palette.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { editorStateFromDesign, saveDesign } from '../src/viewer/designEditor.ts';
+import { exportDesignText } from './helpers.ts';
 
 const designText = (name: string) => readFileSync(join(DESIGNS, `${name}.json`), 'utf8');
 const withFields = (name: string, fields: Record<string, unknown>) =>
@@ -20,7 +20,7 @@ interface Marked {
 }
 /** The extras of each material of an exported file. */
 const materialsOf = (text: string): { readonly marks: readonly Marked[]; readonly paintable: unknown } => {
-  const exported = exportFileText(text, { id: 'gun', file: 'assets/models/gun.glb' }, {});
+  const exported = exportDesignText(text, { id: 'gun', file: 'assets/models/gun.glb' }, {});
   if (!exported.ok) {
     throw new Error(exported.message);
   }
@@ -100,7 +100,7 @@ describe('a gun design declares paintable finish slots', () => {
 
   it('refuses to export a slot that colours no surface of the gun', () => {
     const text = withFields('archetype-pistol', { paintable: ['furniture'] });
-    const exported = exportFileText(text, { id: 'gun', file: 'assets/models/gun.glb' }, {});
+    const exported = exportDesignText(text, { id: 'gun', file: 'assets/models/gun.glb' }, {});
     expect(exported.ok).toBe(false);
     if (!exported.ok) {
       expect(exported.message).toContain('paintable slot furniture colours no surface of the gun');

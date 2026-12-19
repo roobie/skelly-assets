@@ -3,30 +3,41 @@ import { join } from 'node:path';
 import { calibreSlug } from '../ammo/calibreSlug.ts';
 import type { Cartridge } from '../ammo/cartridge.ts';
 import { formatCartridgeParseError, parseCartridgeJson } from '../ammo/parseCartridge.ts';
-import { CARTRIDGES } from './content.ts';
+import { CARTRIDGE_FOLDER, REPO_ROOT } from './content.ts';
 
 export type ReadCartridgeResult =
   | { readonly ok: true; readonly cartridge?: Cartridge }
   | { readonly ok: false; readonly message: string };
 
-export const readCartridge = (id: string | undefined): ReadCartridgeResult => {
-  if (id === undefined) {
-    return { ok: true };
-  }
+export type CartridgeTextResult =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly message: string };
+
+/** The text of the cartridge file `id` names under the repository at `root`, which a caller keys and parses. */
+export const readCartridgeText = (id: string, root = REPO_ROOT): CartridgeTextResult => {
   try {
     calibreSlug(id);
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) };
   }
-  let text: string;
   try {
-    text = readFileSync(join(CARTRIDGES, `${id}.json`), 'utf8');
+    return { ok: true, text: readFileSync(join(root, CARTRIDGE_FOLDER, `${id}.json`), 'utf8') };
   } catch {
     return { ok: false, message: `no cartridge data with id ${JSON.stringify(id)}` };
   }
+};
+
+export const parseCartridgeText = (text: string): ReadCartridgeResult => {
   const parsed = parseCartridgeJson(text);
-  if (!parsed.ok) {
-    return { ok: false, message: formatCartridgeParseError(parsed.error) };
+  return parsed.ok
+    ? { ok: true, cartridge: parsed.cartridge }
+    : { ok: false, message: formatCartridgeParseError(parsed.error) };
+};
+
+export const readCartridge = (id: string | undefined, root = REPO_ROOT): ReadCartridgeResult => {
+  if (id === undefined) {
+    return { ok: true };
   }
-  return { ok: true, cartridge: parsed.cartridge };
+  const found = readCartridgeText(id, root);
+  return found.ok ? parseCartridgeText(found.text) : found;
 };

@@ -19,11 +19,20 @@ import { PART_CATALOGUE } from '../gun/catalogue.ts';
 import type { DeadvoxModelEntry } from '../gun/exportGlb.ts';
 import { exportMagazineGlb, magazinePrefab } from '../gun/magazineExport.ts';
 import { REPO_ROOT } from './content.ts';
-import { exportFileText } from './exportFile.ts';
+import { calibreOf, exportFileText } from './exportFile.ts';
 import { exportPartItem } from './exportPart.ts';
+import { readCartridgeText } from './readCartridge.ts';
 
-/** A cartridge file's text, as the cartridge kinds read it: the one value the row's export and its cache key share. */
+/** The text of a file a row names, under the repository root: what the row's export is handed and its key is made of. */
 const textAt = (source: string, root: string) => readFileSync(resolve(root, source), 'utf8');
+/** The text of the cartridge a design names as its calibre, read the way a file a row names is. */
+const cartridgeTextOf = (calibre: string, root: string) => {
+  const found = readCartridgeText(calibre, root);
+  if (!found.ok) {
+    throw new Error(`calibre: ${found.message}`);
+  }
+  return found.text;
+};
 const cartridgeOf = (text: string) => {
   const parsed = parseCartridgeJson(text);
   if (!parsed.ok) {
@@ -32,25 +41,29 @@ const cartridgeOf = (text: string) => {
   return parsed.cartridge;
 };
 
-// Each kind reads what its row names outside the row, files by the path the row gives under the repository root, and
-// only here: the export is handed that text and the cache keys by it, so neither can differ from the other. The data
-// the code itself imports is the driver's to key, since it is the same for every row.
+// Each kind reads the files its row names, and the cartridge a design's calibre names, once and only here: the export is
+// handed that text and the cache keys by it, so neither can differ from the other. What the code imports is the
+// driver's to key, since it is the same for every row.
 const kindsAt = (root: string) => ({
   design: keyedKind(
     (row: Row) => {
       parse(strictObject({}), optionsFor(row));
-      return textAt(row.source, root);
+      const text = textAt(row.source, root);
+      const calibre = calibreOf(text);
+      return { text, cartridgeText: calibre === undefined ? undefined : cartridgeTextOf(calibre, root) };
     },
-    (row, text) => () => {
-      const result = exportFileText(text, assetFor(row), {}, voxelFor(row));
-      if (!result.ok) {
-        throw new Error(result.message);
-      }
-      if (result.warnings.length > 0) {
-        throw new Error(result.warnings.join('\n'));
-      }
-      return result;
-    },
+    (row, { text, cartridgeText }) =>
+      () => {
+        const cartridge = cartridgeText === undefined ? undefined : cartridgeOf(cartridgeText);
+        const result = exportFileText(text, assetFor(row), cartridge && { cartridge }, voxelFor(row));
+        if (!result.ok) {
+          throw new Error(result.message);
+        }
+        if (result.warnings.length > 0) {
+          throw new Error(result.warnings.join('\n'));
+        }
+        return result;
+      },
   ),
   cartridge: keyedKind(
     (row: Row) => ({

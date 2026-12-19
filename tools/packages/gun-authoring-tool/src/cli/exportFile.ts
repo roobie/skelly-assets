@@ -7,7 +7,6 @@ import { GUN_APPEARANCE } from '../gun/palette.ts';
 import type { PartItems } from '../gun/physical.ts';
 import type { PlatformChoice } from '../gun/platforms.ts';
 import { TEMPLATES } from '../gun/templates.ts';
-import { readCartridge } from './readCartridge.ts';
 
 /** Canonical fixture identities supply appearance independently from their mechanical templates. */
 const FIXTURE_APPEARANCE: Readonly<Record<string, AppearanceContext>> = Object.fromEntries(
@@ -137,7 +136,16 @@ const readAssembly = (text: string): ReadAssemblyResult => {
   return isRecord(raw) && 'format' in raw ? readDesignAssembly(text) : readFixtureAssembly(text, raw);
 };
 
-/** Turns a design or fixture file's text into the `.glb` bytes and the deadvox model entry. */
+/** The cartridge id a design or fixture file's text names, for the caller to read the cartridge by. */
+export const calibreOf = (text: string): string | undefined => {
+  const read = readAssembly(text);
+  return 'message' in read ? undefined : read.calibre;
+};
+
+/**
+ * Turns a design or fixture file's text into the `.glb` bytes and the deadvox model entry. A file that names a calibre
+ * is exported with the cartridge in `metadata`, which the caller reads (see `calibreOf`): this reads no file.
+ */
 export const exportFileText = (
   text: string,
   asset: GlbAssetIdentity,
@@ -154,14 +162,11 @@ export const exportFileText = (
       message: `design calibre ${JSON.stringify(read.calibre)} does not match supplied cartridge ${JSON.stringify(metadata.cartridge.id)}`,
     };
   }
-  const cartridgeResult = readCartridge(read.calibre);
-  if (!cartridgeResult.ok) {
-    return { ok: false, message: `calibre: ${cartridgeResult.message}` };
+  if (read.calibre !== undefined && metadata.cartridge === undefined) {
+    return { ok: false, message: `calibre: no cartridge supplied for ${JSON.stringify(read.calibre)}` };
   }
-  const exportMetadata =
-    metadata.cartridge || !cartridgeResult.cartridge ? metadata : { ...metadata, cartridge: cartridgeResult.cartridge };
   const result = exportGunGlb(read.assembly, asset, read.appearance, {
-    ...exportMetadata,
+    ...metadata,
     includeAttachmentCompatibility: true,
     ...voxel,
     ...(read.excludedAttachments === undefined ? {} : { excludedAttachments: read.excludedAttachments }),

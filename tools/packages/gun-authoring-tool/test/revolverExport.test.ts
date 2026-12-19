@@ -4,14 +4,13 @@ import { localSolidBounds, penetrationWorld, worldSolid } from '@skelly/construc
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { parseCartridgeJson } from '../src/ammo/parseCartridge.ts';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { FILE_FROM_GUNGEN, toFileAxes } from '../src/gun/exportFrame.ts';
 import { readGlb } from './glbReader.ts';
-import { cartridgeText, designText, loadFixture } from './helpers.ts';
+import { cartridgeText, designText, exportDesignText, loadFixture } from './helpers.ts';
 import { modelIssues, parseModel } from './modelSchema.ts';
 
-const exported = exportFileText(designText('archetype-revolver'), {
+const exported = exportDesignText(designText('archetype-revolver'), {
   id: 'fixture_revolver',
   file: 'assets/models/fixture_revolver.glb',
 });

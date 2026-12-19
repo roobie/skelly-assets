@@ -6,7 +6,7 @@ import { modelEntryJson } from '@skelly/thing-export/files.ts';
 import { recipeVoxel } from '@skelly/thing-export/recipe.ts';
 import type { DeadvoxModelFile } from '../gun/exportGlb.ts';
 import gunVoxel from '../gun/gunVoxel.json' with { type: 'json' };
-import { type ExportFileResult, exportFileText } from './exportFile.ts';
+import { calibreOf, type ExportFileResult, exportFileText } from './exportFile.ts';
 import { readCartridge } from './readCartridge.ts';
 
 const USAGE =
@@ -26,9 +26,17 @@ export const runExport = (args: string[], log: Pick<Console, 'log' | 'warn' | 'e
   const out = flag(args, '--out') ?? '.';
   const entryOut = flag(args, '--entry-out') ?? out;
   const id = flag(args, '--id') ?? basename(input, '.json').replaceAll('-', '_');
-  const cartridgeResult = readCartridge(flag(args, '--calibre'));
+  // The calibre a design names is read like the flag's, since the export reads no cartridge of its own.
+  let text: string;
+  try {
+    text = readFileSync(input, 'utf8');
+  } catch (error) {
+    log.error(`FAIL ${input}: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+  const cartridgeResult = readCartridge(flag(args, '--calibre') ?? calibreOf(text));
   if (!cartridgeResult.ok) {
-    log.error(`FAIL --calibre: ${cartridgeResult.message}`);
+    log.error(`FAIL calibre: ${cartridgeResult.message}`);
     return 2;
   }
   // The exporter throws where the voxels cannot draw what a design asks for, such as a sight notch narrower than the
@@ -36,7 +44,7 @@ export const runExport = (args: string[], log: Pick<Console, 'log' | 'warn' | 'e
   let result: ExportFileResult;
   try {
     result = exportFileText(
-      readFileSync(input, 'utf8'),
+      text,
       {
         id,
         file: `assets/models/${id}.glb` as DeadvoxModelFile,

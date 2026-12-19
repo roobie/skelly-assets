@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS } from '../src/cli/content.ts';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { PART_CATALOGUE } from '../src/gun/catalogue.ts';
 import { loadGunDesign } from '../src/gun/designLoader.ts';
+import { exportDesignText } from './helpers.ts';
 
 const curated = readdirSync(DESIGNS)
   .filter((file) => file.endsWith('.json') && !file.startsWith('look-'))
@@ -16,7 +16,7 @@ const curated = readdirSync(DESIGNS)
       throw new Error(`${file}: ${loaded.error.message}`);
     }
     const id = file.slice(0, -'.json'.length).replaceAll('-', '_');
-    const exported = exportFileText(text, { id, file: `assets/models/${id}.glb` }, {});
+    const exported = exportDesignText(text, { id, file: `assets/models/${id}.glb` }, {});
     if (!exported.ok) {
       throw new Error(`${file}: ${exported.message}`);
     }

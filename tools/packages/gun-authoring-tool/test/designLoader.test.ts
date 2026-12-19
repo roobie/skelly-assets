@@ -4,7 +4,6 @@ import type { Assembly, Domain } from '@skelly/construct/assembly/schema.ts';
 import type { Template } from '@skelly/construct/assembly/template.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import { describe, expect, it } from 'vitest';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { AK_MAGAZINE_VARIANT_BY_CALIBRE } from '../src/gun/akMagazineCalibre.ts';
 import { ATTACHMENT_IDS } from '../src/gun/attachments.ts';
 import { type GunDesign, loadGunDesign, loadGunDesignValue } from '../src/gun/designLoader.ts';
@@ -15,7 +14,7 @@ import { GUN_PLATFORMS } from '../src/gun/platforms.ts';
 import type { PrefabCatalogue } from '../src/gun/prefabs.ts';
 import { ar, TEMPLATES } from '../src/gun/templates.ts';
 import { createEditorState, editorStateFromDesign, saveDesign } from '../src/viewer/designEditor.ts';
-import { loadFixture } from './helpers.ts';
+import { exportDesignText, loadFixture } from './helpers.ts';
 import { PART_FIXTURE_ITEMS, partFixtureCatalogue } from './partFixture.ts';
 
 /** A test catalogue; the real content belongs to 3.1. Two revisions of one id coexist. */
@@ -313,7 +312,7 @@ describe('loadDesign: finish validation', () => {
       return;
     }
     expect(saved.design.calibre).toBeUndefined();
-    const exported = exportFileText(saved.text, {
+    const exported = exportDesignText(saved.text, {
       id: 'curated-ak-74',
       file: 'assets/models/curated-ak-74.glb',
     });
@@ -385,7 +384,7 @@ const mappedCalibreCase = (
   const invalid = load(makeDesign({ template: 'ak', assembly: wrongAssembly, calibre }), { template });
   const slug = calibre.replaceAll('.', '_');
   const exportResult = invalid.ok
-    ? exportFileText(JSON.stringify(invalid.design), {
+    ? exportDesignText(JSON.stringify(invalid.design), {
         id: `invalid-ak-${slug}`,
         file: `assets/models/invalid-ak-${slug}.glb`,
       })

@@ -380,7 +380,24 @@ test('the mob and gun exports are keyed by the data they import, so no folder na
   const mobs = closure([join(tools, 'mobs.mjs')]);
   for (const file of ['models/mobs/acidTemplate.json', 'models/mobs/walker/walker.json'])
     assert.ok(mobs.has(join(repo, file)), file);
-  const guns = closure([join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts')]);
+  const guns = closure([
+    join(tools, 'packages/thing-export/src/files.ts'),
+    join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts'),
+  ]);
   for (const file of ['models/guns/tables/physical.json', 'models/finishes.json'])
     assert.ok(guns.has(join(repo, file)), file);
+  const things = closure([
+    join(tools, 'packages/thing-export/src/files.ts'),
+    join(tools, 'packages/thing-authoring-tool/src/exports.ts'),
+  ]);
+  assert.ok(things.has(join(repo, 'models/finishes.json')), 'the materials a thing draws are keyed by its code');
+  // A gun export reads no file of its own, since what a row reads is handed to it and keyed (exportRecipe.ts, keyedKind);
+  // a module that reads one is a read the key does not see unless it is among the loader's.
+  const readers = [...guns].filter((file) =>
+    /\b(?:readFileSync|readdirSync|existsSync|statSync)\b/.test(readFileSync(file, 'utf8')),
+  );
+  assert.deepEqual(readers.map((file) => relative(tools, file)).sort(), [
+    'packages/gun-authoring-tool/src/cli/exportRecipe.ts',
+    'packages/gun-authoring-tool/src/cli/readCartridge.ts',
+  ]);
 });

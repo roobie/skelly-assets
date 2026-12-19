@@ -7,6 +7,8 @@ import { worldBox } from '@skelly/construct/shapes/geometry.ts';
 import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Motion } from '@skelly/motion/motion';
 import { CARTRIDGES, DESIGNS } from '../src/cli/content.ts';
+import { calibreOf, type ExportFileResult, exportFileText } from '../src/cli/exportFile.ts';
+import { readCartridge } from '../src/cli/readCartridge.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { loadGunDesign } from '../src/gun/designLoader.ts';
 import type { PartItems } from '../src/gun/physical.ts';
@@ -19,6 +21,23 @@ const FIXTURES = join(import.meta.dirname, '..', 'fixtures');
 export const designText = (name: string): string => readFileSync(join(DESIGNS, `${name}.json`), 'utf8');
 /** A cartridge data file's text, by its id. */
 export const cartridgeText = (id: string): string => readFileSync(join(CARTRIDGES, `${id}.json`), 'utf8');
+
+/** `exportFileText` with the cartridge the file's calibre names, as the export command reads it. */
+export const exportDesignText = (
+  ...[text, asset, metadata = {}, voxel]: Parameters<typeof exportFileText>
+): ExportFileResult => {
+  const calibre = metadata.cartridge === undefined ? calibreOf(text) : undefined;
+  const found = readCartridge(calibre);
+  if (!found.ok) {
+    return { ok: false, message: `calibre: ${found.message}` };
+  }
+  return exportFileText(
+    text,
+    asset,
+    found.cartridge === undefined ? metadata : { ...metadata, cartridge: found.cartridge },
+    voxel,
+  );
+};
 
 export const expectWatertightMesh = (mesh: TriangleMesh, label = 'mesh'): number => {
   const weld = (index: number): string =>
