@@ -107,12 +107,11 @@ export const keyedTask = (task) =>
 const taskHash = (task, checker) =>
   createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
 
-// The pokes and cover gaps of every fitted garment among `models` ({ id, tags }) on every doll, by doll
-// then garment (`probeGarment`): from the cache folder when a garment's task and the checker are as they were, else
-// probed on worker threads, one garment each, and kept. `modelOf(id)` gives a model's { glb, entry }, its GLB and model
-// entry, from a built tree or as generated. With `shard`, only that shard of the garments is probed, so CI can spread a
-// clean build's probes over runners like its models (tools/stages.mjs). `used` holds the keys of every garment's probe, which
-// a walk over every garment keeps.
+// The pokes and cover gaps of every fitted garment among `models` ({ id, tags }) on every doll, by doll then garment
+// (`probeGarment`): from the cache folder when a garment's task and the checker are as they were, else probed on worker
+// threads, one garment each, and kept. `modelOf(id)` gives a generated model's { glb, entry }, its GLB and model entry.
+// With `shard`, only that shard of the garments is probed, so CI can spread a clean build's probes over runners like
+// its models (tools/stages.mjs). `used` holds the keys of every garment's probe, which a walk over every garment keeps.
 /** @typedef {{ models: readonly DressModel[]; modelOf: (id: string) => Promise<ModelFiles> }} GeneratedModels */
 /** @typedef {Record<string, Record<string, GarmentProbe>>} RestResults each garment's probe, by doll then garment */
 /**
