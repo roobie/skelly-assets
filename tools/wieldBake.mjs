@@ -10,7 +10,7 @@
 /** @import { BuiltRig } from './dollRig.mjs' */
 /** @import { Gait, Walk } from './gait.mjs' */
 /** @import { Sockets, Weapon } from './wields.mjs' */
-import { decodeFrame, easingOf } from '../site/clipFrames.mjs';
+import { decodeFrame } from '../site/clipFrames.mjs';
 import {
   AXES,
   add,
@@ -34,7 +34,19 @@ import {
 import { lookup } from '../site/lookup.mjs';
 import { compilePose, frameAngles } from '../site/poseFile.mjs';
 import { armSwing, askedClamps, framePhase, walkAngles, walkLoop } from './gait.mjs';
-import { boneIn, lookAt, posedAt, r4, round4, shoulderOf, shoulderPoints, standing, unitQuat } from './keyFrames.mjs';
+import {
+  boneIn,
+  keyedFrames,
+  lerpV,
+  lookAt,
+  posedAt,
+  r4,
+  round4,
+  shoulderOf,
+  shoulderPoints,
+  standing,
+  unitQuat,
+} from './keyFrames.mjs';
 
 // What the wields' content files give (models/poses/wields, models/poses/guns), as the bake reads it.
 
@@ -210,13 +222,6 @@ export const graspOf = ({ grip, slant }) => ({
 
 // ---- key frames ----
 
-/**
- * @param {Vec3} a
- * @param {Vec3} b
- * @param {number} w
- * @returns {Vec3}
- */
-const lerpV = (a, b, w) => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
 /**
  * @template V, R
  * @param {Readonly<Record<string, V>>} object
@@ -582,15 +587,8 @@ function classClips(rig, wields, gait, name, cls, carried, meshOf) {
   for (const [strike, spec] of Object.entries(cls.strikes ?? {})) {
     const clip = clipName(name, 'strike', strike);
     const moves = strikeMoves(wields, spec);
-    const keys = moves.map(({ key }) => (key ? compileKey(keyOf(spec, key)) : guard));
-    const count = Math.max(2, Math.round(spec.seconds * wields.framesPerSecond) + 1);
-    const baked = Array.from({ length: count }, (_, k) => {
-      const at = k / (count - 1);
-      const i = moves.slice(0, -1).findLastIndex(({ at: from }) => from <= at);
-      const [from, to, a, b] = [moves[i], moves[i + 1], keys[i], keys[i + 1]];
-      if (!from || !to || !a || !b) throw new Error(`${clip}: no key frames about ${at} of the strike`);
-      return between(a, b, easingOf(to.easing, i)((at - from.at) / (to.at - from.at)));
-    });
+    const keys = moves.map((move) => ({ ...move, pose: move.key ? compileKey(keyOf(spec, move.key)) : guard }));
+    const baked = keyedFrames(spec, wields.framesPerSecond, keys, (a, b, w) => between(a.pose, b.pose, w));
     clips[clip] = {
       kind: 'pose',
       loop: false,

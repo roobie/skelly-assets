@@ -469,11 +469,15 @@ function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
   const drawing = drawerOf();
   /** @type {LookedView[]} */
   const directions = viewSet(views).map(([name, direction]) => [name, new THREE.Vector3(...direction)]);
-  const box = new THREE.Box3().setFromObject(obj);
-  const grid =
-    framed === obj
-      ? groundGrid(box, gridCell(Math.max(...box.getSize(new THREE.Vector3()).toArray())))
-      : new THREE.Group();
+  const whole = framed === obj;
+  // A figure off the ground, as a frame of a clip in the air is, is framed down to the ground and the grid drawn there,
+  // so it reads as in the air rather than as stood on the grid.
+  const figure = new THREE.Box3().setFromObject(obj);
+  const box = whole ? figure.clone().expandByPoint(new THREE.Vector3(figure.min.x, 0, figure.min.z)) : figure;
+  const grid = whole
+    ? groundGrid(box, gridCell(Math.max(...box.getSize(new THREE.Vector3()).toArray())))
+    : new THREE.Group();
+  const aimed = box.min.y < figure.min.y ? spanning(box) : framed;
   const { tile, g } = startTile(size, 2, 2);
   /** @type {Set<THREE.Object3D>} */
   const kept = new Set();
@@ -488,13 +492,25 @@ function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
   });
   drawing.stage.add(obj);
   directions.forEach((view, i) => {
-    drawView(drawing, g, framed, grid, view, (i % 2) * size, Math.floor(i / 2) * size, size);
+    drawView(drawing, g, aimed, grid, view, (i % 2) * size, Math.floor(i / 2) * size, size);
   });
   drawing.stage.remove(obj);
   for (const o of hidden) o.visible = true;
   ruleAt(g, { x: size }, tile.height);
   ruleAt(g, { y: size }, tile.width);
   return tile.toDataURL('image/png');
+}
+
+/**
+ * An unseen box filling `box`, for a camera to frame.
+ * @param {THREE.Box3} box
+ */
+function spanning(box) {
+  const size = box.getSize(new THREE.Vector3());
+  const span = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z));
+  box.getCenter(span.position);
+  span.updateMatrixWorld();
+  return span;
 }
 
 // The figure's eyes, the rig's `eye` from the head's joint, where the poses aim the look from, looking the way the head

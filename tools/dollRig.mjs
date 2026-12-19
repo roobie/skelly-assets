@@ -5,7 +5,7 @@
 // probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The export of
 // each doll's rig for a game is tools/dollRigExport.mjs.
 /** @import { Mat3, Transform, Vec3 } from './packages/construct/src/foundation/math.ts' */
-/** @import { Bone, Quat } from '../site/kinematics.mjs' */
+/** @import { Angles, Bone, Quat } from '../site/kinematics.mjs' */
 /** @import { HandShape } from '../site/fingers.mjs' */
 /** @import { Rest, RestPiece } from '../site/clearance.mjs' */
 /** @import { Box, Doll, DollDressing, DollSite, PartMesh, PieceSite, Quaternion, Worn, WornSite } from './dress.mjs' */
@@ -28,7 +28,7 @@ import {
   transpose,
 } from '../site/kinematics.mjs';
 import { corners, exactBound, isPieceSite, pointAt, wornCopies } from './dress.mjs';
-import { r4, unitQuat } from './keyFrames.mjs';
+import { boneIn, r4, unitQuat } from './keyFrames.mjs';
 
 /** @typedef {NonNullable<Bone['limits']>} Limits A bone's range in degrees [min, max] on each joint axis. */
 /**
@@ -178,6 +178,46 @@ const mirroredSense = (flexAxis, name) => {
   throw new Error(
     `rig: bone ${name} flexes about ${flexAxis.map((a) => a.toFixed(3)).join(',')}, neither along x nor square to it, so its mirrored copy cannot share its limits`,
   );
+};
+
+/**
+ * `angles` mirrored across the figure's middle: each bone turned as its counterpart across the figure was, mirrored. A
+ * sided copy's angles run by its `sense` off the reference side's, so they carry across by both copies' senses. A bone
+ * in the middle is its own counterpart, and its joint frame mirrored is its own as a sided copy's is the reference's,
+ * so it takes the sense `mirroredSense` gives its flex axis in the doll.
+ * @param {BuiltRig} rig
+ * @param {Readonly<Record<string, Angles>>} angles
+ * @returns {Record<string, Angles>}
+ */
+export const mirroredAngles = (rig, angles) =>
+  Object.fromEntries(
+    Object.entries(angles).map(([id, turn]) => {
+      const [bone, other] = [boneIn(rig, id), boneIn(rig, otherSide(rig, id))];
+      const [flex, twist, abduct] =
+        bone === other
+          ? mirroredSense(bone.frame.x, id)
+          : [bone.sense[0] * other.sense[0], bone.sense[1] * other.sense[1], bone.sense[2] * other.sense[2]];
+      /** @type {Angles} */
+      const mirrored = [turn[0] * flex, turn[1] * twist, turn[2] * abduct];
+      return [other.id, mirrored];
+    }),
+  );
+
+/**
+ * The bone across the figure from `id`, named by the suffixes the rig names its sides by: `id` itself for one in the
+ * middle.
+ * @param {BuiltRig} rig
+ * @param {string} id
+ */
+export const otherSide = (rig, id) => {
+  const { side } = boneIn(rig, id).bind;
+  const suffix = rig.boneSuffix[side];
+  if (suffix === undefined) return id;
+  const others = Object.entries(rig.boneSuffix).filter(([name]) => name !== side);
+  const [other] = others;
+  if (!other || others.length > 1) throw new Error(`rig: ${id} has no one side across the figure from it`);
+  if (!id.endsWith(suffix)) throw new Error(`rig: ${id} is on the ${side} but does not end in ${suffix}`);
+  return boneIn(rig, `${id.slice(0, id.length - suffix.length)}${other[1]}`).id;
 };
 
 // A bone runs along a direction its flex axis leaves a joint frame about: not nothing, and not the flex axis itself.
@@ -477,6 +517,7 @@ export function dollRig(doll, dressing) {
     clips: content.clips,
     eye: content.eye,
     presets: content.presets ?? {},
+    boneSuffix,
     bones: ordered.map(({ along, flexAxis, pole, at, worn: wearing, nodeRotation, ...bone }) => {
       // A bone with one child ends at that child's joint; otherwise it runs along its rest direction to its part's far face.
       const own = ordered.filter((other) => other.parent === bone.id);
