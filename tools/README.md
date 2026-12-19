@@ -300,11 +300,17 @@ The doll is a named target, since a second body should be a record and not a sec
 second doll, and one set of garments for both, is in `../docs/decisions/0023-ual-doll.md`. Each doll is a
 record in `../models/dolls/<id>/doll.libsonnet`, listed in `../models/dressing.libsonnet`; the build, the checks and
 `dollRigExport.mjs`'s `exportDollRigs` take the dressing as one doll wears it (`dress.mjs`, `dollDressing`) and run for every
-doll, and the manifest's `dolls` names each one's rig file. A garment's pieces are fitted to the player and checked on
-every doll, so the checks run each garment on each doll, and the rest-poke allowances name the doll they were judged
-on. What is still the player's alone, named so in the code (`PLAYER`) and not left to a first doll, is the baked wields
-and locomotion, the press check, the head-band fit and the showcase's whole worn view, because their content was worked
-out on the player's body, and the names in a garment's `wornOn` and `covers`, which are the player's parts and regions on every doll: each doll's rig says in its bones' `bind.wears` which bone answers to a name, where a piece rests on it and what the piece hides there. A limb a doll rests
+doll, and the manifest's `dolls` names each one's rig file. The rig file also states where the doll looks from, `eye`, a
+point `at` on a named `bone`, because a game seats a first-person camera there and would otherwise derive it from a part
+model's anchors, each consumer its own way. `at` is in the bone's node frame, as `bind.rest` is, so a camera node under
+the bone's node takes it as its translation; the authoring eye runs from the joint along the model's axes, which a node
+turned off them does not share (`dollRig.mjs`, `eyeInNode`). A doll with no face to look from, UAL's, has none. A
+garment's pieces are fitted to the player and checked on every doll, so the checks run each garment on each doll, and
+the rest-poke allowances name the doll they were judged on. What is still the player's alone, named so in the code
+(`PLAYER`) and not left to a first doll, is the baked wields and locomotion, the press check, the head-band fit and the
+showcase's whole worn view, because their content was worked out on the player's body, and the names in a garment's
+`wornOn` and `covers`, which are the player's parts and regions on every doll: each doll's rig says in its bones'
+`bind.wears` which bone answers to a name, where a piece rests on it and what the piece hides there. A limb a doll rests
 turned, such as a T-pose arm, is a `turn` on its site in the record and not a turn inside the model, so the models
 stay authored hanging as `docs/decisions/0008-dressing.md` has them. A limb may hang on another limb's anchor, and
 then takes that limb's turn before its own: the thumb is such a limb on the arm, hung from its hand's thumb root and

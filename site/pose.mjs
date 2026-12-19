@@ -502,7 +502,9 @@ function drawTile(obj, size, views, { framed = obj, shown = [obj] } = {}) {
 /** @param {PosedFigure} figure */
 function eyesOf(figure) {
   const { joint } = valueFor(figure.bones, 'head', 'bone');
-  const eye = joint.localToWorld(new THREE.Vector3(...figure.rig.eye));
+  const { eye: seat } = figure.rig;
+  if (seat?.bone !== 'head') throw new Error('rig: the figure has no eyes on its head to look from');
+  const eye = joint.localToWorld(new THREE.Vector3(...seat.at));
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(joint.getWorldQuaternion(new THREE.Quaternion()));
   return { eye, forward, head: joint };
 }

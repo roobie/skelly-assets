@@ -39,7 +39,7 @@ const rig = {
     },
   },
 };
-/** @param {Pick<DollRecord, 'pack' | 'rigPath' | 'bust' | 'limbs'>} extra */
+/** @param {Pick<DollRecord, 'pack' | 'rigPath' | 'bust' | 'limbs'> & { rig?: object }} extra */
 const toy = (extra) => ({
   sides: ['right', 'left'],
   mirrored: 'left',
@@ -59,6 +59,7 @@ const dressing = {
       rigPath: 'motions/b.rig.json',
       bust: 'b_bust',
       limbs: [{ name: 'arm', model: 'b_arm', anchor: 'shoulder' }],
+      rig: { ...rig, eye: { bone: 'spine', at: [0, 0.4, 0.1] } },
     }),
   },
 };
@@ -114,6 +115,14 @@ test("each doll's rig is written at its own path, with the models of its own par
   const spine = bones.find(({ id }) => id === 'spine');
   assert.ok(spine, 'the puppet rig has a spine');
   assert.equal(spine.bind.model, 'b_bust');
+});
+
+test("a doll's eye is written as a point on its bone, and a doll without one writes none", () => {
+  const { files } = exportDollRigs(built, manifest, root);
+  /** @param {number} at */
+  const eyeOf = (at) => JSON.parse(readFileSync(join(built, itemAt(files, at)), 'utf8')).eye;
+  assert.equal(eyeOf(0), undefined);
+  assert.deepEqual(eyeOf(1), { bone: 'spine', at: [0, 0.4, 0.1] });
 });
 
 test('a doll record may not restate a field the dressing shares', () => {

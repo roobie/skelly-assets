@@ -52,6 +52,12 @@ import { r4, unitQuat } from './keyFrames.mjs';
  */
 /** @typedef {Readonly<Record<string, { parent: string | null; head: Vec3; rotation: Quaternion }>>} Skeleton */
 /**
+ * A point the figure looks from, on the bone that carries it: `at` runs from the bone's joint, along the model's axes.
+ * @typedef {object} Eye
+ * @property {string} bone
+ * @property {Vec3} at
+ */
+/**
  * A doll's rig content, models/dolls/<id>/rig.libsonnet.
  * @typedef {object} RigContent
  * @property {string} id
@@ -59,7 +65,7 @@ import { r4, unitQuat } from './keyFrames.mjs';
  * @property {string} root
  * @property {string} reference the side the limits are written for
  * @property {string} clips
- * @property {Vec3} eye
+ * @property {Eye} [eye] where the figure looks from, if it has a face to look from
  * @property {Readonly<Record<string, BoneSpec>>} bones
  * @property {Skeleton} [skeleton]
  * @property {Readonly<Record<string, HandShape>>} [presets]
@@ -264,6 +270,19 @@ export function restOffset({ at, mirror, turn }, head, nodeRotation) {
   };
 }
 
+/**
+ * The eye as a game seats it: a point under the bone's node, in the node's own frame (origin at the bone's head, axes
+ * `nodeRotation`), as `bind.rest` is, so a camera node child of the bone's node takes it as its translation. The
+ * authored eye runs along the model's axes, which a node turned off them does not share. Rounded as a seat is.
+ * @param {Eye} eye
+ * @param {Readonly<Quaternion>} nodeRotation the node's rest rotation, `bone.node.rotation`
+ * @returns {Eye}
+ */
+export const eyeInNode = ({ bone, at }, nodeRotation) => ({
+  bone,
+  at: r4(mulMV(transpose(quatToMat3(nodeRotation)), at)),
+});
+
 // How far a doll measured off a skeleton may seat a part or turn a node from the skeleton's rest: its rounding. The
 // derivation is exact, so a miss is a bug, which half a voxel would hide.
 const SKELETON_TOLERANCE = 1e-4;
@@ -448,6 +467,8 @@ export function dollRig(doll, dressing) {
   const ordered = parentsFirst(bones);
   if (content.skeleton) checkSkeleton(ordered, content.skeleton);
   const byId = new Map(ordered.map((bone) => [bone.id, bone]));
+  if (content.eye && !byId.has(content.eye.bone))
+    throw new Error(`rig: the eye is on ${content.eye.bone}, which is no bone`);
   return {
     id: content.id,
     revision: content.revision,
