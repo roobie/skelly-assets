@@ -2,10 +2,19 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 import type { NeutralModel } from '@skelly/thing-core/schema';
 // biome-ignore lint/correctness/noUnresolvedImports: EntryFiles is a JSDoc typedef, which TypeScript exports and Biome does not read.
 import { type EntryFiles, entryFolder } from '../../../entryFolder.mjs';
 import type { ModelExport, ModelPhysical, RecipeExport } from './recipe.ts';
+
+// What writes the stores an entry or a result lives in, which is this module and the entry folder it keeps them in.
+// Every key is made by codeFingerprint, so none can leave them out: a change to how an entry is stored or read would
+// otherwise serve entries stored the old way, wherever the code that made them imports no cache. The twin store is
+// written by the entry folder alone, and keys by its own digest (tools/sources.mjs), so this module is not in its key.
+const STORE_WRITERS = [import.meta.url, new URL('../../../entryFolder.mjs', import.meta.url).href].map((url) =>
+  fileURLToPath(url),
+);
 
 const SOURCE_FILE = /\.(ts|mjs|js)$/;
 const TEST_FILE = /\.test\.(ts|mjs|js)$/;
@@ -22,11 +31,11 @@ const filesUnder = (path: string, wanted: (name: string) => boolean): string[] =
       });
 
 /**
- * Hashes the generator code (directories and files) and the runtime that runs it, so a change to either misses every
- * entry. Only the source files of a folder count, since a row's own inputs carry the data its export reads; a file
- * named itself counts whatever it is, which is how the JSON a module imports reaches the key (importClosure.mjs).
- * `pins` are the lockfile entries of the packages the code imports, for a cache that keys by those and not by the
- * whole lockfile.
+ * Hashes the generator code (directories and files), the code that writes the stores and the runtime that runs them,
+ * so a change to any of them misses every entry. Only the source files of a folder count, since a row's own inputs
+ * carry the data its export reads; a file named itself counts whatever it is, which is how the JSON a module imports
+ * reaches the key (importClosure.mjs). `pins` are the lockfile entries of the packages the code imports, for a cache
+ * that keys by those and not by the whole lockfile.
  */
 export const codeFingerprint = (
   root: string,
@@ -34,10 +43,16 @@ export const codeFingerprint = (
   pins: Readonly<Record<string, unknown>> = {},
 ): string => {
   const hash = createHash('sha256').update(process.version).update('\0');
-  const files = code.flatMap((path) => filesUnder(join(root, path), (name) => SOURCE_FILE.test(name)));
-  for (const file of files.sort()) {
-    hash.update('code').update('\0').update(relative(root, file)).update('\0').update(readFileSync(file)).update('\0');
-  }
+  const add = (role: string, files: readonly string[]) => {
+    for (const file of [...files].sort()) {
+      hash.update(role).update('\0').update(relative(root, file)).update('\0').update(readFileSync(file)).update('\0');
+    }
+  };
+  add(
+    'code',
+    code.flatMap((path) => filesUnder(join(root, path), (name) => SOURCE_FILE.test(name))),
+  );
+  add('store', STORE_WRITERS);
   // A cache keyed by no package leaves the hash as it was, so adding the pins re-keys nothing else.
   if (Object.keys(pins).length > 0) hash.update('pins').update('\0').update(canonical(pins)).update('\0');
   return hash.digest('hex');

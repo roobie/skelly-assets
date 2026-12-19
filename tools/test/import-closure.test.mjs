@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
-import { test } from 'node:test';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { mock, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { closureCode, importClosure, pinnedClosure } from '../importClosure.mjs';
+import { closureCode, importClosure, pinnedClosure, specifiersOf } from '../importClosure.mjs';
 import { codeFingerprint } from '../packages/thing-export/src/cache.ts';
+import { pinnedFingerprint } from '../pinnedFingerprint.mjs';
 import { entryCode, recipeTools } from '../recipeTools.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
@@ -178,7 +180,7 @@ test('the swing check is keyed by the motion math and the model frame its sweeps
   const closure = closureOf('vehicleSweep.mjs');
   assert.ok(closure.includes('packages/motion/src/motion.ts'));
   assert.ok(closure.includes('../site/modelFrame.mjs'));
-  assert.ok(closure.includes('swingSweep.mjs'));
+  assert.ok(closure.includes('vehicleSweep.mjs'));
 });
 
 test('the overlap check is keyed by the vector math its solids are built on', () => {
@@ -257,7 +259,7 @@ test('a closure is keyed by the bytes of a JSON file its entry imports', () => {
       (folder) =>
         codeFingerprint(
           folder,
-          closureCode(folder, [join(folder, 'entry.mjs')]).filter((file) => file !== 'package-lock.json'),
+          closureCode(folder, [join(folder, 'entry.mjs')]).filter((file) => basename(file) !== 'package-lock.json'),
         ),
     );
   assert.notEqual(keyOfData('{"a":1}'), keyOfData('{"a":2}'));
@@ -405,7 +407,7 @@ test('the mob, gun and thing exports are keyed by their data, and a gun reads on
   assert.ok((await tool('thing')).has(join(repo, 'models/finishes.json')), 'the materials a thing draws');
   // A gun export reads no file of its own, since what a row reads is handed to it and keyed (exportRecipe.ts,
   // keyedKind); a module that reads one is a read the key does not see unless it is among the loader's. readCartridge
-  // takes the root it reads under, so no other module can read the repository's cartridges by a default.
+  // takes the root it reads under, and only the loader imports it, so no other module reads cartridges unkeyed.
   const loader = closure([join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts')]);
   const readers = [...loader].filter((file) =>
     /\b(?:readFileSync|readdirSync|existsSync|statSync)\b/.test(readFileSync(file, 'utf8')),
@@ -414,12 +416,62 @@ test('the mob, gun and thing exports are keyed by their data, and a gun reads on
     'packages/gun-authoring-tool/src/cli/exportRecipe.ts',
     'packages/gun-authoring-tool/src/cli/readCartridge.ts',
   ]);
+  const importers = [...loader].filter((file) =>
+    specifiersOf(file, readFileSync(file, 'utf8')).some((specifier) => /(?:^|\/)readCartridge\.ts$/.test(specifier)),
+  );
+  assert.deepEqual(
+    importers.map((file) => relative(tools, file)),
+    ['packages/gun-authoring-tool/src/cli/exportRecipe.ts'],
+  );
 });
 
-// The cache that stores an entry is imported by its writer as a type only, which no closure follows.
-test('every tool keys its entries by the cache that stores and reads them', async () => {
-  for (const owner of Object.values(await recipeTools())) {
-    const code = entryCode(owner.code ?? []);
-    for (const file of ['packages/thing-export/src/cache.ts', 'entryFolder.mjs']) assert.ok(code.includes(file), file);
+// What recipeTools.mjs imports and the key of an entry leaves out, each for a reason; a module it comes to import is
+// in the key unless it is named here, so a new import forces a decision.
+const NOT_KEYED_BY_ENTRY = {
+  'importClosure.mjs': 'it computes the key, and makes none of what the key is of',
+  'layout.mjs': 'it names where a tool writes, which no entry holds',
+  'packages/thing-export/src/cache.ts': 'codeFingerprint hashes it into every key itself, see the test below',
+  'packages/gun-authoring-tool/src/cli/exportRecipe.ts': "a tool's loader, keyed as its own code",
+  'packages/thing-authoring-tool/src/exports.ts': "a tool's loader, keyed as its own code",
+  'packages/thing-authoring-tool/src/cli/content.ts': 'read in the parent only, to hand a row its catalogue',
+};
+test('an entry is keyed by every module recipeTools imports, but the few named as not', async () => {
+  const file = join(tools, 'recipeTools.mjs');
+  const imported = specifiersOf(file, readFileSync(file, 'utf8'))
+    .filter((specifier) => specifier.startsWith('.'))
+    .map((specifier) => relative(tools, resolve(tools, specifier)));
+  const keyed = new Set(entryCode([]));
+  assert.deepEqual(
+    imported.filter((path) => !(path in NOT_KEYED_BY_ENTRY)).filter((path) => !keyed.has(path)),
+    [],
+  );
+  for (const path of Object.keys(NOT_KEYED_BY_ENTRY))
+    assert.ok(imported.includes(path), `${path} is no longer imported`);
+});
+
+// A store's format is written by the cache and the entry folder, and every key hashes them in, so no caller of
+// codeFingerprint can forget them: the exports', the mobs', and the wield, rest and swing checks'.
+test('every key holds the code that writes the stores', () => {
+  const writers = ['packages/thing-export/src/cache.ts', 'entryFolder.mjs'].map((path) => join(tools, path));
+  const keys = () => [
+    codeFingerprint(tools, []),
+    pinnedFingerprint(join(tools, 'wieldBake.mjs')),
+    pinnedFingerprint(join(tools, 'garmentProbe.mjs')),
+    pinnedFingerprint(join(tools, 'swingSweep.mjs')),
+  ];
+  const before = keys();
+  for (const writer of writers) {
+    const read = fs.readFileSync;
+    const edited = mock.method(fs, 'readFileSync', (/** @type {any} */ path, /** @type {any} */ ...rest) => {
+      const text = read(path, ...rest);
+      return path === writer ? `${text}\n// edited` : text;
+    });
+    syncBuiltinESMExports();
+    try {
+      keys().forEach((key, index) => assert.notEqual(key, before[index], `${relative(tools, writer)} #${index}`));
+    } finally {
+      edited.mock.restore();
+      syncBuiltinESMExports();
+    }
   }
 });

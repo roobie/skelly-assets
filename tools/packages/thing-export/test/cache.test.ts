@@ -134,7 +134,7 @@ describe('the code fingerprint', () => {
     ['source code', { 'src/a.ts': 'new code' }, true],
     ['a data file beside it', { 'src/a.json': 'new data' }, false],
     ['a test', { 'src/a.test.ts': 'new test', 'src/test/fixture.json': 'new fixture' }, false],
-  ])('changes with %s as declared', (_name, edit, changes) => {
+  ])('changes with %s only as declared', (_name, edit, changes) => {
     expect(fingerprint({ ...base, ...edit }) !== fingerprint(base)).toBe(changes);
   });
 

@@ -82,11 +82,11 @@ const loadRecipeTools = async () => {
   };
 };
 
-// What makes a row's entry beside its tool's loader: the writer that turns an export into a model's files, and the
-// cache that stores and reads the entries. The writer imports the cache as a type only, which a closure does not
-// follow, so the cache is named, or a change to the format of an entry would serve entries of the old one. This module
-// counts too, since its own closure is every tool's.
-const ENTRY_WRITERS = ['packages/thing-export/src/files.ts', 'packages/thing-export/src/cache.ts'];
+// What makes a row's entry beside its tool's loader: the writer that turns an export into a model's files. The cache
+// that stores the entries is in every key already (thing-export's cache.ts, codeFingerprint). This module's own file
+// counts too, but not its closure, which is every tool's. A test holds this list to what this module imports, so a
+// module that moves into the writer's work is not left out of the key.
+const ENTRY_WRITERS = ['packages/thing-export/src/files.ts'];
 const THIS_MODULE = 'recipeTools.mjs';
 
 /**
