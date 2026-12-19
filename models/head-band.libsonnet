@@ -44,9 +44,10 @@ local ringTop = playerRing.top;
 local ring = playerRing.rows;
 
 // The deadvox head frame's height in the bust model and its turn about y, and where the game wears each band-fitted
-// model in that frame. The turns are copied from the consumer, roobie/skelly: the frame's from
-// `packages/mods/skelly.body/figures-player.jsonnet`, `head`, and each model's `at` and `turn` from
-// `packages/mods/skelly.electric-power/electric-power-items.jsonnet`, `figureModels`.
+// model in that frame. The turns are copied from the consumer: the frame's from
+// https://github.com/roobie/skelly, `packages/mods/skelly.body/figures-player.jsonnet`, `head`, and each model's `at`
+// and `turn` from https://github.com/roobie/skelly, `packages/mods/skelly.electric-power/electric-power-items.jsonnet`,
+// `figureModels`.
 local frame = { height: crown + bust.neckOverlap + bust.headFrameRise, turn: 180 };
 local worn = {
   night_vision_goggles: { at: 0.04, turn: 180 },

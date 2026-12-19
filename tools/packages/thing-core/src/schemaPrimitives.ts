@@ -7,7 +7,6 @@ import { ModelPointSchema } from './modelPoint.ts';
 export const dotOf = (a: readonly number[], b: readonly number[]) =>
   a.reduce((sum, value, axis) => sum + value * b[axis]!, 0);
 
-export { ID_PATTERN };
 export const Id = pipe(string(), regex(ID_PATTERN, 'must be lowercase letters, digits and _'));
 export const Fraction = pipe(number(), finite(), minValue(0), maxValue(1));
 

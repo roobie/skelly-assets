@@ -176,10 +176,10 @@ components, never tagged, so no curated term can disagree with the model; see `t
 
 Use `manifest.json` as the consumer-facing file authority, not a parallel list in documentation; see
 `tools/manifest.mjs`, `buildManifest`, `mobManifest` and `soundManifest`. Credits come from `REUSE.toml` through
-`tools/manifest.mjs`, `readCredits`. Only its JSON Schema, `manifest.schema.json`, sits flat beside the manifest, so
-every other file belongs to a pack a consumer can choose to bundle. CI holds every build to its manifest and to the
-declared packs before it is shown or released; see `tools/check-built.mjs` and `tools/manifest.mjs`,
-`treeDifferences`.
+`tools/manifest.mjs`, `readCredits`. In the built tree only its JSON Schema, `manifest.schema.json`, sits flat beside
+the manifest, so every other file belongs to a pack a consumer can choose to bundle. CI holds every build to its
+manifest and to the declared packs before it is shown or released; see `tools/check-built.mjs` and
+`tools/manifest.mjs`, `treeDifferences`.
 
 Renaming or merging a released model id adds the old id to `models/renames.json`, pointing at its current id, and
 repoints any entry that named it, so a consumer's saved ids keep resolving after it moves its pin. The build refuses
@@ -242,10 +242,11 @@ sound's origin.
 ## Using the assets
 
 Fetch a pinned release rather than building or tracking this repository: from a `v*` release, download
-`manifest.json`, its `manifest.schema.json` and the `<packId>.tar.gz` of each pack you bundle. Each archive holds its
-pack's tree under `<packId>/`, and every manifest path is logical under its pack, so the archives unpacked side by
-side form the same tree for every consumer. Pinning a tag gives you immutable bytes that only change when you move
-the pin; fetching per pack keeps sharing a capability rather than an obligation to take the whole library.
+`manifest.json` and the `<packId>.tar.gz` of each pack you bundle, with the flat files a release carries beside them:
+`manifest.schema.json`, `renames.json`, `finishes.json` and `model-history.json`. Each archive holds its pack's tree
+under `<packId>/`, and every manifest path is logical under its pack, so the archives unpacked side by side form the
+same tree for every consumer. Pinning a tag gives you immutable bytes that only change when you move the pin; fetching
+per pack keeps sharing a capability rather than an obligation to take the whole library.
 
 When you move the pin, read the upgrade steps for each release you cross. A `Drop` step names a model that
 has no successor, so remove or replace references to it. For renamed or merged models, the target release’s

@@ -58,7 +58,11 @@ import { manifestTaxonomy } from './taxonomy.mjs';
 const repo = resolve(import.meta.dirname, '..');
 export const MANIFEST = 'manifest.json';
 export const MANIFEST_SCHEMA = 'manifest.schema.json';
-/** The files that sit flat beside the packs: the manifest, and the schema that checks it. */
+/**
+ * The files that sit flat beside the packs in a built tree: the manifest, and the schema that checks it. A release
+ * holds more: renames.json and finishes.json, which tools/pack-release.mjs derives from the manifest, and on a tag
+ * model-history.json (.github/workflows/assets.yml, `release`).
+ */
 export const FLAT_FILES = [MANIFEST, MANIFEST_SCHEMA];
 export const RENAMES = 'models/renames.json';
 const ANNOTATION_KEYS = /** @type {const} */ (['path', 'SPDX-FileCopyrightText', 'SPDX-License-Identifier']);

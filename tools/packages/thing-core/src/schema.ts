@@ -30,11 +30,12 @@ import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
 import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
+export { ID_PATTERN } from './idPattern.ts';
 export { MANIFEST_FORMAT_VERSION } from './manifestFormat.ts';
 export type { Manifest } from './manifestSchema.ts';
 export { ManifestSchema } from './manifestSchema.ts';
 export { MotionSchema, OpenAngleSchema, StopsSchema } from './motionSchema.ts';
-export { ID_PATTERN, Id, Name } from './schemaPrimitives.ts';
+export { Id, Name } from './schemaPrimitives.ts';
 export { ModelPointSchema };
 
 export const CalibreId = pipe(string(), regex(CALIBRE_ID_PATTERN, 'must be a cartridge-data id'));

@@ -157,7 +157,7 @@ test('a garment is probed on every doll', () => {
   assert.deepEqual(onToy, onPlayer);
 });
 
-test('a garment whose inputs are unchanged is not probed again', async () => {
+test('a garment whose task is unchanged is not probed again', async () => {
   assert.equal(probed.probed, 2);
   const again = await restPokeResults(generated, { root, cache, workers: 1 });
   assert.deepEqual(

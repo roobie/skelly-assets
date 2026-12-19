@@ -1,8 +1,8 @@
 // Packs a built tree into release assets: one <packId>.tar.gz per pack directory, holding <packId>/..., plus the
-// manifest and its schema beside them, so a consumer pinning a release fetches only the packs it bundles and checks
-// the manifest without this repository. The manifest's renames also ship alone as renames.json, so a consumer moving
-// its pin maps its saved ids without reading the whole manifest, and its finishes as finishes.json, so a consumer that
-// repaints vehicle parts at spawn bundles the library alone.
+// manifest and its schema beside them (a release workflow adds model-history.json on a tag), so a consumer pinning a
+// release fetches only the packs it bundles and checks the manifest without this repository. The manifest's renames
+// also ship alone as renames.json, so a consumer moving its pin maps its saved ids without reading the whole manifest,
+// and its finishes as finishes.json, so a consumer that repaints vehicle parts at spawn bundles the library alone.
 // The archives are reproducible: the same tree yields the same bytes whatever its file times, owners or modes, so a
 // rebuilt release can be compared with the one published. Needs GNU tar.
 // Usage: node tools/pack-release.mjs <built tree> <out dir>
@@ -39,7 +39,7 @@ export function packRelease(tree, out) {
     .map((entry) => entry.name);
   if (strays.length)
     throw new Error(
-      `only pack directories and ${FLAT_FILES.join(' and ')} belong in a release, found: ${strays.join(' ')}`,
+      `only pack directories and ${FLAT_FILES.join(' and ')} belong in a built tree, found: ${strays.join(' ')}`,
     );
   const { renames, finishes } = JSON.parse(readFileSync(join(tree, MANIFEST), 'utf8'));
   if (renames === undefined) throw new Error(`${MANIFEST} has no renames to release as ${RENAMES_ASSET}`);
