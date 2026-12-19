@@ -383,7 +383,8 @@ agents select skills by that field.
 
 The licence depends on the path; [`REUSE.toml`](REUSE.toml) states it for each one.
 
-- **Models and sounds, their sources and the built output** (`models/`, `built/`):
+- **Models and sounds, their sources and the built output** (`models/`, `built/`, and the built models copied into
+  `tools/test/fixtures/smooth-fit/` as test fixtures):
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). You may use, share and adapt them for
   non-commercial purposes, with attribution to Björn Roberg, and you must share adaptations under the same licence.
   For a commercial licence, contact the author.
