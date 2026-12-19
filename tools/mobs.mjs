@@ -104,11 +104,12 @@ const mobRoles = (inputs) => [
   ...mobFiles(inputs).map(([role]) => role),
   ...(inputs.severed === undefined ? [] : [CUTS_ROLE]),
 ];
+export const CACHE_FOLDER = 'mob';
 // A mob's entry is keyed by the code this module runs to bake it (tools/importClosure.mjs), which holds the generator
 // and the templates' data too, since the bake imports them as JSON; it reads nothing else whatever the row.
 /** @param {string} cache */
 export const mobStore = (cache) =>
-  entryStore(cache, 'mob', codeFingerprint(here, closureCode(here, [import.meta.filename])));
+  entryStore(cache, CACHE_FOLDER, codeFingerprint(here, closureCode(here, [import.meta.filename])));
 
 /**
  * The row's files as the store keeps them, baked and kept when it holds none.

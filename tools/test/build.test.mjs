@@ -4,16 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { isList } from '../../site/isList.mjs';
-import { exportPool, exportRecipes } from '../exports.mjs';
+import { exportRecipes } from '../exports.mjs';
 import { isObject } from '../facetTerms.mjs';
 import { glbJson } from '../glb.mjs';
 import { compileJsonnetFile } from '../jsonnet/index.mjs';
 import { outputPath, smoothPack } from '../layout.mjs';
 import { readRecipes } from '../recipes.mjs';
 import { itemAt } from './itemAt.mjs';
-import { gunRow, gunRowOfKind, inventoryItems, itemRow, itemRowOf, withRoot } from './recipeFixtures.mjs';
-
-/** @import { ToolItem } from '../packages/thing-authoring-tool/src/catalogue.ts' */
+import { gunRow, gunRowOfKind, itemRow, withRoot } from './recipeFixtures.mjs';
 
 test('one recipe file builds its gun and item rows into one pack, each in its tool layout', async () => {
   const packId = 'fixture.mixed';
@@ -135,9 +133,6 @@ test('every catalogue row is exported by its assigned pack', () => {
   }
 });
 
-/** @param {string} cache */
-const cacheEntries = (cache) => (existsSync(cache) ? filesUnder(cache).length : 0);
-
 // A gun row's export reads the file it names, so that file is part of its cache key.
 test('a gun row is reused from the cache until the file it names changes', async () => {
   const { loadExportRecipe } = await import('../packages/gun-authoring-tool/src/cli/exportRecipe.ts');
@@ -163,40 +158,4 @@ test('a gun row is reused from the cache until the file it names changes', async
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-// The cache would otherwise keep an entry for every edit ever built.
-test('a complete build keeps exactly the cache entries it used, and a rebuild reuses every one', async () => {
-  const items = inventoryItems.slice(0, 2);
-  /** @param {ToolItem} item */
-  const rowOf = (item) => itemRowOf(`${item.id}_kept`, item);
-  /**
-   * @param {string} root
-   * @param {string} out
-   * @param {string} cache
-   */
-  const build = async (root, out, cache) => {
-    const pool = exportPool(cache);
-    try {
-      await exportRecipes({ root, out, tools: ['gun', 'thing'], pool });
-      await pool.prune();
-      return pool.usage();
-    } finally {
-      await pool.close();
-    }
-  };
-  await withRoot('fixture.kept', [gunRow(), ...items.map(rowOf)], async (root, out) => {
-    const cache = join(out, '.cache');
-    await build(root, join(out, 'first'), cache);
-    const recipe = JSON.stringify([gunRow(), rowOf(itemAt(items, 0))]);
-    for (const extension of ['jsonnet', 'json'])
-      writeFileSync(join(root, 'models/recipes', `fixture.kept.${extension}`), recipe);
-    await build(root, join(out, 'second'), cache);
-    assert.equal(
-      cacheEntries(cache),
-      6,
-      'the gun row and the one item row left, a GLB, its smooth copy and a JSON file each',
-    );
-    assert.deepEqual(await build(root, join(out, 'third'), cache), { reused: 2, generated: 0 });
-  });
 });

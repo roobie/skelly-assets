@@ -89,26 +89,25 @@ export const keyedTask = (task) => JSON.stringify(task);
  */
 const taskHash = (task, checker) =>
   createHash('sha256').update(checker).update(keyedTask(task)).digest('hex').slice(0, 32);
-const CACHE_FOLDER = 'swing';
+export const CACHE_FOLDER = 'swing';
 
 // The sweeps of every vehicle with a moving part: from the cache folder when a vehicle's inputs and the checker are as
 // they were, else swept on worker threads, one vehicle each, and kept. Vehicles with the same inputs share one sweep.
 // `checker` is the fingerprint of the code that sweeps, which a test may change. With `shard`, only that shard of the
 // distinct sweeps is made, so CI can spread a clean build's sweeps over runners like its models (tools/stages.mjs).
-// With `prune`, entries no vehicle uses any more go, as a full build is the only run that knows them all.
+// `used` holds the keys of every vehicle's sweep, which a walk over every vehicle keeps.
 /**
  * @param {Pick<SitePieces, 'grain' | 'motions' | 'vehicles'>} data
  * @param {{
  *   cache?: string | undefined;
  *   workers?: number;
- *   prune?: boolean;
  *   shard?: Shard | undefined;
  *   checker?: string;
  * }} [options]
  */
 export async function swingResults(
   data,
-  { cache, workers = availableParallelism(), prune = false, shard, checker = checkerHash() } = {},
+  { cache, workers = availableParallelism(), shard, checker = checkerHash() } = {},
 ) {
   const tasks = sweepTasks(data);
   /** @type {ResultFolder<SweepResult> | undefined} */
@@ -144,14 +143,13 @@ export async function swingResults(
       await pool.close();
     }
   }
-  if (prune) folder?.prune(new Set(byHash.keys()));
   /** @type {Record<string, SweepResult>} */
   const results = {};
   for (const [hash, { vehicles }] of byHash) {
     const result = swept.get(hash);
     if (result !== undefined) for (const vehicle of vehicles) results[vehicle] = result;
   }
-  return { results, reused: mine.length - missing.length, swept: missing.length };
+  return { results, reused: mine.length - missing.length, swept: missing.length, used: new Set(byHash.keys()) };
 }
 
 /**

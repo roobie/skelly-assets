@@ -286,7 +286,7 @@ const HERE = import.meta.dirname;
 // The code a measure runs: this module's import closure. A cached measure is only as good as the code and the runtime
 // that made it.
 const measureHash = () => codeFingerprint(HERE, closureCode(HERE, [import.meta.filename]));
-const CACHE_FOLDER = 'overlap';
+export const CACHE_FOLDER = 'overlap';
 
 // The fields of a site `siteOverlaps` reads, which the key is made of and the type of what it is handed.
 const SITE_FIELDS = /** @type {const} */ (['id', 'part', 'grain', 'pieces']);
@@ -312,18 +312,16 @@ const taskHash = (task, measure) =>
 // else measured and kept, since measuring every vehicle is most of a warm build's report. Vehicles with the same sites
 // share one measure. `measure` is the fingerprint of the code that measures, which a test may change. With `shard`,
 // only that shard of the distinct measures is made, so CI can spread a clean build's measures over runners like its
-// models (tools/stages.mjs). With `prune`, entries no vehicle uses any more go, as only a run over every vehicle knows
-// them all.
+// models (tools/stages.mjs). `used` holds the keys of every vehicle's measure, which a walk over every vehicle keeps.
 /**
  * @param {Pick<SitePieces, 'grain' | 'vehicles'>} pieces
  * @param {{
  *   cache?: string | undefined;
- *   prune?: boolean;
  *   shard?: Shard | undefined;
  *   measure?: string;
  * }} [options]
  */
-export function overlapResults({ grain, vehicles }, { cache, prune = false, shard, measure = measureHash() } = {}) {
+export function overlapResults({ grain, vehicles }, { cache, shard, measure = measureHash() } = {}) {
   /** @type {ResultFolder<SiteOverlap[]> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
   /** @type {Map<string, { task: ReturnType<typeof measureTask>; vehicles: string[] }>} */
@@ -345,8 +343,7 @@ export function overlapResults({ grain, vehicles }, { cache, prune = false, shar
     } else reused++;
     for (const vehicle of sharing) results[vehicle] = overlaps;
   }
-  if (prune) folder?.prune(new Set(byHash.keys()));
-  return { results, reused, measured: mine.length - reused };
+  return { results, reused, measured: mine.length - reused, used: new Set(byHash.keys()) };
 }
 
 /**

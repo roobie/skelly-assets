@@ -22,10 +22,11 @@
 /** @import { swingResults } from './swingClearance.mjs' */
 /** @import { Vocabulary } from './taxonomy.mjs' */
 /** @import { BaseIssue } from 'valibot' */
-/** @import { bakeWields, WieldSets } from './wields.mjs' */
+/** @import { WieldBakes, WieldSets } from './wields.mjs' */
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { makeBuildDir } from './buildDir.mjs';
+import { entryFolder } from './entryFolder.mjs';
 import { shardUnits } from './generation.mjs';
 import { installJsonnetSources } from './sources.mjs';
 
@@ -44,7 +45,7 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {ReturnType<typeof generatedModels>} generated Every row's model as `modelOf` generates it, from the cache when it holds it.
  * @property {WieldSets} wieldSets
  * @property {RestResults} rest
- * @property {Awaited<ReturnType<typeof bakeWields>>} wieldBakes
+ * @property {WieldBakes} wieldBakes
  * @property {ReturnType<typeof sourceReport> & { vehicle: Omit<ReturnType<typeof vehicleVerdicts>, 'swing'> }} report The
  *   source report and the vehicles' verdicts.
  * @property {ReturnType<typeof vehicleVerdicts>['swing']} swingExports Each moving site's swing, for the placements output.
@@ -75,13 +76,14 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {string} root The repository, or a fixture's.
  * @property {string | undefined} out The tree a build writes, which a walk that writes none has not.
  * @property {string} cache The export cache folder; a walk given none runs over a scratch folder it deletes.
- * @property {boolean} prune Whether this walk saw every row, so a cache may drop the entries none of them used.
  * @property {ReadonlySet<string> | undefined} ids The ids a build by id builds.
  * @property {Shard | undefined} shard With one, a stage computes only its share and writes no tree file.
  * @property {(line: string) => void} log
  * @property {(line?: string) => void} fail Logs the line, if any, and fails the walk, which goes on.
- * @property {() => boolean} failed Whether the walk has failed so far.
  * @property {(cleanup: () => unknown) => void} onEnd Runs `cleanup` when the walk ends, last first.
+ * @property {(kind: string, keys: ReadonlySet<string>) => void} keep Reports the keys a stage used of the cache folder
+ *   `kind`; reports of one folder add up. A walk that saw every row and stayed green drops, from each folder some stage
+ *   reported, the entries none did, once it has ended; any other walk leaves the cache as it found it.
  */
 
 /**
@@ -209,9 +211,12 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ pieces }, { cache, shard, prune }) => ({
-      overlaps: (await import('./siteOverlap.mjs')).overlapResults(pieces, { cache, shard, prune }).results,
-    }),
+    run: async ({ pieces }, { cache, shard, keep }) => {
+      const { CACHE_FOLDER, overlapResults } = await import('./siteOverlap.mjs');
+      const { results, used } = overlapResults(pieces, { cache, shard });
+      keep(CACHE_FOLDER, used);
+      return { overlaps: results };
+    },
   }),
   stage({
     name: 'swing',
@@ -220,9 +225,12 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ pieces }, { cache, shard, prune }) => ({
-      swings: (await (await import('./swingClearance.mjs')).swingResults(pieces, { cache, shard, prune })).results,
-    }),
+    run: async ({ pieces }, { cache, shard, keep }) => {
+      const { CACHE_FOLDER, swingResults } = await import('./swingClearance.mjs');
+      const { results, used } = await swingResults(pieces, { cache, shard });
+      keep(CACHE_FOLDER, used);
+      return { swings: results };
+    },
   }),
   stage({
     name: 'sourceReport',
@@ -264,7 +272,7 @@ export const STAGES = [
     whole: false,
     cached: true,
     run: async (_, ctx) => {
-      const { root, cache, shard, ids, prune, log, fail } = ctx;
+      const { root, cache, shard, ids, log, fail, keep } = ctx;
       const [{ readMobRows }, mobs] = await Promise.all([import('./layout.mjs'), import('./mobs.mjs')]);
       const rows = readMobRows(root);
       const wanted = ids === undefined ? rows : rows.filter(({ id }) => ids.has(id));
@@ -289,8 +297,7 @@ export const STAGES = [
         log,
       });
       if (failed) fail();
-      // Only a build of every row knows the entries the next one reuses.
-      if (prune && !failed) store.prune(used);
+      keep(mobs.CACHE_FOLDER, used);
       log(mobs.mobCacheReport(reused, wanted.length));
       const { mobManifest } = await import('./manifest.mjs');
       const modelRecords = mobManifest(
@@ -324,7 +331,7 @@ export const STAGES = [
     },
   }),
   // The worker threads that generate the rows. What the cache did is reported when the walk ends, after the stages that
-  // read models have generated theirs, and only a green walk that ran every row drops the entries none of them used.
+  // read models have generated theirs, and so are the keys they used.
   stage({
     name: 'pool',
     takes: [],
@@ -332,13 +339,13 @@ export const STAGES = [
     adds: [],
     whole: false,
     cached: false,
-    run: async (_, { cache, log, onEnd, failed, prune }) => {
+    run: async (_, { cache, log, onEnd, keep }) => {
       const { cacheReport, exportPool } = await import('./exports.mjs');
       const pool = exportPool(cache);
       onEnd(() => pool.close());
       onEnd(() => log(cacheReport(pool.usage())));
       onEnd(async () => {
-        if (prune && !failed()) await pool.prune();
+        for (const [kind, keys] of await pool.usedKeys()) keep(kind, keys);
       });
       return { pool };
     },
@@ -516,9 +523,12 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ generated }, { root, cache, shard, prune }) => ({
-      rest: (await (await import('./restPoke.mjs')).restPokeResults(generated, { root, cache, shard, prune })).results,
-    }),
+    run: async ({ generated }, { root, cache, shard, keep }) => {
+      const { CACHE_FOLDER, restPokeResults } = await import('./restPoke.mjs');
+      const { results, used } = await restPokeResults(generated, { root, cache, shard });
+      keep(CACHE_FOLDER, used);
+      return { rest: results };
+    },
   }),
   stage({
     name: 'restGate',
@@ -599,15 +609,12 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ generated, wieldSets }, { root, cache, shard, prune }) => ({
-      wieldBakes: await (await import('./wields.mjs')).bakeWields(generated.modelOf, {
-        root,
-        sets: wieldSets,
-        cache,
-        shard,
-        prune,
-      }),
-    }),
+    run: async ({ generated, wieldSets }, { root, cache, shard, keep }) => {
+      const { CACHE_FOLDER, bakeWields } = await import('./wields.mjs');
+      const { used, ...wieldBakes } = await bakeWields(generated.modelOf, { root, sets: wieldSets, cache, shard });
+      keep(CACHE_FOLDER, used);
+      return { wieldBakes };
+    },
   }),
   stage({
     name: 'wieldFiles',
@@ -770,7 +777,8 @@ export function plan(mode, { targets = [], stages = STAGES } = {}) {
  *   stage reads back it has just kept.
  * @property {ReadonlySet<string> | undefined} [ids]
  * @property {Shard | undefined} [shard]
- * @property {boolean} [prune] The walk saw every row, so a cache may drop the entries none of them used.
+ * @property {boolean} [prune] The walk saw every row, so once it ends green the cache drops the entries no stage reported
+ *   as used (`StageContext`, `keep`).
  * @property {Readonly<Record<string, unknown>>} [given] Products to start from: the stage that gives them is skipped, and with it
  *   what it adds to a Section.
  * @property {(line: string) => void} [log]
@@ -829,6 +837,8 @@ export async function execute(
   const contributions = new Map([...sections].map((section) => [section, []]));
   /** @type {(() => unknown)[]} */
   const cleanups = [];
+  /** @type {Map<string, Set<string>>} */
+  const kept = new Map();
   const folder = cache ?? makeBuildDir('walk-cache');
   const scratch = cache === undefined ? folder : undefined;
   let failed = false;
@@ -846,13 +856,12 @@ export async function execute(
     root,
     out,
     cache: folder,
-    prune,
     ids,
     shard,
     log,
     fail,
-    failed: () => failed,
     onEnd: (cleanup) => cleanups.push(cleanup),
+    keep: (kind, keys) => kept.set(kind, new Set([...(kept.get(kind) ?? []), ...keys])),
   };
   try {
     for (const stage of stages) {
@@ -901,6 +910,13 @@ export async function execute(
       }
     }
     try {
+      // Only a walk that saw every row and found nothing wrong knows the entries the next one reuses.
+      if (prune && !failed && errors.length === 0)
+        for (const [kind, keys] of kept) entryFolder(folder, kind).prune(keys);
+    } catch (error) {
+      errors.push(error);
+    }
+    try {
       if (scratch !== undefined) rmSync(scratch, { recursive: true, force: true });
     } catch (error) {
       errors.push(error);
@@ -917,7 +933,7 @@ export async function execute(
 
 /**
  * Walks the plan for what is asked: with `targets` those stages and what they take, else with a `shard` the fill plan,
- * else with `ids` the build by id, else every stage. A full walk over a cache prunes it.
+ * else with `ids` the build by id, else every stage. A full walk over a cache that stays green prunes it.
  * @param {Omit<WalkOptions, 'given' | 'prune'> & { targets?: readonly string[]; given?: Partial<Products> }} options
  * @returns {Promise<{ products: Partial<Products>; failed: boolean }>}
  */
