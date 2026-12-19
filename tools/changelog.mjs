@@ -2,6 +2,7 @@
 // changes/README.md.
 // Usage: node tools/changelog.mjs check                 validate every pending note
 //        node tools/changelog.mjs require-note <base>   fail unless a note was added since <base>
+//        node tools/changelog.mjs require-consumer-note <base>   fail unless a note was added since <base>, if it changed the consumer paths
 //        node tools/changelog.mjs unreleased            print the pending notes as a release body
 //        node tools/changelog.mjs release <version>     write the version's section and delete its notes
 //        node tools/changelog.mjs notes <version>       print the version's section as a release body
@@ -15,6 +16,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const NOTES_DIR = 'changes';
 const CHANGELOG = 'CHANGELOG.md';
 const GUIDE = 'README.md';
+const CONSUMER_PATHS_FILE = 'tools/consumerPaths.mjs';
 
 // Breaking comes first because it is the one group a consumer must act on before upgrading.
 /** @typedef {'breaking' | 'added' | 'changed' | 'fixed' | 'removed'} NoteType */
@@ -264,6 +266,22 @@ export function touchedNotes(root, base, env = process.env) {
     .filter((name) => !name.includes('/') && isNote(name));
 }
 
+/**
+ * Whether a commit range changes the list of paths consumers rely on without adding or editing a note, which no
+ * label excuses: a listed path moves only with a change note.
+ * @param {string} root
+ * @param {string} base
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function consumerPathsUnannounced(root, base, env = process.env) {
+  const changed = execFileSync('git', ['diff', '--name-only', base, 'HEAD', '--', CONSUMER_PATHS_FILE], {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+  });
+  return changed.trim() !== '' && touchedNotes(root, base, env).length === 0;
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** @param {readonly string[]} argv the command and its argument */
@@ -284,6 +302,14 @@ function main([command, arg]) {
       console.log(`changes ${touched.join(' ')}`);
       return;
     }
+    case 'require-consumer-note':
+      if (!arg) throw new Error('usage: require-consumer-note <base>');
+      if (consumerPathsUnannounced(ROOT, arg)) {
+        throw new Error(
+          `${CONSUMER_PATHS_FILE} changed: add or edit a change note under ${NOTES_DIR}/, whatever the PR's labels`,
+        );
+      }
+      return;
     case 'unreleased':
       process.stdout.write(
         renderGroups(readNotes(notesDir), newestVersion(readFileSync(join(ROOT, CHANGELOG), 'utf8'))),
@@ -301,7 +327,7 @@ function main([command, arg]) {
       return;
     default:
       throw new Error(
-        'usage: node tools/changelog.mjs check | require-note <base> | unreleased | release <version> | notes <version>',
+        'usage: node tools/changelog.mjs check | require-note <base> | require-consumer-note <base> | unreleased | release <version> | notes <version>',
       );
   }
 }

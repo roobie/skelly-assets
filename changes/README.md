@@ -46,7 +46,7 @@ release deletes the notes it gathers and no released row's note is left to edit;
 
 A PR that changes nothing a consumer or a builder notices, such as a CI or test change, carries the
 `no-changelog` label instead. CI checks every note and that a PR without that label adds one; see
-`tools/changelog.mjs`.
+`tools/changelog.mjs`. A PR that changes `tools/consumerPaths.mjs` needs a note even under that label.
 
 ## A release
 

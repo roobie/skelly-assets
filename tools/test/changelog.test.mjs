@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import {
+  consumerPathsUnannounced,
   NOTES_DIR,
   parseNote,
   readNotes,
@@ -136,6 +137,33 @@ test('a PR counts for the notes a range adds or edits, not for the guide or a de
     rmSync(join(root, NOTES_DIR, 'old.md'));
     git('commit', '-qam', 'release');
     assert.deepEqual(touchedNotes(root, 'HEAD~1', env), []);
+  });
+});
+
+test('a change to the consumer paths needs a note, and any other change does not', () => {
+  withRoot((root) => {
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+    const git = (/** @type {string[]} */ ...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, env });
+    const write = (/** @type {string} */ name, /** @type {string} */ text) => {
+      mkdirSync(join(root, 'tools'), { recursive: true });
+      writeFileSync(join(root, name), text);
+    };
+    git('init', '-q');
+    write('tools/consumerPaths.mjs', 'one\n');
+    write('tools/other.mjs', 'one\n');
+    git('add', '.');
+    git('commit', '-qm', 'base');
+    write('tools/other.mjs', 'two\n');
+    git('commit', '-qam', 'other');
+    assert.equal(consumerPathsUnannounced(root, 'HEAD~1', env), false);
+    write('tools/consumerPaths.mjs', 'two\n');
+    git('commit', '-qam', 'list');
+    assert.equal(consumerPathsUnannounced(root, 'HEAD~1', env), true);
+    writeNotes(root, { 'list.md': note('changed', 'x') });
+    git('add', '.');
+    git('commit', '-qm', 'note');
+    assert.equal(consumerPathsUnannounced(root, 'HEAD~2', env), false);
   });
 });
 
