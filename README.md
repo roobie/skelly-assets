@@ -391,6 +391,7 @@ The licence depends on the path; [`REUSE.toml`](REUSE.toml) states it for each o
 - **Third-party references** (`models/references/`, `tools/packages/mobgen/reference/*.blend`): kept to measure
   against, not shipped, under the licence their author gave. Quaternius's Universal Animation Library and mobgen's
   two reference figures, by VideroBoy and Gord Goodwin, are [CC0 1.0](LICENSES/CC0-1.0.txt).
-- **The pipelines and the showcase page** (`tools/`, `site/`): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+- **The pipelines, the showcase page and the repo's docs and config** (`tools/`, `site/`, `docs/`, `changes/`, the
+  top-level files): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
 
 The full licence texts are in [`LICENSES/`](LICENSES).
