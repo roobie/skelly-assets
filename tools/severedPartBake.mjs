@@ -189,17 +189,29 @@ export function partGlb(id, realized, subtree, stumps, centre, materials, paint)
 /** @typedef {Readonly<Record<string, readonly CutPart[]>>} CutsByBone */
 
 /**
+ * What of a plan the bake reads, and so all a cache key for it names.
+ * @param {SeveredPlan} plan
+ */
+export const severedBake = ({ pack, materials, parts }) => ({
+  pack,
+  materials,
+  parts: parts.map(({ bone, without, id, path }) => ({ bone, without, id, path })),
+});
+/** @typedef {ReturnType<typeof severedBake>} SeveredBake */
+
+/**
  * A plan's files (tools/severedParts.mjs, severedPartPlan) from its source row's realized body and template: `cuts`,
  * each cut bone's parts by bone, each with the cut points below already gone and its model sidecar, and one GLB per
  * part under its id. A part is the cut bone with every bone below it, as a cut takes them (mobgen's dismember.ts,
  * severedBoneSet), less the bones already cut away, and weighs its template's share of the body mass for that bone
  * less the shares already gone (mobgen's templateMass.ts, templatePartMassProperties).
- * @param {Pick<SeveredPlan, 'parts' | 'materials' | 'source'>} plan
+ * @param {SeveredBake} plan
+ * @param {MobPaint | undefined} paint the source row's, which the plan does not carry so that the bake's inputs are all keyed
  * @param {Template} template
  * @param {Pick<Realized, 'meshes' | 'voxels' | 'body'>} realized
  * @returns {{ cuts: string } & Record<string, string | Uint8Array>}
  */
-export function bakeSeveredParts(plan, template, realized) {
+export function bakeSeveredParts(plan, paint, template, realized) {
   const { bones } = realized.body;
   const all = bones.map((_, index) => index);
   /** @param {ReadonlySet<string>} cut */
@@ -236,7 +248,7 @@ export function bakeSeveredParts(plan, template, realized) {
       stumps,
       turnPoint(mass.center),
       plan.materials,
-      plan.source.paint,
+      paint,
     );
     files[part.id] = glb;
     const cutsHere = cuts[part.bone] ?? [];

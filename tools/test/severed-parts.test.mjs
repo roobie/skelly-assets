@@ -238,6 +238,24 @@ test('a severed-part source row served from the cache gives the sidecars a fresh
   }
 });
 
+test("a plan's own copy of its source row is not read by the bake: the row it is baked from gives the paint", async () => {
+  const plan = (await readSeveredParts()).find((candidate) => candidate.source.paint);
+  assert.ok(plan, 'content exercises cut parts from an opted-in row');
+  const root = mkdtempSync(join(tmpdir(), 'severed-source-'));
+  try {
+    const { paint: _, ...unpainted } = plan.source;
+    const fromRow = exportMob(plan.source, join(root, 'row'), undefined, plan);
+    const fromPlan = exportMob(plan.source, join(root, 'plan'), undefined, { ...plan, source: unpainted });
+    assert.deepEqual(fromPlan.cuts, fromRow.cuts);
+    for (const part of plan.parts) {
+      const file = outputPath(plan.pack, part.path);
+      assert.deepEqual(readFileSync(join(root, 'plan', file)), readFileSync(join(root, 'row', file)), part.id);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the manifest lists each severed part with its taxonomy, the mob type and bone it is cut at, the cut points already gone below, and its pack's index", () => {
   const plan = {
     mob: 'm',
