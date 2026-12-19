@@ -56,7 +56,7 @@ const withParamNames = (
   return next;
 };
 
-/** State for a seed, fixture, or upload. A template-less build can be viewed, but not saved as a design. */
+/** State for a seed or an upload. A template-less build can be viewed, but not saved as a design. */
 export const createEditorState = (
   template: Template | undefined,
   assembly: Assembly,

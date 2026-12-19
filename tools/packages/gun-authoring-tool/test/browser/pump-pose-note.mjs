@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseAssemblyOrThrow } from '@skelly/construct/assembly/parseAssembly.ts';
 import { createServer } from 'vite';
 import { originOf } from '../../../../reviewSite.mjs';
+import { DESIGNS } from '../../src/cli/content.ts';
+import { loadGunDesign } from '../../src/gun/designLoader.ts';
 import { launchChromium } from '../chromium.mjs';
 
 const gungen = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -20,8 +21,9 @@ const endpoint = (value) =>
     .split('.')
     .map((part, index) => (index === 0 ? rename(part) : part))
     .join('.');
-const fixture = resolve(gungen, 'fixtures/archetype-pump-shotgun.json');
-const original = parseAssemblyOrThrow(readFileSync(fixture, 'utf8'), fixture);
+const pump = loadGunDesign(readFileSync(resolve(DESIGNS, 'archetype-pump-shotgun.json'), 'utf8'));
+if (!pump.ok) throw new Error(`the pump design does not load: ${pump.error.code}: ${pump.error.message}`);
+const original = pump.design.assembly;
 const assembly = {
   ...original,
   name: 'Renamed pump pose regression',
@@ -47,7 +49,7 @@ try {
   /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${originOf(server.httpServer)}/?fixture=archetype-pump-shotgun&pose=action-open`);
+  await page.goto(`${originOf(server.httpServer)}/?design=archetype-pump-shotgun&pose=action-open`);
   await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('PASS'));
   assert.equal(await page.locator('#status [data-pose-warning]').count(), 1, 'canonical pump control');
   await page.locator('#file').setInputFiles({

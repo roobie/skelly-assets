@@ -43,7 +43,7 @@ try {
   /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${url}/?fixture=archetype-ar`);
+  await page.goto(`${url}/?design=archetype-ar`);
   await page.waitForSelector('#param-panel .param-part');
 
   const button = page.locator('#issues-btn');
@@ -129,7 +129,7 @@ try {
   );
   await page.locator('#file').setInputFiles({ name: 'saved-design.json', mimeType: 'application/json', buffer: saved });
   await page.waitForFunction(() => {
-    const option = document.querySelector('#fixture option:checked');
+    const option = document.querySelector('#design option:checked');
     return option instanceof HTMLOptionElement && option.value === '';
   });
   assert.equal(await picker.inputValue(), itemId, 'reload preserves catalogue selection');

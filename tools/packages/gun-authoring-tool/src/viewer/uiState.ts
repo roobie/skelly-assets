@@ -1,8 +1,12 @@
 export const UI_STATE_KEY = 'gungen.ui-state';
 
-type AssemblySelection = { kind: 'fixture'; name: string } | { kind: 'generated' } | { kind: 'upload' };
+type AssemblySelection =
+  | { kind: 'design'; name: string }
+  | { kind: 'broken'; name: string }
+  | { kind: 'generated' }
+  | { kind: 'upload' };
 
-/** Param-panel overrides on top of the current baseline (fixture, upload, or seed). */
+/** Param-panel overrides on top of the current baseline (design, upload, or seed). */
 interface StoredOverrides {
   readonly params: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly presence: Readonly<Record<string, boolean>>;
@@ -23,9 +27,12 @@ export interface UiState {
   };
 }
 
+/** The design the viewer opens on when nothing else is asked for. */
+export const DEFAULT_DESIGN = 'archetype-battle-rifle';
+
 export const DEFAULT_UI_STATE: UiState = {
   version: 1,
-  assembly: { kind: 'fixture', name: 'archetype-battle-rifle' },
+  assembly: { kind: 'design', name: DEFAULT_DESIGN },
   template: 'battle-rifle',
   seed: '0',
   onlyValid: false,
@@ -52,8 +59,11 @@ const parseStoredOverrides = (value: unknown): StoredOverrides => {
 };
 
 const parseAssemblySelection = (assembly: Record<string, unknown>): AssemblySelection => {
-  if (assembly.kind === 'fixture' && typeof assembly.name === 'string') {
-    return { kind: 'fixture', name: assembly.name };
+  if (assembly.kind === 'design' && typeof assembly.name === 'string') {
+    return { kind: 'design', name: assembly.name };
+  }
+  if (assembly.kind === 'broken' && typeof assembly.name === 'string') {
+    return { kind: 'broken', name: assembly.name };
   }
   if (assembly.kind === 'generated') {
     return { kind: 'generated' };

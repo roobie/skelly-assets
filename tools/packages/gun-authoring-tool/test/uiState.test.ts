@@ -13,7 +13,7 @@ describe('viewer UI state', () => {
       parseUiState(
         JSON.stringify({
           version: 1,
-          assembly: { kind: 'fixture', name: 'archetype-smg' },
+          assembly: { kind: 'design', name: 'archetype-smg' },
           template: 'smg',
           seed: '42',
           onlyValid: true,
@@ -23,13 +23,25 @@ describe('viewer UI state', () => {
       ),
     ).toEqual({
       version: 1,
-      assembly: { kind: 'fixture', name: 'archetype-smg' },
+      assembly: { kind: 'design', name: 'archetype-smg' },
       template: 'smg',
       seed: '42',
       onlyValid: true,
       overrides: { params: { barrel: { length: 'L' } }, presence: { handguard: false } },
       layers: { solids: false, ports: true, keepOuts: false, axes: true },
     });
+  });
+
+  it('restores a broken input as the selected assembly', () => {
+    expect(
+      parseUiState(JSON.stringify({ version: 1, assembly: { kind: 'broken', name: 'broken-keep-out' } })).assembly,
+    ).toEqual({ kind: 'broken', name: 'broken-keep-out' });
+  });
+
+  it('defaults the assembly of a state saved when fixtures were selectable', () => {
+    expect(
+      parseUiState(JSON.stringify({ version: 1, assembly: { kind: 'fixture', name: 'archetype-ar' } })).assembly,
+    ).toEqual(DEFAULT_UI_STATE.assembly);
   });
 
   it('defaults malformed overrides', () => {
