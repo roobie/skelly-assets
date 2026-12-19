@@ -206,7 +206,7 @@ export const severedBake = ({ pack, materials, parts }) => ({
  * severedBoneSet), less the bones already cut away, and weighs its template's share of the body mass for that bone
  * less the shares already gone (mobgen's templateMass.ts, templatePartMassProperties).
  * @param {SeveredBake} plan
- * @param {MobPaint | undefined} paint the source row's own, keyed with the row; `severedBake` leaves the plan's copy out
+ * @param {MobPaint | undefined} paint the source row's own, keyed with the row; `severedBake` leaves the plan's out
  * @param {Template} template
  * @param {Pick<Realized, 'meshes' | 'voxels' | 'body'>} realized
  * @returns {{ cuts: string } & Record<string, string | Uint8Array>}

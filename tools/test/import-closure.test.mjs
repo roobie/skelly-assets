@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { closureCode, importClosure, pinnedClosure } from '../importClosure.mjs';
 import { codeFingerprint } from '../packages/thing-export/src/cache.ts';
-import { recipeTools } from '../recipeTools.mjs';
+import { entryCode, recipeTools } from '../recipeTools.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
 const tools = resolve(import.meta.dirname, '..');
@@ -236,7 +236,7 @@ const project = (overrides = {}) => ({
 const keyOf = (overrides = {}, edits = {}) =>
   inFolder({ ...project(overrides), ...edits }, (folder) => {
     const { code, pins } = pinnedClosure(folder, [join(folder, 'entry.mjs')], join(folder, 'package-lock.json'));
-    return codeFingerprint(folder, code, [], pins);
+    return codeFingerprint(folder, code, pins);
   });
 
 test('a pinned closure is keyed by an edit anywhere inside it, and by nothing outside it', () => {
@@ -244,6 +244,23 @@ test('a pinned closure is keyed by an edit anywhere inside it, and by nothing ou
   assert.notEqual(keyOf({}, { 'deeper.mjs': 'export const deeper = 2;\n' }), key);
   assert.notEqual(keyOf({}, { 'entry.mjs': "import './inside.mjs';\nimport 'dep';\n// edited\n" }), key);
   assert.equal(keyOf({}, { 'outside.mjs': 'export const outside = 2;\n' }), key);
+});
+
+// What a module imports as JSON is data its code reads, so a key made of the closure must change with it.
+test('a closure is keyed by the bytes of a JSON file its entry imports', () => {
+  const keyOfData = (/** @type {string} */ data) =>
+    inFolder(
+      {
+        'entry.mjs': "import data from './data.json' with { type: 'json' };\nexport default data;\n",
+        'data.json': data,
+      },
+      (folder) =>
+        codeFingerprint(
+          folder,
+          closureCode(folder, [join(folder, 'entry.mjs')]).filter((file) => file !== 'package-lock.json'),
+        ),
+    );
+  assert.notEqual(keyOfData('{"a":1}'), keyOfData('{"a":2}'));
 });
 
 test('a pinned closure is keyed by the lockfile entries of the packages it imports and what they need', () => {
@@ -372,32 +389,37 @@ test('the wield bake is keyed by the gait, the key frames and the pose compiler 
     assert.ok(!code.includes(file), file);
 });
 
-// Data a module imports as JSON is in its closure, so a cache names a data folder only for what its code reads by a path
-// it builds when it runs.
-test('the mob and gun exports are keyed by the data they import, so no folder names it again', async () => {
+// Data a module imports as JSON is in its closure, so a cache names no data folder: what its code reads by a path it
+// builds when it runs is handed to it by its loader and keyed there (recipe.ts, keyedKind).
+test('the mob, gun and thing exports are keyed by their data, and a gun reads only what its loader does', async () => {
   const repo = resolve(tools, '..');
   const closure = (/** @type {string[]} */ entries) => new Set(importClosure(entries));
   const mobs = closure([join(tools, 'mobs.mjs')]);
   for (const file of ['models/mobs/acidTemplate.json', 'models/mobs/walker/walker.json'])
     assert.ok(mobs.has(join(repo, file)), file);
-  const guns = closure([
-    join(tools, 'packages/thing-export/src/files.ts'),
-    join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts'),
-  ]);
+  const tool = async (/** @type {'gun' | 'thing'} */ name) =>
+    new Set(entryCode((await recipeTools())[name].code ?? []).map((file) => resolve(tools, file)));
+  const guns = await tool('gun');
   for (const file of ['models/guns/tables/physical.json', 'models/finishes.json'])
     assert.ok(guns.has(join(repo, file)), file);
-  const things = closure([
-    join(tools, 'packages/thing-export/src/files.ts'),
-    join(tools, 'packages/thing-authoring-tool/src/exports.ts'),
-  ]);
-  assert.ok(things.has(join(repo, 'models/finishes.json')), 'the materials a thing draws are keyed by its code');
-  // A gun export reads no file of its own, since what a row reads is handed to it and keyed (exportRecipe.ts, keyedKind);
-  // a module that reads one is a read the key does not see unless it is among the loader's.
-  const readers = [...guns].filter((file) =>
+  assert.ok((await tool('thing')).has(join(repo, 'models/finishes.json')), 'the materials a thing draws');
+  // A gun export reads no file of its own, since what a row reads is handed to it and keyed (exportRecipe.ts,
+  // keyedKind); a module that reads one is a read the key does not see unless it is among the loader's. readCartridge
+  // takes the root it reads under, so no other module can read the repository's cartridges by a default.
+  const loader = closure([join(tools, 'packages/gun-authoring-tool/src/cli/exportRecipe.ts')]);
+  const readers = [...loader].filter((file) =>
     /\b(?:readFileSync|readdirSync|existsSync|statSync)\b/.test(readFileSync(file, 'utf8')),
   );
   assert.deepEqual(readers.map((file) => relative(tools, file)).sort(), [
     'packages/gun-authoring-tool/src/cli/exportRecipe.ts',
     'packages/gun-authoring-tool/src/cli/readCartridge.ts',
   ]);
+});
+
+// The cache that stores an entry is imported by its writer as a type only, which no closure follows.
+test('every tool keys its entries by the cache that stores and reads them', async () => {
+  for (const owner of Object.values(await recipeTools())) {
+    const code = entryCode(owner.code ?? []);
+    for (const file of ['packages/thing-export/src/cache.ts', 'entryFolder.mjs']) assert.ok(code.includes(file), file);
+  }
 });

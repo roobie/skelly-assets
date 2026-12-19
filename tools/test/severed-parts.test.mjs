@@ -238,7 +238,7 @@ test('a severed-part source row served from the cache gives the sidecars a fresh
   }
 });
 
-test("a plan's own copy of its source row is not read by the bake: the row it is baked from gives the paint", async () => {
+test("a plan's own copy of its source row is not read by the bake: the baked row gives the paint", async () => {
   const plan = (await readSeveredParts()).find((candidate) => candidate.source.paint);
   assert.ok(plan, 'content exercises cut parts from an opted-in row');
   const root = mkdtempSync(join(tmpdir(), 'severed-source-'));

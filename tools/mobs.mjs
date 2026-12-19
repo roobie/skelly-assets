@@ -47,8 +47,8 @@ const refuseStrayParams = (row, template, genome) => {
   );
 };
 
-// Everything a mob's bake reads, which is also all its entry is keyed by: the bake is handed this value and nothing else,
-// so it cannot read what the key lacks.
+// Everything a mob's bake reads, which is also all its entry is keyed by: the bake is handed this value and nothing
+// else, so it cannot read what the key lacks.
 /** @typedef {{ row: MobRow; severed?: SeveredBake | undefined }} MobInputs */
 /**
  * @param {MobRow} row

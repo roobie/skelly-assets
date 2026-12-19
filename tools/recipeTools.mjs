@@ -82,10 +82,24 @@ const loadRecipeTools = async () => {
   };
 };
 
-// What generates a row beside its tool's loader: the writer that turns an export into a model's files, whose closure
-// holds the cache itself, and this module alone, since its own closure is every tool's.
-const GENERATOR = 'packages/thing-export/src/files.ts';
+// What makes a row's entry beside its tool's loader: the writer that turns an export into a model's files, and the
+// cache that stores and reads the entries. The writer imports the cache as a type only, which a closure does not
+// follow, so the cache is named, or a change to the format of an entry would serve entries of the old one. This module
+// counts too, since its own closure is every tool's.
+const ENTRY_WRITERS = ['packages/thing-export/src/files.ts', 'packages/thing-export/src/cache.ts'];
 const THIS_MODULE = 'recipeTools.mjs';
+
+/**
+ * The files a tool's entries are keyed by.
+ * @param {readonly string[]} code the tool's loader
+ */
+export const entryCode = (code) => [
+  THIS_MODULE,
+  ...closureCode(
+    here,
+    [...ENTRY_WRITERS, ...code].map((path) => join(here, path)),
+  ),
+];
 
 // One cache per tool in the build's cache folder, so each tool's entries are keyed by its own code.
 /** @type {Map<string, ExportCache>} */
@@ -100,8 +114,7 @@ const cacheOf = async (folder, name, code) => {
   const dir = join(folder, name);
   let cache = caches.get(dir);
   if (cache === undefined) {
-    const modules = [GENERATOR, ...code].map((path) => join(here, path));
-    cache = exportCache(folder, name, codeFingerprint(here, [THIS_MODULE, ...closureCode(here, modules)]));
+    cache = exportCache(folder, name, codeFingerprint(here, entryCode(code)));
     caches.set(dir, cache);
   }
   return cache;

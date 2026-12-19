@@ -521,7 +521,7 @@ fixtureTest('an import of a text block fails rather than going untraced', async 
   await assert.rejects(refresh(), /text block/);
 });
 
-test('the twin digest covers this module and every module it imports, the plain-data check and the compiler pin', () => {
+test('the twin digest covers this module, every module it imports, the plain-data check and the compiler pin', () => {
   const code = compilerCode().map((path) => relative(root, path));
   for (const driver of [
     'tools/sources.mjs',
@@ -540,7 +540,7 @@ test('the twin digest covers this module and every module it imports, the plain-
 
 // Twins are keyed by this code and by nothing else of the tools, so a module taken into it re-keys every twin: what it
 // imports must stay as small as the compile needs, with no package and none of the packages' code but the id pattern.
-test('the twin digest holds no package and none of the packages code but the id pattern', () => {
+test("the twin digest holds no package and none of the packages' code but the id pattern", () => {
   const code = compilerCode().map((path) => relative(root, path));
   assert.deepEqual(
     code.filter((path) => path.startsWith('tools/packages/')),
