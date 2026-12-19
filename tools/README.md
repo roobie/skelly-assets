@@ -183,7 +183,9 @@ report holds each vehicle's parts at different sites clear of each other; see `s
 
 Treat the manifest as the produced-file authority. See `manifest.mjs`, `buildManifest`, `mobManifest`, `soundManifest`
 and `readCredits`, for model identity, actor companions, sound takes and attribution. `check-built.mjs` first holds the
-manifest to `ManifestSchema` and its `formatVersion`, and the checks that read it are skipped when it fails, since a
+manifest to `ManifestSchema` and its `formatVersion`, then to the shipped `manifest.schema.json` as a consumer's JSON
+Schema validator reads it (`check-built.mjs`, `schemaViolations`, by ajv), since the conversion to JSON Schema may not
+read the manifest as valibot does. The checks that read the manifest are skipped when it fails the first, since a
 manifest that breaks its schema cannot be read further. It then holds a fresh build to the manifest and the declared
 packs (`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and no declared pack goes unbuilt. CI hands
 the check two independent builds from `build.mjs`, and requires them byte-equal (`check-built.mjs`, `treeMismatches`),

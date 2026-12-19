@@ -1,5 +1,6 @@
 // Check fresh builds of the complete tree (tools/build.mjs, which builds it with no ids). The first fresh tree's
-// manifest must hold to its schema (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that
+// manifest must hold to its schema (tools/packages/thing-core/src/manifestSchema.ts, by valibot) and to the shipped
+// manifest.schema.json (schemaViolations, by ajv, as a consumer's validator reads it), and the tree must satisfy that
 // manifest and the declared packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head
 // (tools/strap-fit.mjs), seat the rigid head shells clear of it and each piece drawn to hold it as
 // models/head-meets.libsonnet says it meets it (tools/head-fit.mjs), and place each vehicle opening alike by its
