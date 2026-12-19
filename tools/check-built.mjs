@@ -1,10 +1,11 @@
-// Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree's manifest must hold to its schema
-// (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that manifest and the declared packs
-// (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs),
-// seat the rigid head shells clear of it and each piece drawn to hold it as models/head-meets.libsonnet says it meets
-// it (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
+// Check fresh builds of the complete tree (tools/build-all.mjs). The first fresh tree's manifest must hold to its
+// schema (tools/packages/thing-core/src/manifestSchema.ts), and the tree must satisfy that manifest and the declared
+// packs (tools/manifest.mjs, treeDifferences), fit the head-gear straps to the head (tools/strap-fit.mjs), seat the
+// rigid head shells clear of it and each piece drawn to hold it as models/head-meets.libsonnet says it meets it
+// (tools/head-fit.mjs), and place each vehicle opening alike by its sidecar and its GLB (tools/openingFrames.mjs);
 // every further fresh tree must equal the first byte for byte, which shows the build is deterministic across
-// independent runs.
+// independent runs. A manifest that breaks its schema is not read further, so the checks that read it wait, while
+// the openings and the comparison of trees go on.
 // Usage: node tools/check-built.mjs [--fresh dir ...]. With no --fresh it builds one tree into a folder under
 // tools/.build.
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -65,12 +66,10 @@ function manifestProblems(issues) {
   return more > 0 ? [...shown, `${MANIFEST} breaks its schema in ${more} more places`] : shown;
 }
 
-// Every way the fresh trees fail the check, the first of them being the reference.
-/**
- * @param {string} reference
- * @param {readonly string[]} others
- */
-export function freshDifferences(reference, others) {
+// What the first fresh tree's manifest says against the tree: its departures from its schema, or, when it holds to the
+// schema, from the tree and the checks that read it.
+/** @param {string} reference */
+function manifestFindings(reference) {
   const parsed = safeParse(ManifestSchema, JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8')));
   if (!parsed.success) return manifestProblems(parsed.issues);
   const manifest = parsed.output;
@@ -80,6 +79,17 @@ export function freshDifferences(reference, others) {
     ...treeStrapFindings(reference, manifest, repo),
     ...treeSeatFindings(reference, manifest, repo),
     ...treeMeetsFindings(reference, manifest, repo),
+  ];
+}
+
+// Every way the fresh trees fail the check, the first of them being the reference.
+/**
+ * @param {string} reference
+ * @param {readonly string[]} others
+ */
+export function freshDifferences(reference, others) {
+  return [
+    ...manifestFindings(reference),
     ...treeOpeningFrameFindings(reference),
     ...others.flatMap((other) => treeMismatches(reference, other)),
   ];
@@ -101,8 +111,9 @@ function main() {
       return 1;
     }
     console.log(
-      `check-built: ${trees.length} fresh tree(s) agree byte for byte and hold exactly the files the manifest ` +
-        'names; every directory is a declared pack and every declared pack has a model or sound',
+      `check-built: ${trees.length} fresh tree(s) agree byte for byte, the manifest holds to its schema and the tree ` +
+        'holds exactly the files it names; every directory is a declared pack and every declared pack has a model ' +
+        'or sound',
     );
     return 0;
   } finally {

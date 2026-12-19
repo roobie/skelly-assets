@@ -6,6 +6,7 @@
 // copy it rides { part, side } and what of that copy it hides { covers, bodySite } (site/hiding.mjs). Footwear's site
 // carries the lift its sole stands the figure on { soleLift }.
 /** @import { Vec3 } from './packages/construct/src/foundation/math.ts' */
+/** @import { ManifestModel } from './manifest.mjs' */
 /** @import { GltfMesh, GltfNode } from './glb.mjs' */
 /** @import { RigContent } from './dollRig.mjs' */
 import { mat3ToQuat } from '../site/kinematics.mjs';
@@ -133,7 +134,7 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  */
 /** @typedef {LooseSite | PieceSite} WornSite */
 /** @typedef {{ anchors: Readonly<Record<string, string>>; sided: readonly string[] }} DollParts */
-/** @typedef {{ part: string; both?: true | undefined; side?: string | undefined; anchor?: string | undefined }} WornOn */
+/** @typedef {NonNullable<ManifestModel['wornOn']>} WornOn */
 
 /**
  * Whether a site of a worn view draws a piece on a doll part copy, rather than a whole model.

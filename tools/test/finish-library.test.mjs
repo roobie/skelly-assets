@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { safeParse } from 'valibot';
 import { lookup } from '../../site/lookup.mjs';
 import { buildManifest, manifestJson } from '../manifest.mjs';
+import { ManifestSchema } from '../packages/thing-core/src/manifestSchema.ts';
 import { readPlacements } from '../placements.mjs';
 import { installJsonnetSources } from '../sources.mjs';
 
@@ -17,7 +19,7 @@ const { settings } = await import('../packages/thing-authoring-tool/src/settings
 const repo = resolve(import.meta.dirname, '../..');
 // The finishes as the manifest writes them.
 /** @type {{ finishes: Record<string, ExportedMaterial> }} */
-const { finishes: shipped } = JSON.parse(
+const manifest = JSON.parse(
   manifestJson(
     buildManifest({
       models: [],
@@ -27,6 +29,7 @@ const { finishes: shipped } = JSON.parse(
     }),
   ),
 );
+const { finishes: shipped } = manifest;
 const named = [
   ...new Set(
     Object.values(readPlacements(repo)).flatMap(({ sites }) =>
@@ -72,6 +75,11 @@ const paintedMaterials = (finish) => {
   assert.ok(row, 'the fixture recipe loads a row');
   return glbJson(row.generate().glb).materials.filter(isPaintable);
 };
+
+test('the manifest the finishes are written into holds to its schema', () => {
+  const result = safeParse(ManifestSchema, manifest);
+  assert.deepEqual(result.success ? [] : result.issues.map(({ message }) => message), []);
+});
 
 test('shipped finishes are area-independent', () => {
   assert.ok(Object.keys(shipped).length > 0);

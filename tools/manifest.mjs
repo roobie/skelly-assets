@@ -14,11 +14,15 @@ import { manifestTaxonomy } from './taxonomy.mjs';
 /** @typedef {{ path: string[]; 'SPDX-FileCopyrightText': string; 'SPDX-License-Identifier': string }} Annotation */
 /** @typedef {(path: string) => { author: string; licence: string }} Credit A repo path's author and licence. */
 /** @typedef {ManifestOf} Manifest A manifest as the build writes it and a consumer reads it. */
-/** @typedef {Manifest['models'][number]} ManifestModel A model as the manifest lists it; paths are logical under the pack. */
+/**
+ * A model as the manifest lists it; paths are logical under the pack.
+ * @typedef {Manifest['models'][number]} ManifestModel
+ */
 /**
  * A model as a producer hands it to the manifest: the entry without the credits its path earns and with its taxonomy
  * as authored, which `manifestTaxonomy` writes as the entry's category, tags and keywords.
- * @typedef {Omit<ManifestModel, 'credits' | 'category' | 'tags' | 'keywords' | 'title'> & { title?: unknown; taxonomy?: unknown }} ManifestModelInput
+ * @typedef {Omit<ManifestModel, 'credits' | 'category' | 'tags' | 'keywords' | 'title'> &
+ *   { title?: unknown; taxonomy?: unknown }} ManifestModelInput
  */
 /**
  * A severed-part plan (tools/severedParts.mjs).
@@ -26,10 +30,20 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  * @property {string} mob
  * @property {string} pack
  * @property {string} index
- * @property {readonly { bone: string; without: readonly string[]; id: string; title: string; path: string; taxonomy: unknown }[]} parts
+ * @property {readonly {
+ *   bone: string;
+ *   without: readonly string[];
+ *   id: string;
+ *   title: string;
+ *   path: string;
+ *   taxonomy: unknown;
+ * }[]} parts
  */
 /** @typedef {ReturnType<typeof soundManifest>['sounds'][number]} ManifestSound */
-/** @typedef {Omit<Manifest['vehicles'][number], 'credits' | 'title' | 'tags'> & { title: unknown; tags: unknown }} ManifestVehicle */
+/**
+ * @typedef {Omit<Manifest['vehicles'][number], 'credits' | 'title' | 'tags'> &
+ *   { title: unknown; tags: unknown }} ManifestVehicle
+ */
 /** @typedef {Manifest['motions'][number]} ManifestMotion */
 /** @typedef {Manifest['dolls'][number]} ManifestDoll */
 /** @typedef {NonNullable<Manifest['buildingKits']>[number]} ManifestBuildingKit */
