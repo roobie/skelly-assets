@@ -520,11 +520,17 @@ fixtureTest('an import of a text block fails rather than going untraced', async 
   await assert.rejects(refresh(), /text block/);
 });
 
-test('the twin digest covers this module, the compiler driver, the plain-data check and the compiler pin', () => {
+test('the twin digest covers this module and every module it imports, the plain-data check and the compiler pin', () => {
   const code = compilerCode().map((path) => relative(root, path));
   for (const driver of [
     'tools/sources.mjs',
     'tools/jsonnet/index.mjs',
+    'tools/catalogue-rows.mjs',
+    'tools/entryFolder.mjs',
+    'tools/row-index.mjs',
+    'tools/buildDir.mjs',
+    'tools/generated-json.mjs',
+    'tools/jsonnet/heads.libsonnet',
     'tools/jsonnet/plain-data.libsonnet',
     'tools/jsonnet/runtime.json',
   ])
