@@ -109,8 +109,9 @@ const ENTERED = {
   light_tactical_vehicle: FOUR_DOOR,
   utility_4x4: FOUR_DOOR,
   cab_over_field_car: [...sides('cab_door'), ...sides('side_door'), 'rear_door'],
-  cv9040: ['driver_hatch', 'troop_hatch', 'rear_door'],
-  apc: ['driver_hatch', ...sides('squad_hatch'), 'ramp'],
+  // The crew hatches a turret's lids shut ride with the vehicle that carries the turret.
+  cv9040: ['driver_hatch', 'troop_hatch', 'rear_door', 'commander_hatch', 'gunner_hatch'],
+  apc: ['driver_hatch', ...sides('squad_hatch'), 'ramp', 'turret_hatch'],
   apc_scifi_wheeled: ['ramp', 'side_door', ...sides('hatch')],
   // Aircraft: only a strip of the doorway fits an upright volume.
   light_helicopter: CAB,
@@ -121,11 +122,6 @@ const ENTERED = {
   air_ambulance: [...FRONT, ...sides('sliding_door'), ...sides('clamshell_door')],
   heavy_cargo_helicopter: sides('crew_door'),
 };
-// The crew hatches a turret's lids shut, by the vehicle that carries the turret.
-Object.assign(ENTERED, {
-  apc: [...(ENTERED['apc'] ?? []), 'turret_hatch'],
-  cv9040: [...(ENTERED['cv9040'] ?? []), 'commander_hatch', 'gunner_hatch'],
-});
 
 /**
  * Closure sites that stay undeclared on purpose, with the reason: seat entrances not yet declared, and closures no seat

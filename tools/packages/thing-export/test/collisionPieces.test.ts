@@ -479,9 +479,9 @@ describe('convex collision pieces of drawn voxels', () => {
         );
         expect(steps.length).toBeGreaterThan(0);
         expect(roof.length).toBeGreaterThan(0);
-        expect(steps.every((top) => top.steep && (!top.box || top.box.steep))).toBe(true);
+        expect(steps.every((top) => top.steep && (top.box?.steep ?? true))).toBe(true);
         expect(steps.some((top) => top.box)).toBe(true);
-        expect(roof.every((top) => !top.steep && (!top.box || !top.box.steep))).toBe(true);
+        expect(roof.every((top) => !top.steep && !top.box?.steep)).toBe(true);
       },
     );
 
@@ -517,8 +517,8 @@ describe('convex collision pieces of drawn voxels', () => {
       const [xSides, zSides] = [near('x'), near('z')];
       expect(xSides.length).toBeGreaterThan(0);
       expect(zSides.length).toBeGreaterThan(0);
-      expect(xSides.every((top) => top.steep && (!top.box || top.box.steep))).toBe(true);
-      expect(zSides.every((top) => !top.steep && (!top.box || !top.box.steep))).toBe(true);
+      expect(xSides.every((top) => top.steep && (top.box?.steep ?? true))).toBe(true);
+      expect(zSides.every((top) => !top.steep && !top.box?.steep)).toBe(true);
       expect(xSides.some((top) => top.box) && zSides.some((top) => top.box)).toBe(true);
     });
 
