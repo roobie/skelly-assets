@@ -11,10 +11,10 @@ import { outputPath } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 
-// What the rig holds for authoring poses, not for playing clips: the pose page's clips, the authoring eye and the hand
-// presets a pose file names. A game seats a first-person camera by the eye, so its node-frame form (`eyeInNode`) is
-// written in the authoring eye's place.
-const AUTHORING = new Set(['clips', 'eye', 'presets']);
+// What the rig holds for authoring poses, not for playing clips: the pose page's clips, the authoring eye, the hand
+// presets a pose file names and the suffixes a pose is mirrored across the figure by. A game seats a first-person
+// camera by the eye, so its node-frame form (`eyeInNode`) is written in the authoring eye's place.
+const AUTHORING = new Set(['clips', 'eye', 'presets', 'boneSuffix']);
 
 /**
  * Writes each doll's rig into the built tree `out`, whose models `manifest` lists, for a game to pose it by: the rig a
