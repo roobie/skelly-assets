@@ -3,15 +3,17 @@
 /** @import { MeshesOf } from './dollRig.mjs' */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { dollRig } from './dollRig.mjs';
+import { dollRig, eyeInNode } from './dollRig.mjs';
 import { dollDressings, modelMeshes } from './dress.mjs';
 import { readDoll, readDressing } from './dressingFiles.mjs';
+import { boneIn } from './keyFrames.mjs';
 import { outputPath } from './layout.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 
-// What the rig holds for authoring poses, not for playing clips: the pose page's clips, the eye a look aims, the hand
-// presets a pose file names.
+// What the rig holds for authoring poses, not for playing clips: the pose page's clips, the authoring eye and the hand
+// presets a pose file names. A game seats a first-person camera by the eye, so its node-frame form (`eyeInNode`) is
+// written in the authoring eye's place.
 const AUTHORING = new Set(['clips', 'eye', 'presets']);
 
 /**
@@ -24,14 +26,16 @@ const AUTHORING = new Set(['clips', 'eye', 'presets']);
 export function exportDollRigs(out, manifest, root = repo) {
   const written = dollDressings(readDressing(root)).map((dressing) => {
     const doll = readDoll(out, manifest, dressing);
-    const posing = Object.entries(dollRig(doll, dressing)).filter(([key]) => !AUTHORING.has(key));
+    const rig = dollRig(doll, dressing);
+    const posing = Object.entries(rig).filter(([key]) => !AUTHORING.has(key));
+    const eye = rig.eye ? { eye: eyeInNode(rig.eye, boneIn(rig, rig.eye.bone).node.rotation) } : {};
     const models = {
       bust: dressing.bust,
       ...Object.fromEntries(dressing.limbs.map(({ name, model }) => [name, model])),
     };
     return {
       file: outputPath(dressing.pack, dressing.rigPath),
-      content: { ...Object.fromEntries(posing), doll: doll.sites },
+      content: { ...Object.fromEntries(posing), ...eye, doll: doll.sites },
       entry: { id: dressing.id, pack: dressing.pack, rig: dressing.rigPath, models },
     };
   });

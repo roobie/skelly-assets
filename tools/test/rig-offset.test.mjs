@@ -17,9 +17,10 @@ import {
   sub,
 } from '../../site/kinematics.mjs';
 import { encodeFrame } from '../../site/poseFile.mjs';
-import { restOffset } from '../dollRig.mjs';
+import { eyeInNode, restOffset } from '../dollRig.mjs';
 import { treeMeshes } from '../dollRigExport.mjs';
 import { isPieceSite, pointAt } from '../dress.mjs';
+import { boneIn } from '../keyFrames.mjs';
 import { AXES, perAxis } from '../packages/construct/src/foundation/math.ts';
 import { dollTree, WEAR } from './doll-tree.mjs';
 
@@ -45,14 +46,10 @@ const posed = () => {
   return decodeFrame(encodeFrame({ root: [0.2, -0.1, 0.3], rotations }));
 };
 
-// Where a game puts a point of a part's own model frame: every bone a node at its head under its parent's, turned by
-// the clip's quaternion (the node's rest rotation being identity), the part a child of its node by bind.rest alone.
-/**
- * @param {Pose} frame
- * @param {BuiltBone} bone
- * @param {Vec3} q
- */
-const seatedBy = (frame, bone, q) => {
+// The nodes a game builds: every bone a node at its head under its parent's, turned by the clip's quaternion (the
+// node's rest rotation being identity).
+/** @param {Pose} frame */
+const nodesOf = (frame) => {
   /** @type {Map<string, Transform & { head: Vec3 }>} */
   const nodes = new Map();
   for (const { id, parent, head, node } of rig.bones) {
@@ -66,6 +63,16 @@ const seatedBy = (frame, bone, q) => {
       t: up ? add(up.t, mulMV(up.r, sub(head, up.head))) : add(head, frame.root),
     });
   }
+  return nodes;
+};
+
+// Where a game puts a point of a part's own model frame: the part a child of its bone's node by bind.rest alone.
+/**
+ * @param {Pose} frame
+ * @param {BuiltBone} bone
+ * @param {Vec3} q
+ */
+const seatedBy = (frame, bone, q) => {
   const { rotation, translation, scale } = bone.bind.rest;
   const local = add(
     mulMV(
@@ -74,7 +81,7 @@ const seatedBy = (frame, bone, q) => {
     ),
     translation,
   );
-  const node = nodes.get(bone.id);
+  const node = nodesOf(frame).get(bone.id);
   assert.ok(node, `the rig has no node ${bone.id}`);
   return applyPoint(node, local);
 };
@@ -99,6 +106,19 @@ test("a worn piece seated from its bone's bind alone follows the posed part copy
       }
     }
   }
+});
+
+test('the exported eye, seated under the posed head node, is where a look aims from', () => {
+  const frame = posed();
+  const { eye } = rig;
+  assert.ok(eye, 'the player has an eye');
+  const bone = boneIn(rig, eye.bone);
+  const seated = eyeInNode(eye, bone.node.rotation);
+  const node = nodesOf(frame).get(bone.id);
+  assert.ok(node, `the rig has no node ${bone.id}`);
+  const aimed = boneTransforms(rig.bones, frame).get(bone.id);
+  assert.ok(aimed, `${bone.id} has no transform`);
+  close(applyPoint(node, seated.at), applyPoint(aimed, add(bone.head, eye.at)), 'the eye');
 });
 
 test("a node rest-turned off the model's axes seats the part through its own rotation", () => {

@@ -52,7 +52,6 @@ const dressing = {
     root: 'chest',
     reference: 'right',
     clips: 'test',
-    eye: [0, 0, 0],
     bones: {},
   },
   boneSuffix: { right: '.R', left: '.L' },

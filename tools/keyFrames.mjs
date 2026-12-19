@@ -166,8 +166,8 @@ const share = (angle, limitsA, limitsB, fromA = 0, fromB = 0) => {
 };
 
 /**
- * The neck and head angles that bring the eyes (the rig's `eye`, in the head's frame) onto `target` past the trunk's
- * own lean and twist, as `bearing` carries the head: tilted `tilt` degrees toward the figure's right, jutted forward by
+ * The neck and head angles that bring the eyes (the rig's `eye`, on the head, along the model's axes) onto `target` past
+ * the trunk's own lean and twist, as `bearing` carries the head: tilted `tilt` degrees toward the figure's right, jutted forward by
  * the neck bending `jut` degrees forward and the head as far back, and leant `lean` degrees forward of the line the
  * eyes look along, as a head bowed over a stock looks out from under the brow. The tilt and lean are the face's own,
  * against the world's upright: each pass measures the posed face's heading, pitch and tilt and turns the look by what
@@ -182,6 +182,8 @@ const share = (angle, limitsA, limitsB, fromA = 0, fromB = 0) => {
  * @returns {Look}
  */
 export function lookAt(rig, angles, target, { tilt = 0, jut = 0, lean = 0 } = {}) {
+  if (rig.eye?.bone !== 'head') throw new Error('rig: a look aims the eyes of a head, and this doll has none');
+  const eyeAt = rig.eye.at;
   const { limits: neckLimits } = boneIn(rig, 'neck');
   const { limits: headLimits, head: headJoint } = boneIn(rig, 'head');
   let pitch = 0,
@@ -198,7 +200,7 @@ export function lookAt(rig, angles, target, { tilt = 0, jut = 0, lean = 0 } = {}
       head: r4([headPitch - jut + lean, headTwist, headTilt]),
     };
     const head = transformOf(posedAt(rig, { ...angles, ...look }), 'head');
-    const d = sub(target, applyPoint(head, add(headJoint, rig.eye)));
+    const d = sub(target, applyPoint(head, add(headJoint, eyeAt)));
     const [x, y, z] = mulMV(head.r, [0, 0, 1]);
     const up = mulMV(head.r, [0, 1, 0]);
     /** @type {Vec3} */

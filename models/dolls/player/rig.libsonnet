@@ -92,8 +92,9 @@ local thumbBones = {
   root: 'pelvis',
   reference: 'left',
   clips: 'player.1',
-  // The eyes, from the head's joint in the head's frame, which a generated frame turns the head to look from.
-  eye: bust.eye,
+  // Where the figure looks from: on the head, from its joint along the model's axes. A pose aims the head by it and a
+  // game seats a first-person camera by it, so the exported rig carries it, in the head node's frame.
+  eye: { bone: 'head', at: bust.eye },
   bones: {
     pelvis: trunk { part: 'pelvis', parent: null, pivot: 'origin', along: [0, 1, 0], flexAxis: [1, 0, 0],
                     limits: joints.pelvis },

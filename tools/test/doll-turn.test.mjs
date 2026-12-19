@@ -21,8 +21,9 @@ import {
   transpose,
 } from '../../site/kinematics.mjs';
 import { lookup, valueFor } from '../../site/lookup.mjs';
-import { dollRig, restMeshes } from '../dollRig.mjs';
+import { dollRig, eyeInNode, restMeshes } from '../dollRig.mjs';
 import { dollOf, pointAt, wornSites } from '../dress.mjs';
+import { lookAt } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
 import { itemAt, withId } from './itemAt.mjs';
 import { box, boxPart, copiesOf, viewOf } from './toyDoll.mjs';
@@ -143,7 +144,7 @@ const rigContent = {
   root: 'spine',
   reference: 'right',
   clips: 'toy',
-  eye: [0, 0.5, 0],
+  eye: { bone: 'spine', at: [0, 0.5, 0] },
   bones: { spine: spineBone, upper: upperBone, fore: foreBone },
 };
 /** @type {DollLimb} */
@@ -293,6 +294,25 @@ test("a doll measured off a skeleton seats each part on its bone's head and rest
   assert.doesNotThrow(() =>
     measured({ ...skeleton, ...above, [root.id]: { ...skeletonBone(root.id), parent: 'root' } }),
   );
+});
+
+test('the eye is seated in the node frame of its bone, and refused on a bone the rig lacks', () => {
+  const { eye } = rig;
+  assert.ok(eye, 'the toy rig has an eye');
+  const { node } = lookup(Object.fromEntries(rig.bones.map((bone) => [bone.id, bone])), eye.bone, 'rig bone');
+  const seated = eyeInNode(eye, node.rotation);
+  assert.equal(seated.bone, 'spine');
+  // The spine's node rests 20 degrees about x, so the authored [0, 0.5, 0] along the model's axes is turned back by it.
+  closeVector(seated.at, [0, 0.5 * Math.cos(Math.PI / 9), -0.5 * Math.sin(Math.PI / 9)], 'the node-frame eye', 1e-4);
+  closeVector(mulMV(quatToMat3(node.rotation), seated.at), eye.at, 'the eye turned back', 1e-4);
+  assert.throws(
+    () => dollRig(doll, { ...dressing, rig: { ...rigContent, eye: { bone: 'head', at: [0, 0, 0] } } }),
+    /the eye is on head, which is no bone/,
+  );
+});
+
+test('a look is refused a rig whose eye is not on a head', () => {
+  assert.throws(() => lookAt(rig, {}, [0, 0, 1]), /a look aims the eyes of a head/);
 });
 
 test("a limb hangs on each side from that side's own bone of a paired bust part", () => {
