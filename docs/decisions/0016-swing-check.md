@@ -68,7 +68,7 @@ grain of travel, because a pair of plates that thin overlaps by more than the co
 part thinner than that may slip through, and a pair whose only overlap is the rest depth it already has is not
 reported. How the sweep clears and measures is in `tools/swingSweep.mjs`, `sweepBody`.
 
-Vehicles are swept on worker threads, one each, and a sweep is cached by the vehicle's inputs and a fingerprint of the
+Vehicles are swept on worker threads, one each, and a sweep is cached by the vehicle's task and a fingerprint of the
 checker, the shared geometry packages it runs on and the Node version, in the export cache folder, so a PR pays only
 for the vehicles it changes. The cache key leaves out the allowances: a sweep does not depend on them, and applying
 them on every run means an allowance edit takes effect at once and a stale one cannot hide behind a cached result. CI

@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { add, applyPoint, fromColumns, sub, type Transform, type Vec3 } from '@skelly/construct/foundation/math.ts';
 import { type Motion, posePoint } from '@skelly/motion/motion';
 import { toModelFrame } from '@skelly/thing-core/frame';
@@ -35,7 +34,6 @@ const { grain, vehicles, doorPairs, rows } = JSON.parse(
     rows: [row for row in rows if std.member(parts, row.id)],
   }
 `,
-    resolve(import.meta.dirname, '../../..'),
   ),
 ) as {
   grain: number;

@@ -32,8 +32,8 @@ const filesUnder = (path: string, wanted: (name: string) => boolean): string[] =
 
 /**
  * Hashes the generator code (directories and files), the code that writes the stores and the runtime that runs them,
- * so a change to any of them misses every entry. Only the source files of a folder count, since a row's own inputs
- * carry the data its export reads; a file named itself counts whatever it is, which is how the JSON a module imports
+ * so a change to any of them misses every entry. Only the source files of a folder count, since a row's own task
+ * carries the data its export reads; a file named itself counts whatever it is, which is how the JSON a module imports
  * reaches the key (importClosure.mjs). `pins` are the lockfile entries of the packages the code imports, for a cache
  * that keys by those and not by the whole lockfile.
  */
@@ -76,23 +76,23 @@ export interface StoredEntry {
 }
 export interface EntryStore {
   /**
-   * The files stored under the key of `inputs` and the code, or generated and stored. `names` lists every file an
+   * The files stored under the key of `task` and the code, or generated and stored. `names` lists every file an
    * entry holds; the last lands last, so a reader that finds it finds the whole entry.
    */
-  readonly entry: (names: readonly string[], inputs: unknown, generate: () => EntryFiles) => StoredEntry;
+  readonly entry: (names: readonly string[], task: unknown, generate: () => EntryFiles) => StoredEntry;
   /** As the entry folder's, for a build that ran every row. */
   readonly prune: (keep: ReadonlySet<string>) => void;
 }
 
 /**
  * Entries are named by their key, so two exports running at once, even of one row, never write the same entry
- * differently, and a stale or foreign entry is never read under the key of other inputs.
+ * differently, and a stale or foreign entry is never read under the key of another task.
  */
 export const entryStore = (store: string, kind: string, code: string): EntryStore => {
   const folder = entryFolder(store, kind);
   return {
-    entry: (names, inputs, generate) => {
-      const key = createHash('sha256').update(code).update('\0').update(canonical(inputs)).digest('hex');
+    entry: (names, task, generate) => {
+      const key = createHash('sha256').update(code).update('\0').update(canonical(task)).digest('hex');
       const stored = folder.read(key, names);
       if (stored) {
         return { key, reused: true, files: stored };
@@ -130,13 +130,13 @@ export const resultFolder = <Result = unknown>(store: string, kind: string): Res
   };
 };
 
-/** A row's export, and its entry in the cache when the row declares its inputs. */
+/** A row's export, and its entry in the cache when the row declares its task. */
 export interface CachedExport {
   readonly model: ModelExport;
   readonly entry?: { readonly key: string; readonly reused: boolean };
 }
 export interface ExportCache {
-  /** The row's export from the cache, or generated and stored; a row that declares no inputs is always generated. */
+  /** The row's export from the cache, or generated and stored; a row that declares no task is always generated. */
   readonly export: (row: RecipeExport) => CachedExport;
 }
 
@@ -146,11 +146,11 @@ export const exportCache = (store: string, kind: string, code: string): ExportCa
   const entries = entryStore(store, kind, code);
   return {
     export: (row) => {
-      if (!row.inputs) {
+      if (!row.task) {
         return { model: row.generate() };
       }
       let generated: ModelExport | undefined;
-      const { key, reused, files } = entries.entry(MODEL_FILES, row.inputs(), () => {
+      const { key, reused, files } = entries.entry(MODEL_FILES, row.task(), () => {
         generated = row.generate();
         return {
           glb: generated.glb,

@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 // A row whose export counts its runs, so a test sees whether the cache generated it.
-const countedRow = (inputs: unknown, declare = true) => {
+const countedRow = (task: unknown, declare = true) => {
   const row = {
     runs: 0,
     id: 'thing',
@@ -36,7 +36,7 @@ const countedRow = (inputs: unknown, declare = true) => {
         partNodes: ['part-1:block'],
       };
     },
-    ...(declare ? { inputs: () => inputs } : {}),
+    ...(declare ? { task: () => task } : {}),
   };
   return row as typeof row & RecipeExport;
 };
@@ -58,17 +58,17 @@ describe('the export cache', () => {
   });
 
   it.each([
-    ['its inputs', { size: 2 }, 'code'],
+    ['its task', { size: 2 }, 'code'],
     ['the code', { size: 1 }, 'changed code'],
-  ])('generates a row again when %s change', (_name, inputs, code) => {
+  ])('generates a row again when %s change', (_name, task, code) => {
     const dir = folder();
     exportCache(dir, 'thing', 'code').export(countedRow({ size: 1 }));
-    const changed = countedRow(inputs);
+    const changed = countedRow(task);
     exportCache(dir, 'thing', code).export(changed);
     expect(changed.runs).toBe(1);
   });
 
-  it('always generates a row that declares no inputs, and gives it no entry', () => {
+  it('always generates a row that declares no task, and gives it no entry', () => {
     const cache = exportCache(folder(), 'thing', 'code');
     const row = countedRow(undefined, false);
     expect(cache.export(row).entry).toBeUndefined();

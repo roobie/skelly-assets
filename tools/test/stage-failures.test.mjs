@@ -33,11 +33,11 @@ test('a row that fails to export is left out of the models later stages read, an
   const run = pool.run;
   /** @type {string[]} */
   const generated = [];
-  pool.run = async (task) => {
-    const id = /** @type {{ row?: { id?: string } }} */ (task.task).row?.id;
+  pool.run = async (job) => {
+    const id = /** @type {{ row?: { id?: string } }} */ (job.job).row?.id;
     generated.push(`${id}`);
     if (id === BROKEN) throw new Error('broken on purpose');
-    return run(task);
+    return run(job);
   };
   /** @type {{ models?: string[]; modelOf?: string; manifest?: boolean }} */
   const seen = {};

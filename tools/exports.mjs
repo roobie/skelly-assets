@@ -5,7 +5,7 @@
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
 /** @import { ModelSource } from './sourceReport.mjs' */
 /** @import { WornOn } from './dress.mjs' */
-/** @import { generateRow, RecipeTask, RecipeTool, RecipeToolName } from './recipeTools.mjs' */
+/** @import { generateRow, RecipeJob, RecipeTool, RecipeToolName } from './recipeTools.mjs' */
 /** @import { WorkerPool } from './workerPool.mjs' */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -41,7 +41,7 @@ const repo = resolve(here, '..');
 
 /**
  * @typedef {object} RecipePool
- * @property {(task: RecipeTask) => Promise<GeneratedModel>} run
+ * @property {(job: RecipeJob) => Promise<GeneratedModel>} run
  */
 
 /**
@@ -67,15 +67,15 @@ export const exportPool = (cache) => {
   const counts = { reused: 0, generated: 0 };
   return {
     /** @type {RecipePool['run']} */
-    run: async (task) => {
+    run: async (job) => {
       /** @type {GeneratedModel} */
-      const generated = await pool.run({ ...task, cache });
+      const generated = await pool.run({ ...job, cache });
       if (generated.entry === undefined) counts.generated += 1;
       else {
         // A model counts once, the first time it is run: a stage that reads a model another has written is no reuse.
-        const kept = used.get(task.tool) ?? new Set();
+        const kept = used.get(job.tool) ?? new Set();
         if (!kept.has(generated.entry.key)) counts[generated.entry.reused ? 'reused' : 'generated'] += 1;
-        used.set(task.tool, kept.add(generated.entry.key));
+        used.set(job.tool, kept.add(generated.entry.key));
       }
       return generated;
     },
@@ -199,31 +199,31 @@ export function recipeUnits(root, tools, names) {
 }
 
 /**
- * Each unit with its tool's tasks, one per row, which loads (and so checks) every unit's rows; past that load each row
+ * Each unit with its tool's jobs, one per row, which loads (and so checks) every unit's rows; past that load each row
  * is a RecipeRow.
  * @template {{ name: RecipeToolName; rows: readonly unknown[] }} Unit
  * @param {RecipeTools} tools
  * @param {readonly Unit[]} units
- * @returns {Promise<(Omit<Unit, 'rows'> & { rows: readonly RecipeRow[]; tasks: readonly unknown[] })[]>}
+ * @returns {Promise<(Omit<Unit, 'rows'> & { rows: readonly RecipeRow[]; jobs: readonly unknown[] })[]>}
  */
-export const withTasks = (tools, units) =>
+export const withJobs = (tools, units) =>
   Promise.all(
     units.map(async (unit) => {
-      const tasks = await tools[unit.name].tasks(unit.rows);
-      return { ...unit, rows: /** @type {readonly RecipeRow[]} */ (unit.rows), tasks };
+      const jobs = await tools[unit.name].jobs(unit.rows);
+      return { ...unit, rows: /** @type {readonly RecipeRow[]} */ (unit.rows), jobs };
     }),
   );
 
 /**
  * The units' models as tools/restPoke.mjs reads them, generated through the pool, so a shard checks garments with no
  * tree.
- * @param {readonly { name: RecipeToolName; rows: readonly RecipeRow[]; tasks: readonly unknown[] }[]} units
+ * @param {readonly { name: RecipeToolName; rows: readonly RecipeRow[]; jobs: readonly unknown[] }[]} units
  * @param {ExportPool} pool
  */
 export const generatedModels = (units, pool) => {
   const runs = new Map(
-    units.flatMap(({ name, rows, tasks }) =>
-      rows.map((row, at) => /** @type {const} */ ([row.id, { tool: name, task: tasks[at] }])),
+    units.flatMap(({ name, rows, jobs }) =>
+      rows.map((row, at) => /** @type {const} */ ([row.id, { tool: name, job: jobs[at] }])),
     ),
   );
   return {
@@ -263,22 +263,22 @@ export const generatedModels = (units, pool) => {
 export async function exportRecipes({ root = repo, out = join(repo, 'built'), tools: names, pool, ids }) {
   await installJsonnetSources();
   const tools = await recipeTools();
-  const units = await withTasks(tools, recipeUnits(root, tools, names));
+  const units = await withJobs(tools, recipeUnits(root, tools, names));
   const selected =
     ids === undefined
       ? units
       : units
           .map((unit) => ({
             ...unit,
-            tasks: unit.rows.flatMap((row, at) => (ids.has(row.id) ? [unit.tasks[at]] : [])),
+            jobs: unit.rows.flatMap((row, at) => (ids.has(row.id) ? [unit.jobs[at]] : [])),
           }))
-          .filter(({ tasks }) => tasks.length > 0);
+          .filter(({ jobs }) => jobs.length > 0);
   /** @param {RecipePool} generator */
   const generate = (generator) =>
     Promise.all(
       selected.map(async (unit) => ({
         ...unit,
-        generated: await Promise.all(unit.tasks.map((task) => generator.run({ tool: unit.name, task }))),
+        generated: await Promise.all(unit.jobs.map((job) => generator.run({ tool: unit.name, job }))),
       })),
     );
   const packs = pool ? await generate(pool) : await withOwnPool(generate);
@@ -393,7 +393,7 @@ export function withWornOn(models, dressing, dollParts) {
 
 /**
  * The roster's source rows: TAT's catalogue export, which the roster selects from. They are the thing tool's rows, which
- * its tasks parse.
+ * its jobs parse.
  * @returns {readonly RecipeRow[]}
  */
 export const rosterSource = () =>
@@ -414,12 +414,12 @@ export const rosterSource = () =>
 export async function buildRoster(thing, rows, ids, out, roster, pool, { index }) {
   /** @type {string[]} */
   const failed = [];
-  const tasks = await thing.tasks(rows);
-  const wanted = rows.flatMap((row, at) => (ids.includes(row.id) ? [{ id: row.id, task: tasks[at] }] : []));
+  const jobs = await thing.jobs(rows);
+  const wanted = rows.flatMap((row, at) => (ids.includes(row.id) ? [{ id: row.id, job: jobs[at] }] : []));
   const results = await Promise.all(
-    wanted.map(async ({ id, task }) => {
+    wanted.map(async ({ id, job }) => {
       try {
-        return { id, generated: await pool.run({ tool: 'thing', task }) };
+        return { id, generated: await pool.run({ tool: 'thing', job }) };
       } catch (reason) {
         return { id, reason };
       }

@@ -30,7 +30,7 @@ Bare GLBs do not carry this contract: keep the manifest, sidecar and referenced 
 Authoring authority is `models/architecture/metadata.libsonnet`, generated from the same timber/stone specifications
 as the geometry. Module rows carry its blocks; `models/building-kits.jsonnet` selects the shipped kit documents.
 Do not maintain another dimension table or infer placement from mesh bounds. Kit files regenerate independently of
-model export caches; module metadata participates in model cache inputs.
+model export caches; module metadata is part of a model's cache task.
 
 ## Frame and placements
 

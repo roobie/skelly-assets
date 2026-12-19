@@ -334,9 +334,9 @@ it.for([
     }
     const row = { id: 'fixture', title: 'Fixture', voxel, ...selection };
     const [loaded] = loadExportRecipe([row], root);
-    const before = JSON.stringify(loaded!.inputs?.());
+    const before = JSON.stringify(loaded!.task?.());
     for (const file of files) writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}\n`);
-    expect(JSON.stringify(loaded!.inputs?.())).toBe(before);
+    expect(JSON.stringify(loaded!.task?.())).toBe(before);
     for (const file of files) expect(before).toContain(JSON.stringify(readFileSync(join(REPO_ROOT, file), 'utf8')));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -357,7 +357,7 @@ it("a design's key holds the text of the cartridge its calibre names", () => {
         loadExportRecipe(
           [{ id: 'fixture', title: 'Fixture', kind: 'design', source: design, voxel }],
           root,
-        )[0]!.inputs?.(),
+        )[0]!.task?.(),
       );
     const before = keyed();
     writeFileSync(join(root, cartridge), `${readFileSync(join(root, cartridge), 'utf8')}\n`);

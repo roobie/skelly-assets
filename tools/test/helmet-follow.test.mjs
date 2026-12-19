@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { modelMeshes } from '../dress.mjs';
 import { entryFindings } from '../head-fit.mjs';
@@ -9,8 +9,6 @@ import { evaluateJsonnetAsync, REPOSITORY_ROOT } from '../jsonnet/index.mjs';
 import { loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { exportItem } from '../packages/thing-authoring-tool/src/exports.ts';
 
-// The jsonnet module's root is the tools folder, which it searches beside the folder above it.
-const REPOSITORY = resolve(REPOSITORY_ROOT, '..');
 const BUST = 'models/measures/bust.libsonnet';
 /** @import { MeetsEntry } from '../head-fit.mjs' */
 /** @typedef {{ id: string; voxelGrain: number }} Row A catalogue row, as the jsonnet gives it. */
@@ -46,7 +44,7 @@ async function builtOver(headHeight, headDepth) {
   mkdirSync(join(overlay, 'models/measures'), { recursive: true });
   writeFileSync(
     join(overlay, BUST),
-    `(import '${join(REPOSITORY, BUST)}') + { headHeight: ${headHeight}, headDepth: ${headDepth} }`,
+    `(import '${join(REPOSITORY_ROOT, BUST)}') + { headHeight: ${headHeight}, headDepth: ${headDepth} }`,
   );
   /** @type {{ settings: Record<string, unknown>; bust: Row; pieces: { row: Row; entry: MeetsEntry }[] }} */
   const { settings, bust, pieces } = JSON.parse(await evaluateJsonnetAsync(ROWS, REPOSITORY_ROOT, { overlay }));

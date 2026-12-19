@@ -50,7 +50,7 @@ test('construction-led catalogue metadata survives index and exporting-recipe de
     }
   `;
   /** @type {Record<string, CatalogueRow[]>} */
-  const stages = JSON.parse(evaluateJsonnet(expression, resolve(root, 'tools')));
+  const stages = JSON.parse(evaluateJsonnet(expression, root));
   for (const [stage, rows] of Object.entries(stages)) {
     for (const id of ids) {
       const matches = rows.filter((row) => row.id === id);

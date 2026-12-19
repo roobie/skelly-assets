@@ -18,7 +18,6 @@
     "packages/shader-lab"
   ],
   "scripts": {
-    "build": "node build.mjs",
     "prelint": "node sources.mjs && node packages/thing-authoring-tool/test/compile-fixtures.mjs",
     "lint": "biome ci ..",
     "fix": "biome check --write ..",

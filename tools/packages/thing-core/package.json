@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./schema": "./src/schema.ts",
+    "./id-pattern": "./src/idPattern.ts",
     "./building": "./src/building.ts",
     "./frame": "./src/frame.ts",
     "./reticle": "./src/reticle.ts",

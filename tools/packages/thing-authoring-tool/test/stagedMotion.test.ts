@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { applyPoint, dot, type Vec3 } from '@skelly/construct/foundation/math.ts';
 import { isStowed, type Motion, posePoint, reflection, TURN_STOPS, transformMotion } from '@skelly/motion/motion';
 import { TOWARD } from '@skelly/thing-core/motion';
@@ -25,7 +24,6 @@ const panel = (pins: string, motion: string, reach = 0.85) => {
     frame.rows([k.compound('panel', 20, [k.box('panel', 'paint', [-1, 0, 0.8], [0, 1, ${reach}])] + pins, { paint: 'paint-silver' },
       motion=${motion}) + { title: 'Panel' }])
   `,
-      resolve(import.meta.dirname, '../../..'),
     ),
   );
   const loaded = loadCatalogue({

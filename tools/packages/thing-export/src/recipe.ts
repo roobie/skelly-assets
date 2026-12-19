@@ -59,7 +59,7 @@ export interface RecipeExport<Model extends NeutralModel = NeutralModel> {
   readonly voxel: VoxelGrains;
   readonly generate: () => ModelExport<Model>;
   /** The data that, with the generator code, fixes the output; a row without it is never cached. */
-  readonly inputs?: () => unknown;
+  readonly task?: () => unknown;
 }
 export const recipeAsset = ({ id }: Pick<RecipeRow, 'id'>) => ({ id, file: `assets/models/${id}.glb` as const });
 export const recipeOptions = (row: RecipeRow) => (row.options === undefined ? {} : row.options);
@@ -84,7 +84,7 @@ export const readRecipeRows = (value: unknown): readonly RecipeRow[] => parse(Re
 /** One row's loaded export, with the data that, with the generator code, fixes its output when the row declares it. */
 export interface RecipeKindLoad<Model extends NeutralModel = NeutralModel> {
   readonly generate: () => ModelExport<Model>;
-  readonly inputs?: () => unknown;
+  readonly data?: () => unknown;
 }
 /** A kind's loader: the row's export, and what the export reads besides code. */
 export type RecipeKind<Model extends NeutralModel = NeutralModel> = (row: RecipeRow) => RecipeKindLoad<Model>;
@@ -93,17 +93,17 @@ export type RecipeKind<Model extends NeutralModel = NeutralModel> = (row: Recipe
  * value `read` made and the cache keys by that same value, so the export cannot read what the key lacks.
  */
 export const keyedKind =
-  <Model extends NeutralModel, Inputs>(
-    read: (row: RecipeRow) => Inputs,
-    exporter: (row: RecipeRow, inputs: Inputs) => () => ModelExport<Model>,
+  <Model extends NeutralModel, Data>(
+    read: (row: RecipeRow) => Data,
+    exporter: (row: RecipeRow, data: Data) => () => ModelExport<Model>,
   ): RecipeKind<Model> =>
   (row) => {
-    const inputs = read(row);
-    return { generate: exporter(row, inputs), inputs: () => inputs };
+    const data = read(row);
+    return { generate: exporter(row, data), data: () => data };
   };
 export const loadRecipe = <Model extends NeutralModel>(
   value: unknown,
-  /** A row of a kind with no `inputs` is never cached. */
+  /** A row of a kind with no `data` is never cached. */
   kinds: Readonly<Record<string, RecipeKind<Model>>>,
 ): readonly RecipeExport<Model>[] =>
   readRecipeRows(value).map((row) =>
@@ -111,14 +111,14 @@ export const loadRecipe = <Model extends NeutralModel>(
       if (!Object.hasOwn(kinds, row.kind)) {
         throw new Error('unknown export kind');
       }
-      const { generate, inputs } = kinds[row.kind]!(row);
+      const { generate, data } = kinds[row.kind]!(row);
       return {
         id: row.id,
         kind: row.kind,
         source: row.source,
         voxel: recipeVoxel(row),
         generate: () => contextual(row, generate),
-        ...(inputs === undefined ? {} : { inputs: () => ({ row, data: inputs() }) }),
+        ...(data === undefined ? {} : { task: () => ({ row, data: data() }) }),
       };
     }),
   );

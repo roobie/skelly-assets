@@ -11,11 +11,11 @@
 /** @import { FigureModel } from './dress.mjs' */
 /** @import { ManifestModel } from './manifest.mjs' */
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { COINCIDENT, meshProbe, STEP, sampledSurface } from '../site/clearance.mjs';
 import { modelMeshes, pointAt } from './dress.mjs';
 import { glbJson } from './glb.mjs';
-import { evaluateJsonnet } from './jsonnet/index.mjs';
+import { evaluateJsonnet, REPOSITORY_ROOT } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
 import { perAxis } from './packages/construct/src/foundation/math.ts';
 
@@ -30,8 +30,6 @@ import { perAxis } from './packages/construct/src/foundation/math.ts';
  */
 /** @typedef {Pick<ManifestModel, 'id' | 'pack' | 'path' | 'smooth'>} BuiltModel A model as the built tree lists it. */
 /** @typedef {FigureModel['anchors']} Anchors A model's anchors by name. */
-
-const repo = resolve(import.meta.dirname, '..');
 
 // The head-band fit is worked out on the player's bust, whose head the straps were authored for.
 const BUST = 'player_bust';
@@ -269,7 +267,7 @@ export function builtModels(built, manifest, form = 'voxel') {
  * @param {string} [root]
  * @param {Readonly<Record<string, HeadSeat>>} [worn]
  */
-export function treeStrapFindings(built, manifest, root = repo, worn = readBandFit(root).worn) {
+export function treeStrapFindings(built, manifest, root = REPOSITORY_ROOT, worn = readBandFit(root).worn) {
   if (Object.keys(worn).length === 0) return ['models/head-band.libsonnet wears no band-fitted model'];
   const { frame } = readBandFit(root);
   const { glbOf, anchorsOf, head, headFrame } = builtModels(built, manifest);

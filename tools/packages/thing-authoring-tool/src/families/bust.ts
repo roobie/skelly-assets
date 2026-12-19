@@ -101,6 +101,18 @@ const BustParams = strictObject({
   noseDrop: positive,
   /** How far the nose's bridge rises above the eyes. */
   noseBridgeRise: positive,
+  /** How far the ears sink into the skull, so no seam shows. */
+  earSink: positive,
+  /** How far the nose sinks into the face, so no seam shows. */
+  noseSink: positive,
+  /** The nose bridge's half width. */
+  noseBridgeHalfWidth: positive,
+  /** How far the nose bridge's foot lies below the eyes. */
+  noseBridgeDrop: positive,
+  /** How far the nose bridge stands out past the face's front. */
+  noseBridgeOut: positive,
+  /** How far the nose's top lies below the eyes, where the bridge takes over. */
+  noseTopDrop: positive,
   hairCover: positive,
   hairThickness: positive,
   /** How far the fringe falls below the hairline, where it hangs fullest. */
@@ -229,13 +241,6 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
       ),
     ];
   };
-  // How far the ears and the nose sink into the skull, so no seam shows; the nose's bridge, its half width, how far
-  // its foot lies below the eyes and how far it stands out; and how far the nose's top lies below the eyes. They stay
-  // within the measures a head piece holds (`earOut`, `noseOut`, `noseDrop`, `noseBridgeRise`).
-  const earSink = 0.004;
-  const noseSink = 0.003;
-  const bridge = { halfWidth: 0.008, drop: 0.034, out: 0.009 };
-  const noseTopDrop = 0.03;
   // An ear: a rounded lobe standing off the side of the skull, extruded across x.
   const ear = (id: string, side: 1 | -1): ExtrudedPolygonSolid => ({
     id,
@@ -248,7 +253,7 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
         -d.earBack + d.earHalfDepth * Math.sin(a),
       ] as const;
     }),
-    z: side > 0 ? [halfX - earSink, halfX + d.earOut] : [-halfX - d.earOut, -halfX + earSink],
+    z: side > 0 ? [halfX - d.earSink, halfX + d.earOut] : [-halfX - d.earOut, -halfX + d.earSink],
     slot: 'skin',
   });
   if (d.segment === 'pelvis') {
@@ -437,12 +442,12 @@ const drawn = (d: Bust, origin: number): (ExtrudedPolygonSolid | BoxSolid | Revo
     block(
       'nose-bridge',
       'skin',
-      [-bridge.halfWidth, bridge.halfWidth],
-      ys(eyeY - bridge.drop, eyeY + d.noseBridgeRise),
-      [halfZ - noseSink, halfZ + bridge.out],
+      [-d.noseBridgeHalfWidth, d.noseBridgeHalfWidth],
+      ys(eyeY - d.noseBridgeDrop, eyeY + d.noseBridgeRise),
+      [halfZ - d.noseSink, halfZ + d.noseBridgeOut],
     ),
-    block('nose', 'skin', [-d.noseHalfWidth, d.noseHalfWidth], ys(eyeY - d.noseDrop, eyeY - noseTopDrop), [
-      halfZ - noseSink,
+    block('nose', 'skin', [-d.noseHalfWidth, d.noseHalfWidth], ys(eyeY - d.noseDrop, eyeY - d.noseTopDrop), [
+      halfZ - d.noseSink,
       halfZ + d.noseOut,
     ]),
     block('mouth', 'mouth', [-halfX * 0.3, halfX * 0.3], ys(crown + d.jawHeight * 0.52, crown + d.jawHeight * 0.6), [
