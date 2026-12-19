@@ -1,4 +1,4 @@
-// What tools/stages.mjs's walks and tools/mobs.mjs share about generating models: the export cache they reuse unchanged models
+// What tools/build.mjs and tools/mobs.mjs share about generating models: the export cache they reuse unchanged models
 // from, which tools/check-sources.mjs reuses vehicle sweeps from too, and how CI splits a complete build's generation
 // over runners (tools/stages.mjs walks each one's share), each filling the cache with it.
 import { join, resolve } from 'node:path';
