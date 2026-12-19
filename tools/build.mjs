@@ -27,9 +27,8 @@ import { walk } from './stages.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 
-// What the list holds that this build leaves to others: mobs.mjs bakes the mobs in a process of its own, and the wields
-// and the rest check still read the built tree.
-const LEFT_OUT = ['mobs', 'wieldSets', 'restPoke', 'wieldBakes'];
+// What the list holds that this build leaves to others: mobs.mjs bakes the mobs in a process of its own.
+const LEFT_OUT = ['mobs'];
 
 async function main() {
   const { values, positionals } = parseArgs({

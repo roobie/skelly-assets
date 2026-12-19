@@ -44,14 +44,17 @@ import {
   wieldProblems,
 } from '../wieldBake.mjs';
 import {
-  exportWields,
   heldWeapon,
   keyedTask,
+  treeFiles,
   WIELD_SETS,
+  wieldFiles,
+  wieldModels,
   wieldPoses,
   wieldResults,
   wieldTasks,
   wieldWeapons,
+  writeWieldFiles,
 } from '../wields.mjs';
 import { dollTree, heldThings, repo, WEAR } from './doll-tree.mjs';
 import { assertHermetic } from './hermetic.mjs';
@@ -845,6 +848,19 @@ test('a walking gun, or a weapon walked in both hands, stands clear of the body,
 });
 
 /**
+ * The export of `sets` as the build writes it, but read from the tree it writes into.
+ * @param {Partial<typeof WIELD_SETS>} sets
+ */
+const exportWields = async (sets) => {
+  const { rig, dressing, meshOf, sets: read } = wieldModels(treeFiles(built, manifest), { sets });
+  const { results } = await wieldResults(rig, read, meshOf);
+  const doll = { rig: { id: rig.id, revision: rig.revision }, pack: dressing.pack, rigPath: dressing.rigPath };
+  const exported = wieldFiles({ results, doll }, { sets });
+  writeWieldFiles(built, exported.files);
+  return { files: [...exported.files.keys()], motions: exported.motions };
+};
+
+/**
  * The clips of the motions file the export wrote at `path` in the player's pack.
  * @param {string} path
  */
@@ -856,7 +872,7 @@ const exportedClips = (path) => {
 
 test("the export lists the gun clips' motions entry, a clip with its held seat for every gun and stance", async () => {
   // The export reads the doll and the guns from the tree it writes into, so it writes into this test's own.
-  const { files, motions } = await exportWields(built, manifest, { sets: { guns: WIELD_SETS.guns } });
+  const { files, motions } = await exportWields({ guns: WIELD_SETS.guns });
   const { path } = WIELD_SETS.guns.motions;
   assert.deepEqual(motions, [{ ...WIELD_SETS.guns.motions, pack: PLAYER_PACK, rig: 'motions/doll.rig.json' }]);
   assert.ok(files.includes(outputPath(PLAYER_PACK, path)));
@@ -875,7 +891,7 @@ test("the export lists the gun clips' motions entry, a clip with its held seat f
 const sweep = process.env.ASSETS_SWEEPS ? false : 'bakes every strike: set ASSETS_SWEEPS=1';
 test('the export lists every melee class in every walk, held on a class with a weapon', { skip: sweep }, async () => {
   const { path } = WIELD_SETS.melee.motions;
-  await exportWields(built, manifest, { sets: { melee: WIELD_SETS.melee } });
+  await exportWields({ melee: WIELD_SETS.melee });
   const clips = exportedClips(path);
   assertUnitRotations(clips);
   const expected = Object.entries(wields.classes).flatMap(([kind, { walks: carries, weapon }]) => {

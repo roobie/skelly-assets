@@ -51,7 +51,6 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {{ files: readonly string[]; models: readonly RecipeModel[] }} exported What the roster and recipe exports wrote.
  * @property {(Products['modelRecords'][number] & { title: unknown; taxonomy: unknown; wornOn?: WornOn })[]} models Every
  *   model of the build with its source row's title and taxonomy, and the doll part it sits on if it is worn.
- * @property {RestResults} restOfTree
  * @property {Awaited<ReturnType<typeof finishLibrary>>} finishes
  * @property {readonly string[]} claims The ids a stage can build.
  * @property {readonly string[]} files Every file a stage wrote, as <pack>/<logical path>.
@@ -475,34 +474,20 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ generated }, { root, cache, shard }) => ({
-      rest: (await (await import('./restPoke.mjs')).restPokeResults(generated, { root, cache, shard })).results,
+    run: async ({ generated }, { root, cache, shard, prune }) => ({
+      rest: (await (await import('./restPoke.mjs')).restPokeResults(generated, { root, cache, shard, prune })).results,
     }),
-  }),
-  // The build's own rest check reads the built tree, which holds the mob models the exports do not.
-  stage({
-    name: 'restOfTree',
-    takes: ['models'],
-    gives: ['restOfTree'],
-    adds: [],
-    whole: true,
-    cached: false,
-    run: async ({ models }, ctx) => {
-      const { restPokeResults, treeModels } = await import('./restPoke.mjs');
-      const { cache, prune, root } = ctx;
-      return { restOfTree: (await restPokeResults(treeModels(outOf(ctx), models), { root, cache, prune })).results };
-    },
   }),
   stage({
     name: 'restGate',
-    takes: ['restOfTree'],
+    takes: ['rest'],
     gives: [],
     adds: [],
     whole: true,
     cached: false,
-    run: async ({ restOfTree }, { root, log, fail }) => {
+    run: async ({ rest }, { root, log, fail }) => {
       const { readRestPokes, restPokeReport } = await import('./restPoke.mjs');
-      const { notes, problems } = restPokeReport(restOfTree, readRestPokes(root));
+      const { notes, problems } = restPokeReport(rest, readRestPokes(root));
       for (const message of notes) log(`REST note: ${message}`);
       for (const message of problems) fail(`REST ${message}`);
       return {};
@@ -572,29 +557,30 @@ export const STAGES = [
     adds: [],
     whole: true,
     cached: true,
-    run: async ({ generated, wieldSets }, { root, cache, shard }) => ({
+    run: async ({ generated, wieldSets }, { root, cache, shard, prune }) => ({
       wieldBakes: await (await import('./wields.mjs')).bakeWields(generated.modelOf, {
         root,
         sets: wieldSets,
         cache,
         shard,
+        prune,
       }),
     }),
   }),
-  // The build's own wields read the built tree.
   stage({
-    name: 'wieldsOfTree',
-    takes: ['models'],
+    name: 'wieldFiles',
+    takes: ['wieldBakes', 'wieldSets'],
     gives: [],
     adds: ['files', 'motions'],
     whole: true,
     cached: false,
-    run: async ({ models }, ctx) => {
-      const { exportWields } = await import('./wields.mjs');
-      const { root, cache, prune } = ctx;
-      const wields = await exportWields(outOf(ctx), { models }, { root, cache, prune });
-      for (const file of wields.files) ctx.log(`built ${file}`);
-      return { files: wields.files, motions: wields.motions };
+    run: async ({ wieldBakes, wieldSets }, ctx) => {
+      const { wieldFiles, writeWieldFiles } = await import('./wields.mjs');
+      const wields = wieldFiles(wieldBakes, { sets: wieldSets });
+      writeWieldFiles(outOf(ctx), wields.files);
+      const files = [...wields.files.keys()];
+      for (const file of files) ctx.log(`built ${file}`);
+      return { files, motions: wields.motions };
     },
   }),
   stage({
