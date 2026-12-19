@@ -78,3 +78,26 @@ describe('drawn density bounds', () => {
     expect(() => exportCube(0.5, { min: 1000, max: 100 })).toThrow(/min above max/);
   });
 });
+
+describe('the key of an item row', () => {
+  const keyOf = (massKg: number, material: string) => {
+    const [row] = loadThingRecipe(
+      [
+        {
+          id: 'cube',
+          title: 'Fixture cube',
+          kind: 'item',
+          source: 'cube',
+          voxel: { grain: GRAIN },
+          options: { mass: 'parts' },
+        },
+      ],
+      cube(massKg, material),
+    );
+    return JSON.stringify(row!.inputs?.());
+  };
+  it('is made of the item and the settings the export is handed', () => {
+    expect(keyOf(0.5, 'steel-grey')).not.toBe(keyOf(0.6, 'steel-grey'));
+    expect(keyOf(0.5, 'steel-grey')).not.toBe(keyOf(0.5, 'rubber-black'));
+  });
+});

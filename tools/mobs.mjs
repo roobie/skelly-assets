@@ -7,7 +7,7 @@
 /** @import { BodyFile } from './actorBake.mjs' */
 /** @import { MobRow } from './layout.mjs' */
 /** @import { SeveredPlan } from './severedParts.mjs' */
-/** @import { CutsByBone } from './severedPartBake.mjs' */
+/** @import { CutsByBone, SeveredBake } from './severedPartBake.mjs' */
 /** @import { Genome, Template } from './packages/mobgen/src/core/template.ts' */
 /** @import { EntryStore } from './packages/thing-export/src/cache.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ const { generate, generateValid, realize, realizeLod, strayParams } = await impo
   './packages/mobgen/src/core/generate.ts'
 );
 const { bakeActor } = await import('./actorBake.mjs');
-const { bakeSeveredParts } = await import('./severedPartBake.mjs');
+const { bakeSeveredParts, severedBake } = await import('./severedPartBake.mjs');
 
 // A consumer reads the genome as a draw from the row's ranges, the row's own where it narrows one and its template's
 // otherwise, so a genome outside them would misstate the figure.
@@ -47,12 +47,19 @@ const refuseStrayParams = (row, template, genome) => {
   );
 };
 
-// The row's files by role; a row that is its type's severed-part source (tools/severedParts.mjs) also bakes the parts.
+// Everything a mob's bake reads, which is also all its entry is keyed by: the bake is handed this value and nothing
+// else, so it cannot read what the key lacks.
+/** @typedef {{ row: MobRow; severed?: SeveredBake | undefined }} MobInputs */
 /**
  * @param {MobRow} row
  * @param {SeveredPlan} [severed]
+ * @returns {MobInputs}
  */
-const bakeMob = (row, severed) => {
+const mobInputs = (row, severed) => ({ row, severed: severed && severedBake(severed) });
+
+// The row's files by role; a row that is its type's severed-part source (tools/severedParts.mjs) also bakes the parts.
+/** @param {MobInputs} inputs */
+const bakeMob = ({ row, severed }) => {
   const template = templateFor(row);
   const found = generateValid(template, row.seed, { maxAttempts: 1 });
   if (!found) {
@@ -66,7 +73,7 @@ const bakeMob = (row, severed) => {
   refuseStrayParams(row, template, genome);
   const actor = bakeActor(row, template, { ...found, genome, realized });
   if (severed === undefined) return actor;
-  const { cuts, ...parts } = bakeSeveredParts(severed, template, realized);
+  const { cuts, ...parts } = bakeSeveredParts(severed, row.paint, template, realized);
   return {
     ...actor,
     [CUTS_ROLE]: cuts,
@@ -74,9 +81,7 @@ const bakeMob = (row, severed) => {
   };
 };
 
-// A mob's files are fixed by its resolved row and the code that bakes it: mobgen with the data it imports, and the
-// actor modules here. Every module of this folder counts, since naming them one by one would miss a new one, and an
-// edit to another costs only a rebake of the mobs.
+// A mob's files are fixed by its inputs (`MobInputs`) and the code that bakes it (`mobStore`).
 const MOB_FILES = /** @type {const} */ (['body', 'clips', 'genome', 'glb']);
 // The rigged GLB, at the plain GLB's path in the row's rigged pack.
 const RIGGED_ROLE = 'rigged';
@@ -88,11 +93,10 @@ const partRole = (id) => `severed.${id}`;
 const CUTS_ROLE = 'severed';
 // Each role with the path its file is written to.
 /**
- * @param {MobRow} row
- * @param {SeveredPlan} [severed]
+ * @param {MobInputs} inputs
  * @returns {[role: string, file: string][]}
  */
-const mobFiles = (row, severed) => [
+const mobFiles = ({ row, severed }) => [
   ...MOB_FILES.map(/** @returns {[string, string]} */ (role) => [role, outputPath(row.pack, row[role])]),
   [RIGGED_ROLE, riggedFile(row)],
   ...(severed === undefined
@@ -101,43 +105,22 @@ const mobFiles = (row, severed) => [
         /** @returns {[string, string]} */ (part) => [partRole(part.id), outputPath(severed.pack, part.path)],
       )),
 ];
-/**
- * @param {MobRow} row
- * @param {SeveredPlan} [severed]
- */
-const mobRoles = (row, severed) => [
-  ...mobFiles(row, severed).map(([role]) => role),
-  ...(severed === undefined ? [] : [CUTS_ROLE]),
+/** @param {MobInputs} inputs */
+const mobRoles = (inputs) => [
+  ...mobFiles(inputs).map(([role]) => role),
+  ...(inputs.severed === undefined ? [] : [CUTS_ROLE]),
 ];
-/**
- * @param {MobRow} row
- * @param {SeveredPlan} [severed]
- */
-const mobInputs = (row, severed) => ({
-  row,
-  severed: severed && {
-    pack: severed.pack,
-    materials: severed.materials,
-    parts: severed.parts.map(({ bone, without, id, path }) => ({ bone, without, id, path })),
-  },
-});
-// A mob's entry is keyed by the code this module runs to bake it (tools/importClosure.mjs) and by the generator's and
-// the templates' data, which that code reads whatever the row.
+// A mob's entry is keyed by the code this module runs to bake it (tools/importClosure.mjs), which holds the generator
+// and the templates' data too, since the bake imports them as JSON; it reads nothing else whatever the row.
 /** @param {string} cache */
 export const mobStore = (cache) =>
-  entryStore(
-    cache,
-    'mob',
-    codeFingerprint(here, closureCode(here, [import.meta.filename]), ['packages/mobgen/src', '../models/mobs']),
-  );
+  entryStore(cache, 'mob', codeFingerprint(here, closureCode(here, [import.meta.filename])));
 
 /**
  * @param {EntryStore} store
- * @param {MobRow} row
- * @param {SeveredPlan} [severed]
+ * @param {MobInputs} inputs
  */
-const storedMob = (store, row, severed) =>
-  store.entry(mobRoles(row, severed), mobInputs(row, severed), () => bakeMob(row, severed));
+const storedMob = (store, inputs) => store.entry(mobRoles(inputs), inputs, () => bakeMob(inputs));
 
 /**
  * @param {string} out
@@ -171,16 +154,17 @@ const bakedCuts = (file) => JSON.parse(String(file));
  * @param {SeveredPlan} [severed]
  */
 export function exportMob(row, out, store, severed) {
-  const stored = store && storedMob(store, row, severed);
+  const inputs = mobInputs(row, severed);
+  const stored = store && storedMob(store, inputs);
   /** @type {Readonly<Record<string, string | Uint8Array>>} */
-  const files = stored ? stored.files : bakeMob(row, severed);
+  const files = stored ? stored.files : bakeMob(inputs);
   /** @param {string} role */
   const fileOf = (role) => {
     const file = files[role];
     if (file === undefined) throw new Error(`${row.id} was baked without its ${role} file`);
     return file;
   };
-  for (const [role, file] of mobFiles(row, severed)) writeOut(out, file, fileOf(role));
+  for (const [role, file] of mobFiles(inputs)) writeOut(out, file, fileOf(role));
   const { paintable } = bakedBody(fileOf('body'));
   return {
     model: {
@@ -244,7 +228,7 @@ async function main() {
   if (values.shard !== undefined) {
     if (store === undefined || positionals.length > 0) throw new Error('--shard fills a cache and takes no ids');
     const shard = shardUnits(rows, parseShard(values.shard));
-    reportCache(shard.filter((row) => storedMob(store, row, plans.get(row.id)).reused).length, shard.length);
+    reportCache(shard.filter((row) => storedMob(store, mobInputs(row, plans.get(row.id))).reused).length, shard.length);
     return 0;
   }
   const wanted = positionals.length > 0 ? positionals : rows.map((row) => row.id);

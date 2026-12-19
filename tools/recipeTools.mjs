@@ -3,8 +3,8 @@
 // turns one task into its export on a worker thread.
 // Gun rows name their sources relative to the repository root, which GAT's loader resolves them against. A tool whose
 // rows declare their inputs names the module that loads its exports, whose import closure is the code they run
-// (tools/importClosure.mjs), and the data that code reads from disk, so tools/build.mjs can cache them; see
-// thing-export's cache.ts, codeFingerprint.
+// (tools/importClosure.mjs), so tools/build.mjs can cache them; what else they read is the inputs the loader hands
+// them, which the cache keys by (thing-export's recipe.ts, keyedKind).
 // Import after tools/sources.mjs, installJsonnetSources: the loaders read the compiled Jsonnet twins.
 /** @import { ExportCache } from './packages/thing-export/src/cache.ts' */
 /** @import { GeneratedModel } from './packages/thing-export/src/files.ts' */
@@ -27,7 +27,6 @@ const here = import.meta.dirname;
  * @property {string} directory
  * @property {boolean} index
  * @property {readonly string[]} [code] The modules its exports run, from this folder; the cache keys by their closure.
- * @property {readonly string[]} [data] The files and folders that code reads whatever the row, from this folder.
  */
 
 /**
@@ -63,8 +62,6 @@ const loadRecipeTools = async () => {
       directory: SIDECAR_DIRECTORIES.gun,
       index: false,
       code: ['packages/gun-authoring-tool/src/cli/exportRecipe.ts'],
-      // The gun code reads its tables, cartridges and the materials whatever the row, and not only by importing them.
-      data: ['../models/guns/tables', '../models/guns/cartridges', '../models/finishes.json'],
     },
     thing: {
       kinds: thing.THING_KINDS,
@@ -85,10 +82,24 @@ const loadRecipeTools = async () => {
   };
 };
 
-// What generates a row beside its tool's loader: the writer that turns an export into a model's files, whose closure
-// holds the cache itself, and this module alone, since its own closure is every tool's.
-const GENERATOR = 'packages/thing-export/src/files.ts';
+// What makes a row's entry beside its tool's loader: the writer that turns an export into a model's files. The cache
+// that stores the entries is in every key already (thing-export's cache.ts, codeFingerprint). This module's own file
+// counts too, but not its closure, which is every tool's. A test holds this list to what this module imports, so a
+// module that moves into the writer's work is not left out of the key.
+const ENTRY_WRITERS = ['packages/thing-export/src/files.ts'];
 const THIS_MODULE = 'recipeTools.mjs';
+
+/**
+ * The files a tool's entries are keyed by.
+ * @param {readonly string[]} code the tool's loader
+ */
+export const entryCode = (code) => [
+  THIS_MODULE,
+  ...closureCode(
+    here,
+    [...ENTRY_WRITERS, ...code].map((path) => join(here, path)),
+  ),
+];
 
 // One cache per tool in the build's cache folder, so each tool's entries are keyed by its own code.
 /** @type {Map<string, ExportCache>} */
@@ -97,15 +108,13 @@ const caches = new Map();
  * @param {string} folder
  * @param {RecipeToolName} name
  * @param {readonly string[]} code
- * @param {readonly string[]} [data]
  */
-const cacheOf = async (folder, name, code, data) => {
+const cacheOf = async (folder, name, code) => {
   const { codeFingerprint, exportCache } = await import('./packages/thing-export/src/cache.ts');
   const dir = join(folder, name);
   let cache = caches.get(dir);
   if (cache === undefined) {
-    const modules = [GENERATOR, ...code].map((path) => join(here, path));
-    cache = exportCache(folder, name, codeFingerprint(here, [THIS_MODULE, ...closureCode(here, modules)], data));
+    cache = exportCache(folder, name, codeFingerprint(here, entryCode(code)));
     caches.set(dir, cache);
   }
   return cache;
@@ -120,8 +129,5 @@ const cacheOf = async (folder, name, code, data) => {
 export async function generateRow({ tool, task, cache }) {
   const { generateModel } = await import('./packages/thing-export/src/files.ts');
   const owner = (await recipeTools())[tool];
-  return generateModel(
-    owner.exportOf(task),
-    cache && owner.code ? await cacheOf(cache, tool, owner.code, owner.data) : undefined,
-  );
+  return generateModel(owner.exportOf(task), cache && owner.code ? await cacheOf(cache, tool, owner.code) : undefined);
 }

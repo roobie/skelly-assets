@@ -1,10 +1,16 @@
-import { MATERIALS } from '@skelly/thing-core/materials';
 import { type PieceParams, PieceParamsSchema } from '@skelly/thing-export/collisionPieces.ts';
 import type { VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
 import { modelOpenings } from '@skelly/thing-export/openings.ts';
 import { assemblyProperties, drawnVolumeM3, modelParts } from '@skelly/thing-export/physical.ts';
-import { loadRecipe, type RecipeRow, recipeAsset, recipeOptions, recipeVoxel } from '@skelly/thing-export/recipe.ts';
+import {
+  keyedKind,
+  loadRecipe,
+  type RecipeRow,
+  recipeAsset,
+  recipeOptions,
+  recipeVoxel,
+} from '@skelly/thing-export/recipe.ts';
 import { modelStowage } from '@skelly/thing-export/stowage.ts';
 import { check, literal, optional, parse, picklist, pipe, strictObject } from 'valibot';
 import {
@@ -152,23 +158,22 @@ const itemOptions = pipe(
   check(({ collision, pieces }) => collision === true || pieces === undefined, 'collision pieces need baked collision'),
 );
 /**
- * An item row's export against a catalogue, and its inputs: what the export reads besides code and the row, namely its
- * item, the catalogue settings and the materials it may name. A material counts when its id occurs anywhere in the
- * item's text, even inside a string parameter, since naming one too many only widens the key.
+ * An item row's export against a catalogue. It is handed its item and the catalogue settings and nothing else of the
+ * catalogue, and its key is made of them: the materials it draws are in the code's closure, as the finishes they come
+ * from are imported.
  */
-const itemKind = ({ items, ...settings }: Catalogue) => {
+const itemKind = ({ items, ...catalogueSettings }: Catalogue) => {
   const byId = new Map(items.map((item) => [item.id, item]));
-  const itemOf = (row: RecipeRow) => {
-    const item = byId.get(row.source);
-    if (!item) {
-      throw new Error(`Unknown tool item ${row.source}`);
-    }
-    return item;
-  };
-  return {
-    exporter: (row: RecipeRow) => {
+  return keyedKind(
+    (row: RecipeRow) => {
       const options = parse(itemOptions, recipeOptions(row));
-      const item = itemOf(row);
+      const item = byId.get(row.source);
+      if (!item) {
+        throw new Error(`Unknown tool item ${row.source}`);
+      }
+      return { options, item, settings: catalogueSettings };
+    },
+    (row, { options, item, settings }) => {
       if (options.mass !== item.exportMass) {
         throw new Error(`Recipe mass ownership differs from tool item ${row.source}`);
       }
@@ -179,25 +184,13 @@ const itemKind = ({ items, ...settings }: Catalogue) => {
           pieces: options.pieces,
         });
     },
-    inputs: (row: RecipeRow) => {
-      const item = itemOf(row);
-      const text = JSON.stringify(item);
-      const named = Object.keys(MATERIALS).filter((id) => id === settings.defaultMaterial || text.includes(id));
-      return { item, settings, materials: named.sort().map((id) => [id, MATERIALS[id]]) };
-    },
-  };
+  );
 };
 const kinds = { item: itemKind };
 // The recipe row kinds this tool owns; a driver hands it only rows of these kinds.
 export const THING_KINDS: readonly string[] = Object.freeze(Object.keys(kinds));
-export const loadThingRecipe = (value: unknown, catalogue: Catalogue) => {
-  const loaded = Object.entries(kinds).map(([kind, of]) => [kind, of(catalogue)] as const);
-  return loadRecipe(
-    value,
-    Object.fromEntries(loaded.map(([kind, { exporter }]) => [kind, exporter])),
-    Object.fromEntries(loaded.map(([kind, { inputs }]) => [kind, inputs])),
-  );
-};
+export const loadThingRecipe = (value: unknown, catalogue: Catalogue) =>
+  loadRecipe(value, Object.fromEntries(Object.entries(kinds).map(([kind, of]) => [kind, of(catalogue)])));
 /**
  * The thing rows of whole recipe files, for a driver that reads them without the build's partition: a pack's recipe
  * also holds rows other tools own, such as its guns.

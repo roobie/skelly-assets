@@ -17,6 +17,7 @@ import { BUILD_ROOT, makeBuildDir } from './buildDir.mjs';
 import { catalogueIsCurrent, writeCatalogueRows } from './catalogue-rows.mjs';
 import { entryFolder } from './entryFolder.mjs';
 import { jsonText, readGenerated, replaceFile, replaceFileIfChanged } from './generated-json.mjs';
+import { importClosure } from './importClosure.mjs';
 import { evaluateJsonnetAsync, libraryPaths } from './jsonnet/index.mjs';
 import { HEADS, INDEX, ROW_DIRS } from './row-index.mjs';
 
@@ -780,15 +781,16 @@ const compileTwins = async (twins, rows, outputs, headsText, options, digest, un
   return { compiled, changed };
 };
 
-// This module, the text of what it generates, and the compiler driver, plain-data check, heads projection and compiler
-// pin beside it, since a store shared by checkouts on different branches must not serve one compiler's twins under
-// another's keys.
-const COMPILER_FILE = /\.(mjs|libsonnet)$|^runtime\.json$/;
+// The code that compiles twins: this module's import closure, and beside it the files the compiler reads that no import
+// names, since a store shared by checkouts on different branches must not serve one compiler's twins under another's
+// keys.
+// The closure is not pinned by the lockfile because it imports no package, only the runtime and local modules, so no
+// installed version can change what it makes; a test holds it to that, and to leaving the packages' code out.
+const COMPILER_DATA = /\.libsonnet$|^runtime\.json$/;
 export const compilerCode = () => [
-  fileURLToPath(import.meta.url),
-  join(here, 'generated-json.mjs'),
+  ...importClosure([import.meta.filename]),
   ...readdirSync(join(here, 'jsonnet'))
-    .filter((name) => COMPILER_FILE.test(name))
+    .filter((name) => COMPILER_DATA.test(name))
     .sort()
     .map((name) => join(here, 'jsonnet', name)),
 ];

@@ -6,14 +6,13 @@ import { localSolidBounds, penetrationWorld, worldSolid } from '@skelly/construc
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import { expect, it } from 'vitest';
 import { parseCartridgeJson } from '../src/ammo/parseCartridge.ts';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { resolveGunAction } from '../src/gun/actionDescription.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { gunDomain } from '../src/gun/domain.ts';
 import { PUMP_ACTION_TRAVEL_U, PUMP_LOADING_PORT_X, PUMP_SHELL_LOADED_LENGTH_U } from '../src/gun/pumpShell.ts';
 import { tubeMagazineCapacity } from '../src/gun/tubeCapacity.ts';
 import { uToMm } from '../src/gun/units.ts';
-import { cartridgeText, designText, loadDesigns, strokeOf } from './helpers.ts';
+import { cartridgeText, designText, exportDesignText, loadDesigns, strokeOf } from './helpers.ts';
 
 const { assembly } = loadDesigns().find((entry) => entry.assembly.name === 'archetype-pump-shotgun')!;
 const parsed = parseCartridgeJson(cartridgeText('12-gauge-00-buck'));
@@ -23,7 +22,7 @@ if (!parsed.ok || parsed.cartridge.kind !== 'shotshell') {
 const shell = parsed.cartridge;
 
 it('exports a hand-only coupled 12-gauge action and an integral tube without box round poses', () => {
-  const out = exportFileText(
+  const out = exportDesignText(
     designText('archetype-pump-shotgun'),
     { id: 'shotgun_pump', file: 'assets/models/shotgun_pump.glb' },
     { cartridge: shell },

@@ -1,13 +1,12 @@
 import { expect, it } from 'vitest';
 import cartridge from '../../../../models/guns/cartridges/9x19.json' with { type: 'json' };
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { readGlb } from './glbReader.ts';
-import { designText } from './helpers.ts';
+import { designText, exportDesignText } from './helpers.ts';
 import { parseModel } from './modelSchema.ts';
 
 it('exports a cycling semi-auto slide with the calibre and anchors Deadvox admits', () => {
-  const exported = exportFileText(designText('service-nine'), {
+  const exported = exportDesignText(designText('service-nine'), {
     id: 'fixture_pistol',
     file: 'assets/models/fixture_pistol.glb',
   });

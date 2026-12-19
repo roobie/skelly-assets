@@ -127,26 +127,27 @@ describe('the code fingerprint', () => {
     'src/a.test.ts': 'test',
     'src/test/fixture.json': 'fixture',
   };
-  const fingerprints = (files: Record<string, string>) => {
-    const root = tree(files);
-    return { code: codeFingerprint(root, ['src']), data: codeFingerprint(root, ['src'], ['src']) };
-  };
+
+  const fingerprint = (files: Record<string, string>) => codeFingerprint(tree(files), ['src']);
 
   it.each([
-    ['source code', { 'src/a.ts': 'new code' }, { code: true, data: true }],
-    ['a data file of a data path', { 'src/a.json': 'new data' }, { code: false, data: true }],
-    ['a test', { 'src/a.test.ts': 'new test', 'src/test/fixture.json': 'new fixture' }, { code: false, data: false }],
-  ])('changes with %s as declared', (_name, edit, changes) => {
-    const before = fingerprints(base);
-    const after = fingerprints({ ...base, ...edit });
-    expect({ code: before.code !== after.code, data: before.data !== after.data }).toEqual(changes);
+    ['source code', { 'src/a.ts': 'new code' }, true],
+    ['a data file beside it', { 'src/a.json': 'new data' }, false],
+    ['a test', { 'src/a.test.ts': 'new test', 'src/test/fixture.json': 'new fixture' }, false],
+  ])('changes with %s only as declared', (_name, edit, changes) => {
+    expect(fingerprint({ ...base, ...edit }) !== fingerprint(base)).toBe(changes);
+  });
+
+  it('changes with a file named itself, whatever it is', () => {
+    const named = (data: string) => codeFingerprint(tree({ ...base, 'src/a.json': data }), ['src/a.json']);
+    expect(named('new data')).not.toBe(named('data'));
   });
 
   it('changes with a pinned package, and with none pinned is as it was without pins', () => {
     const root = tree(base);
-    const pinned = (version: string) => codeFingerprint(root, ['src'], [], { 'node_modules/a': { version } });
+    const pinned = (version: string) => codeFingerprint(root, ['src'], { 'node_modules/a': { version } });
     expect(pinned('1.0.0')).not.toBe(pinned('1.0.1'));
     expect(pinned('1.0.0')).toBe(pinned('1.0.0'));
-    expect(codeFingerprint(root, ['src'], [], {})).toBe(codeFingerprint(root, ['src']));
+    expect(codeFingerprint(root, ['src'], {})).toBe(codeFingerprint(root, ['src']));
   });
 });

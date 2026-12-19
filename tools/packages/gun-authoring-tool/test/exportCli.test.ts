@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generateValid } from '@skelly/construct/assembly/generate.ts';
@@ -7,7 +7,6 @@ import type { Template } from '@skelly/construct/assembly/template.ts';
 import { srgbToHex } from '@skelly/thing-export/appearance.ts';
 import { describe, expect, it } from 'vitest';
 import { DESIGNS } from '../src/cli/content.ts';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import { generatedAssemblyJson } from '../src/cli/generatedAssemblyJson.ts';
 import { runExport } from '../src/cli/runExport.ts';
 import { gunDomain } from '../src/gun/domain.ts';
@@ -15,7 +14,7 @@ import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { GUN_PALETTE, resolveAppearance } from '../src/gun/palette.ts';
 import { TEMPLATES } from '../src/gun/templates.ts';
 import { readGlb } from './glbReader.ts';
-import { designText } from './helpers.ts';
+import { designText, exportDesignText } from './helpers.ts';
 
 const fixtureText = (name: string): string =>
   readFileSync(join(import.meta.dirname, '..', 'fixtures', `${name}.json`), 'utf8');
@@ -24,7 +23,7 @@ const ASSET = { id: 'ar', file: 'assets/models/ar.glb' } as const;
 
 describe('export CLI core', () => {
   it('exports a design file and a fixture to the same model', () => {
-    const fromDesign = exportFileText(designText('archetype-ar'), ASSET);
+    const fromDesign = exportDesignText(designText('archetype-ar'), ASSET);
     const fixture = parseAssemblyJson(fixtureText('archetype-ar'));
     expect(fromDesign.ok && fixture.ok).toBe(true);
     if (fromDesign.ok && fixture.ok) {
@@ -40,8 +39,8 @@ describe('export CLI core', () => {
   });
 
   it("exports the weapon's eye point and sight axes for ADS", () => {
-    const optic = exportFileText(designText('archetype-battle-rifle'), ASSET);
-    const irons = exportFileText(fixtureText('archetype-ak'), ASSET);
+    const optic = exportDesignText(designText('archetype-battle-rifle'), ASSET);
+    const irons = exportDesignText(fixtureText('archetype-ak'), ASSET);
     expect(optic.ok && irons.ok).toBe(true);
     if (!(optic.ok && irons.ok)) {
       return;
@@ -57,8 +56,8 @@ describe('export CLI core', () => {
   });
 
   it('preserves curated AWM and bare AK fixture appearances on the file-export path', () => {
-    const awm = exportFileText(designText('archetype-awm'), ASSET);
-    const ak = exportFileText(fixtureText('archetype-ak'), ASSET);
+    const awm = exportDesignText(designText('archetype-awm'), ASSET);
+    const ak = exportDesignText(fixtureText('archetype-ak'), ASSET);
     expect(awm.ok && ak.ok).toBe(true);
     if (!(awm.ok && ak.ok)) {
       return;
@@ -91,7 +90,7 @@ describe('export CLI core', () => {
     const output = JSON.parse(generated) as { appearance?: unknown };
     expect(output.appearance).toEqual({ appearanceProfile: template.name });
 
-    const exported = exportFileText(generated, ASSET);
+    const exported = exportDesignText(generated, ASSET);
     expect(exported.ok).toBe(true);
     if (!exported.ok) {
       return;
@@ -135,11 +134,11 @@ describe('export CLI core', () => {
     const akmText = designText('archetype-ak-akm');
     const designCalibre = (JSON.parse(akmText) as { calibre?: string }).calibre;
     expect(designCalibre).toBeTruthy();
-    const fromDesign = exportFileText(akmText, ASSET);
+    const fromDesign = exportDesignText(akmText, ASSET);
     expect(fromDesign.ok && fromDesign.modelEntry.gun.calibre).toBe(designCalibre);
     const mismatchedDesign = JSON.parse(akmText) as Record<string, unknown>;
     mismatchedDesign.calibre = `${designCalibre}-other`;
-    expect(exportFileText(JSON.stringify(mismatchedDesign), ASSET)).toMatchObject({
+    expect(exportDesignText(JSON.stringify(mismatchedDesign), ASSET)).toMatchObject({
       ok: false,
       message: expect.stringContaining('calibre'),
     });
@@ -164,17 +163,36 @@ describe('export CLI core', () => {
     }
   });
 
+  it('reports a design that names no cartridge data as a failing design, and a bad --calibre as a usage error', () => {
+    const temp = mkdtempSync(join(tmpdir(), 'gungen-export-calibre-'));
+    try {
+      const design = join(temp, 'design.json');
+      writeFileSync(
+        design,
+        JSON.stringify({ ...JSON.parse(designText('archetype-ak-akm')), calibre: 'no-such-calibre' }),
+      );
+      const errors: string[] = [];
+      const log = { log: () => {}, warn: () => {}, error: (message: string) => errors.push(message) };
+      expect(runExport([design, '--out', temp], log)).toBe(1);
+      expect(errors[0]).toContain(`FAIL ${design}: calibre:`);
+      expect(runExport([design, '--out', temp, '--calibre', 'no-such-calibre'], log)).toBe(2);
+      expect(errors[1]).toContain('FAIL --calibre:');
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a bare assembly with no appearance profile instead of exporting it unstyled', () => {
     const unprofiled = JSON.stringify({ ...JSON.parse(fixtureText('archetype-ak')), name: 'no-such-fixture' });
-    expect(exportFileText(unprofiled, ASSET)).toMatchObject({
+    expect(exportDesignText(unprofiled, ASSET)).toMatchObject({
       ok: false,
       message: expect.stringContaining('no-such-fixture'),
     });
   });
 
   it('reports malformed input and a bad asset path as messages', () => {
-    expect(exportFileText('{nope', ASSET)).toMatchObject({ ok: false });
-    const bad = exportFileText(designText('archetype-ar'), { id: 'x', file: 'assets/models/X.glb' });
+    expect(exportDesignText('{nope', ASSET)).toMatchObject({ ok: false });
+    const bad = exportDesignText(designText('archetype-ar'), { id: 'x', file: 'assets/models/X.glb' });
     expect(bad).toMatchObject({ ok: false, message: expect.stringContaining('invalid-asset-file') });
   });
 });

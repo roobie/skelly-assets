@@ -5,7 +5,7 @@ import { applyDir, applyPoint, invert, length, sub } from '@skelly/construct/fou
 import { localSolidBounds } from '@skelly/construct/shapes/geometry.ts';
 import { expect, it } from 'vitest';
 import { compareCodeUnits } from '../../../codeUnitOrder.mjs';
-import { exportFileText } from '../src/cli/exportFile.ts';
+import { REPO_ROOT } from '../src/cli/content.ts';
 import { readCartridge } from '../src/cli/readCartridge.ts';
 import { resolveGunAction } from '../src/gun/actionDescription.ts';
 import { hingeOf } from '../src/gun/actionMotion.ts';
@@ -17,7 +17,7 @@ import { gunDomain } from '../src/gun/domain.ts';
 import { exportGunGlb } from '../src/gun/exportGlb.ts';
 import { internalMagazineCapacity } from '../src/gun/internalMagazine.ts';
 import { sweepStops } from '../src/gun/stopSweep.ts';
-import { designText, loadDesigns } from './helpers.ts';
+import { designText, exportDesignText, loadDesigns } from './helpers.ts';
 import { modelIssues, parseModel } from './modelSchema.ts';
 
 const designs = loadDesigns().filter(({ assembly }) =>
@@ -109,7 +109,7 @@ it('derives travel from the cartridge even beyond the old class stroke', () => {
 });
 
 it('sizes a bolt design action and integral well from its selected calibre', () => {
-  const selected = readCartridge('338-lapua-magnum');
+  const selected = readCartridge('338-lapua-magnum', REPO_ROOT);
   if (!(selected.ok && selected.cartridge)) {
     throw new Error('missing alternate cartridge fixture');
   }
@@ -126,7 +126,7 @@ it('sizes a bolt design action and integral well from its selected calibre', () 
     [...value.defs.values()].flatMap((def) => def.keepOuts).find(({ id }) => id === 'internal-magazine-well')!.box;
   expect(well(resolved).half[0]).toBeGreaterThan(well(original).half[0]);
   // The design's items fix their calibre, so exporting it under another one is refused rather than reweighed.
-  const exported = exportFileText(JSON.stringify({ ...hunting, calibre: selected.cartridge.id }), {
+  const exported = exportDesignText(JSON.stringify({ ...hunting, calibre: selected.cartridge.id }), {
     id: 'alternate_bolt',
     file: 'assets/models/alternate_bolt.glb',
   });
@@ -145,7 +145,7 @@ it.each(['missing-test-cartridge', '12-gauge-00-buck'])(
       throw new Error(loaded.error.message);
     }
     expect(loaded.issues.some((issue) => issue.path === 'calibre' && issue.message.includes(calibre))).toBe(true);
-    const out = exportFileText(JSON.stringify({ ...hunting, calibre }), {
+    const out = exportDesignText(JSON.stringify({ ...hunting, calibre }), {
       id: 'unsupported_bolt',
       file: 'assets/models/unsupported_bolt.glb',
     });
@@ -221,7 +221,7 @@ it('removes a design-excluded attachment from both single and pair certificates'
     throw new Error('Exclusion fixture needs a slot that accepts two attachments');
   }
   const [excluded, kept] = accepted;
-  const restricted = exportFileText(JSON.stringify({ ...pistol, excludedAttachments: [excluded] }), {
+  const restricted = exportDesignText(JSON.stringify({ ...pistol, excludedAttachments: [excluded] }), {
     id: 'exclusion_fixture',
     file: 'assets/models/exclusion_fixture.glb',
   });
@@ -236,7 +236,7 @@ it('removes a design-excluded attachment from both single and pair certificates'
 });
 
 it('exports integral capacity from the well, iron or fitted-optic sights, and a validated phased action', () => {
-  const out = exportFileText(designText('hunting-rifle'), {
+  const out = exportDesignText(designText('hunting-rifle'), {
     id: 'fixture_hunting',
     file: 'assets/models/fixture_hunting.glb',
   });
@@ -285,7 +285,7 @@ it('accepts and exports a top-loaded action over a well-less lower as a hand-fed
     throw new Error(loaded.error.message);
   }
   expect(validate(loaded.design.assembly, gunDomain).issues).toEqual([]);
-  const out = exportFileText(designText('pipe-rifle'), {
+  const out = exportDesignText(designText('pipe-rifle'), {
     id: 'fixture_single_shot',
     file: 'assets/models/fixture_single_shot.glb',
   });

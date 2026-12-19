@@ -19,10 +19,10 @@ import { dollDressings, dollModels, fittedGarments, wornPieces } from './dress.m
 import { readDressing } from './dressingFiles.mjs';
 import { tagsOf } from './facetTerms.mjs';
 import { shardUnits } from './generation.mjs';
-import { pinnedFingerprint } from './importClosure.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { thingEntryFile } from './layout.mjs';
 import { resultFolder } from './packages/thing-export/src/cache.ts';
+import { pinnedFingerprint } from './pinnedFingerprint.mjs';
 import { workerPool } from './workerPool.mjs';
 
 const repo = resolve(import.meta.dirname, '..');

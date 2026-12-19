@@ -25,6 +25,7 @@ import { lookup } from '../../site/lookup.mjs';
 import { readManifest } from '../catalogue-rows.mjs';
 import { SHARED_ENTRY_LIFE_MS } from '../entryFolder.mjs';
 import { isObject } from '../facetTerms.mjs';
+import { pinnedClosure } from '../importClosure.mjs';
 import { compilerCode, jsonnetFiles, refreshJsonnetTwins } from '../sources.mjs';
 import { sha256 } from '../ual-skeleton.mjs';
 
@@ -520,15 +521,32 @@ fixtureTest('an import of a text block fails rather than going untraced', async 
   await assert.rejects(refresh(), /text block/);
 });
 
-test('the twin digest covers this module, the compiler driver, the plain-data check and the compiler pin', () => {
+test('the twin digest covers this module, every module it imports, the plain-data check and the compiler pin', () => {
   const code = compilerCode().map((path) => relative(root, path));
   for (const driver of [
     'tools/sources.mjs',
     'tools/jsonnet/index.mjs',
+    'tools/catalogue-rows.mjs',
+    'tools/entryFolder.mjs',
+    'tools/row-index.mjs',
+    'tools/buildDir.mjs',
+    'tools/generated-json.mjs',
+    'tools/jsonnet/heads.libsonnet',
     'tools/jsonnet/plain-data.libsonnet',
     'tools/jsonnet/runtime.json',
   ])
     assert.ok(code.includes(driver), driver);
+});
+
+// Twins are keyed by this code and by nothing else of the tools, so a module taken into it re-keys every twin: what it
+// imports must stay as small as the compile needs, with no package and none of the packages' code but the id pattern.
+test("the twin digest holds no package and none of the packages' code but the id pattern", () => {
+  const code = compilerCode().map((path) => relative(root, path));
+  assert.deepEqual(
+    code.filter((path) => path.startsWith('tools/packages/')),
+    ['tools/packages/thing-core/src/idPattern.ts'],
+  );
+  assert.deepEqual(pinnedClosure(root, [join(root, 'tools/sources.mjs')]).pins, {});
 });
 
 /** @param {string} path */

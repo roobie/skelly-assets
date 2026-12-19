@@ -11,7 +11,6 @@ import { createRequire, findPackageJSON, isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isFile } from './isFile.mjs';
-import { codeFingerprint } from './packages/thing-export/src/cache.ts';
 
 // Files are named by their real paths, so one reached through a link is one file.
 const here = realpathSync(import.meta.dirname);
@@ -240,14 +239,4 @@ export const pinnedClosure = (root, entries, lockfile = LOCKFILE) => {
   };
   for (const module of modules) pin(packageKey(lockfolder, module));
   return { code: files.map((file) => relative(root, file)), pins, builtins };
-};
-
-/**
- * The fingerprint of the code a cache of the work of `entry` is keyed by: its import closure and the lockfile entries
- * of the packages it runs, as codeFingerprint takes them.
- * @param {string | URL} entry
- */
-export const pinnedFingerprint = (entry) => {
-  const { code, pins } = pinnedClosure(here, [entry]);
-  return codeFingerprint(here, code, [], pins);
 };

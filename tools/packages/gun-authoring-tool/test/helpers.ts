@@ -6,7 +6,9 @@ import { cross, fromColumns, normalize, scale, sub, type Vec3 } from '@skelly/co
 import { worldBox } from '@skelly/construct/shapes/geometry.ts';
 import type { TriangleMesh } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Motion } from '@skelly/motion/motion';
-import { CARTRIDGES, DESIGNS } from '../src/cli/content.ts';
+import { CARTRIDGES, DESIGNS, REPO_ROOT } from '../src/cli/content.ts';
+import { calibreOf, type ExportFileResult, exportFileText } from '../src/cli/exportFile.ts';
+import { parseCartridgeText, readCartridgeText } from '../src/cli/readCartridge.ts';
 import { slideOf } from '../src/gun/actionMotion.ts';
 import { loadGunDesign } from '../src/gun/designLoader.ts';
 import type { PartItems } from '../src/gun/physical.ts';
@@ -19,6 +21,27 @@ const FIXTURES = join(import.meta.dirname, '..', 'fixtures');
 export const designText = (name: string): string => readFileSync(join(DESIGNS, `${name}.json`), 'utf8');
 /** A cartridge data file's text, by its id. */
 export const cartridgeText = (id: string): string => readFileSync(join(CARTRIDGES, `${id}.json`), 'utf8');
+
+/**
+ * `exportFileText` with the cartridge the file's calibre names, when there is data for it: a design that is wrong in
+ * itself is refused for that before a missing or unreadable cartridge is.
+ */
+export const exportDesignText = (
+  ...[text, asset, metadata = {}, voxel]: Parameters<typeof exportFileText>
+): ExportFileResult => {
+  const calibre = metadata.cartridge === undefined ? calibreOf(text) : undefined;
+  const found = calibre === undefined ? undefined : readCartridgeText(calibre, REPO_ROOT);
+  const parsed = found?.ok ? parseCartridgeText(found.text) : undefined;
+  const result = exportFileText(
+    text,
+    asset,
+    parsed?.ok && parsed.cartridge ? { ...metadata, cartridge: parsed.cartridge } : metadata,
+    voxel,
+  );
+  return parsed?.ok === false && !result.ok && result.message.startsWith('calibre: no cartridge supplied')
+    ? { ok: false, message: `calibre: ${parsed.message}` }
+    : result;
+};
 
 export const expectWatertightMesh = (mesh: TriangleMesh, label = 'mesh'): number => {
   const weld = (index: number): string =>

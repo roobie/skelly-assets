@@ -1,9 +1,8 @@
 import { poseAt, type Rigid, type Vec3 } from '@skelly/motion/motion';
 import { describe, expect, it } from 'vitest';
-import { exportFileText } from '../src/cli/exportFile.ts';
 import type { TimelineLeg } from '../src/gun/actionTimeline.ts';
 import golden from './fixtures/action-before-shared-motion.json' with { type: 'json' };
-import { designText } from './helpers.ts';
+import { designText, exportDesignText } from './helpers.ts';
 
 /*
  * The fixture, captured at 897c2e04, holds each action of the designs that have one as the sidecars carried it before a part's motion was
@@ -108,7 +107,7 @@ const clockAt = (
 
 describe('an exported action poses its parts as the old axis, stroke and turn did', EXPORTING, () => {
   it.each(Object.entries(golden as unknown as Record<string, OldAction>))('%s', (design, old) => {
-    const exported = exportFileText(designText(design), {
+    const exported = exportDesignText(designText(design), {
       id: design.replaceAll('-', '_'),
       file: `assets/models/${design}.glb`,
     });
