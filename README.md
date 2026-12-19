@@ -262,11 +262,29 @@ A thing's model entry likewise repeats its opening ports as `openings`, the clea
 through, and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build
 proves of it is in `docs/decisions/0028-vehicle-openings.md`.
 
+`manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
+shape and says on each field what it means. Its `formatVersion` rises only when that shape changes, so a consumer
+validates the manifest it fetched and refuses one of a version it does not know.
+
 A consumer that builds against this repository's sources, as skelly does, relies only on the paths
 `tools/consumerPaths.mjs` lists, which says how they are held.
 
 The `.glb` files load in any engine or tool that reads glTF 2.0. Engine-specific sidecar files, such as Godot's
 `*.import`, are ignored here, so each game generates its own.
+
+### Reading the files in three.js
+
+A loader rewrites node names, so match a part by `extras.part` and `extras.family`, which every part node carries and
+three exposes as `userData`. What three's `GLTFLoader` changes in these files, as reported from three r187 and not
+measured here:
+
+- A name with `:` (a part node) or `.` (a port node, a rigged joint) is rewritten; the original is in `userData.name`.
+- A part with several finishes loads as a `Group` whose child meshes carry no `userData`, so picking walks up to the
+  group.
+- The `_EMISSIVE`, `_BONE`, `_CROWD_EMISSION`, `_CELL` and `_PAINT` attributes arrive lower-cased.
+
+A tidying stage added to the pipeline needs care here: the port nodes that carry only `extras` are what glTF
+Transform's `prune()` and `flatten()` remove, and gltfpack drops the `extras` on animations.
 
 ## Releases
 
