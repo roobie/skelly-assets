@@ -18,6 +18,7 @@ const THREE = await import('three');
 const {
   atStop,
   attributeOf,
+  carryShade,
   explodable,
   hasSmooth,
   itemAt,
@@ -278,4 +279,16 @@ test('a still creature stands in its first clip, on a copy of its geometry that 
   );
   assert.deepEqual([...attributeOf(geometry, 'position').array], rest, 'the loaded geometry stays at rest');
   assert.equal(meshOf(stillInstance(loaded, { body: null })).geometry, geometry, 'a model with no body is not copied');
+});
+
+test('a painted severed part keeps its highlights: its exact shade becomes the vertex colour a repaint multiplies', () => {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.72, 0.72, 0.72], 3));
+  geometry.setAttribute('_shade', new THREE.Float32BufferAttribute([1.2, 0.72], 1));
+  carryShade(geometry);
+  assert.deepEqual([...attributeOf(geometry, 'color').array], [1.2, 1.2, 1.2, 0.72, 0.72, 0.72].map(Math.fround));
+  const bare = new THREE.BufferGeometry();
+  bare.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5], 3));
+  carryShade(bare);
+  assert.deepEqual([...attributeOf(bare, 'color').array], [0.5, 0.5, 0.5], 'a model with no _shade keeps its colours');
 });
