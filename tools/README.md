@@ -12,9 +12,9 @@ read_if:
 # Model tools
 
 Build sources into `built/` to inspect them; commit only the sources, because CI builds, checks and releases the
-output so consumers need no authoring environment. Use `build_models.sh` for roster and recipe exports, and
-`build_mobs.sh` for generated actors. For the entry points and selection rules, see `build.mjs`, `main`, and `stages.mjs`,
-`STAGES`, which lists what a build does in order, and `mobs.mjs`, `main`, and `sounds.mjs`, `main`.
+output so consumers need no authoring environment. Use `build_models.sh` for the complete build or for chosen
+rows, whether a model, a generated actor or a sound. For the entry point and selection rules, see `build.mjs`, `main`, and
+`stages.mjs`, `STAGES`, which lists what a build does in order.
 
 The Node version in `.node-version` runs TypeScript directly; see `README.md`, "Node". Every package's
 `tsconfig.json` extends `tsconfig.base.json` and adds only what is its own, so a strict check is turned on once for
@@ -186,12 +186,12 @@ and `readCredits`, for model identity, actor companions, sound takes and attribu
 manifest to `ManifestSchema` and its `formatVersion`, and the checks that read it are skipped when it fails, since a
 manifest that breaks its schema cannot be read further. It then holds a fresh build to the manifest and the declared
 packs (`manifest.mjs`, `treeDifferences`), so no produced file goes unnamed and no declared pack goes unbuilt. CI hands
-the check two independent builds from `build-all.mjs`, `buildAll`, and requires them byte-equal (`check-built.mjs`,
-`treeMismatches`), so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are
-held to the same fit checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs`
-and `../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its
-cost follows what changed rather than the size of the catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`.
-Keys are the content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose
+the check two independent builds from `build.mjs`, and requires them byte-equal (`check-built.mjs`, `treeMismatches`),
+so a release built from a tag is known to reproduce rather than assumed to. The smooth copies are held to the same fit
+checks only as a report, since those checks were tuned to the voxel lattice; see `smooth-fit.mjs` and
+`../docs/decisions/0020-smooth-copy.md`. A build reuses every export whose code and inputs are unchanged, so its cost
+follows what changed rather than the size of the catalogue; see `packages/thing-export/src/cache.ts`, `entryStore`. Keys
+are the content an export reads, not a dependency graph, so a kit or library edit rebuilds exactly the models whose
 compiled rows it changes, and nothing has to be kept in step with the imports. A key that leaves out something an export
 reads would serve stale bytes, so a tool caches only rows that name their inputs, and an export is handed the value its
 key is made of, never a second reading of it (`packages/thing-export/src/recipe.ts`, `keyedKind`; `mobs.mjs`,
@@ -203,19 +203,20 @@ how an entry is stored would otherwise serve entries stored the old way. The che
 the same way, so a module that reads built models as bytes keeps the tool that built them out of its imports, or every
 edit to that tool would cost the check again; see `dollParts.mjs`. The rest and swing checks key by the closure of the
 function that computes their value, pinning only the lockfile entries of the packages it imports (`importClosure.mjs`,
-`pinnedClosure`), so a lockfile change misses them only when it touches one of those. A complete build prunes the
-entries it did not use, so the cache holds what the next build can reuse rather than an entry for every edit ever built.
-Worktrees and users on one host can share a cache, since a fresh worktree would otherwise regenerate the whole
-catalogue: `SKELLY_EXPORT_CACHE` names its folder, and a folder that is setgid and group-writable is treated as shared.
-One build there cannot name the entries the other builds still reuse, so a shared cache instead drops an entry no build
-has used for an entry life, and the cache gives the group the access its owner has to whatever it makes, whatever each
-user's umask; see `entryFolder.mjs`, `SHARED_ENTRY_LIFE_MS` and `prune`. The determinism check builds uncached, since a
-check that read the cache could not show the cache was right. A worker exports a row from the task its tool hands it,
-the row with the slice of its sources the export reads, because loading the whole item catalogue in every worker costs
-more than most exports; see `recipeTools.mjs`, `recipeTools`, and `packages/thing-authoring-tool/src/exports.ts`,
-`thingTasks`. A thing row's slice gives it the inputs the whole catalogue does, so its cache key does not depend on
-which side loaded it. Release archives are byte-reproducible for the same reason; see `pack-release.mjs`, `packRelease`.
-The showcase reads this authority rather than maintaining its own model selection; see `../site/build.mjs`.
+`pinnedClosure`), so a lockfile change misses them only when it touches one of those. A complete build that stays green
+prunes the entries it did not use, so the cache holds what the next build can reuse rather than an entry for every edit
+ever built; a failed or partial build leaves it as it was. Worktrees and users on one host can share a cache, since a
+fresh worktree would otherwise regenerate the whole catalogue: `SKELLY_EXPORT_CACHE` names its folder, and a folder that
+is setgid and group-writable is treated as shared. One build there cannot name the entries the other builds still reuse,
+so a shared cache instead drops an entry no build has used for an entry life, and the cache gives the group the access
+its owner has to whatever it makes, whatever each user's umask; see `entryFolder.mjs`, `SHARED_ENTRY_LIFE_MS` and
+`prune`. The determinism check builds uncached, since a check that read the cache could not show the cache was right. A
+worker exports a row from the task its tool hands it, the row with the slice of its sources the export reads, because
+loading the whole item catalogue in every worker costs more than most exports; see `recipeTools.mjs`, `recipeTools`, and
+`packages/thing-authoring-tool/src/exports.ts`, `thingTasks`. A thing row's slice gives it the inputs the whole
+catalogue does, so its cache key does not depend on which side loaded it. Release archives are byte-reproducible for the
+same reason; see `pack-release.mjs`, `packRelease`. The showcase reads this authority rather than maintaining its own
+model selection; see `../site/build.mjs`.
 
 A check or sweep that reads a built tree (`--built <dir>`, as in `smooth-fit.mjs`) need not pay for a full build, which
 costs about 72 CPU-minutes. Every push run of the assets workflow keeps its tree as the `built-1` artifact for 7 days,
@@ -229,7 +230,7 @@ node tools/smooth-fit.mjs --built <dir>
 
 A commit older than a week has no artifact. A tagged one has its `v*` release, and the latest main has the `edge`
 release; both are packed per pack, so unpack each archive beside the manifest. Any other commit is built with
-`build-all.mjs`.
+`build.mjs`.
 
 Keep engine import caches in consumers; `.gdignore` excludes the authoring tree from Godot scanning.
 

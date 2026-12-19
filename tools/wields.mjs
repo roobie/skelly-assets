@@ -204,7 +204,7 @@ const BAKE = new URL('./wieldBake.mjs', import.meta.url);
 // The code a bake runs: the import closure of its compute module, and no driver, cache or pool code. A cached bake is
 // only as good as the code and the runtime that made it.
 const bakeHash = () => pinnedFingerprint(BAKE);
-const CACHE_FOLDER = 'wields';
+export const CACHE_FOLDER = 'wields';
 
 // What `bakeClass` reads, so its key changes with nothing else the wields or the gait say. The weapon's solid is its
 // mesh's, which the key holds. Plain, so the task keyed as JSON is the task the worker is posted.
@@ -254,18 +254,18 @@ const taskHash = (task, bake) => createHash('sha256').update(bake).update(keyedT
  * the cache folder when what it reads and the bake are as they were, else baked and kept, since closing the hands on a
  * weapon is most of the bake. The missing classes are baked on a pool of `workers` threads. `bake` is the fingerprint of
  * the code that bakes, which a test may change. With `shard`, only that shard of the classes is baked, so CI can spread a clean build's bakes
- * over runners like its models (`bakeWields`), and each set holds only the shard's clips. With `prune`, entries none of
- * `sets` uses any more go, so only a run over every set may prune.
+ * over runners like its models (`bakeWields`), and each set holds only the shard's clips. `used` holds the keys of every
+ * class of `sets`, which a walk over every set keeps.
  * @param {BuiltRig} rig
  * @param {Readonly<Record<string, WieldSet>>} sets
  * @param {(model: string) => Mesh} meshOf
- * @param {{ cache?: string | undefined; workers?: number; prune?: boolean; shard?: Shard | undefined; bake?: string }} [options]
+ * @param {{ cache?: string | undefined; workers?: number; shard?: Shard | undefined; bake?: string }} [options]
  */
 export async function wieldResults(
   rig,
   sets,
   meshOf,
-  { cache, workers = availableParallelism(), prune = false, shard, bake = bakeHash() } = {},
+  { cache, workers = availableParallelism(), shard, bake = bakeHash() } = {},
 ) {
   /** @type {ResultFolder<ClassBake> | undefined} */
   const folder = cache === undefined ? undefined : resultFolder(resolve(cache), CACHE_FOLDER);
@@ -293,7 +293,6 @@ export async function wieldResults(
       await pool.close();
     }
   }
-  if (prune) folder?.prune(new Set(classes.map(({ hash }) => hash)));
   // By class, never by completion: the clips' order is the order they are written in.
   const results = mapValues(sets, (_, set) => {
     const own = mine
@@ -308,7 +307,12 @@ export async function wieldResults(
       problems: own.flatMap(({ problems }) => problems),
     };
   });
-  return { results, reused: mine.length - missing.size, baked: missing.size };
+  return {
+    results,
+    reused: mine.length - missing.size,
+    baked: missing.size,
+    used: new Set(classes.map(({ hash }) => hash)),
+  };
 }
 
 /**
@@ -322,13 +326,14 @@ export const wieldDoll = (rig, { pack, rigPath }) => ({ rig: { id: rig.id, revis
  * Bakes every wield class of `sets`, or with `shard` one shard of them, into the cache, from `modelOf(id)`, a model's
  * `{ glb, entry }` as a build generates it (tools/stages.mjs), so the classes are baked by the shards rather than by the
  * build that reads them all back. Every shard reads the doll and every weapon, since each class's key holds the rig and
- * its seat. Returns `wieldResults`' results, and the doll's rig as the files that play them name it (`wieldFiles`).
+ * its seat. Returns `wieldResults`' results and used keys, and the doll's rig as the files that play them name it
+ * (`wieldFiles`).
  * @param {(id: string) => Promise<ModelFiles>} modelOf
- * @param {{ root?: string; sets?: WieldSets; cache: string; shard?: Shard | undefined; prune?: boolean }} options
+ * @param {{ root?: string; sets?: WieldSets; cache: string; shard?: Shard | undefined }} options
  */
-export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cache, shard, prune = false }) {
+export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cache, shard }) {
   // With no set there is nothing to bake, and a root without sets, such as a test's, may have no doll.
-  if (Object.keys(sets).length === 0) return { results: {}, doll: undefined };
+  if (Object.keys(sets).length === 0) return { results: {}, doll: undefined, used: new Set() };
   const weapons = Object.values(sets).flatMap(({ file }) =>
     Object.values(readWields(root, file).classes).flatMap(({ weapon }) => (weapon ? [weapon.model] : [])),
   );
@@ -346,8 +351,8 @@ export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cach
     return found;
   };
   const { rig, dressing, meshOf, sets: read } = wieldModels(filesOf, { root, sets });
-  const { results } = await wieldResults(rig, read, meshOf, { cache, shard, prune });
-  return { results, doll: wieldDoll(rig, dressing) };
+  const { results, used } = await wieldResults(rig, read, meshOf, { cache, shard });
+  return { results, doll: wieldDoll(rig, dressing), used };
 }
 
 /**
@@ -466,11 +471,13 @@ export const WIELD_SETS = {
 };
 /** @typedef {Readonly<Record<string, (typeof WIELD_SETS)[keyof typeof WIELD_SETS]>>} WieldSets */
 
+/** @typedef {Omit<Awaited<ReturnType<typeof bakeWields>>, 'used'>} WieldBakes What `bakeWields` gives a reader of the bakes. */
+
 /**
  * The files of each of `sets` of the player's baked wields (all of `WIELD_SETS` unless given), by path under their
  * packs, for a game to play on the rig exportDollRigs writes: each set's clips by name, with the manifest's motions
  * entries for them. `baked` and `doll` are `bakeWields`'. Refuses a set whose frames show any `wieldProblems`.
- * @param {Awaited<ReturnType<typeof bakeWields>>} baked
+ * @param {WieldBakes} baked
  * @param {{ sets?: WieldSets }} [options]
  */
 export function wieldFiles({ results, doll }, { sets = WIELD_SETS } = {}) {

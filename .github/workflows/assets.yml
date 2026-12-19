@@ -57,7 +57,9 @@ jobs:
   # A clean copy generates every model, which one runner takes minutes over, so each copy's generation is split over
   # shards. A shard uploads only the cache entries it generated, and its copy's build job then reads them all as cache
   # hits. Every job takes a runner from the account's limited pool, where a PR's jobs wait longer for a runner than even
-  # one runner takes over a whole copy, so a PR generates each copy in one shard. SHARDS is the length of the shard list.
+  # one runner takes over a whole copy, so a PR generates each copy in one shard. SHARDS is the length of the shard list,
+  # written again beside it because an expression cannot count a list: a job that counted it with jq would be another
+  # wait for a runner on every pull request.
   generate:
     needs: scope
     if: needs.scope.outputs.code == 'true'
@@ -134,7 +136,7 @@ jobs:
         run: |
           entries() { (cd "$RUNNER_TEMP/export-cache" && find . -type f | sort); }
           entries > "$RUNNER_TEMP/merged"
-          node tools/build-all.mjs --out "$RUNNER_TEMP/built" --cache "$RUNNER_TEMP/export-cache"
+          node tools/build.mjs --out "$RUNNER_TEMP/built" --cache "$RUNNER_TEMP/export-cache"
           added=$(entries | comm -13 "$RUNNER_TEMP/merged" - | wc -l)
           if [ "$added" != 0 ]; then
             echo "::error::the build generated $added cache entries that no shard did"

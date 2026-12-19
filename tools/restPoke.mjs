@@ -81,7 +81,7 @@ function garmentTask(garment, { models, dressing, doll }, filesOf) {
 // driver misses nothing. A cached probe is only as good as the code and the runtime that made it.
 const PROBE = new URL('./garmentProbe.mjs', import.meta.url);
 const checkerHash = () => pinnedFingerprint(PROBE);
-const CACHE_FOLDER = 'rest-poke';
+export const CACHE_FOLDER = 'rest-poke';
 
 // A GLB stands in the key by its digest: the key is what made the result, and the bytes are only how it was carried.
 /** @param {Uint8Array} bytes */
@@ -111,8 +111,8 @@ const taskHash = (task, checker) =>
 // then garment (`probeGarment`): from the cache folder when a garment's inputs and the checker are as they were, else
 // probed on worker threads, one garment each, and kept. `modelOf(id)` gives a model's { glb, entry }, its GLB and model
 // entry, from a built tree or as generated. With `shard`, only that shard of the garments is probed, so CI can spread a
-// clean build's probes over runners like its models (tools/stages.mjs). With `prune`, entries no garment uses any more
-// go, as a full build is the only run that knows them all.
+// clean build's probes over runners like its models (tools/stages.mjs). `used` holds the keys of every garment's probe, which
+// a walk over every garment keeps.
 /** @typedef {{ models: readonly DressModel[]; modelOf: (id: string) => Promise<ModelFiles> }} GeneratedModels */
 /** @typedef {Record<string, Record<string, GarmentProbe>>} RestResults each garment's probe, by doll then garment */
 /**
@@ -121,19 +121,18 @@ const taskHash = (task, checker) =>
  *   root?: string;
  *   cache?: string | undefined;
  *   workers?: number;
- *   prune?: boolean;
  *   shard?: Shard | undefined;
  *   checker?: string;
  * }} [options]
- * @returns {Promise<{ results: RestResults; reused: number; probed: number }>}
+ * @returns {Promise<{ results: RestResults; reused: number; probed: number; used: Set<string> }>}
  */
 export async function restPokeResults(
   { models, modelOf },
-  { root = repo, cache, workers = availableParallelism(), prune = false, shard, checker = checkerHash() } = {},
+  { root = repo, cache, workers = availableParallelism(), shard, checker = checkerHash() } = {},
 ) {
   const garments = fittedGarments(models).sort();
   const mine = shard === undefined ? garments : shardUnits(garments, shard);
-  if (mine.length === 0) return { results: {}, reused: 0, probed: 0 };
+  if (mine.length === 0) return { results: {}, reused: 0, probed: 0, used: new Set() };
   const dressings = dollDressings(readDressing(root));
   const pieceIds = dressings.flatMap((dressing) =>
     mine.flatMap((garment) => wornPieces(garment, models, dressing).map(({ model }) => model)),
@@ -200,8 +199,12 @@ export async function restPokeResults(
     if (probe === undefined) throw new Error(`no probe of ${garment}`);
     into[garment] = probe;
   }
-  if (prune) folder?.prune(new Set(tasks.map(({ hash }) => hash)));
-  return { results, reused: tasks.length - missing.length, probed: missing.length };
+  return {
+    results,
+    reused: tasks.length - missing.length,
+    probed: missing.length,
+    used: new Set(tasks.map(({ hash }) => hash)),
+  };
 }
 
 // A declaration a worn piece does not enclose, which a consumer hiding the body by it would open to view.

@@ -16,9 +16,9 @@
 /** @import { BuiltClips, BuiltPose } from '../plainClips.mjs' */
 /** @import { Frame } from '../../site/clipFrames.mjs' */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import test from 'node:test';
 import { Mesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -38,7 +38,7 @@ const { TO_MODEL_FRAME } = await import('../packages/mobgen/src/core/conventions
 const { IDENTITY_M, cross, length, sub } = await import('../packages/mobgen/src/core/math.ts');
 const { turnPoint } = await import('../actorFrame.mjs');
 const { pointAt } = await import('../dress.mjs');
-const { exportMob, mobStore } = await import('../mobs.mjs');
+const { exportMob, exportMobs, mobStore } = await import('../mobs.mjs');
 const { outputPath, readMobRows } = await import('../layout.mjs');
 const { deltaAt, leafAt, motionAt, overlayAt, poseAt } = await import('./builtClips.mjs');
 
@@ -1860,6 +1860,33 @@ test('body sidecars and pack indexes list only areas their geometry actually dra
     mobIndexFiles(new Map([['fixture.pack', entries]])),
     mobIndexFiles(new Map([['fixture.pack', [...entries].reverse()]])),
   );
+});
+
+test('the files a run over mob rows names are the files it wrote, the packs’ indexes included', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'actor-files-'));
+  try {
+    const out = join(root, 'out');
+    const { readSeveredParts } = await import('../severedParts.mjs');
+    const plan = (await readSeveredParts())[0];
+    assert.ok(plan, 'a mob row severs parts');
+    const rows = readMobRows().filter(({ id }) => id === plan.source.id);
+    const store = mobStore(join(root, 'cache'));
+    const run = exportMobs(rows, {
+      out,
+      store,
+      plans: new Map([[plan.source.id, plan]]),
+      indexes: true,
+      log: () => {},
+    });
+    assert.equal(run.failed, false);
+    const written = readdirSync(out, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(out, join(entry.parentPath, entry.name)));
+    assert.deepEqual([...run.files].sort(), written.sort());
+    assert.ok(written.length > rows.length, 'every row writes its files');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('a mob served from the cache writes the bytes a fresh bake does, without baking again', async () => {

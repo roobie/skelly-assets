@@ -5,12 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { treeMismatches } from '../check-built.mjs';
+import { entryFolder } from '../entryFolder.mjs';
 import { exportPool, exportRecipes, PRODUCTION_RECIPE_TOOLS } from '../exports.mjs';
 import { readMobRows } from '../layout.mjs';
-import { mobInputs, mobStore, storedMob } from '../mobs.mjs';
+import { CACHE_FOLDER as MOB_FOLDER, mobInputs, mobStore, storedMob } from '../mobs.mjs';
+import { CACHE_FOLDER as REST_FOLDER } from '../restPoke.mjs';
 import { readSeveredParts } from '../severedParts.mjs';
+import { CACHE_FOLDER as OVERLAP_FOLDER } from '../siteOverlap.mjs';
 import { execute, plan, STAGES } from '../stages.mjs';
-import { treeFiles, WIELD_SETS } from '../wields.mjs';
+import { CACHE_FOLDER as SWING_FOLDER } from '../swingClearance.mjs';
+import { treeFiles, CACHE_FOLDER as WIELD_FOLDER, WIELD_SETS } from '../wields.mjs';
 import { partGlb } from './boxes.mjs';
 import { dollTree } from './doll-tree.mjs';
 import { gunRow, inventoryItems, itemRowOf, recipeRoot } from './recipeFixtures.mjs';
@@ -29,7 +33,9 @@ import { gunRow, inventoryItems, itemRowOf, recipeRoot } from './recipeFixtures.
 /**
  * What a fixture holds a stage to: the root and products to walk it over, and what is compared, as plain data.
  * @typedef {object} Fixture
+ * @property {string} folder The cache folder the stage keeps its entries in, which a walk over every row prunes.
  * @property {string} [root]
+ * @property {string} [out] The tree a stage that writes one writes.
  * @property {Partial<Products>} [given]
  * @property {(products: Partial<Products>, ctx: StageContext) => Promise<unknown>} [observe] Reads what the stage made
  *   while the walk that made it is open, which a product such as `generated` needs, and its cache for what a stage
@@ -186,6 +192,7 @@ const restPokeFixture = () => {
     ['cape_worn', { glb: partGlb('torso', piece(0.45)), entry: {} }],
   ]);
   return {
+    folder: REST_FOLDER,
     root,
     // The report lists garments in the order of this object, which deepStrictEqual does not compare.
     observe: async ({ rest }) => ({
@@ -218,6 +225,7 @@ const wieldBakesFixture = () => {
   const { built, manifest } = dollTree({ held: true });
   const filesOf = treeFiles(built, manifest);
   return {
+    folder: WIELD_FOLDER,
     // Written as JSON, which has no -0 and keeps the order the clips are written in: a cache hit and a fresh bake agree
     // on that text, not on an in-memory -0.
     observe: async ({ wieldBakes }) => JSON.stringify(wieldBakes),
@@ -235,6 +243,7 @@ const FIXTURES = {
     const root = recipeRoot('fixture.shards', [gunRow(), ...items], scratch);
     writeFileSync(join(root, 'models/export.json'), '{}');
     return {
+      folder: 'thing',
       root,
       // Every file an export writes, smooth copies and pack indexes included, from the shards' caches and from none.
       afterShards: async (cache) => {
@@ -261,8 +270,8 @@ const FIXTURES = {
       },
     };
   },
-  overlap: () => ({ given: { pieces } }),
-  swing: () => ({ given: { pieces } }),
+  overlap: () => ({ folder: OVERLAP_FOLDER, given: { pieces } }),
+  swing: () => ({ folder: SWING_FOLDER, given: { pieces } }),
   mobs: () => {
     const root = join(scratch, 'mobs');
     mkdirSync(join(root, 'models'), { recursive: true });
@@ -276,7 +285,9 @@ const FIXTURES = {
       readFileSync(join(import.meta.dirname, '../../models/finishes.json')),
     );
     return {
+      folder: MOB_FOLDER,
       root,
+      out: join(scratch, 'mobs-out'),
       // Each row's files as the cache holds them, which a stage that gives nothing leaves only there.
       observe: async (_, { root: at, cache }) => {
         const plans = new Map((await readSeveredParts(at)).map((one) => [one.source.id, one]));
@@ -304,29 +315,43 @@ test('every cached stage has a fixture', () => {
   );
 });
 
+/**
+ * The walk of one cached stage over its fixture: the stage and what it takes, and a stage after them that reads what
+ * the stage made, which `generated` needs while the walk that made it is open.
+ * @param {string} name
+ * @param {Fixture} fixture
+ */
+const walkOf = (name, { observe = async (products) => ({ ...products }) }) => {
+  const own = STAGES.find((stage) => stage.name === name);
+  assert.ok(own);
+  /** @type {Stage} */
+  const observing = {
+    name: 'observing',
+    takes: [...own.gives, ...own.adds],
+    gives: ['observed'],
+    adds: [],
+    whole: false,
+    cached: false,
+    run: async (input, ctx) => ({ observed: await observe(input, ctx) }),
+  };
+  return { stages: plan('targets', { targets: [name] }), observing };
+};
+
 for (const { name } of STAGES.filter(({ cached }) => cached)) {
-  test(`${name}: the shards' caches serve a walk that adds nothing and gives what an uncached walk gives`, async () => {
+  test(`${name}: the shards' caches serve a walk that adds nothing and gives what an uncached walk gives, and a green walk over every row drops what none used`, async () => {
     const fixture = await FIXTURES[name]?.();
     assert.ok(fixture, `the cached stage ${name} has no fixture`);
-    const { observe = async (products) => ({ ...products }), afterShards, ...options } = fixture;
+    const { folder, observe: _, afterShards, ...options } = fixture;
     const cache = join(scratch, `${name}-cache`);
-    const stages = plan('targets', { targets: [name] });
-    const own = STAGES.find((stage) => stage.name === name);
-    assert.ok(own);
-    /** @type {Stage} */
-    const observing = {
-      name: 'observing',
-      takes: [...own.gives, ...own.adds],
-      gives: ['observed'],
-      adds: [],
-      whole: false,
-      cached: false,
-      run: async (input, ctx) => ({ observed: await observe(input, ctx) }),
-    };
+    const { stages, observing } = walkOf(name, fixture);
     // A shard's walk is not observed: reading `generated` would generate the models its share left.
-    /** @param {NonNullable<Parameters<typeof execute>[1]>} more */
-    const over = (more) =>
-      execute(more.shard === undefined ? [...stages, observing] : stages, { ...options, log: () => {}, ...more });
+    /** @param {NonNullable<Parameters<typeof execute>[1]>} more @param {Stage[]} [after] */
+    const over = (more, after = []) =>
+      execute(more.shard === undefined ? [...stages, observing, ...after] : stages, {
+        ...options,
+        log: () => {},
+        ...more,
+      });
     /** @type {number[]} */
     const filled = [];
     for (const index of [1, 2]) {
@@ -342,5 +367,31 @@ for (const { name } of STAGES.filter(({ cached }) => cached)) {
     assert.equal(entries(cache), second, 'a walk over the shards’ caches adds an entry');
     const cold = await over({});
     assert.deepStrictEqual(warm.products.observed, cold.products.observed);
+
+    // The cache now holds exactly what the stage used, so an entry beside it is one a prune must judge: a walk that
+    // failed, or did not see every row, leaves it, and a green one over every row drops it and nothing else.
+    /** @type {Stage} */
+    const failing = {
+      name: 'failing',
+      takes: [],
+      gives: [],
+      adds: [],
+      whole: false,
+      cached: false,
+      run: async (_input, ctx) => {
+        ctx.fail();
+        return {};
+      },
+    };
+    const stale = entryFolder(cache, folder);
+    const present = () => stale.read('abc123', ['stale']) !== undefined;
+    stale.write('abc123', ['stale'], { stale: 'x' });
+    assert.equal((await over({ cache, prune: true }, [failing])).failed, true);
+    assert.equal(present(), true, 'a walk that failed pruned');
+    assert.equal((await over({ cache })).failed, false);
+    assert.equal(present(), true, 'a walk that did not see every row pruned');
+    assert.equal((await over({ cache, prune: true })).failed, false);
+    assert.equal(present(), false, 'a green walk over every row left an entry nothing used');
+    assert.equal(entries(cache), second, 'a green walk over every row dropped an entry the stage used');
   });
 }

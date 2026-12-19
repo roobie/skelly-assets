@@ -49,8 +49,9 @@ entry. It reads exactly what the probe reads, so it needs no key of its own, and
 run there uncached and on one thread on every build of the site. A declaration ships in the manifest, so the build that
 writes it is where a wrong one should fail.
 
-CI spreads a clean build's probes over the shards like its models. A shard has no built tree, so it generates the doll
-and its garments' pieces through the export cache; a model another shard owns is generated twice, which costs seconds
+CI spreads a clean build's probes over the shards like its models. The probe reads the doll and its garments' pieces as
+the build generates them, through the export cache, in the build and in a shard alike, since a shard has no built tree
+and the build's own would be a second reading; a model another shard owns is generated twice, which costs seconds
 against the probe's minutes, and both make the same entry. The build job then fails on an entry it had to add, as for
 every other cache entry, so a probe no shard made is found rather than run on one runner.
 

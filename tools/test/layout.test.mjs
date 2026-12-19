@@ -245,17 +245,13 @@ test("the showcase lists every model of the manifest at its pack path, ships the
     const paintedPlan = (await readSeveredParts()).find((plan) => plan.source.paint);
     assert(paintedPlan, 'content exercises cut parts from an opted-in row');
     const rows = [...new Map([...mobRowPerTemplate(), paintedPlan.source].map((row) => [row.id, row])).values()];
-    execFileSync(
-      process.execPath,
-      [join(repo, 'tools/mobs.mjs'), '--no-cache', '--out', built, ...rows.map((row) => row.id)],
-      { cwd: repo, stdio: 'pipe' },
-    );
     // A roster model beside the mobs, since a mob has no smooth copy and the model has.
     const { packId, id } = rosterModel();
-    execFileSync(process.execPath, [join(repo, 'tools/build.mjs'), '--no-cache', '--out', built, id], {
-      cwd: repo,
-      stdio: 'pipe',
-    });
+    execFileSync(
+      process.execPath,
+      [join(repo, 'tools/build.mjs'), '--no-cache', '--out', built, id, ...rows.map((row) => row.id)],
+      { cwd: repo, stdio: 'pipe' },
+    );
     const { cuts } = exportMob(paintedPlan.source, built, undefined, paintedPlan);
     assert.ok(cuts, 'a severed plan bakes the parts its cut points leave');
     for (const [file, json] of severedIndexFiles([paintedPlan], new Map([[paintedPlan.mob, cuts]]))) {
@@ -265,7 +261,7 @@ test("the showcase lists every model of the manifest at its pack path, ships the
     const path = `assets/models/${id}.glb`;
     const thing = { id, title: id, kind: 'thing', pack: packId, path, smooth: { pack: smoothPack(packId), path } };
     const manifest = buildManifest({
-      models: [...mobManifest(rows, [paintedPlan]).models, thing],
+      models: [...mobManifest(rows, [paintedPlan]), thing],
       finishes: finishLibrary(settings),
       files: filesUnder(built),
       credit: readCredits(repo),

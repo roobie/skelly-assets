@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { safeParse } from 'valibot';
-import { MOB_INDEX, outputPath } from '../layout.mjs';
+import { outputPath } from '../layout.mjs';
 import { buildManifest, manifestFiles, manifestJson, mobManifest, readCredits, treeDifferences } from '../manifest.mjs';
 import { SURFACE_CONTRACT } from '../packages/surfaces/src/contract.ts';
 import { MANIFEST_FORMAT_VERSION } from '../packages/thing-core/src/manifestFormat.ts';
@@ -309,16 +309,8 @@ test('a mob row joins the manifest with its actor files, its rigged GLB and no p
     body: 'fixture_mob.body.json',
     genome: 'fixture_mob.genome.json',
   };
-  const { models, files } = mobManifest([
+  const models = mobManifest([
     { id: 'fixture_mob', title: 'Fixture mob', pack: 'fixture.mobs', glb: 'fixture_mob.glb', ...actorFiles },
-  ]);
-  assert.deepEqual(files, [
-    'fixture.mobs/fixture_mob.glb',
-    'fixture.mobs/fixture_mob.body.json',
-    'fixture.mobs/fixture_mob.clips.json',
-    'fixture.mobs/fixture_mob.genome.json',
-    'fixture.mobs.rigged/fixture_mob.glb',
-    outputPath('fixture.mobs', MOB_INDEX),
   ]);
   assert.deepEqual(models, [
     {

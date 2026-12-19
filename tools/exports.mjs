@@ -1,6 +1,6 @@
 // What a build does to export models: the pool that generates them on worker threads, a recipe file's rows split by owning
-// tool and written into a pack, the roster's rows, and what each model takes from its source row. tools/build.mjs and
-// tools/stages.mjs walk them; the library's own tests and tools import them from here.
+// tool and written into a pack, the roster's rows, and what each model takes from its source row. tools/stages.mjs
+// walks them for every entry point; the library's own tests and tools import them from here.
 /** @import { GeneratedModel, WrittenRecipe } from './packages/thing-export/src/files.ts' */
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
 /** @import { ModelSource } from './sourceReport.mjs' */
@@ -10,7 +10,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { wornOnParts } from './dress.mjs';
-import { entryFolder } from './entryFolder.mjs';
 import { tagsOf } from './facetTerms.mjs';
 import { outputPath, smoothPack } from './layout.mjs';
 import { readRecipes } from './recipes.mjs';
@@ -87,13 +86,11 @@ export const exportPool = (cache) => {
     leftOut,
     // How many models this pool took from the cache and how many it generated.
     usage: () => ({ ...counts }),
-    // Every entry of a tool's cache but those this pool used goes; only a build that ran every row may prune.
-    prune: async () => {
-      if (cache === undefined) throw new Error('an export pool with no cache has no entries to prune');
-      for (const [name, tool] of Object.entries(await recipeTools())) {
-        if (tool.code !== undefined) entryFolder(cache, name).prune(used.get(name) ?? new Set());
-      }
-    },
+    // The keys this pool used of each cached tool's folder, which a build that ran every row keeps.
+    usedKeys: async () =>
+      Object.entries(await recipeTools()).flatMap(([name, tool]) =>
+        tool.code === undefined ? [] : [/** @type {const} */ ([name, used.get(name) ?? new Set()])],
+      ),
   };
 };
 

@@ -328,10 +328,8 @@ latest, and a consumer pins a `v*` release instead.
 You need the Node version named in `.node-version`; see "Node".
 
 ```sh
-tools/build_models.sh            # complete roster and recipe build
-tools/build_models.sh <id> ...   # only some rows
-tools/build_mobs.sh              # every mob in models/mobs.json
-node tools/build-all.mjs --out <dir>   # the complete tree, as CI builds it
+tools/build_models.sh            # the complete tree: models, mobs and sounds
+tools/build_models.sh <id> ...   # only some rows: a model, a mob or a sound
 ```
 
 The first run installs the tools' npm dependencies and downloads a pinned, checksum-verified go-jsonnet. Builds

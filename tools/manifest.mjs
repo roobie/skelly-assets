@@ -6,7 +6,7 @@
 // Credits come from REUSE.toml: the last annotation whose path matches the file names its author and licence.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { MOB_INDEX, outputPath, riggedPack, undeclaredDirectories } from './layout.mjs';
+import { outputPath, riggedPack, undeclaredDirectories } from './layout.mjs';
 import { SURFACE_CONTRACT } from './packages/surfaces/src/contract.ts';
 import { MANIFEST_FORMAT_VERSION } from './packages/thing-core/src/manifestFormat.ts';
 import { manifestTaxonomy } from './taxonomy.mjs';
@@ -39,7 +39,7 @@ import { manifestTaxonomy } from './taxonomy.mjs';
  *   taxonomy: unknown;
  * }[]} parts
  */
-/** @typedef {ReturnType<typeof soundManifest>['sounds'][number]} ManifestSound */
+/** @typedef {ReturnType<typeof soundManifest>[number]} ManifestSound */
 /**
  * @typedef {Omit<Manifest['vehicles'][number], 'credits' | 'title' | 'tags'> &
  *   { title: unknown; tags: unknown }} ManifestVehicle
@@ -185,9 +185,9 @@ function renameProblems(renames, models) {
 }
 
 // Every mob row is an actor model with a body, pose clips and the genome it was built from, and its rigged GLB at the
-// GLB's path in the row's rigged pack. Every severed-part plan
-// (tools/severedParts.mjs) adds its pack's index and a model per part, which names the mob type and bone it is cut at
-// and the cut points below already gone.
+// GLB's path in the row's rigged pack. Every severed-part plan (tools/severedParts.mjs) adds a model per part, which names
+// the mob type and bone it is cut at and the cut points below already gone. The files are the bake's to name
+// (tools/mobs.mjs, exportMobs).
 /**
  * @param {readonly Pick<MobRow, 'id' | 'title' | 'pack' | 'glb' | 'clips' | 'body' | 'genome'>[]} rows
  * @param {readonly SeveredPlan[]} [severed]
@@ -195,8 +195,6 @@ function renameProblems(renames, models) {
 export function mobManifest(rows, severed = []) {
   /** @type {ManifestModelInput[]} */
   const models = [];
-  /** @type {string[]} */
-  const files = [];
   for (const row of rows) {
     models.push({
       id: row.id,
@@ -209,20 +207,13 @@ export function mobManifest(rows, severed = []) {
       genome: row.genome,
       rigged: { pack: riggedPack(row.pack), path: row.glb },
     });
-    files.push(
-      ...[row.glb, row.body, row.clips, row.genome].map((path) => outputPath(row.pack, path)),
-      outputPath(riggedPack(row.pack), row.glb),
-    );
   }
-  files.push(...[...new Set(rows.map((row) => row.pack))].map((pack) => outputPath(pack, MOB_INDEX)));
   for (const { mob, pack, index, parts } of severed) {
-    files.push(outputPath(pack, index));
     for (const { bone, without, id, title, path, taxonomy } of parts) {
       models.push({ id, title, kind: 'severed-part', pack, path, taxonomy, cut: { mob, bone, without, index } });
-      files.push(outputPath(pack, path));
     }
   }
-  return { models, files };
+  return models;
 }
 
 /**
@@ -238,12 +229,13 @@ function soundPartId(sound, field) {
 }
 
 /**
- * Every sound row is its row as data and one audio file per seed, all baked at the one sample rate.
+ * Every sound row is its row as data and one audio file per seed, all baked at the one sample rate; the files are the
+ * bake's to name (tools/sounds.mjs, bakeSounds).
  * @param {readonly SoundRow[]} rows
  * @param {number} sampleRate
  */
 export function soundManifest(rows, sampleRate) {
-  const sounds = rows.map((sound) => ({
+  return rows.map((sound) => ({
     id: sound.id,
     pack: sound.pack,
     object: soundPartId(sound, 'object'),
@@ -252,11 +244,6 @@ export function soundManifest(rows, sampleRate) {
     row: sound.data,
     variants: sound.variants,
   }));
-  const files = rows.flatMap(({ pack, data, variants }) => [
-    outputPath(pack, data),
-    ...variants.map(({ path }) => outputPath(pack, path)),
-  ]);
-  return { sounds, files };
 }
 
 /**

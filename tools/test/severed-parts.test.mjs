@@ -272,7 +272,7 @@ test("the manifest lists each severed part with its taxonomy, the mob type and b
       },
     ],
   };
-  const { models, files } = mobManifest([], [plan]);
+  const models = mobManifest([], [plan]);
   assert.deepEqual(models, [
     {
       id: 'm_arm_l_without_hand_l',
@@ -284,7 +284,6 @@ test("the manifest lists each severed part with its taxonomy, the mob type and b
       cut: { mob: 'm', bone: 'arm.L', without: ['hand.L'], index: SEVERED_INDEX },
     },
   ]);
-  assert.deepEqual(files.sort(), ['p/assets/models/m_arm_l_without_hand_l.glb', `p/${SEVERED_INDEX}`]);
 });
 
 /**

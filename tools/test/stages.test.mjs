@@ -169,7 +169,7 @@ test('a build by id fails on an id no stage claims', async () => {
   const log = (/** @type {string} */ line) => lines.push(line);
   assert.equal((await execute(stages, { ids: new Set(['known']), log })).failed, false);
   const result = await execute(stages, { ids: new Set(['known', 'other', 'more']), log });
-  assert.deepEqual([result.failed, lines], [true, ['not in the model sources: other more']]);
+  assert.deepEqual([result.failed, lines], [true, ['no source row has: other more']]);
 });
 
 test('a stage that stops the walk ends it where it stands, and a failure lets it go on', async () => {
@@ -323,17 +323,26 @@ test('every stage that takes the generated models comes after the export files',
   for (const stage of readers) assert.ok(at(stage.name) > at('exportFiles'), `${stage.name} comes before exportFiles`);
 });
 
-test('the export pool drops the cache entries no row used only after a walk that stayed green', async () => {
-  const pool = STAGES.find(({ name }) => name === 'pool');
-  assert.ok(pool);
+// Each cached stage's own report is held in stage-shards.test.mjs; this holds the walker's rule that two reports of one
+// folder add up, so a stage that shares a folder never has its keys pruned by the next one's report.
+test('reports of one cache folder add up, and the walk prunes it once, only after it stayed green', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'stage-prune-'));
   try {
-    for (const [failing, kept] of [
-      [true, true],
-      [false, false],
+    for (const [failing, pruned] of [
+      [true, false],
+      [false, true],
     ]) {
       const cache = join(folder, `failing-${failing}`);
-      entryFolder(cache, 'thing').write('abc123', ['a'], { a: 'x' });
+      for (const key of ['abc123', 'def456', 'ffff00']) entryFolder(cache, 'toy').write(key, ['a'], { a: 'x' });
+      const reports = ['abc123', 'def456'].map((key) =>
+        toy({
+          name: `reports-${key}`,
+          run: async (_, ctx) => {
+            ctx.keep('toy', new Set([key]));
+            return {};
+          },
+        }),
+      );
       const judge = toy({
         name: 'judge',
         run: async (_, ctx) => {
@@ -341,20 +350,14 @@ test('the export pool drops the cache entries no row used only after a walk that
           return {};
         },
       });
-      const result = await execute([pool, judge], { cache, prune: true, log: quiet });
+      const result = await execute([...reports, judge], { cache, prune: true, log: quiet });
       assert.equal(result.failed, failing);
-      assert.equal(entryFolder(cache, 'thing').read('abc123', ['a']) !== undefined, kept, `failing: ${failing}`);
+      const has = (/** @type {string} */ key) => entryFolder(cache, 'toy').read(key, ['a']) !== undefined;
+      assert.deepEqual(['abc123', 'def456', 'ffff00'].map(has), [true, true, !pruned], `failing: ${failing}`);
     }
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
-});
-
-test('a plan leaves out the stages it is told to, and refuses a stage the list has not', () => {
-  const stages = [giving('a', 'p'), toy({ name: 'b', takes: ['p'] }), toy({ name: 'c' })];
-  assert.deepEqual(names(plan('full', { stages, skip: ['c'] })), ['a', 'b']);
-  assert.throws(() => plan('full', { stages, skip: ['nowhere'] }), /no stage nowhere/);
-  assert.throws(() => plan('full', { stages, skip: ['a'] }), /takes p, which no stage in the full plan gives/);
 });
 
 test('a shard fills a cache, so it needs one', async () => {
