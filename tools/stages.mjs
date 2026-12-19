@@ -45,8 +45,9 @@ const repo = resolve(import.meta.dirname, '..');
  * @property {WieldSets} wieldSets
  * @property {RestResults} rest
  * @property {Awaited<ReturnType<typeof bakeWields>>} wieldBakes
- * @property {ReturnType<typeof sourceReport> & { vehicle: ReturnType<typeof vehicleVerdicts> }} report The source report
- *   and the vehicles' verdicts.
+ * @property {ReturnType<typeof sourceReport> & { vehicle: Omit<ReturnType<typeof vehicleVerdicts>, 'swing'> }} report The
+ *   source report and the vehicles' verdicts.
+ * @property {ReturnType<typeof vehicleVerdicts>['swing']} swingExports Each moving site's swing, for the placements output.
  * @property {ReturnType<typeof exportPool>} pool Generates a row, from the cache when it holds it.
  * @property {{ files: readonly string[]; models: readonly RecipeModel[] }} exported What the roster and recipe exports wrote.
  * @property {(Products['modelRecords'][number] & { title: unknown; taxonomy: unknown; wornOn?: WornOn })[]} models Every
@@ -128,7 +129,7 @@ export class StopWalk extends Error {}
  * @param {unknown} error
  * @returns {string[] | undefined}
  */
-export const rowErrorLines = (error) =>
+const rowErrorLines = (error) =>
   error instanceof Error && 'issues' in error && Array.isArray(error.issues)
     ? error.issues.map(
         (/** @type {BaseIssue<unknown>} */ issue) =>
@@ -226,18 +227,17 @@ export const STAGES = [
   stage({
     name: 'sourceReport',
     takes: ['sources', 'vocabulary', 'pieces', 'overlaps', 'swings'],
-    gives: ['report'],
+    gives: ['report', 'swingExports'],
     adds: [],
     whole: true,
     cached: false,
     run: async ({ sources, vocabulary, pieces, overlaps, swings }, { root }) => {
       const { sourceReport, vehicleVerdicts } = await import('./sourceReport.mjs');
-      return {
-        report: { ...sourceReport(sources, vocabulary), vehicle: vehicleVerdicts(root, pieces, { overlaps, swings }) },
-      };
+      const { swing, ...vehicle } = vehicleVerdicts(root, pieces, { overlaps, swings });
+      return { report: { ...sourceReport(sources, vocabulary), vehicle }, swingExports: swing };
     },
   }),
-  // Stops the walk before any file is written, as every report line below says.
+  // A source that is wrong makes every model built from it wrong, so the walk stops before it writes any of them.
   stage({
     name: 'sourceGate',
     takes: ['report'],
@@ -292,19 +292,38 @@ export const STAGES = [
       return { pool };
     },
   }),
+  // What a build by id can build: the roster's rows, or every row of the roster source when ids are asked for, and every
+  // recipe row. Read from the rows alone, so a build of one id does no row's tasks.
+  stage({
+    name: 'rowClaims',
+    takes: [],
+    gives: [],
+    adds: ['claims'],
+    whole: false,
+    cached: false,
+    run: async (_, { root, ids }) => {
+      const [exports, { recipeTools }, { readRoster }] = await Promise.all([
+        import('./exports.mjs'),
+        import('./recipeTools.mjs'),
+        import('./layout.mjs'),
+      ]);
+      const roster = new Set(readRoster(root).map(({ id }) => id));
+      const thing = exports.rosterSource().filter((row) => ids !== undefined || roster.has(row.id));
+      const recipes = exports.recipeUnits(root, await recipeTools(), exports.PRODUCTION_RECIPE_TOOLS);
+      return { claims: [...exports.rowIds(thing), ...recipes.flatMap(({ rows }) => exports.rowIds(rows))] };
+    },
+  }),
   // A tool is cached when it has `code`: a tool without it generates every row each time, so a shard has nothing of
   // it to fill and leaves its rows to the build. A shard generates its share of the cached tools' rows; any other walk
-  // leaves each row to the stage that reads it, which generates it or takes it from the cache. The models other stages
-  // read come through `modelOf`, which on a shard generates the ones its share did not. A build by id also builds a
-  // roster-source row outside the roster, flat.
+  // leaves each row to the stage that reads it, which generates it or takes it from the cache.
   stage({
     name: 'exports',
     takes: ['pool'],
     gives: ['generated'],
-    adds: ['claims'],
-    whole: false,
+    adds: [],
+    whole: true,
     cached: true,
-    run: async ({ pool }, { root, shard, ids }) => {
+    run: async ({ pool }, { root, shard }) => {
       const [exports, { recipeTools }, { readRoster }] = await Promise.all([
         import('./exports.mjs'),
         import('./recipeTools.mjs'),
@@ -312,7 +331,7 @@ export const STAGES = [
       ]);
       const tools = await recipeTools();
       const roster = new Set(readRoster(root).map(({ id }) => id));
-      const thingRows = exports.rosterSource().filter((row) => ids !== undefined || roster.has(row.id));
+      const thingRows = exports.rosterSource().filter((row) => roster.has(row.id));
       const units = await exports.withTasks(tools, [
         ...(thingRows.length > 0 ? [{ name: /** @type {const} */ ('thing'), rows: thingRows }] : []),
         ...exports.recipeUnits(root, tools, exports.PRODUCTION_RECIPE_TOOLS),
@@ -322,10 +341,7 @@ export const STAGES = [
         const tasks = wanted.flatMap(({ name, tasks }) => tasks.map((task) => ({ tool: name, task })));
         await Promise.all(shardUnits(tasks, shard).map((task) => pool.run(task)));
       }
-      return {
-        generated: exports.generatedModels(wanted, pool),
-        claims: wanted.flatMap(({ rows }) => rows.map(({ id }) => id)),
-      };
+      return { generated: exports.generatedModels(wanted, pool) };
     },
   }),
   stage({
@@ -357,7 +373,8 @@ export const STAGES = [
         ),
         exports.exportRecipes({ root, out, tools: exports.PRODUCTION_RECIPE_TOOLS, pool, ids }),
       ]);
-      if (built.failed) fail();
+      pool.leaveOut(built.failed);
+      if (built.failed.length > 0) fail();
       for (const file of recipes.files) log(`built ${file}`);
       // A build by id has the ids it was asked for checked against every row's; a full build's are the roster's, which
       // only the roster source may supply.
@@ -504,12 +521,12 @@ export const STAGES = [
   }),
   stage({
     name: 'placements',
-    takes: ['models', 'dependsOn', 'vocabulary', 'report', 'finishes'],
+    takes: ['models', 'dependsOn', 'vocabulary', 'swingExports', 'finishes'],
     gives: [],
     adds: ['files', 'vehicles'],
     whole: true,
     cached: false,
-    run: async ({ models, dependsOn, vocabulary, report, finishes }, ctx) => {
+    run: async ({ models, dependsOn, vocabulary, swingExports, finishes }, ctx) => {
       const { root, log, fail } = ctx;
       const out = outOf(ctx);
       const [placementsModule, { loadOpenings, openingProblems, readEntries }, { loadOutStowage }] = await Promise.all([
@@ -527,7 +544,7 @@ export const STAGES = [
         vocabulary,
         stowage: loadOutStowage(out, models, placements),
         openings: loadOpenings(entries),
-        swings: report.vehicle.swing,
+        swings: swingExports,
         finishes,
         out,
       });
@@ -792,6 +809,10 @@ export async function execute(
   const folder = cache ?? makeBuildDir('walk-cache');
   const scratch = cache === undefined ? folder : undefined;
   let failed = false;
+  /** @type {{ error: unknown } | undefined} */
+  let thrown;
+  /** @type {unknown[]} */
+  const errors = [];
   /** @param {string} [line] */
   const fail = (line) => {
     if (line !== undefined) log(line);
@@ -838,19 +859,36 @@ export async function execute(
       if (unknown.length > 0) fail(`not in the model sources: ${unknown.join(' ')}`);
     }
   } catch (error) {
-    const lines = rowErrorLines(error);
-    if (error instanceof StopWalk) failed = true;
-    else if (lines === undefined) {
-      failed = true;
-      throw error;
-    } else for (const line of lines) fail(line);
-  } finally {
+    failed = true;
+    // Reporting a stage's error may itself fail, as on a cyclic input: that error is then the stage's.
     try {
-      for (const cleanup of cleanups.reverse()) await cleanup();
-    } finally {
+      const lines = error instanceof StopWalk ? [] : rowErrorLines(error);
+      if (lines === undefined) thrown = { error };
+      else for (const line of lines) log(line);
+    } catch (inner) {
+      thrown = { error: inner };
+    }
+  } finally {
+    // Whatever went wrong, every cleanup runs and the scratch folder goes; their errors are collected, never thrown here.
+    for (const cleanup of cleanups.reverse()) {
+      try {
+        await cleanup();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    try {
       if (scratch !== undefined) rmSync(scratch, { recursive: true, force: true });
+    } catch (error) {
+      errors.push(error);
     }
   }
+  // A stage's error wins over a cleanup's, which is likely its echo and is logged; with none, the first cleanup's is.
+  if (thrown !== undefined) {
+    for (const error of errors) log(`cleanup failed: ${String(error)}`);
+    throw thrown.error;
+  }
+  if (errors.length > 0) throw errors[0];
   return { products: Object.fromEntries([...products, ...contributions]), failed };
 }
 

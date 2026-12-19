@@ -312,6 +312,13 @@ export async function wieldResults(
 }
 
 /**
+ * The doll's rig as the files that play the wields name it.
+ * @param {BuiltRig} rig
+ * @param {{ pack: string; rigPath: string }} dressing
+ */
+export const wieldDoll = (rig, { pack, rigPath }) => ({ rig: { id: rig.id, revision: rig.revision }, pack, rigPath });
+
+/**
  * Bakes every wield class of `sets`, or with `shard` one shard of them, into the cache, from `modelOf(id)`, a model's
  * `{ glb, entry }` as a build generates it (tools/stages.mjs), so the classes are baked by the shards rather than by the
  * build that reads them all back. Every shard reads the doll and every weapon, since each class's key holds the rig and
@@ -340,10 +347,7 @@ export async function bakeWields(modelOf, { root = repo, sets = WIELD_SETS, cach
   };
   const { rig, dressing, meshOf, sets: read } = wieldModels(filesOf, { root, sets });
   const { results } = await wieldResults(rig, read, meshOf, { cache, shard, prune });
-  return {
-    results,
-    doll: { rig: { id: rig.id, revision: rig.revision }, pack: dressing.pack, rigPath: dressing.rigPath },
-  };
+  return { results, doll: wieldDoll(rig, dressing) };
 }
 
 /**
@@ -476,8 +480,9 @@ export function wieldFiles({ results, doll }, { sets = WIELD_SETS } = {}) {
   const files = new Map();
   /** @type {{ id: string; path: string; pack: string; rig: string }[]} */
   const motions = [];
+  // Baked from no set, there is no doll and nothing to write.
+  if (doll === undefined) return { files, motions };
   for (const [name, { motions: entry, doc }] of Object.entries(sets)) {
-    if (doll === undefined) throw new Error(`baked wields: no doll for ${name}`);
     files.set(outputPath(doll.pack, entry.path), {
       _doc: doc,
       rig: doll.rig,

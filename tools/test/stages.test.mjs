@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { entryFolder } from '../entryFolder.mjs';
 import { importClosure, specifiersOf } from '../importClosure.mjs';
 import { assertList, execute, plan, STAGES, StopWalk } from '../stages.mjs';
 
@@ -243,12 +245,116 @@ test('a walk with no cache runs over a scratch folder that is gone when it ends,
   const failing = toy({
     name: 'broken',
     run: async (_, ctx) => {
+      cache = ctx.cache;
       ctx.onEnd(() => closed.push('broken'));
       throw new Error('x');
     },
   });
   await assert.rejects(execute([failing], { log: quiet }), /x/);
   assert.equal(closed.at(-1), 'broken');
+  assert.equal(existsSync(cache), false, 'a walk that throws leaves no scratch folder');
+});
+
+test('a cleanup that throws leaves the others to run, and the first error is the one thrown', async () => {
+  /** @type {string[]} */
+  const ran = [];
+  const ending = toy({
+    name: 'ending',
+    run: async (_, ctx) => {
+      ctx.onEnd(() => ran.push('first'));
+      ctx.onEnd(() => {
+        throw new Error('second broke');
+      });
+      ctx.onEnd(() => {
+        throw new Error('third broke');
+      });
+      return {};
+    },
+  });
+  await assert.rejects(execute([ending], { log: quiet }), /third broke/);
+  assert.deepEqual(ran, ['first']);
+});
+
+test("a stage's error is the one thrown when a cleanup fails too, and the cleanup's is logged", async () => {
+  /** @type {string[]} */
+  const lines = [];
+  const stage = toy({
+    name: 'broken',
+    run: async (_, ctx) => {
+      ctx.onEnd(() => {
+        throw new Error('echo');
+      });
+      throw new Error('the stage broke');
+    },
+  });
+  await assert.rejects(execute([stage], { log: (line) => lines.push(line) }), /the stage broke/);
+  assert.deepEqual(lines, ['cleanup failed: Error: echo']);
+});
+
+test('a failure while reporting a stage error still runs the cleanups and removes the scratch folder', async () => {
+  /** @type {string[]} */
+  const ran = [];
+  /** @type {string} */
+  let cache = '';
+  /** @type {Record<string, unknown>} */
+  const cyclic = {};
+  cyclic.self = cyclic;
+  const stage = toy({
+    name: 'broken',
+    run: async (_, ctx) => {
+      cache = ctx.cache;
+      ctx.onEnd(() => ran.push('closed'));
+      throw Object.assign(new Error('rows'), { issues: [{ message: 'bad', path: [], input: cyclic }] });
+    },
+  });
+  await assert.rejects(execute([stage], { log: quiet }), TypeError);
+  assert.deepEqual(ran, ['closed']);
+  assert.equal(existsSync(cache), false);
+});
+
+// A row that fails to export is left out of the models a later stage reads by the pool, which exportFiles tells: that
+// is read by order, not by a takes edge, since a stage that took what exportFiles gives would drag it into a shard's
+// plan, which writes no tree.
+test('every stage that takes the generated models comes after the export files', () => {
+  const at = (/** @type {string} */ name) => STAGES.findIndex((stage) => stage.name === name);
+  const readers = STAGES.filter(({ takes }) => takes.includes('generated'));
+  assert.ok(at('exportFiles') >= 0, 'there is an exportFiles stage');
+  assert.ok(readers.length > 0, 'some stage takes the generated models');
+  for (const stage of readers) assert.ok(at(stage.name) > at('exportFiles'), `${stage.name} comes before exportFiles`);
+});
+
+test('the export pool drops the cache entries no row used only after a walk that stayed green', async () => {
+  const pool = STAGES.find(({ name }) => name === 'pool');
+  assert.ok(pool);
+  const folder = mkdtempSync(join(tmpdir(), 'stage-prune-'));
+  try {
+    for (const [failing, kept] of [
+      [true, true],
+      [false, false],
+    ]) {
+      const cache = join(folder, `failing-${failing}`);
+      entryFolder(cache, 'thing').write('abc123', ['a'], { a: 'x' });
+      const judge = toy({
+        name: 'judge',
+        run: async (_, ctx) => {
+          if (failing) ctx.fail();
+          return {};
+        },
+      });
+      const result = await execute([pool, judge], { cache, prune: true, log: quiet });
+      assert.equal(result.failed, failing);
+      assert.equal(entryFolder(cache, 'thing').read('abc123', ['a']) !== undefined, kept, `failing: ${failing}`);
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a plan leaves out the stages it is told to, and refuses a stage the list has not', () => {
+  const stages = [giving('a', 'p'), toy({ name: 'b', takes: ['p'] }), toy({ name: 'c' })];
+  assert.deepEqual(names(plan('full', { stages, skip: ['c'] })), ['a', 'b']);
+  assert.throws(() => plan('full', { stages, skip: ['nowhere'] }), /no stage nowhere/);
+  assert.throws(() => plan('full', { stages, skip: ['a'] }), /takes p, which no stage in the full plan gives/);
 });
 
 test('a shard fills a cache, so it needs one', async () => {

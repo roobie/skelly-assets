@@ -25,7 +25,7 @@ import { titleReport } from './titles.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 // The roster's rows: TAT's catalogue rows the roster selects, compiled by installJsonnetSources.
-export const ROSTER_ROWS = 'tools/packages/thing-authoring-tool/exports/deadvox.json';
+const ROSTER_ROWS = 'tools/packages/thing-authoring-tool/exports/deadvox.json';
 
 // Every model the production build writes, from its source row: { pack, id, title, taxonomy }. A recipe or roster row
 // carries its title and its taxonomy already resolved by Jsonnet; a mob row's taxonomy is resolved over the sheet's

@@ -48,6 +48,7 @@ import {
   keyedTask,
   treeFiles,
   WIELD_SETS,
+  wieldDoll,
   wieldFiles,
   wieldModels,
   wieldPoses,
@@ -854,8 +855,7 @@ test('a walking gun, or a weapon walked in both hands, stands clear of the body,
 const exportWields = async (sets) => {
   const { rig, dressing, meshOf, sets: read } = wieldModels(treeFiles(built, manifest), { sets });
   const { results } = await wieldResults(rig, read, meshOf);
-  const doll = { rig: { id: rig.id, revision: rig.revision }, pack: dressing.pack, rigPath: dressing.rigPath };
-  const exported = wieldFiles({ results, doll }, { sets });
+  const exported = wieldFiles({ results, doll: wieldDoll(rig, dressing) }, { sets });
   writeWieldFiles(built, exported.files);
   return { files: [...exported.files.keys()], motions: exported.motions };
 };

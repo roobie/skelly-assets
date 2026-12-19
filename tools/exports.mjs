@@ -45,6 +45,12 @@ const repo = resolve(here, '..');
  * @property {(task: RecipeTask) => Promise<GeneratedModel>} run
  */
 
+/**
+ * What generates a build's models and remembers the rows that failed to export, which a stage that reads models must not
+ * ask for again: it would generate the failing row a second time and stop the walk on its error.
+ * @typedef {RecipePool & { leaveOut: (ids: readonly string[]) => void; leftOut: ReadonlySet<string> }} ExportPool
+ */
+
 /** @typedef {{ reused: number; generated: number }} CacheUsage */
 
 // Every model is generated on a worker thread; the files are written here in source order, so the tree does not
@@ -52,6 +58,8 @@ const repo = resolve(here, '..');
 // and the pool records each tool's entries it used, so a complete build can report and keep exactly those.
 /** @param {string} [cache] */
 export const exportPool = (cache) => {
+  /** @type {Set<string>} */
+  const leftOut = new Set();
   /** @type {WorkerPool<typeof generateRow>} */
   const pool = workerPool(new URL('./recipeTools.mjs', import.meta.url), 'generateRow');
   /** @type {Map<string, Set<string>>} */
@@ -73,6 +81,10 @@ export const exportPool = (cache) => {
       return generated;
     },
     close: () => pool.close(),
+    leaveOut: (/** @type {readonly string[]} */ ids) => {
+      for (const id of ids) leftOut.add(id);
+    },
+    leftOut,
     // How many models this pool took from the cache and how many it generated.
     usage: () => ({ ...counts }),
     // Every entry of a tool's cache but those this pool used goes; only a build that ran every row may prune.
@@ -110,6 +122,17 @@ const rowHead = (row) =>
   typeof row === 'object' && row !== null
     ? { kind: 'kind' in row ? row.kind : undefined, id: 'id' in row ? row.id : undefined }
     : { kind: undefined, id: undefined };
+
+/**
+ * The ids of `rows`, as written, before any loader has checked them.
+ * @param {readonly unknown[]} rows
+ * @returns {string[]}
+ */
+export const rowIds = (rows) =>
+  rows.flatMap((row) => {
+    const { id } = rowHead(row);
+    return typeof id === 'string' ? [id] : [];
+  });
 
 /**
  * Splits one recipe file's rows by owning tool, before any loader sees them.
@@ -198,7 +221,7 @@ export const withTasks = (tools, units) =>
  * The units' models as tools/restPoke.mjs reads them, generated through the pool, so a shard checks garments with no
  * tree.
  * @param {readonly { name: RecipeToolName; rows: readonly RecipeRow[]; tasks: readonly unknown[] }[]} units
- * @param {RecipePool} pool
+ * @param {ExportPool} pool
  */
 export const generatedModels = (units, pool) => {
   const runs = new Map(
@@ -207,11 +230,17 @@ export const generatedModels = (units, pool) => {
     ),
   );
   return {
-    models: units.flatMap(({ rows }) => rows.map(({ id, taxonomy }) => ({ id, tags: tagsOf(taxonomy) }))),
+    // Read when a stage runs, so the rows the export left out by then are out.
+    get models() {
+      return units.flatMap(({ rows }) =>
+        rows.filter(({ id }) => !pool.leftOut.has(id)).map(({ id, taxonomy }) => ({ id, tags: tagsOf(taxonomy) })),
+      );
+    },
     /** @param {string} id */
     modelOf: async (id) => {
       const run = runs.get(id);
       if (run === undefined) throw new Error(`no generated model ${id}`);
+      if (pool.leftOut.has(id)) throw new Error(`${id} failed to export`);
       const { glb, modelEntry } = await pool.run(run);
       // A GLB crosses back from a worker thread as a plain Uint8Array, and the GLB readers take a Buffer, as a tree gives.
       return { glb: Buffer.from(glb.buffer, glb.byteOffset, glb.byteLength), entry: modelEntry };
@@ -376,7 +405,7 @@ export const rosterSource = () =>
 /**
  * Builds the ids of the roster's source rows into out, each roster id into its pack as the thing tool writes a recipe's
  * (writePack), and an id outside the roster flat; with `index`, a complete build's, each pack's index too. A row that
- * fails is reported and left out, so every other row still builds.
+ * fails is reported and left out, so every other row still builds; the ids of those are returned as `failed`.
  * @param {RecipeTool} thing
  * @param {readonly RecipeRow[]} rows
  * @param {readonly string[]} ids
@@ -386,7 +415,8 @@ export const rosterSource = () =>
  * @param {{ index: boolean }} options
  */
 export async function buildRoster(thing, rows, ids, out, roster, pool, { index }) {
-  let failed = false;
+  /** @type {string[]} */
+  const failed = [];
   const tasks = await thing.tasks(rows);
   const wanted = rows.flatMap((row, at) => (ids.includes(row.id) ? [{ id: row.id, task: tasks[at] }] : []));
   const results = await Promise.all(
@@ -404,7 +434,7 @@ export async function buildRoster(thing, rows, ids, out, roster, pool, { index }
     const { id } = result;
     if (!('generated' in result)) {
       console.log(`EXPORT FAILED ${id}: ${result.reason instanceof Error ? result.reason.message : result.reason}`);
-      failed = true;
+      failed.push(id);
       continue;
     }
     const { generated } = result;
