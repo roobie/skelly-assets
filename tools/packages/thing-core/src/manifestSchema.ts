@@ -15,7 +15,7 @@ import {
   pipe,
   record,
   strictObject,
-  tuple,
+  strictTuple,
   unknown,
 } from 'valibot';
 import { FabricSchema } from './fabricSchema.ts';
@@ -327,7 +327,7 @@ const FinishMaterialSchema = pipe(
   strictObject({
     name: Name,
     pbrMetallicRoughness: strictObject({
-      baseColorFactor: tuple([number(), number(), number(), number()]),
+      baseColorFactor: strictTuple([number(), number(), number(), number()]),
       metallicFactor: number(),
       roughnessFactor: number(),
     }),
@@ -335,14 +335,14 @@ const FinishMaterialSchema = pipe(
     extensions: optional(
       strictObject({
         KHR_materials_sheen: strictObject({
-          sheenColorFactor: tuple([number(), number(), number()]),
+          sheenColorFactor: strictTuple([number(), number(), number()]),
           sheenRoughnessFactor: number(),
         }),
       }),
     ),
     extras: strictObject({
       materialId: Name,
-      colourMultiplier: tuple([number(), number(), number()]),
+      colourMultiplier: strictTuple([number(), number(), number()]),
       fabric: optional(FabricSchema),
       surface: optional(
         pipe(

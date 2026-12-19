@@ -14,11 +14,12 @@ import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import Ajv from 'ajv';
 import { getDotPath, safeParse } from 'valibot';
 import { makeBuildDir } from './buildDir.mjs';
 import { treeMeetsFindings, treeSeatFindings } from './head-fit.mjs';
 import { declaredPacks } from './layout.mjs';
-import { MANIFEST, treeDifferences } from './manifest.mjs';
+import { MANIFEST, MANIFEST_SCHEMA, treeDifferences } from './manifest.mjs';
 import { treeOpeningFrameFindings } from './openingFrames.mjs';
 import { ManifestSchema } from './packages/thing-core/src/manifestSchema.ts';
 import { treeStrapFindings } from './strap-fit.mjs';
@@ -66,15 +67,39 @@ function manifestProblems(issues) {
   return more > 0 ? [...shown, `${MANIFEST} breaks its schema in ${more} more places`] : shown;
 }
 
-// What the first fresh tree's manifest says against the tree: its departures from its schema, or, when it holds to the
-// schema, from the tree and the checks that read it.
+// How a manifest departs from the JSON Schema a release ships beside it, as a consumer's validator reads that file: the
+// first few departures named, as `manifestProblems` does. Strict mode makes the validator refuse a schema it would
+// otherwise misread.
+/**
+ * @param {object} schema
+ * @param {unknown} manifest
+ */
+export function schemaViolations(schema, manifest) {
+  const validator = new Ajv({ strict: true, allErrors: true });
+  if (validator.validate(schema, manifest)) return [];
+  const errors = validator.errors ?? [];
+  const shown = errors
+    .slice(0, MANIFEST_PROBLEMS_SHOWN)
+    .map(
+      ({ instancePath, message }) =>
+        `${MANIFEST} breaks ${MANIFEST_SCHEMA} at ${instancePath || 'its root'}: ${message}`,
+    );
+  const more = errors.length - shown.length;
+  return more > 0 ? [...shown, `${MANIFEST} breaks ${MANIFEST_SCHEMA} in ${more} more places`] : shown;
+}
+
+// What the first fresh tree's manifest says against the tree: its departures from its schema, in valibot's reading and
+// in the shipped file's, or, when it holds to the schema, from the tree and the checks that read it.
 /** @param {string} reference */
 function manifestFindings(reference) {
-  const parsed = safeParse(ManifestSchema, JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8')));
+  const written = JSON.parse(readFileSync(join(reference, MANIFEST), 'utf8'));
+  const parsed = safeParse(ManifestSchema, written);
   if (!parsed.success) return manifestProblems(parsed.issues);
+  const shipped = join(reference, MANIFEST_SCHEMA);
   const manifest = parsed.output;
   const files = treeFiles(reference).map((file) => `built/${file}`);
   return [
+    ...(existsSync(shipped) ? schemaViolations(JSON.parse(readFileSync(shipped, 'utf8')), written) : []),
     ...treeDifferences({ files, manifest, declared: declaredPacks(repo) }),
     ...treeStrapFindings(reference, manifest, repo),
     ...treeSeatFindings(reference, manifest, repo),
@@ -116,7 +141,8 @@ function main() {
       return 1;
     }
     console.log(
-      `check-built: ${trees.length} fresh tree(s) agree byte for byte, the manifest holds to its schema and the tree ` +
+      `check-built: ${trees.length} fresh tree(s) agree byte for byte, the manifest holds to its schema, in valibot ` +
+        `and in ${MANIFEST_SCHEMA}, and the tree ` +
         'holds exactly the files it names; every directory is a declared pack and every declared pack has a model ' +
         'or sound',
     );

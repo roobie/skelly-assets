@@ -1,793 +1,646 @@
 {
   "formatVersion": 1,
   "shape": {
-    "type": "strict_object",
-    "entries": {
+    "type": "object",
+    "properties": {
       "formatVersion": {
-        "type": "literal",
-        "literal": 1
+        "const": 1
       },
       "packs": {
-        "type": "record",
-        "key": {
+        "type": "object",
+        "propertyNames": {
           "type": "string",
-          "checks": [
-            "non_empty"
-          ]
+          "minLength": 1
         },
-        "value": {
-          "type": "strict_object",
-          "entries": {
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
             "dependsOn": {
               "type": "array",
-              "item": {
+              "items": {
                 "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
+                "minLength": 1
               }
             },
             "files": {
               "type": "array",
-              "item": {
+              "items": {
                 "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
+                "minLength": 1
               }
             }
-          }
+          },
+          "required": [
+            "dependsOn",
+            "files"
+          ],
+          "additionalProperties": false
         }
       },
       "models": {
         "type": "array",
-        "item": {
-          "type": "strict_object",
-          "entries": {
+        "items": {
+          "type": "object",
+          "properties": {
             "id": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "title": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "kind": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "pack": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "path": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "smooth": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "pack": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "path": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  }
+              "type": "object",
+              "properties": {
+                "pack": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "pack",
+                "path"
+              ],
+              "additionalProperties": false
             },
             "rigged": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "pack": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "path": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  }
+              "type": "object",
+              "properties": {
+                "pack": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "pack",
+                "path"
+              ],
+              "additionalProperties": false
             },
             "category": {
-              "type": "optional",
-              "wrapped": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              }
+              "type": "string",
+              "minLength": 1
             },
             "tags": {
-              "type": "optional",
-              "wrapped": {
-                "type": "record",
-                "key": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
-                "value": {
-                  "type": "array",
-                  "item": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "checks": [
-                    "non_empty"
-                  ]
-                }
+                "minItems": 1
               }
             },
             "keywords": {
-              "type": "optional",
-              "wrapped": {
-                "type": "array",
-                "item": {
-                  "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
-                },
-                "checks": [
-                  "non_empty"
-                ]
-              }
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
             },
             "nodes": {
-              "type": "optional",
-              "wrapped": {
-                "type": "array",
-                "item": {
-                  "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
-                }
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "building": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "kit": {
-                    "type": "strict_object",
-                    "entries": {
-                      "id": {
-                        "type": "string",
-                        "checks": [
-                          "regex:^[a-z0-9_]+$"
-                        ]
-                      },
-                      "revision": {
-                        "type": "number",
-                        "checks": [
-                          "integer",
-                          "min_value:1"
-                        ]
-                      }
+              "type": "object",
+              "properties": {
+                "kit": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
-                  "path": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  }
+                  "required": [
+                    "id",
+                    "revision"
+                  ],
+                  "additionalProperties": false
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "kit",
+                "path"
+              ],
+              "additionalProperties": false
             },
             "label": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "at": {
-                    "type": "tuple",
-                    "items": [
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      }
-                    ]
-                  },
-                  "normal": {
-                    "type": "tuple",
-                    "items": [
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      }
-                    ],
-                    "checks": [
-                      "check:must be a unit vector"
-                    ]
-                  },
-                  "up": {
-                    "type": "tuple",
-                    "items": [
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite"
-                        ]
-                      }
-                    ],
-                    "checks": [
-                      "check:must be a unit vector"
-                    ]
-                  },
-                  "size": {
-                    "type": "tuple",
-                    "items": [
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "min_value:0"
-                        ]
-                      },
-                      {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "min_value:0"
-                        ]
-                      }
-                    ]
-                  },
-                  "text": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  }
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 3,
+                  "additionalItems": false
                 },
-                "checks": [
-                  "check:label up must be across its normal"
-                ]
-              }
+                "normal": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 3,
+                  "additionalItems": false,
+                  "$comment": "must be a unit vector"
+                },
+                "up": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "minItems": 3,
+                  "additionalItems": false,
+                  "$comment": "must be a unit vector"
+                },
+                "size": {
+                  "type": "array",
+                  "items": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  ],
+                  "minItems": 2,
+                  "additionalItems": false
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "at",
+                "normal",
+                "up",
+                "size",
+                "text"
+              ],
+              "additionalProperties": false,
+              "$comment": "label up must be across its normal"
             },
             "wornOn": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "part": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "both": {
-                    "type": "optional",
-                    "wrapped": {
-                      "type": "literal",
-                      "literal": true
-                    }
-                  },
-                  "side": {
-                    "type": "optional",
-                    "wrapped": {
-                      "type": "string",
-                      "checks": [
-                        "non_empty"
-                      ]
-                    }
-                  },
-                  "anchor": {
-                    "type": "optional",
-                    "wrapped": {
-                      "type": "string",
-                      "checks": [
-                        "non_empty"
-                      ]
-                    }
-                  }
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "both": {
+                  "const": true
+                },
+                "side": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "anchor": {
+                  "type": "string",
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "part"
+              ],
+              "additionalProperties": false
             },
             "covers": {
-              "type": "optional",
-              "wrapped": {
-                "type": "array",
-                "item": {
-                  "type": "string",
-                  "checks": [
-                    "regex:^[a-z0-9_]+$"
-                  ]
-                },
-                "checks": [
-                  "non_empty",
-                  "check:covers one twice"
-                ]
-              }
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$"
+              },
+              "minItems": 1,
+              "$comment": "covers one twice"
             },
             "soleLift": {
-              "type": "optional",
-              "wrapped": {
-                "type": "number",
-                "checks": [
-                  "finite",
-                  "check:must be positive"
-                ]
-              }
+              "type": "number",
+              "$comment": "must be positive"
             },
             "massKg": {
-              "type": "optional",
-              "wrapped": {
-                "type": "number",
-                "checks": [
-                  "finite",
-                  "min_value:0"
-                ]
-              }
+              "type": "number",
+              "minimum": 0
             },
             "volumeM3": {
-              "type": "optional",
-              "wrapped": {
-                "type": "number",
-                "checks": [
-                  "finite",
-                  "min_value:0"
-                ]
-              }
+              "type": "number",
+              "minimum": 0
             },
             "clips": {
-              "type": "optional",
-              "wrapped": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              }
+              "type": "string",
+              "minLength": 1
             },
             "body": {
-              "type": "optional",
-              "wrapped": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              }
+              "type": "string",
+              "minLength": 1
             },
             "genome": {
-              "type": "optional",
-              "wrapped": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              }
+              "type": "string",
+              "minLength": 1
             },
             "cut": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "mob": {
+              "type": "object",
+              "properties": {
+                "mob": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "bone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "without": {
+                  "type": "array",
+                  "items": {
                     "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "bone": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "without": {
-                    "type": "array",
-                    "item": {
-                      "type": "string",
-                      "checks": [
-                        "non_empty"
-                      ]
-                    }
-                  },
-                  "index": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
+                    "minLength": 1
                   }
+                },
+                "index": {
+                  "type": "string",
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "mob",
+                "bone",
+                "without",
+                "index"
+              ],
+              "additionalProperties": false
             },
             "credits": {
-              "type": "strict_object",
-              "entries": {
+              "type": "object",
+              "properties": {
                 "author": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
                 "licence": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "author",
+                "licence"
+              ],
+              "additionalProperties": false
             }
           },
-          "checks": [
-            "check:a volume comes with a mass"
-          ]
+          "required": [
+            "id",
+            "title",
+            "kind",
+            "pack",
+            "path",
+            "credits"
+          ],
+          "additionalProperties": false,
+          "$comment": "a volume comes with a mass"
         }
       },
       "buildingKits": {
-        "type": "optional",
-        "wrapped": {
-          "type": "array",
-          "item": {
-            "type": "strict_object",
-            "entries": {
-              "id": {
-                "type": "string",
-                "checks": [
-                  "regex:^[a-z0-9_]+$"
-                ]
-              },
-              "revision": {
-                "type": "number",
-                "checks": [
-                  "integer",
-                  "min_value:1"
-                ]
-              },
-              "pack": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              },
-              "path": {
-                "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
-              }
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "pack": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
             }
-          }
+          },
+          "required": [
+            "id",
+            "revision",
+            "pack",
+            "path"
+          ],
+          "additionalProperties": false
         }
       },
       "vehicles": {
         "type": "array",
-        "item": {
-          "type": "strict_object",
-          "entries": {
+        "items": {
+          "type": "object",
+          "properties": {
             "id": {
               "type": "string",
-              "checks": [
-                "regex:^[a-z0-9_]+$"
-              ]
+              "pattern": "^[a-z0-9_]+$"
             },
             "title": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "pack": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "path": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "tags": {
-              "type": "optional",
-              "wrapped": {
-                "type": "record",
-                "key": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
-                "value": {
-                  "type": "array",
-                  "item": {
-                    "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
-                  },
-                  "checks": [
-                    "non_empty"
-                  ]
-                }
+                "minItems": 1
               }
             },
             "credits": {
-              "type": "strict_object",
-              "entries": {
+              "type": "object",
+              "properties": {
                 "author": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
                 "licence": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "author",
+                "licence"
+              ],
+              "additionalProperties": false
             }
-          }
+          },
+          "required": [
+            "id",
+            "title",
+            "pack",
+            "path",
+            "credits"
+          ],
+          "additionalProperties": false
         }
       },
       "dolls": {
         "type": "array",
-        "item": {
-          "type": "strict_object",
-          "entries": {
+        "items": {
+          "type": "object",
+          "properties": {
             "id": {
               "type": "string",
-              "checks": [
-                "regex:^[a-z0-9_]+$"
-              ]
+              "pattern": "^[a-z0-9_]+$"
             },
             "pack": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "rig": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "models": {
-              "type": "record",
-              "key": {
+              "type": "object",
+              "propertyNames": {
                 "type": "string",
-                "checks": [
-                  "non_empty"
-                ]
+                "minLength": 1
               },
-              "value": {
+              "additionalProperties": {
                 "type": "string",
-                "checks": [
-                  "regex:^[a-z0-9_]+$"
-                ]
+                "pattern": "^[a-z0-9_]+$"
               }
             }
-          }
+          },
+          "required": [
+            "id",
+            "pack",
+            "rig",
+            "models"
+          ],
+          "additionalProperties": false
         }
       },
       "motions": {
         "type": "array",
-        "item": {
-          "type": "strict_object",
-          "entries": {
+        "items": {
+          "type": "object",
+          "properties": {
             "id": {
               "type": "string",
-              "checks": [
-                "regex:^[a-z0-9_]+$"
-              ]
+              "pattern": "^[a-z0-9_]+$"
             },
             "pack": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "path": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "rig": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             }
-          }
+          },
+          "required": [
+            "id",
+            "pack",
+            "path",
+            "rig"
+          ],
+          "additionalProperties": false
         }
       },
       "sounds": {
         "type": "array",
-        "item": {
-          "type": "strict_object",
-          "entries": {
+        "items": {
+          "type": "object",
+          "properties": {
             "id": {
               "type": "string",
-              "checks": [
-                "regex:^[a-z0-9_]+$"
-              ]
+              "pattern": "^[a-z0-9_]+$"
             },
             "pack": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "object": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "surface": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "sampleRate": {
-              "type": "number",
-              "checks": [
-                "integer",
-                "min_value:1"
-              ]
+              "type": "integer",
+              "minimum": 1
             },
             "row": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "variants": {
               "type": "array",
-              "item": {
-                "type": "strict_object",
-                "entries": {
+              "items": {
+                "type": "object",
+                "properties": {
                   "seed": {
-                    "type": "number",
-                    "checks": [
-                      "integer"
-                    ]
+                    "type": "integer"
                   },
                   "path": {
                     "type": "string",
-                    "checks": [
-                      "non_empty"
-                    ]
+                    "minLength": 1
                   }
-                }
+                },
+                "required": [
+                  "seed",
+                  "path"
+                ],
+                "additionalProperties": false
               }
             },
             "credits": {
-              "type": "strict_object",
-              "entries": {
+              "type": "object",
+              "properties": {
                 "author": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
                 "licence": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 }
-              }
+              },
+              "required": [
+                "author",
+                "licence"
+              ],
+              "additionalProperties": false
             }
-          }
+          },
+          "required": [
+            "id",
+            "pack",
+            "object",
+            "surface",
+            "sampleRate",
+            "row",
+            "variants",
+            "credits"
+          ],
+          "additionalProperties": false
         }
       },
       "renames": {
-        "type": "record",
-        "key": {
+        "type": "object",
+        "propertyNames": {
           "type": "string",
-          "checks": [
-            "non_empty"
-          ]
+          "minLength": 1
         },
-        "value": {
+        "additionalProperties": {
           "type": "string",
-          "checks": [
-            "non_empty"
-          ]
+          "minLength": 1
         }
       },
       "finishes": {
-        "type": "record",
-        "key": {
+        "type": "object",
+        "propertyNames": {
           "type": "string",
-          "checks": [
-            "non_empty"
-          ]
+          "minLength": 1
         },
-        "value": {
-          "type": "strict_object",
-          "entries": {
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
             "name": {
               "type": "string",
-              "checks": [
-                "non_empty"
-              ]
+              "minLength": 1
             },
             "pbrMetallicRoughness": {
-              "type": "strict_object",
-              "entries": {
+              "type": "object",
+              "properties": {
                 "baseColorFactor": {
-                  "type": "tuple",
+                  "type": "array",
                   "items": [
                     {
                       "type": "number"
@@ -801,7 +654,9 @@
                     {
                       "type": "number"
                     }
-                  ]
+                  ],
+                  "minItems": 4,
+                  "additionalItems": false
                 },
                 "metallicFactor": {
                   "type": "number"
@@ -809,56 +664,64 @@
                 "roughnessFactor": {
                   "type": "number"
                 }
-              }
+              },
+              "required": [
+                "baseColorFactor",
+                "metallicFactor",
+                "roughnessFactor"
+              ],
+              "additionalProperties": false
             },
             "alphaMode": {
-              "type": "optional",
-              "wrapped": {
-                "type": "literal",
-                "literal": "BLEND"
-              }
+              "const": "BLEND"
             },
             "extensions": {
-              "type": "optional",
-              "wrapped": {
-                "type": "strict_object",
-                "entries": {
-                  "KHR_materials_sheen": {
-                    "type": "strict_object",
-                    "entries": {
-                      "sheenColorFactor": {
-                        "type": "tuple",
-                        "items": [
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "number"
-                          }
-                        ]
-                      },
-                      "sheenRoughnessFactor": {
-                        "type": "number"
-                      }
+              "type": "object",
+              "properties": {
+                "KHR_materials_sheen": {
+                  "type": "object",
+                  "properties": {
+                    "sheenColorFactor": {
+                      "type": "array",
+                      "items": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "minItems": 3,
+                      "additionalItems": false
+                    },
+                    "sheenRoughnessFactor": {
+                      "type": "number"
                     }
-                  }
+                  },
+                  "required": [
+                    "sheenColorFactor",
+                    "sheenRoughnessFactor"
+                  ],
+                  "additionalProperties": false
                 }
-              }
+              },
+              "required": [
+                "KHR_materials_sheen"
+              ],
+              "additionalProperties": false
             },
             "extras": {
-              "type": "strict_object",
-              "entries": {
+              "type": "object",
+              "properties": {
                 "materialId": {
                   "type": "string",
-                  "checks": [
-                    "non_empty"
-                  ]
+                  "minLength": 1
                 },
                 "colourMultiplier": {
-                  "type": "tuple",
+                  "type": "array",
                   "items": [
                     {
                       "type": "number"
@@ -869,83 +732,93 @@
                     {
                       "type": "number"
                     }
-                  ]
+                  ],
+                  "minItems": 3,
+                  "additionalItems": false
                 },
                 "fabric": {
-                  "type": "optional",
-                  "wrapped": {
-                    "type": "strict_object",
-                    "entries": {
-                      "kind": {
-                        "type": "picklist",
-                        "options": [
-                          "woven",
-                          "twill",
-                          "knit",
-                          "felt",
-                          "leather",
-                          "rubber"
-                        ]
-                      },
-                      "grain": {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "check:must be a positive length in metres"
-                        ]
-                      },
-                      "relief": {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "min_value:0",
-                          "max_value:1"
-                        ]
-                      },
-                      "noise": {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "min_value:0",
-                          "max_value:1"
-                        ]
-                      },
-                      "crease": {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "min_value:0",
-                          "max_value:1"
-                        ]
-                      },
-                      "fold": {
-                        "type": "number",
-                        "checks": [
-                          "finite",
-                          "check:must be a positive length in metres"
-                        ]
-                      }
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "woven",
+                        "twill",
+                        "knit",
+                        "felt",
+                        "leather",
+                        "rubber"
+                      ],
+                      "type": "string"
+                    },
+                    "grain": {
+                      "type": "number",
+                      "$comment": "must be a positive length in metres"
+                    },
+                    "relief": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "noise": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "crease": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "fold": {
+                      "type": "number",
+                      "$comment": "must be a positive length in metres"
                     }
-                  }
+                  },
+                  "required": [
+                    "kind",
+                    "grain",
+                    "relief",
+                    "noise",
+                    "crease",
+                    "fold"
+                  ],
+                  "additionalProperties": false
                 },
-                "surface": {
-                  "type": "optional",
-                  "wrapped": {
-                    "type": "unknown"
-                  }
-                }
-              }
+                "surface": {}
+              },
+              "required": [
+                "materialId",
+                "colourMultiplier"
+              ],
+              "additionalProperties": false
             }
-          }
+          },
+          "required": [
+            "name",
+            "pbrMetallicRoughness",
+            "extras"
+          ],
+          "additionalProperties": false
         }
       },
       "surfaceContract": {
-        "type": "number",
-        "checks": [
-          "integer",
-          "min_value:1"
-        ]
+        "type": "integer",
+        "minimum": 1
       }
-    }
+    },
+    "required": [
+      "formatVersion",
+      "packs",
+      "models",
+      "vehicles",
+      "dolls",
+      "motions",
+      "sounds",
+      "renames",
+      "finishes",
+      "surfaceContract"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
   }
 }

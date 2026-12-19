@@ -657,6 +657,23 @@ export const STAGES = [
       return {};
     },
   }),
+  // The manifest's schema is written beside the manifest and, like it, is no pack's file: it is part of the tree's
+  // listing by name (tools/manifest.mjs, FLAT_FILES) and is not among the `files` a pack lists.
+  stage({
+    name: 'manifestSchema',
+    takes: [],
+    gives: [],
+    adds: [],
+    whole: true,
+    cached: false,
+    run: async (_input, ctx) => {
+      const { MANIFEST_SCHEMA, manifestJson } = await import('./manifest.mjs');
+      const { manifestJsonSchema } = await import('./packages/thing-core/src/manifestJsonSchema.ts');
+      writeFileSync(join(outOf(ctx), MANIFEST_SCHEMA), manifestJson(manifestJsonSchema()));
+      ctx.log(`built ${MANIFEST_SCHEMA}`);
+      return {};
+    },
+  }),
   stage({
     name: 'manifest',
     takes: ['models', 'files', 'buildingKits', 'vehicles', 'dolls', 'motions', 'sounds', 'dependsOn', 'finishes'],

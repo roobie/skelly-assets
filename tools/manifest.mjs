@@ -57,6 +57,9 @@ import { manifestTaxonomy } from './taxonomy.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
 export const MANIFEST = 'manifest.json';
+export const MANIFEST_SCHEMA = 'manifest.schema.json';
+/** The files that sit flat beside the packs: the manifest, and the schema that checks it. */
+export const FLAT_FILES = [MANIFEST, MANIFEST_SCHEMA];
 export const RENAMES = 'models/renames.json';
 const ANNOTATION_KEYS = /** @type {const} */ (['path', 'SPDX-FileCopyrightText', 'SPDX-License-Identifier']);
 
@@ -430,8 +433,9 @@ export function manifestFiles(manifest) {
 }
 
 // How a fresh tree departs from its manifest and the declared packs (layout.mjs, declaredPacks): nothing flat but the
-// manifest, the manifest names exactly the produced files, every directory is a declared pack, and every declared pack
-// has a model or a sound, so a pack whose rows the production build skips is caught. files: the tree's files under built/.
+// manifest and its schema, the manifest names exactly the produced files besides its schema, every directory is a
+// declared pack, and every declared pack has a model or a sound, so a pack whose rows the production build skips is
+// caught. files: the tree's files under built/.
 /**
  * @param {object} tree
  * @param {readonly string[]} tree.files
@@ -445,12 +449,18 @@ export function treeDifferences({ files, manifest, declared }) {
     ...[...manifest.models, ...manifest.sounds].map((entry) => entry.pack),
     ...manifest.models.flatMap((entry) => COMPANIONS.flatMap((role) => entry[role]?.pack ?? [])),
   ]);
+  const flat = new Set(FLAT_FILES.map((file) => `built/${file}`));
   return [
     ...files
-      .filter((file) => file.split('/').length === 2 && file !== `built/${MANIFEST}`)
+      .filter((file) => file.split('/').length === 2 && !flat.has(file))
       .map((file) => `flat under built/: ${file}`),
-    ...files.filter((file) => !named.has(file)).map((file) => `produced, not in the manifest: ${file}`),
+    ...files
+      .filter((file) => !named.has(file) && !flat.has(file))
+      .map((file) => `produced, not in the manifest: ${file}`),
     ...[...named].filter((file) => !produced.has(file)).map((file) => `in the manifest, not produced: ${file}`),
+    ...[...flat]
+      .filter((file) => !named.has(file) && !produced.has(file))
+      .map((file) => `flat file not produced: ${file}`),
     ...undeclaredDirectories(files, declared).map((directory) => `undeclared directory: ${directory}`),
     ...[...declared]
       .filter((pack) => !modelled.has(pack))
