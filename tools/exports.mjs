@@ -1,6 +1,6 @@
 // What a build does to export models: the pool that generates them on worker threads, a recipe file's rows split by owning
-// tool and written into a pack, the roster's rows, and what each model takes from its source row. tools/build.mjs and
-// tools/stages.mjs walk them; the library's own tests and tools import them from here.
+// tool and written into a pack, the roster's rows, and what each model takes from its source row. tools/stages.mjs
+// walks them for every entry point; the library's own tests and tools import them from here.
 /** @import { GeneratedModel, WrittenRecipe } from './packages/thing-export/src/files.ts' */
 /** @import { RecipeRow } from './packages/thing-export/src/recipe.ts' */
 /** @import { ModelSource } from './sourceReport.mjs' */
