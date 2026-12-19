@@ -1,0 +1,38 @@
+{
+  "why": "skelly reads these source paths directly and no exports map declares them, so each one moves only with a change note; any other path is the importer's risk. tools/test/consumer-paths.test.mjs holds the list. Modules name the exports consumers import, Jsonnet files the fields they read; a specifier is the package export that already reaches the same file.",
+  "paths": [
+    { "path": "models", "note": "a consumer hashes this folder" },
+    { "path": "models/finishes.jsonnet" },
+    { "path": "models/guns/tables/catalogue.jsonnet", "fields": ["parts"] },
+    { "path": "models/mobs/leaper/ragdoll.jsonnet", "fields": ["groups"] },
+    { "path": "models/poses/press-check.libsonnet", "fields": ["easing", "frames", "rifle"] },
+    { "path": "tools/package.json", "note": "a consumer's workspace root" },
+    { "path": "tools/packages", "note": "a consumer's workspace glob" },
+    { "path": "tools/sources.mjs", "note": "a consumer runs it as its postinstall" },
+    { "path": "tools/jsonnet/runtime.json", "note": "a consumer's CI keys its compiler cache on it" },
+    { "path": "tools/jsonnet/setup.mjs", "note": "installs the compiler into tools/jsonnet/bin, which a consumer's CI caches" },
+    { "path": "tools/packages/construct/src" },
+    { "path": "tools/packages/motion/src" },
+    { "path": "tools/packages/surfaces/src" },
+    { "path": "tools/packages/thing-core/src" },
+    {
+      "path": "tools/actorCompose.mjs",
+      "exports": [
+        "applyHeadYaw",
+        "applyJointDelta",
+        "applyMotion",
+        "applyOverlay",
+        "decodeFrame",
+        "sampleClip",
+        "walkToIdle"
+      ]
+    },
+    { "path": "tools/recipes.mjs", "exports": ["readRecipes"] },
+    { "path": "tools/packages/mobgen/src/core/pose.ts", "exports": ["boneTransforms"] },
+    {
+      "path": "tools/packages/thing-core/src/mass.ts",
+      "exports": ["modelMassKg"],
+      "specifier": "@skelly/thing-core/mass"
+    }
+  ]
+}
