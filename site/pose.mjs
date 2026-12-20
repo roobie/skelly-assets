@@ -517,9 +517,12 @@ function spanning(box) {
 // faces; the head is not drawn from there, as the camera stands inside it.
 /** @param {PosedFigure} figure */
 function eyesOf(figure) {
-  const { joint } = valueFor(figure.bones, 'head', 'bone');
   const { eye: seat } = figure.rig;
-  if (seat?.bone !== 'head') throw new Error('rig: the figure has no eyes on its head to look from');
+  if (seat?.bone !== 'head')
+    throw new Error(
+      `rig: an eye view reads an eye on a bone named head, and this figure's eye is ${seat ? `on ${seat.bone}` : 'missing'}`,
+    );
+  const { joint } = valueFor(figure.bones, 'head', 'bone');
   const eye = joint.localToWorld(new THREE.Vector3(...seat.at));
   const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(joint.getWorldQuaternion(new THREE.Quaternion()));
   return { eye, forward, head: joint };

@@ -709,14 +709,16 @@ local turnedExtent(p, i) =
        else []),
   // A small thing held upright in the hand by its named solid, as the medicine bottles in food-medical.libsonnet are.
   inHand(id, solid): { handling: poses.inHand + { part: id, solid: solid } },
-  // A held tool gripped on a named solid, its working end at +z. A row authored with the working end on another axis
-  // names that axis as its `forward`, and the build turns the tool, and its grip turn, onto +z.
+  // A held tool gripped on a named solid, its working end at +z, the default; a family authored on another axis names
+  // it once. A row that turns its own `forward` is legacy, kept until it is re-authored.
   gripOn(id, solid): { handling: poses.grip + { part: id, solid: solid } },
   // A thing standing with its front on +z, held as gripOn holds a tool but turned to stand.
   gripStanding(id, solid): { handling: $.gripOn(id, solid).handling + poses.gripStanding },
-  // Things lying on their back put their head end at -z; see docs/decisions/0002-model-frame.md. A row authored with
-  // its head end elsewhere names that end, and the build turns it to -z. A garment's head end is the neck of a top or
-  // the waist of trousers or a skirt; a mattress's is where its user's head goes.
+  // Things lying on their back put their head end at -z, so their front is +z, the default, and needs no turn; see
+  // docs/decisions/0002-model-frame.md. These row-level turns are legacy: each turns a source whose head end lies
+  // elsewhere onto -z, kept until the row is re-authored with its head end at -z. A family that fronts another axis
+  // names that front axis once. A garment's head end is the neck of a top or the waist of trousers or a skirt; a
+  // mattress's is where its user's head goes.
   headEndOnPlusZ: { forward: '-z' },
   headEndOnMinusX: { forward: '+x' },
   headEndOnPlusX: { forward: '-x' },
