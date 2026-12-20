@@ -1,3 +1,5 @@
+import { type Indication, indicatingMotionError } from '@skelly/motion/indication';
+import type { Motion } from '@skelly/motion/motion';
 import { type PieceParams, PieceParamsSchema } from '@skelly/thing-export/collisionPieces.ts';
 import type { VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
@@ -43,6 +45,15 @@ const checkGlow = (id: string, glow: string, glb: Uint8Array) => {
   if (count !== 1) {
     throw new Error(`${id}: emissive material ${glow} names ${count} materials in the GLB, not one`);
   }
+};
+
+/** What a part shows, once its motion is one a value can be read off. */
+const indicationOf = (id: string, indication: Indication, motion: Motion | undefined): Indication => {
+  const error = motion ? indicatingMotionError(motion) : 'a part that shows a value needs a motion to show it with';
+  if (error !== undefined) {
+    throw new Error(`${id}: ${error}`);
+  }
+  return indication;
 };
 
 /**
@@ -123,6 +134,8 @@ export const exportItem = (
     throw new Error(`${item.id}: baked collision travels with exported parts`);
   }
   const motion = itemMotion(item, settings, built, voxel.voxelGrain);
+  // The schema sees the indication alone, so the build holds it to the motion that shows it.
+  const indicates = item.indicates && indicationOf(item.id, item.indicates, motion);
   const stowage = modelStowage(out.ports, settings.units.metresPerUnit);
   const openings = modelOpenings(out.ports, settings.units.metresPerUnit);
   return {
@@ -135,6 +148,7 @@ export const exportItem = (
       ...(item.exportMass === 'parts' ? { parts } : {}),
       ...handling,
       ...(motion ? { motion } : {}),
+      ...(indicates ? { indicates } : {}),
       ...(stowage ? { stowage } : {}),
       ...(openings ? { openings } : {}),
       ...(glow ? { emissiveMaterial: glow } : {}),

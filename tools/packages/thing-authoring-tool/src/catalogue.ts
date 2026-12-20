@@ -18,6 +18,7 @@ import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { centreOf, cornersOf, hingeSense, piecesBounds, pinAxis, TOWARD, TOWARDS } from '@skelly/thing-core/motion';
 import {
   ballastAddsUp,
+  IndicationSchema,
   ModelPartFields,
   ModelPointSchema,
   type NeutralModel,
@@ -261,6 +262,11 @@ const ItemSchema = pipe(
         }),
       ),
     ),
+    /**
+     * What the motion shows, such as a needle's speed, and the clock each figure of its dial stands at; the motion turns
+     * about one pivot and stops at rest and full_scale. See `docs/decisions/0029-indicated-value.md`.
+     */
+    indicates: optional(IndicationSchema),
     /** The screen's centre on a solid, and the way it faces and its top points in that part's frame. */
     display: optional(strictObject({ ...SolidPointSchema, normal: ModelPointSchema, up: ModelPointSchema })),
     /**

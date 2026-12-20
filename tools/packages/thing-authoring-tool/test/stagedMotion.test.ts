@@ -1,4 +1,5 @@
 import { applyPoint, dot, type Vec3 } from '@skelly/construct/foundation/math.ts';
+import { INDICATION_STOPS, indicatingMotionError } from '@skelly/motion/indication';
 import { isStowed, type Motion, posePoint, reflection, TURN_STOPS, transformMotion } from '@skelly/motion/motion';
 import { TOWARD } from '@skelly/thing-core/motion';
 import { expect, it } from 'vitest';
@@ -13,8 +14,8 @@ const expectClose = (actual: Vec3, expected: Vec3) =>
 
 // A one-part vehicle row of a panel on the near side, rearward of the vehicle origin, drawn and moved by the kit, with
 // its motion and the box its voxels fill in the model frame. `reach` is how far the panel's outer face stands from the
-// vehicle's centre plane, which the voxels need not meet.
-const panel = (pins: string, motion: string, reach = 0.85) => {
+// vehicle's centre plane, which the voxels need not meet; `named` adds the compound's other named arguments.
+const panel = (pins: string, motion: string, reach = 0.85, named = '') => {
   const items = JSON.parse(
     evaluateJsonnet(
       `
@@ -22,7 +23,7 @@ const panel = (pins: string, motion: string, reach = 0.85) => {
     local frame = import 'models/vehicles/frame.libsonnet';
     local pins = ${pins};
     frame.rows([k.compound('panel', 20, [k.box('panel', 'paint', [-1, 0, 0.8], [0, 1, ${reach}])] + pins, { paint: 'paint-silver' },
-      motion=${motion}) + { title: 'Panel' }])
+      motion=${motion}${named}) + { title: 'Panel' }])
   `,
     ),
   );
@@ -132,6 +133,42 @@ it('holds a turn to at most three turns each way, in the kit and in the row the 
   expect(() => panel(pins, 'k.motion.turn(pins, 1e305)')).toThrow(/at most 3 turns/);
   expect(() => panel(pins, turn('turns: 3.01'))).toThrow(/received 3.01/);
   expect(() => panel(pins, turn('turns: 1e305'))).toThrow(/received 1e\+305/);
+});
+
+// One pin across the panel near its lower fore corner, which a needle or a pedal turns on.
+const crossPin = "[k.turned('shaft', 'paint', 'z', k.disc(0.02, 0.8, 0.85), [-0.1, 0.1, 0])]";
+const speed = "{ quantity: 'speed', unit: 'km/h', scale: [{ value: 0, clock: 0 }, { value: 120, clock: 1 }] }";
+
+it('sweeps past half a turn on equal hinges about one pin, at the pace one hinge would keep, to full scale', () => {
+  const { motion, place } = panel(
+    crossPin,
+    "k.motion.sweep(pins, 'up', 270)",
+    0.85,
+    `, stop='full_scale', indicates=${speed}`,
+  );
+  expect(motion.stops).toEqual(INDICATION_STOPS);
+  expect(indicatingMotionError(motion)).toBeUndefined();
+  const [first, second, ...rest] = motion.stages;
+  expect(rest).toEqual([]);
+  if (first?.kind !== 'hinge' || second?.kind !== 'hinge') throw new Error('the sweep is not two hinges');
+  expect(second).toEqual(first);
+  expect(Math.abs(first.angle)).toBe(135);
+  expect(first.share).toBeCloseTo(0.5, 12);
+  const one: Motion = { stops: motion.stops, stages: [{ ...first, angle: 2 * first.angle, share: 1 }] };
+  const corner = place([-1, 1, 0.85]);
+  for (const clock of [0.2, 0.5, 0.8, 1]) expectClose(posePoint(motion, corner, clock), posePoint(one, corner, clock));
+});
+
+it('ends a pedal at pressed, and refuses a stop the kit does not name, a turn ended at one, a value not swept to full scale, or full scale with no value', () => {
+  expect(panel(crossPin, "k.motion.hinge(pins, 'fore', 30)", 0.85, ", stop='pressed'").motion.stops).toEqual([
+    { name: 'rest', clock: 0 },
+    { name: 'pressed', clock: 1 },
+  ]);
+  expect(() => panel(crossPin, "k.motion.hinge(pins, 'fore', 30)", 0.85, ", stop='floored'")).toThrow(/ends a motion/);
+  expect(() => panel(crossPin, 'k.motion.turn(pins, 1)', 0.85, ", stop='pressed'")).toThrow(/ends a motion/);
+  expect(() => panel(crossPin, "k.motion.sweep(pins, 'up', 270)", 0.85, `, indicates=${speed}`)).toThrow(/full_scale/);
+  expect(() => panel(crossPin, "k.motion.sweep(pins, 'up', 270)", 0.85, ", stop='full_scale'")).toThrow(/full_scale/);
+  expect(() => panel(crossPin, 'k.motion.sweep(pins, "up", 361)')).toThrow(/at most 360/);
 });
 
 // The box the voxels fill in the model frame, as a grid of points to carry through the motion.
