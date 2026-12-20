@@ -1,11 +1,12 @@
 // A doll's rig from its record's rig content (models/dolls/<id>/rig.libsonnet) and the built doll (tools/dress.mjs,
 // `dollOf`): a bone per doll part copy in mobgen's bone shape (id, parent, head, tail, frame, limits, parents first),
 // with a `bind` naming the part copy it moves, the model that draws it and where it rests in the bone's node, so
-// site/kinematics.mjs poses the doll as it would pose a mob. Also the doll's rest meshes per bone, which the clearance
-// probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The export of
-// each doll's rig for a game is tools/dollRigExport.mjs.
+// mobgen's joint and pose maths pose the doll as they pose a mob. Also the doll's rest meshes per bone, which the
+// clearance probe (site/clearance.mjs) compares in a pose, and the check that a worn piece encloses what it hides. The
+// export of each doll's rig for a game is tools/dollRigExport.mjs.
 /** @import { Mat3, Transform, Vec3 } from './packages/construct/src/foundation/math.ts' */
-/** @import { Angles, Bone, Quat } from '../site/kinematics.mjs' */
+/** @import { Angles, Quat } from '../site/kinematics.mjs' */
+/** @import { Bone } from './packages/mobgen/src/core/body.ts' */
 /** @import { HandShape } from '../site/fingers.mjs' */
 /** @import { Rest, RestPiece } from '../site/clearance.mjs' */
 /** @import { Box, Doll, DollDressing, DollSite, PartMesh, PieceSite, Quaternion, Worn, WornSite } from './dress.mjs' */

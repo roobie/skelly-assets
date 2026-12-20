@@ -177,6 +177,23 @@ test('validateShippedImports rejects unmapped bare subpaths and https imports', 
   }
 });
 
+// A shipped TypeScript copy still names its siblings by their `.ts` files, which a browser resolves beside the copy and
+// then maps, so the check resolves a path import before it looks the import map up.
+test("validateShippedImports maps a copy's import of a sibling by the path it resolves to, and refuses it unmapped", () => {
+  const scratch = makeBuildDir('site-three-sibling');
+  try {
+    const folder = join(scratch, 'packages/core');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'math.mjs'), 'export const one = 1;\n');
+    const copy = join(folder, 'joints.mjs');
+    writeFileSync(copy, "import { one } from './math.ts';\nexport const two = one + one;\n");
+    validateShippedImports(scratch, { './packages/core/math.ts': './packages/core/math.mjs' }, [copy]);
+    assert.throws(() => validateShippedImports(scratch, {}, [copy]), /missing file "packages\/core\/math\.ts"/);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test('pageUsesMappedImport finds inline, transitive and unquoted mapped imports and refuses missing modules', () => {
   const map = parseImportMap(readFileSync(join(site, 'index.html'), 'utf8'));
   assert.ok(map);

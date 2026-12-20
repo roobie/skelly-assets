@@ -19,8 +19,9 @@
  */
 /** @typedef {{ legs: readonly string[]; knees: readonly string[]; feet: readonly string[]; arms: readonly string[]; elbows: readonly string[]; lean: readonly string[] }} GaitBones The bones each side of the body swings, left then right. */
 /** @typedef {{ bones: GaitBones; walks: Readonly<Record<string, Walk>> }} Gait What the walk's arithmetic reads of the gait. */
-import { add, clampJointAngles, cross, dot, jointRotation, length, mulMV, scale, sub } from '../site/kinematics.mjs';
+import { add, cross, dot, length, mulMV, scale, sub } from '../site/kinematics.mjs';
 import { boneIn, r4, round4 } from './keyFrames.mjs';
+import { clampJointAngles, jointRotation } from './packages/mobgen/src/core/joints.ts';
 
 const DEG = Math.PI / 180;
 /** @type {Vec3} */

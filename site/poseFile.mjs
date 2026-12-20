@@ -24,24 +24,23 @@
 // `motion` extras, from tools/packages/thing-export/src/glb.ts; its stops name the places on it) before the hand closes,
 // so a hand on a retracted charging handle closes on it where it is; the page moves them, since only it has the meshes.
 
+import { clampJointAngles, jointAngles, jointRotation } from '../tools/packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../tools/packages/mobgen/src/core/pose.ts';
 /** @import { Transform, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from './clearance.mjs' */
 /** @import { Clip, Frame } from './clipFrames.mjs' */
 /** @import { HandBone, HandRig, HandShape, Hold } from './fingers.mjs' */
-/** @import { Angles, ClampReport, Pose, Quat } from './kinematics.mjs' */
+/** @import { Angles, ClampReport, Quat } from './kinematics.mjs' */
+/** @import { Pose } from '../tools/packages/mobgen/src/core/pose.ts' */
 import { CLIP_CURSORS, CLIP_SPANS, EASINGS } from './clipFrames.mjs';
 import { closeHand, handAngles, handIssues, heldSolid, holdIssues, holdItem, pinchItem } from './fingers.mjs';
 import { isList } from './isList.mjs';
 import {
   AXES,
   applyPoint,
-  boneTransforms,
   boundBox,
-  clampJointAngles,
   composed,
   IDENTITY_M,
-  jointAngles,
-  jointRotation,
   levelBone,
   mat3ToQuat,
   mulMM,

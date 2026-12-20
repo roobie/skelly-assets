@@ -13,7 +13,6 @@
 /** @import { IdleOscillator } from './packages/mobgen/src/mob/idle.ts' */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { clampJointAngles } from '../site/kinematics.mjs';
 import { lookup } from '../site/lookup.mjs';
 import { compilePose, frameAngles } from '../site/poseFile.mjs';
 import { dollRig, mirroredAngles } from './dollRig.mjs';
@@ -23,6 +22,7 @@ import { askedClamps, walkAngles, walkLoop } from './gait.mjs';
 import { evaluateJsonnet } from './jsonnet/index.mjs';
 import { boneIn, frameShares, keyedFrames, keysAbout, lerpV, round4, roundedClips, standing } from './keyFrames.mjs';
 import { outputPath } from './layout.mjs';
+import { clampJointAngles } from './packages/mobgen/src/core/joints.ts';
 
 const repo = resolve(import.meta.dirname, '..');
 

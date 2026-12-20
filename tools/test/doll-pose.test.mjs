@@ -7,21 +7,12 @@ import { test } from 'node:test';
 import { posedSolid, signedDepth } from '../../site/clearance.mjs';
 import { decodeFrame } from '../../site/clipFrames.mjs';
 import { padOf, probeOf } from '../../site/fingers.mjs';
-import {
-  applyPoint,
-  boneTransforms,
-  boundBox,
-  composed,
-  dot,
-  length,
-  mulMV,
-  normalize,
-  sub,
-} from '../../site/kinematics.mjs';
+import { applyPoint, boundBox, composed, dot, length, mulMV, normalize, sub } from '../../site/kinematics.mjs';
 import { lookup, valueFor } from '../../site/lookup.mjs';
 import { checkedPose, compilePose, frameAngles } from '../../site/poseFile.mjs';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { dollTree, repo } from './doll-tree.mjs';
 import { itemAt } from './itemAt.mjs';
 

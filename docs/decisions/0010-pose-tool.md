@@ -3,7 +3,7 @@ read_if:
   - posing the doll, writing a pose file or a pose fixture under models/poses
   - changing the doll's rig, its joint limits, its reach poles or which side limits are written for
   - choosing an IK solver or an inverse-kinematics library for the doll or a mob
-  - wondering why site/kinematics.mjs twins mobgen's pose maths in plain JS
+  - wondering why the doll poses with mobgen's joint and pose maths, or why the showcase ships mobgen's core
   - posing a hand's fingers, holding an item by a grip socket, or sharing a solver with mobgen
   - changing the press check's key frames or why its pose files are generated
   - timing the press check's key frames, or why a clip's keys can stand unevenly
@@ -29,12 +29,12 @@ reference side, and mirrored, so a mirrored pose is the same pose with twist and
 the rig and its revision, so a file written against other pivots or limits is refused rather than silently bent.
 A pose compiles to a mob clip frame, so a doll clip needs no new reader and a player clip plays on the doll.
 
-**A twin, not a refactor.** `site/kinematics.mjs` twins mobgen's joint and transform maths, and a test holds the twin
-to mobgen's on the same bones. At the time, the showcase loaded only plain modules and could not import mobgen's
-TypeScript. It now ships one type-stripped copy, of the motion package (`site/build.mjs`, `MOTION`), which imports
-nothing; mobgen's `core/pose.ts` and `core/joints.ts` import `./math.ts`, so the same step could carry them only with
-their imports. Changing mobgen to share one module would still reach into a generator other tools depend on, for a
-viewer.
+**mobgen's maths, not a twin.** The doll poses with mobgen's own joint and transform maths, `core/joints.ts` and
+`core/pose.ts`, so a doll pose and a mob clip cannot drift apart. The showcase ships them, with the `math.ts` they
+import, as copies with their types stripped, as it ships the motion package (`site/tools.mjs`, `TYPESCRIPT_FILES`). A
+forearm's twist that rolls the hand (`pronates`) is mobgen's too: no mob asks for it yet, and a humanoid given the
+doll's frames would. The doll still frames its joints itself (`site/kinematics.mjs`, `frameAbout`): mobgen's vector
+maths rounds a frame differently in its last digit, and a rig file ships its frames unrounded.
 
 **Our own IK.** Limbs reach by analytic two-bone IK with a pole: it keeps elbows and knees hinges, applies limits in
 one pass and reports the distance left when a limit holds, so an author sees what the rig refused. The pole is read
@@ -133,5 +133,5 @@ keep its rhythm. Moves ease from rest to rest, as a practised hand's do, rather 
 ## Out of scope
 
 - **A solver shared with mobgen**, with the doll's frames and limits given to mobgen's humanoid, waits for a humanoid
-  mob that needs limits or a mob that needs IK (#133); until then the twin and its agreement test are cheaper than a
-  shared module across the generator.
+  mob that needs limits or a mob that needs IK (#133); until then the doll's IK stays its own, over the joint maths it
+  already shares.

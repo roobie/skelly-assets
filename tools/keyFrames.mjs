@@ -8,8 +8,9 @@
 /** @import { Frame } from '../site/clipFrames.mjs' */
 /** @import { Angles, Quat } from '../site/kinematics.mjs' */
 import { decodeFrame, easingOf } from '../site/clipFrames.mjs';
-import { add, applyPoint, boneTransforms, mulMV, sub, transformOf } from '../site/kinematics.mjs';
+import { add, applyPoint, mulMV, sub, transformOf } from '../site/kinematics.mjs';
 import { compilePose } from '../site/poseFile.mjs';
+import { boneTransforms } from './packages/mobgen/src/core/pose.ts';
 
 const DEG = Math.PI / 180;
 /** @param {number} places */

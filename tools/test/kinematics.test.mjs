@@ -2,20 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   applyPoint,
-  boneTransforms,
-  clampJointAngles,
   dot,
   frameAbout,
-  jointAngles,
-  jointRotation,
   length,
   levelBone,
   mat3ToQuat,
   mulMM,
-  mulMV,
-  normalize,
   quatToMat3,
-  rotAxis,
   rotX,
   rotZ,
   solveTwoBone,
@@ -23,15 +16,13 @@ import {
   transformOf,
 } from '../../site/kinematics.mjs';
 import { lookup } from '../../site/lookup.mjs';
-import {
-  clampJointAngles as mobClampJointAngles,
-  jointAngles as mobJointAngles,
-  jointRotation as mobJointRotation,
-} from '../packages/mobgen/src/core/joints.ts';
-import { boneTransforms as mobBoneTransforms } from '../packages/mobgen/src/core/pose.ts';
+import { jointAngles, jointRotation } from '../packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { itemAt } from './itemAt.mjs';
 
-/** @import { Angles, Bone, ClampReport, JointFrame, Pose } from '../../site/kinematics.mjs' */
+/** @import { ClampReport, JointFrame } from '../../site/kinematics.mjs' */
+/** @import { Bone } from '../packages/mobgen/src/core/body.ts' */
+/** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Limits } from '../dollRig.mjs' */
 /** @typedef {Bone & { frame: JointFrame; limits: Limits }} ArmBone A bone as a rig gives it, with its frame and limits. */
@@ -80,95 +71,11 @@ const sameMatrix = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - itemAt(b
  */
 const tailOf = (rig, pose, { id, tail }) => applyPoint(transformOf(boneTransforms(rig.bones, pose), id), tail);
 /**
- * A pose that turns the forearm alone.
- * @param {Bone} forearm
- * @param {Angles} angles
- * @returns {Pose}
- */
-const posed = (forearm, angles) => ({ root: [0, 0, 0], rotations: { fore: jointRotation(forearm, angles) } });
-/**
  * What a pose turns a bone by.
  * @param {Pose} pose
  * @param {string} id
  */
 const rotationOf = (pose, id) => lookup(pose.rotations, id, 'rotation');
-
-// The twin's contract is mobgen's: the same bone data gives the same rotations, angles, limits and transforms.
-test('joint rotation, angles and limits agree with mobgen on the same bone', () => {
-  /** @type {Angles[]} */
-  const turns = [
-    [30, 0, 0],
-    [0, 45, 0],
-    [0, 0, -20],
-    [25, -40, 60],
-  ];
-  for (const angles of turns) {
-    sameMatrix(jointRotation(upper, angles), mobJointRotation(upper, angles));
-    const rotation = jointRotation(upper, angles);
-    jointAngles(upper, rotation).forEach((v, i) =>
-      assert.ok(Math.abs(v - itemAt(mobJointAngles(upper, rotation), i)) < 1e-9),
-    );
-  }
-  /** @type {Angles[]} */
-  const pushed = [
-    [100, 5, -40],
-    [-90, 0, 30],
-    [10, 0, 0],
-  ];
-  for (const angles of pushed) assert.deepEqual(clampJointAngles(hand, angles), mobClampJointAngles(hand, angles));
-});
-
-test('a pronating bone twisted after a right-angle flex rolls about itself where a plain bone swings round a cone', () => {
-  const plain = fore;
-  const pronating = { ...plain, pronates: true };
-  const flexed = posed(pronating, [90, 0, 0]),
-    rolled = posed(pronating, [90, 40, 0]);
-  const tail = tailOf(arm, flexed, fore);
-  near(tailOf(arm, rolled, fore), tail);
-  // The frame has turned by the twist about the posed bone.
-  const along = normalize(sub(tail, plain.head));
-  near(
-    mulMV(rotationOf(rolled, 'fore'), plain.frame.x),
-    mulMV(rotAxis(along, 40), mulMV(rotationOf(flexed, 'fore'), plain.frame.x)),
-  );
-  // A plain bone twists about its rest axis before it flexes, so the same twist carries the flexed bone round.
-  assert.ok(
-    length(sub(tailOf(arm, posed(plain, [90, 40, 0]), fore), tail)) > 0.1,
-    "a plain bone's tail is carried round",
-  );
-});
-
-test("a pronating bone's angles read back from its rotation across the whole range an elbow closes through", () => {
-  const pronating = { ...fore, pronates: true };
-  /** @type {Angles[]} */
-  const turns = [
-    [30, 0, 0],
-    [0, 45, 0],
-    [0, 0, -20],
-    [25, -40, 60],
-    [120, 70, -15],
-    [-60, 30, 10],
-    [150, -80, 0],
-  ];
-  for (const angles of turns) {
-    const read = jointAngles(pronating, jointRotation(pronating, angles));
-    read.forEach((v, i) => assert.ok(Math.abs(v - itemAt(angles, i)) < 1e-9, `${read} is not ${angles}`));
-  }
-});
-
-test('bone transforms agree with mobgen for a chain of rotated bones', () => {
-  /** @type {Pose} */
-  const pose = {
-    root: [0.1, 0.2, 0.3],
-    rotations: { upper: jointRotation(upper, [40, 10, -15]), fore: jointRotation(fore, [70, 0, 0]) },
-  };
-  const ours = boneTransforms(arm.bones, pose),
-    theirs = mobBoneTransforms(arm.bones, pose);
-  for (const b of arm.bones) {
-    near(transformOf(ours, b.id).t, transformOf(theirs, b.id).t, 1e-12);
-    sameMatrix(transformOf(ours, b.id).r, transformOf(theirs, b.id).r);
-  }
-});
 
 test('two-bone IK reaches a target in reach with a hinge elbow bent toward the pole', () => {
   /** @type {Vec3} */

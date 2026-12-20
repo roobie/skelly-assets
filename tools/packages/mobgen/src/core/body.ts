@@ -18,6 +18,9 @@ export interface Bone {
     readonly abduct: readonly [number, number];
     readonly twist: readonly [number, number];
   };
+  /** Whether the joint twists last, rolling the posed bone about its own length as a forearm turns the hand
+   * (joints.ts, jointRotation). */
+  readonly pronates?: boolean;
   readonly disposition?: 'fixed' | 'sever' | 'burst';
   /** Explicit material for forced marrow when a build omits this bone's flesh. */
   readonly marrowMaterial?: Material;

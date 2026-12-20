@@ -33,20 +33,32 @@ export const frameAbout = (bone: Bone, flexAxis: Vec3): NonNullable<Bone['frame'
   return { x, y, z: cross(x, y) };
 };
 
+// A joint's turns compose in the joint's own order, each about the axis the earlier turns carried: a ball joint
+// abducts, twists, then flexes, so the twist chooses which way its hinge lies. A bone that `pronates` twists last, so
+// the twist rolls the posed bone about its own length, as a forearm turns the hand, instead of carrying the flexed bone
+// round a cone; its flex is the outer turn because the middle one reads back only within a quarter turn either way, and
+// an elbow closes further than that while such a bone barely abducts.
+const localRotation = (bone: Bone, [flex, twist, abduct]: EulerDeg): Mat3 =>
+  bone.pronates
+    ? mulMM(rotX(flex), mulMM(rotZ(abduct), rotY(twist)))
+    : mulMM(rotZ(abduct), mulMM(rotY(twist), rotX(flex)));
+
+const localAngles = (bone: Bone, local: Mat3): EulerDeg => {
+  const deg = 180 / Math.PI;
+  const [flex, twist, abduct] = bone.pronates
+    ? [Math.atan2(local[7], local[4]), Math.atan2(local[2], local[0]), Math.asin(clamp(-local[1], -1, 1))]
+    : [Math.atan2(local[7], local[8]), Math.asin(clamp(-local[6], -1, 1)), Math.atan2(local[3], local[0])];
+  return [flex * deg, twist * deg, abduct * deg];
+};
+
 export const jointRotation = (bone: Bone, angles: EulerDeg): Mat3 => {
   const frame = jointFrame(bone);
-  return mulMM(frame, mulMM(mulMM(rotZ(angles[2]), mulMM(rotY(angles[1]), rotX(angles[0]))), transpose(frame)));
+  return mulMM(frame, mulMM(localRotation(bone, angles), transpose(frame)));
 };
 
 export const jointAngles = (bone: Bone, rotation: Mat3): EulerDeg => {
   const frame = jointFrame(bone);
-  const local = mulMM(transpose(frame), mulMM(rotation, frame));
-  const deg = 180 / Math.PI;
-  return [
-    Math.atan2(local[7], local[8]) * deg,
-    Math.asin(clamp(-local[6], -1, 1)) * deg,
-    Math.atan2(local[3], local[0]) * deg,
-  ];
+  return localAngles(bone, mulMM(transpose(frame), mulMM(rotation, frame)));
 };
 
 export const clampJointAngles = (bone: Bone, angles: EulerDeg): EulerDeg => {

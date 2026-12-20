@@ -9,7 +9,6 @@ import { test } from 'node:test';
 import {
   add,
   applyPoint,
-  boneTransforms,
   dot,
   IDENTITY_M,
   length,
@@ -28,6 +27,7 @@ import { pointAt } from '../dress.mjs';
 import { glbJson, writeGlb } from '../glb.mjs';
 import { boneIn } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { modelGrain } from '../shapeProbe.mjs';
 import { GLB } from '../ual-skeleton.mjs';
 import { boneMoves, ualClips } from '../ualClip.mjs';
