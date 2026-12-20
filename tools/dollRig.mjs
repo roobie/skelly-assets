@@ -513,7 +513,6 @@ export function dollRig(doll, dressing) {
   return {
     id: content.id,
     revision: content.revision,
-    frame: 'model',
     root: content.root,
     clips: content.clips,
     eye: content.eye,
