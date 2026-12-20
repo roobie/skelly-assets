@@ -39,6 +39,8 @@ local bust = {
   shoulderJointForward: head('upperarm_l')[2] - bustBase[2],
   // The neck runs on past the chin into the head, to the head's joint.
   neckOverlap: head('Head')[1] - trunk.chin,
+  // Where the doll looks from, from its head's joint, as the player's is measured. Hidden, as no body part takes it.
+  eye:: playerBust.eyeOf(self, self.origins.head),
 } + the(trunk, [
   'waistWidth', 'waistDepth', 'waistHeight', 'ribWidth', 'ribDepth', 'ribHeight', 'chestWidth', 'chestDepth',
   'trapeziusDrop', 'deltoidCrown', 'deltoidRadius', 'neckWidth', 'neckHeight',

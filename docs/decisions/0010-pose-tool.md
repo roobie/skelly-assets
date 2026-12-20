@@ -29,9 +29,12 @@ reference side, and mirrored, so a mirrored pose is the same pose with twist and
 the rig and its revision, so a file written against other pivots or limits is refused rather than silently bent.
 A pose compiles to a mob clip frame, so a doll clip needs no new reader and a player clip plays on the doll.
 
-**A twin, not a refactor.** The showcase loads plain modules and cannot import mobgen's TypeScript, so
-`site/kinematics.mjs` twins mobgen's joint and transform maths, and a test holds the twin to mobgen's on the same
-bones. Changing mobgen to share one module would reach into a generator other tools depend on, for a viewer.
+**A twin, not a refactor.** `site/kinematics.mjs` twins mobgen's joint and transform maths, and a test holds the twin
+to mobgen's on the same bones. At the time, the showcase loaded only plain modules and could not import mobgen's
+TypeScript. It now ships one type-stripped copy, of the motion package (`site/build.mjs`, `MOTION`), which imports
+nothing; mobgen's `core/pose.ts` and `core/joints.ts` import `./math.ts`, so the same step could carry them only with
+their imports. Changing mobgen to share one module would still reach into a generator other tools depend on, for a
+viewer.
 
 **Our own IK.** Limbs reach by analytic two-bone IK with a pole: it keeps elbows and knees hinges, applies limits in
 one pass and reports the distance left when a limit holds, so an author sees what the rig refused. The pole is read

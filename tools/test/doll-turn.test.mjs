@@ -312,7 +312,10 @@ test('the eye is seated in the node frame of its bone, and refused on a bone the
 });
 
 test('a look is refused a rig whose eye is not on a head', () => {
-  assert.throws(() => lookAt(rig, {}, [0, 0, 1]), /a look aims the eyes of a head/);
+  assert.throws(
+    () => lookAt(rig, {}, [0, 0, 1]),
+    /a look aims an eye on a bone named head, and this doll's eye is on spine/,
+  );
 });
 
 test("a limb hangs on each side from that side's own bone of a paired bust part", () => {

@@ -64,9 +64,17 @@ local the(measures, names) = { [name]: measures[name] for name in names };
   headFrameUnderEyes:: 0.03594,
   headFrameRise:: self.eye[1] - self.headFrameUnderEyes,
   // Where the figure looks from, from the head's joint: level with the drawn eyes, on the centre line and
-  // `eyeBehindFace` behind the face's front, where the eyeballs' centres lie. Hidden, as no body part takes them.
+  // `eyeBehindFace` behind the face's front, where the eyeballs' centres lie. `eyeOf` serves every bust the family
+  // draws, so a doll that shares the drawing looks from its own eyes; it reads `eyeBehindFace` here, as a hidden
+  // drawing constant `the(...)` cannot carry to another bust without making it a field the family would refuse.
+  // Hidden, as no body part takes them.
   eyeBehindFace:: 0.027,
-  eye:: [0, self.headHeight * self.eyeShare - self.neckOverlap, self.headDepth / 2 - self.eyeBehindFace - head[2]],
+  eyeOf(bust, joint):: [
+    -joint[0],
+    bust.headHeight * bust.eyeShare - bust.neckOverlap,
+    bust.headDepth / 2 - self.eyeBehindFace - joint[2],
+  ],
+  eye:: self.eyeOf(self, head),
   // The grain the doll's models are voxelised at (the player bust and its limbs), which the head's drawn surface
   // inherits. Hidden, as no body part takes it.
   voxelGrain:: 0.006,

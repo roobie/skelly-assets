@@ -49,9 +49,10 @@ Each animation's extras state how long it truly lasts. A player that resamples a
 a loop on a frame near that time, so a consumer that loops by counting frames drifts a little each round; one that
 loops plays at its own clock's time modulo the stated length.
 
-The data the plain GLB packs into colour alpha and texture coordinates go under attributes of the application's own
-names in the rigged file, because a generic player reads the standard ones for what glTF says they are: alpha as
-see-through and a second UV set as coordinates. glTF also refuses a texture set that does not start at 0.
+The data an actor's mesh carries beyond its surface go under attributes of the application's own names in both GLBs,
+the plain one being the rigged one without its skin, because a generic player reads the standard ones for what glTF
+says they are: alpha as see-through and a second UV set as coordinates. glTF also refuses a texture set that does not
+start at 0.
 
 ## Consequences
 
