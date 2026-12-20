@@ -65,7 +65,7 @@ import { boneIn, r4, unitQuat } from './keyFrames.mjs';
  * @property {string} root
  * @property {string} reference the side the limits are written for
  * @property {string} clips
- * @property {Eye} [eye] where the figure looks from, if it has a face to look from
+ * @property {Eye} [eye] where the figure looks from
  * @property {Readonly<Record<string, BoneSpec>>} bones
  * @property {Skeleton} [skeleton]
  * @property {Readonly<Record<string, HandShape>>} [presets]

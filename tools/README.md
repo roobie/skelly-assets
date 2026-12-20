@@ -304,16 +304,16 @@ doll, and the manifest's `dolls` names each one's rig file. The rig file also st
 point `at` on a named `bone`, because a game seats a first-person camera there and would otherwise derive it from a part
 model's anchors, each consumer its own way. `at` is in the bone's node frame, as `bind.rest` is, so a camera node under
 the bone's node takes it as its translation; the authoring eye runs from the joint along the model's axes, which a node
-turned off them does not share (`dollRig.mjs`, `eyeInNode`). A doll with no face to look from, UAL's, has none. A
-garment's pieces are fitted to the player and checked on every doll, so the checks run each garment on each doll, and
-the rest-poke allowances name the doll they were judged on. What is still the player's alone, named so in the code
-(`PLAYER`) and not left to a first doll, is the baked wields and locomotion, the press check, the head-band fit and the
-showcase's whole worn view, because their content was worked out on the player's body, and the names in a garment's
-`wornOn` and `covers`, which are the player's parts and regions on every doll: each doll's rig says in its bones'
-`bind.wears` which bone answers to a name, where a piece rests on it and what the piece hides there. A limb a doll rests
-turned, such as a T-pose arm, is a `turn` on its site in the record and not a turn inside the model, so the models
-stay authored hanging as `docs/decisions/0008-dressing.md` has them. A limb may hang on another limb's anchor, and
-then takes that limb's turn before its own: the thumb is such a limb on the arm, hung from its hand's thumb root and
+turned off them, such as UAL's head node, does not share (`dollRig.mjs`, `eyeInNode`). A garment's pieces are fitted
+to the player and checked on every doll, so the checks run each garment on each doll, and the rest-poke allowances
+name the doll they were judged on. What is still the player's alone, named so in the code (`PLAYER`) and not left to
+a first doll, is the baked wields and locomotion, the press check, the head-band fit and the showcase's whole worn
+view, because their content was worked out on the player's body, and the names in a garment's `wornOn` and `covers`,
+which are the player's parts and regions on every doll: each doll's rig says in its bones' `bind.wears` which bone
+answers to a name, where a piece rests on it and what the piece hides there. A limb a doll rests turned, such as a
+T-pose arm, is a `turn` on its site in the record and not a turn inside the model, so the models stay authored
+hanging as `docs/decisions/0008-dressing.md` has them. A limb may hang on another limb's anchor, and then
+takes that limb's turn before its own: the thumb is such a limb on the arm, hung from its hand's thumb root and
 turned by the frame its bones run in, since it leaves the hand askew of every axis and a part is drawn square to its
 model's. A hand or a loose wearable is read off a turned
 part as it hangs and swung with the turn, since the turned part's box is a looser one at any angle but a quarter turn.

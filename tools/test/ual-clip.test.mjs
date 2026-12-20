@@ -1,5 +1,5 @@
 /** @import { Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
-/** @import { BuiltBone } from '../dollRig.mjs' */
+/** @import { BuiltBone, Eye } from '../dollRig.mjs' */
 /** @import { SkeletonFile } from '../ual-skeleton.mjs' */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,15 +10,20 @@ import {
   add,
   applyPoint,
   boneTransforms,
+  dot,
   IDENTITY_M,
+  length,
   mulMV,
+  normalize,
   quatToMat3,
+  scale,
   sub,
   transformOf,
   transpose,
 } from '../../site/kinematics.mjs';
+import { lookup } from '../../site/lookup.mjs';
 import { restMeshes } from '../dollRig.mjs';
-import { treeMeshes } from '../dollRigExport.mjs';
+import { exportDollRigs, treeMeshes } from '../dollRigExport.mjs';
 import { pointAt } from '../dress.mjs';
 import { glbJson, writeGlb } from '../glb.mjs';
 import { boneIn } from '../keyFrames.mjs';
@@ -29,7 +34,8 @@ import { boneMoves, ualClips } from '../ualClip.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
 import { itemAt } from './itemAt.mjs';
 
-const { doll, rig, built, manifest } = dollTree({ doll: 'ual' });
+// Every doll, since the rig export writes each doll's rig.
+const { doll, rig, built, manifest } = dollTree({ doll: 'ual', everyDoll: true });
 // The mannequin's node tree as a game holds it at one key of a clip, or at rest with none.
 const { nodes: posedNodes } = ualClips(repo);
 // The clips and keys the mannequin is played at, and with them rest.
@@ -75,6 +81,37 @@ test("the UAL mannequin's rest seats every part where the doll stands it", () =>
     const miss = Math.hypot(...sub(seated(nodes, bone, [0, 0, 0]), bone.head));
     assert.ok(miss < 1e-4, `${bone.id} rests ${miss} m off its head`);
   }
+});
+
+// The Head node rests turned off the model's axes, so the authored eye taken as is under it would stand off where the
+// doll looks from: the eye the rig file carries, under the mannequin's own node, is the authored eye at rest, which
+// lies between the bust's drawn eyes, behind them where the eyeballs' centres lie.
+test("the exported eye, under the mannequin's Head node at rest, lies between the bust's eyes", () => {
+  const { eye } = rig;
+  assert.ok(eye, 'the UAL doll has an eye');
+  const { files, dolls } = exportDollRigs(built, manifest, repo);
+  const file = itemAt(
+    files,
+    dolls.findIndex(({ id }) => id === 'ual'),
+  );
+  /** @type {{ eye?: Eye }} */
+  const written = JSON.parse(readFileSync(join(built, file), 'utf8'));
+  assert.ok(written.eye, `${file} carries an eye`);
+  assert.equal(written.eye.bone, eye.bone);
+  const bone = boneIn(rig, eye.bone);
+  const node = transformOf(posedNodes(null, 0), bone.id);
+  const seat = applyPoint(node, written.eye.at);
+  const authored = add(bone.head, eye.at);
+  const miss = length(sub(seat, authored));
+  assert.ok(miss < 1e-4, `the exported eye lies ${miss} m off the authored one`);
+  const unconverted = length(sub(applyPoint(node, eye.at), authored));
+  assert.ok(unconverted > 1e-3, `the Head node rests too near unturned to tell the frames apart: ${unconverted} m`);
+  const left = lookup(doll.anchors, 'eye_left', 'anchor');
+  const right = lookup(doll.anchors, 'eye_right', 'anchor');
+  const off = sub(seat, scale(add(left, right), 1 / 2));
+  const across = Math.abs(dot(off, normalize(sub(left, right))));
+  assert.ok(across < 1e-3, `the eye lies ${across} m off the eyes' midpoint toward one of them`);
+  assert.ok(off[2] < 0 && length(off) < length(sub(left, right)) / 2, `the eye lies [${off}] off the eyes' midpoint`);
 });
 
 // Each joint carried twice, by the part above it (the point of its flesh the joint was at) and by the part below (its
