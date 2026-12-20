@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 /** @import { Mat3, Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
-/** @import { JointFrame, Pose } from '../../site/kinematics.mjs' */
+/** @import { JointFrame } from '../../site/kinematics.mjs' */
+/** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 /** @import { BoneSpec, BuiltBone, BuiltRig, RigContent, Skeleton } from '../dollRig.mjs' */
 /** @import { Doll, DollDressing, DollLimb, DressModel, FigureModel, LimbTurn, PartMesh, Place, Quaternion } from '../dress.mjs' */
 import { padOf } from '../../site/fingers.mjs';
 import {
   add,
   applyPoint,
-  boneTransforms,
   boundBox,
   IDENTITY_M,
-  jointRotation,
   mat3ToQuat,
   mulMM,
   mulMV,
@@ -25,6 +24,8 @@ import { dollRig, eyeInNode, restMeshes } from '../dollRig.mjs';
 import { dollOf, pointAt, wornSites } from '../dress.mjs';
 import { lookAt } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { jointRotation } from '../packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { heldSeat } from '../wieldBake.mjs';
 import { itemAt, withId } from './itemAt.mjs';
 import { box, boxPart, copiesOf, viewOf } from './toyDoll.mjs';

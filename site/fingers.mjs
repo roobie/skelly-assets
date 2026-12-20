@@ -4,23 +4,23 @@
 // contact while a pinch reaches fingertip targets, and why the palm is placed before the fingers, is in
 // docs/decisions/0010-pose-tool.md.
 
+import { clampJointAngles, jointAngles, jointRotation } from '../tools/packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../tools/packages/mobgen/src/core/pose.ts';
 /** @import { Mat3, Transform, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
 /** @import { Mesh, Solid } from './clearance.mjs' */
-/** @import { Angles, Bind, Bone, ClampReport, Pose, Quat } from './kinematics.mjs' */
+/** @import { Angles, Bind, ClampReport, Quat } from './kinematics.mjs' */
+/** @import { Bone } from '../tools/packages/mobgen/src/core/body.ts' */
+/** @import { Pose } from '../tools/packages/mobgen/src/core/pose.ts' */
 import { posedSolid, signedDepth } from './clearance.mjs';
 import {
   AXES,
   applyPoint,
   boneOf,
-  boneTransforms,
   boundBox,
-  clampJointAngles,
   composed,
   cross,
   distance,
   IDENTITY_M,
-  jointAngles,
-  jointRotation,
   mulMM,
   mulMV,
   normalize,

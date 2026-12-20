@@ -46,20 +46,39 @@ export const SITE_FILES = [
 // reads the metadata it fetches with the `isObject` of facetTerms.mjs, the one the taxonomy checks tell an object by,
 // rather than restating it.
 export const TOOLS_FILES = ['fabric.mjs', 'facetTerms.mjs'];
-// The motion package is TypeScript, which a browser cannot load, so it ships as a copy with its types stripped, and
-// each page's import map points the source path the modules import it by (which node and tsc resolve) at that copy.
-export const MOTION = { source: '../tools/packages/motion/src/motion.ts', copy: './motion.mjs' };
+// The TypeScript modules the site's modules import, by their path under tools/, and those they import in turn: the
+// motion package, and mobgen's joint and pose maths, which a doll poses by as a mob does. A browser cannot load
+// TypeScript, so each ships as a copy with its types stripped (`typeScriptCopy`).
+export const TYPESCRIPT_FILES = [
+  'packages/motion/src/motion.ts',
+  'packages/mobgen/src/core/joints.ts',
+  'packages/mobgen/src/core/pose.ts',
+  'packages/mobgen/src/core/math.ts',
+];
+// Where the site serves a TypeScript module's copy: at its path under tools/, so the copies keep their folders and
+// cannot clash, and as JavaScript, the type a browser loads a module of.
+/** @param {string} file */
+export const typeScriptCopy = (file) => `./${file.replace(/\.ts$/, '.mjs')}`;
 // Each module the site ships from outside site/, by the path its importers name it by, and the copy the import maps
-// point that path at. The modules of TOOLS_FILES ship the same way, by the path under tools/.
+// point that path at. The modules of TOOLS_FILES ship by their path under tools/. A TypeScript module is named both by
+// that path, from a site module, and by its path beside the copies, from another TypeScript module's copy, which still
+// names it by its `.ts` file.
 export const SOURCE_COPIES = {
-  [MOTION.source]: MOTION.copy,
   ...Object.fromEntries(TOOLS_FILES.map((file) => [`../tools/${file}`, `./${file}`])),
+  ...Object.fromEntries(
+    TYPESCRIPT_FILES.flatMap((file) => [
+      [`../tools/${file}`, typeScriptCopy(file)],
+      [`./${file}`, typeScriptCopy(file)],
+    ]),
+  ),
 };
 // Every module the built site at `out` ships of its own, which the build vendors three.js for and checks the imports
 // of.
 /** @param {string} out */
 export const shippedModules = (out) =>
-  [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...Object.values(SOURCE_COPIES)].map((f) => join(out, f));
+  [...SITE_FILES.filter((f) => /\.(?:mjs|js)$/.test(f)), ...new Set(Object.values(SOURCE_COPIES))].map((f) =>
+    join(out, f),
+  );
 
 /**
  * A tool of site/tools.json: its link's label and the page or the viewer it opens.

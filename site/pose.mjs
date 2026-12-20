@@ -6,7 +6,7 @@
 //
 // The figure is a hierarchy of one three.js joint per bone, each at its bone's head, with the doll part node and the
 // piece sites a bone binds attached under it; a clip frame's quaternions go straight onto the joints, which composes
-// the same world transforms kinematics.mjs computes (`boneTransforms`), so the picture and the maths agree.
+// the same world transforms mobgen's core/pose.ts computes (`boneTransforms`), so the picture and the maths agree.
 //
 // tools/pose-sheet.mjs drives it headless through `window.posed`; opened with `?wear=a,b&pose=name` it shows that
 // figure with its controls, and `window.showPose` loads a fixture by name or a pose file object into them.
@@ -25,12 +25,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { isMesh } from '../tools/fabric.mjs';
+import { jointAngles, jointRotation } from '../tools/packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../tools/packages/mobgen/src/core/pose.ts';
 import { clearanceProbe, coveredSurface } from './clearance.mjs';
 import { clipKeys, clipPlaySeconds, decodeFrame, requirePlaySeconds, sampleClip, slerp } from './clipFrames.mjs';
 import { control as controlIn } from './controls.mjs';
 import { countBy } from './countBy.mjs';
 import { gunMovers, heldItem } from './heldMotion.mjs';
-import { add, boneOf, boneTransforms, jointAngles, jointRotation, solveTwoBone, sub } from './kinematics.mjs';
+import { add, boneOf, solveTwoBone, sub } from './kinematics.mjs';
 import { viewSet } from './lookOptions.mjs';
 import { valueFor } from './lookup.mjs';
 import { AXES, FRONT_QUARTER, perAxis } from './modelFrame.mjs';

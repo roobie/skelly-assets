@@ -23,10 +23,11 @@
 // plane or along x, while `along` may run any way.
 //
 // A joint's three turns compose in the joint's own order, each about the axis the earlier turns carried
-// (site/kinematics.mjs, `jointRotation`): abduction, then twist, then flex, so a ball joint's twist chooses which way
-// its hinge lies, as the shoulder's humeral rotation does. `pronates` puts a bone's twist last, about the bone its flex
-// has carried: the forearm's twist is pronation and supination, a roll of the hand distal to the elbow hinge, so a bent
-// arm's twist turns the hand where it is instead of swinging the wrist round a cone about the arm's rest line.
+// (tools/packages/mobgen/src/core/joints.ts, `jointRotation`): abduction, then twist, then flex, so a ball joint's
+// twist chooses which way its hinge lies, as the shoulder's humeral rotation does. `pronates` puts a bone's twist last,
+// about the bone its flex has carried: the forearm's twist is pronation and supination, a roll of the hand distal to
+// the elbow hinge, so a bent arm's twist turns the hand where it is instead of swinging the wrist round a cone about
+// the arm's rest line.
 //
 // `reach` marks a bone whose joint two-bone IK places by turning its parent and grandparent, the middle joint bending
 // toward `pole`, a direction in the reference side's axes, unless a pose file gives its own. A pole is in the doll's

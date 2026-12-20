@@ -1,31 +1,22 @@
-// Plain-JavaScript kinematics for a rig of bones, loaded as is by the browser and by Node. It is the twin of mobgen's
-// core/pose.ts and core/joints.ts over the same data: a bone has a head, a tail, a joint frame and limits, a pose is a
-// root translation plus one rotation per bone about its head in rest-world axes, composed parent to child. Keeping the
-// same contract lets a doll pose, a mob clip and a game read one format (docs/decisions/0010-pose-tool.md). A bone that
-// `pronates` reads its joint in an order of its own, which no mobgen bone asks for, so the twin agrees with mobgen on
-// every bone they share.
+// The doll's kinematics over mobgen's (tools/packages/mobgen/src/core/joints.ts and pose.ts), loaded as is by the
+// browser and by Node: a doll poses as a mob does, so a doll pose, a mob clip and a game read one format
+// (docs/decisions/0010-pose-tool.md). Here is what mobgen has no use for: a limb's two-bone IK and a foot held level,
+// a part placed in its bone's node and the vector maths these run on. The doll also frames its joints here, apart
+// from mobgen's frameAbout (below).
 //
 // Matrices are row-major 3×3 arrays and quaternions [x, y, z, w], as the clip files store them.
 
 /** @import { Mat3, Transform, Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
+/** @import { Bone } from '../tools/packages/mobgen/src/core/body.ts' */
+/** @import { Pose } from '../tools/packages/mobgen/src/core/pose.ts' */
+import { clampJointAngles, jointAngles, jointRotation } from '../tools/packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../tools/packages/mobgen/src/core/pose.ts';
 
 /** @typedef {readonly [x: number, y: number, z: number, w: number]} Quat */
 /** @typedef {readonly [flex: number, twist: number, abduct: number]} Angles A joint's turns, in degrees. */
 /** @typedef {{ x: Vec3; y: Vec3; z: Vec3 }} JointFrame */
 /** @typedef {{ min: Vec3; max: Vec3 }} Box */
-/**
- * What kinematics reads of a rig's bone; a rig says more of each (tools/dollRig.mjs).
- * @typedef {object} Bone
- * @property {string} id
- * @property {string | null} parent
- * @property {Vec3} head
- * @property {Vec3} tail
- * @property {JointFrame} [frame]
- * @property {{ flex: readonly [number, number]; twist: readonly [number, number]; abduct: readonly [number, number] }} [limits]
- * @property {boolean} [pronates]
- */
 /** @typedef {{ bones: readonly Bone[] }} Rig Its bones parents-first. */
-/** @typedef {{ root: Vec3; rotations: Readonly<Record<string, Mat3>> }} Pose */
 /** @typedef {{ bone: string; asked: Angles; held: Angles }[]} ClampReport The bones a solve held to their limits. */
 /**
  * How a part is bound to its bone: its box and, if the part is boxed off the rig's axes, its exact box, the turn that
@@ -249,74 +240,11 @@ export const mat3ToQuat = (m) => {
   return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
 };
 
-// ---- joints: angles [flex, twist, abduct] in degrees about the bone's frame x, y, z ----
+// ---- joint frames ----
 
-/**
- * @param {Pick<Bone, 'frame' | 'id'>} bone
- * @returns {Mat3}
- */
-const jointFrame = ({ frame, id }) => {
-  if (!frame) throw new Error(`missing joint frame ${id}`);
-  const { x, y, z } = frame;
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-};
-
-// A joint's turns compose in the joint's own order, each about the axis the earlier turns carried: a ball joint
-// abducts, twists, then flexes, so the twist chooses which way its hinge lies. A bone that `pronates` twists last, so
-// the twist rolls the posed bone about its own length, as a forearm turns the hand, instead of carrying the flexed bone
-// round a cone; its flex is the outer turn because the middle one reads back only within a quarter turn either way, and
-// an elbow closes further than that while such a bone barely abducts (models/dolls/player/rig.libsonnet, `pronates`).
-/**
- * @param {Pick<Bone, 'pronates'>} bone
- * @param {Angles} angles
- */
-const localRotation = ({ pronates }, [flex, twist, abduct]) =>
-  pronates ? mulMM(rotX(flex), mulMM(rotZ(abduct), rotY(twist))) : mulMM(rotZ(abduct), mulMM(rotY(twist), rotX(flex)));
-
-// The angles whose local rotation is `m`, in degrees.
-/**
- * @param {Pick<Bone, 'pronates'>} bone
- * @param {Mat3} m
- * @returns {Angles}
- */
-const localAngles = ({ pronates }, m) => {
-  /** @type {Angles} */
-  const [flex, twist, abduct] = pronates
-    ? [Math.atan2(m[7], m[4]), Math.atan2(m[2], m[0]), Math.asin(clamp(-m[1], -1, 1))]
-    : [Math.atan2(m[7], m[8]), Math.asin(clamp(-m[6], -1, 1)), Math.atan2(m[3], m[0])];
-  return [flex / DEG, twist / DEG, abduct / DEG];
-};
-
-/**
- * @param {Bone} bone
- * @param {Angles} angles
- */
-export const jointRotation = (bone, angles) => {
-  const frame = jointFrame(bone);
-  return mulMM(frame, mulMM(localRotation(bone, angles), transpose(frame)));
-};
-
-/**
- * @param {Bone} bone
- * @param {Mat3} rotation
- */
-export const jointAngles = (bone, rotation) => {
-  const frame = jointFrame(bone);
-  return localAngles(bone, mulMM(transpose(frame), mulMM(rotation, frame)));
-};
-
-/**
- * @param {Pick<Bone, 'limits' | 'id'>} bone
- * @param {Angles} angles
- * @returns {Angles}
- */
-export const clampJointAngles = ({ limits, id }, angles) => {
-  if (!limits) throw new Error(`missing joint limits ${id}`);
-  const { flex, twist, abduct } = limits;
-  return [clamp(angles[0], ...flex), clamp(angles[1], ...twist), clamp(angles[2], ...abduct)];
-};
-
-// A joint frame whose x is the flex axis and whose y follows the bone as closely as stays square to it.
+// A joint frame whose x is the flex axis and whose y follows the bone as closely as stays square to it. Mobgen's
+// frameAbout builds the same frame, but its vector maths rounds differently, and a rig file ships its frames to the
+// last digit, so the doll's rigs are framed here to keep those digits.
 /**
  * @param {Vec3} head
  * @param {Vec3} tail
@@ -330,7 +258,7 @@ export const frameAbout = (head, tail, flexAxis) => {
   return { x, y, z: cross(x, y) };
 };
 
-// ---- forward kinematics ----
+// ---- transforms ----
 
 /**
  * @param {Transform} transform
@@ -370,28 +298,6 @@ export const boundBox = ({ box, bound }) => {
   const r = quatToMat3(bound.turn);
   return { box: bound.box, rest: { r, t: sub(bound.about, mulMV(r, bound.about)) } };
 };
-
-// World transform (rest -> posed) of every bone; `bones` are parents-first. A bone with no rotation keeps its rest
-// orientation. T_b = T_parent ∘ translate(head) ∘ R_b ∘ translate(-head), the root also translated by pose.root.
-/**
- * @param {readonly Bone[]} bones
- * @param {Pose} pose
- */
-export function boneTransforms(bones, pose) {
-  /** @type {Map<string, Transform>} */
-  const out = new Map();
-  for (const bone of bones) {
-    const r = pose.rotations[bone.id] ?? IDENTITY_M;
-    const t = sub(bone.head, mulMV(r, bone.head));
-    if (bone.parent === null) out.set(bone.id, { r, t: add(t, pose.root) });
-    else {
-      const parent = out.get(bone.parent);
-      if (!parent) throw new Error(`bone ${bone.id} comes before its parent ${bone.parent}`);
-      out.set(bone.id, { r: mulMM(parent.r, r), t: add(mulMV(parent.r, t), parent.t) });
-    }
-  }
-  return out;
-}
 
 // ---- inverse kinematics ----
 

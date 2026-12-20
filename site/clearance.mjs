@@ -5,7 +5,7 @@
 // The probe takes the doll at rest, as tools/dollRig.mjs, `restMeshes` gives it: `body`, a mesh per bone, and `pieces`,
 // a mesh per worn piece with the bone it rides, all in the rig frame. A mesh is a closed triangle mesh
 // { positions: xyz triples, indices }, and a body part's mesh may name each triangle's region in `pieces`
-// (site/hiding.mjs). It takes bone transforms as site/kinematics.mjs, `boneTransforms` gives them.
+// (site/hiding.mjs). It takes bone transforms as mobgen's core/pose.ts, `boneTransforms`, gives them.
 //
 // A body point is covered when a piece is meant to cover it at rest (`coverage`). A covered point outside every piece in
 // a pose `pokes`, unless it is hidden inside the figure, as where one part meets the next, which no one sees; one on

@@ -1,7 +1,8 @@
 /** @import { Mat3, Vec3 } from '../packages/construct/src/foundation/math.ts' */
 /** @import { Mesh } from '../../site/clearance.mjs' */
 /** @import { HandShape, Hold } from '../../site/fingers.mjs' */
-/** @import { Angles, Box, ClampReport, Pose } from '../../site/kinematics.mjs' */
+/** @import { Angles, Box, ClampReport } from '../../site/kinematics.mjs' */
+/** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 /** @import { DollBone, DollRig } from '../../site/poseFile.mjs' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -11,11 +12,8 @@ import { closeHand, handAngles, handIssues, holdItem, padOf } from '../../site/f
 import {
   applyPoint,
   boneOf,
-  boneTransforms,
   dot,
   frameAbout,
-  jointAngles,
-  jointRotation,
   length,
   mat3ToQuat,
   mulMV,
@@ -26,6 +24,8 @@ import {
 import { lookup } from '../../site/lookup.mjs';
 import { compilePose } from '../../site/poseFile.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { jointAngles, jointRotation } from '../packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { mapValues } from '../wieldBake.mjs';
 import { itemAt } from './itemAt.mjs';
 import { box } from './toyDoll.mjs';

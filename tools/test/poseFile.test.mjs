@@ -4,10 +4,8 @@ import { decodeFrame } from '../../site/clipFrames.mjs';
 import {
   add,
   applyPoint,
-  boneTransforms,
   frameAbout,
   IDENTITY_M,
-  jointAngles,
   length,
   mat3ToQuat,
   mulMM,
@@ -30,6 +28,8 @@ import {
 } from '../../site/poseFile.mjs';
 import { CLIP_PLACES, roundedClips } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { jointAngles } from '../packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { itemAt } from './itemAt.mjs';
 
 /** @import { Vec3 } from '../packages/construct/src/foundation/math.ts' */

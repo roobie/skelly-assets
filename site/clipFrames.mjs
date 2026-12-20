@@ -2,7 +2,8 @@
 // and by Node, because the browser cannot reach tools/actorCompose.mjs (mobgen TypeScript, Jsonnet source). That
 // module re-exports it. Nothing here imports three.js, so the decode path stays free of the renderer.
 /** @import { Vec3 } from '../tools/packages/construct/src/foundation/math.ts' */
-/** @import { Pose, Quat } from './kinematics.mjs' */
+/** @import { Quat } from './kinematics.mjs' */
+/** @import { Pose } from '../tools/packages/mobgen/src/core/pose.ts' */
 import { quatToMat3 } from './kinematics.mjs';
 
 /** @typedef {{ root: Vec3; rotations: Readonly<Record<string, Quat>> }} Frame A pose as a clip stores it. */

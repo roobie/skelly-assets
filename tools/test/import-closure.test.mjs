@@ -385,7 +385,13 @@ test('the probe of a garment is keyed by the kinematics and the dressing geometr
 // driver that reads the models, the cache and the pool do not.
 test('the wield bake is keyed by the gait, the key frames and the pose compiler it runs, and by no driver', () => {
   const { code } = pinnedClosure(tools, [join(tools, 'wieldBake.mjs')]);
-  for (const file of ['gait.mjs', 'keyFrames.mjs', '../site/kinematics.mjs', '../site/poseFile.mjs'])
+  for (const file of [
+    'gait.mjs',
+    'keyFrames.mjs',
+    '../site/kinematics.mjs',
+    'packages/mobgen/src/core/joints.ts',
+    '../site/poseFile.mjs',
+  ])
     assert.ok(code.includes(file), file);
   for (const file of ['wields.mjs', 'locomotion.mjs', 'workerPool.mjs', 'plainData.mjs'])
     assert.ok(!code.includes(file), file);

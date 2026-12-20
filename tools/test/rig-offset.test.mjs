@@ -1,13 +1,12 @@
 /** @import { BuiltBone } from '../dollRig.mjs' */
 /** @import { Mat3, Transform, Vec3 } from '../packages/construct/src/foundation/math.ts' */
-/** @import { Pose } from '../../site/kinematics.mjs' */
+/** @import { Pose } from '../packages/mobgen/src/core/pose.ts' */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeFrame } from '../../site/clipFrames.mjs';
 import {
   add,
   applyPoint,
-  boneTransforms,
   IDENTITY_M,
   mat3ToQuat,
   mulMM,
@@ -22,6 +21,7 @@ import { treeMeshes } from '../dollRigExport.mjs';
 import { isPieceSite, pointAt } from '../dress.mjs';
 import { boneIn } from '../keyFrames.mjs';
 import { AXES, perAxis } from '../packages/construct/src/foundation/math.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { dollTree, WEAR } from './doll-tree.mjs';
 
 const { built, manifest, rig, sitesIn } = dollTree({ wears: [WEAR] });

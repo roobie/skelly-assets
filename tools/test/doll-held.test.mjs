@@ -14,7 +14,6 @@ import { holdItem } from '../../site/fingers.mjs';
 import {
   add,
   applyPoint,
-  boneTransforms,
   boundBox,
   composed,
   length,
@@ -34,6 +33,7 @@ import { boneIn, poseJson, shoulderOf } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
 import { locomotionClips, readLocomotion } from '../locomotion.mjs';
 import { IDENTITY } from '../packages/construct/src/foundation/math.ts';
+import { boneTransforms } from '../packages/mobgen/src/core/pose.ts';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   bakeClass,

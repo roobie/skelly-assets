@@ -35,22 +35,41 @@ export function findThreePackage(root) {
 }
 
 /**
- * Resolves a specifier through an import map (exact match, then longest prefix ending in `/`) against `outRoot`.
+ * What an import map matches a specifier or a key by, as a browser does: one that is a path, by the file it names,
+ * resolved against `base` (a specifier against its module's folder, a key against its page's, the site's root); a bare
+ * one as written.
+ * @param {string} base
+ * @param {string} name
+ */
+const mapName = (base, name) => {
+  if (!/^\.{0,2}\//.test(name)) return name;
+  const path = resolve(base, name);
+  return name.endsWith('/') ? `${path}${sep}` : path;
+};
+
+/**
+ * Resolves the specifier a module in `base` imports through an import map (exact match, then longest prefix ending in
+ * `/`) against `outRoot`.
  * @param {string} outRoot
  * @param {Readonly<Record<string, string>>} imports
+ * @param {string} base
  * @param {string} specifier
  * @returns {string | undefined}
  */
-function resolveMappedSpecifier(outRoot, imports, specifier) {
-  const exact = Object.hasOwn(imports, specifier) ? imports[specifier] : undefined;
-  if (exact !== undefined) return resolve(outRoot, exact);
+function resolveMappedSpecifier(outRoot, imports, base, specifier) {
+  const wanted = mapName(base, specifier);
   let bestPrefix = '';
-  for (const key of Object.keys(imports)) {
-    if (key.endsWith('/') && specifier.startsWith(key) && key.length > bestPrefix.length) bestPrefix = key;
+  /** @type {string | undefined} */
+  let bestTarget;
+  for (const [key, target] of Object.entries(imports)) {
+    const name = mapName(outRoot, key);
+    if (name === wanted) return resolve(outRoot, target);
+    if ((name.endsWith('/') || name.endsWith(sep)) && wanted.startsWith(name) && name.length > bestPrefix.length) {
+      bestPrefix = name;
+      bestTarget = target;
+    }
   }
-  if (bestPrefix.length === 0) return undefined;
-  const base = imports[bestPrefix];
-  return base === undefined ? undefined : resolve(outRoot, `${base}${specifier.slice(bestPrefix.length)}`);
+  return bestTarget === undefined ? undefined : resolve(outRoot, `${bestTarget}${wanted.slice(bestPrefix.length)}`);
 }
 
 /**
@@ -127,7 +146,7 @@ function siteFile(outRoot, reaching, target) {
  */
 function moduleImports(outRoot, imports, from, base, text) {
   return specifiersOf(from, text).map((specifier) => {
-    const mapped = resolveMappedSpecifier(outRoot, imports, specifier);
+    const mapped = resolveMappedSpecifier(outRoot, imports, base, specifier);
     if (mapped === undefined && !specifier.startsWith('./') && !specifier.startsWith('../'))
       throw new Error(`${from} has unmapped or disallowed import specifier "${specifier}"`);
     const target = siteFile(outRoot, `${from} imports "${specifier}"`, mapped ?? resolve(base, specifier));

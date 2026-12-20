@@ -15,8 +15,6 @@ import {
   AXES,
   add,
   applyPoint,
-  boneTransforms,
-  clampJointAngles,
   composed,
   intoNode,
   mat3ToQuat,
@@ -49,6 +47,8 @@ import {
   standing,
   unitQuat,
 } from './keyFrames.mjs';
+import { clampJointAngles } from './packages/mobgen/src/core/joints.ts';
+import { boneTransforms } from './packages/mobgen/src/core/pose.ts';
 
 // What the wields' content files give (models/poses/wields, models/poses/guns), as the bake reads it.
 

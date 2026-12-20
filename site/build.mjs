@@ -46,14 +46,15 @@ import { lookup } from './lookup.mjs';
 import { stowedSites } from './stowed.mjs';
 import {
   IMPORT_MAP_MARK,
-  MOTION,
   NAV_MARK,
   readTools,
   SITE_FILES,
   SOURCE_COPIES,
   shippedModules,
   TOOLS_FILES,
+  TYPESCRIPT_FILES,
   toolLinks,
+  typeScriptCopy,
   unlinkedTools,
   viewerDist,
 } from './tools.mjs';
@@ -393,7 +394,11 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const f of SITE_FILES) cpSync(join(here, f), join(out, f));
 for (const f of TOOLS_FILES) cpSync(join(root, 'tools', f), join(out, f));
-writeFileSync(join(out, MOTION.copy), strippedTypes(readFileSync(join(here, MOTION.source), 'utf8')));
+for (const f of TYPESCRIPT_FILES) {
+  const copy = join(out, typeScriptCopy(f));
+  mkdirSync(dirname(copy), { recursive: true });
+  writeFileSync(copy, strippedTypes(readFileSync(join(root, 'tools', f), 'utf8')));
+}
 // The doll's rig and the shared poses, for the pose page (site/pose.mjs) and the pose sheets (tools/pose-sheet.mjs).
 if (doll) {
   const poses = readdirSync(join(root, POSES))
