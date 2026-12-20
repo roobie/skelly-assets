@@ -1,0 +1,10 @@
+---
+type: breaking
+---
+The clutch, brake and accelerator pedals of `military_cargo_truck` and `military_ambulance` move: each is its own part, `military_truck_clutch_pedal`, `military_truck_brake_pedal` and `military_truck_accelerator_pedal`, at the new sites `clutch_pedal` and `brake_pedal`, hanging from the dashboard, and `accelerator_pedal`, on the cab's floor. Each turns on one cross-shaft from `rest` to `pressed`, a stop of its own rather than `open`, since a pedal is no part a player opens; the pieces leave `military_truck_dashboard`, which weighs 27.5 kg (was 32). The speedometer's needle is its own part, `military_truck_speedometer_needle`, at the new site `speedometer_needle` on the instrument board: it sweeps from `rest` to `full_scale`, and its model entry's new `indicates` field says it shows speed in km/h over its dial's scale, and `indicatedClock` in `@skelly/motion/indication` gives the clock that shows a speed (`docs/decisions/0029-indicated-value.md`). Its piece leaves `military_truck_instruments`, which weighs 2.996 kg (was 3) and whose speedometer is now a dial without a needle.
+
+Upgrade:
+- Give the new sites their supports wherever you name the military truck's sites, such as https://github.com/roobie/skelly, `packages/mods/skelly.ground-vehicles/military-truck.jsonnet`, `cargoTruckSupports`: `clutch_pedal` and `brake_pedal` on `dashboard`, `accelerator_pedal` on `cab`, and `speedometer_needle` on `instruments`.
+- Import the four new parts' model entries with the truck's others, and add a part row for each to the truck's parts list, in the same file beside `military_truck_steering_wheel`.
+
+The Ural-4320's top speed is 82 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Ural-4320)), so the dial reads past it; the dial's 0 to 120 km/h, its even scale and its 270° sweep are estimates, as are the pedals' travels (clutch 30°, brake 25°, accelerator 15°) and masses (2 kg each for clutch and brake, 0.5 kg for the accelerator, taken from the dashboard's, and 0.004 kg for the needle, taken from the instruments'), since no source found gives the Ural's.

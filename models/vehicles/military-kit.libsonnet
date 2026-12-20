@@ -124,6 +124,62 @@ local levers(s) = local h = hump(s); [
   { n: 'transfer_lever', foot: h.x[0] + 0.28, head: h.x[0] + 0.2, top: s.floor + 0.62, z: [0, 0.0625] },
   { n: 'hand_brake', foot: h.x[0] + 0.05, head: h.x[0] - 0.06, top: s.floor + 0.58, z: [-0.21875, -0.15625] },
 ];
+// The pedals, each a part turning on one cross-shaft drawn through its top: the clutch and the brake hang from shafts
+// whose tops meet the dash's underside, and the accelerator lies on the floor on a heel shaft that stands on it. The
+// travels and masses are estimates, as no source gives the Ural's: a cab pedal's arc and a pressed-steel pedal's
+// weight. Each lists its pieces in the model frame, and `z` the span across the cab its shaft covers.
+local pedalPin = 0.015;
+local pedals(s) = [
+  local pivot = [dashFace + 0.015, s.floor + 0.405 - pedalPin];
+  {
+    n: pedal.n,
+    massKg: 2,
+    z: [pedal.z - 0.02, pedal.z + 0.02],
+    pivot: pivot,
+    toward: 'fore',
+    travel: pedal.travel,
+    pieces: [
+      // The arm leans up and forward from the pad to the shaft, ending at its centre so its corners never swing up
+      // into the dash.
+      prism(pedal.n + '_arm', 'dark', [[dashFace - 0.15, s.floor + 0.28], [dashFace - 0.12, s.floor + 0.28], [pivot[0] + 0.012, pivot[1]], [pivot[0] - 0.012, pivot[1]]], [pedal.z - 0.02, pedal.z + 0.02]),
+      box(pedal.n + '_pad', 'rubber', [dashFace - 0.18, s.floor + 0.155, pedal.z - 0.05], [dashFace - 0.14, s.floor + 0.28, pedal.z + 0.05]),
+    ],
+  }
+  for pedal in [{ n: 'clutch', z: -s.seatZ - 0.2, travel: 30 }, { n: 'brake', z: -s.seatZ + 0.01, travel: 25 }]
+] + [
+  // The plate rises from its shaft steeper than it tips when pressed, so no corner reaches the floor.
+  local pivot = [dashFace - 0.235, s.floor + pedalPin];
+  local z = [-s.seatZ + 0.15, -s.seatZ + 0.21];
+  {
+    n: 'accelerator',
+    massKg: 0.5,
+    z: z,
+    pivot: pivot,
+    toward: 'down',
+    travel: 15,
+    pieces: [
+      prism('accelerator', 'rubber', [[pivot[0], pivot[1]], [pivot[0] + 0.16, pivot[1] + 0.09], [pivot[0] + 0.14, pivot[1] + 0.125], [pivot[0] - 0.02, pivot[1] + 0.035]], z),
+    ],
+  },
+];
+// The instrument board's top edge, which everything on it is set down from.
+local boardTop(s) = s.waist - 0.045;
+// The speedometer, whose needle is a part of its own that shows the truck's speed: its needle rests at zero, low on
+// the left, and sweeps clockwise as the driver sees it, three quarters of a turn, to full scale, low on the right, with
+// even marks between. Angles are in degrees round from the dial's top toward +z, as `k.dial` measures them in radians.
+// The Ural-4320 tops out at 82 km/h (https://en.wikipedia.org/wiki/Ural-4320); the dial's 120 km/h past it, its even
+// scale, its sweep and the needle's mass are estimates.
+local speedometer = {
+  n: 'speed',
+  z: -0.675,
+  r: 0.05,
+  inset: 0.008,
+  zero: -135,
+  sweep: 270,
+  hub: 0.008,
+  massKg: 0.004,
+  indicates: { quantity: 'speed', unit: 'km/h', scale: [{ value: 0, clock: 0 }, { value: 120, clock: 1 }] },
+};
 
 local id = 'military_truck';
 local title = 'Military truck';
@@ -232,8 +288,9 @@ local truckRows(s0) = {
       box('filler', 'dark', [0.32, 0.58, -0.05], [0.42, 0.61, 0.05]),
     ], finish) + { title: title + ' fuel tank' },
     // Painted steel like the cab, with a lip under the windscreen. The column runs from under the hub down through the
-    // dash to the firewall; the pedals hang from under the dash, the accelerator from the floor.
-    k.compound(id + '_dashboard', 32, [
+    // dash to the firewall. The pedals are parts of their own, since each moves; the dash weighs what it did with them,
+    // less theirs.
+    k.compound(id + '_dashboard', 32 - std.sum([pedal.massKg for pedal in pedals(s)]), [
       box('panel', 'paint', [dashFace, s.floor + 0.405, -s.skin], [s.cabFront - 0.06, s.waist - 0.045, s.skin]),
       box('lip', 'paint', [dashFace - 0.03125, s.waist - 0.045, -s.skin], [s.cabFront - 0.04, s.waist, s.skin]),
       box('glovebox', 'paint', [dashFace - 0.03125, s.floor + 0.47, 0.3125], [dashFace, s.floor + 0.625, 0.75]),
@@ -255,35 +312,26 @@ local truckRows(s0) = {
         [to[0] + r * wheelUp[0], to[1] + r * wheelUp[1]],
         [from[0] + r * wheelUp[0], from[1] + r * wheelUp[1]],
       ], [h[2] - r, h[2] + r]),
-    ] + [
-      // Clutch and brake: a pad on an arm that leans up and forward into the dash's underside.
-      prism(pedal.n + '_arm', 'dark', [[dashFace - 0.15, s.floor + 0.28], [dashFace - 0.12, s.floor + 0.28], [dashFace + 0.03, s.floor + 0.405], [dashFace, s.floor + 0.405]], [pedal.z - 0.02, pedal.z + 0.02])
-      for pedal in [{ n: 'clutch', z: -s.seatZ - 0.2 }, { n: 'brake', z: -s.seatZ + 0.01 }]
-    ] + [
-      box(pedal.n + '_pad', 'rubber', [dashFace - 0.18, s.floor + 0.155, pedal.z - 0.05], [dashFace - 0.14, s.floor + 0.28, pedal.z + 0.05])
-      for pedal in [{ n: 'clutch', z: -s.seatZ - 0.2 }, { n: 'brake', z: -s.seatZ + 0.01 }]
-    ] + [
-      prism('accelerator', 'rubber', [[dashFace - 0.22, s.floor], [dashFace - 0.06, s.floor + 0.09], [dashFace - 0.08, s.floor + 0.125], [dashFace - 0.24, s.floor + 0.035]], [-s.seatZ + 0.15, -s.seatZ + 0.21]),
-    ], finish + { rubber: 'rubber-black' }) + { title: title + ' dashboard' },
+    ], finish) + { title: title + ' dashboard' },
     // The dials, needles, warning lamps and switches, drawn on a grain of their own because a needle or a toggle is
-    // millimetres across and would vanish at the vehicle's. Its board's back stands on the dash's face.
-    // Everything on it is set down from the dash panel's top edge, `top`.
-    local top = s.waist - 0.045;
-    k.compound(id + '_instruments', 3, [
+    // millimetres across and would vanish at the vehicle's. Its board's back stands on the dash's face. The
+    // speedometer's needle is a part of its own, since it moves; the board weighs what it did with it, less the needle's.
+    local top = boardTop(s);
+    k.compound(id + '_instruments', 3 - speedometer.massKg, [
       box('cluster', 'board', [dashFace - 0.016, top - 0.135, -0.8], [dashFace, top, -0.26]),
       box('switch_board', 'board', [dashFace - 0.016, top - 0.175, -0.24], [dashFace, top - 0.015, 0.04]),
     ] + std.flattenArrays([
-      // Each dial's one needle is named for the dial, at its angle `at`.
+      // Each dial's one needle is named for the dial, at its angle `at`; the speedometer's moves, so it is a part of its
+      // own, `speedometer`.
       k.dial(dial.n, dashFace - 0.016, top - 0.0675, dial.z, dial.r, 0.008, [[dial.n, dial.at]])
       for dial in [
         { n: 'oil', z: -0.765, r: 0.025, at: 2.2 },
-        { n: 'speed', z: -0.675, r: 0.05, at: 0.9 },
         { n: 'air', z: -0.555, r: 0.05, at: 2.0 },
         { n: 'water', z: -0.465, r: 0.025, at: 0.6 },
         { n: 'fuel', z: -0.405, r: 0.025, at: 1.2 },
         { n: 'amps', z: -0.345, r: 0.025, at: 1.6 },
       ]
-    ]) + [
+    ]) + k.dial(speedometer.n, dashFace - 0.016, top - 0.0675, speedometer.z, speedometer.r, speedometer.inset, []) + [
       k.turned('lamp_' + lamp.n, lamp.n, 'x', k.disc(0.01, dashFace - 0.022, dashFace - 0.016), [0, top - lamp.down, -0.29])
       for lamp in [{ n: 'red', down: 0.115 }, { n: 'amber', down: 0.085 }, { n: 'green', down: 0.055 }, { n: 'blue', down: 0.025 }]
     ] + [
@@ -299,6 +347,21 @@ local truckRows(s0) = {
       board: 'steel-spall-black', bezel: 'steel-grey', dial: 'plastic-black', needle: 'plastic-white', knob: 'plastic-black',
       red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
     }) + { title: title + ' instruments', voxelGrain: instrumentGrain },
+    // The speedometer's needle turns on a hub at the dial's centre, which stands on the dial's face as the needle does.
+    local face = dashFace - 0.016;
+    local centre = [boardTop(s) - 0.0675, speedometer.z];
+    local hub = k.turned('hub', 'needle', 'x', k.disc(speedometer.hub, face - 0.012, face - 0.004), [0, centre[0], centre[1]]);
+    k.compound(id + '_speedometer_needle', speedometer.massKg, [
+      hub,
+      k.needle(speedometer.n, face, centre[0], centre[1], speedometer.r - speedometer.inset, k.rad(speedometer.zero)),
+    ], { needle: 'plastic-white' }, motion=k.motion.sweep([hub], 'up', speedometer.sweep), stop='full_scale', indicates=speedometer.indicates)
+    + { title: title + ' speedometer needle', voxelGrain: instrumentGrain },
+  ] + [
+    local pin = k.turned(pedal.n + '_shaft', 'dark', 'z', k.disc(pedalPin, pedal.z[0], pedal.z[1]), [pedal.pivot[0], pedal.pivot[1], 0]);
+    k.compound(id + '_' + pedal.n + '_pedal', pedal.massKg, [pin] + pedal.pieces, finish + { rubber: 'rubber-black' }, motion=k.motion.hinge([pin], pedal.toward, pedal.travel), stop='pressed')
+    + { title: title + ' ' + pedal.n + ' pedal' }
+    for pedal in pedals(s)
+  ] + [
     // The Ural's big near-flat wheel. Fittings don't turn, so the rake is built in, as in `steering_wheel_raked`: a ring
     // of short boxes square to the column, and three spokes, two across and one down toward the driver. The boxes stand
     // closer than their width, so the ring reads unbroken. It turns a turn and a half each way to lock, as the Ural's
@@ -449,7 +512,11 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_windscreen', name + ' windscreen', pile, ['glazing']),
   kit.part(id + '_dashboard', name + ' dashboard', pile, ['structure']),
   kit.part(id + '_instruments', name + ' instruments', [4, 2], []),
+  kit.part(id + '_speedometer_needle', name + ' speedometer needle', [1, 1], []),
   kit.part(id + '_steering_wheel', name + ' steering wheel', [4, 4], []),
+  kit.part(id + '_clutch_pedal', name + ' clutch pedal', [2, 3], []),
+  kit.part(id + '_brake_pedal', name + ' brake pedal', [2, 3], []),
+  kit.part(id + '_accelerator_pedal', name + ' accelerator pedal', [2, 2], []),
   kit.part(id + '_levers', name + ' levers', [4, 2], []),
   kit.part(id + '_driver_seat', name + ' driver seat', [4, 4], []),
   kit.part(id + '_bench', name + ' bench', [6, 4], []),
@@ -503,7 +570,11 @@ local truckFittings(kit, s0) =
     fitting('spare_wheel', id + '_spare_wheel', [spareX(s), spareY(s), 0], ['chassis']),
     fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, s.railBottom + 0.13, s.side], ['engine', 'chassis']),
     fitting('instruments', id + '_instruments', origin, ['dashboard']),
+    fitting('speedometer_needle', id + '_speedometer_needle', origin, ['instruments']),
     fitting('steering_wheel', id + '_steering_wheel', origin, ['dashboard']),
+    fitting('clutch_pedal', id + '_clutch_pedal', origin, ['dashboard']),
+    fitting('brake_pedal', id + '_brake_pedal', origin, ['dashboard']),
+    fitting('accelerator_pedal', id + '_accelerator_pedal', origin, ['cab']),
     fitting('levers', id + '_levers', origin, ['cab']),
     fitting('driver_seat', id + '_driver_seat', [seatX(s), s.floor, -s.seatZ], ['cab']),
     fitting('bench', id + '_bench', [seatX(s), s.floor, benchZ(s)], ['cab']),
