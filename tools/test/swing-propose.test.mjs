@@ -53,6 +53,7 @@ const lid = {
     pin('pin_a', 0.125, LIFT),
     pin('pin_b', -0.125, LIFT),
   ],
+  grain: GRAIN,
   stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open: 90, toward: 'up' }],
   stops,
 };
@@ -146,6 +147,7 @@ const steered = (turns) => {
       pin('pin_a', -0.05, 0.5),
       pin('pin_b', 0.05, 0.5),
     ],
+    grain: GRAIN,
     stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns }],
     stops: [
       { name: 'rest', clock: 0 },
@@ -215,6 +217,7 @@ test('a travel of no whole millimetre is shortened to the travel the check posed
     /** @type {PartMotion} */
     const slider = {
       pieces: [box('panel', [0, 0, -0.1], [0.2, 0.05, 0.1])],
+      grain: GRAIN,
       stages: [{ kind: 'slide', toward: 'up', travel }],
       stops,
     };
@@ -248,6 +251,7 @@ const lidPart = (width, [dx, dy] = [0, 0, 0]) => ({
     pin('pin_a', 0.125, LIFT + dy, dx),
     pin('pin_b', -0.125, LIFT + dy, dx),
   ],
+  grain: GRAIN,
   stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open: 90, toward: 'up' }],
   stops,
 });

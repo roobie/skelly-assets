@@ -85,13 +85,14 @@ const fromModelFrame = (forward, direction) => perAxis((j) => dot(column(FRONT_T
 /**
  * A part's motion as authored, with its pins, resolved in the vehicle frame for the part at its own origin: the same
  * derivation the build exports, so the swing proven is the swing played (docs/decisions/0015-motion-as-content.md). A
- * stowing slide's plane is the leading face of the part's rest bounds, as the solids the check measures draw it.
+ * stowing slide's plane is the leading face of the part's rest bounds, as the solids the check measures draw it. The
+ * pins are held to the part's own grain, as the build holds them, so a needle drawn finer than the vehicle turns where
+ * it is drawn to.
  * @param {PartMotion} part
  * @param {Forward} forward
- * @param {number} grain
  * @returns {Motion}
  */
-export function resolveMotion({ stages, stops, pieces }, forward, grain) {
+export function resolveMotion({ stages, stops, pieces, grain }, forward) {
   const bounds = piecesBounds(pieces);
   const centre = toModelFrame(forward, centreOf(bounds));
   const moves = stages.map((stage) => {
@@ -153,15 +154,14 @@ const extentOf = (layers) => {
  * @param {PartMotion} part
  * @param {Adjust} adjust
  * @param {Forward} forward
- * @param {number} grain
  * @returns {Motion}
  */
-export function adjustedMotion(part, { offset, scale = 1 }, forward, grain) {
+export function adjustedMotion(part, { offset, scale = 1 }, forward) {
   const pins = new Set(part.stages.flatMap((stage) => (stage.kind === 'slide' ? [] : stage.pins)));
   const moved = offset
     ? { ...part, pieces: part.pieces.map((piece) => (pins.has(piece.id) ? shiftPiece(piece, offset) : piece)) }
     : part;
-  const resolved = resolveMotion(moved, forward, grain);
+  const resolved = resolveMotion(moved, forward);
   return {
     ...resolved,
     stages: resolved.stages.map((stage) => {
@@ -190,7 +190,7 @@ export function sweepVehicle({ grain, forward, motions, sites, adjust = {}, only
     let motion = resolved.get(site.part);
     if (motion === undefined) {
       try {
-        motion = adjustedMotion(part, adjust[site.part] ?? {}, forward, grain);
+        motion = adjustedMotion(part, adjust[site.part] ?? {}, forward);
       } catch (error) {
         throw new Error(`${site.part}'s motion: ${error instanceof Error ? error.message : error}`, { cause: error });
       }
