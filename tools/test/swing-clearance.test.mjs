@@ -74,6 +74,7 @@ const pin = (id, z, y = 0, x = 0) => ({
  */
 const flap = (length, { open = 90, toward = 'up', y = 0 } = {}) => ({
   pieces: [box('skin', [0, y, -0.5], [length, y + GRAIN, 0.5]), pin('pin_a', 0.5, y), pin('pin_b', -0.5, y)],
+  grain: GRAIN,
   stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open, toward }],
   stops,
 });
@@ -137,6 +138,33 @@ test('a lid that swings through empty air clears all the way', () => {
   assert.deepEqual(contactsOf(result, 'lid'), []);
 });
 
+test('a part drawn finer than its vehicle has its pins read at its own grain, as the build reads them', () => {
+  const fine = 0.004;
+  /** @type {(id: string, z: number) => Pin} */
+  const finePin = (id, z) => ({
+    ...pin(id, z),
+    profile: [
+      [-fine / 2, 0],
+      [-fine / 2, fine / 2],
+      [fine / 2, fine / 2],
+      [fine / 2, 0],
+      [-fine / 2, 0],
+    ],
+  });
+  // Pins a centimetre apart: a grain apart and more at the needle's grain, closer than one at the vehicle's.
+  /** @param {number} grain @returns {PartMotion} */
+  const needle = (grain) => ({
+    pieces: [box('blade', [0, 0, -0.005], [0.05, fine, 0.005]), finePin('pin_a', 0.005), finePin('pin_b', -0.005)],
+    grain,
+    stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open: 90, toward: 'up' }],
+    stops,
+  });
+  const swept = (/** @type {number} */ grain) =>
+    sweep({ needle: needle(grain) }, [site('needle', 'needle', needle(grain).pieces)]);
+  assert.equal(sweptSite(swept(fine), 'needle').clear, 1);
+  assert.throws(() => swept(GRAIN), /closer than a grain/);
+});
+
 /**
  * A wheel's spoke along +x from a column along +z at y = 0.5, turning `turns` each way: the first lock carries it up
  * toward +y, the second down toward -y.
@@ -145,6 +173,7 @@ test('a lid that swings through empty air clears all the way', () => {
  */
 const spoke = (turns) => ({
   pieces: [box('spoke', [0, 0.5, -0.05], [0.4, 0.5 + GRAIN, 0.05]), pin('pin_a', -0.05, 0.5), pin('pin_b', 0.05, 0.5)],
+  grain: GRAIN,
   stages: [{ kind: 'turn', pins: ['pin_a', 'pin_b'], turns }],
   stops: [
     { name: 'rest', clock: 0 },
@@ -181,6 +210,7 @@ test('every part open at once meets a turn at its first lock as well as its seco
   /** @type {PartMotion} */
   const panel = {
     pieces: [box('panel', [-0.1, 1.5, -0.2], [0.1, 1.5 + GRAIN, 0.2])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'down', travel: 0.75 }],
     stops,
   };
@@ -201,6 +231,7 @@ test('two riders of a turning part stand open at the same lock of it, never one 
   /** @type {(id: string, min: Vec3, max: Vec3) => PartMotion} */
   const knob = (id, min, max) => ({
     pieces: [box(id, min, max)],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'up', travel: 0.01 }],
     stops,
   });
@@ -221,6 +252,7 @@ test('two riders of a turning part that meet once both are open are caught, at t
   /** @type {(id: string, y: number, toward: Toward) => PartMotion} */
   const knob = (id, y, toward) => ({
     pieces: [box(id, [0.3, y, -0.05], [0.4, y + 0.05, 0.05])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward, travel: 0.08 }],
     stops,
   });
@@ -241,6 +273,7 @@ test("a turn inside a stowing slide is hidden past the slide's plane as it stand
   /** @type {(stow: boolean) => PartMotion} */
   const plate = (stow) => ({
     pieces: [box('plate', [-0.6, 0, -0.3], [0.6, 1, -0.3 + GRAIN])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'up', travel: 0.5, ...(stow ? { stow: true } : {}) }],
     stops,
   });
@@ -248,6 +281,7 @@ test("a turn inside a stowing slide is hidden past the slide's plane as it stand
   /** @type {PartMotion} */
   const cover = {
     pieces: [box('cover', [-0.1, 2, -0.2], [0.1, 2 + GRAIN, 0.2])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'down', travel: 0.8 }],
     stops,
   };
@@ -268,6 +302,7 @@ test("a rider's rider meets a moving carrier at a lock that only the all-open po
   /** @type {PartMotion} */
   const carrier = {
     pieces: [box('stop', [-0.04, 0.92, 0.055], [0.02, 0.97, 0.12])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'up', travel: 0.01 }],
     stops,
   };
@@ -275,6 +310,7 @@ test("a rider's rider meets a moving carrier at a lock that only the all-open po
   /** @type {PartMotion} */
   const slider = {
     pieces: [box('slider', [0.2, 0.5, 0.06], [0.25, 0.5 + GRAIN, 0.1])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'fore', travel: 0.2 }],
     stops,
   };
@@ -297,6 +333,7 @@ test("a rider's rider stands at its locks in the all-open pose and is hidden the
   /** @type {(stow: boolean) => PartMotion} */
   const plate = (stow) => ({
     pieces: [box('plate', [-0.6, 0, -0.3], [0.6, 1, -0.3 + GRAIN])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'up', travel: 0.5, ...(stow ? { stow: true } : {}) }],
     stops,
   });
@@ -304,12 +341,14 @@ test("a rider's rider stands at its locks in the all-open pose and is hidden the
   /** @type {PartMotion} */
   const slider = {
     pieces: [box('slider', [0.2, 0.5, 0.06], [0.25, 0.5 + GRAIN, 0.1])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'fore', travel: 0.2 }],
     stops,
   };
   /** @type {PartMotion} */
   const cover = {
     pieces: [box('cover', [-0.1, 2, 0.055], [0.1, 2 + GRAIN, 0.12])],
+    grain: GRAIN,
     stages: [{ kind: 'slide', toward: 'down', travel: 0.58 }],
     stops,
   };
@@ -520,6 +559,7 @@ test('a rider is carried with its carrier and meets what the carrier alone never
  */
 const hinged = (skin, [x, y], { toward = 'up', open = 90 } = {}) => ({
   pieces: [skin, pin('pin_a', 0.5, y, x), pin('pin_b', -0.5, y, x)],
+  grain: GRAIN,
   stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open, toward }],
   stops,
 });
@@ -643,6 +683,7 @@ test('two lids that clear alone but collide once both are open are caught by the
  */
 const curtain = ({ stow }) => ({
   pieces: [box('slats', [-0.2, 0, -0.5], [-0.2 + GRAIN, 1, 0.5])],
+  grain: GRAIN,
   stages: [{ kind: 'slide', toward: 'up', travel: 0.8, ...(stow ? { stow: true } : {}) }],
   stops,
 });

@@ -5,7 +5,8 @@
   "license": "EUPL-1.2",
   "type": "module",
   "exports": {
-    "./motion": "./src/motion.ts"
+    "./motion": "./src/motion.ts",
+    "./indication": "./src/indication.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -3,6 +3,7 @@ read_if:
   - you add or change a kind of motion, a stop, or how a motion is posed or reflected
   - you need a part's pose at a clock outside the vehicle build, such as a gun part or the showcase
   - you wonder why the motion type and math are not in thing-core or construct
+  - you turn a value, such as a speed, into the clock of the needle that shows it
 ---
 
 # motion
@@ -27,3 +28,8 @@ and enforce no cap of their own. A part that spins without end, such as a winch 
 turn, `turns: 1` and no less, and a consumer wraps its growing angle to [0°, 360°) before `turnClock`. Nothing may ride
 it, it may ride no part moving on the same clock unless that part comes round too, and a carrier on a clock of its
 own or surroundings that change need clearing of their own (`docs/decisions/0026-turn-motion.md`).
+
+What a part's motion shows, such as a needle's speed, sits in a file of its own, `src/indication.ts`, since it says
+what a motion means rather than how it moves and the showcase, which ships `src/motion.ts`, never reads it. One
+function turns a value into the clock that shows it, `indicatedClock`, so every consumer reads a dial's scale alike;
+see `docs/decisions/0029-indicated-value.md`.

@@ -44,6 +44,7 @@ import { solid } from './pieceSolid.mjs';
  *   readonly stages: readonly AuthoredStage[];
  *   readonly stops: NonNullable<ToolItem['motion']>['stops'];
  *   readonly pieces: readonly Piece[];
+ *   readonly grain: number;
  * }} PartMotion
  */
 /**
@@ -61,8 +62,8 @@ import { solid } from './pieceSolid.mjs';
  */
 /**
  * Every vehicle's drawn sites, the fits by role and every drawn site's id. `motions` gives each part that moves its
- * authored stages and its pieces as drawn, before any site moves them, which tools/swingClearance.mjs turns into the
- * motion at each site.
+ * authored stages, its pieces as drawn, before any site moves them, and the grain the part is drawn at, which
+ * tools/swingClearance.mjs turns into the motion at each site.
  * @typedef {object} SitePieces
  * @property {number} grain
  * @property {readonly Fit[]} fits

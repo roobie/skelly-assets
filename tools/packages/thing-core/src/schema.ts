@@ -25,12 +25,14 @@ import {
 } from 'valibot';
 import { BuildingReaderSchema } from './building.ts';
 import { CALIBRE_ID_PATTERN } from './idPattern.ts';
+import { IndicationSchema } from './indicationSchema.ts';
 import { CoversSchema, LabelSchema, SoleLiftSchema, SURFACE_ENTRIES } from './modelFields.ts';
 import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
 import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
 export { ID_PATTERN } from './idPattern.ts';
+export { IndicationSchema } from './indicationSchema.ts';
 export { MANIFEST_FORMAT_VERSION } from './manifestFormat.ts';
 export type { Manifest } from './manifestSchema.ts';
 export { ManifestSchema } from './manifestSchema.ts';
@@ -290,6 +292,11 @@ export const NeutralModelSchema = strictObject({
   building: optional(BuildingReaderSchema),
   /** How the part moves on whatever carries it, the same wherever it is placed. */
   motion: optional(MotionSchema),
+  /**
+   * What the part's motion shows, such as a needle's speed, and the clock that shows each figure of its dial; a part
+   * that carries it turns about one pivot and stops at rest and full_scale. See `@skelly/motion/indication`.
+   */
+  indicates: optional(IndicationSchema),
   /** What the model holds and how it is held, beside the GLB's port nodes so a consumer need not read the file. */
   stowage: optional(StowageSchema),
   /** The clear volumes a player passes into the model through, beside the GLB's port nodes so a consumer need not read the file. */

@@ -268,6 +268,10 @@ That entry likewise repeats its opening ports as `openings`, the clear volumes a
 and a vehicle site's `openings` binds each to the closure that shuts it; what an opening is and what the build proves of
 it is in `docs/decisions/0028-vehicle-openings.md`.
 
+An entry whose motion shows a value, such as a gauge's needle, says what it shows as `indicates`: the quantity, the
+unit its dial is printed in and the clock each figure stands at, so a game poses it from its own simulation without
+guessing the dial's range; see `docs/decisions/0029-indicated-value.md`.
+
 `manifest.json` is checked, not read from prose: `ManifestSchema`, exported as `@skelly/thing-core/schema`, holds its
 shape and says on each field what it means, and every release ships the same as `manifest.schema.json`, a JSON Schema
 (draft-07), so a consumer holding only release files can validate with any JSON Schema validator. Its `formatVersion`,

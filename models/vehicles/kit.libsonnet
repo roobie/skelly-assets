@@ -6,20 +6,33 @@ local paintable(dimensions, finish) =
   local pieces = std.get(dimensions, 'pieces', []);
   if std.objectHas(finish, 'paint') && std.any([std.get(p, 'slot') == 'paint' && !std.objectHas(p, 'material') for p in pieces])
   then { paintable: ['paint'] } else {};
-// A vehicle part rests and opens; a motion with more places to stop on its clock would name them here.
-local motionStops = [{ name: 'rest', clock: 0 }, { name: 'open', clock: 1 }];
+// Where a part that moves one way stops at the end of its travel, named for what it does there, since a game reads a
+// part with an `open` stop as one a player opens: a door or a lid opens, a pedal is pressed and a needle stands at full
+// scale. A motion with more places to stop on its clock would name them here; docs/decisions/0015-motion-as-content.md.
+local endStops = {
+  open: [{ name: 'rest', clock: 0 }, { name: 'open', clock: 1 }],
+  pressed: [{ name: 'rest', clock: 0 }, { name: 'pressed', clock: 1 }],
+  // `INDICATION_STOPS` in tools/packages/motion/src/indication.ts, which the build holds a part that shows a value to.
+  full_scale: [{ name: 'rest', clock: 0 }, { name: 'full_scale', clock: 1 }],
+};
 // A part that turns rests between two locks, and its clock reaches the first a third of the way along and the opposite
 // one at its end. The build holds these to `TURN_STOPS` in tools/packages/motion/src/motion.ts, since they are where the
 // turn's own clock goes rather than a choice; docs/decisions/0026-turn-motion.md.
 local turnStops = [{ name: 'rest', clock: 0 }, { name: 'first_lock', clock: 1 / 3 }, { name: 'second_lock', clock: 1 }];
 // A part that moves turns on the pins its motion names, so a hinge anchor would be a second, unchecked claim about
 // where it turns; docs/decisions/0015-motion-as-content.md. `massKg` is a figure, or what `weigh` gives for the
-// part's own pieces, whose masses the part then carries.
-local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', motion=null) =
+// part's own pieces, whose masses the part then carries. `stop` names where a motion that is no turn ends, one of
+// `endStops`; `indicates` is what a needle's motion shows, which ends at full scale
+// (docs/decisions/0029-indicated-value.md).
+local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', motion=null, stop=null, indicates=null) =
   assert !std.objectHas(anchors, 'hinge_a') && !std.objectHas(anchors, 'hinge_b')
          : id + ' carries a hinge_a or hinge_b anchor; a moving part turns on its motion\'s pins instead';
   local turns = motion != null && std.any([stage.kind == 'turn' for stage in motion]);
   assert !turns || std.length(motion) == 1 : id + ' turns, so its turn is its motion\'s only stage';
+  assert stop == null || (motion != null && !turns && std.objectHas(endStops, stop))
+         : id + ' ends a motion that is no turn at one of ' + std.join(' ', std.objectFields(endStops));
+  assert (indicates != null) == (stop == 'full_scale')
+         : id + ' moves to full_scale exactly when it shows a value, since a needle with no value to show is no needle';
   local weighed = std.isObject(massKg);
   assert !weighed || std.set([p.id for p in dimensions.pieces]) == std.objectFields(massKg.pieceMassKg)
          : id + ' is weighed by other pieces than it draws';
@@ -32,7 +45,9 @@ local part(id, family, massKg, dimensions, finish, anchors, exportMass='parts', 
     ],
     connections: [],
     anchors: { [name]: { part: 'body', solid: anchors[name][0], fraction: anchors[name][1] } for name in std.objectFields(anchors) },
-  } + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else motionStops } });
+  }
+  + (if motion == null then {} else { motion: { part: 'body', stages: motion, stops: if turns then turnStops else endStops[if stop == null then 'open' else stop] } })
+  + (if indicates == null then {} else { indicates: indicates });
 local towards = ['up', 'down', 'fore', 'rear', 'near', 'far'];
 local vehicleGrain = (import '../voxel-grains.libsonnet').classes.vehicle.grain;
 // The voxeliser's seam, in voxels (`SEAM_VOXELS` in tools/packages/thing-export/src/voxelize.ts), so a face the kit
@@ -232,19 +247,11 @@ local bounds(piece) =
   // recolour the scale apart from the needles.
   dial(name, face, y, z, r, inset, needles, reach=0.8, marks=null):
     local radius = r - inset;
-    local needleHalf = 0.004;
     [
       turned('bezel_' + name, 'bezel', 'x', annulus(radius, r, face - 0.008, face), [0, y, z]),
       turned('face_' + name, 'dial', 'x', disc(radius, face - 0.004, face), [0, y, z]),
     ] + [
-      local at = [std.cos(needle[1]), std.sin(needle[1])];
-      local tip = reach * radius;
-      xPrism('needle_' + needle[0], 'needle', [
-        [y + needleHalf * at[1], z - needleHalf * at[0]],
-        [y + tip * at[0] + needleHalf * at[1], z + tip * at[1] - needleHalf * at[0]],
-        [y + tip * at[0] - needleHalf * at[1], z + tip * at[1] + needleHalf * at[0]],
-        [y - needleHalf * at[1], z + needleHalf * at[0]],
-      ], [face - 0.008, face - 0.004])
+      self.needle(needle[0], face, y, z, radius, needle[1], reach)
       for needle in needles
     ] + (
       if marks == null then [] else [
@@ -255,6 +262,19 @@ local bounds(piece) =
         for i in std.range(0, std.length(marks.angles) - 1)
       ]
     ),
+  // A dial's needle `name`, pivoting at (y, z) over a face of radius `radius` whose front is at x `face`, at `angle`
+  // as `dial` measures it and reaching `reach` of the radius. A needle that moves is its own part, drawn by this at its
+  // rest over a dial drawn with no needle of its own.
+  needle(name, face, y, z, radius, angle, reach=0.8):
+    local half = 0.004;
+    local at = [std.cos(angle), std.sin(angle)];
+    local tip = reach * radius;
+    xPrism('needle_' + name, 'needle', [
+      [y + half * at[1], z - half * at[0]],
+      [y + tip * at[0] + half * at[1], z + tip * at[1] - half * at[0]],
+      [y + tip * at[0] - half * at[1], z + tip * at[1] + half * at[0]],
+      [y - half * at[1], z + half * at[0]],
+    ], [face - 0.008, face - 0.004]),
   // The plane through three (x, y, z) points as a cut that keeps the side holding `inside`, so an armour plate is
   // authored by its corners rather than by a normal worked out by hand.
   plate(a, b, c, inside):
@@ -319,7 +339,7 @@ local bounds(piece) =
     ],
   // The x of a fork raked back from its axle at (axle, hub), `rake` m for each metre it rises.
   forkX(axle, hub, rake): function(y) axle - (y - hub) * rake,
-  compound(id, massKg, pieces, finish, anchors={}, motion=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion),
+  compound(id, massKg, pieces, finish, anchors={}, motion=null, stop=null, indicates=null): part(id, 'compound', massKg, { pieces: pieces }, finish, anchors, motion=motion, stop=stop, indicates=indicates),
   // A part weighed by its pieces that also carries `kg` of declared ballast, mass its vehicle's reference has that no
   // drawn geometry or matching-scope part yet weighs. Every vehicle that carries ballast needs its own owner ruling,
   // the `decision` named here, as it is an exception to weighing from geometry. The ballast is spread over the pieces
@@ -393,6 +413,15 @@ local bounds(piece) =
       assert std.isNumber(travel) && travel > 0 : 'a slide travels a positive distance';
       assert std.isBoolean(stow) : 'a slide stows or it does not';
       [{ kind: 'slide', toward: toward, travel: travel } + (if stow then { stow: true } else {})],
+    // A sweep past a hinge's half turn about one pivot, as a needle's across its dial: equal hinges on the same pins,
+    // which share the clock by their angles and so turn at one pace as one hinge would. A hinge is held to half a turn
+    // so a part never opens through its carrier, which a part turning in place over its dial never could, and a sweep
+    // is held to one turn, past which it would pass its own rest.
+    sweep(pins, toward, degrees):
+      assert std.isArray(pins) && std.length(pins) > 0 : 'a sweep turns on one set of pins';
+      assert std.isNumber(degrees) && degrees > 0 && degrees <= 360 : 'a sweep turns more than 0 and at most 360 degrees';
+      local hinges = std.ceil(degrees / 180);
+      std.flattenArrays([self.hinge(pins, toward, degrees / hinges) for _ in std.range(1, hinges)]),
     turn(pins, turns):
       assert std.isArray(pins) && std.length(pins) > 0 : 'a turn needs its pins';
       // The cap is `TURN_LIMIT` in tools/packages/motion/src/motion.ts, which the build holds a row to as well.

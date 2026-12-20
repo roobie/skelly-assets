@@ -160,7 +160,7 @@ export function proposeFix(pieces, vehicle, siteId) {
     const report = reportOf(adjust, false);
     return failing(report) ? null : { entries: wornBy(report).filter((message) => !known.has(message)) };
   };
-  const [stage, ...rest] = motionAtSite(adjustedMotion(motion, {}, task.forward, grain), site, AUTHORED_LATERAL).stages;
+  const [stage, ...rest] = motionAtSite(adjustedMotion(motion, {}, task.forward), site, AUTHORED_LATERAL).stages;
   if (stage === undefined) throw new Error(`${part} has a motion with no stage`);
   let reachable = start.clear;
   if (rest.length > 0) return { status: 'none', clear: start.clear, reachable };
@@ -174,7 +174,7 @@ export function proposeFix(pieces, vehicle, siteId) {
     for (const offset of candidatesOf(site, stage.axis, grain)) {
       const adjust = { offset: flip(offset) };
       try {
-        adjustedMotion(motion, adjust, task.forward, grain);
+        adjustedMotion(motion, adjust, task.forward);
       } catch {
         continue; // the build would refuse these pins: a line through the part's middle carries it no way
       }

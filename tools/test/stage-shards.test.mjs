@@ -89,6 +89,7 @@ const pin = (id, z) => ({
 /** @type {PartMotion} */
 const lid = {
   pieces: [box('skin', [0, 0, -0.5], [1, GRAIN, 0.5]), pin('pin_a', 0.5), pin('pin_b', -0.5)],
+  grain: GRAIN,
   stages: [{ kind: 'hinge', pins: ['pin_a', 'pin_b'], open: 90, toward: 'up' }],
   stops,
 };

@@ -34,6 +34,31 @@ describe('neutral model envelope', () => {
     expect(ballasted(0, 101.1, 169.1)).toBe(false);
   });
 
+  it('accepts what a part shows only in a unit its dials print and over a scale from clock 0 to 1 that rises', () => {
+    const shows = (indicates: unknown) => safeParse(NeutralModelSchema, { ...model, indicates }).success;
+    const scale = [
+      { value: 0, clock: 0 },
+      { value: 20, clock: 0.25 },
+      { value: 120, clock: 1 },
+    ];
+    expect(shows({ quantity: 'speed', unit: 'km/h', scale })).toBe(true);
+    expect(shows({ quantity: 'speed', unit: 'm/s', scale })).toBe(false);
+    expect(shows({ quantity: 'pressure', unit: 'km/h', scale })).toBe(false);
+    expect(shows({ quantity: 'speed', unit: 'km/h', scale: scale.slice(0, 1) })).toBe(false);
+    expect(shows({ quantity: 'speed', unit: 'km/h', scale: scale.slice(0, 2) })).toBe(false);
+    expect(shows({ quantity: 'speed', unit: 'km/h', scale: [...scale].reverse() })).toBe(false);
+    expect(
+      shows({
+        quantity: 'speed',
+        unit: 'km/h',
+        scale: [
+          { value: 0, clock: 0 },
+          { value: 120, clock: 1.5 },
+        ],
+      }),
+    ).toBe(false);
+  });
+
   it('rejects pack blocks that would replace a neutral field', () => {
     expect(() => modelSchema({ grip: optional(string()) })).toThrow();
   });

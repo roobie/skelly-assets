@@ -21,9 +21,12 @@ A part row declares its motion beside its anchors, and the build exports it on t
 `tools/packages/thing-core/src/schema.ts`, `MotionSchema`. Consumers play that record and invent no motion of their
 own. The record's type and the math that poses and reflects it live in `tools/packages/motion/src/motion.ts`, which
 imports nothing, so the vehicle, gun and showcase code share one implementation instead of each carrying its own.
-Its stops name clock positions, rest and open for every vehicle part that opens or slides, and rest and its two locks
-for one that turns (`docs/decisions/0026-turn-motion.md`), so a consumer asks for a named place on the clock and not a
-number.
+Its stops name clock positions, so a consumer asks for a named place on the clock and not a number: rest and open for
+every vehicle part that opens or slides, rest and its two locks for one that turns (`docs/decisions/0026-turn-motion.md`),
+and for a control that moves one way and never opens, rest and the place its travel ends, such as a pedal's pressed or a
+needle's full scale (`docs/decisions/0029-indicated-value.md`). Open is kept for what a player opens, since a game reads
+a part with that stop as one it can open and looks for what it opens; the kit writes each set, as no row authors stops
+(`models/vehicles/kit.libsonnet`, `endStops`).
 
 - **The axis is drawn, never written.** A hinge names the pins it turns on, pieces drawn on the part, and the axis is
   derived from their authored shape, not their voxels, so voxel snapping changes how a pin looks but never where the
@@ -48,7 +51,9 @@ number.
 - **A motion is a sequence of rigid stages.** Each stage is a hinge, a slide or a turn, so a plug door is a slide out
   then a slide along, with no new kind for each mechanism, which would each need its own schema, sense rule, check and
   reader. A turn, which spins a part both ways about an axis, is the one kind those two cannot make, and it is
-  its motion's only stage (`docs/decisions/0026-turn-motion.md`). Every stage is given in the part's rest frame and the first carries the rest, so a consumer nests one group
+  its motion's only stage (`docs/decisions/0026-turn-motion.md`). A part that turns one way about one pivot further than
+  a hinge's half turn, as a needle sweeps its dial, has equal hinges on the same pins, which share the clock evenly and
+  so keep one pace; see `models/vehicles/kit.libsonnet`, `motion.sweep`. Every stage is given in the part's rest frame and the first carries the rest, so a consumer nests one group
   per stage, the first outermost, and the build never poses pins through earlier stages; see
   `tools/packages/motion/src/motion.ts`, `posePoint`.
 - **The clock is shared by distance.** Stages run one after another on one clock from rest to stop, and the build
