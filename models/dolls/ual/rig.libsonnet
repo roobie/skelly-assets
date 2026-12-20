@@ -7,7 +7,8 @@
 // and the toes.
 local joints = import 'models/dolls/joints.libsonnet';
 local skeleton = import 'models/dolls/ual/skeleton.libsonnet';
-local hand = (import 'models/dolls/ual/measures.libsonnet').hand;
+local measures = import 'models/dolls/ual/measures.libsonnet';
+local hand = measures.hand;
 // A node's rest turn, the skeleton's, in the model's axes; a sided bone's per side, as UAL's right side is no mirror
 // image of its left in its node's turns.
 local node(name) = { nodeRotation: skeleton.rotation(name) };
@@ -52,6 +53,7 @@ local thumbBones = {
   root: 'pelvis',
   reference: 'left',
   skeleton: skeleton.bones,
+  eye: { bone: 'Head', at: measures.bust.eye },
   bones: {
     pelvis: trunk('pelvis', 'pelvis', null, joints.pelvis),
     spine_01: trunk('spine_01', 'spine_01', 'pelvis', spineThird),

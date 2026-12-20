@@ -16,6 +16,7 @@ import {
   applyPoint,
   boneTransforms,
   boundBox,
+  composed,
   length,
   mulMM,
   mulMV,
@@ -239,15 +240,17 @@ const paired = (a, b) => {
  */
 const inner = (a, b) => paired(a, b).reduce((sum, [x, y]) => sum + x * y, 0);
 /**
- * The weapon as a clip's held `seat` stands it on the leading hand in `posed`: its file carried into the root frame,
- * turned to its held axes, then by the seat's turn.
+ * The weapon as a clip's held `seat` stands it on the leading hand's joint node in `posed`: its file carried into the
+ * root frame, turned to its held axes, then by the seat's turn. The node rests at the bone's head, turned by its
+ * node.rotation, and the bone's transform carries it from there.
  * @param {HeldSeat} seat
  * @param {Pick<Weapon, 'held' | 'at'>} weapon
  * @param {Posed} posed
  * @returns {Transform}
  */
 const seatedWeapon = (seat, weapon, posed) => {
-  const hand = transformOf(posed, seat.bone),
+  const { head, node } = boneIn(rig, seat.bone);
+  const hand = composed(transformOf(posed, seat.bone), { r: quatToMat3(node.rotation), t: head }),
     turn = quatToMat3(seat.turn);
   return {
     r: [hand.r, turn, weapon.held].reduce(mulMM),

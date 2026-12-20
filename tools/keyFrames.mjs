@@ -253,7 +253,10 @@ const share = (angle, limitsA, limitsB, fromA = 0, fromB = 0) => {
  * @returns {Look}
  */
 export function lookAt(rig, angles, target, { tilt = 0, jut = 0, lean = 0 } = {}) {
-  if (rig.eye?.bone !== 'head') throw new Error('rig: a look aims the eyes of a head, and this doll has none');
+  if (rig.eye?.bone !== 'head')
+    throw new Error(
+      `rig: a look aims an eye on a bone named head, and this doll's eye is ${rig.eye ? `on ${rig.eye.bone}` : 'missing'}`,
+    );
   const eyeAt = rig.eye.at;
   const { limits: neckLimits } = boneIn(rig, 'neck');
   const { limits: headLimits, head: headJoint } = boneIn(rig, 'head');

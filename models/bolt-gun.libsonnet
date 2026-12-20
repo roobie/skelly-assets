@@ -4,7 +4,7 @@ local box = h.box;
 // The body the bolt guns share: a bevelled slab receiver, the pistol grip and trigger group, the skeleton stock, the
 // energy guns' power cell, the paints and the row around them. One source keeps the guns one family, so a change to
 // the shared body reaches all of them; each gun's file keeps only what sets it apart. Laid out with the muzzle at +x,
-// the axis the gun's row names as its `forward`.
+// the axis the bolt guns name once in this shared body, where a row-level `forward` would be legacy.
 {
   // Where the receiver's back meets the stock.
   joint: -0.18,
