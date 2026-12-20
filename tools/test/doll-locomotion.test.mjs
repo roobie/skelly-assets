@@ -14,6 +14,7 @@ import { gaitAngles, walkAngles } from '../gait.mjs';
 import { boneIn, posedAt } from '../keyFrames.mjs';
 import { exportLocomotion, locomotionClips, locomotionProblems, readLocomotion } from '../locomotion.mjs';
 import { dollTree, repo } from './doll-tree.mjs';
+import { ARM_DEGREES_PER_SECOND, seam } from './swing.mjs';
 import { assertUnitRotations } from './unitRotations.mjs';
 
 // The doll alone, so the gait is checked on the legs it ships with, and every other doll's parts for the rig export.
@@ -274,24 +275,6 @@ test('the jump crouches before take-off, the land drops the hips, and each landi
 });
 
 /**
- * The largest difference of any joint's angles among `bones` (every joint if none), in degrees, between two frames,
- * and the joint.
- * @param {Frame} a
- * @param {Frame} b
- * @param {readonly string[]} [bones]
- */
-const seam = (a, b, bones) => {
-  const [x, y] = [frameAngles(rig, a), frameAngles(rig, b)];
-  let worst = { degrees: 0, bone: '' };
-  for (const bone of bones ?? new Set([...Object.keys(x), ...Object.keys(y)])) {
-    const [p, q] = [x[bone] ?? [0, 0, 0], y[bone] ?? [0, 0, 0]];
-    const degrees = Math.max(...p.map((angle, i) => Math.abs(angle - (q[i] ?? 0))));
-    if (degrees > worst.degrees) worst = { degrees, bone };
-  }
-  return worst;
-};
-
-/**
  * Frame `frame` of clip `clip`.
  * @param {{ clip: string; frame: number }} of
  */
@@ -311,7 +294,7 @@ test('a keyed clip starts in the frame it comes from and ends in the frame it go
     for (const { at, frame, other } of ends) {
       const theirs = frameOf(other);
       assert.ok(frame, `${name} has no frames`);
-      const { degrees, bone } = seam(frame, theirs);
+      const { degrees, bone } = seam(rig, frame, theirs);
       const named = `${other.clip}[${other.frame}]`;
       assert.ok(degrees < 0.01, `${name}'s ${at} frame is ${degrees}° off ${named} at ${bone}`);
       assert.ok(
@@ -331,14 +314,11 @@ test('a landing taken from any frame of the fall starts within a small turn of e
     const [first] = posedClip(name).frames;
     assert.ok(first, `${name} has no frames`);
     fall.frames.forEach((frame, k) => {
-      const { degrees, bone } = seam(frame, first);
+      const { degrees, bone } = seam(rig, frame, first);
       assert.ok(degrees < HANDOVER_DEGREES, `${name} entered from fall frame ${k} turns ${bone} ${degrees}°`);
     });
   }
 });
-
-// A hand swung faster than this, two turns a second, reads as a snap rather than a swing.
-const ARM_DEGREES_PER_SECOND = 600;
 
 test('the keyed clips swing the arms no faster than a swing reads', () => {
   const arms = [...gait.bones.arms, ...gait.bones.elbows];
@@ -347,7 +327,7 @@ test('the keyed clips swing the arms no faster than a swing reads', () => {
     frames.slice(1).forEach((frame, k) => {
       const before = frames[k];
       assert.ok(before, `${name} frame ${k}`);
-      const { degrees, bone } = seam(before, frame, arms);
+      const { degrees, bone } = seam(rig, before, frame, arms);
       const speed = degrees * gait.framesPerSecond;
       assert.ok(speed <= ARM_DEGREES_PER_SECOND, `${name} frame ${k + 1}: ${bone} swings at ${speed}°/s`);
     });

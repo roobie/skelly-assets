@@ -33,6 +33,7 @@ import { walkLoop } from '../gait.mjs';
 import { boneIn, poseJson, shoulderOf } from '../keyFrames.mjs';
 import { outputPath } from '../layout.mjs';
 import { locomotionClips, readLocomotion } from '../locomotion.mjs';
+import { IDENTITY } from '../packages/construct/src/foundation/math.ts';
 import { partMotions, pressCheckPoses } from '../press-check.mjs';
 import {
   bakeClass,
@@ -58,8 +59,11 @@ import {
   wieldWeapons,
   writeWieldFiles,
 } from '../wields.mjs';
+import { boxes } from './boxes.mjs';
 import { dollTree, heldThings, repo, WEAR } from './doll-tree.mjs';
 import { assertHermetic } from './hermetic.mjs';
+import { itemAt, present } from './itemAt.mjs';
+import { ARM_DEGREES_PER_SECOND, seam } from './swing.mjs';
 import { assertUnitRotations } from './unitRotations.mjs';
 
 // One garment dresses the doll, for the body a held gun must stand clear of.
@@ -190,6 +194,22 @@ const reachOf = ({ reach }) => {
   return reach;
 };
 /**
+ * The hand the bare-handed strike `name` of the class `kind` strikes with: the one its hit key carries farthest from
+ * the guard.
+ * @param {Readonly<Record<string, KeyPose>>} poses
+ * @param {string} kind
+ * @param {string} name
+ */
+const strikingHand = (poses, kind, name) => {
+  const hitReach = reachOf(lookup(poses, `${kind}_strike_${name}-hit`, 'pose')),
+    guardReach = reachOf(lookup(poses, `${kind}_stance_guard`, 'pose'));
+  /** @param {string} id */
+  const travel = (id) => length(sub(lookup(hitReach, id, 'reach').target, lookup(guardReach, id, 'reach').target));
+  const [hand] = Object.keys(hitReach).sort((a, b) => travel(b) - travel(a));
+  assert.ok(hand !== undefined, 'the hit reaches with no hand');
+  return hand;
+};
+/**
  * The class a stance's or strike's clip is of, by its name.
  * @param {string} name
  * @param {'stance' | 'strike'} action
@@ -238,10 +258,18 @@ const seatedWeapon = (seat, weapon, posed) => {
   };
 };
 // Baking every wield takes most of a minute, so the default run bakes one strike of a class whose second hand takes the
-// weapon again in every frame, the path a one-hand strike never walks; ASSETS_SWEEPS=1 bakes them all, as the build
-// does when it refuses any frame `wieldProblems` finds.
+// weapon again in every frame, the path a one-hand strike never walks, and the bare-handed classes, which hold nothing
+// to bake against and whose block work a game times by its clips; ASSETS_SWEEPS=1 bakes them all, as the build does
+// when it refuses any frame `wieldProblems` finds.
 const twoHandedClass = Object.entries(wields.classes).find(
   ([, { weapon }]) => Object.keys(weapon?.hands ?? {}).length > 1,
+);
+const bareClasses = Object.fromEntries(Object.entries(wields.classes).filter(([, { weapon }]) => !weapon));
+// The bare-handed classes' key poses, for the hand each strike strikes with and where its hit lands.
+const barePoses = wieldPoses(
+  rig,
+  { ...wields, classes: bareClasses },
+  mapValues(bareClasses, () => ({})),
 );
 assert.ok(twoHandedClass, 'no wield class holds a weapon in two hands');
 const [twoHanded, cls] = twoHandedClass;
@@ -261,6 +289,7 @@ const baking = process.env.ASSETS_SWEEPS
           strikes: { [strike]: lookup(strikeSpecs, strike, 'strike') },
           walks: {},
         },
+        ...stillsOf({ ...wields, classes: bareClasses }).classes,
       },
     };
 /** @type {Baked | undefined} */
@@ -468,25 +497,14 @@ test("every baked strike's hit falls within a frame of where its striking end re
 test('a bare-handed strike lands its fist ahead of the shoulders, between them and ahead of its own elbow', () => {
   // The target stands ahead of the figure: a fist landing out to the side misses it, and one level with its elbow lands
   // an elbow strike.
-  const bare = Object.entries(wields.classes).filter(([, { weapon }]) => !weapon);
+  const bare = Object.entries(bareClasses);
   assert.ok(bare.length > 0);
-  const bareClasses = Object.fromEntries(bare);
-  const poses = wieldPoses(
-    rig,
-    { ...wields, classes: bareClasses },
-    mapValues(bareClasses, () => ({})),
-  );
   for (const [kind, { strikes: all }] of bare) {
     assert.ok(all, `${kind} has no strikes`);
-    const guardReach = reachOf(lookup(poses, `${kind}_stance_guard`, 'pose'));
     for (const name of Object.keys(all)) {
-      const hit = lookup(poses, `${kind}_strike_${name}-hit`, 'pose');
+      const hit = lookup(barePoses, `${kind}_strike_${name}-hit`, 'pose');
       const hitReach = reachOf(hit);
-      /** @param {string} id */
-      const travel = (id) => length(sub(lookup(hitReach, id, 'reach').target, lookup(guardReach, id, 'reach').target));
-      // The striking hand is the one the hit carries farthest from the guard.
-      const [hand] = Object.keys(hitReach).sort((a, b) => travel(b) - travel(a));
-      assert.ok(hand !== undefined, `${kind} ${name}: the hit reaches with no hand`);
+      const hand = strikingHand(barePoses, kind, name);
       const posed = boneTransforms(rig.bones, decodeFrame(compilePose(rig, hit).frame));
       /**
        * @param {string} id
@@ -513,6 +531,97 @@ test('a bare-handed strike lands its fist ahead of the shoulders, between them a
         `${kind} ${name}: the fist lands ${(elbow[2] - fist[2]).toFixed(2)} m behind its elbow`,
       );
     }
+  }
+});
+
+// How far into a block a part only touching it may stand, and how near the block the hit brings the fist.
+const CONTACT = 0.002;
+// How far off a block its depth is measured; a part farther off stands clear of it.
+const BLOCK_REACH = 0.1;
+// Every part of the body, as the vertices of its mesh in its bone's frame: a part reaching into a block through one of
+// its faces reaches deepest at one of them. The legs stand as the guard's do, close behind the block, so they are
+// probed with the arms.
+const bodyParts = rest.body.map(({ bone, mesh }) => ({
+  bone,
+  points: Array.from({ length: mesh.positions.length / 3 }, (_, i) => pointAt(mesh.positions, 3 * i)),
+}));
+
+test('a bare fist meets the top of the block its strike works at the hit, no part of the body enters the block, and no arm swings faster than a swing reads outside the blow', () => {
+  // A game sets the block or breaks it at the hit, so the fist meets it in the frame played there; a part within a
+  // block the game shows reads as buried. A fist setting the block slows to rest on it; one breaking it is driven down
+  // onto it, the one swing let snap.
+  const { clips } = bakedWields();
+  const arms = [...gait.bones.arms, ...gait.bones.elbows];
+  const worked = Object.entries(bareClasses).flatMap(([kind, { strikes: all }]) =>
+    Object.entries(all ?? {}).flatMap(([name, { block }]) => (block ? [{ kind, name, block }] : [])),
+  );
+  assert.ok(worked.length > 0, 'no bare-handed strike works a block');
+  for (const { kind, name, block } of worked) {
+    const clip = lookup(clips, `${kind}_strike_${name}`, 'clip');
+    const named = `${kind} ${name}`;
+    const { frames } = clip;
+    const durationSimSeconds = present(clip.durationSimSeconds, `${named}'s duration`),
+      hitAtSimSeconds = present(clip.hitAtSimSeconds, `${named}'s hit`);
+    const step = durationSimSeconds / (frames.length - 1);
+    const k = Math.round(hitAtSimSeconds / step);
+    assert.ok(Math.abs(hitAtSimSeconds / step - k) < 1e-9, `${named}: the hit falls between frames`);
+    const posed = frames.map((frame) => boneTransforms(rig.bones, decodeFrame(frame)));
+    const solid = posedSolid(boxes([block.min, block.max]), IDENTITY);
+    // How far the body stands off the block in each frame, and the point of it nearest the block.
+    const gaps = posed.map((p, f) => {
+      let nearest = { depth: Infinity, bone: '', at: /** @type {Vec3} */ ([0, 0, 0]) };
+      for (const { bone, points } of bodyParts) {
+        const t = transformOf(p, bone);
+        for (const local of points) {
+          const at = applyPoint(t, local);
+          const depth = signedDepth(solid, at, BLOCK_REACH);
+          if (depth < nearest.depth) nearest = { depth, bone, at };
+        }
+      }
+      assert.ok(
+        nearest.depth >= -CONTACT,
+        `${named} frame ${f}: the ${nearest.bone} stands ${(-nearest.depth * 1000).toFixed(1)} mm into the block`,
+      );
+      return nearest;
+    });
+    const hit = itemAt(gaps, k);
+    assert.ok(
+      hit.depth <= CONTACT,
+      `${named}: at the hit the body stands ${(hit.depth * 1000).toFixed(1)} mm off the block`,
+    );
+    assert.ok(hit.at[1] >= block.max[1] - CONTACT, `${named}: at the hit the ${hit.bone} meets the block's side`);
+    gaps.forEach(({ depth }, f) =>
+      assert.ok(f === k || depth > hit.depth, `${named}: frame ${f} comes nearer the block than the hit`),
+    );
+    const hand = strikingHand(barePoses, kind, name);
+    /** @param {number} f */
+    const knuckles = (f) => applyPoint(transformOf(itemAt(posed, f), hand), boneIn(rig, hand).tail);
+    /**
+     * @param {number} f
+     * @returns {Vec3}
+     */
+    const velocity = (f) => scale(sub(knuckles(f), knuckles(f - 1)), 1 / step);
+    const landing = velocity(k);
+    const [vx, vy, vz] = landing;
+    if (block.landing === 'blow')
+      assert.ok(-vy > 2 * Math.hypot(vx, vz), `${named}: the fist lands at ${landing} m/s, not down`);
+    else {
+      const fastest = Math.max(...frames.slice(1).map((_, f) => length(velocity(f + 1))));
+      assert.ok(length(landing) < fastest / 10, `${named}: the fist sets the block at ${landing} m/s, still moving`);
+    }
+    // A blow runs from the end of its wind-up through the frame after the hit, where the fist rebounds.
+    const windup = present(
+      clip.phases?.find(({ phase }) => phase === 'windup'),
+      `${named}'s wind-up`,
+    );
+    /** @param {number} f */
+    const inBlow = (f) => block.landing === 'blow' && f * step > windup.endsAtSimSeconds && f <= k + 1;
+    frames.slice(1).forEach((frame, i) => {
+      if (inBlow(i + 1)) return;
+      const { degrees, bone } = seam(rig, itemAt(frames, i), frame, arms);
+      const speed = degrees / step;
+      assert.ok(speed <= ARM_DEGREES_PER_SECOND, `${named} frame ${i + 1}: ${bone} swings at ${speed}°/s`);
+    });
   }
 });
 
