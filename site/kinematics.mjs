@@ -345,6 +345,19 @@ export const applyPoint = ({ r, t }, p) => add(mulMV(r, p), t);
  */
 export const composed = (a, b) => ({ r: mulMM(a.r, b.r), t: applyPoint(a, b.t) });
 
+// What carries a place at rest from the model's frame into a bone's node frame: the frame of the joint node a game builds
+// for the bone and a clip turns, its origin the bone's head and its axes the node's rest rotation. A field a game applies
+// under the node is given in it, since a node turned off the model's axes does not share them.
+/**
+ * @param {Vec3} head
+ * @param {Quat} nodeRotation
+ * @returns {Transform}
+ */
+export const intoNode = (head, nodeRotation) => {
+  const r = transpose(quatToMat3(nodeRotation));
+  return { r, t: scale(mulMV(r, head), -1) };
+};
+
 // A bound part's box where it is exact, with the rest placing that carries it into the rig frame: a part boxed off the
 // rig's axes (tools/dollRig.mjs, `bind.bound`) is boxed before its turn swings it about a point, as its box turned
 // would be a looser one at any angle but a quarter turn.

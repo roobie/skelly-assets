@@ -25,6 +25,7 @@ import { dollRig, eyeInNode, restMeshes } from '../dollRig.mjs';
 import { dollOf, pointAt, wornSites } from '../dress.mjs';
 import { lookAt } from '../keyFrames.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
+import { heldSeat } from '../wieldBake.mjs';
 import { itemAt, withId } from './itemAt.mjs';
 import { box, boxPart, copiesOf, viewOf } from './toyDoll.mjs';
 import { closeVector } from './vectors.mjs';
@@ -299,12 +300,12 @@ test("a doll measured off a skeleton seats each part on its bone's head and rest
 test('the eye is seated in the node frame of its bone, and refused on a bone the rig lacks', () => {
   const { eye } = rig;
   assert.ok(eye, 'the toy rig has an eye');
-  const { node } = lookup(Object.fromEntries(rig.bones.map((bone) => [bone.id, bone])), eye.bone, 'rig bone');
-  const seated = eyeInNode(eye, node.rotation);
+  const on = bone(eye.bone);
+  const seated = eyeInNode(eye, on);
   assert.equal(seated.bone, 'spine');
   // The spine's node rests 20 degrees about x, so the authored [0, 0.5, 0] along the model's axes is turned back by it.
   closeVector(seated.at, [0, 0.5 * Math.cos(Math.PI / 9), -0.5 * Math.sin(Math.PI / 9)], 'the node-frame eye', 1e-4);
-  closeVector(mulMV(quatToMat3(node.rotation), seated.at), eye.at, 'the eye turned back', 1e-4);
+  closeVector(mulMV(quatToMat3(on.node.rotation), seated.at), eye.at, 'the eye turned back', 1e-4);
   assert.throws(
     () => dollRig(doll, { ...dressing, rig: { ...rigContent, eye: { bone: 'head', at: [0, 0, 0] } } }),
     /the eye is on head, which is no bone/,
@@ -575,6 +576,27 @@ test('a worn piece is seated on the turned arm by the arm bone alone', () => {
   const [r, l] = pairOf(rest.pieces.map(({ mesh }) => firstPoint(mesh)));
   close(l, mirrorX(r));
 });
+
+for (const [name, pose] of Object.entries(POSES)) {
+  test(`a held seat stands a weapon on a rest-turned node where its rest model frame seat stands it, ${name}`, () => {
+    const transforms = boneTransforms(rig.bones, pose);
+    // A weapon's grip point and held axes in its file, and where the bake seats that file in the bone's rest model frame.
+    const weapon = { at: /** @type {Vec3} */ ([0.01, 0.02, -0.1]), held: rotAxis([0, 1, 0], 90) };
+    /** @type {Transform} */
+    const seat = { r: rotAxis([1, 2, 3], 40), t: [0.05, -0.35, 0.1] };
+    for (const id of ['fore.R', 'fore.L']) {
+      const held = heldSeat(rig, seat, weapon, id);
+      const turn = mulMM(quatToMat3(held.turn), weapon.held);
+      for (const [i, q] of POINTS.entries()) {
+        close(
+          applyPoint(nodeWorld(id, pose), add(mulMV(turn, sub(q, weapon.at)), held.at)),
+          applyPoint(valueFor(transforms, id, 'bone transform'), applyPoint(seat, q)),
+          `${id} weapon point ${i}`,
+        );
+      }
+    }
+  });
+}
 
 // ---- the mirror image of a turn, for any turn and either side as the rig's reference ----
 

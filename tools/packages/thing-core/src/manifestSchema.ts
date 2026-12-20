@@ -111,7 +111,9 @@ const CutSchema = pipe(
     "gone when it is cut, given by their top-most ones; index its pack's severed index, which holds every cut point's",
     'parts by mob type and bone, each with those cut points and its neutral model sidecar, so a game finds the item',
     'each cut leaves from the bone it severs and the cut points already gone below it, and no mass that already left',
-    "as another part is counted twice. Every variant of the type shares the type's parts.",
+    "as another part is counted twice. Every variant of the type shares the type's parts. A painted part's COLOR_0",
+    'holds its voxel shade clamped to 0..1, as glTF holds a vertex colour, and _SHADE the shade itself, which a',
+    'repainted part multiplies its finish by.',
   ),
 );
 
@@ -270,7 +272,8 @@ const DollSchema = strictObject({
       "off the model's (box), the quaternion that turns that frame into the model's (turn) and the point it turns",
       "about (about), so a reader of where the part's faces lie, as a hand closing on a haft, reads them there. The",
       "bone's frame is another thing, the joint-limit frame its pose angles are read in, which a game need not build.",
-      "A clip's held seat is given in the bone's rest model frame, not in the node.",
+      "eye, where present, is a point (at) in the named bone's node frame where a first-person camera sits. A",
+      "clip's held seat is given in its bone's node frame too.",
     ),
   ),
   models: pipe(
