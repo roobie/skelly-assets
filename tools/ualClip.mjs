@@ -6,7 +6,7 @@
 /** @import { Quat } from '../site/kinematics.mjs' */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { add, IDENTITY_M, mulMM, mulMV, quatToMat3, sub, transpose } from '../site/kinematics.mjs';
+import { add, composed, IDENTITY_M, intoNode, mulMM, mulMV, quatToMat3 } from '../site/kinematics.mjs';
 import { pointAt, quatAt } from './dress.mjs';
 import { glbAccessor, glbItem, glbJson } from './glb.mjs';
 import { GLB } from './ual-skeleton.mjs';
@@ -94,8 +94,7 @@ export function boneMoves(rig, nodes) {
     rig.bones.map(({ id, head, node }) => {
       const posed = nodes.get(id);
       if (!posed) throw new Error(`the UAL mannequin has no node ${id}`);
-      const r = mulMM(posed.r, transpose(quatToMat3(node.rotation)));
-      return [id, { r, t: sub(posed.t, mulMV(r, head)) }];
+      return [id, composed(posed, intoNode(head, node.rotation))];
     }),
   );
 }
