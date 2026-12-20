@@ -7,6 +7,71 @@ read_if:
 
 What each release changes for those who consume the assets. Each version's section is assembled from the change notes in `changes/`; see `changes/README.md`.
 
+## 0.22.0 - 2026-12-20
+
+### Breaking
+
+- The doll rig files no longer carry a top-level `frame: "model"`: their fields are in different frames, so no one
+  value was true of the file, and the manifest schema's doc of `rig` names each field's frame.
+- The trooper, power, heavy and plate kit helmets, the riot helmet and the tank crew helmet are drawn to hold the doll's head like the other helmets, and `models/head-meets.libsonnet`, which replaces `models/head-closures.libsonnet`, names every head piece drawn to hold the head and seated by its brow. The tank crew cap is 12.5% wider, the riot helmet 2.4% wider with its chin strap moved clear of the ear, and the trooper shell 2 mm taller; masses are unchanged.
+- A held clip's `held` seat in `motions/doll.melee.json` and `motions/doll.guns.json` is in its bone's node frame, as the
+  rig's `bind.rest` and `eye` are: `at` runs from the bone's head, and `at` and `turn` are turned by the node's inverse rest
+  rotation. The player's nodes rest unturned, so each `turn` is unchanged and each `at` moves by the hand's head, 33 cm.
+- `manifest.json` has a schema, `ManifestSchema` from `@skelly/thing-core/schema`, and a `formatVersion` (1); each field's meaning moved from `_doc` onto its description in the schema, and every release carries the schema as `manifest.schema.json` (JSON Schema, draft-07, structure only). `ModelPointSchema` (and so `UnitVectorSchema`) and a `display` or `label` `size` now refuse extra numbers instead of dropping them. Skelly's workspace install gains `@valibot/to-json-schema`, and `ajv` 8.20.0 with its four dependencies, so its lockfile changes when it moves its pin.
+- `tools/build.mjs` builds the complete tree, mobs and sounds included, and takes mob and sound ids beside model ids. `tools/build-all.mjs`, `tools/build_mobs.sh` and `npm run build` in `tools/` are gone, and `tools/mobs.mjs` and `tools/sounds.mjs` are no longer commands.
+- A mob's plain GLB is the rigged GLB without its skin: `COLOR_0` is RGB only, and what it packed into the colour's alpha
+  and into `TEXCOORD_1` to `TEXCOORD_5` has attributes of its own, so a glTF validator or a generic player reads it
+  correctly (it had no `TEXCOORD_0`, and an emissive above 1, as several mobs have, was an alpha outside 0..1).
+- A painted severed part's `COLOR_0` holds its voxel shade clamped to 0..1, as glTF requires of a vertex colour, and the
+  shade itself, which the light shades exceed, is in a new `_SHADE` attribute.
+- The clutch, brake and accelerator pedals of `military_cargo_truck` and `military_ambulance` move: each is its own part, `military_truck_clutch_pedal`, `military_truck_brake_pedal` and `military_truck_accelerator_pedal`, at the new sites `clutch_pedal` and `brake_pedal`, hanging from the dashboard, and `accelerator_pedal`, on the cab's floor. Each turns on one cross-shaft from `rest` to `pressed`, a stop of its own rather than `open`, since a pedal is no part a player opens; the pieces leave `military_truck_dashboard`, which weighs 27.5 kg (was 32). The speedometer's needle is its own part, `military_truck_speedometer_needle`, at the new site `speedometer_needle` on the instrument board: it sweeps from `rest` to `full_scale`, and its model entry's new `indicates` field says it shows speed in km/h over its dial's scale, and `indicatedClock` in `@skelly/motion/indication` gives the clock that shows a speed (`docs/decisions/0029-indicated-value.md`). Its piece leaves `military_truck_instruments`, which weighs 2.996 kg (was 3) and whose speedometer is now a dial without a needle.
+
+### Upgrading from 0.21.0
+
+- Stop reading the top-level `frame` of `motions/doll.rig.json` and `dolls/ual.rig.json`, and drop it from any schema
+  that requires it, as https://github.com/roobie/skelly, `packages/engine/src/core/schema/wieldMotions.ts`,
+  `DollRigSchema` does; each field's doc names its frame.
+
+`motions/doll.rig.json` 57,650 to 57,634 bytes, `dolls/ual.rig.json` 62,902 to 62,886 bytes.
+- Seat each head piece whose sidecar carries a `brow` anchor by that anchor at the bust's `brow` anchor.
+- held.at is now relative to the bone's head in its node frame: seat a held weapon under the bone's joint node by `at`
+  and `turn`, no longer from the model's origin.
+
+`motions/doll.melee.json` 1,680,352 to 1,680,317 bytes, `motions/doll.guns.json` 1,511,437 to 1,511,389 bytes.
+- Validate the manifest with `ManifestSchema`, or with `manifest.schema.json` from the release, or compare its `formatVersion` to `MANIFEST_FORMAT_VERSION` from `@skelly/thing-core/schema` (1 for this release), rather than reading `_doc`; refuse a manifest of a version you do not know.
+- Check any data you validate with `ModelPointSchema`, or a `display` or `label` you validate with the model schema, for a point of more than three numbers or a `size` of more than two; both are now refused.
+
+`manifest.json` is about 9.4 kB smaller (4,618,528 to 4,609,132 bytes); a release gains one file, `manifest.schema.json`, 33,089 bytes beside the archives.
+- Replace `tools/build-all.mjs` and `npm run build` in `tools/` with `node tools/build.mjs`.
+- Replace `tools/build_mobs.sh` with `tools/build_models.sh`, which with no ids builds the whole tree, mobs included, or with ids only those rows; give `--out <dir>` to build elsewhere.
+- Stop running `tools/mobs.mjs` and `tools/sounds.mjs`; `node tools/build.mjs <id>` builds a single mob or sound.
+- Read a plain actor GLB's emissive from `_EMISSIVE`, no longer from the alpha of `COLOR_0`.
+- Read its bone and neighbour bone from `_BONE` (was `TEXCOORD_1`), its crowd emission from `_CROWD_EMISSION` (was
+  `TEXCOORD_2`), a fused mass's cell from `_CELL` (was `TEXCOORD_3`), a painted body's paint from `_PAINT` (was
+  `TEXCOORD_4`) and a dressable body's wear region from `_WEAR_REGION` (was `TEXCOORD_5`). In three.js they arrive
+  lower-cased, as `_bone` and so on.
+- Multiply a repainted severed part's finish by `_SHADE` instead of `COLOR_0`, as you do a painted actor's shade in
+  `_PAINT`; the attribute is on the primitives whose material has `extras.paintable`. In three.js it arrives as
+  `_shade`.
+- Give the new sites their supports wherever you name the military truck's sites, such as https://github.com/roobie/skelly, `packages/mods/skelly.ground-vehicles/military-truck.jsonnet`, `cargoTruckSupports`: `clutch_pedal` and `brake_pedal` on `dashboard`, `accelerator_pedal` on `cab`, and `speedometer_needle` on `instruments`.
+- Import the four new parts' model entries with the truck's others, and add a part row for each to the truck's parts list, in the same file beside `military_truck_steering_wheel`.
+
+The Ural-4320's top speed is 82 km/h ([Wikipedia](https://en.wikipedia.org/wiki/Ural-4320)), so the dial reads past it; the dial's 0 to 120 km/h, its even scale and its 270° sweep are estimates, as are the pedals' travels (clutch 30°, brake 25°, accelerator 15°) and masses (2 kg each for clutch and brake, 0.5 kg for the accelerator, taken from the dashboard's, and 0.004 kg for the needle, taken from the instruments'), since no source found gives the Ural's.
+
+### Added
+
+- `tools/consumerPaths.mjs` lists the source paths a consumer may import or hash; a test holds each one, and moving one needs a change note.
+- The doll can leave the ground: `doll.locomotion.json` gains `jump` (a crouch and push-off from the stand, off the ground 0.13 s in) and `run_jump_left` and `run_jump_right` (a drive off the run's planted left or right foot, off the ground 0.13 s in, so a running figure waits at most half a stride to jump), all into `fall` (a 1.2 s loop in the air, arms out and legs drawn up), and `land` (the knees and hips giving and coming back up to the stand) and `run_land` (meeting the ground in stride, back into the run), both from any frame of `fall`. Each plays in place while the game moves the figure: `airborneSimSeconds` says where a clip is off the ground, `launchMetresPerSecond` how fast a take-off sends the hips up, and `from` and `into` name the frame of another clip (`{ clip, frame }`) that a clip starts from or ends in, so a game chains them without a pop. The clips in stride keep the planted foot at the run's `speedMetresPerSecond`.
+  
+  `motions/doll.locomotion.json` grows from 65,579 to 125,081 bytes.
+- The bare-handed doll builds and breaks blocks: `doll.melee.json` gains `unarmed_strike_place` (the rear fist reaches down onto the top of the waist-high block ahead and slows to rest there, the block set at `hitAtSimSeconds`) and `unarmed_strike_dig` (the rear fist raised above the shoulder and hammered straight down onto that block's top, landing at `hitAtSimSeconds`). A block is a voxel of mork's world, half a metre (`VOXEL_METRES` in its `core/src/world/coords.rs`), the one ahead of the voxel the figure stands in the middle of, from 0.5 to 1 m up; the fist's underside meets its top at the hit, and no part of the body enters it in any frame. Both last 0.8 s, start and end in `unarmed_stance_guard` and keep its legs, so a game plays them over its walk in place of the jab.
+  
+  `motions/doll.melee.json` 1,680,317 to 1,784,796 bytes.
+- `motions/doll.rig.json` and `dolls/ual.rig.json` carry `eye`, `{ "bone": "head", "at": [x, y, z] }` (UAL's bone is
+  `"Head"`): the point the doll looks from, in metres in that bone's node frame. Parent a first-person camera to that node
+  at `at`, not at the midpoint of the bust's `eye_left` and `eye_right` anchors: `at` is the eyeballs' centre, 22 mm
+  behind that midpoint and 0.4 mm above it.
+
 ## 0.21.0 - 2026-12-17
 
 ### Breaking
