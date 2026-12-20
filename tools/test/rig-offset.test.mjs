@@ -113,7 +113,7 @@ test('the exported eye, seated under the posed head node, is where a look aims f
   const { eye } = rig;
   assert.ok(eye, 'the player has an eye');
   const bone = boneIn(rig, eye.bone);
-  const seated = eyeInNode(eye, bone.node.rotation);
+  const seated = eyeInNode(eye, bone);
   const node = nodesOf(frame).get(bone.id);
   assert.ok(node, `the rig has no node ${bone.id}`);
   const aimed = boneTransforms(rig.bones, frame).get(bone.id);

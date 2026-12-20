@@ -270,7 +270,7 @@ const DollSchema = strictObject({
       "off the model's (box), the quaternion that turns that frame into the model's (turn) and the point it turns",
       "about (about), so a reader of where the part's faces lie, as a hand closing on a haft, reads them there. The",
       "bone's frame is another thing, the joint-limit frame its pose angles are read in, which a game need not build.",
-      "A clip's held seat is given in the bone's rest model frame, not in the node.",
+      "A clip's held seat is given in its bone's node frame.",
     ),
   ),
   models: pipe(

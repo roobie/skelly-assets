@@ -17,6 +17,8 @@ import {
   applyPoint,
   boneTransforms,
   clampJointAngles,
+  composed,
+  intoNode,
   mat3ToQuat,
   mulMM,
   mulMV,
@@ -108,7 +110,7 @@ export const PHASES = /** @type {const} */ (['windup', 'strike', 'follow', 'reco
  * }} KeyPose
  */
 /** @typedef {ReturnType<typeof compilePose>['report']} Report What compiling a pose shows of the limits it asked past, the reaches it fell short of and the grips it closed. */
-/** @typedef {{ bone: string; at: Vec3; turn: Quat }} HeldSeat A weapon's grip point and held axes in its leading hand's rest frame. */
+/** @typedef {{ bone: string; at: Vec3; turn: Quat }} HeldSeat A weapon's grip point and held axes in its leading hand's node frame. */
 /** @typedef {Clip & { kind: string; held?: HeldSeat; hitAtSimSeconds?: number; phases?: { phase: Phase; endsAtSimSeconds: number }[] }} BakedClip */
 /** @typedef {{ clips: Record<string, BakedClip>; reports: Record<string, Report[]> }} Baked */
 /** @typedef {{ frame: Frame; report: Report; angles: Record<string, Angles>; poles: Record<string, Vec3>; item: Transform | undefined }} Compiled A key frame compiled. */
@@ -445,7 +447,7 @@ function walkingBody(gait, body, step) {
 
 /**
  * Where the weapon rides on its leading hand: the transform `{ r, t }` that carries the weapon's file into the hand
- * bone's rest frame, read off a compiled frame and the weapon's world transform in it. The palm sits on its socket in
+ * bone's rest model frame, read off a compiled frame and the weapon's world transform in it. The palm sits on its socket in
  * every key frame, so one seat serves the class.
  * @param {BuiltRig} rig
  * @param {Frame} frame
@@ -462,19 +464,25 @@ function seatOn(rig, frame, item, lead) {
 
 /**
  * The seat as a game reads it: the leading hand's bone, and the weapon's grip point and held axes (working end +z, up
- * +y) in that bone's rest frame, so the bone's transform carries them and a game seats any weapon of the class by its
- * own grip. The turn is rounded to four places and scaled back to unit length, so it is unit length as written and a
- * game need not lean on the 1e-4 it checks a seat's turn to before it normalises it (skelly, wieldMotions.ts).
+ * +y) in that bone's node frame (`intoNode`), so the hand's joint node carries them and a game seats any weapon of the
+ * class by its own grip. `seat` is `seatOn`'s, in the bone's rest model frame. The turn is rounded to four places and
+ * scaled back to unit length, so it is unit length as written and a game need not lean on the 1e-4 it checks a seat's
+ * turn to before it normalises it (skelly, wieldMotions.ts).
+ * @param {BuiltRig} rig
  * @param {Transform} seat
- * @param {Weapon} weapon
+ * @param {Pick<Weapon, 'at' | 'held'>} weapon
  * @param {string} lead
  * @returns {HeldSeat}
  */
-const heldSeat = (seat, weapon, lead) => ({
-  bone: lead,
-  at: r4(add(mulMV(seat.r, weapon.at), seat.t)),
-  turn: unitQuat(r4(mat3ToQuat(mulMM(seat.r, transpose(weapon.held))))),
-});
+export const heldSeat = (rig, seat, weapon, lead) => {
+  const { head, node } = boneIn(rig, lead);
+  const inNode = composed(intoNode(head, node.rotation), seat);
+  return {
+    bone: lead,
+    at: r4(applyPoint(inNode, weapon.at)),
+    turn: unitQuat(r4(mat3ToQuat(mulMM(inNode.r, transpose(weapon.held))))),
+  };
+};
 
 /**
  * Every wield baked for a game: stances as one-frame clips, and strikes as clips of frames evenly through their span.
@@ -539,7 +547,7 @@ function classClips(rig, wields, gait, name, cls, carried, meshOf) {
   const guard = lookup(stances, 'guard', 'stance');
   const armed = cls.weapon && { spec: cls.weapon, ...carriedOf(cls.weapon, carried) };
   const grip = armed && { ...armed, seat: seatOn(rig, guard.frame, guard.item, armed.spec.lead) };
-  const held = grip ? { held: heldSeat(grip.seat, grip.weapon, grip.spec.lead) } : {};
+  const held = grip ? { held: heldSeat(rig, grip.seat, grip.weapon, grip.spec.lead) } : {};
   const others = grip ? Object.keys(grip.spec.hands).filter((hand) => hand !== grip.spec.lead) : [];
   const regripped = new Set(others.flatMap((hand) => [...armBones(rig, hand)]));
   // The frame `w` of the way from compiled key `a` to `b`.

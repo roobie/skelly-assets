@@ -28,7 +28,7 @@ export function exportDollRigs(out, manifest, root = repo) {
     const doll = readDoll(out, manifest, dressing);
     const rig = dollRig(doll, dressing);
     const posing = Object.entries(rig).filter(([key]) => !AUTHORING.has(key));
-    const eye = rig.eye ? { eye: eyeInNode(rig.eye, boneIn(rig, rig.eye.bone).node.rotation) } : {};
+    const eye = rig.eye ? { eye: eyeInNode(rig.eye, boneIn(rig, rig.eye.bone)) } : {};
     const models = {
       bust: dressing.bust,
       ...Object.fromEntries(dressing.limbs.map(({ name, model }) => [name, model])),

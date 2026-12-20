@@ -18,6 +18,7 @@ import {
   dot,
   frameAbout,
   IDENTITY_M,
+  intoNode,
   mat3ToQuat,
   mulMM,
   mulMV,
@@ -25,7 +26,6 @@ import {
   quatToMat3,
   scale,
   sub,
-  transpose,
 } from '../site/kinematics.mjs';
 import { corners, exactBound, isPieceSite, pointAt, wornCopies } from './dress.mjs';
 import { boneIn, r4, unitQuat } from './keyFrames.mjs';
@@ -301,26 +301,27 @@ function parentOf(name, { parent }, side, sided) {
  * @returns {{ translation: Vec3; rotation: Quat; scale: Vec3 }}
  */
 export function restOffset({ at, mirror, turn }, head, nodeRotation) {
-  const back = transpose(quatToMat3(nodeRotation));
-  const seat = turn ? mulMM(back, quatToMat3(turn)) : back;
+  const node = intoNode(head, nodeRotation);
+  const seat = turn ? mulMM(node.r, quatToMat3(turn)) : node.r;
   return {
-    translation: r4(mulMV(back, sub(at, head))),
+    translation: r4(applyPoint(node, at)),
     rotation: unitQuat(r4(mat3ToQuat(seat))),
     scale: [mirror ? -1 : 1, 1, 1],
   };
 }
 
 /**
- * The eye as a game seats it: a point under the bone's node, in the node's own frame (origin at the bone's head, axes
- * `nodeRotation`), as `bind.rest` is, so a camera node child of the bone's node takes it as its translation. The
- * authored eye runs along the model's axes, which a node turned off them does not share. Rounded as a seat is.
+ * The eye as a game seats it: a point under the bone's node, in the node's own frame (`intoNode`), as `bind.rest` is,
+ * so a camera node child of the bone's node takes it as its translation. The authored eye already runs from the bone's
+ * head, so only the node's turn carries it: it runs along the model's axes, which a node turned off them does not share.
+ * Rounded as a seat is.
  * @param {Eye} eye
- * @param {Readonly<Quaternion>} nodeRotation the node's rest rotation, `bone.node.rotation`
+ * @param {Pick<BuiltBone, 'head' | 'node'>} on the eye's bone
  * @returns {Eye}
  */
-export const eyeInNode = ({ bone, at }, nodeRotation) => ({
+export const eyeInNode = ({ bone, at }, { head, node }) => ({
   bone,
-  at: r4(mulMV(transpose(quatToMat3(nodeRotation)), at)),
+  at: r4(mulMV(intoNode(head, node.rotation).r, at)),
 });
 
 // How far a doll measured off a skeleton may seat a part or turn a node from the skeleton's rest: its rounding. The
