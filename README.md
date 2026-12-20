@@ -150,7 +150,11 @@ Generated actors have a GLB plus a body and pose clips, not a second consumer-sp
 files in the one shared representation, in the model frame: roots and quaternion rotations must agree, and consumer
 facing conventions must not become a second baked rig. Mobgen authors figures facing -z and the export turns every
 baked value once, so its authored signs stay as they read; see `tools/actorFrame.mjs`, `fileBody` and `fileClips`.
-Consumers compose with `tools/actorCompose.mjs`, `decodeFrame` and `sampleClip`.
+Consumers compose with `tools/actorCompose.mjs`, `decodeFrame` and `sampleClip`. A body's `anchors`, points on
+bones such as a mouth, stay in the rest model frame like every other field of the body file, so one file holds one
+frame; a consumer applies the bone's posed transform to an anchor. The rigged GLB's joint nodes rest unturned at
+their bones' heads, so an anchor hung under one would sit off by that head. The doll differs: its rig gives each
+point on a bone in that bone's node frame.
 
 Each actor also ships its genome: every value the generator drew for it, after its row narrowed the template. A
 seed does not fix a figure, because a change to the order the generator draws in, or to a builder such as the
