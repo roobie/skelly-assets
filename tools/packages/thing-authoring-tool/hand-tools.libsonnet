@@ -9,6 +9,8 @@ local compound(id, massKg, pieces, finish) = item(id, 'compound', massKg, { piec
 local box(id, slot, min, max) = { id: id, slot: slot, kind: 'box', min: min, max: max };
 local turned(id, slot, axis, profile, origin=null) = { id: id, slot: slot, kind: 'turned', axis: axis, profile: profile } + (if origin == null then {} else { origin: origin });
 local prism(id, slot, axis, profile, start, end) = { id: id, slot: slot, kind: 'prism', axis: axis, profile: profile, start: start, end: end };
-// A tool lies along x, the `forward` its row names; a flat-bladed one lies in the xz plane, as deadvox's melee tools do.
+// A tool lies along x, which the rows turn with a row-level `forward`: legacy until they are re-authored along +z, the
+// default front, as docs/decisions/0002-model-frame.md asks. A flat-bladed one lies in the xz plane, as deadvox's melee
+// tools do.
 local authoring = import 'compound.libsonnet';
 { item: item, compound: compound, box: box, turned: turned, prism: prism, gripOn: authoring.gripOn, cylinder: authoring.cylinder }

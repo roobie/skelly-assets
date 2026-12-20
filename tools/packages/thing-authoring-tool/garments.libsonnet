@@ -3,8 +3,8 @@
 // footwear.libsonnet does. Usage: `local g = import 'packages/thing-authoring-tool/garments.libsonnet';` then
 // `h.compound(id, mass, g.jacket({ w: 0.38, d: 0.34, ht: 0.07 }), finish)`. Options are objects merged over the
 // builder's defaults, so a row names only what differs. The lying builders put a garment's head end, its neck or
-// waist, toward +z, so a row laid on its back adds `h.headEndOnPlusZ`, which turns that end to -z as
-// docs/decisions/0002-model-frame.md asks.
+// waist, toward +z, against docs/decisions/0002-model-frame.md, which lays a garment on its back with that end at -z.
+// That is why a row adds `h.headEndOnPlusZ`, a legacy turn kept until the builders lay the end at -z.
 local h = import 'compound.libsonnet';
 local box = h.box;
 local rad(d) = d * std.pi / 180;
