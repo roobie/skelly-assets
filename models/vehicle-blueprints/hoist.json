@@ -181,6 +181,14 @@
         0
       ],
       "id": "cab_floor",
+      "openings": {
+        "door_far": [
+          "door_far"
+        ],
+        "door_near": [
+          "door_near"
+        ]
+      },
       "part": "hoist_cab_floor",
       "supportedBy": [
         "frame_rail_near",
