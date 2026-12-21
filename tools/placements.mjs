@@ -126,7 +126,12 @@ export function blueprintOpeningProblems({ root = repo, out, models }) {
   const problems = Object.entries(blueprints).flatMap(([name, { sites }]) => {
     const partOf = new Map(sites.map((site) => [site.id, site.part]));
     const shut = new Map();
-    return sites.flatMap((site) => bindingProblems(`${name}/${site.id}`, site, partOf, openings, shut));
+    return sites.flatMap((site) => {
+      const where = `${name}/${site.id}`;
+      // An unread part's openings are unknown, so its fitting would pass with nothing bound.
+      if (!entries.has(site.part)) return [`${where}: ${site.part} is not a built model`];
+      return bindingProblems(where, site, partOf, openings, shut);
+    });
   });
   // A binding that does not hold names nothing the proof could pose.
   if (problems.length > 0) return problems;

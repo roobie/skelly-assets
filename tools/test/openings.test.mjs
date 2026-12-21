@@ -491,6 +491,7 @@ test("a blueprint's build is held to its doorways, with each fitting turned onto
     const bound = { openings: { door: ['door'] } };
     assert.equal(found(bound), '');
     assert.match(found({}), /vehicle-blueprints\/fixture\/body: opening door is not bound/);
+    assert.equal(found({ part: 'unbuilt' }), 'vehicle-blueprints/fixture/body: unbuilt is not a built model');
     // A blueprint is laid out with x forward and z toward the near side, so this stands the crate at x 0.95.
     assert.match(
       found(bound, [{ id: 'crate', part: 'crate', at: [0, 0, -0.95] }]),
