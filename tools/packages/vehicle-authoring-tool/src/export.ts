@@ -18,6 +18,8 @@ export interface VehicleFittingExport {
   readonly cargo?: readonly [number, number, number] | undefined;
   /** Slot id -> the item part stowed in it. */
   readonly stowed?: Readonly<Record<string, string>> | undefined;
+  /** Opening port id -> the fittings of its closure, or null for a side open by design. */
+  readonly openings?: Readonly<Record<string, readonly string[] | null>> | undefined;
 }
 
 export interface VehicleBlueprintInput {

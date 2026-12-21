@@ -113,13 +113,21 @@ export const renameFitting = (blueprint: VehicleBlueprintInput, id: string, to: 
   const rename = (name: string) => (name === id ? to : name);
   return withFittings(
     blueprint,
-    blueprint.fittings.map((fitting) => ({
+    blueprint.fittings.map(({ openings, ...fitting }) => ({
       ...fitting,
       id: rename(fitting.id),
       supportedBy: fitting.supportedBy.map(rename),
+      ...(openings && {
+        openings: Object.fromEntries(
+          Object.entries(openings).map(([port, closure]) => [port, closure?.map(rename) ?? null]),
+        ),
+      }),
     })),
   );
 };
+
+const closes = (openings: Fitting['openings'], id: string): boolean =>
+  Object.values(openings ?? {}).some((closure) => closure?.includes(id));
 
 /**
  * Replaces one unmirrored fitting with `<base>_near` and `<base>_far`, as `models/vehicles/site.libsonnet`, `pair` does.
@@ -140,6 +148,12 @@ export const createMirroredPair = (
     // content, not a split made by this tool, so the two do not conflict.
     throw new Error(
       `Fitting "${id}" carries a load-out; remove its "stowed" map in the saved JSON, reopen, pair, then stow each twin`,
+    );
+  }
+  if (original.openings || blueprint.fittings.some(({ openings }) => closes(openings, id))) {
+    // A port and a closure each belong to one side, and nothing here says which twin takes them.
+    throw new Error(
+      `Fitting "${id}" frames or shuts a doorway; remove that "openings" map in the saved JSON, reopen, pair, then bind each twin`,
     );
   }
   const [nearId, farId] = [`${base}_near`, `${base}_far`];

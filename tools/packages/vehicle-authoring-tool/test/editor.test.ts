@@ -34,6 +34,15 @@ const roundTrip = (edited: VehicleBlueprintInput) => {
 const record = (blueprint: VehicleBlueprintInput, id: string) =>
   blueprint.fittings.find((fitting) => fitting.id === id)!;
 
+const withOpenings = (
+  blueprint: VehicleBlueprintInput,
+  id: string,
+  openings: Readonly<Record<string, readonly string[] | null>>,
+): VehicleBlueprintInput => ({
+  ...blueprint,
+  fittings: blueprint.fittings.map((fitting) => (fitting.id === id ? { ...fitting, openings } : fitting)),
+});
+
 describe('editor download round-trip', () => {
   it('starts from a fixture that has no issues', () => {
     expect(roundTrip(host).issues).toEqual([]);
@@ -88,6 +97,17 @@ describe('editor download round-trip', () => {
     expect(result.reloaded.fittings.flatMap(({ supportedBy }) => supportedBy)).not.toContain('wheel');
     expect(record(result.reloaded, 'cap').supportedBy).toEqual(['tyre']);
     expect(record(result.reloaded, 'reflector').supportedBy).toEqual(['tyre', 'frame']);
+  });
+
+  it('keeps a doorway bound to its closure through a rename, and refuses to split either by pairing', () => {
+    const framed = withOpenings(host, 'frame', { door: ['wheel'], side: null });
+    const renamed = roundTrip(renameFitting(framed, 'wheel', 'tyre'));
+
+    expect(renamed.issues).toEqual([]);
+    expect(record(renamed.reloaded, 'frame').openings).toEqual({ door: ['tyre'], side: null });
+    for (const id of ['frame', 'wheel']) {
+      expect(() => createMirroredPair(framed, id, { base: 'x', supports: {}, outside: {} })).toThrow('doorway');
+    }
   });
 
   it('mirrors one fitting about its own origin and changes nothing else', () => {

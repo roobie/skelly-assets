@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { makeBuildDir } from '../buildDir.mjs';
+import { thingEntryFile } from '../layout.mjs';
 import { openingProblems } from '../openings.mjs';
+import { blueprintOpeningProblems } from '../placements.mjs';
 
 /** @import { Entry, Opening } from '../openings.mjs' */
 /** @import { ModelSite } from '../placements.mjs' */
@@ -453,4 +458,45 @@ test('a part with boxes but no pieces is a problem and not an empty set', () => 
   const found = problems(vehicle({ models: trimmed }));
   assert.match(found, /body has no collision pieces on trim/);
   assert.doesNotMatch(found, /no collision boxes/);
+});
+
+// A blueprint has no placements, so only reading it proves the doorways of its parts.
+test("a blueprint's build is held to its doorways, with each fitting turned onto the model frame", () => {
+  const dir = makeBuildDir('openings-blueprint');
+  try {
+    /** @param {string} file @param {unknown} value */
+    const write = (file, value) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), JSON.stringify(value));
+    };
+    const models = Object.entries({
+      body: entry(solid(...wall), { openings: [doorway] }),
+      door: entry(solid(leaf), { motion: motion(hinge(-90)) }),
+      crate: entry(solid(box([-0.02, -0.02, -0.02], [0.02, 0.02, 0.02]))),
+    }).map(([id, sidecar]) => {
+      write(join('built', thingEntryFile('fixture', id)), sidecar);
+      return { id, pack: 'fixture' };
+    });
+    /** @param {Record<string, unknown>} body @param {Record<string, unknown>[]} [more] */
+    const found = (body, more = []) => {
+      write('models/vehicle-blueprints/fixture.json', {
+        fittings: [
+          { part: 'body', at: [0, 0, 0], ...body, id: 'body' },
+          { id: 'door', part: 'door', at: [0, 0, 0] },
+          ...more,
+        ],
+      });
+      return blueprintOpeningProblems({ root: dir, out: join(dir, 'built'), models }).join('\n');
+    };
+    const bound = { openings: { door: ['door'] } };
+    assert.equal(found(bound), '');
+    assert.match(found({}), /vehicle-blueprints\/fixture\/body: opening door is not bound/);
+    // A blueprint is laid out with x forward and z toward the near side, so this stands the crate at x 0.95.
+    assert.match(
+      found(bound, [{ id: 'crate', part: 'crate', at: [0, 0, -0.95] }]),
+      /vehicle-blueprints\/fixture\/body\.door: something else stands in the opening \(at rest\): crate/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

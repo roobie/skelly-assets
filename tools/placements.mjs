@@ -8,11 +8,12 @@
 /** @import { LoadedOpenings } from './openings.mjs' */
 /** @import { LoadOutStowage } from './stowage.mjs' */
 /** @import { Vocabulary } from './taxonomy.mjs' */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { facetTerms } from './facetTerms.mjs';
 import { compileJsonnetFile, evaluateJsonnet } from './jsonnet/index.mjs';
 import { outputPath } from './layout.mjs';
+import { loadOpenings, openingProblems, readEntries } from './openings.mjs';
 import { FORWARDS, toModelFrame } from './packages/thing-core/src/frame.ts';
 import { loadOutProblems } from './stowage.mjs';
 import { modelProblems, taxonomyTags } from './taxonomy.mjs';
@@ -94,6 +95,51 @@ export const readVehicleRows = (root = repo) =>
       root,
     ),
   );
+
+// A game is given a blueprint's fittings as a build with no placements of its own; the JSON is the source.
+export const BLUEPRINTS_FOLDER = 'models/vehicle-blueprints';
+
+/**
+ * The openings of the vehicle blueprints' builds, bound and proved as a vehicle's are, as the problems found: a part
+ * only a blueprint places would otherwise ship its doorways unproved. A blueprint binds them on its fittings, with the
+ * keys a placement site takes, and is laid out in the vehicle frame.
+ * @param {object} input
+ * @param {string} [input.root]
+ * @param {string} input.out the built tree
+ * @param {readonly { id: string; pack: string }[]} input.models
+ * @returns {string[]}
+ */
+export function blueprintOpeningProblems({ root = repo, out, models }) {
+  const folder = join(root, BLUEPRINTS_FOLDER);
+  const blueprints = Object.fromEntries(
+    readdirSync(folder)
+      .filter((file) => file.endsWith('.json'))
+      .sort()
+      .map((file) => {
+        /** @type {{ fittings: readonly PlacementSite[] }} */
+        const { fittings } = JSON.parse(readFileSync(join(folder, file), 'utf8'));
+        return [`vehicle-blueprints/${file.slice(0, -'.json'.length)}`, { sites: fittings }];
+      }),
+  );
+  const entries = readEntries(out, models, blueprints);
+  const openings = loadOpenings(entries);
+  const problems = Object.entries(blueprints).flatMap(([name, { sites }]) => {
+    const partOf = new Map(sites.map((site) => [site.id, site.part]));
+    const shut = new Map();
+    return sites.flatMap((site) => bindingProblems(`${name}/${site.id}`, site, partOf, openings, shut));
+  });
+  // A binding that does not hold names nothing the proof could pose.
+  if (problems.length > 0) return problems;
+  /** @type {Forward} */
+  const forward = JSON.parse(evaluateJsonnet("(import 'models/vehicles/frame.libsonnet').forward", repo));
+  const vehicles = Object.fromEntries(
+    Object.entries(blueprints).map(([name, placements]) => [
+      name,
+      modelFrameSites(name, { ...placements, forward }, {}),
+    ]),
+  );
+  return openingProblems({ vehicles, entries });
+}
 
 /** @param {unknown} at */
 const isPoint = (at) => Array.isArray(at) && at.length === 3 && at.every(Number.isFinite);
