@@ -582,7 +582,11 @@ export const STAGES = [
         out,
       });
       for (const file of placed.files) log(`built ${file}`);
-      for (const message of openingProblems({ vehicles: placed.sites, entries })) fail(`OPENING ${message}`);
+      for (const message of [
+        ...openingProblems({ vehicles: placed.sites, entries }),
+        ...placementsModule.blueprintOpeningProblems({ root, out, models }),
+      ])
+        fail(`OPENING ${message}`);
       return { files: placed.files, vehicles: placed.vehicles };
     },
   }),

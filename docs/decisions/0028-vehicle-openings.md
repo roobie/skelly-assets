@@ -61,7 +61,9 @@ list, so every consumer reads one form whether a closure has one member or sever
 
 **Every expanded vehicle is checked as itself.** A variant that drops or renames a closure leaves its parent's binding
 dangling until it rebinds, so a sealed cab never becomes an open one unseen. A rider a variant adds to a closure is
-posed with it.
+posed with it. A vehicle blueprint's build is a vehicle too: a game may spawn it, so it binds on its fittings and passes
+the same proof (`tools/placements.mjs`, `blueprintOpeningProblems`), and the authoring tool keeps the binding through an
+edit.
 
 **Export.** The GLB port node carries the metadata with `exit` turned as a direction with its part. The model's sidecar
 gains `openings`, in metres in the model frame, so a consumer reads the volume without walking the GLB. Placements
@@ -109,7 +111,7 @@ whole; a stowing slide's plane clips nothing, as the game clips nothing.
 allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
 `docs/decisions/0011-clearance-classified.md` or `docs/decisions/0016-swing-check.md`, whose allowances judge authored
 pieces for looks. Inaccurate collision is fixed at its cause, by authoring the piece so its collision is tight or by
-convex collision, and is never recorded as accepted, bar the grain at a doorway's hinge or jamb end, below. A lid that
+convex collision, and is never recorded as accepted, bar the grain a doorway stops short by, below. A lid that
 lies on the owner's outer face covers the volume only if the owner's collision reaches that face, so the face is
 authored on a lattice plane.
 
@@ -119,8 +121,8 @@ owner, rounded inward to the owner's collision lattice, since drawn voxels overs
 grain. Derivation keeps the hole and its volume from drifting apart; it is a convenience, and the check proves. Where
 the open closure stands in its own cutout, as a hinged door's thickness does at its hinge end or a folding leaf's stack
 at its jamb, the opening is the clear passage beside it, because that is all a game may admit through. A convex piece
-stands off the drawn voxels by up to a grain, so a door's own piece, and a frame piece at a stepped jamb, may reach into
-the cutout beyond what its boxes do. The doorway is declared as the clear passage the collision leaves there, a grain
+stands off the drawn voxels by up to a grain, so a door's own piece, and a frame piece at a stepped jamb, a sill or a
+head, may reach into the cutout beyond what its boxes do. The doorway is declared as the clear passage the collision leaves there, a grain
 short at that end, rather than the pieces cut tight to the drawn voxels: the declaration says what a game may pass
 through, and whether that is wide enough is the game's to judge. A game whose dolls need the grain to enter is when
 the pieces are tightened instead.

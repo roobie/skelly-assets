@@ -3,6 +3,7 @@ local frame = import 'models/vehicles/frame.libsonnet';
 local kit = import 'models/vehicles/kit.libsonnet';
 local exhaustKit = import 'models/vehicles/exhaust-kit.libsonnet';
 local exhaustClasses = import 'models/vehicles/exhaust-classes.libsonnet';
+local opening = import 'models/vehicles/opening.libsonnet';
 local part = kit.part;
 local tray(id, massKg, width, height, depth, exportMass) = part(id, 'block', massKg, { width: width, height: height, depth: depth }, { body: 'steel-grey' }, {
   seat: ['body', [0.5, 1, 0.5]],
@@ -377,9 +378,16 @@ local shellMass = kit.weigh(shellPieces, {
   for id in std.objectFields(aPostPerimeter)
   for side in ['_near', '_far']
 });
+// A side doorway runs from its door's trailing edge to short of its pins: the door card stands this far inboard of them
+// and swings into the cutout, and a grain more clears the door's own convex piece. It stops at the waist, above which
+// the shut glass stands inboard of the skin and covers nothing of it.
+local doorway(trailing, pins) = { x: [trailing, pins - (hb.side - well.lip) - kit.grain], y: [hb.floor, hb.waist], inner: hb.skin, outer: hb.side };
 local shell = compound('hatchback_shell', shellMass, shellPieces, {
   pan: 'paint-charcoal', paint: 'paint-oxblood', web: 'paint-charcoal', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
-}) + { title: 'Hatchback shell' };
+}) + { title: 'Hatchback shell' } + opening.ports(
+  opening.doors('front_door', doorway(hb.bFront, hb.cowl), kit.grain)
+  + opening.doors('rear_door', doorway(hb.rearDoorArch, hb.bRear), kit.grain)
+);
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
 local opens = { door: 65, bonnet: 55, tailgate: 85 };
@@ -1198,7 +1206,23 @@ local hoistExhaust = hpart('hoist_exhaust', 18, [
 ]) + { title: 'Hoist truck exhaust' };
 local hoistRadiator = hpart('hoist_radiator', 15, [hbox('core', 'radiator', [182, 16, 20], [186, 29, 44])]) + { title: 'Hoist truck radiator' };
 
-// The cab tilts over the engine, so its floor carries the cab and sits on four mounts.
+// The cab door's outline on the truck's grid, which the door is drawn to and its doorways are declared from: `card` is
+// the inner face of its card, `skin` to `face` the cab's wall, and its hinge pins stand at `hinge` on that face.
+local cabDoor = { rear: 138, hinge: 183, sill: 32, waist: 46, head: 67, card: 56, skin: 57, face: 61 };
+// The door's slab is flat to its head, so its doorway runs the whole way up, a grid step short of the floor and the roof
+// whose convex pieces stand off that far. The card stands `face - card` inboard of the pins and swings into the cutout,
+// and a grid step more clears the door's own convex piece.
+local cabDoorway = {
+  local at(x, y, z) = ht.at([x, y, z]),
+  local low = at(cabDoor.rear, cabDoor.sill + 1, cabDoor.skin),
+  local high = at(cabDoor.hinge - (cabDoor.face - cabDoor.card) - 1, cabDoor.head - 1, cabDoor.face),
+  x: [low[0], high[0]],
+  y: [low[1], high[1]],
+  inner: low[2],
+  outer: high[2],
+};
+// The cab tilts over the engine, so its floor carries the cab and sits on four mounts. It is the one part both doorways
+// share and the cab cannot stand without, so it declares them.
 local hoistCabFloor = hpart('hoist_cab_floor', 80, [
   hbox('floor', 'chassis', [132, 30, 3], [188, 32, 61]),
   hbox('carpet', 'carpet', [135, 32, 8], [178, 33, 56]),
@@ -1206,7 +1230,7 @@ local hoistCabFloor = hpart('hoist_cab_floor', 80, [
   hbox('mount_' + x + '_' + z, 'chassis', [x, 17, z], [x + 4, 30, z + 4])
   for x in [134, 178]
   for z in [14, 46]
-]) + { title: 'Hoist truck cab floor' };
+]) + { title: 'Hoist truck cab floor' } + opening.ports(opening.doors('door', cabDoorway, kit.grain));
 // The step below the door follows the front wheel arch in strips, since a compound cannot cut a hole.
 local hoistCabSkirt = hpart('hoist_cab_skirt', 10, [
   hbox('rear', 'paint', [132, 18, 57], [143.5, 30, 61]),
@@ -1240,15 +1264,17 @@ local hoistRoof = hpart('hoist_roof', 30, [
   hbox('headliner', 'headliner', [135, 66, 8], [183, 67, 56]),
 ]) + { title: 'Hoist truck roof' };
 // The door hinges on pins at the outer corner of its leading edge, against the A-post.
-local hoistDoorPins = kit.hingePins('hinge', 'y', ht.at([183, 32 + 0.2 * 14, 61]), ht.at([183, 32 + 0.8 * 14, 61]));
+local hoistDoorPins =
+  local at(share) = ht.at([cabDoor.hinge, cabDoor.sill + share * (cabDoor.waist - cabDoor.sill), cabDoor.face]);
+  kit.hingePins('hinge', 'y', at(0.2), at(0.8));
 local hoistDoor = hpart('hoist_door', 30, [
-  hbox('skin', 'paint', [138, 32, 57], [183, 46, 61]),
-  hbox('card', 'card', [138, 32, 56], [183, 46, 57]),
-  hbox('frame_low', 'trim', [138, 46, 57], [183, 47, 61]),
-  hbox('frame_high', 'trim', [138, 65, 57], [183, 67, 61]),
-  hbox('frame_rear', 'trim', [138, 47, 57], [140, 65, 61]),
-  hbox('frame_front', 'trim', [181, 47, 57], [183, 65, 61]),
-  hbox('glass', 'glass', [140, 47, 57], [181, 65, 61]),
+  hbox('skin', 'paint', [cabDoor.rear, cabDoor.sill, cabDoor.skin], [cabDoor.hinge, cabDoor.waist, cabDoor.face]),
+  hbox('card', 'card', [cabDoor.rear, cabDoor.sill, cabDoor.card], [cabDoor.hinge, cabDoor.waist, cabDoor.skin]),
+  hbox('frame_low', 'trim', [cabDoor.rear, cabDoor.waist, cabDoor.skin], [cabDoor.hinge, 47, cabDoor.face]),
+  hbox('frame_high', 'trim', [cabDoor.rear, 65, cabDoor.skin], [cabDoor.hinge, cabDoor.head, cabDoor.face]),
+  hbox('frame_rear', 'trim', [cabDoor.rear, 47, cabDoor.skin], [140, 65, cabDoor.face]),
+  hbox('frame_front', 'trim', [181, 47, cabDoor.skin], [cabDoor.hinge, 65, cabDoor.face]),
+  hbox('glass', 'glass', [140, 47, cabDoor.skin], [181, 65, cabDoor.face]),
   hbox('handle', 'chrome', [140, 40, 61], [145, 41, 62]),
 ] + hoistDoorPins, motion=kit.motion.hinge(hoistDoorPins, 'near', opens.door)) + { title: 'Hoist truck door' };
 local hoistFrontBumper = hpart('hoist_front_bumper', 20, [

@@ -12,6 +12,7 @@ import {
   minLength,
   minValue,
   nonEmpty,
+  nullable,
   number,
   type ObjectEntries,
   optional,
@@ -46,7 +47,7 @@ export { type FirearmPrimitives, firearmModelSchema } from './firearmModelSchema
 
 /** valibot's `record` passes an array (its indices are valid ids) and skips these own keys unseen, dropping them. */
 const RECORD_SKIPPED_KEYS: readonly string[] = ['__proto__', 'constructor', 'prototype'];
-const isLoadOutObject = (value: unknown) =>
+const isKeptRecord = (value: unknown) =>
   typeof value === 'object' &&
   value !== null &&
   !Array.isArray(value) &&
@@ -77,9 +78,20 @@ export const vehicleBlueprintSchema = <const P extends VehiclePrimitives>(primit
      */
     stowed: optional(
       pipe(
-        custom<Record<string, unknown>>(isLoadOutObject, 'must be a slot -> item map'),
+        custom<Record<string, unknown>>(isKeptRecord, 'must be a slot -> item map'),
         record(id, id),
         check((load) => Object.keys(load).length > 0, 'stows nothing'),
+      ),
+    ),
+    /**
+     * The doorways this fitting's part frames, port id -> the fittings of the closure that shuts it, or null for a side
+     * open by design, as a placement site's `openings` names them. The build proves them on the built models
+     * (tools/placements.mjs, blueprintOpeningProblems); here only the shape is.
+     */
+    openings: optional(
+      pipe(
+        custom<Record<string, unknown>>(isKeptRecord, 'must be a port -> closure map'),
+        record(id, nullable(pipe(array(id), nonEmpty('a closure names at least one fitting')))),
       ),
     ),
   });
