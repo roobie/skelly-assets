@@ -22,7 +22,8 @@ local fittings = import 'classic_4x4.fittings.libsonnet';
   // The floor behind the front seats stands as low as the rear axle allows at full bump, so a rider on the rear bench
   // sits with their head clear of the headliner.
   bootFloor: 0.67,
-  filler: { at: [$.rearAxle - 0.74, 0.72], side: 1 },
+  // Above the step under the lower swage, so the whole cap lies on one face of the panel.
+  filler: { at: [$.rearAxle - 0.74, 0.84375], side: 1 },
   // The glasshouse leans continuously, and its faces across the car stand on voxel lines at the waist: a leaning face
   // crosses the voxel copy's cell centres at heights set by where it stands between two lines, so faces standing
   // alike step in at the same layers, and the glass, its pillars and their seams stair together. The panes meet their

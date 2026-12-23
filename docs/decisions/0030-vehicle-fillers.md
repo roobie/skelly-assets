@@ -28,8 +28,8 @@ opening's does, so a cap nothing binds is a visible omission. In a vehicle that 
 is filled by exactly one port; `tools/placements.mjs`, `FUEL_TANK` names what a tank is.
 
 **The build proves the cap on both baked collisions** (`tools/openings.mjs`, `openingProblems`), with every site at
-rest: the owner has collision right behind the face and past the one grain a cap stands proud, so a cap neither floats
-nor is missing, and no part, door, wheel or stowage envelope reaches into the envelope, so it is neither buried nor
+rest: the owner has collision right behind the face, and past the one grain a cap stands proud under most of the face's
+round (`tools/openings.mjs`, `BACKED`), so a cap neither floats nor is missing, and no part, door, wheel or stowage envelope reaches into the envelope, so it is neither buried nor
 covered.
 
 ## Consequences
@@ -37,5 +37,5 @@ covered.
 The proof sees the room in front of the cap, not the player's line of sight, and doors at rest, not open ones. Whether
 a cap reads and can be reached is judged by eye.
 
-A vehicle whose tank stands behind no filler at all passes: the rule begins with the first filler drawn, since many
-vehicles have none yet and a game refuses a tank it cannot fill when it loads its own blueprint.
+A vehicle that draws no filler passes, whatever tanks it has, since many vehicles have none yet: this repository does not
+report a tank that cannot be filled there, and a consumer that refuels must check it of each vehicle it takes.

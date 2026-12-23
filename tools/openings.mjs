@@ -13,10 +13,10 @@ import { thingEntry } from './stowage.mjs';
 
 // The depths behind a filler's face, in metres, at which its part must have collision: the cap just under the face, and
 // what the cap stands on just past the one grain it is proud.
-const SEATS = /** @type {const} */ ([
-  [0, 0.01],
-  [0.035, 0.045],
-]);
+const UNDER = /** @type {const} */ ([0, 0.01]);
+const BEHIND = /** @type {const} */ ([0.035, 0.045]);
+// The share of a filler's round face that must have the part behind it: a cap held by one edge reads as floating.
+const BACKED = 0.9;
 // The one allowance: float error, far above what a stored coordinate carries and far below a voxel. Nothing here is
 // forgiven beyond it, since a game tests the same collision with none.
 const SLACK = 1e-6;
@@ -506,6 +506,20 @@ function carried(sites, members) {
 }
 
 /**
+ * The share of a filler's round face, inscribed in its envelope, that the owner's solids stand behind.
+ * @param {readonly Convex[]} own the owner's solids in the filler's frame
+ * @param {Vec3} reach the envelope's far corner
+ */
+function backedShare(own, [, up, across]) {
+  const face = Array.from({ length: 64 }, (_, i) => {
+    const angle = (i * Math.PI) / 32;
+    return /** @type {Point2} */ ([up * Math.cos(angle), across * Math.sin(angle)]);
+  });
+  const behind = own.map((solid) => slice(solid, -BEHIND[1], -BEHIND[0])).filter((polygon) => polygon.length >= 3);
+  return 1 - uncovered(face, behind).reduce((sum, piece) => sum + areaOf(piece), 0) / areaOf(face);
+}
+
+/**
  * Every opening of every vehicle proved shut, clear and free, and every filler seated and unobstructed, as the problems
  * found. `vehicles`
  * are the model-frame sites the placements export writes (`exportPlacements`), `entries` the built models they place
@@ -707,11 +721,17 @@ function vehicleProblems(vehicle, sites, entries, collision) {
     };
     const { min, max } = filler.envelope;
     const own = solidsOf(owner);
-    const seated = SEATS.every(([from, to]) =>
-      own.some((solid) => intrudes(solid, { min: [-to, min[1], min[2]], max: [-from, max[1], max[2]] })),
+    const drawn = own.some((solid) =>
+      intrudes(solid, { min: [-UNDER[1], min[1], min[2]], max: [-UNDER[0], max[1], max[2]] }),
     );
+    const backed = backedShare(own, max);
+    const off = !drawn
+      ? `with no ${collision.one} right behind it`
+      : backed < BACKED
+        ? `with ${collision.many} behind only ${Math.floor(backed * 100)} % of its face`
+        : undefined;
     return [
-      ...(seated ? [] : [`${where}: the filler stands off its part, with no ${collision.one} right behind it`]),
+      ...(off === undefined ? [] : [`${where}: the filler stands off its part, ${off}`]),
       ...sites
         .flatMap(solidsOf)
         .filter((solid) => intrudes(solid, filler.envelope))
