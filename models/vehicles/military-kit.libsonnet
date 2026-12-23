@@ -7,6 +7,7 @@
 local k = import 'kit.libsonnet';
 local mk = import 'machine-kit.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local site = import 'site.libsonnet';
 local voxels = import 'models/voxel-grains.libsonnet';
 local box = k.box;
@@ -89,6 +90,8 @@ local crossXs(s) = k.crossmemberXs(s.rear + 0.1, gearboxX(s) - s.gearboxLength /
 local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 // The fuel tank hangs below the rails on its straps, its floor at the straps' top.
 local tankY(s) = s.railBottom - 0.43;
+// The fuel cap near the front end of the tank's outer face.
+local fuelCap = filler.disc('filler', [0.3, 0.4, 0.26], [0, 0, 1], 3 * k.grain, 'paint', 'dark');
 // The spare wheel stands across the truck in the gap between the cab and the bed, on a cradle over the rails.
 local spareX(s) = (s.cabBack + s.bedFront) / 2;
 local spareY(s) = s.railTop + 0.08 + s.r;
@@ -285,8 +288,7 @@ local truckRows(s0) = {
     // 300 litres, inside the Ural-4320's 270 to 360.
     k.compound(id + '_fuel_tank', 34, [
       box('tank', 'paint', [-0.5, 0, -0.26], [0.5, 0.58, 0.26]),
-      box('filler', 'dark', [0.32, 0.58, -0.05], [0.42, 0.61, 0.05]),
-    ], finish) + { title: title + ' fuel tank' },
+    ] + fuelCap.pieces, finish) + { title: title + ' fuel tank' } + opening.ports([fuelCap.port]),
     // Painted steel like the cab, with a lip under the windscreen. The column runs from under the hub down through the
     // dash to the firewall. The pedals are parts of their own, since each moves; the dash weighs what it did with them,
     // less theirs.
@@ -593,10 +595,10 @@ local truckFittings(kit, s0) =
   + pair('side_lamp', 'marker_lamp', [s.frontAxle + 0.5, s.wingTop, s.wingZ - 0.14], on(paired=['wing']))
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
-// The sites of `truckFittings`, with the cab's doorways bound to the doors that shut them: a game's kit places no
-// opening, so this is the one place the bindings are given.
+// The sites of `truckFittings`, with the cab's doorways bound to the doors that shut them and the tank's filler to the
+// tank: a game's kit places no port, so this is the one place the bindings are given.
 local truckSites(s0) =
-  site.adjust(truckFittings(site.kit, s0), { cab: { openings: site.doors(['door']) } });
+  site.adjust(truckFittings(site.kit, s0), { cab: { openings: site.doors(['door']) }, fuel_tank: { fillers: { filler: 'fuel_tank' } } });
 
 {
   slats: slats,

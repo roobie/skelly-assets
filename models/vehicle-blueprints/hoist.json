@@ -144,6 +144,9 @@
         0,
         0
       ],
+      "fillers": {
+        "filler": "fuel_tank"
+      },
       "id": "fuel_tank",
       "part": "hoist_fuel_tank",
       "supportedBy": [

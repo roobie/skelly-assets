@@ -2,6 +2,7 @@ local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local m = import 'military-kit.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local t = import 'truck-cab.libsonnet';
 local s = import 'light_tactical_vehicle.spec.libsonnet';
 local box = k.box;
@@ -99,6 +100,8 @@ local doorway(name, edge) =
   local inner = s.lowerIn - k.grain;
   local trailing = std.max(shutLine(edge).door(s.lowerSkin), shutLine(edge).door(inner));
   opening.doors(name, { x: [trailing, edge.hinge - (leafOut - inner)], y: [s.floor, s.waist], inner: inner, outer: s.lowerSkin }, k.grain);
+// The fuel cap high on the near side of the bed, above the rear wheel arch's flare and ahead of it.
+local fuelCap = filler.disc('filler', [-1.48, 1.16, s.panel], [0, 0, 1], 3 * k.grain, 'paint', 'dark');
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', 55, [
     k.turned('tyre', 'tyre', 'z', [[-0.16, 0.21], [-0.16, 0.4], [-0.128, 0.445], [0.128, 0.445], [0.16, 0.4], [0.16, 0.21], [-0.16, 0.21]]) + { sides: 24 },
@@ -158,7 +161,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('windscreen_head', 'paint', [s.topFront - 0.02, s.roof - 0.06, -s.upperSkin], [s.cabFront - 0.06, s.roof, s.upperSkin]),
     prism('windscreen_post', 'paint', [[s.cabFront - 0.04, s.waist], [s.cabFront + 0.01, s.waist], [s.cabFront - 0.05, rakeTop], [s.cabFront - 0.1, rakeTop]], [-0.04, 0.04]),
     prism('rear_deck', 'trim', [[s.deckFoot, s.bedTop - 0.01], [s.cabBack + 0.04, s.bedTop - 0.01], [s.cabBack + 0.04, 1.3], [s.cabBack, 1.3]], [-s.bedZ, s.bedZ]),
-  ], finish),
+  ] + fuelCap.pieces, finish),
   part('_bed_floor', 'bed floor', 55, [
     box('floor', 'dark', [s.bedRear, s.bedUnder, -s.bedZ], [s.cabBack + 0.04, s.bedTop, s.bedZ]),
   ], finish),
@@ -224,4 +227,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('box', 'dark', [1.08, 0.62, -s.railZ + 0.08], [1.22, 0.74, -0.32]),
     box('drag_link', 'frame', [1.22, 0.62, -0.41], [1.56, 0.65, -0.38]),
   ], finish),
-], id + '_hull', doorway('front_door', frontDoor) + doorway('rear_door', rearDoor)))
+], id + '_hull', doorway('front_door', frontDoor) + doorway('rear_door', rearDoor) + [fuelCap.port]))

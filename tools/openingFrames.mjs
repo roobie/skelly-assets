@@ -80,8 +80,8 @@ export function nodeWorlds({ nodes, scenes, scene = 0 }) {
 }
 
 /**
- * The frame of each opening port node of the GLB, by port id, in the model's own frame: its origin, its normal and its up
- * as the first and second axes of the composed turn.
+ * The frame of each opening and filler port node of the GLB, by port id, in the model's own frame: its origin, its
+ * normal and its up as the first and second axes of the composed turn.
  * @param {Gltf} gltf
  * @returns {Map<string, PlacedFrame>}
  */
@@ -91,7 +91,7 @@ export function openingNodeFrames(gltf) {
     gltf.nodes.flatMap((node, index) => {
       const port = node.extras?.port;
       const world = worlds[index];
-      if (port?.mount !== 'opening' || !world) return [];
+      if (!port || !world || (port.mount !== 'opening' && port.mount !== 'filler')) return [];
       const { r, t } = world;
       return [
         [
@@ -123,9 +123,9 @@ export function placeFrame(site, { position, normal, up }) {
 }
 
 /**
- * How the openings of a part's sidecar and the port nodes of its GLB place differently at `site`: each opening's origin,
- * normal and up, and a hatch's exit against the exit its port metadata carries.
- * @param {{ gltf: Gltf; entry: Pick<Entry, 'openings'>; site: ModelSite; where: string }} input
+ * How the openings and fillers of a part's sidecar and the port nodes of its GLB place differently at `site`: each one's
+ * origin, normal and up, and a hatch's exit against the exit its port metadata carries.
+ * @param {{ gltf: Gltf; entry: Pick<Entry, 'openings' | 'fillers'>; site: ModelSite; where: string }} input
  * @returns {string[]}
  */
 export function openingFrameDifferences({ gltf, entry, site, where }) {
@@ -135,9 +135,9 @@ export function openingFrameDifferences({ gltf, entry, site, where }) {
       extras?.port ? [[extras.port.id.slice(extras.port.id.indexOf('.') + 1), extras.port]] : [],
     ),
   );
-  return (entry.openings ?? []).flatMap((opening) => {
+  return [...(entry.openings ?? []), ...(entry.fillers ?? [])].flatMap((opening) => {
     const node = nodes.get(opening.id);
-    if (!node) return [`${where}.${opening.id}: the GLB has no opening port node of that id`];
+    if (!node) return [`${where}.${opening.id}: the GLB has no port node of that id`];
     const sidecar = placeFrame(site, opening.frame);
     const glb = placeFrame(site, node);
     /** @type {[string, Vec3, Vec3][]} */
@@ -147,11 +147,13 @@ export function openingFrameDifferences({ gltf, entry, site, where }) {
       ['up', sidecar.up, glb.up],
     ];
     const exit = ports.get(opening.id)?.exit;
-    if (opening.exit && exit) {
+    // Only a hatch opening names an exit.
+    const own = /** @type {{ exit?: Vec3 | undefined }} */ (opening).exit;
+    if (own && exit) {
       const turned = (/** @type {Vec3} */ v) => placeFrame(site, { position: v, normal: v, up: v }).normal;
-      pairs.push(['exit', turned(opening.exit), turned(exit)]);
-    } else if (Boolean(opening.exit) !== Boolean(exit)) {
-      pairs.push(['exit', opening.exit ?? [0, 0, 0], exit ?? [0, 0, 0]]);
+      pairs.push(['exit', turned(own), turned(exit)]);
+    } else if (Boolean(own) !== Boolean(exit)) {
+      pairs.push(['exit', own ?? [0, 0, 0], exit ?? [0, 0, 0]]);
     }
     return pairs
       .filter(([, byEntry, byGlb]) => byEntry.some((v, axis) => Math.abs(v - (byGlb[axis] ?? 0)) > TOLERANCE))
@@ -185,7 +187,7 @@ export function treeOpeningFrameFindings(tree) {
         if (sidecar === undefined) return [];
         /** @type {Entry} */
         const entry = JSON.parse(readFileSync(join(tree, sidecar), 'utf8'));
-        if (!entry.openings) return [];
+        if (!entry.openings && !entry.fillers) return [];
         const glb = join(tree, sidecar.replace(/things\/([^/]+)\.model\.json$/, 'assets/models/$1.glb'));
         return openingFrameDifferences({
           gltf: glbJson(readFileSync(glb)),

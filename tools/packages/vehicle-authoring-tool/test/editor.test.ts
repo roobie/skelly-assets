@@ -43,6 +43,15 @@ const withOpenings = (
   fittings: blueprint.fittings.map((fitting) => (fitting.id === id ? { ...fitting, openings } : fitting)),
 });
 
+const withFillers = (
+  blueprint: VehicleBlueprintInput,
+  id: string,
+  fillers: Readonly<Record<string, string | null>>,
+): VehicleBlueprintInput => ({
+  ...blueprint,
+  fittings: blueprint.fittings.map((fitting) => (fitting.id === id ? { ...fitting, fillers } : fitting)),
+});
+
 describe('editor download round-trip', () => {
   it('starts from a fixture that has no issues', () => {
     expect(roundTrip(host).issues).toEqual([]);
@@ -107,6 +116,17 @@ describe('editor download round-trip', () => {
     expect(record(renamed.reloaded, 'frame').openings).toEqual({ door: ['tyre'], side: null });
     for (const id of ['frame', 'wheel']) {
       expect(() => createMirroredPair(framed, id, { base: 'x', supports: {}, outside: {} })).toThrow('doorway');
+    }
+  });
+
+  it('keeps a filler bound to its tank through a rename, and refuses to split either by pairing', () => {
+    const capped = withFillers(host, 'frame', { cap: 'wheel', spare: null });
+    const renamed = roundTrip(renameFitting(capped, 'wheel', 'tyre'));
+
+    expect(renamed.issues).toEqual([]);
+    expect(record(renamed.reloaded, 'frame').fillers).toEqual({ cap: 'tyre', spare: null });
+    for (const id of ['frame', 'wheel']) {
+      expect(() => createMirroredPair(capped, id, { base: 'x', supports: {}, outside: {} })).toThrow('filler');
     }
   });
 

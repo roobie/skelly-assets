@@ -11,6 +11,7 @@ local prism = k.prism;
 local bothSides = k.bothSides;
 local carShape = import 'car-shape.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local site = import 'site.libsonnet';
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against. A split
 // tailgate's lower half drops until it lies flat.
@@ -32,6 +33,12 @@ local chassisLeg(s) = box('chassis_leg', 'pan', [s.aPost, s.floor, std.get(s, 'r
 // no closure shuts its opening.
 local doorIds(s) = ['front_door'] + (if std.get(s, 'twoDoor', false) || std.get(s, 'slidingRearDoor', false) then [] else ['rear_door']);
 local pressings(id, title, s) = {
+  // `s.filler` is the fuel flap on the shell's flank: its centre `at` as [x, y], its `side` (1 near, -1 far), and for a
+  // cap in another finish than the paint and trim, the `face` and `rim` slots and their `finish`.
+  local caps = if std.get(s, 'filler') != null then [
+    local f = { face: 'paint', rim: 'trim', finish: {} } + s.filler;
+    filler.disc('filler', [f.at[0], f.at[1], f.side * s.side], [0, 0, f.side], 3 * k.grain, f.face, f.rim) + { finish: f.finish },
+  ] else [],
   // A compound row of this car, titled with the car's title and the part's `label`. `s.partMaterials` weighs the parts
   // it names by suffix from their own pieces in place of `massKg`, each its `slots` and `pieces` materials
   // (`kit.libsonnet`, `weigh`). `s.partPieces` adds, to the parts it names by suffix, the pieces a function of what the
@@ -42,7 +49,9 @@ local pressings(id, title, s) = {
     local pieces = std.get(std.get(s, 'partPieces', {}), suffix, function(drawn) [])(drawn) + drawn;
     local materials = std.get(std.get(s, 'partMaterials', {}), suffix);
     local massOf = if materials == null then massKg else k.weigh(pieces, materials.slots, std.get(materials, 'pieces', {}));
-    k.compound(id + suffix, massOf, pieces, finish, anchors, motion) + { title: title + ' ' + label },
+    local own = if suffix == '_shell' then caps else [];
+    k.compound(id + suffix, filler.mass(massOf, own), pieces + std.flattenArrays([cap.pieces for cap in own]),
+               std.foldl(function(slots, cap) slots + cap.finish, own, finish), anchors, motion) + { title: title + ' ' + label },
   local shape = carShape(s),
   local lean = shape.tumble,
   local grain = shape.grain,
@@ -396,7 +405,7 @@ local pressings(id, title, s) = {
     opening.doors(door, if door == 'front_door' then doorway(s.bFront, s.cowl) else doorway(s.rearDoorArch, rearDoorFront), grain)
     for door in doorIds(s)
   ]),
-  pressings: opening.fit(rows, id + '_shell', doorways),
+  pressings: opening.fit(rows, id + '_shell', doorways + [cap.port for cap in caps]),
 }.pressings;
 // `pressings` are every panel the spec presses; `rows` leave out those the car borrows. A car pressing a panel of its
 // own in place of one of these opens it to the same stop, `opens`.

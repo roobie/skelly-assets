@@ -11,7 +11,7 @@ local part(suffix) = k.partId('police_car', s, suffix);
 {
   title: 'Police car',
   sites: k.painted('police_car', s, body.pressings('police_car', s), [
-    site.one('shell', part('_shell'), openings=body.openings(s)) + { finish: { paint: s.paint, roof_paint: s.roofPaint } },
+    site.one('shell', part('_shell'), openings=body.openings(s), fillers={ filler: 'fuel_tank' }) + { finish: { paint: s.paint, roof_paint: s.roofPaint } },
     site.one('windscreen', part('_windscreen')),
     site.one('boot_lid', part('_boot_lid')),
     site.one('bonnet', part('_bonnet')),

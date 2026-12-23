@@ -10,6 +10,8 @@ local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
   cWaist: -2.09, tailWaist: -2.05, deckFront: -2.45, rearFloorFront: -1.93,
   grilleHalf: 0.34, bumperPaint: 'steel-bright', bumperLow: 0.36, bumperTop: 0.5, sideGlass: 'lens-smoke',
   shellMass: 2150, paint: 'paint-white',
+  // It has no fuel tank for the saloon's flap to fill.
+  filler: null,
   gearboxAt: [self.frontAxle - 0.7, 0.26, 0],
   tunnel: { half: gearbox.width / 2, top: $.gearboxAt[1] + gearbox.height },
 }

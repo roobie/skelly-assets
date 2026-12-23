@@ -6,7 +6,8 @@ local s = import 'saloon.spec.libsonnet';
   title: 'Electric saloon',
   parent: 'saloon',
   sites(base): powertrain.electric(base, {
-    over: { front_bumper: { part: 'electric_saloon_front_bumper' } },
+    // The borrowed shell keeps its fuel flap, which fills nothing here.
+    over: { shell: { fillers: { filler: null } }, front_bumper: { part: 'electric_saloon_front_bumper' } },
     motor: { part: 'traction_motor_car', at: [s.frontAxle - 0.02, 0.24, 0] },
     inverter: { part: 'inverter_car', at: [s.frontAxle - 0.05, 0.56, 0.05] },
     pack: { part: 'traction_pack_car', at: [(s.rearFloorFront + s.cowl) / 2, s.sill, 0] },

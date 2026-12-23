@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local spareCarrier = import 'spare-carrier.libsonnet';
 local stow = import 'models/stowage.libsonnet';
 local s = import 'cab_over_field_car.spec.libsonnet';
@@ -212,6 +213,8 @@ local doorway(name, x, y) = opening.doors(name, { x: [x[0], x[1] - (s.skin + s.v
 // box. It stops short of the door's pins, a hand outboard of its hinge edge, by the door's depth.
 local rearDoorway = opening.endDoor('rear_door', { z: [-rd.half + s.skin + s.voxel, rd.half], y: [rd.low, s.belt], inner: s.rear + s.skin, outer: s.rear }, s.voxel);
 local doorways = doorway('cab_door', [d.stepAft, d.fore], [d.step, s.belt]) + doorway('side_door', [e.rear, e.fore], [e.low, s.belt]) + [rearDoorway];
+// The fuel cap on the near rear quarter, behind the wheel arch and under the rubbing strip.
+local fuelCap = filler.disc('filler', [s.rear + 0.115, 1.05, s.side], [0, 0, 1], 3 * s.voxel, 'paint', 'dark');
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', s.mass.wheel, tyrePieces, wheelFinish, { hub: ['rim', [0.5, 0.5, 0.5]] }) + spareCarrier.hub(s.spareWheel),
   // The spare is the car's own road wheel stowed on the carrier (`spare-carrier.libsonnet`).
@@ -290,7 +293,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('tunnel_top', 'trim', [s.tunnelBack, s.tunnelTop, -s.tunnelHalf], [s.nose - s.skin, s.tunnelTop + s.skin, s.tunnelHalf]),
   ] + bothSides([
     box('tunnel_side', 'trim', [s.tunnelBack, s.cabFloor, s.tunnelHalf], [s.nose - s.skin, s.tunnelTop, s.tunnelHalf + s.skin]),
-  ]), finish),
+  ]) + fuelCap.pieces, finish),
   part('_grille', 'grille', s.mass.grille, [
     box('backing', 'dark', [s.nose - s.skin, g.low, -g.half], [s.nose - 0.01, g.high, g.half]),
     box('frame_low', 'paint', [s.nose - 0.01, g.low, -g.half], [s.nose + s.voxel, g.low + g.frame, g.half]),
@@ -349,4 +352,4 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('plank', 'seat', [-0.45, 0, -0.17], [0.45, 0.05, 0.17]),
     box('back', 'seat', [-0.45, 0, 0.15], [0.45, 0.55, 0.19]),
   ], { seat: 'polymer-black' }),
-], id + '_hull', doorways))
+], id + '_hull', doorways + [fuelCap.port]))

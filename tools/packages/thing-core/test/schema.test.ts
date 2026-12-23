@@ -251,6 +251,32 @@ describe('openings', () => {
   });
 });
 
+describe('fillers', () => {
+  const cap = {
+    id: 'cap',
+    frame: { position: [0.5, 0.5, 0.2], normal: [1, 0, 0], up: [0, 1, 0] },
+    envelope: { min: [0, -0.1, -0.1], max: [0.25, 0.1, 0.1] },
+  };
+  const withFiller = (change: object) =>
+    safeParse(NeutralModelSchema, { ...model, fillers: [{ ...cap, ...change }] }).success;
+
+  it('takes a filler whose envelope runs out from its port', () => {
+    expect(withFiller({})).toBe(true);
+  });
+
+  it.each([
+    [
+      'a normal neither horizontal nor vertical',
+      { frame: { ...cap.frame, normal: [0.6, 0.8, 0], up: [-0.8, 0.6, 0] } },
+    ],
+    ['an envelope that starts behind the port', { envelope: { ...cap.envelope, min: [-0.1, -0.1, -0.1] } }],
+    ['an envelope with no depth', { envelope: { ...cap.envelope, max: [0, 0.1, 0.1] } }],
+    ['an envelope off centre across', { envelope: { ...cap.envelope, max: [0.25, 0.1, 0.2] } }],
+  ])('refuses %s', (_name, change) => {
+    expect(withFiller(change)).toBe(false);
+  });
+});
+
 describe('material table', () => {
   it('requires valid appearance and rejects retired density inputs', () => {
     const material = {

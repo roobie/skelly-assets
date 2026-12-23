@@ -4,6 +4,7 @@ local kit = import 'models/vehicles/kit.libsonnet';
 local exhaustKit = import 'models/vehicles/exhaust-kit.libsonnet';
 local exhaustClasses = import 'models/vehicles/exhaust-classes.libsonnet';
 local opening = import 'models/vehicles/opening.libsonnet';
+local filler = import 'models/vehicles/filler.libsonnet';
 local part = kit.part;
 local tray(id, massKg, width, height, depth, exportMass) = part(id, 'block', massKg, { width: width, height: height, depth: depth }, { body: 'steel-grey' }, {
   seat: ['body', [0.5, 1, 0.5]],
@@ -382,11 +383,14 @@ local shellMass = kit.weigh(shellPieces, {
 // and swings into the cutout, and a grain more clears the door's own convex piece. It stops at the waist, above which
 // the shut glass stands inboard of the skin and covers nothing of it.
 local doorway(trailing, pins) = { x: [trailing, pins - (hb.side - well.lip) - kit.grain], y: [hb.floor, hb.waist], inner: hb.skin, outer: hb.side };
-local shell = compound('hatchback_shell', shellMass, shellPieces, {
+// The fuel flap on the far quarter panel, the tank's side, behind the wheel arch.
+local fuelFlap = filler.disc('filler', [hb.rearAxle - 0.47, 0.83, -hb.side], [0, 0, -1], 3 * kit.grain, 'paint', 'trim');
+local shell = compound('hatchback_shell', filler.mass(shellMass, [fuelFlap]), shellPieces + fuelFlap.pieces, {
   pan: 'paint-charcoal', paint: 'paint-oxblood', web: 'paint-charcoal', carpet: 'plastic-black', headliner: 'cloth-rag', trim: 'plastic-black',
 }) + { title: 'Hatchback shell' } + opening.ports(
   opening.doors('front_door', doorway(hb.bFront, hb.cowl), kit.grain)
   + opening.doors('rear_door', doorway(hb.rearDoorArch, hb.bRear), kit.grain)
+  + [fuelFlap.port]
 );
 
 // How far each opening panel opens, in degrees: the design stops a vehicle's swing is checked against.
@@ -1198,7 +1202,10 @@ local hoistGearbox = hpart('hoist_gearbox', 70, [
   hbox('transfer', 'engine', [126, 12, 28], [136, 17, 36]),
 ]) + { title: 'Hoist truck gearbox' };
 local hoistPropShaft = hpart('hoist_prop_shaft', 18, [htube('shaft', 'chassis', [53, 11], [118, 20], 3, [31, 34])]) + { title: 'Hoist truck prop shaft' };
-local hoistFuelTank = hpart('hoist_fuel_tank', 55, [hbox('tank', 'tank', [70, 8, 4], [100, 17, 14])]) + { title: 'Hoist truck fuel tank' };
+// The fuel cap on the tank's outer face.
+local hoistFuelCap = filler.disc('filler', [-0.35, 0.41, -0.875], [0, 0, -1], 3 * kit.grain, 'chrome', 'trim');
+local hoistFuelTank = hpart('hoist_fuel_tank', 55, [hbox('tank', 'tank', [70, 8, 4], [100, 17, 14])] + hoistFuelCap.pieces)
+                      + { title: 'Hoist truck fuel tank' } + opening.ports([hoistFuelCap.port]);
 local hoistExhaust = hpart('hoist_exhaust', 18, [
   hdisc('pipe', 'engine', 'x', [0, 14, 52], 1.6, [104, 128]),
   hbox('silencer', 'engine', [84, 10, 50], [104, 16, 58]),

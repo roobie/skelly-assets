@@ -94,6 +94,13 @@ export const vehicleBlueprintSchema = <const P extends VehiclePrimitives>(primit
         record(id, nullable(pipe(array(id), nonEmpty('a closure names at least one fitting')))),
       ),
     ),
+    /**
+     * The filler ports this fitting's part draws, port id -> the fitting of the tank it fills, or null for a cap that
+     * leads to no tank here, as a placement site's `fillers` names them (tools/placements.mjs); here only the shape is.
+     */
+    fillers: optional(
+      pipe(custom<Record<string, unknown>>(isKeptRecord, 'must be a port -> tank map'), record(id, nullable(id))),
+    ),
   });
   return strictObject({
     id,
@@ -267,6 +274,33 @@ const OpeningSchema = pipe(
   ),
 );
 
+/**
+ * A fuel filler, in the model frame and metres; why a part declares one and what the build proves of it is in
+ * `docs/decisions/0030-vehicle-fillers.md`. A filler is named by its port id alone, as a site's binding names it. Its
+ * envelope, the room a spout needs, is given in the port's frame as an opening's is, but runs outward from the port,
+ * centred across and along `up`.
+ */
+const FillerSchema = pipe(
+  strictObject({
+    id: Id,
+    frame: StowageFrameSchema,
+    envelope: ModelBoxSchema,
+  }),
+  check(
+    ({ frame: { normal } }) => isHorizontal(normal) || isVertical(normal),
+    'filler normal must be horizontal or vertical',
+  ),
+  check(
+    ({ envelope: { min, max } }) =>
+      Math.abs(min[0]) <= OPENING_SLACK && min.every((low, axis) => max[axis]! - low > OPENING_SLACK),
+    'filler envelope must run outward from the port, with every extent positive',
+  ),
+  check(
+    ({ envelope: { min, max } }) => [1, 2].every((axis) => Math.abs(min[axis]! + max[axis]!) <= OPENING_SLACK),
+    'filler envelope must be centred on the port across and along up',
+  ),
+);
+
 export const NeutralModelSchema = strictObject({
   id: Id,
   file: pipe(string(), regex(/^assets\/models\/[a-z0-9_-]+\.glb$/, 'expected "assets/models/<name>.glb"')),
@@ -319,6 +353,14 @@ export const NeutralModelSchema = strictObject({
       check((openings) => new Set(openings.map(({ id }) => id)).size === openings.length, 'two openings of one id'),
     ),
   ),
+  /** Where the model is refuelled, beside the GLB's port nodes so a consumer need not read the file. */
+  fillers: optional(
+    pipe(
+      array(FillerSchema),
+      nonEmpty('lists no filler'),
+      check((fillers) => new Set(fillers.map(({ id }) => id)).size === fillers.length, 'two fillers of one id'),
+    ),
+  ),
   /** The screen of an item that shows something. */
   display: optional(
     pipe(
@@ -344,3 +386,4 @@ export type ModelBox = DeepReadonly<InferOutput<typeof ModelBoxSchema>>;
 export type ModelPiece = DeepReadonly<InferOutput<typeof ModelPieceSchema>>;
 export type Stowage = DeepReadonly<InferOutput<typeof StowageSchema>>;
 export type Openings = DeepReadonly<InferOutput<typeof OpeningSchema>>[];
+export type Fillers = DeepReadonly<InferOutput<typeof FillerSchema>>[];

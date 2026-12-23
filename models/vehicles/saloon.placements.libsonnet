@@ -9,7 +9,7 @@ local s = import 'saloon.spec.libsonnet';
 {
   title: 'Saloon',
   sites: [
-    site.one('shell', 'saloon_shell', openings=body.openings(s)),
+    site.one('shell', 'saloon_shell', openings=body.openings(s), fillers={ filler: 'fuel_tank' }),
     site.one('windscreen', 'saloon_windscreen'),
     site.one('boot_lid', 'saloon_boot_lid'),
     site.one('bonnet', 'saloon_bonnet'),

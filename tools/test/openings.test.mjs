@@ -473,6 +473,9 @@ test("a blueprint's build is held to its doorways, with each fitting turned onto
       body: entry(solid(...wall), { openings: [doorway] }),
       door: entry(solid(leaf), { motion: motion(hinge(-90)) }),
       crate: entry(solid(box([-0.02, -0.02, -0.02], [0.02, 0.02, 0.02]))),
+      lid: entry(solid(box([-0.02, -0.02, -0.02], [0.02, 0.02, 0.02])), {
+        fillers: [{ id: 'cap', frame: doorway.frame, envelope: box([0, -0.01, -0.01], [0.25, 0.01, 0.01]) }],
+      }),
     }).map(([id, sidecar]) => {
       write(join('built', thingEntryFile('fixture', id)), sidecar);
       return { id, pack: 'fixture' };
@@ -492,6 +495,10 @@ test("a blueprint's build is held to its doorways, with each fitting turned onto
     assert.equal(found(bound), '');
     assert.match(found({}), /vehicle-blueprints\/fixture\/body: opening door is not bound/);
     assert.equal(found({ part: 'unbuilt' }), 'vehicle-blueprints/fixture/body: unbuilt is not a built model');
+    assert.match(
+      found(bound, [{ id: 'lid', part: 'lid', at: [0, 2, 0] }]),
+      /vehicle-blueprints\/fixture\/lid: filler cap is not bound to a tank or null/,
+    );
     // A blueprint is laid out with x forward and z toward the near side, so this stands the crate at x 0.95.
     assert.match(
       found(bound, [{ id: 'crate', part: 'crate', at: [0, 0, -0.95] }]),
@@ -500,4 +507,72 @@ test("a blueprint's build is held to its doorways, with each fitting turned onto
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/**
+ * A panel behind a cap proud of it, the filler port on the cap's face at x = 1, facing +x. `slot` gives another site a
+ * stowage envelope.
+ * @param {{ pieces?: ReturnType<typeof box>[]; other?: ReturnType<typeof box>; slot?: ReturnType<typeof box> }} [fixture]
+ */
+function capped({ pieces, other, slot } = {}) {
+  const panel = box([0.9, -0.5, -0.5], [0.97, 0.5, 0.5]);
+  const cap = box([0.97, -0.05, -0.05], [1, 0.05, 0.05]);
+  const filler = {
+    id: 'filler',
+    frame: {
+      position: /** @type {Triple} */ ([1, 0, 0]),
+      normal: /** @type {Triple} */ ([1, 0, 0]),
+      up: /** @type {Triple} */ ([0, 1, 0]),
+    },
+    envelope: box([0, -0.05, -0.05], [0.25, 0.05, 0.05]),
+  };
+  /** @type {Map<string, Entry>} */
+  const entries = new Map(
+    Object.entries({
+      body: entry(solid(...(pieces ?? [panel, cap])), { fillers: [filler] }),
+      ...(other || slot
+        ? {
+            other: entry(solid(other ?? box([5, 5, 5], [6, 6, 6])), {
+              stowage: {
+                slots: slot
+                  ? [{ frame: { position: [0, 0, 0], normal: [1, 0, 0], up: [0, 1, 0] }, envelope: slot }]
+                  : [],
+              },
+            }),
+          }
+        : {}),
+    }),
+  );
+  /** @type {ModelSite[]} */
+  const sites = [
+    { id: 'body', part: 'body', at: [0, 0, 0], fillers: { filler: null } },
+    ...(other || slot ? [{ id: 'other', part: 'other', at: /** @type {Triple} */ ([0, 0, 0]) }] : []),
+  ];
+  return openingProblems({ vehicles: { fixture: sites }, entries }).join('\n');
+}
+
+test('a filler is a problem when its part is missing behind it or stands off what carries it', () => {
+  const panel = box([0.9, -0.5, -0.5], [0.97, 0.5, 0.5]);
+  const cap = box([0.97, -0.05, -0.05], [1, 0.05, 0.05]);
+  assert.equal(capped(), '');
+  assert.match(capped({ pieces: [panel] }), /body.filler: the filler stands off its part/, 'no cap is drawn');
+  assert.match(capped({ pieces: [cap] }), /body.filler: the filler stands off its part/, 'the cap floats');
+});
+
+test('a filler is a problem when most of its face, not only some edge of it, lacks the part behind it', () => {
+  const cap = box([0.97, -0.05, -0.05], [1, 0.05, 0.05]);
+  /** A panel that stops at height `top`, under or across the cap. */
+  const upTo = (/** @type {number} */ top) => capped({ pieces: [box([0.9, -0.5, -0.5], [0.97, top, 0.5]), cap] });
+  assert.equal(upTo(0.04), '', 'a sliver of the round face overhangs');
+  assert.match(upTo(0), /behind only \d+ % of its face/, 'half the face overhangs');
+});
+
+test('a filler is a problem when anything, its own part included, stands in front of it', () => {
+  const panel = box([0.9, -0.5, -0.5], [0.97, 0.5, 0.5]);
+  const cap = box([0.97, -0.05, -0.05], [1, 0.05, 0.05]);
+  const sheet = box([1.1, -0.2, -0.2], [1.104, 0.2, 0.2]);
+  assert.match(capped({ other: sheet }), /in front of the filler: other collision box/);
+  assert.match(capped({ pieces: [panel, cap, sheet] }), /in front of the filler: body collision box/);
+  assert.match(capped({ slot: box([1.1, -0.2, -0.2], [1.2, 0.2, 0.2]) }), /in front of the filler: other/);
+  assert.equal(capped({ slot: box([1.5, -0.2, -0.2], [1.6, 0.2, 0.2]) }), '');
 });

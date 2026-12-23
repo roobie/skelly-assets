@@ -44,7 +44,7 @@ local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
   + pair('bench', 'apc_bench')
   + pair('wall_locker', 'apc_wall_locker')
   + pair('headlamp', 'headlamp_military', [s.nose + 0.03, 1.0, 0.95])
-  + pair('fuel_tank', 'apc_fuel_tank', [s.rear - 0.14, 0.86, 0.94])
+  + pair('fuel_tank', 'apc_fuel_tank', [s.rear - 0.14, 0.86, 0.94], fillers={ filler: 'fuel_tank' })
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.14, 1.85, 0.95])
   // The driver's periscopes stand a centimetre ahead of the driver's lid.
   + [

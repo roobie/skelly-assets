@@ -20,6 +20,8 @@ export interface VehicleFittingExport {
   readonly stowed?: Readonly<Record<string, string>> | undefined;
   /** Opening port id -> the fittings of its closure, or null for a side open by design. */
   readonly openings?: Readonly<Record<string, readonly string[] | null>> | undefined;
+  /** Filler port id -> the fitting of the tank it fills, or null for a cap that leads to no tank here. */
+  readonly fillers?: Readonly<Record<string, string | null>> | undefined;
 }
 
 export interface VehicleBlueprintInput {
