@@ -80,8 +80,8 @@ export function nodeWorlds({ nodes, scenes, scene = 0 }) {
 }
 
 /**
- * The frame of each opening port node of the GLB, by port id, in the model's own frame: its origin, its normal and its up
- * as the first and second axes of the composed turn.
+ * The frame of each opening and filler port node of the GLB, by port id, in the model's own frame: its origin, its
+ * normal and its up as the first and second axes of the composed turn.
  * @param {Gltf} gltf
  * @returns {Map<string, PlacedFrame>}
  */
@@ -123,8 +123,8 @@ export function placeFrame(site, { position, normal, up }) {
 }
 
 /**
- * How the openings of a part's sidecar and the port nodes of its GLB place differently at `site`: each opening's origin,
- * normal and up, and a hatch's exit against the exit its port metadata carries.
+ * How the openings and fillers of a part's sidecar and the port nodes of its GLB place differently at `site`: each one's
+ * origin, normal and up, and a hatch's exit against the exit its port metadata carries.
  * @param {{ gltf: Gltf; entry: Pick<Entry, 'openings' | 'fillers'>; site: ModelSite; where: string }} input
  * @returns {string[]}
  */
@@ -137,7 +137,7 @@ export function openingFrameDifferences({ gltf, entry, site, where }) {
   );
   return [...(entry.openings ?? []), ...(entry.fillers ?? [])].flatMap((opening) => {
     const node = nodes.get(opening.id);
-    if (!node) return [`${where}.${opening.id}: the GLB has no opening port node of that id`];
+    if (!node) return [`${where}.${opening.id}: the GLB has no port node of that id`];
     const sidecar = placeFrame(site, opening.frame);
     const glb = placeFrame(site, node);
     /** @type {[string, Vec3, Vec3][]} */
