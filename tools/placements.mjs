@@ -105,8 +105,8 @@ export const BLUEPRINTS_FOLDER = 'models/vehicle-blueprints';
 
 /**
  * The openings and fillers of the vehicle blueprints' builds, bound and proved as a vehicle's are, as the problems
- * found: a part only a blueprint places would otherwise ship its doorways and caps unproved. A blueprint binds them on its fittings, with the
- * keys a placement site takes, and is laid out in the vehicle frame.
+ * found: a part only a blueprint places would otherwise ship its doorways and caps unproved. A blueprint binds them on
+ * its fittings, with the keys a placement site takes, and is laid out in the vehicle frame.
  * @param {object} input
  * @param {string} [input.root]
  * @param {string} input.out the built tree

@@ -1,5 +1,5 @@
-// A model entry's openings and fillers, taken from the port metadata the GLB writer gives its port nodes, so a consumer reading the
-// sidecar sees the volumes the file holds; see `docs/decisions/0028-vehicle-openings.md` and
+// A model entry's openings and fillers, taken from the port metadata the GLB writer gives its port nodes, so a consumer
+// reading the sidecar sees the volumes the file holds; see `docs/decisions/0028-vehicle-openings.md` and
 // `docs/decisions/0030-vehicle-fillers.md`.
 
 import type { Vec3 } from '@skelly/construct/foundation/math.ts';
