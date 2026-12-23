@@ -113,13 +113,18 @@ export const renameFitting = (blueprint: VehicleBlueprintInput, id: string, to: 
   const rename = (name: string) => (name === id ? to : name);
   return withFittings(
     blueprint,
-    blueprint.fittings.map(({ openings, ...fitting }) => ({
+    blueprint.fittings.map(({ openings, fillers, ...fitting }) => ({
       ...fitting,
       id: rename(fitting.id),
       supportedBy: fitting.supportedBy.map(rename),
       ...(openings && {
         openings: Object.fromEntries(
           Object.entries(openings).map(([port, closure]) => [port, closure?.map(rename) ?? null]),
+        ),
+      }),
+      ...(fillers && {
+        fillers: Object.fromEntries(
+          Object.entries(fillers).map(([port, tank]) => [port, tank === null ? null : rename(tank)]),
         ),
       }),
     })),
@@ -154,6 +159,12 @@ export const createMirroredPair = (
     // A port and a closure each belong to one side, and nothing here says which twin takes them.
     throw new Error(
       `Fitting "${id}" frames or shuts a doorway; remove that "openings" map in the saved JSON, reopen, pair, then bind each twin`,
+    );
+  }
+  if (original.fillers || blueprint.fittings.some(({ fillers }) => Object.values(fillers ?? {}).includes(id))) {
+    // As with a doorway, nothing here says which twin takes the cap or the tank.
+    throw new Error(
+      `Fitting "${id}" draws or takes a filler; remove that "fillers" map in the saved JSON, reopen, pair, then bind each twin`,
     );
   }
   const [nearId, farId] = [`${base}_near`, `${base}_far`];

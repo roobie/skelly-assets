@@ -3,7 +3,7 @@ import type { Motion } from '@skelly/motion/motion';
 import { type PieceParams, PieceParamsSchema } from '@skelly/thing-export/collisionPieces.ts';
 import type { VoxelGrains } from '@skelly/thing-export/exportTypes.ts';
 import { exportModelGlbs, paintMaterials } from '@skelly/thing-export/glb.ts';
-import { modelOpenings } from '@skelly/thing-export/openings.ts';
+import { modelFillers, modelOpenings } from '@skelly/thing-export/openings.ts';
 import { assemblyProperties, drawnVolumeM3, modelParts } from '@skelly/thing-export/physical.ts';
 import {
   keyedKind,
@@ -138,6 +138,7 @@ export const exportItem = (
   const indicates = item.indicates && indicationOf(item.id, item.indicates, motion);
   const stowage = modelStowage(out.ports, settings.units.metresPerUnit);
   const openings = modelOpenings(out.ports, settings.units.metresPerUnit);
+  const fillers = modelFillers(out.ports, settings.units.metresPerUnit);
   return {
     glb: out.glb,
     smoothGlb: out.smoothGlb,
@@ -151,6 +152,7 @@ export const exportItem = (
       ...(indicates ? { indicates } : {}),
       ...(stowage ? { stowage } : {}),
       ...(openings ? { openings } : {}),
+      ...(fillers ? { fillers } : {}),
       ...(glow ? { emissiveMaterial: glow } : {}),
       ...(paintable.length > 0 ? { paintable } : {}),
       ...(item.covers ? { covers: item.covers } : {}),

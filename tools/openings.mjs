@@ -11,6 +11,12 @@ import { compose, MODEL_LATERAL, motionAtSite, motionLayers, poseAt } from '../s
 import { perAxis } from './packages/construct/src/foundation/math.ts';
 import { thingEntry } from './stowage.mjs';
 
+// The depths behind a filler's face, in metres, at which its part must have collision: the cap just under the face, and
+// what the cap stands on just past the one grain it is proud.
+const SEATS = /** @type {const} */ ([
+  [0, 0.01],
+  [0.035, 0.045],
+]);
 // The one allowance: float error, far above what a stored coordinate carries and far below a voxel. Nothing here is
 // forgiven beyond it, since a game tests the same collision with none.
 const SLACK = 1e-6;
@@ -22,11 +28,13 @@ const GAP_AREA = SLACK * SLACK;
  * @typedef {object} Entry
  * @property {Readonly<Record<string, { collision?: readonly Box[]; collisionPieces?: readonly Piece[] }>> | undefined} [parts]
  * @property {readonly Opening[] | undefined} [openings]
+ * @property {readonly Filler[] | undefined} [fillers]
  * @property {{ slots?: readonly { frame: Frame; envelope?: Box }[] } | undefined} [stowage]
  * @property {Motion | undefined} [motion]
  */
 /** @typedef {{ position: Vec3; normal: Vec3; up: Vec3 }} Frame */
 /** @typedef {{ id: string; frame: Frame; envelope: Box; exit?: Vec3 | undefined }} Opening */
+/** @typedef {{ id: string; frame: Frame; envelope: Box }} Filler */
 /** @typedef {{ vertices: readonly Vec3[]; faces: readonly (readonly number[])[] }} Piece a baked convex collision piece */
 /**
  * What a convex solid is made of apart from where it stands: the faces that bound it, as indices of its points, and the
@@ -38,8 +46,11 @@ const GAP_AREA = SLACK * SLACK;
 
 /**
  * What the placements need of the built models to bind openings: `ports`, the ids of the opening ports each placed part
- * holds, and `moving`, the placed parts that carry a motion and so can shut one.
- * @typedef {{ ports: ReadonlyMap<string, readonly string[]>; moving: ReadonlySet<string> }} LoadedOpenings
+ * holds, `moving`, the placed parts that carry a motion and so can shut one, and `fillers`, the ids of the filler ports.
+ * @typedef {object} LoadedOpenings
+ * @property {ReadonlyMap<string, readonly string[]>} ports
+ * @property {ReadonlySet<string>} moving
+ * @property {ReadonlyMap<string, readonly string[]>} fillers
  */
 
 /**
@@ -72,6 +83,9 @@ export const loadOpenings = (entries) => ({
     [...entries].flatMap(([part, { openings }]) => (openings ? [[part, openings.map(({ id }) => id)]] : [])),
   ),
   moving: new Set([...entries].filter(([, { motion }]) => motion !== undefined).map(([part]) => part)),
+  fillers: new Map(
+    [...entries].flatMap(([part, { fillers }]) => (fillers ? [[part, fillers.map(({ id }) => id)]] : [])),
+  ),
 });
 
 // ---- geometry ----
@@ -492,7 +506,8 @@ function carried(sites, members) {
 }
 
 /**
- * Every opening of every vehicle that a closure shuts, proved shut, clear and free, as the problems found. `vehicles`
+ * Every opening of every vehicle proved shut, clear and free, and every filler seated and unobstructed, as the problems
+ * found. `vehicles`
  * are the model-frame sites the placements export writes (`exportPlacements`), `entries` the built models they place
  * (`readEntries`), so what is proved is what a consumer is given.
  * @param {{ vehicles: Readonly<Record<string, readonly ModelSite[]>>; entries: ReadonlyMap<string, Entry> }} input
@@ -520,7 +535,8 @@ function vehicleProblems(vehicle, sites, entries, collision) {
   const bound = sites.flatMap((owner) =>
     Object.entries(owner.openings ?? {}).map(([port, closure]) => ({ owner, port, closure })),
   );
-  if (bound.length === 0) return [];
+  const fillers = sites.flatMap((owner) => Object.keys(owner.fillers ?? {}).map((port) => ({ owner, port })));
+  if (bound.length === 0 && fillers.length === 0) return [];
   const byId = new Map(sites.map((site) => [site.id, site]));
   /** @param {ModelSite} site */
   const motionOf = (site) => {
@@ -671,5 +687,39 @@ function vehicleProblems(vehicle, sites, entries, collision) {
       .filter(({ solid }) => intrudes(solid, volume));
     return [...coverage, ...intrusion, ...standing('something else stands in the opening', 'at rest', others)];
   });
-  return [...new Set(unread), ...problems];
+  // A filler, with every site at rest, stands on its owner and has the room in front of it that its envelope names.
+  const rest = new Map();
+  const capped = fillers.flatMap(({ owner, port }) => {
+    const where = `${vehicle}/${owner.id}.${port}`;
+    const filler = entries.get(owner.part)?.fillers?.find(({ id }) => id === port);
+    if (filler === undefined) return [`${where}: has no filler to prove`];
+    const frame = frameIn(filler.frame, poseOf(owner, rest));
+    /** @param {ModelSite} site */
+    const solidsOf = (site) => {
+      const body = bodyOf(site);
+      if (body === undefined) return [];
+      const pose = poseOf(site, rest);
+      return [...body.solids, ...body.envelopes].map(({ shape, points }) => ({
+        site: site.id,
+        shape,
+        points: points.map((p) => toFrame(frame, place(pose, p))),
+      }));
+    };
+    const { min, max } = filler.envelope;
+    const own = solidsOf(owner);
+    const seated = SEATS.every(([from, to]) =>
+      own.some((solid) => intrudes(solid, { min: [-to, min[1], min[2]], max: [-from, max[1], max[2]] })),
+    );
+    return [
+      ...(seated ? [] : [`${where}: the filler stands off its part, with no ${collision.one} right behind it`]),
+      ...sites
+        .flatMap(solidsOf)
+        .filter((solid) => intrudes(solid, filler.envelope))
+        .map(
+          ({ site, points }) =>
+            `${where}: something stands in front of the filler: ${site} ${collision.one} reaches into it${footprint(points)}`,
+        ),
+    ];
+  });
+  return [...new Set(unread), ...problems, ...capped];
 }

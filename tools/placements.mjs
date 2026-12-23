@@ -32,6 +32,8 @@ import { titleProblems } from './titles.mjs';
  * @property {string} [behind]
  * @property {Readonly<Record<string, readonly string[] | null>>} [openings] opening port id -> the sites of its
  *   closure, which move as one, or null if open
+ * @property {Readonly<Record<string, string | null>>} [fillers] filler port id -> the site of the tank it fills, or null
+ *   for a cap that leads to no tank here
  */
 /**
  * An overlap or contact a vehicle lists, with the text that says why it is correct (`why`) or what is open (`note`).
@@ -72,7 +74,9 @@ const VEHICLE_KEYS = new Set([
   'title',
   'unjudged',
 ]);
-const SITE_KEYS = new Set(['id', 'part', 'at', 'mirror', 'finish', 'rides', 'stowed', 'behind', 'openings']);
+const SITE_KEYS = new Set(['id', 'part', 'at', 'mirror', 'finish', 'rides', 'stowed', 'behind', 'openings', 'fillers']);
+// A part that is a fuel tank, fused or with its own parts beside it: the sites a filler may fill, and must.
+const FUEL_TANK = /(^|_)fuel_tank(_(car|van|truck))?(_body)?$/;
 
 /** @param {string} vehicle */
 export const placementsPath = (vehicle) => `vehicles/${vehicle}.placements.json`;
@@ -100,8 +104,8 @@ export const readVehicleRows = (root = repo) =>
 export const BLUEPRINTS_FOLDER = 'models/vehicle-blueprints';
 
 /**
- * The openings of the vehicle blueprints' builds, bound and proved as a vehicle's are, as the problems found: a part
- * only a blueprint places would otherwise ship its doorways unproved. A blueprint binds them on its fittings, with the
+ * The openings and fillers of the vehicle blueprints' builds, bound and proved as a vehicle's are, as the problems
+ * found: a part only a blueprint places would otherwise ship its doorways and caps unproved. A blueprint binds them on its fittings, with the
  * keys a placement site takes, and is laid out in the vehicle frame.
  * @param {object} input
  * @param {string} [input.root]
@@ -126,12 +130,15 @@ export function blueprintOpeningProblems({ root = repo, out, models }) {
   const problems = Object.entries(blueprints).flatMap(([name, { sites }]) => {
     const partOf = new Map(sites.map((site) => [site.id, site.part]));
     const shut = new Map();
-    return sites.flatMap((site) => {
-      const where = `${name}/${site.id}`;
-      // An unread part's openings are unknown, so its fitting would pass with nothing bound.
-      if (!entries.has(site.part)) return [`${where}: ${site.part} is not a built model`];
-      return bindingProblems(where, site, partOf, openings, shut);
-    });
+    return [
+      ...sites.flatMap((site) => {
+        const where = `${name}/${site.id}`;
+        // An unread part's ports are unknown, so its fitting would pass with nothing bound.
+        if (!entries.has(site.part)) return [`${where}: ${site.part} is not a built model`];
+        return bindingProblems(where, site, partOf, openings, shut);
+      }),
+      ...fillerProblems(name, sites, openings),
+    ];
   });
   // A binding that does not hold names nothing the proof could pose.
   if (problems.length > 0) return problems;
@@ -280,6 +287,46 @@ function bindingProblems(where, site, partOf, openings, shut) {
 }
 
 /**
+ * Why a vehicle's fillers cannot be bound to its tanks: each site binds every filler port of its part and no other, each
+ * to a fuel tank site of the vehicle or to null, no tank is filled by two ports, and a vehicle with any filler leaves no
+ * tank without one.
+ * @param {string} vehicle
+ * @param {readonly PlacementSite[]} sites
+ * @param {LoadedOpenings} openings
+ * @returns {string[]}
+ */
+function fillerProblems(vehicle, sites, openings) {
+  const problems = [];
+  const tanks = new Set(sites.filter((site) => FUEL_TANK.test(site?.part)).map((site) => site.id));
+  /** @type {Map<string, string>} */
+  const filled = new Map();
+  let drawn = false;
+  for (const site of sites) {
+    const where = `${vehicle}/${site?.id}`;
+    const ports = openings.fillers.get(site?.part) ?? [];
+    drawn ||= ports.length > 0;
+    const bound = site?.fillers ?? {};
+    if (typeof bound !== 'object' || Array.isArray(bound)) {
+      problems.push(`${where}: fillers is not port -> tank site`);
+      continue;
+    }
+    for (const port of ports)
+      if (!Object.hasOwn(bound, port)) problems.push(`${where}: filler ${port} is not bound to a tank or null`);
+    for (const [port, tank] of Object.entries(bound)) {
+      const at = `${where}.${port}`;
+      if (!ports.includes(port)) problems.push(`${at}: ${site.part} has no filler ${port}`);
+      else if (tank === null) continue;
+      else if (!tanks.has(tank)) problems.push(`${at}: names ${JSON.stringify(tank)}, not a fuel tank site`);
+      else if (filled.has(tank)) problems.push(`${at}: names ${tank}, which ${filled.get(tank)} already fills`);
+      else filled.set(tank, at);
+    }
+  }
+  if (drawn)
+    for (const tank of tanks) if (!filled.has(tank)) problems.push(`${vehicle}/${tank}: no filler fills this tank`);
+  return problems;
+}
+
+/**
  * @param {string} vehicle
  * @param {readonly PlacementSite[]} sites
  * @param {string | undefined} pack
@@ -334,6 +381,7 @@ function siteProblems(vehicle, sites, pack, dependsOn, byModel, finishes, stowag
     }
   }
   problems.push(...nestedProblems(sites, shut));
+  problems.push(...fillerProblems(vehicle, sites, openings));
   return problems;
 }
 

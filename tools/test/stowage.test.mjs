@@ -261,7 +261,7 @@ const stowables = [
 /** @type {LoadOutStowage} */
 const stowage = { items: new Map(stowables), moving: new Set(['fixture_shutter']) };
 /** @type {LoadedOpenings} */
-const noOpenings = { ports: new Map(), moving: new Set() };
+const noOpenings = { ports: new Map(), moving: new Set(), fillers: new Map() };
 /**
  * @param {Partial<PlacementSite>} site
  * @returns {Placements}

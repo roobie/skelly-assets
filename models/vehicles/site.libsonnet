@@ -8,18 +8,21 @@ local origin = [0, 0, 0];
 // hides it as `behind`; see docs/decisions/0017-stowage-slots.md.
 // A part that frames openings names `openings`, each opening port's id to the list of the sites of the closure that
 // shuts it, which move as one, or to null for a side open by design; see docs/decisions/0028-vehicle-openings.md.
-local one(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null) = { id: id, part: part, at: at }
+local one(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null, fillers=null) = { id: id, part: part, at: at }
   + (if rides == null then {} else { rides: rides })
   + (if stowed == null then {} else { stowed: stowed })
   + (if behind == null then {} else { behind: behind })
-  + (if openings == null then {} else { openings: openings });
+  + (if openings == null then {} else { openings: openings })
+  + (if fillers == null then {} else { fillers: fillers });
 // A near-side site and its far-side twin, whose part is reflected across its own centre plane before it is placed. A
 // pair that rides or stows behind a closure names the carrier or closure pair by its id, and each twin takes the one
-// on its own side; both twins stow the same load-out. A pair's closures in `openings` take their side's suffix likewise.
+// on its own side; both twins stow the same load-out. A pair's closures in `openings` and tanks in `fillers` take
+// their side's suffix likewise.
 // `0 - z` rather than `-z` keeps a centred twin at 0, since -0 does not survive a JSON round trip.
-local pair(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null) = [
+local pair(id, part, at=origin, rides=null, stowed=null, behind=null, openings=null, fillers=null) = [
   one(id + side.suffix, part, side.at, if rides == null then null else rides + side.suffix, stowed, if behind == null then null else behind + side.suffix,
-      if openings == null then null else { [port]: if openings[port] == null then null else [id + side.suffix for id in openings[port]] for port in std.objectFields(openings) })
+      if openings == null then null else { [port]: if openings[port] == null then null else [id + side.suffix for id in openings[port]] for port in std.objectFields(openings) },
+      if fillers == null then null else { [port]: if fillers[port] == null then null else fillers[port] + side.suffix for port in std.objectFields(fillers) })
   + side.mirror
   for side in [{ suffix: '_near', at: at, mirror: {} }, { suffix: '_far', at: [at[0], at[1], 0 - at[2]], mirror: { mirror: true } }]
 ];

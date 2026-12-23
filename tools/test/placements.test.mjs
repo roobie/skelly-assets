@@ -61,7 +61,7 @@ const dependsOn = { 'fixture.rescue': ['fixture.vans'] };
 const stowage = { items: new Map(), moving: new Set() };
 // Nor does any of them frame a doorway or a hatch.
 /** @type {LoadedOpenings} */
-const noOpenings = { ports: new Map(), moving: new Set() };
+const noOpenings = { ports: new Map(), moving: new Set(), fillers: new Map() };
 const credit = () => ({ author: 'fixture', licence: 'fixture' });
 // Some fixtures are malformed on purpose, which the placements type forbids, so the checker is handed them as read.
 /** @param {unknown} placements */
@@ -329,6 +329,7 @@ test('every opening port of a placed part is bound to a list of moving closure s
   const loaded = {
     ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
     moving: new Set(['fixture_door']),
+    fillers: new Map(),
   };
   /** @param {PlacementSite['openings']} openings @param {PlacementSite[]} extra */
   const framed = (openings, ...extra) =>
@@ -367,12 +368,47 @@ test('every opening port of a placed part is bound to a list of moving closure s
   );
 });
 
+// A cap bound to nothing, or a tank with no cap or two, leaves a game no way, or two, to fill it.
+test('every filler port is bound to a fuel tank or null, and each tank of a filled vehicle has exactly one', () => {
+  /** @type {LoadedOpenings} */
+  const loaded = { ...noOpenings, fillers: new Map([['fixture_van_body', ['near', 'far']]]) };
+  /** @param {Record<string, string | null> | undefined} fillers */
+  const filled = (fillers) =>
+    problems(
+      {
+        van: {
+          title: 'Fixture Van',
+          forward: '+z',
+          sites: [
+            { ...body, ...(fillers === undefined ? {} : { fillers }) },
+            { id: 'tank', part: 'fixture_fuel_tank', at: [0, 0, 0] },
+            ...vanSites.slice(1),
+          ],
+        },
+      },
+      dependsOn,
+      loaded,
+    )
+      .split('\n')
+      .filter((line) => /fill|fuel tank/.test(line));
+  assert.deepEqual(filled({ near: 'tank', far: null }), [], 'a cap that leads to no tank here is bound to null');
+  assert.match(filled(undefined).join(), /body: filler near is not bound/);
+  assert.match(filled({ near: null, far: null }).join(), /van\/tank: no filler fills this tank/);
+  assert.match(
+    filled({ near: 'tank', far: 'tank' }).join(),
+    /body.far: names tank, which van\/body.near already fills/,
+  );
+  assert.match(filled({ near: 'door_near', far: 'tank' }).join(), /body.near: names "door_near", not a fuel tank site/);
+  assert.match(filled({ near: 'tank', far: null, lid: null }).join(), /body.lid: fixture_van_body has no filler lid/);
+});
+
 // The opening check drives what rides a closure on its own clock, so a closure riding another would be proved uncoupled.
 test('a closure may ride a member of its own closure but not of another', () => {
   /** @type {LoadedOpenings} */
   const loaded = {
     ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
     moving: new Set(['fixture_door']),
+    fillers: new Map(),
   };
   /** @param {NonNullable<PlacementSite['openings']>} openings */
   const withFlap = (openings) =>
@@ -430,6 +466,7 @@ test('a variant that drops the closure its parent binds is a problem of its own'
   const loaded = {
     ports: new Map([['fixture_van_body', ['door_near', 'door_far']]]),
     moving: new Set(['fixture_door']),
+    fillers: new Map(),
   };
   const check = (/** @type {string} */ dropped) => problems(sites(dropped), dependsOn, loaded);
   assert.equal(check('none'), '');
