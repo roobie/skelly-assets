@@ -1,6 +1,8 @@
 local frame = import 'frame.libsonnet';
 local t = import 'truck-cab.libsonnet';
 local k = import 'kit.libsonnet';
+local filler = import 'filler.libsonnet';
+local opening = import 'opening.libsonnet';
 local stow = import 'stowage-kit.libsonnet';
 local slots = import 'models/stowage.libsonnet';
 local box = k.box;
@@ -8,6 +10,8 @@ local s = import 'fire_engine.spec.libsonnet';
 local vehicle = import 'fire_engine.placements.libsonnet';
 local finish = { paint: s.paint, white: 'paint-white', reflect: 'reflective-yellow', frame: 'paint-charcoal', steel: 'steel-grey', alu: 'alu-bare', dark: 'plastic-black', tank: 'polymer-black', hose: 'plastic-red', gauge: 'plastic-yellow', chrome: 'steel-stainless' };
 local archChamfer = 0.3;
+// The fuel cap on the near low panel over the chassis tank, behind the cab.
+local fuelCap = filler.disc('filler', [0.25, 0.92, s.bodySide], [0, 0, 1], 3 * k.grain, 'steel', 'chrome');
 local shutterTop = s.bodyTop - 0.1;
 local bandLow = s.floor - 0.03;
 local bandTop = s.floor + 0.07;
@@ -119,7 +123,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['truck'] } }, t.rows('fire_engine',
       box('post_' + i, 'paint', [gaps[i][0], bandTop, inset], [gaps[i][1], shutterTop, s.bodySide]),
     ]
     for i in std.range(0, std.length(gaps) - 1)
-  ])), finish) + { title: 'Fire engine body' },
+  ])) + fuelCap.pieces, finish) + { title: 'Fire engine body' } + opening.ports([fuelCap.port]),
   // A part of its own, so a body that opens at the back, as the rescue truck's does, leaves it out. It closes the
   // middle between the lockers' back walls; the corner posts close the lockers.
   k.compound('fire_engine_rear_wall', s.rearWallMass, [

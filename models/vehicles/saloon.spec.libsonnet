@@ -9,4 +9,7 @@
   hoodBack: 0.94, hoodFall: 0.1, lampTop: 0.92, towerTop: 0.8,
   boot: true, archLiner: true, tumble: 0.15625,
   shellMass: 820, paint: 'paint-silver',
+  // The fuel flap on the near quarter panel, the side the tank's neck leaves it on, behind the wheel arch. Here and not
+  // beside the rows, so every body pressed from this shell draws it.
+  filler: { at: [$.rearAxle - 0.47, 0.81], side: 1 },
 }

@@ -7,6 +7,7 @@
 // that the baked part stands right behind the face and that nothing stands in front of it.
 local k = import 'kit.libsonnet';
 local mount = 'filler';
+local pieceKg = 0.1;
 // What the build holds clear in front of every filler.
 local reach = 0.25;
 local port(id, pos, normal, width, up=[0, 1, 0]) = {
@@ -25,6 +26,10 @@ local axisOf(normal) = if normal[0] != 0 then 0 else if normal[1] != 0 then 1 el
 {
   mount:: mount,
   port:: port,
+  // A weighed part's mass with `caps` drawn on it, whose pieces must be weighed too: each is a small steel pressing.
+  mass(massKg, caps):: if !std.isObject(massKg) then massKg else
+    local ids = [piece.id for cap in caps for piece in cap.pieces];
+    massKg { massKg+: pieceKg * std.length(ids), pieceMassKg+: { [id]: pieceKg for id in ids } },
   // A round flap or cap flush against a wall or lid facing `normal`, an axis unit vector, centred on `at`, whose
   // component along that axis is the surface it sits on: a `face` disc ringed by a `rim` so it reads apart from a
   // panel of its own colour, standing one grain proud. `radius` is the whole of it.

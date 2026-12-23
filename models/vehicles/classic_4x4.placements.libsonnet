@@ -31,7 +31,7 @@ local mirrorY = s.waist - k.grain;
     for fitting in ['sun_visor_near', 'sun_visor_far', 'interior_mirror']
   ],
   sites: [
-    site.one('shell', 'classic_4x4_shell', openings=body.openings(s)),
+    site.one('shell', 'classic_4x4_shell', openings=body.openings(s), fillers={ filler: 'fuel_tank' }),
     site.one('windscreen', 'classic_4x4_windscreen'),
     site.one('tailgate_upper', 'classic_4x4_tailgate_upper'),
     site.one('tailgate_lower', 'classic_4x4_tailgate_lower'),

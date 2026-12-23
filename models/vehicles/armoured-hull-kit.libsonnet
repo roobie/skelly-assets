@@ -5,6 +5,7 @@
 // without crossing. The vehicle draws its own rear, skirts and stowage, which differ by role.
 local k = import 'kit.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
 local track = import 'track-kit.libsonnet';
@@ -93,6 +94,9 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local f = s.fuelTank;
   local r = s.ammoRack;
   local t = s.transmission;
+  local caps = if std.objectHas(f, 'filler') then [
+    filler.disc('filler', [f.filler[0], f.filler[1], s.side], [0, 0, 1], 3 * k.grain, 'paint', 'steel'),
+  ] else [];
   local below = sprocketOf(s).at[1] - floorTop(s);
   // The lower walls' tops run up under the upper glacis where its inner face comes down below the shelf.
   local wallFront =
@@ -108,10 +112,12 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
     ]), paint + { floor: 'steel-grey' }) + { title: title + ' hull belly' },
     // The near side's sponson over the track: its shelf and its upper wall up to the roof, both ending at the upper
     // glacis.
+    // `s.fuelTank.filler`, as [x, y], puts a fuel cap on the wall outboard of the sponson's tank.
     k.compound(s.id + '_hull_side', s.massKg.side, [
       prism('shelf', 'paint', [[back(s), s.shelf], upperAtY(s.shelf), upperAtY(shelfTop(s)), [back(s), shelfTop(s)]], [s.wall, s.side]),
       prism('wall', 'paint', [[back(s), shelfTop(s)], upperAtY(shelfTop(s)), upperAtY(s.roof), [back(s), s.roof]], [s.side - a.upperWall, s.side]),
-    ], paint) + { title: title + ' hull side' },
+    ] + std.flattenArrays([cap.pieces for cap in caps]), paint + { steel: steel }) + { title: title + ' hull side' }
+    + opening.ports([cap.port for cap in caps]),
     // The glacis plates, mitred where they meet and the upper one level with the roof at its top; its wings over the
     // sponsons from the shelf up; the nose's
     // cheeks between the plates; and its towing eyes, hung under the lower glacis.

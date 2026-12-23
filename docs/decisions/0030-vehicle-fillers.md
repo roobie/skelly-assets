@@ -15,8 +15,10 @@ is one no standing player reaches.
 
 ## Decision
 
-**The filler is a port with mount `filler` on the part that draws the cap**: the tank, or its neck, where the tank stands
-in the open, and the outer panel over it otherwise (`models/vehicles/filler.libsonnet`). It has the shape of an opening
+**The filler is a port with mount `filler` on the part that draws the cap**: the tank where a standing player can reach
+its face, and the outer panel by it otherwise (`models/vehicles/filler.libsonnet`). The necks that
+`models/vehicles/fuel-tank-kit.libsonnet` draws export none, since a tank carries its neck into every vehicle that fits
+it and most hide it under a floor or a body. It has the shape of an opening
 port (`docs/decisions/0028-vehicle-openings.md`): `pos` on the cap's outer face, `normal` out of the vehicle, and an
 `envelope` in the port's frame, here running outward, the room a spout needs. A consumer measures reach to `pos`.
 

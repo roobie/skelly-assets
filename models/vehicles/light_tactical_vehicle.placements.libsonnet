@@ -8,7 +8,7 @@ local wheel = id + '_wheel';
   title: 'Light tactical vehicle',
   sites: [
     one('frame', id + '_frame'),
-    one('hull', id + '_hull', openings=site.doors(['front_door', 'rear_door'])),
+    one('hull', id + '_hull', openings=site.doors(['front_door', 'rear_door']), fillers={ filler: 'fuel_tank' }),
     one('bonnet', id + '_bonnet'),
     one('grille', id + '_grille'),
     one('brush_guard', id + '_brush_guard'),

@@ -16,7 +16,7 @@ local loadOut = {
 {
   title: 'Fire engine',
   sites: t.sites('fire_engine', s) + [
-    site.one('body', 'fire_engine_body'),
+    site.one('body', 'fire_engine_body', fillers={ filler: 'fuel_tank' }),
     site.one('rear_wall', 'fire_engine_rear_wall'),
     site.one('water_tank', 'fire_engine_water_tank'),
     site.one('gantry', 'fire_engine_gantry'),

@@ -6,6 +6,9 @@
         0,
         0
       ],
+      "fillers": {
+        "filler": "fuel_tank"
+      },
       "id": "shell",
       "openings": {
         "front_door_far": [

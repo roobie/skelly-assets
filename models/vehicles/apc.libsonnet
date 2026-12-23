@@ -1,6 +1,7 @@
 local frame = import 'frame.libsonnet';
 local k = import 'kit.libsonnet';
 local opening = import 'opening.libsonnet';
+local filler = import 'filler.libsonnet';
 local s = import 'apc.spec.libsonnet';
 local turret = import 'turret-kit.libsonnet';
 local box = k.box;
@@ -8,6 +9,8 @@ local prism = k.prism;
 local bothSides = k.bothSides;
 // A prism along x has the (y, z) profile.
 local paint = { paint: s.paint };
+// The fuel cap on the tank's rear face, between its straps.
+local fuelCap = filler.disc('filler', [-0.24, 0.39, 0], [-1, 0, 0], 3 * k.grain, 'steel', 'steel');
 local axle(id, massKg, finish) = k.compound(id, massKg, [
   box('beam', 'steel', [-0.06, -0.06, -1.02], [0.06, 0.06, 1.02]),
   box('diff', 'steel', [-0.2, -0.16, -0.2], [0.2, 0.08, 0.2]),
@@ -79,8 +82,7 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
     box('tank', 'paint', [-0.24, 0, -0.26], [0, 0.78, 0.26]),
     box('strap_low', 'steel', [-0.26, 0.14, -0.27], [-0.24, 0.2, 0.27]),
     box('strap_high', 'steel', [-0.26, 0.58, -0.27], [-0.24, 0.64, 0.27]),
-    box('filler', 'steel', [-0.16, 0.78, -0.06], [-0.06, 0.84, 0.06]),
-  ], paint + { steel: 'steel-parkerized' }) + { title: 'APC fuel tank' },
+  ] + fuelCap.pieces, paint + { steel: 'steel-parkerized' }) + { title: 'APC fuel tank' } + opening.ports([fuelCap.port]),
   k.compound('apc_applique', 50, [
     box('plate', 'paint', [-0.54, 0, -0.08], [0.54, 0.72, 0.05]),
     box('rim_top', 'steel', [-0.5, 0.66, 0.05], [0.5, 0.7, 0.07]),

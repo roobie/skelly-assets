@@ -11,6 +11,8 @@ local gearbox = (import 'gearboxes.libsonnet').gearbox_inline;
   tumble: 0.21875, boot: true, twoDoor: true, archLiner: true, grilleHalf: 0.72, slamHalf: 0.72, railHalf: 0.5, legOuter: 0.57, towerOuter: 0.55,
   bumperLow: 0.36, bumperTop: 0.5, bumperPaint: 'steel-bright', scoop: true, stripe: 'paint-white',
   shellMass: 800, paint: 'paint-drum-blue',
+  // A chrome cap low on the near quarter panel, behind the wheel arch.
+  filler: { at: [$.rearAxle - 0.61, 0.72], side: 1, face: 'cap', rim: 'cap', finish: { cap: 'steel-bright' } },
   gearboxAt: [self.cowl, 0.2, 0],
   // The prop shaft runs forward from the rear axle under the rear bench, so the tunnel runs the floor's length.
   tunnel: { half: gearbox.width / 2, top: $.gearboxAt[1] + gearbox.height, back: $.rearFloorFront },
