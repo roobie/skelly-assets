@@ -72,6 +72,7 @@ local truckDefaults = {
   gearboxLength: 0.95,
   engineLength: 1.0,
   doorOpens: 65,
+  bonnetOpens: 55,
 };
 local truckSpec(s) = truckDefaults + s;
 // Where the transfer case hangs, and the front shaft that runs from its front face to the front axle's differential.
@@ -256,6 +257,8 @@ local truckRows(s0) = {
       box('corner', 'paint', [s.doorFront, s.floor, s.skin], [s.cabFront, s.waist, s.side]),
       box('a_post', 'paint', [s.doorFront, s.waist, s.skin], [s.cabFront, s.roof, s.side]),
       box('cant_rail', 'paint', [s.cabBack, s.roof - 0.08, s.skin], [s.cabFront, s.roof, s.side]),
+      box('bonnet_hinge_cheek', 'paint', [s.cabFront, s.waist - 2 * grain, bonnetHingeZ(s) + 2 * grain],
+          [s.cabFront + 2 * grain, grain * std.ceil((s.bonnetBack + grain) / grain), bonnetHingeZ(s) + 3 * grain]),
     ]) + [
       box('floor', 'trim', [s.cabBack, s.floor - 0.05, -s.skin], [s.cabFront, s.floor, s.skin]),
       local h = hump(s);
@@ -426,23 +429,43 @@ local truckRows(s0) = {
       box('cushion', 'vinyl', [-0.24, 0.28, -benchHalf], [0.24, 0.42, benchHalf]),
       prism('back', 'vinyl', [[-0.26, 0.38], [-0.16, 0.38], [-0.26, 0.98], [-0.36, 0.98]], [-benchHalf, benchHalf]),
     ], { paint: s.paint, vinyl: 'vinyl-black' }) + { title: title + ' bench' },
-    k.compound(id + '_bonnet', 85, [
+    // The lid carries its sides down to the wings' crowns, so they are what a player standing by it aims at. Each
+    // side's front edge runs round the pins, where the grille's returns begin, so it swings clear of them.
+    local bonnetPins = k.hingePins('hinge', 'z', bonnetPin(s) + [bonnetHingeZ(s) + grain], bonnetPin(s) + [-bonnetHingeZ(s) - grain], 'trim');
+    local sideTop(x) = s.bonnetBack - 0.04 + (s.bonnetFront - s.bonnetBack) * (x - s.cabFront) / (s.nose - s.cabFront);
+    local edge = bonnetReach(s);
+    local edgeTop = sideTop(aroundBonnetPin(s, edge, sideTop(s.nose - 0.03)));
+    local edgeSteps = 4;
+    k.compound(id + '_bonnet', 60, [
       prism('top', 'paint', [[s.cabFront, s.bonnetBack - 0.05], [s.nose, s.bonnetFront - 0.05], [s.nose, s.bonnetFront], [s.cabFront, s.bonnetBack]], [-s.bonnetZ, s.bonnetZ]),
     ] + bothSides([
-      prism('side', 'paint', [[s.cabFront, s.bonnetLow], [s.nose, s.bonnetLow], [s.nose, s.bonnetFront - 0.04], [s.cabFront, s.bonnetBack - 0.04]], [s.bonnetZ - 0.03, s.bonnetZ]),
-    ] + slats('louvre', 'trim', s.cabFront + 0.3, s.nose - 0.5, 5, function(id, slot, x) box(id, slot, [x, s.bonnetLow + 0.3, s.bonnetZ], [x + 0.08, s.bonnetBack - 0.18, s.bonnetZ + 0.01]))), finish) + { title: title + ' bonnet' },
+      prism('side', 'paint', [[s.cabFront, s.wingTop]] + [
+        local y = s.wingTop + (edgeTop - s.wingTop) * i / edgeSteps;
+        [aroundBonnetPin(s, edge, y), y]
+        for i in std.range(0, edgeSteps)
+      ] + [[s.cabFront, s.bonnetBack - 0.04]], [s.bonnetZ - 0.03, s.bonnetZ]),
+    ] + slats('louvre', 'trim', s.cabFront + 0.3, s.nose - 0.5, 5, function(id, slot, x) box(id, slot, [x, s.wingTop + 0.05, s.bonnetZ], [x + 0.08, s.bonnetBack - 0.18, s.bonnetZ + 0.01]))) + bonnetPins, finish, motion=k.motion.hinge(bonnetPins, 'up', s.bonnetOpens)) + { title: title + ' bonnet' },
     // The grille's bars and the gaps between them are each two voxels wide, and the cheeks' inner faces lie on the
     // lattice too, so every bar and every gap draws alike: 8 bars fill the 34 voxels between the cheeks, with a gap
     // at each end.
     local bars = 8;
     local inside = (4 * bars + 2) / 2 * grain;
     local cheek = inside + 2 * grain;
-    k.compound(id + '_grille', 60, [
-      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, s.bonnetFront, s.bonnetZ]),
+    // The backing stops under the bonnet's lid. A return each side fills the wedge ahead of the lid's side.
+    local backingTop = s.bonnetFront - 0.055;
+    local edge = bonnetReach(s);
+    local returnSteps = 4;
+    k.compound(id + '_grille', 65, [
+      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, backingTop, s.bonnetZ]),
       box('head', 'paint', [s.nose + 0.03, s.bonnetFront - 0.08, -cheek], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
       box('foot', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, -cheek], [s.nose + 0.08, s.bonnetLow + 0.04, cheek]),
     ] + bothSides([
       box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, inside], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
+    ] + [
+      local low = s.wingTop + (backingTop - s.wingTop) * i / returnSteps;
+      local high = s.wingTop + (backingTop - s.wingTop) * (i + 1) / returnSteps;
+      prism('return_' + i, 'paint', [[aroundBonnetPin(s, edge, low), low], [s.nose + 0.03, low], [s.nose + 0.03, high], [aroundBonnetPin(s, edge, high), high]], [s.bonnetZ - 0.03, s.bonnetZ])
+      for i in std.range(0, returnSteps - 1)
     ]) + [
       local z = -inside + (2 + 4 * i) * grain;
       box('bar_' + i, 'paint', [s.nose + 0.03, s.bonnetLow + 0.04, z], [s.nose + 0.07, s.bonnetFront - 0.08, z + 2 * grain])
@@ -456,11 +479,12 @@ local truckRows(s0) = {
     local gauge = 0.05;
     local tail = [[s.cabFront, s.wingTop], [s.doorFront + 0.08, s.boardY + 0.28], [s.doorFront + 0.02, s.boardY + 0.05]];
     local outside = [s.side, s.wingZ];
-    k.compound(id + '_wing', 48, [
+    k.compound(id + '_wing', 58, [
       box('crown', 'paint', [s.cabFront, s.wingTop - gauge, s.bonnetZ], [s.nose, s.wingTop, s.wingZ]),
       box('lamp_housing', 'paint', [s.nose - 0.3, s.lampY - 0.17, s.bonnetZ], [s.nose, s.wingTop - gauge, s.lampZ + 0.17]),
     ] + band('tail', 'paint', tail, gauge, [outside, outside]) + [
-      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose - 0.3, s.wingTop - gauge, s.bonnetZ + 0.03]),
+      // The apron closes the engine bay under the bonnet's sides.
+      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose, s.wingTop - gauge, s.bonnetZ + 0.03]),
       box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
       box('board_tie', 'frame', [s.doorRear + 0.05, s.boardY + 0.05, s.skin - 0.04], [s.doorRear + 0.13, s.floor - 0.12, s.skin]),
