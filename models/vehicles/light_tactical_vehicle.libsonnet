@@ -102,6 +102,16 @@ local doorway(name, edge) =
   opening.doors(name, { x: [trailing, edge.hinge - (leafOut - inner)], y: [s.floor, s.waist], inner: inner, outer: s.lowerSkin }, k.grain);
 // The fuel cap high on the near side of the bed, above the rear wheel arch's flare and ahead of it.
 local fuelCap = filler.disc('filler', [-1.48, 1.16, s.panel], [0, 0, 1], 3 * k.grain, 'paint', 'dark');
+// One hole cuts the roof and the rim on it, so the two stay in line.
+local hatchHole = k.hatchHole(s.ring, 0, s.hatch.radius);
+local hatchRim = k.yPrism('hatch_rim', 'frame', [
+  local a = 2 * std.pi * i / 24;
+  [s.rimRadius * std.cos(a), s.ring + s.rimRadius * std.sin(a)]
+  for i in std.range(0, 23)
+], [s.roofTop, s.rimTop]);
+local hatch = k.hatch(s.hatch.radius, s.hatch.thickness, s.hatch.open);
+// The gate hangs from the bed floor's underside, so it drops level with the floor.
+local tailgatePins = k.hingePins('hinge', 'z', [s.rear, s.bedUnder, k.grain - s.bedZ], [s.rear, s.bedUnder, s.bedZ - k.grain], 'dark');
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', 55, [
     k.turned('tyre', 'tyre', 'z', [[-0.16, 0.21], [-0.16, 0.4], [-0.128, 0.445], [0.128, 0.445], [0.16, 0.4], [0.16, 0.21], [-0.16, 0.21]]) + { sides: 24 },
@@ -157,20 +167,20 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('back_lower', 'paint', [s.cabBack, s.railTop, -s.lowerSkin], [s.cabBack + 0.04, s.waist + 0.14, s.lowerSkin]),
     box('back_head', 'paint', [s.cabBack, s.roof - 0.14, -s.upperSkin], [s.cabBack + 0.04, s.roof, s.upperSkin]),
     box('back_post', 'paint', [s.cabBack, s.waist + 0.14, -0.1], [s.cabBack + 0.04, s.roof - 0.14, 0.1]),
-    box('roof', 'paint', [s.cabBack - 0.02, s.roof, -0.95], [s.cabFront - 0.06, s.roofTop, 0.95]),
+    box('tail_sill', 'paint', [s.rear, s.railTop + 0.1, -s.bedZ], [s.bedRear, s.bedUnder, s.bedZ]),
     box('windscreen_head', 'paint', [s.topFront - 0.02, s.roof - 0.06, -s.upperSkin], [s.cabFront - 0.06, s.roof, s.upperSkin]),
     prism('windscreen_post', 'paint', [[s.cabFront - 0.04, s.waist], [s.cabFront + 0.01, s.waist], [s.cabFront - 0.05, rakeTop], [s.cabFront - 0.1, rakeTop]], [-0.04, 0.04]),
     prism('rear_deck', 'trim', [[s.deckFoot, s.bedTop - 0.01], [s.cabBack + 0.04, s.bedTop - 0.01], [s.cabBack + 0.04, 1.3], [s.cabBack, 1.3]], [-s.bedZ, s.bedZ]),
-  ] + fuelCap.pieces, finish),
+  ] + k.holed(box('roof', 'paint', [s.cabBack - 0.02, s.roof, -0.95], [s.cabFront - 0.06, s.roofTop, 0.95]), [hatchHole])
+  + k.holed(hatchRim, [hatchHole]) + fuelCap.pieces, finish),
   part('_bed_floor', 'bed floor', 55, [
     box('floor', 'dark', [s.bedRear, s.bedUnder, -s.bedZ], [s.cabBack + 0.04, s.bedTop, s.bedZ]),
   ], finish),
   part('_tailgate', 'tailgate', 35, [
-    box('gate', 'paint', [s.rear, s.railTop + 0.1, -s.bedZ], [s.rear + 0.06, 1.1, s.bedZ]),
+    box('gate', 'paint', [s.rear, s.bedUnder, -s.bedZ], [s.bedRear, 1.1, s.bedZ]),
   ] + bothSides([
-    box('rib', 'trim', [s.rear - 0.02, s.railTop + 0.14, 0.3], [s.rear, 1.06, 0.36]),
-    box('chain', 'dark', [s.rear + 0.02, 1.1, 0.64], [s.rear + 0.05, 1.13, s.bedZ]),
-  ]), finish),
+    box('rib', 'trim', [s.rear - 0.02, s.bedUnder + 0.04, 0.3], [s.rear, 1.06, 0.36]),
+  ]) + tailgatePins, finish, motion=k.motion.hinge(tailgatePins, 'rear', 90)),
   part('_bonnet', 'bonnet', 95, [
     box('top', 'paint', [s.bonnetBack, s.bonnetUnder, -s.panel], [s.bonnetFlat, s.waist, s.panel]),
     prism('nose_slope', 'paint', [[s.bonnetFlat, s.bonnetUnder], [s.nose, 1.02], [s.nose, 1.06], [s.bonnetFlat, s.waist]], [-s.panel, s.panel]),
@@ -218,13 +228,10 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     box('column', 'dark', [0.56, 1.3, -s.seatZ - 0.03], [0.72, 1.34, -s.seatZ + 0.03]),
     box('column_foot', 'dark', [0.66, s.waist, -s.seatZ - 0.03], [0.72, 1.3, -s.seatZ + 0.03]),
   ], finish),
-  part('_roof_hatch', 'roof hatch', 32, [
-    k.turned('ring', 'frame', 'y', k.annulus(0.38, 0.46, s.roofTop, s.roofTop + 0.09), [s.ring, 0, 0]) + { sides: 24 },
-    k.turned('lid', 'paint', 'y', k.disc(0.38, s.roofTop + 0.05, s.roofTop + 0.09), [s.ring, 0, 0]) + { sides: 24 },
-    box('handle', 'dark', [s.ring - 0.12, s.roofTop + 0.09, -0.03], [s.ring + 0.12, s.roofTop + 0.12, 0.03]),
-  ], finish),
+  part('_roof_hatch', 'roof hatch', s.hatch.massKg, [k.moved(piece, [s.ring, s.rimTop, 0]) for piece in hatch.pieces], finish + { steel: finish.frame }, motion=hatch.motion),
   part('_steering_box', 'steering box', 13, [
     box('box', 'dark', [1.08, 0.62, -s.railZ + 0.08], [1.22, 0.74, -0.32]),
     box('drag_link', 'frame', [1.22, 0.62, -0.41], [1.56, 0.65, -0.38]),
   ], finish),
-], id + '_hull', doorway('front_door', frontDoor) + doorway('rear_door', rearDoor) + [fuelCap.port]))
+], id + '_hull', doorway('front_door', frontDoor) + doorway('rear_door', rearDoor)
+                + [opening.bakedHatch('roof_hatch', hatchHole, s.rimTop, s.roof, [1, 0, 0], k.grain), fuelCap.port]))
