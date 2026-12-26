@@ -106,7 +106,7 @@ const ENTERED = {
   skid_steer: ['door'],
   // Military.
   half_track: [...sides('cab_door'), 'rear_door'],
-  light_tactical_vehicle: FOUR_DOOR,
+  light_tactical_vehicle: [...FOUR_DOOR, 'roof_hatch'],
   utility_4x4: FOUR_DOOR,
   cab_over_field_car: [...sides('cab_door'), ...sides('side_door'), 'rear_door'],
   // The crew hatches a turret's lids shut ride with the vehicle that carries the turret.
