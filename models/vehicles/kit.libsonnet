@@ -537,7 +537,23 @@ local bounds(piece) =
       motion: motion,
       reach: std.max(corner, std.sqrt(std.pow(back - vehicleGrain, 2) + std.pow(pinZ + vehicleGrain, 2))),
       pinHeight: top,
+      pin: [back, top, pinZ],
     },
+  // The fixed cheeks of a `hingedLid` laid with its origin at `at`, to be drawn on the part it stands on. Everything of
+  // the lid turns about its pins, so without them the open lid hangs in the air. Each is a post beside a pin's outer end,
+  // from `at`'s height to the pin's top, in the lattice cell forward of the pin's axis so that its foot keeps inboard of
+  // what the lid laps.
+  hingeCheeks(lid, at, slot):
+    local cell(v) = std.floor(v / vehicleGrain);
+    local plane(v) = std.round(v / vehicleGrain);
+    local x = cell(at[0] + lid.pin[0]);
+    local y = [at[1], (plane(at[1] + lid.pin[1]) + 1) * vehicleGrain];
+    [
+      local outer = plane(at[2] + side[1] * (lid.pin[2] + vehicleGrain));
+      local z = std.sort([outer, outer + side[1]]);
+      box('hinge_cheek_' + side[0], slot, [x * vehicleGrain, y[0], z[0] * vehicleGrain], [(x + 1) * vehicleGrain, y[1], z[1] * vehicleGrain])
+      for side in [['near', 1], ['far', -1]]
+    ],
   // A round hatch, its lid `radius` m across.
   hatch(radius, thickness, open): self.hingedLid(self.hatchLid(radius, thickness), radius, radius, thickness, open, 0.1),
   hatchLid(radius, thickness): turned('lid', 'paint', 'y', disc(radius, 0, thickness)) + { sides: 12 },
