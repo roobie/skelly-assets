@@ -9,6 +9,8 @@ local mk = import 'machine-kit.libsonnet';
 local opening = import 'opening.libsonnet';
 local filler = import 'filler.libsonnet';
 local site = import 'site.libsonnet';
+local spareCarrier = import 'spare-carrier.libsonnet';
+local stow = import 'models/stowage.libsonnet';
 local voxels = import 'models/voxel-grains.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -92,9 +94,22 @@ local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 local tankY(s) = s.railBottom - 0.43;
 // The fuel cap near the front end of the tank's outer face.
 local fuelCap = filler.disc('filler', [0.3, 0.4, 0.26], [0, 0, 1], 3 * k.grain, 'paint', 'dark');
-// The spare wheel stands across the truck in the gap between the cab and the bed, on a cradle over the rails.
-local spareX(s) = (s.cabBack + s.bedFront) / 2;
-local spareY(s) = s.railTop + 0.08 + s.r;
+// The spare is the truck's own road wheel, stowed across the truck in the gap between the cab and the bed: its hub
+// stands where a lattice-thick plate fits between it and the cab, on a cradle whose top, under the wheel, lies on the
+// vehicle's lattice.
+local spareWheel(s) = { word: 'wheel-military-truck', half: s.tyreWidth / 2, outer: s.r };
+local spareAt(s) =
+  local room = spareCarrier.room(spareWheel(s));
+  [grain * std.floor(s.cabBack / grain) - grain - room.half, grain * std.ceil((s.railTop + 0.08) / grain) + room.radius, 0];
+// The bonnet hinges where it meets the cab, its pins outboard of its sides beside a cheek on the cab's cowl at each end.
+local bonnetPin(s) = [s.cabFront + 0.03, s.bonnetBack];
+local bonnetHingeZ(s) = grain * std.round(s.bonnetZ / grain);
+// The x, ahead of the bonnet's pins, at height `y` of the circle `r` round them.
+local aroundBonnetPin(s, r, y) = bonnetPin(s)[0] + std.sqrt(std.pow(r, 2) - std.pow(bonnetPin(s)[1] - y, 2));
+// The radius round the pins on which the bonnet's sides end and the grille's returns begin. Both take the one circle,
+// which a side swinging about its centre cannot cross: with any stand-off between them a voxel's centre can fall in
+// neither, and the shut side shows a hole there.
+local bonnetReach(s) = std.sqrt(std.pow(s.nose - 0.03 - bonnetPin(s)[0], 2) + std.pow(s.bonnetFront - bonnetPin(s)[1], 2));
 
 // The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
 // between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
@@ -229,15 +244,6 @@ local truckRows(s0) = {
       box('step_hanger', 'frame', [s.doorRear + 0.3, s.stepY, s.railZ], [s.doorRear + 0.38, s.stepY + 0.05, s.side + 0.1]),
       box('step_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.railZ], [s.doorRear + 0.38, s.railBottom + 0.08, s.railZ + 0.06]),
     ]) + [
-      box('spare_cradle', 'frame', [spareX(s) - 0.15, s.railTop, -s.railZ], [spareX(s) + 0.15, s.railTop + 0.08, s.railZ]),
-      // The spare's hoist, as the Ural's: a davit on the far side, its post clear of the tyre, its boom over the tyre's
-      // top to a hook above the hub, and a hand winch on the post that lowers the spare to the ground.
-      box('hoist_foot', 'frame', [spareX(s) - 0.08, s.railTop, -s.r - 0.12], [spareX(s) + 0.08, s.railTop + 0.08, -s.railZ]),
-      box('hoist_post', 'frame', [spareX(s) - 0.04, s.railTop + 0.08, -s.r - 0.1], [spareX(s) + 0.04, spareY(s) + s.r + 0.16, -s.r - 0.03]),
-      box('hoist_boom', 'frame', [spareX(s) - 0.03, spareY(s) + s.r + 0.1, -s.r - 0.03], [spareX(s) + 0.03, spareY(s) + s.r + 0.16, 0.03]),
-      box('hoist_hook', 'dark', [spareX(s) - 0.02, spareY(s) + s.r + 0.03, -0.02], [spareX(s) + 0.02, spareY(s) + s.r + 0.1, 0.02]),
-      box('hoist_winch', 'dark', [spareX(s) - 0.08, spareY(s) - 0.1, -s.r - 0.2], [spareX(s) + 0.08, spareY(s) + 0.1, -s.r - 0.1]),
-      box('hoist_crank', 'dark', [spareX(s) - 0.02, spareY(s) - 0.02, -s.r - 0.26], [spareX(s) + 0.02, spareY(s) + 0.14, -s.r - 0.2]),
       box('tank_strap', 'frame', [s.tankX - 0.2, tankY(s) - 0.03, s.railZ], [s.tankX + 0.2, tankY(s), 1.04]),
       box('tank_hanger', 'frame', [s.tankX - 0.04, tankY(s) - 0.03, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
       box('locker', 'paint', [s.lockerX[0], s.lockerY[0], -0.96], [s.lockerX[1], s.lockerY[1], -s.railZ - 0.02]),
@@ -486,8 +492,25 @@ local truckRows(s0) = {
       k.turned('flange', 'steel', 'z', k.disc(0.17, 0.25, 0.28), [winchX, winchY, 0]) + { sides: 12 },
       box('cheek', 'frame', [winchX - 0.16, winchY - 0.13, 0.28], [winchX + 0.16, winchY + 0.13, s.railZ - 0.08]),
     ]), finish + { steel: 'steel-grey', casting: 'steel-grey' }) + { title: title + ' winch' },
-    mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
-    mk.wheel(id + '_spare_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame, 'x') + { title: title + ' spare wheel' },
+    mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' } + spareCarrier.hub(spareWheel(s)),
+    // The spare wheel's carrier, in the wheel's hub frame: the cradle over the rails, a plate the wheel hangs from, and
+    // the Ural's hoist, a davit on the far side with its post clear of the tyre, its boom over the tyre's top to a hook
+    // above the hub, and a hand winch on the post that lowers the spare to the ground.
+    local room = spareCarrier.room(spareWheel(s));
+    local rails = s.railTop - spareAt(s)[1];
+    local cradleTop = -room.radius;
+    k.compound(id + '_spare_wheel_carrier', s.spareCarrierMass, [
+      box('cradle', 'frame', [-0.15, rails, -s.railZ], [room.half + grain, cradleTop, s.railZ]),
+      box('bracket', 'frame', [room.half, cradleTop, -0.125], [room.half + grain, 0.125, 0.125]),
+      box('hoist_foot', 'frame', [-0.08, rails, -s.r - 0.12], [0.08, cradleTop, -s.railZ]),
+      box('hoist_post', 'frame', [-0.04, cradleTop, -s.r - 0.1], [0.04, s.r + 0.16, -s.r - 0.03]),
+      box('hoist_boom', 'frame', [-0.03, s.r + 0.1, -s.r - 0.03], [0.03, s.r + 0.16, 0.03]),
+      box('hoist_hook', 'dark', [-0.02, s.r + 0.03, -0.02], [0.02, s.r + 0.1, 0.02]),
+      box('hoist_winch', 'dark', [-0.08, -0.1, -s.r - 0.2], [0.08, 0.1, -s.r - 0.1]),
+      box('hoist_crank', 'dark', [-0.02, -0.02, -s.r - 0.26], [0.02, 0.14, -s.r - 0.2]),
+    ], finish)
+    + { title: title + ' spare wheel carrier' }
+    + stow.ports([stow.wheelSlot('wheel', spareWheel(s).word, room.half, room.radius, room.half)]),
     k.compound(id + '_front_shaft', s.frontShaftMass, [
       k.turned('tube', 'steel', 'x', k.disc(0.04, -(shaft.to - shaft.from) / 2, (shaft.to - shaft.from) / 2)),
     ], { steel: 'steel-grey' }) + { title: title + ' front shaft' },
@@ -532,7 +555,7 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_fuel_tank', name + ' fuel tank', [9, 5], ['fuel']),
   kit.part(id + '_winch', name + ' winch', [6, 4], []),
   kit.part(id + '_wheel', name + ' wheel', [6, 6], ['wheel']),
-  kit.part(id + '_spare_wheel', name + ' spare wheel', [6, 6], []),
+  kit.part(id + '_spare_wheel_carrier', name + ' spare wheel carrier', [6, 4], ['storage']),
   kit.part(id + '_front_axle', name + ' front axle', [12, 4], ['steered', 'driven', 'structure']),
   kit.part(id + '_axle', name + ' axle', [12, 4], ['driven', 'structure']),
   kit.part(id + '_transfer_case', name + ' transfer case', [4, 3], ['driven']),
@@ -569,7 +592,7 @@ local truckFittings(kit, s0) =
     fitting('inter_axle_shaft', 'prop_shaft_short', [bogie, s.r + 0.14, 0], ['rear_axle_0', 'rear_axle_1']),
     fitting('radiator', 'radiator_truck', [s.nose - 0.14, s.railBottom + 0.06, 0], ['chassis']),
     fitting('fuel_tank', id + '_fuel_tank', [s.tankX, tankY(s), s.tankZ], ['chassis']),
-    fitting('spare_wheel', id + '_spare_wheel', [spareX(s), spareY(s), 0], ['chassis']),
+    fitting('spare_wheel', id + '_spare_wheel_carrier', spareAt(s), ['chassis']),
     fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, s.railBottom + 0.13, s.side], ['engine', 'chassis']),
     fitting('instruments', id + '_instruments', origin, ['dashboard']),
     fitting('speedometer_needle', id + '_speedometer_needle', origin, ['instruments']),
@@ -596,9 +619,13 @@ local truckFittings(kit, s0) =
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
 // The sites of `truckFittings`, with the cab's doorways bound to the doors that shut them and the tank's filler to the
-// tank: a game's kit places no port, so this is the one place the bindings are given.
+// tank: a game's kit places no port, so this is the one place the bindings are given, and the carrier's load-out.
 local truckSites(s0) =
-  site.adjust(truckFittings(site.kit, s0), { cab: { openings: site.doors(['door']) }, fuel_tank: { fillers: { filler: 'fuel_tank' } } });
+  site.adjust(truckFittings(site.kit, s0), {
+    cab: { openings: site.doors(['door']) },
+    fuel_tank: { fillers: { filler: 'fuel_tank' } },
+    spare_wheel: { stowed: { wheel: id + '_wheel' } },
+  });
 
 {
   slats: slats,

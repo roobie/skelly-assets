@@ -27,6 +27,7 @@ local words = {
   'wheel-military-16': 'a military 16 inch road wheel hung by its hub against a carrier',
   'wheel-light-4x4-truck': "the light 4x4 truck's road wheel hung by its hub against a carrier",
   'wheel-cab-over-field-car': "the cab-over 4x4's road wheel hung by its hub against a carrier",
+  'wheel-military-truck': "the military truck's road wheel hung by its hub against a carrier",
   // Hung kit seats on the face it hangs against, its normal into the board and its up toward its head; a slot it
   // hangs from faces out of the board, its up vertical.
   'hung-tool': 'a long-handled tool hung head up flat against a board',
