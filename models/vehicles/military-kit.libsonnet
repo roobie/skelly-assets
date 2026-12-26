@@ -103,7 +103,8 @@ local spareAt(s) =
   local room = spareCarrier.room(spareWheel(s));
   [grain * std.floor(s.cabBack / grain) - grain - room.half, grain * std.ceil((s.railTop + 0.08) / grain) + room.radius, 0];
 // The bonnet hinges where it meets the cab, its pins outboard of its sides beside a cheek on the cab's cowl at each end.
-local bonnetPin(s) = [s.cabFront + 0.03, s.bonnetBack];
+// The axis stands two grains ahead of the cab's front: any nearer, a pin's drawn voxels swing back into the windscreen.
+local bonnetPin(s) = [s.cabFront + 2 * grain, s.bonnetBack];
 local bonnetHingeZ(s) = grain * std.round(s.bonnetZ / grain);
 // The x, ahead of the bonnet's pins, at height `y` of the circle `r` round them.
 local aroundBonnetPin(s, r, y) = bonnetPin(s)[0] + std.sqrt(std.pow(r, 2) - std.pow(bonnetPin(s)[1] - y, 2));
@@ -258,7 +259,7 @@ local truckRows(s0) = {
       box('a_post', 'paint', [s.doorFront, s.waist, s.skin], [s.cabFront, s.roof, s.side]),
       box('cant_rail', 'paint', [s.cabBack, s.roof - 0.08, s.skin], [s.cabFront, s.roof, s.side]),
       box('bonnet_hinge_cheek', 'paint', [s.cabFront, s.waist - 2 * grain, bonnetHingeZ(s) + 2 * grain],
-          [s.cabFront + 2 * grain, grain * std.ceil((s.bonnetBack + grain) / grain), bonnetHingeZ(s) + 3 * grain]),
+          [s.cabFront + 3 * grain, grain * std.ceil((s.bonnetBack + grain) / grain), bonnetHingeZ(s) + 3 * grain]),
     ]) + [
       box('floor', 'trim', [s.cabBack, s.floor - 0.05, -s.skin], [s.cabFront, s.floor, s.skin]),
       local h = hump(s);
