@@ -108,10 +108,11 @@ local bonnetPin(s) = [s.cabFront + 2 * grain, s.bonnetBack];
 local bonnetHingeZ(s) = grain * std.round(s.bonnetZ / grain);
 // The x, ahead of the bonnet's pins, at height `y` of the circle `r` round them.
 local aroundBonnetPin(s, r, y) = bonnetPin(s)[0] + std.sqrt(std.pow(r, 2) - std.pow(bonnetPin(s)[1] - y, 2));
-// The radius round the pins on which the bonnet's sides end and the grille's returns begin. Both take the one circle,
-// which a side swinging about its centre cannot cross: with any stand-off between them a voxel's centre can fall in
-// neither, and the shut side shows a hole there.
+// The radius round the pins on which the bonnet's sides end.
 local bonnetReach(s) = std.sqrt(std.pow(s.nose - 0.03 - bonnetPin(s)[0], 2) + std.pow(s.bonnetFront - bonnetPin(s)[1], 2));
+// How far outside that radius the grille's returns begin. A side turns as drawn voxels, whose corners stand past its
+// authored edge as a return's stand short of its own, by up to half a voxel's diagonal each.
+local bonnetStandOff = std.sqrt(2) * grain;
 
 // The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
 // between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
@@ -431,7 +432,7 @@ local truckRows(s0) = {
       prism('back', 'vinyl', [[-0.26, 0.38], [-0.16, 0.38], [-0.26, 0.98], [-0.36, 0.98]], [-benchHalf, benchHalf]),
     ], { paint: s.paint, vinyl: 'vinyl-black' }) + { title: title + ' bench' },
     // The lid carries its sides down to the wings' crowns, so they are what a player standing by it aims at. Each
-    // side's front edge runs round the pins, where the grille's returns begin, so it swings clear of them.
+    // side's front edge runs round the pins, inside where the grille's returns begin, so it swings clear of them.
     local bonnetPins = k.hingePins('hinge', 'z', bonnetPin(s) + [bonnetHingeZ(s) + grain], bonnetPin(s) + [-bonnetHingeZ(s) - grain], 'trim');
     local sideTop(x) = s.bonnetBack - 0.04 + (s.bonnetFront - s.bonnetBack) * (x - s.cabFront) / (s.nose - s.cabFront);
     local edge = bonnetReach(s);
@@ -452,22 +453,30 @@ local truckRows(s0) = {
     local bars = 8;
     local inside = (4 * bars + 2) / 2 * grain;
     local cheek = inside + 2 * grain;
-    // The backing stops under the bonnet's lid. A return each side fills the wedge ahead of the lid's side.
+    // The backing stops under the bonnet's lid, and above the wings' crowns inboard of its sides, which swing through
+    // the space ahead of it. A return each side fills the wedge ahead of the side's edge, clear of the swing. The gap
+    // that clearance leaves is closed from behind by a lap inboard of the side, two grains under its edge.
     local backingTop = s.bonnetFront - 0.055;
-    local edge = bonnetReach(s);
+    local sideInner = s.bonnetZ - 0.03;
     local returnSteps = 4;
+    // A strip from the circle `r` round the bonnet's pins forward to `to`, from the wings' crowns up to the backing's top.
+    local fromSwing(name, slot, r, to, z) = [
+      local low = s.wingTop + (backingTop - s.wingTop) * i / returnSteps;
+      local high = s.wingTop + (backingTop - s.wingTop) * (i + 1) / returnSteps;
+      prism(name + '_' + i, slot, [[aroundBonnetPin(s, r, low), low], [to, low], [to, high], [aroundBonnetPin(s, r, high), high]], z)
+      for i in std.range(0, returnSteps - 1)
+    ];
     k.compound(id + '_grille', 65, [
-      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, backingTop, s.bonnetZ]),
+      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, s.wingTop, s.bonnetZ]),
+      box('backing_top', 'dark', [s.nose - 0.03, s.wingTop, -sideInner], [s.nose + 0.03, backingTop, sideInner]),
       box('head', 'paint', [s.nose + 0.03, s.bonnetFront - 0.08, -cheek], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
       box('foot', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, -cheek], [s.nose + 0.08, s.bonnetLow + 0.04, cheek]),
     ] + bothSides([
       box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, inside], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
-    ] + [
-      local low = s.wingTop + (backingTop - s.wingTop) * i / returnSteps;
-      local high = s.wingTop + (backingTop - s.wingTop) * (i + 1) / returnSteps;
-      prism('return_' + i, 'paint', [[aroundBonnetPin(s, edge, low), low], [s.nose + 0.03, low], [s.nose + 0.03, high], [aroundBonnetPin(s, edge, high), high]], [s.bonnetZ - 0.03, s.bonnetZ])
-      for i in std.range(0, returnSteps - 1)
-    ]) + [
+    ]
+      + fromSwing('return', 'paint', bonnetReach(s) + bonnetStandOff, s.nose + 0.03, [sideInner, s.bonnetZ])
+      + fromSwing('lap', 'paint', bonnetReach(s) - 2 * grain, s.nose - 0.03, [sideInner - grain, sideInner])
+    ) + [
       local z = -inside + (2 + 4 * i) * grain;
       box('bar_' + i, 'paint', [s.nose + 0.03, s.bonnetLow + 0.04, z], [s.nose + 0.07, s.bonnetFront - 0.08, z + 2 * grain])
       for i in std.range(0, bars - 1)
