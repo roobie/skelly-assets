@@ -107,6 +107,14 @@ pose, the closure at its `clear` with every moving rider on that clock, is prove
 doorway partway through its swing while clear at both ends (`tools/openings.mjs`, `vehicleProblems`). Collision is posed
 whole; a stowing slide's plane clips nothing, as the game clips nothing.
 
+**Looking down an upward opening shows the seat it serves.** The proof above reaches only through the owner's
+thickness, so a hatch over an engine passes it, and a player then has to aim past the engine to reach the seat. A test
+therefore keeps a list of every upward opening with the seats under it, or the reason it serves none, and requires the
+list to name exactly the openings the vehicles have. With the closure open, a ray straight down from the opening's face
+must meet each listed seat first (`tools/openings.mjs`, `underHatchProblems`). It is a test with its own list rather
+than a build rule because which seat a hatch serves is not authored in the models, and the route a game takes into a
+seat is the game's.
+
 **Tolerance is float error only**, one constant in `tools/openings.mjs`. The game tests the same collision with no
 allowance, so any slack here would be an opening the game refuses. This is its own decision, not inherited from
 `docs/decisions/0011-clearance-classified.md` or `docs/decisions/0016-swing-check.md`, whose allowances judge authored
