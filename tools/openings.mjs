@@ -166,6 +166,28 @@ const convexOfBox = ({ min, max }) => ({
 const convexOfPiece = ({ vertices, faces }) => ({ shape: shapeOf(faces), points: vertices });
 
 /**
+ * A face's normal in its points' own frame, by the winding of the face: Newell's sum, which holds for any planar
+ * polygon. A face without area gives the zero vector.
+ * @param {readonly Vec3[]} points
+ * @param {readonly number[]} face
+ * @returns {Vec3}
+ */
+function newell(points, face) {
+  /** @type {Vec3} */
+  let sum = [0, 0, 0];
+  face.forEach((from, i) => {
+    const p = /** @type {Vec3} */ (points[from]);
+    const q = /** @type {Vec3} */ (points[/** @type {number} */ (face[(i + 1) % face.length])]);
+    sum = [
+      sum[0] + (p[1] - q[1]) * (p[2] + q[2]),
+      sum[1] + (p[2] - q[2]) * (p[0] + q[0]),
+      sum[2] + (p[0] - q[0]) * (p[1] + q[1]),
+    ];
+  });
+  return sum;
+}
+
+/**
  * The directions a convex solid's faces face, each face's normal in the points' own frame. Faces without area, which
  * name no direction, are left out.
  * @param {Convex} solid
@@ -173,20 +195,36 @@ const convexOfPiece = ({ vertices, faces }) => ({ shape: shapeOf(faces), points:
  */
 function faceNormals({ shape, points }) {
   return shape.faces.flatMap((face) => {
-    // Newell's sum, which holds for any planar polygon whatever its winding.
-    /** @type {Vec3} */
-    let sum = [0, 0, 0];
-    face.forEach((from, i) => {
-      const p = /** @type {Vec3} */ (points[from]);
-      const q = /** @type {Vec3} */ (points[/** @type {number} */ (face[(i + 1) % face.length])]);
-      sum = [
-        sum[0] + (p[1] - q[1]) * (p[2] + q[2]),
-        sum[1] + (p[2] - q[2]) * (p[0] + q[0]),
-        sum[2] + (p[0] - q[0]) * (p[1] + q[1]),
-      ];
-    });
+    const sum = newell(points, face);
     return length(sum) > 0 ? [unit(sum)] : [];
   });
+}
+
+/**
+ * The height at which a ray going straight down at (x, z) from height `from` first meets a convex solid, `from` itself
+ * where it starts inside one, or nothing where it misses it.
+ * @param {Convex} solid in the model frame
+ * @param {number} x
+ * @param {number} z
+ * @param {number} from
+ * @returns {number | undefined}
+ */
+function topAt({ shape, points }, x, z, from) {
+  const middle = perAxis((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
+  let [low, high] = [-Infinity, from];
+  for (const face of shape.faces) {
+    const sum = newell(points, face);
+    if (length(sum) === 0) continue;
+    const on = /** @type {Vec3} */ (points[/** @type {number} */ (face[0])]);
+    const out = unit(dot(sum, minus(on, middle)) < 0 ? [-sum[0], -sum[1], -sum[2]] : sum);
+    // Inside is out . (p - on) <= 0, so along the ray out[1] * height <= limit.
+    const limit = dot(out, on) - out[0] * x - out[2] * z + SLACK;
+    if (out[1] > SLACK) high = Math.min(high, limit / out[1]);
+    else if (out[1] < -SLACK) low = Math.max(low, limit / out[1]);
+    else if (limit < 0) return undefined;
+  }
+  // A solid that only touches the start from above is clear of what is below it.
+  return high - low > 2 * SLACK ? high : undefined;
 }
 
 /**
@@ -539,18 +577,14 @@ export function openingProblems({ vehicles, entries }) {
 }
 
 /**
+ * A vehicle's sites posed: how each moves, where its solids stand at chosen clocks, and its part read once. `unread`
+ * collects why a part asked for could not be read.
  * @param {string} vehicle
  * @param {readonly ModelSite[]} sites
  * @param {ReadonlyMap<string, Entry>} entries
  * @param {Collision} collision the baked collision every part is read as
- * @returns {string[]}
  */
-function vehicleProblems(vehicle, sites, entries, collision) {
-  const bound = sites.flatMap((owner) =>
-    Object.entries(owner.openings ?? {}).map(([port, closure]) => ({ owner, port, closure })),
-  );
-  const fillers = sites.flatMap((owner) => Object.keys(owner.fillers ?? {}).map((port) => ({ owner, port })));
-  if (bound.length === 0 && fillers.length === 0) return [];
+function posedVehicle(vehicle, sites, entries, collision) {
   const byId = new Map(sites.map((site) => [site.id, site]));
   /** @param {ModelSite} site */
   const motionOf = (site) => {
@@ -591,6 +625,160 @@ function vehicleProblems(vehicle, sites, entries, collision) {
     }
     return bodies.get(site.part);
   };
+  return { byId, motionOf, poseOf, bodyOf, unread };
+}
+
+/** @param {readonly ModelSite[]} sites each opening a vehicle's sites bind, with its closure */
+const boundOpenings = (sites) =>
+  sites.flatMap((owner) => Object.entries(owner.openings ?? {}).map(([port, closure]) => ({ owner, port, closure })));
+
+/**
+ * What a player looking down through a roof opening is to find there: the sites of the seats it serves, or why it serves
+ * none directly.
+ * @typedef {{ seats: readonly string[] } | { indirect: string }} Served
+ */
+
+/**
+ * The middle of where two spans overlap, or nothing where they do not.
+ * @param {readonly number[]} a
+ * @param {readonly number[]} b
+ */
+const sharedMiddle = (a, b) => {
+  const low = Math.max(Math.min(...a), Math.min(...b));
+  const high = Math.min(Math.max(...a), Math.max(...b));
+  return high > low ? (low + high) / 2 : undefined;
+};
+
+/**
+ * Every upward opening of the vehicles held to what `served` says stands under it, keyed by vehicle and `owner.port`,
+ * as the problems found. An opening faces up when its normal, with its owner posed at rest, is within 45 degrees of
+ * straight up. A list that does not name exactly those openings is a problem, and so is a bound opening that cannot be
+ * read. With the closure open, a ray going straight down from the opening's face over the middle of where each seat lies
+ * under the opening must meet that seat first, and over the opening's own middle too where it serves one seat, on each
+ * baked collision; a point that falls outside the opening's face is a problem, not a judgement. Cover, clearance and
+ * fillers are `openingProblems`.
+ * @param {object} input
+ * @param {Readonly<Record<string, readonly ModelSite[]>>} input.vehicles
+ * @param {ReadonlyMap<string, Entry>} input.entries
+ * @param {Readonly<Record<string, Readonly<Record<string, Served>>>>} input.served
+ * @returns {string[]}
+ */
+export function underHatchProblems({ vehicles, entries, served }) {
+  const found = Object.entries(vehicles).flatMap(([vehicle, sites]) =>
+    COLLISIONS.flatMap((collision) => hatchProblems(vehicle, sites, entries, collision, served[vehicle] ?? {})),
+  );
+  const gone = Object.keys(served)
+    .filter((vehicle) => vehicles[vehicle] === undefined)
+    .map((vehicle) => `${vehicle}: is listed and is not one of the vehicles`);
+  return [...new Set([...found, ...gone])];
+}
+
+/**
+ * @param {string} vehicle
+ * @param {readonly ModelSite[]} sites
+ * @param {ReadonlyMap<string, Entry>} entries
+ * @param {Collision} collision
+ * @param {Readonly<Record<string, Served>>} served
+ * @returns {string[]}
+ */
+function hatchProblems(vehicle, sites, entries, collision, served) {
+  const { byId, poseOf, bodyOf, unread } = posedVehicle(vehicle, sites, entries, collision);
+  const rest = new Map();
+  /** @type {string[]} */
+  const unjudged = [];
+  const upward = boundOpenings(sites).flatMap(({ owner, port, closure }) => {
+    const opening = entries.get(owner.part)?.openings?.find(({ id }) => id === port);
+    if (opening === undefined) {
+      unjudged.push(`${vehicle}/${owner.id}.${port}: ${owner.part} has no built opening ${port} to judge`);
+      return [];
+    }
+    const frame = frameIn(opening.frame, poseOf(owner, rest));
+    return /** @type {Vec3} */ (frame.axes[0])[1] > Math.SQRT1_2
+      ? [{ key: `${owner.id}.${port}`, closure, opening, frame }]
+      : [];
+  });
+  const keys = new Set(upward.map(({ key }) => key));
+  const stale = Object.keys(served)
+    .filter((key) => !keys.has(key))
+    .map((key) => `${vehicle}/${key}: is listed and is not an upward opening of the vehicle`);
+  const problems = upward.flatMap(({ key, closure, opening, frame }) => {
+    const where = `${vehicle}/${key}`;
+    const want = served[key];
+    if (want === undefined) return [`${where}: an upward opening with nothing listed under it`];
+    if ('indirect' in want) return want.indirect.trim() === '' ? [`${where}: gives no reason for serving no seat`] : [];
+    if (want.seats.length === 0) return [`${where}: names no seat`];
+    const open = new Map((closure ?? []).map((id) => [id, 1]));
+    const standing = sites.flatMap((site) => {
+      const pose = poseOf(site, open);
+      return (bodyOf(site)?.solids ?? []).map(({ shape, points }) => ({
+        site: site.id,
+        solid: { shape, points: points.map((p) => place(pose, p)) },
+      }));
+    });
+    // The opening's face in the model frame: its corners span the volume's two sides across the normal.
+    const { min, max } = opening.envelope;
+    const corners = [min[1], max[1]].flatMap((up) =>
+      [min[2], max[2]].map((across) =>
+        perAxis(
+          (i) =>
+            frame.origin[i] +
+            up * /** @type {Vec3} */ (frame.axes[1])[i] +
+            across * /** @type {Vec3} */ (frame.axes[2])[i],
+        ),
+      ),
+    );
+    /** @param {number} axis @param {readonly Vec3[]} points */
+    const span = (axis, points) => points.map((p) => p[axis] ?? 0);
+    const [normalX, normalY, normalZ] = /** @type {Vec3} */ (frame.axes[0]);
+    /** @param {string} seat @param {number} x @param {number} z */
+    const look = (seat, x, z) => {
+      const face = frame.origin[1] - (normalX * (x - frame.origin[0]) + normalZ * (z - frame.origin[2])) / normalY;
+      const [, up, across] = toFrame(frame, [x, face, z]);
+      const inside = (/** @type {number} */ value, /** @type {1 | 2} */ axis) =>
+        value >= min[axis] - SLACK && value <= max[axis] + SLACK;
+      if (!inside(up, 1) || !inside(across, 2)) {
+        return [`${where}: cannot judge ${seat}: x ${mm(x)}, z ${mm(z)} mm lies outside the opening`];
+      }
+      const hits = standing.flatMap(({ site, solid }) => {
+        const top = topAt(solid, x, z, face);
+        return top === undefined ? [] : [{ site, top }];
+      });
+      const first = hits.sort((a, b) => b.top - a.top)[0];
+      if (first?.site === seat) return [];
+      const met =
+        first === undefined
+          ? `nothing is met`
+          : `${first.site} is met first, ${mm(face - first.top)} mm below the face`;
+      return [`${where}: looking down at x ${mm(x)}, z ${mm(z)} mm, ${met} on its ${collision.many}, not ${seat}`];
+    };
+    return want.seats.flatMap((seat) => {
+      if (!byId.has(seat)) return [`${where}: names the seat ${seat}, which is not a site of the vehicle`];
+      const points = standing.filter(({ site }) => site === seat).flatMap(({ solid }) => solid.points);
+      const x = sharedMiddle(span(0, corners), span(0, points));
+      const z = sharedMiddle(span(2, corners), span(2, points));
+      const beneath =
+        x === undefined || z === undefined
+          ? [`${where}: no part of ${seat} lies under the opening on its ${collision.many}`]
+          : look(seat, x, z);
+      const middle = want.seats.length === 1 ? look(seat, frame.origin[0], frame.origin[2]) : [];
+      return [...beneath, ...middle];
+    });
+  });
+  return [...unread, ...unjudged, ...stale, ...problems];
+}
+
+/**
+ * @param {string} vehicle
+ * @param {readonly ModelSite[]} sites
+ * @param {ReadonlyMap<string, Entry>} entries
+ * @param {Collision} collision the baked collision every part is read as
+ * @returns {string[]}
+ */
+function vehicleProblems(vehicle, sites, entries, collision) {
+  const bound = boundOpenings(sites);
+  const fillers = sites.flatMap((owner) => Object.keys(owner.fillers ?? {}).map((port) => ({ owner, port })));
+  if (bound.length === 0 && fillers.length === 0) return [];
+  const { byId, motionOf, poseOf, bodyOf, unread } = posedVehicle(vehicle, sites, entries, collision);
   const problems = bound.flatMap(({ owner, port, closure }) => {
     const where = `${vehicle}/${owner.id}.${port}`;
     const opening = entries.get(owner.part)?.openings?.find(({ id }) => id === port);

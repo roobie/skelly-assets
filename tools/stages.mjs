@@ -562,9 +562,15 @@ export const STAGES = [
     run: async ({ models, dependsOn, vocabulary, swingExports, finishes }, ctx) => {
       const { root, log, fail } = ctx;
       const out = outOf(ctx);
-      const [placementsModule, { loadOpenings, openingProblems, readEntries }, { loadOutStowage }] = await Promise.all([
+      const [
+        placementsModule,
+        { loadOpenings, openingProblems, readEntries, underHatchProblems },
+        { SERVED_OPENINGS },
+        { loadOutStowage },
+      ] = await Promise.all([
         import('./placements.mjs'),
         import('./openings.mjs'),
+        import('./servedOpenings.mjs'),
         import('./stowage.mjs'),
       ]);
       const placements = placementsModule.readPlacements(root);
@@ -582,9 +588,15 @@ export const STAGES = [
         out,
       });
       for (const file of placed.files) log(`built ${file}`);
+      const blueprints = placementsModule.blueprintOpeningProblems({ root, out, models });
       for (const message of [
         ...openingProblems({ vehicles: placed.sites, entries }),
-        ...placementsModule.blueprintOpeningProblems({ root, out, models }),
+        ...blueprints.problems,
+        ...underHatchProblems({
+          vehicles: { ...placed.sites, ...blueprints.vehicles },
+          entries: new Map([...entries, ...blueprints.entries]),
+          served: SERVED_OPENINGS,
+        }),
       ])
         fail(`OPENING ${message}`);
       return { files: placed.files, vehicles: placed.vehicles };

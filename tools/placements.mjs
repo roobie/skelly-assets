@@ -106,12 +106,13 @@ export const BLUEPRINTS_FOLDER = 'models/vehicle-blueprints';
 /**
  * The openings and fillers of the vehicle blueprints' builds, bound and proved as a vehicle's are, as the problems
  * found: a part only a blueprint places would otherwise ship its doorways and caps unproved. A blueprint binds them on
- * its fittings, with the keys a placement site takes, and is laid out in the vehicle frame.
+ * its fittings, with the keys a placement site takes, and is laid out in the vehicle frame. The builds come back beside
+ * the problems, in the model frame with the models they place, for a check that spans vehicles and blueprints; where a
+ * binding does not hold there are none.
  * @param {object} input
  * @param {string} [input.root]
  * @param {string} input.out the built tree
  * @param {readonly { id: string; pack: string }[]} input.models
- * @returns {string[]}
  */
 export function blueprintOpeningProblems({ root = repo, out, models }) {
   const folder = join(root, BLUEPRINTS_FOLDER);
@@ -141,7 +142,7 @@ export function blueprintOpeningProblems({ root = repo, out, models }) {
     ];
   });
   // A binding that does not hold names nothing the proof could pose.
-  if (problems.length > 0) return problems;
+  if (problems.length > 0) return { problems, vehicles: {}, entries };
   /** @type {Forward} */
   const forward = JSON.parse(evaluateJsonnet("(import 'models/vehicles/frame.libsonnet').forward", repo));
   const vehicles = Object.fromEntries(
@@ -150,7 +151,7 @@ export function blueprintOpeningProblems({ root = repo, out, models }) {
       modelFrameSites(name, { ...placements, forward }, {}),
     ]),
   );
-  return openingProblems({ vehicles, entries });
+  return { problems: openingProblems({ vehicles, entries }), vehicles, entries };
 }
 
 /** @param {unknown} at */

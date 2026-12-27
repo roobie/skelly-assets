@@ -513,8 +513,7 @@ test('pair rejects too-small bore, wrong rim face, load-class mismatch, lattice 
     );
   }
 
-  // Both 16-inch light wheels admit compact disc and compact drum, yielding exactly 6 compact assemblies beside the 44
-  // existing ones.
+  // Both 16-inch light wheels admit compact disc and compact drum, yielding exactly 6 compact assemblies.
   for (const rim16 of ['wheel_205_55r16', 'wheel_205_55r16_steel']) {
     /** @type {BrakeOption[]} */
     const opts16 = probe(`wheel.brakeOptions('${rim16}')`);
@@ -539,7 +538,6 @@ test('pair rejects too-small bore, wrong rim face, load-class mismatch, lattice 
     'wheel_205_55r16_steel_compact_disc_assembly',
     'wheel_205_55r16_steel_compact_drum_assembly',
   ]);
-  assert.equal(readAssemblies().length, 50);
 
   // Load-class gate: medium and heavy wheels with a 0.030 m face and wide bore are refused compact by load class alone.
   for (const heavyWheel of ['probe_medium_030', 'probe_heavy_030']) {

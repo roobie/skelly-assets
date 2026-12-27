@@ -14,12 +14,14 @@
   roadArm: { massKg: 25, pivot: [-0.35, 0.12], thick: 0.14, pivotRadius: 0.1 },
   turret: 'cv9040_turret', turretX: -0.2,
   ring: { massKg: 250, inner: 0.85, outer: 1.05, height: 0.05, sides: 24 },
-  // The engine beside the driver, offset so its air box clears the near wall.
-  engine: 'v8_diesel_heavy', engineX: 1.1, engineZ: -0.09, radiatorX: 0.3, radiatorZ: 0.34,
+  // The engine beside the driver: a narrow vee, clear of the seat and of what the driver's hatch looks down on, and of
+  // the near wall.
+  engine: 'v8_diesel_narrow', engineX: 1.06, engineZ: 0.28, radiatorX: 0.3, radiatorZ: 0.34,
   engineDeck: { massKg: 120, x: [$.turretX + $.ring.outer, 1.8], z: [0.1, 1.1], louvres: 7 },
   // The Perkins X-300-5 at the front sprockets.
   transmission: { massKg: 700, offset: -0.27, length: 0.4, width: 0.56, above: 0.31, shaft: 0.08 },
-  driverX: 2.15, driverZ: -0.54, hatchX: 1.24,
+  // The driver sits under the hatch, a little inboard of it so the seat clears the lower wall.
+  hatchX: 1.24, hatchZ: -0.54, driverX: self.hatchX, driverZ: -0.52,
   // The troop compartment's one wide roof hatch, hinged at its rear: its lid's centre, its length along x and its width.
   // Its front edge stays outside the circle the turret's bustle sweeps as it traverses, and its hole stays between the
   // lower walls, over the troop compartment rather than the sponsons.

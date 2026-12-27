@@ -53,10 +53,11 @@
     fuelPump: { id: 'fuel_pump_heavy', title: 'Heavy fuel pump', massKg: 4, size: 0.14 },
     driveBelt: { id: 'drive_belt_heavy', title: 'Heavy drive belt', massKg: 0.8, width: 0.03, thickness: 0.016 },
   },
-  // A work machine's: a 24-volt industrial six of about 9 litres in a crawler's or a loader's bay, whose hood sides
-  // close in on the block and whose frame rails run beside its sump. A class of its own, because moving a road class's
-  // mounts inward would move them on every engine of that class. Its alternator rides low at the front, under the
-  // intake, and its air box rides over the valve cover, where a narrow bay has room.
+  // A narrow bay's: a 24-volt industrial six of about 9 litres in a crawler's or a loader's bay, whose hood sides
+  // close in on the block and whose frame rails run beside its sump, or a vee beside an armoured vehicle's driver. A
+  // class of its own, because moving a road class's mounts inward would move them on every engine of that class. Its
+  // alternator rides low at the front, close in to the block, and an inline's air box rides over the valve cover, where
+  // a narrow bay has room.
   plant: {
     radiator: 'radiator_truck',
     drive: {
