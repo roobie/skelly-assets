@@ -2,9 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
 import { perAxis } from '../packages/construct/src/foundation/math.ts';
-import { indicatedClock } from '../packages/motion/src/indication.ts';
-import { posePoint } from '../packages/motion/src/motion.ts';
-import { buildItem, itemMotion, loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import {
   boundsOfPoints,
   clipPolygon,
@@ -12,6 +9,9 @@ import {
   distanceFieldConvex,
 } from '../packages/construct/src/shapes/geometry.ts';
 import { meshForSolid } from '../packages/construct/src/shapes/mesh.ts';
+import { indicatedClock } from '../packages/motion/src/indication.ts';
+import { posePoint } from '../packages/motion/src/motion.ts';
+import { buildItem, itemMotion, loadCatalogue } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { compound } from '../packages/thing-authoring-tool/src/families/compound.ts';
 import { fillVoxels } from '../packages/thing-export/src/voxelize.ts';
 
@@ -650,7 +650,8 @@ settings { row: rows.classic_4x4_fuel_needle, instruments: rows.classic_4x4_inst
   const bearing = (/** @type {number} */ y, /** @type {number} */ z) =>
     (Math.atan2(z - pivot[2], y - pivot[1]) * 180) / Math.PI;
   const at = (/** @type {number} */ value) => posePoint(motion, tip, indicatedClock(row.indicates, value));
-  const outer = (/** @type {number} */ y, /** @type {number} */ z) => Math.hypot(y - pivot[1], z - pivot[2]) > reach / 2;
+  const outer = (/** @type {number} */ y, /** @type {number} */ z) =>
+    Math.hypot(y - pivot[1], z - pivot[2]) > reach / 2;
 
   // The fuel's marks are those on its half of the face, toward +z of the pivot.
   const marks = /** @type {Authored[]} */ (JSON.parse(instruments.parts[0].params.pieces)).flatMap((piece) =>
@@ -685,11 +686,14 @@ settings { row: rows.classic_4x4_fuel_needle, instruments: rows.classic_4x4_inst
         const kind = cell.id.split('_')[0];
         // The two needles share their pivot, so they are held apart only where both stand half a reach out from it.
         const apart =
-          cell.id === 'needle_temperature' &&
-          outer(y, z) &&
-          outer((cell.y + 0.5) * grain, (cell.z + 0.5) * grain);
+          cell.id === 'needle_temperature' && outer(y, z) && outer((cell.y + 0.5) * grain, (cell.z + 0.5) * grain);
         if (kind !== 'mark' && kind !== 'bezel' && !apart) continue;
-        const gap = Math.max(cell.y * grain - y, y - (cell.y + 1) * grain, cell.z * grain - z, z - (cell.z + 1) * grain);
+        const gap = Math.max(
+          cell.y * grain - y,
+          y - (cell.y + 1) * grain,
+          cell.z * grain - z,
+          z - (cell.z + 1) * grain,
+        );
         assert.ok(gap >= grain - 1e-9, `at ${value} of a tank the fuel needle comes within a cell of ${cell.id}`);
       }
     }

@@ -264,7 +264,7 @@ local bounds(piece) =
     ),
   // A dial's needle `name`, pivoting at (y, z) over a face of radius `radius` whose front is at x `face`, at `angle`
   // as `dial` measures it and reaching `reach` of the radius. A needle that moves is its own part, drawn by this at its
-  // rest over a dial drawn with no needle of its own.
+  // rest over a dial drawn without it.
   needle(name, face, y, z, radius, angle, reach=0.8):
     local half = 0.004;
     local at = [std.cos(angle), std.sin(angle)];
