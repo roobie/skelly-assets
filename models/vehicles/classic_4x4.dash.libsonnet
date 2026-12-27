@@ -67,7 +67,7 @@ local lamps = { colours: ['red', 'amber', 'green', 'blue', 'amber', 'red'], radi
 local fuel = {
   empty: 110,
   full: 20,
-  hub: 0.006,
+  hub: 0.004,
   // The needle's tip as a share of the face's radius: shorter than the other needles, since unlike them it points at
   // its marks and keeps a clear cell from them.
   reach: 0.52,
@@ -288,7 +288,7 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       }, less=fuel.massKg) + { voxelGrain: instrumentGrain },
       // The fuel's needle, drawn at empty, in the plane of the temperature's, on a hub that covers where the two cross
       // at the pivot and that its motion turns it on.
-      local hub = k.turned('hub', 'needle', 'x', k.disc(fuel.hub, board[0] - 0.012, board[0] - 0.004), [0, dialY, gauges.z]);
+      local hub = k.turned('hub', 'needle', 'x', k.disc(fuel.hub, board[0] - 0.008, board[0] - 0.004), [0, dialY, gauges.z]);
       k.compound('classic_4x4_fuel_needle', fuel.massKg, [
         hub,
         k.needle('fuel', board[0], dialY, gauges.z, gauges.r - rim, k.rad(fuel.empty), fuel.reach),
