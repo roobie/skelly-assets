@@ -59,6 +59,27 @@ local glance = k.rad(33);
 // The six warning lamps down the board between the dials, top to bottom, each `inset` from the board's edge to its
 // centre; which lamp is which colour is not sourced.
 local lamps = { colours: ['red', 'amber', 'green', 'blue', 'amber', 'red'], radius: 0.006, pitch: 0.016, inset: 0.012 };
+// The fuel's half of the second dial: the angles round from the dial's top, as `k.dial` measures them, of the empty and
+// full marks, with the half mark midway between them. Its needle is a part of its own that turns about the dial's centre
+// on a `hub`, swept from empty at rest up to full. The scale is stretched at the low end, the first tenth of the tank
+// taking three tenths of the sweep, so that the few litres a driver often runs on stand off the empty mark from the
+// seat; half and full stand at their marks. No source gives the dial's scale.
+local fuel = {
+  empty: 110,
+  full: 20,
+  hub: 0.004,
+  // The needle's tip as a share of the face's radius: shorter than the other needles, since unlike them it points at
+  // its marks and keeps a clear cell from them.
+  reach: 0.52,
+  // The needle and its hub, moulded, weigh about 2 g, too little for `k.weigh` to round; the instruments weigh that
+  // much less than they weigh with the needle's place in their pieces.
+  massKg: 0.002,
+  indicates: {
+    quantity: 'fuel_level',
+    unit: 'full',
+    scale: [{ value: 0, clock: 0 }, { value: 0.1, clock: 0.3 }, { value: 0.5, clock: 0.5 }, { value: 1, clock: 1 }],
+  },
+};
 local nacelle = {
   z: [driver - 0.15, driver + 0.16],
   // The board is as tall as its column of lamps, which is taller than the dials, so the hood over it clears the dials'
@@ -189,7 +210,24 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
   instrumentGrain:: instrumentGrain,
   rows(title):
     // Each part weighs what it draws, of the materials it is made of.
-    local part(suffix, label, materials, pieces, partFinish=finish, motion=null, byPiece={}) = k.compound('classic_4x4' + suffix, k.weigh(pieces, materials, byPiece), pieces, partFinish, motion=motion) + { title: title + ' ' + label };
+    // `less` is what a part's own pieces weigh in another part, as a needle split from its dial does, taken off the
+    // whole in proportion.
+    local part(suffix, label, materials, pieces, partFinish=finish, motion=null, byPiece={}, less=0) =
+      local whole = k.weigh(pieces, materials, byPiece);
+      local massKg = whole.massKg - less;
+      local weighed = { massKg: massKg, pieceMassKg: { [id]: whole.pieceMassKg[id] * massKg / whole.massKg for id in std.objectFields(whole.pieceMassKg) } };
+      k.compound('classic_4x4' + suffix, weighed, pieces, partFinish, motion=motion) + { title: title + ' ' + label };
+    // A dial's bezel, face and needles stand on the board's face, with its rim 6 mm wide (`k.dial`).
+    local rim = 0.006;
+    local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
+    local gauges = { z: driver + 0.08, r: 0.045 };
+    // The grain draws no figures, so a nacelle dial's needles are read against a scale of marks at `angles` round its
+    // face. The needles shorten to `needle` of the face's radius and the marks stand at `reach` of it, which leaves a
+    // clear cell between a mark and the bezel's steps and between a mark and a needle wherever it stands
+    // (`classic-4x4-driver.test.mjs` holds both).
+    local scale(angles) = { needle: 0.6, marks: { angles: angles, reach: 0.75, grain: instrumentGrain } };
+    // `count` angles evenly from `from` to `to`.
+    local sweep(from, to, count) = [from + (to - from) * i / (count - 1) for i in std.range(0, count - 1)];
     [
       // A pressed steel facia under its padded roll, the column and the pedals; the facia carries its switches, clock,
       // lamps, fuse box and flasher (`classic_4x4.fittings.libsonnet`).
@@ -222,18 +260,9 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       ], finish, byPiece={ facia: m.steelPanel + { itemsKg: fittings.facia } }),
       // The dials, needles and lamps, drawn on a grain of their own because a needle is millimetres across and would
       // vanish at the car's. Their boards stand on the facia's face: one in the nacelle, one at the facia's centre.
-      // A dial's bezel, face and needles stand on the board's face, with its rim 6 mm wide (`k.dial`).
       local dial(name, y, z, r, needles, scale=null) =
-        if scale == null then k.dial(name, board[0], y, z, r, 0.006, needles)
-        else k.dial(name, board[0], y, z, r, 0.006, needles, scale.needle, scale.marks);
-      // The grain draws no figures, so a nacelle dial's needles are read against a scale of marks at `angles` round its
-      // face. The needles shorten to `needle` of the face's radius and the marks stand at `reach` of it, which leaves a
-      // clear cell between a mark and the bezel's steps; each needle stands between two marks, far enough from both to
-      // leave a clear cell (`classic-4x4-driver.test.mjs` holds both).
-      local scale(angles) = { needle: 0.6, marks: { angles: angles, reach: 0.75, grain: instrumentGrain } };
-      // `count` angles evenly from `from` to `to`.
-      local sweep(from, to, count) = [from + (to - from) * i / (count - 1) for i in std.range(0, count - 1)];
-      local dialY = (nacelle.board[0] + nacelle.board[1]) / 2;
+        if scale == null then k.dial(name, board[0], y, z, r, rim, needles)
+        else k.dial(name, board[0], y, z, r, rim, needles, scale.needle, scale.marks);
       local centreY = 0.98;
       part('_instruments', 'instruments', {
         board: m.instrumentBoard, bezel: m.bezel, dial: m.moulded, needle: m.moulded, mark: m.moulded,
@@ -242,9 +271,9 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
         box('nacelle_board', 'board', [board[0], nacelle.board[0], nacelle.z[0] + 0.01], [board[1], nacelle.board[1], nacelle.z[1] - 0.01]),
         box('centre_board', 'board', [board[0], centreY - 0.05, -0.19], [board[1], centreY + 0.05, 0.19]),
       ] + dial('speedometer', dialY, driver - 0.08, 0.045, [['speed', k.rad(50.625)]], scale(sweep(k.rad(-135), k.rad(135), 9)))
-      // The second dial carries the water temperature's needle and the fuel's in a V from one pivot, each over a scale
-      // of its own on its half of the face.
-      + dial('gauges', dialY, driver + 0.08, 0.045, [['temperature', k.rad(-45)], ['fuel', k.rad(45)]], scale(sweep(k.rad(-110), k.rad(-20), 3) + sweep(k.rad(20), k.rad(110), 3)))
+      // The second dial carries the water temperature's needle and the fuel's from one pivot, each over a scale of its
+      // own on its half of the face; the fuel's needle is a part of its own, since it moves.
+      + dial('gauges', dialY, gauges.z, gauges.r, [['temperature', k.rad(-45)]], scale(sweep(k.rad(-110), k.rad(-20), 3) + sweep(k.rad(fuel.full), k.rad(fuel.empty), 3)))
       + [
         k.turned('lamp_' + i, lamps.colours[i], 'x', k.disc(lamps.radius, board[0] - 0.006, board[0]), [0, nacelle.board[1] - lamps.inset - lamps.pitch * i, driver])
         for i in std.range(0, std.length(lamps.colours) - 1)
@@ -256,7 +285,15 @@ local finish = { trim: 'plastic-black', pad: 'vinyl-black', dark: 'steel-spall-b
       + std.flattenArrays([dial('blank_' + i, centreY, [-0.046, 0.046, 0.134][i], 0.035, []) for i in [0, 1, 2]]), {
         board: 'steel-spall-black', bezel: 'steel-bright', dial: 'plastic-black', needle: 'plastic-white', mark: 'plastic-white',
         red: 'plastic-red', amber: 'plastic-amber', green: 'plastic-green', blue: 'plastic-blue',
-      }) + { voxelGrain: instrumentGrain },
+      }, less=fuel.massKg) + { voxelGrain: instrumentGrain },
+      // The fuel's needle, drawn at empty, in the plane of the temperature's, on a hub that covers where the two cross
+      // at the pivot and that its motion turns it on.
+      local hub = k.turned('hub', 'needle', 'x', k.disc(fuel.hub, board[0] - 0.008, board[0] - 0.004), [0, dialY, gauges.z]);
+      k.compound('classic_4x4_fuel_needle', fuel.massKg, [
+        hub,
+        k.needle('fuel', board[0], dialY, gauges.z, gauges.r - rim, k.rad(fuel.empty), fuel.reach),
+      ], { needle: 'plastic-white' }, motion=k.motion.sweep([hub], 'up', fuel.empty - fuel.full), stop='full_scale', indicates=fuel.indicates)
+      + { title: title + ' fuel needle', voxelGrain: instrumentGrain },
       // The wheel is drawn smooth, as the dinghy's rigging is, and so collides as its 37 solids, the column's two pins
       // among them: the car's grain breaks its slim rim into steps, and the instruments' grain cuts its ring, raked off
       // the lattice, into 1,399 collision pieces. It turns 1.9 turns each way to lock, the car's 3.8 lock to lock.

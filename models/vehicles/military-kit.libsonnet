@@ -335,7 +335,7 @@ local truckRows(s0) = {
       box('switch_board', 'board', [dashFace - 0.016, top - 0.175, -0.24], [dashFace, top - 0.015, 0.04]),
     ] + std.flattenArrays([
       // Each dial's one needle is named for the dial, at its angle `at`; the speedometer's moves, so it is a part of its
-      // own, `speedometer`.
+      // own, `speedometer_needle`.
       k.dial(dial.n, dashFace - 0.016, top - 0.0675, dial.z, dial.r, 0.008, [[dial.n, dial.at]])
       for dial in [
         { n: 'oil', z: -0.765, r: 0.025, at: 2.2 },

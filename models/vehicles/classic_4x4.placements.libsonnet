@@ -75,6 +75,7 @@ local mirrorY = s.waist - k.grain;
     site.one('fuel_tank', 'classic_4x4_fuel_tank', [s.rear + 0.42, body.inside(s).bootFloor - 0.1 - 0.25 - 0.0075, -0.16]),
     site.one('exhaust', 'classic_4x4_exhaust', [s.rear + 0.42, s.hub - 0.132, 0.42]),
     site.one('instruments', 'classic_4x4_instruments'),
+    site.one('fuel_needle', 'classic_4x4_fuel_needle'),
     site.one('steering_wheel', 'classic_4x4_steering_wheel'),
     // The interior mirror hangs from the roof between the sun visors, which pair either side of it
     // (`classic_4x4.roof.libsonnet`).

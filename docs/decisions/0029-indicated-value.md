@@ -41,8 +41,9 @@ motion's, since a motion says how a part moves and this what its moving means.
   figure one no dial prints, such as 33.33 m/s for 120 km/h, and hide the figure the dial does. Each quantity admits
   the units a dial of it is printed in, and the build refuses another (`QUANTITY_UNITS`), so a game knows every unit
   it may be handed.
-- **The quantities are a closed list that grows with the gauges drawn.** It starts with `speed`, in `km/h`; a new
-  gauge adds its quantity and units with its first needle, so no field ships that no model fills.
+- **The quantities are a closed list that grows with the gauges drawn.** It holds `speed`, in `km/h`, and
+  `fuel_level`, how full a tank is, in `full`, the share of a full tank from 0 to 1, since a fuel dial prints no
+  litres; a new gauge adds its quantity and units with its first needle, so no field ships that no model fills.
 - **The motion is hinges about one pivot.** A needle's motion is one or more hinge stages on the same pins, opening
   the same way, so its clock is linear in its angle and a scale point is a place on its dial. A sweep past half a turn
   is split into equal hinges on those pins (`models/vehicles/kit.libsonnet`, `motion.sweep`); 0015 shares the clock by
