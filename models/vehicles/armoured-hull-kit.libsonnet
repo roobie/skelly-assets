@@ -73,14 +73,14 @@ local tailLampDepth = 0.06;
 // past the roof into the upper glacis's top, so the glacis is cut by the same holes.
 // The driver climbs out forward, away from the turret; `roofOpenings` are the vehicle's own openings in the roof.
 local roofHatch(s, id, hole, exit) = opening.bakedHatch(id, hole, s.roofTop, s.roof, exit, k.grain);
-local driverOpening(s) = roofHatch(s, 'driver_hatch', k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), [1, 0, 0]);
+local driverOpening(s) = roofHatch(s, 'driver_hatch', k.hatchHole(s.hatchX, s.hatchZ, driverHatch.radius), [1, 0, 0]);
 // A spec whose driver lid does not cover its baked cutout, so the build cannot prove the crossing, sets
 // `driverOpeningUnproved`; the lid is not moved to make it.
 local driverOpened(s) = !std.get(s, 'driverOpeningUnproved', false);
 local driverOpenings(s) = if driverOpened(s) then [driverOpening(s)] else [];
 local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
-  local holes = [k.hatchHole(s.hatchX, s.driverZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
+  local holes = [k.hatchHole(s.hatchX, s.hatchZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
                 + roofHatches;
   local n = nose(s);
   local paint = { paint: s.paint };
@@ -212,11 +212,11 @@ local sites(s, roofOpenings={}) =
     one('radiator', engine.radiator(s.engine), [s.radiatorX, floor, s.radiatorZ]),
     one('transmission', s.id + '_transmission', [sprocket.at[0], sprocket.at[1], 0]),
     // The driver's hatch swings level, so it stands `k.swingGap` off the roof rather than sliding on it.
-    one('driver_hatch', s.id + '_driver_hatch', [s.hatchX, s.roofTop + k.swingGap, s.driverZ]),
+    one('driver_hatch', s.id + '_driver_hatch', [s.hatchX, s.roofTop + k.swingGap, s.hatchZ]),
     one('driver_seat', 'front_seat', [s.driverX, floor, s.driverZ]),
     one('ammo_rack', s.id + '_ammo_rack'),
   ] + [
-    one('driver_periscope_' + i, 'apc_periscope', [s.hatchX + periscopeAhead, s.roofTop, s.driverZ + (i - 1) * 0.3])
+    one('driver_periscope_' + i, 'apc_periscope', [s.hatchX + periscopeAhead, s.roofTop, s.hatchZ + (i - 1) * 0.3])
     for i in std.range(0, 2)
   ]
   + track.pair(s.track, [0, 0, s.trackZ], 'assembly')
