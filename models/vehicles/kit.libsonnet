@@ -554,7 +554,7 @@ local bounds(piece) =
       box('hinge_cheek_' + side[0], slot, [x * vehicleGrain, y[0], z[0] * vehicleGrain], [(x + 1) * vehicleGrain, y[1], z[1] * vehicleGrain])
       for side in [['near', 1], ['far', -1]]
     ],
-  // A round hatch, its lid `radius` m across.
+  // A round hatch whose lid has a radius of `radius` m.
   hatch(radius, thickness, open): self.hingedLid(self.hatchLid(radius, thickness), radius, radius, thickness, open, 0.1),
   hatchLid(radius, thickness): turned('lid', 'paint', 'y', disc(radius, 0, thickness)) + { sides: 12 },
   // The hole under a hatch's lid of `lidRadius` centred at (x, z), for `holed`. The lid laps it by two grains all round,
