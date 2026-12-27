@@ -7,6 +7,55 @@ read_if:
 
 What each release changes for those who consume the assets. Each version's section is assembled from the change notes in `changes/`; see `changes/README.md`.
 
+## 0.25.0 - 2026-12-27
+
+### Breaking
+
+- The classic 4x4's fuel needle works: it is its own part, `classic_4x4_fuel_needle`, at the new site `fuel_needle`, and it shows how full the tank is.
+  
+  The part weighs 0.002 kg. It sweeps from `rest` (empty) to `full_scale` (full), and its model entry's `indicates` has the new quantity `fuel_level` in the unit `full`, the share of a full tank from 0 to 1; `indicatedClock` in `@skelly/motion/indication` gives the clock that shows it. `classic_4x4_instruments` loses the fuel needle it had drawn into the `gauges` dial, and now weighs 1.098 kg (was 1.1 kg); the water temperature needle stays. The needle is shorter than the other needles, so it keeps clear of the marks it points at. The scale is uneven: the first tenth of the tank takes three tenths of the sweep, so that a few litres stand off the empty mark, while empty, half and full stand at their marks. No source gives the dial's scale, the needle's mass or its length, which are estimates.
+- The military truck's bonnet opens, and its spare is its own road wheel in a carrier that lets it come off. This changes
+  both the cargo truck and the ambulance; their total masses stay the same.
+  
+  The hinge's place at the cab is a guess. A page on the Ural-4320's cab and panels
+  (https://uzst.ru/poleznaya-informaciya/poleznaya-informaciya-po-avtomobilyam-ural/instrukcii-po-ekspluatacii-avtomobilej/ural-4320/kabina-operenie-i-platforma)
+  calls its bonnet an alligator one opening 90°, without saying where it hinges. The 55° stop and the carrier's mass are
+  estimates.
+- The light tactical vehicle's bonnet is a lid that opens on a hinge at the windscreen; its face, sides and arches are a
+  new part that stays on the vehicle. The vehicle's total mass is unchanged.
+  
+  The hinge's place, the 55° stop and the split of the mass are estimates.
+- The light tactical vehicle's tailgate drops to the bed floor and its roof hatch opens over a hole in the roof.
+
+### Upgrading from 0.24.0
+
+- First add the quantity `fuel_level` and its unit `full` everywhere you list what a dial can show: checks of a model entry's `indicates`, tables with a row for every `Quantity` of `@skelly/motion/indication`, and the readings you pass for every quantity, also for vehicles without this needle and in tests. In https://github.com/roobie/skelly these are `packages/presentation/src/vehicle/cab.ts`, `DIAL_UNITS` (`fuel_level: { full: 1 }`) and `GaugeReading`, and each place that builds a `GaugeReading`.
+- Give the reading the tank's share of full, 0 to 1. Code that already turns any needle by its `indicates` through `indicatedClock` needs nothing more; otherwise call it with the needle's `indicates` and that share.
+- Place `classic_4x4_fuel_needle` at the site `fuel_needle` of `classic_4x4.placements.json`, resting on `instruments`, such as in https://github.com/roobie/skelly, `packages/mods/skelly.ground-vehicles/vehicles.jsonnet`, `classic4x4Supports`, with its model import and parts list entry.
+- Give the item of `military_truck_bonnet` an `opening`, since it now has an `open` stop.
+- Name the new stowage word `wheel-military-truck` wherever you name the pockets of stowage slots.
+- Make `military_truck_spare_wheel_carrier` a storage part whose container comes from its slots. On both vehicles it
+  is fitted at the `spare_wheel` site instead of the old wheel, with `military_truck_wheel` stowed in its `wheel` slot.
+  The site keeps its id but has moved: take its new `at` from each vehicle's placements, never the old wheel's.
+- If you author what is stowed yourself instead of reading the placements' `stowed`, stow the wheel there, such as in
+  https://github.com/roobie/skelly with `stowed={ spare_wheel: { wheel: 'military_truck_wheel' } }` for
+  `releasedFittings`.
+- Drop `military_truck_spare_wheel`, with anything keyed to it alone: the spare is `military_truck_wheel`.
+- Refresh any masses or places you copied: the chassis is 1100 kg, the carrier 30 kg, the bonnet 60 kg, the grille
+  65 kg, each wing 58 kg and the road wheel 175 kg.
+- Give the item of `light_tactical_vehicle_bonnet` an `opening`, since it now has an `open` stop.
+- Make an item for the new part `light_tactical_vehicle_front_body` and fit it at the new `front_body` site of
+  `light_tactical_vehicle`. It does not open.
+- In wrecks, `front_body` stays with the hull: it does not go missing with the bonnet.
+- If you say what holds each part on, `front_body` sits on `hull`, and the grille, both headlamps and both side lamps
+  now sit on `front_body`. A battery behind `bonnet` stays behind `bonnet`.
+- The bonnet keeps its id but is only the top with its raised crown, the nose slope and the louvres. Move anything you keyed to it for the
+  face, the sides or the front wheel arches to `light_tactical_vehicle_front_body`.
+- Refresh any masses you copied: the bonnet is 61 kg, down from 95 kg, and `front_body` is 34 kg.
+- Give the items of `light_tactical_vehicle_tailgate` and `light_tactical_vehicle_roof_hatch` an `opening`, since each
+  now has an `open` stop.
+- Bind the `roof_hatch` opening of `light_tactical_vehicle_hull` to the `roof_hatch` part.
+
 ## 0.24.0 - 2026-12-23
 
 ### Breaking
