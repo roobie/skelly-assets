@@ -489,7 +489,7 @@ test("a blueprint's build is held to its doorways, with each fitting turned onto
           ...more,
         ],
       });
-      return blueprintOpeningProblems({ root: dir, out: join(dir, 'built'), models }).join('\n');
+      return blueprintOpeningProblems({ root: dir, out: join(dir, 'built'), models }).problems.join('\n');
     };
     const bound = { openings: { door: ['door'] } };
     assert.equal(found(bound), '');
@@ -569,14 +569,21 @@ test('a filler is a problem when most of its face, not only some edge of it, lac
 
 /**
  * A plate with a roof opening at height 1 over the square from -0.2 to 0.2, a seat under it at `seatX`, and whatever
- * else a case adds.
- * @param {{ seatX?: number; blocker?: ReturnType<typeof box>; served?: Record<string, import('../openings.mjs').Served> }} [fixture]
+ * else a case adds. `normal` and `up` turn the opening's frame; `owner` is the part that declares it.
+ * @param {{ seatAt?: [number, number]; blocker?: ReturnType<typeof box>; normal?: Triple; up?: Triple; owner?: string; served?: Record<string, import('../openings.mjs').Served> }} [fixture]
  */
-function roofed({ seatX = 0, blocker, served = { 'roof.hatch': { seats: ['seat'] } } } = {}) {
+function roofed({
+  seatAt: [seatX, seatZ] = [0, 0],
+  blocker,
+  normal = [0, 1, 0],
+  up = [1, 0, 0],
+  owner = 'roof',
+  served = { 'roof.hatch': { seats: ['seat'] } },
+} = {}) {
   /** @type {Opening} */
   const hatch = {
     id: 'hatch',
-    frame: { position: [0, 1, 0], normal: [0, 1, 0], up: [1, 0, 0] },
+    frame: { position: [0, 1, 0], normal, up },
     envelope: box([-0.05, -0.2, -0.2], [0, 0.2, 0.2]),
   };
   const entries = new Map(
@@ -588,8 +595,8 @@ function roofed({ seatX = 0, blocker, served = { 'roof.hatch': { seats: ['seat']
   );
   /** @type {ModelSite[]} */
   const sites = [
-    { id: 'roof', part: 'roof', at: [0, 0, 0], openings: { hatch: null } },
-    { id: 'seat', part: 'seat', at: [seatX, 0, 0] },
+    { id: 'roof', part: owner, at: [0, 0, 0], openings: { hatch: null } },
+    { id: 'seat', part: 'seat', at: [seatX, 0, seatZ] },
     ...(blocker ? [{ id: 'blocker', part: 'blocker', at: /** @type {Triple} */ ([0, 0, 0]) }] : []),
   ];
   return underHatchProblems({ vehicles: { fixture: sites }, entries, served: { fixture: served } }).join('\n');
@@ -598,11 +605,27 @@ function roofed({ seatX = 0, blocker, served = { 'roof.hatch': { seats: ['seat']
 test('a seat under a roof opening is met first looking down, and whatever stands over it or beside it instead is not', () => {
   assert.equal(roofed(), '');
   assert.match(roofed({ blocker: box([-0.1, 0.4, -0.1], [0.1, 0.5, 0.1]) }), /blocker is met first, 500 mm below/);
-  assert.match(roofed({ seatX: 2 }), /no part of seat lies under the opening/);
+  assert.match(roofed({ seatAt: [2, 0] }), /no part of seat lies under the opening/);
+});
+
+test('a solid crossing a roof opening face is met first, and one wholly above the face is not met', () => {
+  assert.match(roofed({ blocker: box([-0.1, 0.9, -0.1], [0.1, 1.1, 0.1]) }), /blocker is met first, 0 mm below/);
+  assert.equal(roofed({ blocker: box([-0.1, 1, -0.1], [0.1, 1.2, 0.1]) }), '');
+});
+
+test('a turned roof opening is not judged over a seat that only its bounding rectangle covers', () => {
+  const turned = /** @type {Triple} */ ([Math.SQRT1_2, 0, Math.SQRT1_2]);
+  assert.match(roofed({ up: turned, seatAt: [0.3, 0.3] }), /cannot judge seat: .* lies outside the opening/);
+});
+
+test('a bound roof opening whose owner cannot be read is a problem, not no opening', () => {
+  assert.match(roofed({ owner: 'unbuilt', served: {} }), /unbuilt has no built opening hatch to judge/);
 });
 
 test('the list of what stands under roof openings must name exactly the openings, with a seat or a reason', () => {
-  assert.match(roofed({ served: {} }), /an upward opening with nothing listed/);
+  const [sin, cos] = [Math.sin(0.1), Math.cos(0.1)];
+  const tilted = roofed({ normal: [sin, cos, 0], up: [cos, -sin, 0], served: {} });
+  assert.match(tilted, /an upward opening with nothing listed/);
   const gone = { 'roof.hatch': { seats: ['seat'] }, 'roof.lid': { indirect: 'gone' } };
   assert.match(roofed({ served: gone }), /roof\.lid: is listed and is not an upward opening/);
   assert.match(roofed({ served: { 'roof.hatch': { indirect: ' ' } } }), /gives no reason/);

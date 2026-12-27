@@ -201,15 +201,17 @@ function faceNormals({ shape, points }) {
 }
 
 /**
- * The height at which a ray coming straight down at (x, z) first meets a convex solid, or nothing where it misses it.
+ * The height at which a ray going straight down at (x, z) from height `from` first meets a convex solid, `from` itself
+ * where it starts inside one, or nothing where it misses it.
  * @param {Convex} solid in the model frame
  * @param {number} x
  * @param {number} z
+ * @param {number} from
  * @returns {number | undefined}
  */
-function topAt({ shape, points }, x, z) {
+function topAt({ shape, points }, x, z, from) {
   const middle = perAxis((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
-  let [low, high] = [-Infinity, Infinity];
+  let [low, high] = [-Infinity, from];
   for (const face of shape.faces) {
     const sum = newell(points, face);
     if (length(sum) === 0) continue;
@@ -221,7 +223,8 @@ function topAt({ shape, points }, x, z) {
     else if (out[1] < -SLACK) low = Math.max(low, limit / out[1]);
     else if (limit < 0) return undefined;
   }
-  return low <= high && high < Infinity ? high : undefined;
+  // A solid that only touches the start from above is clear of what is below it.
+  return high - low > 2 * SLACK ? high : undefined;
 }
 
 /**
@@ -648,10 +651,12 @@ const sharedMiddle = (a, b) => {
 
 /**
  * Every upward opening of the vehicles held to what `served` says stands under it, keyed by vehicle and `owner.port`,
- * as the problems found. A list that does not name exactly the upward openings the vehicles have is a problem. With the
- * closure open, a ray coming straight down from the opening's face over the middle of where each seat lies under the
- * opening must meet that seat first, and over the opening's own middle too where it serves one seat, on each baked
- * collision. Cover, clearance and fillers are `openingProblems`.
+ * as the problems found. An opening faces up when its normal, with its owner posed at rest, is within 45 degrees of
+ * straight up. A list that does not name exactly those openings is a problem, and so is a bound opening that cannot be
+ * read. With the closure open, a ray going straight down from the opening's face over the middle of where each seat lies
+ * under the opening must meet that seat first, and over the opening's own middle too where it serves one seat, on each
+ * baked collision; a point that falls outside the opening's face is a problem, not a judgement. Cover, clearance and
+ * fillers are `openingProblems`.
  * @param {object} input
  * @param {Readonly<Record<string, readonly ModelSite[]>>} input.vehicles
  * @param {ReadonlyMap<string, Entry>} input.entries
@@ -679,12 +684,16 @@ export function underHatchProblems({ vehicles, entries, served }) {
 function hatchProblems(vehicle, sites, entries, collision, served) {
   const { byId, poseOf, bodyOf, unread } = posedVehicle(vehicle, sites, entries, collision);
   const rest = new Map();
+  /** @type {string[]} */
+  const unjudged = [];
   const upward = boundOpenings(sites).flatMap(({ owner, port, closure }) => {
     const opening = entries.get(owner.part)?.openings?.find(({ id }) => id === port);
-    if (opening === undefined) return [];
-    const pose = poseOf(owner, rest);
-    const frame = frameIn(opening.frame, pose);
-    return /** @type {Vec3} */ (frame.axes[0])[1] > 1 - SLACK
+    if (opening === undefined) {
+      unjudged.push(`${vehicle}/${owner.id}.${port}: ${owner.part} has no built opening ${port} to judge`);
+      return [];
+    }
+    const frame = frameIn(opening.frame, poseOf(owner, rest));
+    return /** @type {Vec3} */ (frame.axes[0])[1] > Math.SQRT1_2
       ? [{ key: `${owner.id}.${port}`, closure, opening, frame }]
       : [];
   });
@@ -720,12 +729,19 @@ function hatchProblems(vehicle, sites, entries, collision, served) {
     );
     /** @param {number} axis @param {readonly Vec3[]} points */
     const span = (axis, points) => points.map((p) => p[axis] ?? 0);
-    const face = frame.origin[1];
+    const [normalX, normalY, normalZ] = /** @type {Vec3} */ (frame.axes[0]);
     /** @param {string} seat @param {number} x @param {number} z */
     const look = (seat, x, z) => {
+      const face = frame.origin[1] - (normalX * (x - frame.origin[0]) + normalZ * (z - frame.origin[2])) / normalY;
+      const [, up, across] = toFrame(frame, [x, face, z]);
+      const inside = (/** @type {number} */ value, /** @type {1 | 2} */ axis) =>
+        value >= min[axis] - SLACK && value <= max[axis] + SLACK;
+      if (!inside(up, 1) || !inside(across, 2)) {
+        return [`${where}: cannot judge ${seat}: x ${mm(x)}, z ${mm(z)} mm lies outside the opening`];
+      }
       const hits = standing.flatMap(({ site, solid }) => {
-        const top = topAt(solid, x, z);
-        return top !== undefined && top <= face + SLACK ? [{ site, top }] : [];
+        const top = topAt(solid, x, z, face);
+        return top === undefined ? [] : [{ site, top }];
       });
       const first = hits.sort((a, b) => b.top - a.top)[0];
       if (first?.site === seat) return [];
@@ -748,7 +764,7 @@ function hatchProblems(vehicle, sites, entries, collision, served) {
       return [...beneath, ...middle];
     });
   });
-  return [...unread, ...stale, ...problems];
+  return [...unread, ...unjudged, ...stale, ...problems];
 }
 
 /**
