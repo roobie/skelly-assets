@@ -40,8 +40,8 @@ local rim(name, slot, c, w, z) = [
 ];
 local flare(name, c) = rim(name + '_flare', 'paint', c, bandWide, [s.panel, s.flare]);
 // The wall's outer face sits behind the opening, so its liner shows only through the five sides.
-local well(name, c) = [
-  box(name + '_liner', 'trim', [c - s.archBase - 0.04, s.panelLow, s.bedZ], [c + s.archBase + 0.04, s.archTop + 0.04, s.wellIn]),
+local well(name, c, top=s.archTop + 0.04) = [
+  box(name + '_liner', 'trim', [c - s.archBase - 0.04, s.panelLow, s.bedZ], [c + s.archBase + 0.04, top, s.wellIn]),
 ] + rim(name + '_well', 'trim', c, 0.04, [s.wellIn, s.panelIn]);
 // A door turns on pins at its leaves' outer fore corners, so no part of it reaches past the axis into the body ahead.
 local leafOut = s.lowerSkin + 0.0625;
@@ -113,6 +113,19 @@ local hatch = k.hatch(s.hatch.radius, s.hatch.thickness, s.hatch.open);
 local hatchAt = [s.ring, s.rimTop, 0];
 // The gate hangs from the bed floor's underside, so it drops level with the floor.
 local tailgatePins = k.hingePins('hinge', 'z', [s.rear, s.bedUnder, k.grain - s.bedZ], [s.rear, s.bedUnder, s.bedZ - k.grain], 'dark');
+// The pins stand outboard of the louvres, inboard of the windscreen's posts.
+local bonnetPins = k.hingePins('hinge', 'z', s.bonnetPin + [-s.bonnetPinZ], s.bonnetPin + [s.bonnetPinZ], 'dark');
+// The engine stands as high as the lid's panel, so the panel is open over it and the raised crown alone covers it. The
+// crown's foot laps the opening; its roof starts where the engine ends.
+local engineHole = { x: s.engineHole.x, z: [-s.engineHole.halfZ, s.engineHole.halfZ] };
+local crown(name, y) = box(name, 'paint', [s.crown.x[0], y[0], -s.crown.halfZ], [s.crown.x[1], y[1], s.crown.halfZ]);
+// The top of the cowl's lip is notched round each pin, whose lower half turns where the lip would be. A turning pin's
+// drawn corner still dips under the notch; a deeper notch would open the lip right through.
+local pinSocket(side) = {
+  x: [s.lidBack - k.grain, s.lidBack + k.grain],
+  z: std.sort([side * (s.bonnetPinZ - k.grain), side * (s.bonnetPinZ + k.grain)]),
+};
+local cowlLip(name, y) = box(name, 'paint', [s.cabFront, y[0], -s.panel], [s.lidBack, y[1], s.panel]);
 frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   part('_wheel', 'wheel', 55, [
     k.turned('tyre', 'tyre', 'z', [[-0.16, 0.21], [-0.16, 0.4], [-0.128, 0.445], [0.128, 0.445], [0.16, 0.4], [0.16, 0.21], [-0.16, 0.21]]) + { sides: 24 },
@@ -146,7 +159,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
     sidePanel('rear_panel', s.rearAxle, s.rear, s.cabBack)
     + flare('rear', s.rearAxle)
     + well('rear', s.rearAxle)
-    + well('front', s.frontAxle)
+    // Any higher and the front liner's fore corner pokes through the bonnet's nose slope.
+    + well('front', s.frontAxle, s.archTop)
     + [
       prism('rear_panel_upper', 'paint', [[s.rear, s.archTop], [s.cabBack, s.archTop], [s.cabBack, 1.3], [s.rear, 1.14]], [s.panelIn, s.panel]),
       prism('gunwale', 'paint', [[s.rear, 1.12], [s.cabBack, 1.28], [s.cabBack, 1.32], [s.rear, 1.16]], [s.bedZ, s.panel]),
@@ -182,21 +196,29 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['car'] } }, opening.fit([
   ] + bothSides([
     box('rib', 'trim', [s.rear - 0.02, s.bedUnder + 0.04, 0.3], [s.rear, 1.06, 0.36]),
   ]) + tailgatePins, finish, motion=k.motion.hinge(tailgatePins, 'rear', 90)),
-  part('_bonnet', 'bonnet', 95, [
-    box('top', 'paint', [s.bonnetBack, s.bonnetUnder, -s.panel], [s.bonnetFlat, s.waist, s.panel]),
-    prism('nose_slope', 'paint', [[s.bonnetFlat, s.bonnetUnder], [s.nose, 1.02], [s.nose, 1.06], [s.bonnetFlat, s.waist]], [-s.panel, s.panel]),
-    box('crown', 'paint', [1.0, s.waist, -0.24], [1.92, s.waist + 0.03125, 0.24]),
-    box('face_top', 'paint', [s.nose - 0.04, 1.0, -0.54], [s.nose, 1.06, 0.54]),
+  part('_bonnet', 'bonnet', 61, k.holed(box('top', 'paint', [s.lidBack, s.bonnetUnder, -s.panel], [s.bonnetFlat, s.waist, s.panel]), [engineHole])
+  + [
+    prism('nose_slope', 'paint', [[s.bonnetFlat, s.bonnetUnder], [s.nose, s.noseUnder], [s.nose, s.noseTop], [s.bonnetFlat, s.waist]], [-s.panel, s.panel]),
+  ] + k.holed(crown('crown_foot', [s.waist, s.crown.y[0]]), [engineHole]) + [crown('crown', s.crown.y)] + bothSides(
+    m.slats('louvre', 'dark', 1.0, 1.75, 7, function(id, slot, x) box(id, slot, [x, s.waist, 0.32], [x + 0.0625, s.waist + 0.03125, 0.8]))
+  ) + bonnetPins, finish, motion=k.motion.hinge(bonnetPins, 'up', s.bonnetOpens)),
+  // What stays when the lid lifts: the face, the sides and the cowl the lid hinges behind.
+  part('_front_body', 'front body', 34, [
+    // Behind the cab's front the cowl keeps inboard of the doors, whose waists stand at its height.
+    box('cowl', 'paint', [s.bonnetBack, s.bonnetUnder, -s.upperIn], [s.cabFront, s.waist, s.upperIn]),
+    cowlLip('cowl_lip', [s.bonnetUnder, s.pinUnder]),
+  ] + k.holed(cowlLip('cowl_lip_top', [s.pinUnder, s.waist]), [pinSocket(-1), pinSocket(1)]) + [
+    box('face_top', 'paint', [s.nose - 0.04, 1.0, -0.54], [s.nose, s.faceTop, 0.54]),
     box('face_foot', 'paint', [s.nose - 0.04, s.panelLow, -0.54], [s.nose, 0.7, 0.54]),
   ] + bothSides(
-    sidePanel('side', s.frontAxle, s.cabFront, s.nose)
+    // The side stops at the face, whose lower top the lid's nose slope passes over.
+    sidePanel('side', s.frontAxle, s.cabFront, s.nose - 0.04)
     + flare('front', s.frontAxle)
     + [
       box('side_upper', 'paint', [s.cabFront, s.archTop, s.panelIn], [s.bonnetFlat, s.bonnetUnder, s.panel]),
-      prism('side_nose', 'paint', [[s.bonnetFlat, s.archTop], [s.nose, s.archTop], [s.bonnetFlat, s.bonnetUnder + 0.02]], [s.panelIn, s.panel]),
-      box('face_side', 'paint', [s.nose - 0.04, s.panelLow, 0.54], [s.nose, 1.06, s.panel]),
+      prism('side_nose', 'paint', [[s.bonnetFlat, s.archTop], [s.nose - 0.04, s.archTop], [s.bonnetFlat, s.bonnetUnder]], [s.panelIn, s.panel]),
+      box('face_side', 'paint', [s.nose - 0.04, s.panelLow, 0.54], [s.nose, s.faceTop, s.panel]),
     ]
-    + m.slats('louvre', 'dark', 1.0, 1.75, 7, function(id, slot, x) box(id, slot, [x, s.waist, 0.32], [x + 0.0625, s.waist + 0.03125, 0.8]))
   ), finish),
   part('_grille', 'grille', 16, [
     box('backing', 'dark', [s.nose - 0.07, 0.68, -0.54], [s.nose - 0.04, 1.02, 0.54]),

@@ -272,10 +272,6 @@ local site = import '../site.libsonnet';
   light_tactical_vehicle: [
     site.unjudged('hull', 'bed_floor', 0.041,
       '`back_lower` of light_tactical_vehicle_hull runs into `floor` of light_tactical_vehicle_bed_floor; the others family is not judged under this measure.'),
-    site.unjudged('bonnet', 'front_door_far', 0.041,
-      '`top` of light_tactical_vehicle_bonnet runs into `skin_far` of light_tactical_vehicle_front_door; the others family is not judged under this measure.'),
-    site.unjudged('bonnet', 'front_door_near', 0.041,
-      '`top` of light_tactical_vehicle_bonnet runs into `skin` of light_tactical_vehicle_front_door; the others family is not judged under this measure.'),
     site.unjudged('front_axle', 'engine', 0.231,
       '`diff` of light_tactical_vehicle_portal_axle runs into `sump` of engine_i6_diesel; the others family is not judged under this measure.'),
     site.unjudged('engine', 'front_prop_shaft', 0.076,

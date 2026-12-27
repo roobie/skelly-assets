@@ -10,6 +10,7 @@ local wheel = id + '_wheel';
     one('frame', id + '_frame'),
     one('hull', id + '_hull', openings=site.doors(['front_door', 'rear_door']) + { roof_hatch: ['roof_hatch'] }, fillers={ filler: 'fuel_tank' }),
     one('bonnet', id + '_bonnet'),
+    one('front_body', id + '_front_body'),
     one('grille', id + '_grille'),
     one('brush_guard', id + '_brush_guard'),
     one('bed_floor', id + '_bed_floor'),
