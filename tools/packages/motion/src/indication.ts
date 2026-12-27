@@ -9,6 +9,8 @@ import type { Motion, Stop, Vec3 } from './motion.ts';
  */
 export const QUANTITY_UNITS = {
   speed: ['km/h'],
+  // How full a tank is, as a share of the full tank: 0 empty, 1 full.
+  fuel_level: ['full'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Quantity = keyof typeof QUANTITY_UNITS;
