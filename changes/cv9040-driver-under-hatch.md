@@ -8,9 +8,11 @@ The engine's 1,450 kg is that of the heavy V8 it replaces; the vee's 1.15 by 0.6
 inboard of the hatch are packaging estimates, not a Strf 9040's figures.
 
 Upgrade:
-- Take `cv9040`'s placements again: `driver_seat` and the engine's sites have moved, so move any seat, view or
-  interaction offset of your own with them.
-- Where you name the parts of this vehicle's engine, import `engine_v8_diesel_narrow_core`, `alternator_plant`,
-  `starter_motor_plant`, `air_box_plant`, `fuel_pump_plant` and `drive_belt_plant` in place of
+- Take `cv9040`'s placements again: `driver_seat` and the engine's sites have moved. If you keep any offsets of your
+  own from those sites, check them.
+- Replace this vehicle's six engine model imports and their item registrations: `engine_v8_diesel_narrow_core`,
+  `alternator_plant`, `starter_motor_plant`, `air_box_plant`, `fuel_pump_plant` and `drive_belt_plant` in place of
   `engine_v8_diesel_heavy_core`, `alternator_heavy`, `starter_motor_heavy`, `air_box_heavy`, `fuel_pump_heavy` and
-  `drive_belt_heavy`. `radiator_truck` stays. `engine_v8_diesel_heavy` and its parts are unchanged for other vehicles.
+  `drive_belt_heavy`. Keep `radiator_truck`, the site ids and the engine's tuning. `engine_v8_diesel_heavy` and its parts
+  are unchanged for other vehicles.
+- Regenerate the game's JSON.
