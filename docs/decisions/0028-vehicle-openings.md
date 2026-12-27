@@ -108,7 +108,7 @@ doorway partway through its swing while clear at both ends (`tools/openings.mjs`
 whole; a stowing slide's plane clips nothing, as the game clips nothing.
 
 **Looking down an upward opening shows the seat it serves.** The proof above reaches only through the owner's
-thickness, so a hatch over an engine passes it, and a player then has to aim past the engine to reach the seat. A test
+thickness, so a hatch over an engine passes it, and a player then has to aim past the engine to reach the seat. A check
 therefore keeps a list of every upward opening with the seats under it, or the reason it serves none, and requires the
 list to name exactly the openings the vehicles and blueprints have. With the closure open, a ray straight down from the
 opening's face must meet each listed seat first (`tools/openings.mjs`, `underHatchProblems`). The whole build checks it
