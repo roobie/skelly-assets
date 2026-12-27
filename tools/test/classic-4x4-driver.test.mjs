@@ -592,9 +592,9 @@ test("the classic 4x4 wheel and dash leave the driver's sight lines to both dial
   }
 });
 
-// The fuel's needle is a part of its own, so its every reading is posed from its motion and its scale, and its voxels
+// The fuel's needle is a part of its own, so its readings are posed from its motion and its scale, and its voxels
 // turned with it, as a game draws it.
-test('the classic 4x4 fuel needle stands on its marks and keeps a clear cell from them, the bezel and the temperature needle at every reading', (t) => {
+test('the classic 4x4 fuel needle stands on its marks, lifts off empty on a few litres and keeps a clear cell from the rest of its dial over sampled readings', (t) => {
   /** @type {{ row: any; instruments: any; turnedSides: number; facets: number; units: unknown; defaultMaterial: unknown }} */
   const source = JSON.parse(
     evaluateJsonnet(`
@@ -653,41 +653,53 @@ settings { row: rows.classic_4x4_fuel_needle, instruments: rows.classic_4x4_inst
   const outer = (/** @type {number} */ y, /** @type {number} */ z) =>
     Math.hypot(y - pivot[1], z - pivot[2]) > reach / 2;
 
-  // The fuel's marks are those on its half of the face, toward +z of the pivot.
-  const marks = /** @type {Authored[]} */ (JSON.parse(instruments.parts[0].params.pieces)).flatMap((piece) =>
-    piece.kind === 'box' && piece.id.startsWith('mark_gauges_') && piece.min[2] > pivot[2]
-      ? [bearing((piece.min[1] + piece.max[1]) / 2, (piece.min[2] + piece.max[2]) / 2)]
-      : [],
-  );
-  for (const [reading, value] of /** @type {const} */ ([
+  // The fuel's marks are those drawn on its half of the face, toward +z of the pivot, each one cell, from empty, the
+  // farthest round from the top, up to full.
+  const marks = dial
+    .filter(({ id, z }) => id.startsWith('mark_gauges_') && z * grain > pivot[2])
+    .map(({ y, z }) => bearing((y + 0.5) * grain, (z + 0.5) * grain))
+    .toSorted((a, b) => b - a);
+  const readings = /** @type {const} */ ([
     ['empty', 0],
     ['half', 0.5],
     ['full', 1],
-  ])) {
+  ]);
+  assert.equal(marks.length, readings.length, 'the fuel has a mark each for empty, half and full');
+  for (const [i, [reading, value]] of readings.entries()) {
     const [, y, z] = at(value);
-    const off = Math.min(...marks.map((mark) => Math.abs(mark - bearing(y, z))));
+    const off = Math.abs(/** @type {number} */ (marks[i]) - bearing(y, z));
     t.diagnostic(`${reading}: ${bearing(y, z).toFixed(1)} degrees from the top, ${off.toFixed(1)} off its mark`);
     // A mark stands in the cell its point falls in, so it may lie a few degrees off the point.
-    assert.ok(off < 6, `the needle at ${reading} stands ${off.toFixed(1)} degrees off the nearest mark`);
+    assert.ok(off < 6, `the needle at ${reading} stands ${off.toFixed(1)} degrees off its mark`);
   }
+
+  // A driver often runs on a few litres, a twentieth of a tank, which must not read as empty.
+  const [, emptyY, emptyZ] = at(0);
+  const [, lowY, lowZ] = at(0.05);
+  const moved = Math.hypot(lowY - emptyY, lowZ - emptyZ);
+  t.diagnostic(`a twentieth of a tank moves the tip ${(moved / grain).toFixed(1)} cells off empty`);
+  assert.ok(moved >= grain, 'a twentieth of a tank moves the tip less than a cell off empty');
 
   // Each cell's corners, edges and middle, as offsets in cells; turned with the needle, they stand for its outline.
   const spots = [0, 0.5, 1].flatMap((u) => [0, 0.5, 1].map((v) => /** @type {Point} */ ([u, v])));
   const points = needle.flatMap(({ y, z }) =>
     spots.map(([u, v]) => /** @type {Vec3} */ ([pivot[0], (y + u) * grain, (z + v) * grain])),
   );
-  const readings = 200;
-  for (let i = 0; i <= readings; i++) {
-    const value = i / readings;
+  assert.ok(!dial.some(({ id }) => id === 'needle_fuel'), 'the instruments draw no fuel needle of their own');
+  // The two needles share their pivot, so they are held apart only where both stand half a reach out from it.
+  const temperature = dial.filter(
+    ({ id, y, z }) => id === 'needle_temperature' && outer((y + 0.5) * grain, (z + 0.5) * grain),
+  );
+  const bezel = dial.filter(({ id }) => id === 'bezel_gauges');
+  assert.ok(temperature.length > 0 && bezel.length > 0, 'the dial draws its bezel and its temperature needle');
+  const around = [...bezel, ...dial.filter(({ id }) => id.startsWith('mark_gauges_'))];
+  const samples = 200;
+  for (let i = 0; i <= samples; i++) {
+    const value = i / samples;
     const clock = indicatedClock(row.indicates, value);
     for (const point of points) {
       const [, y, z] = posePoint(motion, point, clock);
-      for (const cell of dial) {
-        const kind = cell.id.split('_')[0];
-        // The two needles share their pivot, so they are held apart only where both stand half a reach out from it.
-        const apart =
-          cell.id === 'needle_temperature' && outer(y, z) && outer((cell.y + 0.5) * grain, (cell.z + 0.5) * grain);
-        if (kind !== 'mark' && kind !== 'bezel' && !apart) continue;
+      for (const cell of outer(y, z) ? [...around, ...temperature] : around) {
         const gap = Math.max(
           cell.y * grain - y,
           y - (cell.y + 1) * grain,
