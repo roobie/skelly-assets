@@ -17,7 +17,7 @@
   // the steered, driven front axle with its hubs and steering are weighed up to what such parts plausibly weigh, and
   // the frame, bed and floor down by as much, which moved the split from 47% front. Matching the Ural fully would move
   // about 700 kg more forward than any part's own weight justifies, so the split is left short rather than invented.
-  chassisMass: 1130, shellMass: 600, frontAxleMass: 900, axleMass: 649, transferCaseMass: 178,
+  chassisMass: 1100, spareCarrierMass: 30, shellMass: 600, frontAxleMass: 900, axleMass: 649, transferCaseMass: 178,
   wheelMass: 175, winchMass: 387, frontShaftMass: 15,
   bedMass: 280, bedFloorMass: 220, tiltMass: 180,
   // Degrees, so the dropped tailgate lies level with the deck.

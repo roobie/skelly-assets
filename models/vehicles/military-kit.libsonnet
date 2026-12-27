@@ -9,6 +9,8 @@ local mk = import 'machine-kit.libsonnet';
 local opening = import 'opening.libsonnet';
 local filler = import 'filler.libsonnet';
 local site = import 'site.libsonnet';
+local spareCarrier = import 'spare-carrier.libsonnet';
+local stow = import 'models/stowage.libsonnet';
 local voxels = import 'models/voxel-grains.libsonnet';
 local box = k.box;
 local prism = k.prism;
@@ -70,6 +72,7 @@ local truckDefaults = {
   gearboxLength: 0.95,
   engineLength: 1.0,
   doorOpens: 65,
+  bonnetOpens: 55,
 };
 local truckSpec(s) = truckDefaults + s;
 // Where the transfer case hangs, and the front shaft that runs from its front face to the front axle's differential.
@@ -92,9 +95,24 @@ local batteryX(s) = local cross = crossXs(s); (cross[4] + cross[5]) / 2;
 local tankY(s) = s.railBottom - 0.43;
 // The fuel cap near the front end of the tank's outer face.
 local fuelCap = filler.disc('filler', [0.3, 0.4, 0.26], [0, 0, 1], 3 * k.grain, 'paint', 'dark');
-// The spare wheel stands across the truck in the gap between the cab and the bed, on a cradle over the rails.
-local spareX(s) = (s.cabBack + s.bedFront) / 2;
-local spareY(s) = s.railTop + 0.08 + s.r;
+// The spare is the truck's own road wheel, stowed across the truck in the gap between the cab and the bed: its hub
+// stands where a lattice-thick plate fits between it and the cab, on a cradle whose top, under the wheel, lies on the
+// vehicle's lattice.
+local spareWheel(s) = { word: 'wheel-military-truck', half: s.tyreWidth / 2, outer: s.r };
+local spareAt(s) =
+  local room = spareCarrier.room(spareWheel(s));
+  [grain * std.floor(s.cabBack / grain) - grain - room.half, grain * std.ceil((s.railTop + 0.08) / grain) + room.radius, 0];
+// The bonnet hinges where it meets the cab, its pins outboard of its sides beside a cheek on the cab's cowl at each end.
+// The axis stands two grains ahead of the cab's front: any nearer, a pin's drawn voxels swing back into the windscreen.
+local bonnetPin(s) = [s.cabFront + 2 * grain, s.bonnetBack];
+local bonnetHingeZ(s) = grain * std.round(s.bonnetZ / grain);
+// The x, ahead of the bonnet's pins, at height `y` of the circle `r` round them.
+local aroundBonnetPin(s, r, y) = bonnetPin(s)[0] + std.sqrt(std.pow(r, 2) - std.pow(bonnetPin(s)[1] - y, 2));
+// The radius round the pins on which the bonnet's sides end.
+local bonnetReach(s) = std.sqrt(std.pow(s.nose - 0.03 - bonnetPin(s)[0], 2) + std.pow(s.bonnetFront - bonnetPin(s)[1], 2));
+// How far outside that radius the grille's returns begin. A side turns as drawn voxels, whose corners stand past its
+// authored edge as a return's stand short of its own, by up to half a voxel's diagonal each.
+local bonnetStandOff = std.sqrt(2) * grain;
 
 // The cab is laid out as the Ural-4320's: a driver's seat on the far side and a two-seat bench beside it, a gearbox hump
 // between them that the levers rise from, and a flat painted metal dash carrying an instrument board.
@@ -229,15 +247,6 @@ local truckRows(s0) = {
       box('step_hanger', 'frame', [s.doorRear + 0.3, s.stepY, s.railZ], [s.doorRear + 0.38, s.stepY + 0.05, s.side + 0.1]),
       box('step_post', 'frame', [s.doorRear + 0.3, s.stepY + 0.05, s.railZ], [s.doorRear + 0.38, s.railBottom + 0.08, s.railZ + 0.06]),
     ]) + [
-      box('spare_cradle', 'frame', [spareX(s) - 0.15, s.railTop, -s.railZ], [spareX(s) + 0.15, s.railTop + 0.08, s.railZ]),
-      // The spare's hoist, as the Ural's: a davit on the far side, its post clear of the tyre, its boom over the tyre's
-      // top to a hook above the hub, and a hand winch on the post that lowers the spare to the ground.
-      box('hoist_foot', 'frame', [spareX(s) - 0.08, s.railTop, -s.r - 0.12], [spareX(s) + 0.08, s.railTop + 0.08, -s.railZ]),
-      box('hoist_post', 'frame', [spareX(s) - 0.04, s.railTop + 0.08, -s.r - 0.1], [spareX(s) + 0.04, spareY(s) + s.r + 0.16, -s.r - 0.03]),
-      box('hoist_boom', 'frame', [spareX(s) - 0.03, spareY(s) + s.r + 0.1, -s.r - 0.03], [spareX(s) + 0.03, spareY(s) + s.r + 0.16, 0.03]),
-      box('hoist_hook', 'dark', [spareX(s) - 0.02, spareY(s) + s.r + 0.03, -0.02], [spareX(s) + 0.02, spareY(s) + s.r + 0.1, 0.02]),
-      box('hoist_winch', 'dark', [spareX(s) - 0.08, spareY(s) - 0.1, -s.r - 0.2], [spareX(s) + 0.08, spareY(s) + 0.1, -s.r - 0.1]),
-      box('hoist_crank', 'dark', [spareX(s) - 0.02, spareY(s) - 0.02, -s.r - 0.26], [spareX(s) + 0.02, spareY(s) + 0.14, -s.r - 0.2]),
       box('tank_strap', 'frame', [s.tankX - 0.2, tankY(s) - 0.03, s.railZ], [s.tankX + 0.2, tankY(s), 1.04]),
       box('tank_hanger', 'frame', [s.tankX - 0.04, tankY(s) - 0.03, s.railZ], [s.tankX + 0.04, s.railBottom + 0.1, s.railZ + 0.08]),
       box('locker', 'paint', [s.lockerX[0], s.lockerY[0], -0.96], [s.lockerX[1], s.lockerY[1], -s.railZ - 0.02]),
@@ -250,6 +259,8 @@ local truckRows(s0) = {
       box('corner', 'paint', [s.doorFront, s.floor, s.skin], [s.cabFront, s.waist, s.side]),
       box('a_post', 'paint', [s.doorFront, s.waist, s.skin], [s.cabFront, s.roof, s.side]),
       box('cant_rail', 'paint', [s.cabBack, s.roof - 0.08, s.skin], [s.cabFront, s.roof, s.side]),
+      box('bonnet_hinge_cheek', 'paint', [s.cabFront, s.waist - 2 * grain, bonnetHingeZ(s) + 2 * grain],
+          [s.cabFront + 3 * grain, grain * std.ceil((s.bonnetBack + grain) / grain), bonnetHingeZ(s) + 3 * grain]),
     ]) + [
       box('floor', 'trim', [s.cabBack, s.floor - 0.05, -s.skin], [s.cabFront, s.floor, s.skin]),
       local h = hump(s);
@@ -420,24 +431,52 @@ local truckRows(s0) = {
       box('cushion', 'vinyl', [-0.24, 0.28, -benchHalf], [0.24, 0.42, benchHalf]),
       prism('back', 'vinyl', [[-0.26, 0.38], [-0.16, 0.38], [-0.26, 0.98], [-0.36, 0.98]], [-benchHalf, benchHalf]),
     ], { paint: s.paint, vinyl: 'vinyl-black' }) + { title: title + ' bench' },
-    k.compound(id + '_bonnet', 85, [
+    // The lid carries its sides down to the wings' crowns, so they are what a player standing by it aims at. Each
+    // side's front edge runs round the pins, inside where the grille's returns begin, so it swings clear of them.
+    local bonnetPins = k.hingePins('hinge', 'z', bonnetPin(s) + [bonnetHingeZ(s) + grain], bonnetPin(s) + [-bonnetHingeZ(s) - grain], 'trim');
+    local sideTop(x) = s.bonnetBack - 0.04 + (s.bonnetFront - s.bonnetBack) * (x - s.cabFront) / (s.nose - s.cabFront);
+    local edge = bonnetReach(s);
+    local edgeTop = sideTop(aroundBonnetPin(s, edge, sideTop(s.nose - 0.03)));
+    local edgeSteps = 4;
+    k.compound(id + '_bonnet', 60, [
       prism('top', 'paint', [[s.cabFront, s.bonnetBack - 0.05], [s.nose, s.bonnetFront - 0.05], [s.nose, s.bonnetFront], [s.cabFront, s.bonnetBack]], [-s.bonnetZ, s.bonnetZ]),
     ] + bothSides([
-      prism('side', 'paint', [[s.cabFront, s.bonnetLow], [s.nose, s.bonnetLow], [s.nose, s.bonnetFront - 0.04], [s.cabFront, s.bonnetBack - 0.04]], [s.bonnetZ - 0.03, s.bonnetZ]),
-    ] + slats('louvre', 'trim', s.cabFront + 0.3, s.nose - 0.5, 5, function(id, slot, x) box(id, slot, [x, s.bonnetLow + 0.3, s.bonnetZ], [x + 0.08, s.bonnetBack - 0.18, s.bonnetZ + 0.01]))), finish) + { title: title + ' bonnet' },
+      prism('side', 'paint', [[s.cabFront, s.wingTop]] + [
+        local y = s.wingTop + (edgeTop - s.wingTop) * i / edgeSteps;
+        [aroundBonnetPin(s, edge, y), y]
+        for i in std.range(0, edgeSteps)
+      ] + [[s.cabFront, s.bonnetBack - 0.04]], [s.bonnetZ - 0.03, s.bonnetZ]),
+    ] + slats('louvre', 'trim', s.cabFront + 0.3, s.nose - 0.5, 5, function(id, slot, x) box(id, slot, [x, s.wingTop + 0.05, s.bonnetZ], [x + 0.08, s.bonnetBack - 0.18, s.bonnetZ + 0.01]))) + bonnetPins, finish, motion=k.motion.hinge(bonnetPins, 'up', s.bonnetOpens)) + { title: title + ' bonnet' },
     // The grille's bars and the gaps between them are each two voxels wide, and the cheeks' inner faces lie on the
     // lattice too, so every bar and every gap draws alike: 8 bars fill the 34 voxels between the cheeks, with a gap
     // at each end.
     local bars = 8;
     local inside = (4 * bars + 2) / 2 * grain;
     local cheek = inside + 2 * grain;
-    k.compound(id + '_grille', 60, [
-      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, s.bonnetFront, s.bonnetZ]),
+    // The backing stops under the bonnet's lid, and above the wings' crowns inboard of its sides, which swing through
+    // the space ahead of it. A return each side fills the wedge ahead of the side's edge, clear of the swing. The gap
+    // that clearance leaves is closed from behind by a lap inboard of the side, two grains under its edge.
+    local backingTop = s.bonnetFront - 0.055;
+    local sideInner = s.bonnetZ - 0.03;
+    local returnSteps = 4;
+    // A strip from the circle `r` round the bonnet's pins forward to `to`, from the wings' crowns up to the backing's top.
+    local fromSwing(name, slot, r, to, z) = [
+      local low = s.wingTop + (backingTop - s.wingTop) * i / returnSteps;
+      local high = s.wingTop + (backingTop - s.wingTop) * (i + 1) / returnSteps;
+      prism(name + '_' + i, slot, [[aroundBonnetPin(s, r, low), low], [to, low], [to, high], [aroundBonnetPin(s, r, high), high]], z)
+      for i in std.range(0, returnSteps - 1)
+    ];
+    k.compound(id + '_grille', 65, [
+      box('backing', 'dark', [s.nose - 0.03, s.bonnetLow - 0.04, -s.bonnetZ], [s.nose + 0.03, s.wingTop, s.bonnetZ]),
+      box('backing_top', 'dark', [s.nose - 0.03, s.wingTop, -sideInner], [s.nose + 0.03, backingTop, sideInner]),
       box('head', 'paint', [s.nose + 0.03, s.bonnetFront - 0.08, -cheek], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
       box('foot', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, -cheek], [s.nose + 0.08, s.bonnetLow + 0.04, cheek]),
     ] + bothSides([
       box('cheek', 'paint', [s.nose + 0.03, s.bonnetLow - 0.04, inside], [s.nose + 0.08, s.bonnetFront + 0.02, cheek]),
-    ]) + [
+    ]
+      + fromSwing('return', 'paint', bonnetReach(s) + bonnetStandOff, s.nose + 0.03, [sideInner, s.bonnetZ])
+      + fromSwing('lap', 'paint', bonnetReach(s) - 2 * grain, s.nose - 0.03, [sideInner - grain, sideInner])
+    ) + [
       local z = -inside + (2 + 4 * i) * grain;
       box('bar_' + i, 'paint', [s.nose + 0.03, s.bonnetLow + 0.04, z], [s.nose + 0.07, s.bonnetFront - 0.08, z + 2 * grain])
       for i in std.range(0, bars - 1)
@@ -450,11 +489,12 @@ local truckRows(s0) = {
     local gauge = 0.05;
     local tail = [[s.cabFront, s.wingTop], [s.doorFront + 0.08, s.boardY + 0.28], [s.doorFront + 0.02, s.boardY + 0.05]];
     local outside = [s.side, s.wingZ];
-    k.compound(id + '_wing', 48, [
+    k.compound(id + '_wing', 58, [
       box('crown', 'paint', [s.cabFront, s.wingTop - gauge, s.bonnetZ], [s.nose, s.wingTop, s.wingZ]),
       box('lamp_housing', 'paint', [s.nose - 0.3, s.lampY - 0.17, s.bonnetZ], [s.nose, s.wingTop - gauge, s.lampZ + 0.17]),
     ] + band('tail', 'paint', tail, gauge, [outside, outside]) + [
-      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose - 0.3, s.wingTop - gauge, s.bonnetZ + 0.03]),
+      // The apron closes the engine bay under the bonnet's sides.
+      box('apron', 'paint', [s.cabFront, s.bonnetLow, s.bonnetZ], [s.nose, s.wingTop - gauge, s.bonnetZ + 0.03]),
       box('running_board', 'trim', [s.cabBack + 0.02, s.boardY, s.skin - 0.1], [s.doorFront + 0.02, s.boardY + 0.05, s.wingZ]),
       box('board_hanger', 'frame', [s.doorRear + 0.05, s.boardY - 0.03, s.railZ], [s.doorRear + 0.13, s.boardY, s.wingZ - 0.02]),
       box('board_tie', 'frame', [s.doorRear + 0.05, s.boardY + 0.05, s.skin - 0.04], [s.doorRear + 0.13, s.floor - 0.12, s.skin]),
@@ -486,8 +526,25 @@ local truckRows(s0) = {
       k.turned('flange', 'steel', 'z', k.disc(0.17, 0.25, 0.28), [winchX, winchY, 0]) + { sides: 12 },
       box('cheek', 'frame', [winchX - 0.16, winchY - 0.13, 0.28], [winchX + 0.16, winchY + 0.13, s.railZ - 0.08]),
     ]), finish + { steel: 'steel-grey', casting: 'steel-grey' }) + { title: title + ' winch' },
-    mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' },
-    mk.wheel(id + '_spare_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame, 'x') + { title: title + ' spare wheel' },
+    mk.wheel(id + '_wheel', s.wheelMass, s.tyreWidth, 0.254, s.r, 26, 0.04, s.frame) + { title: title + ' wheel' } + spareCarrier.hub(spareWheel(s)),
+    // The spare wheel's carrier, in the wheel's hub frame: the cradle over the rails, a plate the wheel hangs from, and
+    // the Ural's hoist, a davit on the far side with its post clear of the tyre, its boom over the tyre's top to a hook
+    // above the hub, and a hand winch on the post that lowers the spare to the ground.
+    local room = spareCarrier.room(spareWheel(s));
+    local rails = s.railTop - spareAt(s)[1];
+    local cradleTop = -room.radius;
+    k.compound(id + '_spare_wheel_carrier', s.spareCarrierMass, [
+      box('cradle', 'frame', [-0.15, rails, -s.railZ], [room.half + grain, cradleTop, s.railZ]),
+      box('bracket', 'frame', [room.half, cradleTop, -0.125], [room.half + grain, 0.125, 0.125]),
+      box('hoist_foot', 'frame', [-0.08, rails, -s.r - 0.12], [0.08, cradleTop, -s.railZ]),
+      box('hoist_post', 'frame', [-0.04, cradleTop, -s.r - 0.1], [0.04, s.r + 0.16, -s.r - 0.03]),
+      box('hoist_boom', 'frame', [-0.03, s.r + 0.1, -s.r - 0.03], [0.03, s.r + 0.16, 0.03]),
+      box('hoist_hook', 'dark', [-0.02, s.r + 0.03, -0.02], [0.02, s.r + 0.1, 0.02]),
+      box('hoist_winch', 'dark', [-0.08, -0.1, -s.r - 0.2], [0.08, 0.1, -s.r - 0.1]),
+      box('hoist_crank', 'dark', [-0.02, -0.02, -s.r - 0.26], [0.02, 0.14, -s.r - 0.2]),
+    ], finish)
+    + { title: title + ' spare wheel carrier' }
+    + stow.ports([stow.wheelSlot('wheel', spareWheel(s).word, room.half, room.radius, room.half)]),
     k.compound(id + '_front_shaft', s.frontShaftMass, [
       k.turned('tube', 'steel', 'x', k.disc(0.04, -(shaft.to - shaft.from) / 2, (shaft.to - shaft.from) / 2)),
     ], { steel: 'steel-grey' }) + { title: title + ' front shaft' },
@@ -532,7 +589,7 @@ local truckItems(kit) = local pile = kit.pileSize; local name = 'military truck'
   kit.part(id + '_fuel_tank', name + ' fuel tank', [9, 5], ['fuel']),
   kit.part(id + '_winch', name + ' winch', [6, 4], []),
   kit.part(id + '_wheel', name + ' wheel', [6, 6], ['wheel']),
-  kit.part(id + '_spare_wheel', name + ' spare wheel', [6, 6], []),
+  kit.part(id + '_spare_wheel_carrier', name + ' spare wheel carrier', [6, 4], ['storage']),
   kit.part(id + '_front_axle', name + ' front axle', [12, 4], ['steered', 'driven', 'structure']),
   kit.part(id + '_axle', name + ' axle', [12, 4], ['driven', 'structure']),
   kit.part(id + '_transfer_case', name + ' transfer case', [4, 3], ['driven']),
@@ -569,7 +626,7 @@ local truckFittings(kit, s0) =
     fitting('inter_axle_shaft', 'prop_shaft_short', [bogie, s.r + 0.14, 0], ['rear_axle_0', 'rear_axle_1']),
     fitting('radiator', 'radiator_truck', [s.nose - 0.14, s.railBottom + 0.06, 0], ['chassis']),
     fitting('fuel_tank', id + '_fuel_tank', [s.tankX, tankY(s), s.tankZ], ['chassis']),
-    fitting('spare_wheel', id + '_spare_wheel', [spareX(s), spareY(s), 0], ['chassis']),
+    fitting('spare_wheel', id + '_spare_wheel_carrier', spareAt(s), ['chassis']),
     fitting('exhaust', 'exhaust_side_high', [s.cabBack - 0.01, s.railBottom + 0.13, s.side], ['engine', 'chassis']),
     fitting('instruments', id + '_instruments', origin, ['dashboard']),
     fitting('speedometer_needle', id + '_speedometer_needle', origin, ['instruments']),
@@ -596,9 +653,13 @@ local truckFittings(kit, s0) =
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.01, s.railBottom - 0.2, s.bedSide - 0.36], on(['rear_bumper']));
 
 // The sites of `truckFittings`, with the cab's doorways bound to the doors that shut them and the tank's filler to the
-// tank: a game's kit places no port, so this is the one place the bindings are given.
+// tank: a game's kit places no port, so this is the one place the bindings are given, and the carrier's load-out.
 local truckSites(s0) =
-  site.adjust(truckFittings(site.kit, s0), { cab: { openings: site.doors(['door']) }, fuel_tank: { fillers: { filler: 'fuel_tank' } } });
+  site.adjust(truckFittings(site.kit, s0), {
+    cab: { openings: site.doors(['door']) },
+    fuel_tank: { fillers: { filler: 'fuel_tank' } },
+    spare_wheel: { stowed: { wheel: id + '_wheel' } },
+  });
 
 {
   slats: slats,
