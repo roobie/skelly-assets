@@ -88,6 +88,8 @@ export interface DrawnGeometry {
    * without a voxel grain, or when the part is turned off the axes and its boxes stand off every lattice plane.
    */
   readonly grain: (part: string) => number | undefined;
+  /** Whether both copies of the file draw `solid` of `part` as authored, so that its faces are exactly where they lie. */
+  readonly authored: (part: string, solid: Solid) => boolean;
   /**
    * The fill of `part`'s drawn solids, one source per solid, that its datums read off, for the file to mesh: none
    * without a grain for the part, or for a part that merges solids, which the file samples as one mesh.
@@ -282,5 +284,7 @@ export const drawnGeometry = (
     const placed = resolved.placed.get(part);
     return def && placed && onAxes(placed) ? grainOf(def) : undefined;
   };
-  return { measure, point, grain, voxels };
+  const authored = (part: string, solid: Solid): boolean =>
+    grainOf(placedPart(part).def) === undefined || isSmoothPiece(solid);
+  return { measure, point, grain, authored, voxels };
 };

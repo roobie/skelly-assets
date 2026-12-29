@@ -1,12 +1,14 @@
 import type { Assembly, Domain, PartDef, PartFamily } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import {
+  add,
   applyDir,
   applyPoint,
   compose,
   dot,
   rotation,
   scale,
+  sub,
   translation,
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
@@ -16,6 +18,7 @@ import { BuildingSchema } from '@skelly/thing-core/building';
 import { FORWARDS, type Forward, FRONT_TURNS, fileGripTurn } from '@skelly/thing-core/frame';
 import { MATERIALS, PAINT_AREAS } from '@skelly/thing-core/materials';
 import { centreOf, cornersOf, hingeSense, piecesBounds, pinAxis, TOWARD, TOWARDS } from '@skelly/thing-core/motion';
+import { ObservationsSchema } from '@skelly/thing-core/observation';
 import {
   ballastAddsUp,
   IndicationSchema,
@@ -73,6 +76,7 @@ import { grown } from './families/grown.ts';
 import { compass, keycard, key as keyFamily, lighter, matchbox } from './families/handheld.ts';
 import { handOpener } from './families/handOpener.ts';
 import { bottleJack, engineHoist, scissorJack } from './families/jacks.ts';
+import { glassRectangle } from './observation.ts';
 import { arm, base, chimney, reservoir, shade } from './families/lamp.ts';
 import { candle, flashlight, torch } from './families/lights.ts';
 import { cutStock, foldedSheet, turnedStock } from './families/materials.ts';
@@ -129,6 +133,13 @@ const SolidPointSchema = {
     check((point) => point.every((value) => value >= 0 && value <= 1), 'datum fraction outside solid'),
   ),
 };
+/** A glass face of a solid, by the way it faces and the way its top points in that part's frame. */
+const GlassFaceSchema = strictObject({
+  part: optional(name),
+  solid: name,
+  normal: ModelPointSchema,
+  up: ModelPointSchema,
+});
 const PartSchema = pipe(
   strictObject({
     id: name,
@@ -284,6 +295,24 @@ const ItemSchema = pipe(
           text: optional(name),
         }),
         check(({ face, up }) => up === undefined || up[1] !== face[1], 'label up must be across its face'),
+      ),
+    ),
+    /**
+     * The item's optical paths, each from the pane its occupant looks into to the outside glass, with the eye's relief
+     * and, in the eyepiece's and the aperture's part frames, the picture's direction, top and field; each pane is the
+     * eyepiece's first part unless it names one. The build holds them to the sidecar's rules and to exposed glass.
+     */
+    observations: optional(
+      array(
+        strictObject({
+          id: name,
+          eyepiece: GlassFaceSchema,
+          aperture: GlassFaceSchema,
+          eyeReliefMetres: number(),
+          direction: ModelPointSchema,
+          up: ModelPointSchema,
+          field: strictObject({ horizontalDegrees: number(), verticalDegrees: number() }),
+        }),
       ),
     ),
     /** The finish slot that glows while lit; its material must be the only one that slot's finish names in the item. */
@@ -567,6 +596,9 @@ export const itemBuilding = (item: ToolItem, settings: CatalogueSettings) => {
   return item.building;
 };
 
+/** How far out from an outside glass its own fitting must leave the picture's middle open, past any head. */
+const APERTURE_CLEAR_METRES = 0.5;
+
 /** Builds an item; with a model export's grains its solid datums read off the drawn voxels (see `tools/packages/thing-export/src/drawn.ts`). */
 export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: VoxelGrains) => {
   const first = item.parts[0]!;
@@ -696,11 +728,45 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
     const fraction = normal.map((value) => (value + 1) / 2) as [number, number, number];
     label = surfaceOn({ part, solid, fraction }, normal, faceAxis(up));
   }
+  const optics = {
+    item: item.id,
+    resolved: report.resolved,
+    drawn,
+    metresPerUnit: settings.units.metresPerUnit,
+    finishOf: (part: string) => item.parts.find(({ id }) => id === part)?.finish ?? {},
+  };
+  // The rules on the paths themselves are the sidecar's, so the build refuses what a consumer would.
+  const observations =
+    item.observations &&
+    parse(
+      ObservationsSchema,
+      item.observations.map(({ eyepiece, aperture, direction, up, ...path }) => {
+        const outer = aperture.part ?? first.id;
+        const picture = directionIn(outer, direction);
+        return {
+          ...path,
+          eyepiece: glassRectangle(optics, eyepiece, `${path.id} eyepiece`, first.id, (at, normal) => {
+            const eye = add(at, scale(normal, path.eyeReliefMetres));
+            return (from, metres) => {
+              const span = sub(eye, from);
+              const whole = Math.hypot(...span);
+              return metres < whole ? add(from, scale(span, metres / whole)) : undefined;
+            };
+          }),
+          aperture: glassRectangle(optics, aperture, `${path.id} aperture`, first.id, () => (from, metres) =>
+            metres < APERTURE_CLEAR_METRES ? add(from, scale(picture, metres)) : undefined,
+          ),
+          direction: picture,
+          up: directionIn(outer, up),
+        };
+      }),
+    );
   return {
     report,
     masses,
     handling,
     label,
+    observations,
     drawn,
     glow: item.glow && glowMaterial(item, item.glow),
     paintable: paintableSlots(item),

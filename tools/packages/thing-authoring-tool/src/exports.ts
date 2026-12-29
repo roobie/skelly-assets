@@ -83,7 +83,7 @@ export const exportItem = (
   }
   const building = itemBuilding(item, settings);
   const built = buildItem(item, settings, voxel);
-  const { report, masses, handling, label, drawn, glow, paintable } = built;
+  const { report, masses, handling, label, observations, drawn, glow, paintable } = built;
   if (density) {
     checkDrawnDensity(item, report.resolved, drawn, masses, density);
   }
@@ -158,6 +158,7 @@ export const exportItem = (
       ...(item.covers ? { covers: item.covers } : {}),
       ...(item.soleLift === undefined ? {} : { soleLift: item.soleLift }),
       ...(label ? { label: { ...label, text: item.label?.text ?? item.title } } : {}),
+      ...(observations ? { observations } : {}),
     },
     physical: { ...assemblyProperties(parts), volumeM3: drawnVolumeM3(report.resolved, drawn) },
   };
