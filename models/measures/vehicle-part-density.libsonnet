@@ -10,6 +10,7 @@
   materials: {
     'glass-clear': { min: 0, max: 2600 },
     'glass-grey': { min: 0, max: 2600 },
+    'glass-dark': { min: 0, max: 2600 },
     'alu-bare': { max: 2700 },
     'rubber-black': { max: 1500 },
     'cloth-seat': { max: 1000 },

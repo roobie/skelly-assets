@@ -22,6 +22,8 @@
   transmission: { massKg: 700, offset: -0.27, length: 0.4, width: 0.56, above: 0.31, shaft: 0.08 },
   // The driver sits under the hatch, a little inboard of it so the seat clears the lower wall.
   hatchX: 1.24, hatchZ: -0.54, driverX: self.hatchX, driverZ: -0.52,
+  // Periscopes the driver can look through, fitted through the roof.
+  driverPrisms: true,
   // The troop compartment's one wide roof hatch, hinged at its rear: its lid's centre, its length along x and its width.
   // Its front edge stays outside the circle the turret's bustle sweeps as it traverses, and its hole stays between the
   // lower walls, over the troop compartment rather than the sponsons.
@@ -30,7 +32,8 @@
   ammoRack: { massKg: 350, x: [-0.3, 0.2], z: [-0.75, -0.2], top: 1.4 },
   fuelTank: { massKg: 90, x: [-2.9, -1.9], filler: [-2.4, 1.45] },
   towEye: { length: 0.08, height: 0.12, width: 0.1, z: 0.5 },
-  headlamp: { x: 2.5, z: 1.25 },
+  // Far enough down the upper glacis that the driver's left periscope sees past the left one.
+  headlamp: { x: 2.75, z: 1.25 },
   tailLamp: { y: 1.45, z: 1.3 },
   // Degrees, so the troop door stands well clear of the doorway.
   rearDoorOpen: 110,

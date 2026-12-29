@@ -6,6 +6,7 @@
 local k = import 'kit.libsonnet';
 local opening = import 'opening.libsonnet';
 local filler = import 'filler.libsonnet';
+local prisms = import 'prism-kit.libsonnet';
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
 local track = import 'track-kit.libsonnet';
@@ -63,6 +64,10 @@ local driverHatch = { massKg: 49, radius: (import 'apc.spec.libsonnet').driverHa
 // so periscopes that far ahead of the driver's lid clear it and its hinge pins.
 local periscopeReach = 0.12;
 local periscopeAhead = driverHatch.radius + periscopeReach;
+// The driver's three periscopes in the roof, as [x, z] from the far side to the near, which place the fittings and the
+// inserts cut under them. A spec with `driverPrisms` fits the prisms one looks through, its side ones looking outward.
+local driverBank(s) = [[s.hatchX + periscopeAhead, s.hatchZ + (i - 1) * 0.3] for i in std.range(0, 2)];
+local fitsPrisms(s) = std.get(s, 'driverPrisms', false);
 // `headlamp_military`'s bowl reaches this far behind its origin, where the glacis under it is highest, and
 // `tail_lamp_small`'s lens is centred on its origin, half this deep.
 local headlampBack = 0.06;
@@ -80,8 +85,9 @@ local driverOpened(s) = !std.get(s, 'driverOpeningUnproved', false);
 local driverOpenings(s) = if driverOpened(s) then [driverOpening(s)] else [];
 local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
+  local bank = if fitsPrisms(s) then driverBank(s) else [];
   local holes = [k.hatchHole(s.hatchX, s.hatchZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
-                + roofHatches;
+                + roofHatches + [prisms.hole(p[0], p[1]) for p in bank];
   local n = nose(s);
   local paint = { paint: s.paint };
   local upperAtX(x) = meet(n.upperInner, vertical(x));
@@ -102,7 +108,9 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local wallFront =
     if upperAtX(s.lowerGlacisX)[1] < s.shelf then [upperAtX(s.lowerGlacisX), upperAtY(s.shelf)] else [[s.lowerGlacisX, s.shelf]];
   assert f.x[1] <= upperAtY(s.roof - 0.02)[0] : s.id + "'s fuel tank reaches into the upper glacis";
-  opening.fit([
+  assert bank == [] || prisms.hole(bank[0][0], 0).x[1] <= upperAtY(s.roof)[0]
+         : s.id + "'s periscope inserts reach into the upper glacis's inner face";
+  opening.fit((if bank == [] then [] else prisms.rows(s.id + '_driver', title + ' driver', s.roofTop - s.roof)) + [
     // The lower hull between the tracks: its belly, floor and side walls.
     k.compound(s.id + '_hull_belly', s.massKg.belly, [
       k.xPrism('belly', 'paint', [[s.belly, -s.wall + a.chine], [s.floor, -s.wall], [s.floor, s.wall], [s.belly, s.wall - a.chine]], [back(s), s.lowerGlacisX]),
@@ -135,7 +143,8 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
     // The roof, its front edge bevelled to the upper glacis's inner face and open under the hatches.
     k.compound(s.id + '_hull_roof', s.massKg.roof, k.holed(
       k.prism('plate', 'paint', [[back(s), s.roof], upperAtY(s.roof), upperAtY(s.roofTop), [back(s), s.roofTop]], [-s.side, s.side]), holes
-    ), paint) + { title: title + ' hull roof' },
+    ) + [prisms.relay('prism_relay_' + i, bank[i][0], bank[i][1], [s.roof, s.roofTop]) for i in std.range(0, std.length(bank) - 1)],
+      paint + (if bank == [] then {} else { steel: steel })) + { title: title + ' hull roof' },
     k.compound(s.id + '_turret_ring', s.ring.massKg, [
       k.turned('ring', 'steel', 'y', k.annulus(s.ring.inner, s.ring.outer, 0, s.ring.height)) + { sides: s.ring.sides },
     ], { steel: steel }) + { title: title + ' turret ring' },
@@ -216,7 +225,11 @@ local sites(s, roofOpenings={}) =
     one('driver_seat', 'front_seat', [s.driverX, floor, s.driverZ]),
     one('ammo_rack', s.id + '_ammo_rack'),
   ] + [
-    one('driver_periscope_' + i, 'apc_periscope', [s.hatchX + periscopeAhead, s.roofTop, s.hatchZ + (i - 1) * 0.3])
+    local at = driverBank(s)[i];
+    local part = if !fitsPrisms(s) then 'apc_periscope' else s.id + (if i == 1 then '_driver_prism' else '_driver_side_prism');
+    one('driver_periscope_' + i, part, [at[0], s.roofTop, at[1]])
+    // The side prism is drawn looking toward +z, so the far one is its mirror.
+    + (if fitsPrisms(s) && i == 0 then { mirror: true } else {})
     for i in std.range(0, 2)
   ]
   + track.pair(s.track, [0, 0, s.trackZ], 'assembly')
