@@ -19,7 +19,7 @@ interface Fixture {
 
 interface Mounted {
   /** A point and outward normal of the block's face the part's first box lies against. */
-  readonly seat: readonly [number[], number[]];
+  readonly seat: readonly [readonly number[], readonly number[]];
   readonly pieces: readonly ReturnType<typeof box>[];
   readonly smooth?: true;
 }
@@ -39,7 +39,7 @@ const ledge = (side: 'under' | 'over', tooth: number): Mounted => {
   };
 };
 
-const port = (gender: string, pos: number[], normal: number[]) => ({
+const port = (gender: string, pos: readonly number[], normal: readonly number[]) => ({
   id: 'seat',
   mount: 'seat',
   gender,
