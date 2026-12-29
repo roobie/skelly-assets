@@ -108,8 +108,6 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local wallFront =
     if upperAtX(s.lowerGlacisX)[1] < s.shelf then [upperAtX(s.lowerGlacisX), upperAtY(s.shelf)] else [[s.lowerGlacisX, s.shelf]];
   assert f.x[1] <= upperAtY(s.roof - 0.02)[0] : s.id + "'s fuel tank reaches into the upper glacis";
-  assert bank == [] || prisms.hole(bank[0][0], 0).x[1] <= upperAtY(s.roof)[0]
-         : s.id + "'s periscope inserts reach into the upper glacis's inner face";
   opening.fit((if bank == [] then [] else prisms.rows(s.id + '_driver', title + ' driver', s.roofTop - s.roof)) + [
     // The lower hull between the tracks: its belly, floor and side walls.
     k.compound(s.id + '_hull_belly', s.massKg.belly, [
@@ -132,13 +130,16 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
     k.compound(s.id + '_hull_nose', s.massKg.nose, [
       prism('lower_glacis', 'paint', [n.foot, n.tip, n.mitre, meet(n.lowerInner, vertical(s.lowerGlacisX))], [-s.wall, s.wall]),
     ] + k.holed(prism('upper_glacis', 'paint', [n.tip, n.top, upperAtY(s.roofTop), n.mitre], [-s.wall, s.wall]), holes)
-    + k.bothSides([
-      prism('glacis_wing', 'paint', [meet(n.upperOuter, level(s.shelf)), n.top, upperAtY(s.roofTop), upperAtY(s.shelf)], [s.wall, s.side]),
-      prism('cheek', 'paint', [meet(n.lowerInner, vertical(s.lowerGlacisX)), n.mitre, upperAtX(s.lowerGlacisX)], [innerWall(s), s.wall]),
-      local e = s.towEye;
-      local x = s.nose - 0.04;
-      local y = meet(n.lowerOuter, vertical(x - e.length))[1];
-      box('tow_eye', 'steel', [x - e.length, y - e.height, e.z], [x, y, e.z + e.width]),
+    + std.flattenArrays([
+      k.holed(piece, holes)
+      for piece in k.bothSides([
+        prism('glacis_wing', 'paint', [meet(n.upperOuter, level(s.shelf)), n.top, upperAtY(s.roofTop), upperAtY(s.shelf)], [s.wall, s.side]),
+        prism('cheek', 'paint', [meet(n.lowerInner, vertical(s.lowerGlacisX)), n.mitre, upperAtX(s.lowerGlacisX)], [innerWall(s), s.wall]),
+        local e = s.towEye;
+        local x = s.nose - 0.04;
+        local y = meet(n.lowerOuter, vertical(x - e.length))[1];
+        box('tow_eye', 'steel', [x - e.length, y - e.height, e.z], [x, y, e.z + e.width]),
+      ])
     ]), paint + { steel: steel }) + { title: title + ' hull nose' },
     // The roof, its front edge bevelled to the upper glacis's inner face and open under the hatches.
     k.compound(s.id + '_hull_roof', s.massKg.roof, k.holed(

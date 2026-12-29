@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateJsonnet } from '../jsonnet/index.mjs';
-import { clippedExtrudedPolygonPolyhedron } from '../packages/construct/src/shapes/geometry.ts';
+import {
+  clippedExtrudedPolygonPolyhedron,
+  distanceFieldConvex,
+  localSolidBounds,
+} from '../packages/construct/src/shapes/geometry.ts';
 import { buildItem, loadItem, loadSettings } from '../packages/thing-authoring-tool/src/catalogue.ts';
 import { compound } from '../packages/thing-authoring-tool/src/families/compound.ts';
 
@@ -74,6 +78,41 @@ test('the CV9040 roof stays closed where a periscope is taken out', () => {
           solids.some((holds) => holds(point)),
           `${id}: the roof is open at ${point.join(' ')}`,
         );
+      }
+    }
+  }
+});
+
+test("no piece of the CV9040's nose shares space with a periscope's insert", () => {
+  const solidsOf = (/** @type {string} */ id) => {
+    const site = sites.find((found) => found.id === id);
+    assert.ok(site);
+    const params = rows[site.part]?.parts[0]?.params;
+    assert.ok(params);
+    return compound(params);
+  };
+  // The nose's prisms are cut to their shape, so each is measured as cut, not by its bounds.
+  const nose = solidsOf('nose').flatMap((solid) => {
+    if (solid.kind !== 'extruded-polygon') return [];
+    const shape = clippedExtrudedPolygonPolyhedron(solid);
+    assert.ok(shape);
+    return [{ name: solid.id, distance: distanceFieldConvex(shape) }];
+  });
+  assert.ok(nose.length > 0);
+  const inserts = solidsOf('roof').filter((solid) => solid.id.startsWith('prism_relay_'));
+  assert.equal(inserts.length, bank.length);
+  for (const insert of inserts) {
+    const [min, max] = localSolidBounds(insert);
+    const steps = [0, 1, 2].map((axis) => {
+      const [from, to] = [(min[axis] ?? 0) + 1e-3, (max[axis] ?? 0) - 1e-3];
+      return Array.from({ length: 21 }, (_, i) => from + ((to - from) * i) / 20);
+    });
+    for (const x of steps[0] ?? []) {
+      for (const y of steps[1] ?? []) {
+        for (const z of steps[2] ?? []) {
+          const hit = nose.find(({ distance }) => distance([x, y, z]) <= 1e-9);
+          assert.ok(!hit, `${hit?.name} runs into ${insert.id} at ${[x, y, z].join(' ')}`);
+        }
       }
     }
   }
