@@ -1,7 +1,7 @@
 // A periscope fitted through an armoured roof: an outer head over a sealed insert, and an inner hood under it whose
 // dark pane one looks into. The fitting's origin is on the roof under the head's centre, x forward, y up. The insert is
-// the roof's own, so taking the fitting out leaves the roof closed; the head and the hood both cover it by more than
-// half a voxel, so it is hidden however the roof's lattice falls.
+// the roof's own, so taking the fitting out leaves the roof closed; the head and the hood, or the tube the hood hangs
+// by, cover it by more than half a voxel, so it is hidden however the roof's lattice falls.
 local k = import 'kit.libsonnet';
 local box = k.box;
 
@@ -64,30 +64,51 @@ local hood(drop) =
     box('pane', 'pane', [pane.face, middle - pane.half[0], -pane.half[1]], [pane.back, middle + pane.half[0], pane.half[1]]),
   ];
 
-local row(id, title, drop, massKg, head, facing, yaw) =
-  local fitting = k.compound(id, massKg, head + hood(drop), { steel: 'steel-parkerized', glass: 'glass-grey', pane: 'glass-dark' });
+// The optical tube from the insert down to a hood that hangs `stem` below it, where the eye sits far under the roof.
+local tube(drop, stem) =
+  if stem == 0 then [] else [box('stem', 'steel', [pane.back, -drop - stem, -0.11], [-0.02, -drop, 0.11])];
+
+// A box turned a quarter about y, so what faced +x faces +z.
+local quarter(piece) = piece { min: [-piece.max[2], piece.min[1], piece.min[0]], max: [-piece.min[2], piece.max[1], piece.max[0]] };
+
+local row(id, title, massKg, pieces, inward, facing, direction) =
+  local fitting = k.compound(id, massKg, pieces, { steel: 'steel-parkerized', glass: 'glass-grey', pane: 'glass-dark' });
   fitting {
     title: title,
     // Drawn as authored: its faces are what the eye is aimed at, so no voxel lattice may move them.
     parts: [fitting.parts[0] { smooth: true }],
     observations: [{
       id: 'glass',
-      eyepiece: { solid: 'pane', normal: [-1, 0, 0], up: [0, 1, 0] },
+      eyepiece: { solid: 'pane', normal: inward, up: [0, 1, 0] },
       aperture: { solid: 'window', normal: facing, up: [0, 1, 0] },
       eyeReliefMetres: 0.1,
       field: field,
-    } + picture(yaw)],
+    } + direction],
   };
+
+local insertBox(id, x, z, y, over) = box(id, 'steel', [x + over.x[0], y[0], z + over.z[0]], [x + over.x[1], y[1], z + over.z[1]]);
+local holeAt(x, z, over) = { x: [x + dx for dx in over.x], z: [z + dz for dz in over.z] };
+local turnedInsert = { x: [-insert.z[1], -insert.z[0]], z: insert.x };
 
 {
   // The roof hole under a fitting at (x, z), for `k.holed`, and the armoured optical relay that fills it, from the
-  // roof's underside `y[0]` to its top `y[1]`.
-  hole(x, z): { x: [x + dx for dx in insert.x], z: [z + dz for dz in insert.z] },
-  relay(id, x, z, y): box(id, 'steel', [x + insert.x[0], y[0], z + insert.z[0]], [x + insert.x[1], y[1], z + insert.z[1]]),
-  // The rows of a prism looking ahead and of one looking out toward +z, mirrored for the other side, for a roof `drop`
-  // m thick. `id` and `title` start theirs.
-  rows(id, title, drop): [
-    row(id + '_prism', title + ' periscope', drop, 6, forwardHead, [1, 0, 0], 0),
-    row(id + '_side_prism', title + ' side periscope', drop, 6, facetedHead, [cos(facet), 0, sin(facet)], out),
-  ],
+  // roof's underside `y[0]` to its top `y[1]`. A beam fitting's are turned with it.
+  hole(x, z): holeAt(x, z, insert),
+  relay(id, x, z, y): insertBox(id, x, z, y, insert),
+  beamHole(x, z): holeAt(x, z, turnedInsert),
+  beamRelay(id, x, z, y): insertBox(id, x, z, y, turnedInsert),
+  // The rows of a prism looking ahead and of one looking out toward +z, mirrored for the other side, for an insert
+  // `drop` m deep. `id` and `title` start theirs.
+  rows(id, title, drop, stem=0):
+    local lower = tube(drop, stem) + hood(drop + stem);
+    [
+      row(id + '_prism', title + ' periscope', 6, forwardHead + lower, [-1, 0, 0], [1, 0, 0], picture(0)),
+      row(id + '_side_prism', title + ' side periscope', 6, facetedHead + lower, [-1, 0, 0],
+          [cos(facet), 0, sin(facet)], picture(out)),
+    ],
+  // The row of a prism looking square out toward +z, its eyepiece facing across the vehicle, mirrored for the other
+  // side: what one sitting along a wall looks into.
+  beamRow(id, title, drop):
+    row(id + '_prism', title + ' periscope', 6, [quarter(piece) for piece in forwardHead + hood(drop)],
+        [0, 0, -1], [0, 0, 1], picture(90)),
 }

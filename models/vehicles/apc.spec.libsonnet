@@ -20,6 +20,15 @@
   // The driver's hatch is wide enough for the crew to climb through, and heavier with its lid's area.
   driverHatch: $.hatch { radius: 0.42, massKg: 49 },
   squadHatch: { x: -2.2, z: 0.72 },
+  // The periscopes one looks through, as [x, z] in the roof. The driver's three stand ahead of the driver's lid, and the
+  // driver sits so far under them that their hoods hang `stem` below the roof, just over the eye.
+  periscopes: {
+    driver: [[$.driverX + $.driverHatch.radius + 0.12, $.driverZ + (i - 1) * 0.32] for i in std.range(0, 2)],
+    stem: 0.3125,
+    // One over each bench, looking out over the side: aft of the cupola's ring, and inboard so that its hood clears the
+    // rifle rack.
+    bench: [-1.59375, 0.96875],
+  },
   // The commander's cupola behind the turret: a ring of outer `radius` and `height` in metres, closed by a roof
   // hatch's lid.
   cupola: { x: -1.2, z: 0.6, radius: 0.36, height: 0.14 },

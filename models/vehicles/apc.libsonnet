@@ -4,6 +4,7 @@ local opening = import 'opening.libsonnet';
 local filler = import 'filler.libsonnet';
 local s = import 'apc.spec.libsonnet';
 local turret = import 'turret-kit.libsonnet';
+local prisms = import 'prism-kit.libsonnet';
 local box = k.box;
 local prism = k.prism;
 local bothSides = k.bothSides;
@@ -27,8 +28,20 @@ local driverHatch = k.hatch(s.driverHatch.radius, s.driverHatch.thickness, s.dri
 // The cupola's ring is open as far as its hole, so its lid opens onto the hull below too.
 local driverHole = k.hatchHole(s.driverX, s.driverZ, s.driverHatch.radius);
 local cupolaHole = k.hatchHole(s.cupola.x, s.cupola.z, s.hatch.radius);
+// Each periscope hangs from a sealed insert in the roof; the far bench's is the near one's mirror.
+local scopes = s.periscopes;
+local benchScopes = [[scopes.bench[0], side * scopes.bench[1]] for side in [1, -1]];
 local roofHoles = [driverHole, k.ringHole(s.turretX, s.ring.inner), cupolaHole]
-                  + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]];
+                  + [k.hatchHole(s.squadHatch.x, z, s.hatch.radius) for z in [s.squadHatch.z, -s.squadHatch.z]]
+                  + [prisms.hole(p[0], p[1]) for p in scopes.driver]
+                  + [prisms.beamHole(p[0], p[1]) for p in benchScopes];
+local inserts = [
+  prisms.relay('prism_relay_' + i, scopes.driver[i][0], scopes.driver[i][1], [s.roof, s.roofTop])
+  for i in std.range(0, std.length(scopes.driver) - 1)
+] + [
+  prisms.beamRelay('bench_relay_' + i, benchScopes[i][0], benchScopes[i][1], [s.roof, s.roofTop])
+  for i in std.range(0, std.length(benchScopes) - 1)
+];
 // The driver climbs out forward, away from the turret.
 local driverOpening = opening.hatch('driver_hatch', driverHole, s.roofTop, s.roof, [1, 0, 0], k.grain);
 // The squad climbs out to the side.
@@ -36,7 +49,8 @@ local squadHole(side) = k.hatchHole(s.squadHatch.x, side * s.squadHatch.z, s.hat
 local squadOpenings = [opening.hatch('squad_hatch_' + name[0], squadHole(name[1]), s.roofTop, s.roof, [0, 0, name[1]], k.grain) for name in [['near', 1], ['far', -1]]];
 // The ramp's door fills the rear frame, between its posts and from its sill to its header.
 local rampOpening = opening.endDoor('ramp', { z: [-0.62, 0.62], y: [0.81, 2.19], inner: s.rear, outer: s.rear - 0.14 }, k.grain);
-frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
+frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, prisms.rows('apc_driver', 'APC driver', s.roofTop - s.roof, scopes.stem) + [
+  prisms.beamRow('apc_bench', 'APC bench', s.roofTop - s.roof),
   k.compound('apc_hull_belly', 1660, [
     k.xPrism('v_hull', 'paint', [[s.belly, -0.55], [0.8, -s.wall], [s.floor, -s.wall], [s.floor, s.wall], [0.8, s.wall], [s.belly, 0.55]], [s.rear, 2.81]),
     box('deck', 'floor', [s.rear, s.floor, -0.88], [2.81, s.floor + 0.02, 0.88]),
@@ -59,8 +73,8 @@ frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, [
     box('tow_eye', 'steel', [s.nose, 0.9, 0.62], [s.nose + 0.08, 1.1, 0.72]),
   ]), paint + { steel: 'steel-parkerized' }) + { title: 'APC hull nose' },
   k.compound('apc_hull_roof', 790,
-             k.holed(box('plate', 'paint', [s.rear, s.roof, -s.sideTop], [2.56, s.roofTop, s.sideTop]), roofHoles),
-             paint) + { title: 'APC hull roof' } + opening.ports([driverOpening] + squadOpenings),
+             k.holed(box('plate', 'paint', [s.rear, s.roof, -s.sideTop], [2.56, s.roofTop, s.sideTop]), roofHoles) + inserts,
+             paint + { steel: 'steel-parkerized' }) + { title: 'APC hull roof' } + opening.ports([driverOpening] + squadOpenings),
   k.compound('apc_hull_rear', 175, [
     box('sill', 'paint', [s.rear - 0.14, s.belly, -s.wall], [s.rear, 0.81, s.wall]),
     box('header', 'paint', [s.rear - 0.14, 2.19, -s.sideTop], [s.rear, s.roofTop, s.sideTop]),
