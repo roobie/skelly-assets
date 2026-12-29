@@ -12,15 +12,19 @@ import {
   normalize,
   scale,
   sub,
+  type Transform,
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
 import {
   boundsOfPoints,
   clippedExtrudedPolygonPolyhedron,
   obbPolyhedron,
+  penetrationConvex,
   polygonArea,
   worldBox,
 } from '@skelly/construct/shapes/geometry.ts';
+import { revolvedLocalPolyhedron } from '@skelly/construct/shapes/revolve.ts';
+import type { ConvexPolyhedron } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { DrawnGeometry } from '@skelly/thing-export/drawn.ts';
 
@@ -32,6 +36,9 @@ export interface GlassFace {
   readonly up: Vec3;
 }
 
+/** What one end of a path must see clear: the eye behind an eyepiece, or the way out of an aperture. */
+export type Sight = { readonly eyeReliefMetres: number } | { readonly along: Vec3; readonly metres: number };
+
 interface Rectangle {
   readonly centre: Vec3;
   readonly normal: Vec3;
@@ -41,17 +48,17 @@ interface Rectangle {
   readonly size: readonly [number, number];
 }
 
-const IDENTITY = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1] as const, t: [0, 0, 0] as Vec3 };
+const IDENTITY: Transform = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
 
-/** The faces of a solid drawn as a convex shape, as cycles of corners, or none for a turned one. */
-const facesOf = (solid: Solid): readonly (readonly Vec3[])[] | undefined => {
-  const shape =
-    solid.kind === 'box'
-      ? obbPolyhedron(worldBox(IDENTITY, solid.box))
-      : solid.kind === 'extruded-polygon'
-        ? clippedExtrudedPolygonPolyhedron(solid)
-        : undefined;
-  return shape?.faces.map((face) => face.map((index) => shape.vertices[index]!));
+/** How deep, in metres, a solid may stand in a sight before it covers it; a touching face is this side of it. */
+const CONTACT = 1e-7;
+
+/** The convex shape a solid is drawn as in its part's frame; a turned one's hull, which refuses in doubt. */
+const shapeOf = (solid: Solid): ConvexPolyhedron | undefined => {
+  if (solid.kind === 'box') {
+    return obbPolyhedron(worldBox(IDENTITY, solid.box));
+  }
+  return solid.kind === 'revolved' ? revolvedLocalPolyhedron(solid) : clippedExtrudedPolygonPolyhedron(solid);
 };
 
 const centroidOf = (points: readonly Vec3[]): Vec3 =>
@@ -60,27 +67,19 @@ const centroidOf = (points: readonly Vec3[]): Vec3 =>
     1 / points.length,
   );
 
-/** Each face with its outward normal, whichever way its corners wind. */
-const planesOf = (faces: readonly (readonly Vec3[])[]) => {
-  const inside = centroidOf(faces.flat());
-  return faces.map((corners) => {
+/** The flat faces of a box or prism, each with its corners and outward normal, whichever way they wind. */
+const planesOf = (solid: Solid) => {
+  const shape = solid.kind === 'revolved' ? undefined : shapeOf(solid);
+  if (!shape) {
+    return [];
+  }
+  const inside = centroidOf(shape.vertices);
+  return shape.faces.map((face) => {
+    const corners = face.map((index) => shape.vertices[index]!);
     const across = normalize(cross(sub(corners[1]!, corners[0]!), sub(corners[2]!, corners[0]!)));
     const normal = dot(across, sub(corners[0]!, inside)) < 0 ? scale(across, -1) : across;
     return { corners, normal };
   });
-};
-
-/**
- * Whether a point lies in the solid's drawn shape: within every face of a solid drawn as authored, and within its drawn
- * bounds where voxels or a turned profile draw it, which refuses in doubt.
- */
-const holds = (solid: Solid, authored: boolean, bounds: () => readonly [Vec3, Vec3], point: Vec3): boolean => {
-  const faces = authored ? facesOf(solid) : undefined;
-  if (faces) {
-    return planesOf(faces).every(({ corners, normal }) => dot(normal, sub(point, corners[0]!)) < -1e-9);
-  }
-  const [min, max] = bounds();
-  return point.every((value, axis) => value > min[axis]! + 1e-9 && value < max[axis]! - 1e-9);
 };
 
 const rectangleOf = (solid: Solid, face: GlassFace, where: string): Rectangle => {
@@ -89,7 +88,7 @@ const rectangleOf = (solid: Solid, face: GlassFace, where: string): Rectangle =>
   if (Math.abs(dot(normal, up)) > 1e-6) {
     throw new Error(`${where}: face up is not across its normal`);
   }
-  const found = planesOf(facesOf(solid) ?? []).find((plane) => dot(plane.normal, normal) > 1 - 1e-6);
+  const found = planesOf(solid).find((plane) => dot(plane.normal, normal) > 1 - 1e-6);
   if (!found) {
     throw new Error(`${where}: solid ${solid.id} has no flat face toward ${face.normal.join(' ')}`);
   }
@@ -105,16 +104,40 @@ const rectangleOf = (solid: Solid, face: GlassFace, where: string): Rectangle =>
   return { centre, normal, up, side, size };
 };
 
-/** Points across a face, its edges drawn in so that a neighbour's flush side does not count as cover. */
-const samples = ({ centre, side, up, size }: Rectangle): Vec3[] => {
-  const steps = [-0.49, -0.25, 0, 0.25, 0.49];
-  return steps.flatMap((across) =>
-    steps.map((along) => add(centre, add(scale(side, across * size[0]), scale(up, along * size[1])))),
-  );
-};
+const cornersOf = ({ centre, side, up, size }: Rectangle): Vec3[] =>
+  (
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+  ).map(([across, along]) => add(centre, add(scale(side, (across * size[0]) / 2), scale(up, (along * size[1]) / 2))));
 
-/** How finely, in metres, the way from a pane is walked, far under any drawn feature. */
-const STEP = 0.002;
+/** The pyramid from a rectangle's corners to a point. */
+const pyramid = (base: readonly Vec3[], apex: Vec3): ConvexPolyhedron => ({
+  vertices: [...base, apex],
+  faces: [
+    [0, 1, 2, 3],
+    [0, 1, 4],
+    [1, 2, 4],
+    [2, 3, 4],
+    [3, 0, 4],
+  ],
+});
+
+/** What a rectangle sweeps through moving by `offset`. */
+const swept = (base: readonly Vec3[], offset: Vec3): ConvexPolyhedron => ({
+  vertices: [...base, ...base.map((corner) => add(corner, offset))],
+  faces: [
+    [0, 1, 2, 3],
+    [4, 5, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 7],
+  ],
+});
 
 export interface OpticsContext {
   readonly item: string;
@@ -126,22 +149,70 @@ export interface OpticsContext {
 }
 
 /**
- * The rectangle of one end of an optical path in the model frame and metres, refused unless it is a glass face that
- * both copies draw as authored and whose whole area sees `toward`, the way out of it, past every solid of the item.
+ * The first thing of a part that stands in `sight`, given in the part's frame, in either copy of the file: a solid as
+ * authored, which the smooth copy draws, or a voxel of a voxelized part.
  */
-export const glassRectangle = (
-  { item, resolved, drawn, metresPerUnit, finishOf }: OpticsContext,
-  face: GlassFace,
-  end: string,
-  first: string,
-  toward: (at: Vec3, normal: Vec3) => (from: Vec3, metres: number) => Vec3 | undefined,
-) => {
+const coverIn = (
+  { drawn, metresPerUnit }: OpticsContext,
+  part: string,
+  def: PartDef,
+  sight: ConvexPolyhedron,
+): string | undefined => {
+  const contact = CONTACT / metresPerUnit;
+  const [low, high] = boundsOfPoints(sight.vertices);
+  const stands = (shape: ConvexPolyhedron): boolean => penetrationConvex(sight, shape) > contact;
+  const boxStands = (min: Vec3, max: Vec3): boolean =>
+    min.every((value, axis) => value < high[axis]! && max[axis]! > low[axis]!) &&
+    stands(
+      obbPolyhedron(
+        worldBox(IDENTITY, {
+          center: scale(add(min, max), 0.5),
+          half: scale(sub(max, min), 0.5),
+        }),
+      ),
+    );
+  const solids = def.displaySolids ?? def.solids;
+  const authored = solids.find((solid) => {
+    const shape = solid.display?.voxelOnly ? undefined : shapeOf(solid);
+    return shape !== undefined && stands(shape);
+  });
+  if (authored) {
+    return `${part}/${authored.id}`;
+  }
+  const voxelized = solids.filter((solid) => !drawn.authored(part, solid));
+  if (voxelized.length === 0) {
+    return undefined;
+  }
+  const fill = drawn.voxels(part);
+  if (fill) {
+    const inUnits = (voxel: readonly number[], far: number): Vec3 =>
+      voxel.map((index, axis) => ((index + far) * fill.grain + fill.origin[axis]!) / metresPerUnit) as unknown as Vec3;
+    const covered = fill.cells.keys().some((key) => {
+      const voxel = fill.cells.voxelOf(key);
+      return boxStands(inUnits(voxel, 0), inUnits(voxel, 1));
+    });
+    return covered ? `the voxels of ${part}` : undefined;
+  }
+  // A part that merges solids has no fill of its own here, so each solid's drawn bounds stand for its voxels.
+  const merged = voxelized.find((solid) => {
+    const { min, max } = drawn.measure(part, solid);
+    return boxStands(min, max);
+  });
+  return merged && `the voxels of ${part}/${merged.id}`;
+};
+
+/**
+ * The rectangle of one end of an optical path in the model frame and metres, refused unless it is a glass face that
+ * both copies draw as authored and no part of the item stands in what its whole area sees.
+ */
+export const glassRectangle = (context: OpticsContext, face: GlassFace, end: string, first: string, sight: Sight) => {
+  const { item, resolved, drawn, metresPerUnit, finishOf } = context;
   const part = face.part ?? first;
   const where = `${item}: ${end}`;
-  const def: PartDef | undefined = resolved.defs.get(part);
+  const def = resolved.defs.get(part);
   const placed = resolved.placed.get(part);
-  const solid = def?.solids.find(({ id }) => id === face.solid);
-  if (!(def && placed && solid)) {
+  const solid = (def?.displaySolids ?? def?.solids)?.find(({ id }) => id === face.solid);
+  if (!(placed && solid)) {
     throw new Error(`${where}: missing glass ${part}/${face.solid}`);
   }
   if (!(solid.slot && finishOf(part)[solid.slot]?.startsWith('glass'))) {
@@ -153,41 +224,23 @@ export const glassRectangle = (
     );
   }
   const rectangle = rectangleOf(solid, face, where);
-  const toModel = (point: Vec3): Vec3 => scale(applyPoint(placed, point), metresPerUnit);
-  const at = toModel(rectangle.centre);
+  const at = applyPoint(placed, rectangle.centre);
   const normal = normalize(applyDir(placed, rectangle.normal));
-  const solids = [...resolved.defs].flatMap(([id, other]) => {
-    const where = resolved.placed.get(id)!;
-    const local = invert(where);
-    return (other.displaySolids ?? other.solids).map((piece) => {
-      const authored = drawn.authored(id, piece);
-      return (point: Vec3): boolean =>
-        holds(
-          piece,
-          authored,
-          () => {
-            const { min, max } = drawn.measure(id, piece);
-            return [min, max];
-          },
-          applyPoint(local, scale(point, 1 / metresPerUnit)),
-        );
-    });
-  });
-  const way = toward(at, normal);
-  for (const sample of samples(rectangle)) {
-    const from = toModel(sample);
-    for (let metres = STEP / 2; ; metres += STEP) {
-      const point = way(from, metres);
-      if (!point) {
-        break;
-      }
-      if (solids.some((covers) => covers(point))) {
-        throw new Error(`${where}: ${face.solid} is covered ${metres.toFixed(3)} m from its face`);
-      }
+  const corners = cornersOf(rectangle).map((corner) => applyPoint(placed, corner));
+  const seen =
+    'eyeReliefMetres' in sight
+      ? pyramid(corners, add(at, scale(normal, sight.eyeReliefMetres / metresPerUnit)))
+      : swept(corners, scale(sight.along, sight.metres / metresPerUnit));
+  for (const [id, other] of resolved.defs) {
+    const toPart = invert(resolved.placed.get(id)!);
+    const local = { ...seen, vertices: seen.vertices.map((point) => applyPoint(toPart, point)) };
+    const cover = coverIn(context, id, other, local);
+    if (cover) {
+      throw new Error(`${where}: ${face.solid} is covered by ${cover}`);
     }
   }
   return {
-    at,
+    at: scale(at, metresPerUnit),
     normal,
     up: normalize(applyDir(placed, rectangle.up)),
     size: [rectangle.size[0] * metresPerUnit, rectangle.size[1] * metresPerUnit] as [number, number],

@@ -13,10 +13,43 @@ interface Fixture {
   readonly smooth?: boolean;
   readonly solid?: string;
   readonly extra?: readonly ReturnType<typeof box>[];
+  /** A voxelized part of its own, mounted on the block without moving it. */
+  readonly voxels?: Mounted;
 }
 
+interface Mounted {
+  /** A point and outward normal of the block's face the part's first box lies against. */
+  readonly seat: readonly [number[], number[]];
+  readonly pieces: readonly ReturnType<typeof box>[];
+}
+
+/** A rod along the block's underside or top, and a tooth at its end reaching toward the window's sight. */
+const ledge = (side: 'under' | 'over', tooth: number): Mounted => {
+  const [face, far, normal] = side === 'under' ? [0, -0.03125, [0, -1, 0]] : [0.1, 0.125, [0, 1, 0]];
+  const span = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
+  const [low, high] = span(face, far);
+  const [bottom, top] = span(face, tooth);
+  return {
+    seat: [[0, face, 0], normal],
+    pieces: [
+      box('rod', 'steel', [0, low, -0.03125], [0.125, high, 0.03125]),
+      box('tooth', 'steel', [0.125, Math.min(low, bottom), -0.03125], [0.15625, Math.max(high, top), 0.03125]),
+    ],
+  };
+};
+
+const port = (gender: string, pos: number[], normal: number[]) => ({
+  id: 'seat',
+  mount: 'seat',
+  gender,
+  pos,
+  normal,
+  up: [1, 0, 0],
+  required: false,
+});
+
 /** A block with a pane proud of its rear and a window proud of its front, laid out along +x. */
-const exported = ({ smooth = true, solid = 'pane', extra = [] }: Fixture = {}) => {
+const exported = ({ smooth = true, solid = 'pane', extra = [], voxels }: Fixture = {}) => {
   const loaded = loadCatalogue({
     units: { metresPerUnit: 1, grid: 0.001, bevel: 0 },
     facets: 8,
@@ -27,7 +60,7 @@ const exported = ({ smooth = true, solid = 'pane', extra = [] }: Fixture = {}) =
         title: 'Fixture',
         exportMass: 'parts',
         forward: '+x',
-        connections: [],
+        connections: voxels ? [{ from: 'body.seat', to: 'ledge.seat' }] : [],
         parts: [
           {
             id: 'body',
@@ -43,8 +76,26 @@ const exported = ({ smooth = true, solid = 'pane', extra = [] }: Fixture = {}) =
             },
             finish: { steel, glass: 'glass-grey' },
             ...(smooth ? { smooth: true } : {}),
-            ports: [],
+            ports: voxels ? [port('female', ...voxels.seat)] : [],
           },
+          ...(voxels
+            ? [
+                {
+                  id: 'ledge',
+                  family: 'compound',
+                  massKg: 1,
+                  params: { pieces: JSON.stringify(voxels.pieces) },
+                  finish: { steel },
+                  ports: [
+                    port(
+                      'male',
+                      voxels.seat[0],
+                      voxels.seat[1].map((value) => -value),
+                    ),
+                  ],
+                },
+              ]
+            : []),
         ],
         observations: [
           {
@@ -98,8 +149,39 @@ describe('an exported observation path', () => {
       { extra: [box('guard', 'steel', [0.3, 0, 0], [0.32, 0.1, 0.3])] },
       /window is covered/,
     ],
+    [
+      'a narrow bar against a pane, between any points one might try',
+      { extra: [box('bar', 'steel', [-0.12, 0.02, 0.01], [-0.11, 0.08, 0.025])] },
+      /pane is covered/,
+    ],
+    [
+      'a plate thinner than any step along the way out',
+      { extra: [box('leaf', 'steel', [0.116, 0, -0.1], [0.117, 0.1, 0.1])] },
+      /window is covered/,
+    ],
+    [
+      // The box stops short of the window's lower edge, and the voxel it fills does not.
+      'a part whose voxels alone reach before a glass',
+      { voxels: ledge('under', 0.019) },
+      /window is covered/,
+    ],
+    [
+      // The box reaches under the window's upper edge, and no voxel it fills does.
+      'a part whose authored shape alone reaches before a glass',
+      { voxels: ledge('over', 0.079) },
+      /window is covered/,
+    ],
     ['a part whose faces voxels would move', { smooth: false }, /is voxelized/],
   ])('refuses %s', (_, fixture, message) => {
     expect(() => exported(fixture)).toThrow(message);
+  });
+
+  it('lets a wall touch the edge of a pane and a voxel part stand clear of it', () => {
+    expect(() =>
+      exported({
+        extra: [box('jamb', 'steel', [-0.16, 0.02, 0.08], [-0.11, 0.08, 0.1])],
+        voxels: ledge('under', 0),
+      }),
+    ).not.toThrow();
   });
 });

@@ -1,14 +1,12 @@
 import type { Assembly, Domain, PartDef, PartFamily } from '@skelly/construct/assembly/schema.ts';
 import { validate } from '@skelly/construct/assembly/validate.ts';
 import {
-  add,
   applyDir,
   applyPoint,
   compose,
   dot,
   rotation,
   scale,
-  sub,
   translation,
   type Vec3,
 } from '@skelly/construct/foundation/math.ts';
@@ -745,21 +743,13 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
         const picture = directionIn(outer, direction);
         return {
           ...path,
-          eyepiece: glassRectangle(optics, eyepiece, `${path.id} eyepiece`, first.id, (at, normal) => {
-            const eye = add(at, scale(normal, path.eyeReliefMetres));
-            return (from, metres) => {
-              const span = sub(eye, from);
-              const whole = Math.hypot(...span);
-              return metres < whole ? add(from, scale(span, metres / whole)) : undefined;
-            };
+          eyepiece: glassRectangle(optics, eyepiece, `${path.id} eyepiece`, first.id, {
+            eyeReliefMetres: path.eyeReliefMetres,
           }),
-          aperture: glassRectangle(
-            optics,
-            aperture,
-            `${path.id} aperture`,
-            first.id,
-            () => (from, metres) => (metres < APERTURE_CLEAR_METRES ? add(from, scale(picture, metres)) : undefined),
-          ),
+          aperture: glassRectangle(optics, aperture, `${path.id} aperture`, first.id, {
+            along: picture,
+            metres: APERTURE_CLEAR_METRES,
+          }),
           direction: picture,
           up: directionIn(outer, up),
         };
