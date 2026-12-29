@@ -1,16 +1,6 @@
 // The optical paths a model carries, such as a periscope's: in a file of their own so that the authoring tool can hold a
 // row's paths to the same rules the sidecar's reader does.
-import {
-  array,
-  check,
-  finite,
-  type InferOutput,
-  nonEmpty,
-  number,
-  pipe,
-  strictObject,
-  strictTuple,
-} from 'valibot';
+import { array, check, finite, type InferOutput, nonEmpty, number, pipe, strictObject, strictTuple } from 'valibot';
 import { SURFACE_ENTRIES } from './modelFields.ts';
 import { dotOf, Id, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 

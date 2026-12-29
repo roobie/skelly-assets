@@ -101,10 +101,7 @@ const rectangleOf = (solid: Solid, face: GlassFace, where: string): Rectangle =>
   if (Math.abs(polygonArea(found.corners) - size[0] * size[1]) > 1e-6 * size[0] * size[1]) {
     throw new Error(`${where}: the face of ${solid.id} is not a rectangle with its top that way`);
   }
-  const centre = add(
-    add(scale(side, (min[0] + max[0]) / 2), scale(up, (min[1] + max[1]) / 2)),
-    scale(normal, max[2]),
-  );
+  const centre = add(add(scale(side, (min[0] + max[0]) / 2), scale(up, (min[1] + max[1]) / 2)), scale(normal, max[2]));
   return { centre, normal, up, side, size };
 };
 
@@ -151,7 +148,9 @@ export const glassRectangle = (
     throw new Error(`${where}: ${face.solid} is not finished in glass`);
   }
   if (!drawn.authored(part, solid)) {
-    throw new Error(`${where}: part ${part} is voxelized, so its faces are not where they are authored; draw it smooth`);
+    throw new Error(
+      `${where}: part ${part} is voxelized, so its faces are not where they are authored; draw it smooth`,
+    );
   }
   const rectangle = rectangleOf(solid, face, where);
   const toModel = (point: Vec3): Vec3 => scale(applyPoint(placed, point), metresPerUnit);

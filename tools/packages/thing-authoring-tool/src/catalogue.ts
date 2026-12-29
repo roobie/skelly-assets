@@ -76,7 +76,6 @@ import { grown } from './families/grown.ts';
 import { compass, keycard, key as keyFamily, lighter, matchbox } from './families/handheld.ts';
 import { handOpener } from './families/handOpener.ts';
 import { bottleJack, engineHoist, scissorJack } from './families/jacks.ts';
-import { glassRectangle } from './observation.ts';
 import { arm, base, chimney, reservoir, shade } from './families/lamp.ts';
 import { candle, flashlight, torch } from './families/lights.ts';
 import { cutStock, foldedSheet, turnedStock } from './families/materials.ts';
@@ -85,6 +84,7 @@ import { openTin } from './families/openTin.ts';
 import { carton, vessel } from './families/package.ts';
 import { ring } from './families/ring.ts';
 import { spool } from './families/spool.ts';
+import { glassRectangle } from './observation.ts';
 import { SkinSchema } from './skin.ts';
 
 const FACES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const;
@@ -753,8 +753,12 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
               return metres < whole ? add(from, scale(span, metres / whole)) : undefined;
             };
           }),
-          aperture: glassRectangle(optics, aperture, `${path.id} aperture`, first.id, () => (from, metres) =>
-            metres < APERTURE_CLEAR_METRES ? add(from, scale(picture, metres)) : undefined,
+          aperture: glassRectangle(
+            optics,
+            aperture,
+            `${path.id} aperture`,
+            first.id,
+            () => (from, metres) => (metres < APERTURE_CLEAR_METRES ? add(from, scale(picture, metres)) : undefined),
           ),
           direction: picture,
           up: directionIn(outer, up),

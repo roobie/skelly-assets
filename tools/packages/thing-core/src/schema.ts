@@ -28,9 +28,9 @@ import { BuildingReaderSchema } from './building.ts';
 import { CALIBRE_ID_PATTERN } from './idPattern.ts';
 import { IndicationSchema } from './indicationSchema.ts';
 import { CoversSchema, LabelSchema, SoleLiftSchema, SURFACE_ENTRIES } from './modelFields.ts';
-import { ObservationsSchema } from './observationSchema.ts';
 import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
+import { ObservationsSchema } from './observationSchema.ts';
 import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
 export { ID_PATTERN } from './idPattern.ts';

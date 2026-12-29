@@ -73,7 +73,12 @@ describe('an exported observation path', () => {
     // Authored +x ahead and +z right of it; released +z ahead and +x left.
     expect(entry.observations).toEqual([
       expect.objectContaining({
-        eyepiece: { at: near([0, 0.05, -0.11]), normal: near([0, 0, -1]), up: near([0, 1, 0]), size: near([0.16, 0.06]) },
+        eyepiece: {
+          at: near([0, 0.05, -0.11]),
+          normal: near([0, 0, -1]),
+          up: near([0, 1, 0]),
+          size: near([0.16, 0.06]),
+        },
         aperture: { at: near([0, 0.05, 0.11]), normal: near([0, 0, 1]), up: near([0, 1, 0]), size: near([0.16, 0.06]) },
         direction: near([-0.6, 0, 0.8]),
       }),

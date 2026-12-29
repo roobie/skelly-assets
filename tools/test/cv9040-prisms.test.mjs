@@ -52,14 +52,17 @@ test('the CV9040 roof stays closed where a periscope is taken out', () => {
   const solids = compound(params).map((solid) => {
     if (solid.kind === 'box') {
       const { center, half } = solid.box;
-      return (/** @type {Vec3} */ p) => p.every((v, axis) => Math.abs(v - (center[axis] ?? 0)) <= (half[axis] ?? 0) + 1e-9);
+      return (/** @type {Vec3} */ p) =>
+        p.every((v, axis) => Math.abs(v - (center[axis] ?? 0)) <= (half[axis] ?? 0) + 1e-9);
     }
     assert.equal(solid.kind, 'extruded-polygon');
     const shape = clippedExtrudedPolygonPolyhedron(solid);
     assert.ok(shape);
     const bounds = [0, 1, 2].map((axis) => shape.vertices.map((v) => v[axis] ?? 0));
     return (/** @type {Vec3} */ p) =>
-      p.every((v, axis) => v >= Math.min(...(bounds[axis] ?? [])) - 1e-9 && v <= Math.max(...(bounds[axis] ?? [])) + 1e-9);
+      p.every(
+        (v, axis) => v >= Math.min(...(bounds[axis] ?? [])) - 1e-9 && v <= Math.max(...(bounds[axis] ?? [])) + 1e-9,
+      );
   });
   const [, roofTop] = bank[1]?.at ?? [0, 0, 0];
   // Under each head, from behind the insert to ahead of it, halfway down the plate.
