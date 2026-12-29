@@ -30,7 +30,8 @@
   ammoRack: { massKg: 350, x: [-0.3, 0.2], z: [-0.75, -0.2], top: 1.4 },
   fuelTank: { massKg: 90, x: [-2.9, -1.9], filler: [-2.4, 1.45] },
   towEye: { length: 0.08, height: 0.12, width: 0.1, z: 0.5 },
-  headlamp: { x: 2.5, z: 1.25 },
+  // On the plate, down and inboard of where the driver's periscopes look ahead and to their sides.
+  headlamp: { x: 2.5625, z: 1.0625 },
   tailLamp: { y: 1.45, z: 1.3 },
   // Degrees, so the troop door stands well clear of the doorway.
   rearDoorOpen: 110,

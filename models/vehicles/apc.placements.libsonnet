@@ -3,7 +3,6 @@ local one = site.one;
 local pair = site.pair;
 local s = import 'apc.spec.libsonnet';
 local turret = import 'turret-kit.libsonnet';
-local periscope = (import 'turret-classes.libsonnet').one_man_mg.periscope;
 local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
 {
   title: 'APC',
@@ -40,15 +39,17 @@ local axlePart(i) = if i < 2 then 'apc_axle_steered' else 'apc_axle_driven';
   ])
   + pair('stowage_bin', 'apc_stowage_bin')
   + pair('squad_hatch', 'apc_hatch', [s.squadHatch.x, s.roofTop, s.squadHatch.z])
-  + pair('periscope_rear', 'apc_periscope', [-0.95, s.roofTop, 1.05])
+  + pair('periscope_rear', 'apc_bench_prism', [s.periscopes.bench[0], s.roofTop, s.periscopes.bench[1]])
   + pair('bench', 'apc_bench')
   + pair('wall_locker', 'apc_wall_locker')
   + pair('headlamp', 'headlamp_military', [s.nose + 0.03, 1.0, 0.95])
   + pair('fuel_tank', 'apc_fuel_tank', [s.rear - 0.14, 0.86, 0.94], fillers={ filler: 'fuel_tank' })
   + pair('tail_lamp', 'tail_lamp_small', [s.rear - 0.14, 1.85, 0.95])
-  // The driver's periscopes stand a centimetre ahead of the driver's lid.
   + [
-    one('driver_periscope_' + i, 'apc_periscope', [s.driverX + s.driverHatch.radius + periscope.length / 2 + 0.01, s.roofTop, s.driverZ + (i - 1) * 0.32])
+    local at = s.periscopes.driver[i];
+    one('driver_periscope_' + i, if i == 1 then 'apc_driver_prism' else 'apc_driver_side_prism', [at[0], s.roofTop, at[1]])
+    // The side prism is drawn looking toward +z, so the far one is its mirror.
+    + (if i == 0 then { mirror: true } else {})
     for i in std.range(0, 2)
   ]
   + site.batteryBay('truck_battery_tray', [-2.75, s.floor + 0.3, 0.5]),

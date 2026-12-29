@@ -37,6 +37,8 @@ local flatCoat = { clearcoat: { amount: 0.15, roughness: 0.8, metallic: 0 } };
   'paperboard-tan': material([0.765, 0.659, 0.471]),
   'cord-olive': fabric([0.467, 0.443, 0.306], 'woven'),
   'glass-grey': material([0.608, 0.682, 0.698]) + { finish: { metallic: 0, roughness: 0.15 } + glossCoat() },
+  // A pane one looks into from inside, dark until the eye is at it.
+  'glass-dark': material([0.04, 0.05, 0.06]) + { finish: { metallic: 0, roughness: 0.15 } + glossCoat() },
   'glass-clear': material([0.62, 0.7, 0.72]) + { finish: { metallic: 0, roughness: 0.1, opacity: 0.35 } + glossCoat() },
   'glass-lens-amber': material([0.2, 0.24, 0.27]) + { finish: { metallic: 0, roughness: 0.05, opacity: 0.4, sheen: { colour: [1, 0.55, 0.12], roughness: 0.3 } } },
   'glass-lens-green': self['glass-lens-amber'] + { finish+: { sheen: { colour: [0.3, 1, 0.35], roughness: 0.3 } } },

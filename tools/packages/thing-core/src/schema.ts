@@ -30,6 +30,7 @@ import { IndicationSchema } from './indicationSchema.ts';
 import { CoversSchema, LabelSchema, SoleLiftSchema, SURFACE_ENTRIES } from './modelFields.ts';
 import { ModelPointSchema } from './modelPoint.ts';
 import { MotionSchema } from './motionSchema.ts';
+import { ObservationsSchema } from './observationSchema.ts';
 import { type DeepReadonly, dotOf, Id, Name, PositiveSchema, UnitVectorSchema } from './schemaPrimitives.ts';
 
 export { ID_PATTERN } from './idPattern.ts';
@@ -369,6 +370,8 @@ export const NeutralModelSchema = strictObject({
     ),
   ),
   label: optional(LabelSchema),
+  /** What one sees out of the model from inside, one entry to an optical path. */
+  observations: optional(ObservationsSchema),
 });
 
 export const modelSchema = <const Packs extends ObjectEntries>(packs: Packs) => {

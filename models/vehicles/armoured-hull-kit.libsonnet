@@ -6,6 +6,7 @@
 local k = import 'kit.libsonnet';
 local opening = import 'opening.libsonnet';
 local filler = import 'filler.libsonnet';
+local prisms = import 'prism-kit.libsonnet';
 local site = import 'site.libsonnet';
 local engine = import 'engine-kit.libsonnet';
 local track = import 'track-kit.libsonnet';
@@ -63,6 +64,13 @@ local driverHatch = { massKg: 49, radius: (import 'apc.spec.libsonnet').driverHa
 // so periscopes that far ahead of the driver's lid clear it and its hinge pins.
 local periscopeReach = 0.12;
 local periscopeAhead = driverHatch.radius + periscopeReach;
+// The driver's three periscopes in the roof, as [x, z] from the far side to the near, which place the fittings and the
+// inserts cut under them. A spec's `periscopeShift` moves the bank across from the hatch, clear of what stands beside the
+// seat.
+local driverBank(s) = [[s.hatchX + periscopeAhead, s.hatchZ + std.get(s, 'periscopeShift', 0) + (i - 1) * 0.3] for i in std.range(0, 2)];
+// The underside of the insert each periscope hangs from: the roof's, or lower where a spec's `periscopeDrop` takes it
+// through a glacis that reaches under the roof's underside.
+local insertBottom(s) = if std.objectHas(s, 'periscopeDrop') then s.roofTop - s.periscopeDrop else s.roof;
 // `headlamp_military`'s bowl reaches this far behind its origin, where the glacis under it is highest, and
 // `tail_lamp_small`'s lens is centred on its origin, half this deep.
 local headlampBack = 0.06;
@@ -80,8 +88,9 @@ local driverOpened(s) = !std.get(s, 'driverOpeningUnproved', false);
 local driverOpenings(s) = if driverOpened(s) then [driverOpening(s)] else [];
 local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local a = s.armour;
+  local bank = driverBank(s);
   local holes = [k.hatchHole(s.hatchX, s.hatchZ, driverHatch.radius), k.ringHole(s.turretX, s.ring.inner)]
-                + roofHatches;
+                + roofHatches + [prisms.hole(p[0], p[1]) for p in bank];
   local n = nose(s);
   local paint = { paint: s.paint };
   local upperAtX(x) = meet(n.upperInner, vertical(x));
@@ -102,7 +111,7 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
   local wallFront =
     if upperAtX(s.lowerGlacisX)[1] < s.shelf then [upperAtX(s.lowerGlacisX), upperAtY(s.shelf)] else [[s.lowerGlacisX, s.shelf]];
   assert f.x[1] <= upperAtY(s.roof - 0.02)[0] : s.id + "'s fuel tank reaches into the upper glacis";
-  opening.fit([
+  opening.fit(prisms.rows(s.id + '_driver', title + ' driver', s.roofTop - insertBottom(s)) + [
     // The lower hull between the tracks: its belly, floor and side walls.
     k.compound(s.id + '_hull_belly', s.massKg.belly, [
       k.xPrism('belly', 'paint', [[s.belly, -s.wall + a.chine], [s.floor, -s.wall], [s.floor, s.wall], [s.belly, s.wall - a.chine]], [back(s), s.lowerGlacisX]),
@@ -124,18 +133,22 @@ local rows(s, title, roofHatches=[], roofOpenings=[]) =
     k.compound(s.id + '_hull_nose', s.massKg.nose, [
       prism('lower_glacis', 'paint', [n.foot, n.tip, n.mitre, meet(n.lowerInner, vertical(s.lowerGlacisX))], [-s.wall, s.wall]),
     ] + k.holed(prism('upper_glacis', 'paint', [n.tip, n.top, upperAtY(s.roofTop), n.mitre], [-s.wall, s.wall]), holes)
-    + k.bothSides([
-      prism('glacis_wing', 'paint', [meet(n.upperOuter, level(s.shelf)), n.top, upperAtY(s.roofTop), upperAtY(s.shelf)], [s.wall, s.side]),
-      prism('cheek', 'paint', [meet(n.lowerInner, vertical(s.lowerGlacisX)), n.mitre, upperAtX(s.lowerGlacisX)], [innerWall(s), s.wall]),
-      local e = s.towEye;
-      local x = s.nose - 0.04;
-      local y = meet(n.lowerOuter, vertical(x - e.length))[1];
-      box('tow_eye', 'steel', [x - e.length, y - e.height, e.z], [x, y, e.z + e.width]),
+    + std.flattenArrays([
+      k.holed(piece, holes)
+      for piece in k.bothSides([
+        prism('glacis_wing', 'paint', [meet(n.upperOuter, level(s.shelf)), n.top, upperAtY(s.roofTop), upperAtY(s.shelf)], [s.wall, s.side]),
+        prism('cheek', 'paint', [meet(n.lowerInner, vertical(s.lowerGlacisX)), n.mitre, upperAtX(s.lowerGlacisX)], [innerWall(s), s.wall]),
+        local e = s.towEye;
+        local x = s.nose - 0.04;
+        local y = meet(n.lowerOuter, vertical(x - e.length))[1];
+        box('tow_eye', 'steel', [x - e.length, y - e.height, e.z], [x, y, e.z + e.width]),
+      ])
     ]), paint + { steel: steel }) + { title: title + ' hull nose' },
     // The roof, its front edge bevelled to the upper glacis's inner face and open under the hatches.
     k.compound(s.id + '_hull_roof', s.massKg.roof, k.holed(
       k.prism('plate', 'paint', [[back(s), s.roof], upperAtY(s.roof), upperAtY(s.roofTop), [back(s), s.roofTop]], [-s.side, s.side]), holes
-    ), paint) + { title: title + ' hull roof' },
+    ) + [prisms.relay('prism_relay_' + i, bank[i][0], bank[i][1], [insertBottom(s), s.roofTop]) for i in std.range(0, std.length(bank) - 1)],
+      paint + { steel: steel }) + { title: title + ' hull roof' },
     k.compound(s.id + '_turret_ring', s.ring.massKg, [
       k.turned('ring', 'steel', 'y', k.annulus(s.ring.inner, s.ring.outer, 0, s.ring.height)) + { sides: s.ring.sides },
     ], { steel: steel }) + { title: title + ' turret ring' },
@@ -216,7 +229,10 @@ local sites(s, roofOpenings={}) =
     one('driver_seat', 'front_seat', [s.driverX, floor, s.driverZ]),
     one('ammo_rack', s.id + '_ammo_rack'),
   ] + [
-    one('driver_periscope_' + i, 'apc_periscope', [s.hatchX + periscopeAhead, s.roofTop, s.hatchZ + (i - 1) * 0.3])
+    local at = driverBank(s)[i];
+    one('driver_periscope_' + i, s.id + (if i == 1 then '_driver_prism' else '_driver_side_prism'), [at[0], s.roofTop, at[1]])
+    // The side prism is drawn looking toward +z, so the far one is its mirror.
+    + (if i == 0 then { mirror: true } else {})
     for i in std.range(0, 2)
   ]
   + track.pair(s.track, [0, 0, s.trackZ], 'assembly')
