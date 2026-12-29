@@ -12,8 +12,8 @@ const box = (id: string, slot: string, min: number[], max: number[]) => ({ id, k
 interface Fixture {
   readonly smooth?: boolean;
   readonly solid?: string;
-  readonly extra?: readonly ReturnType<typeof box>[];
-  /** A voxelized part of its own, mounted on the block without moving it. */
+  readonly extra?: readonly object[];
+  /** A part of its own, mounted on the block without moving it; voxelized unless it says it is smooth. */
   readonly voxels?: Mounted;
 }
 
@@ -21,6 +21,7 @@ interface Mounted {
   /** A point and outward normal of the block's face the part's first box lies against. */
   readonly seat: readonly [number[], number[]];
   readonly pieces: readonly ReturnType<typeof box>[];
+  readonly smooth?: true;
 }
 
 /** A rod along the block's underside or top, and a tooth at its end reaching toward the window's sight. */
@@ -86,6 +87,7 @@ const exported = ({ smooth = true, solid = 'pane', extra = [], voxels }: Fixture
                   massKg: 1,
                   params: { pieces: JSON.stringify(voxels.pieces) },
                   finish: { steel },
+                  ...(voxels.smooth ? { smooth: true } : {}),
                   ports: [
                     port(
                       'male',
@@ -169,6 +171,44 @@ describe('an exported observation path', () => {
       // The box reaches under the window's upper edge, and no voxel it fills does.
       'a part whose authored shape alone reaches before a glass',
       { voxels: ledge('over', 0.079) },
+      /window is covered/,
+    ],
+    [
+      // Drawn smooth as a turned piece is, it reaches past the eight-sided hull collision gives it.
+      'a round solid that stands before a pane between the corners of its collision hull',
+      {
+        extra: [
+          {
+            id: 'drum',
+            kind: 'turned',
+            slot: 'steel',
+            axis: 'z',
+            origin: [-0.1715, 0.1033, 0],
+            profile: [
+              [-0.01, 0],
+              [-0.01, 0.041],
+              [0.01, 0.041],
+              [0.01, 0],
+            ],
+            sides: null,
+          },
+        ],
+      },
+      /pane is covered/,
+    ],
+    [
+      // Its authored underside clears the window; the voxel file reaches it a grain down through its mount.
+      'a smooth part that the export grows through its mount into a sight',
+      {
+        voxels: {
+          seat: [
+            [0, 0.1, 0],
+            [0, 1, 0],
+          ] as const,
+          pieces: [box('rod', 'steel', [0, 0.1, -0.03125], [0.2, 0.125, 0.03125])],
+          smooth: true as const,
+        },
+      },
       /window is covered/,
     ],
     ['a part whose faces voxels would move', { smooth: false }, /is voxelized/],

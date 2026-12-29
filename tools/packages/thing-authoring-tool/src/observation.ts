@@ -18,15 +18,16 @@ import {
 import {
   boundsOfPoints,
   clippedExtrudedPolygonPolyhedron,
+  localSolidBounds,
   obbPolyhedron,
   penetrationConvex,
   polygonArea,
   worldBox,
 } from '@skelly/construct/shapes/geometry.ts';
-import { revolvedLocalPolyhedron } from '@skelly/construct/shapes/revolve.ts';
 import type { ConvexPolyhedron } from '@skelly/construct/shapes/shapeTypes.ts';
 import type { Solid } from '@skelly/construct/shapes/solid.ts';
 import type { DrawnGeometry } from '@skelly/thing-export/drawn.ts';
+import { SMOOTH } from '@skelly/thing-export/glb.ts';
 
 /** A face of a solid, by the way it faces and the way its top points, both in the part's frame. */
 export interface GlassFace {
@@ -53,12 +54,42 @@ const IDENTITY: Transform = { r: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
 /** How deep, in metres, a solid may stand in a sight before it covers it; a touching face is this side of it. */
 const CONTACT = 1e-7;
 
-/** The convex shape a solid is drawn as in its part's frame; a turned one's hull, which refuses in doubt. */
+const boxShape = (min: Vec3, max: Vec3): ConvexPolyhedron =>
+  obbPolyhedron(worldBox(IDENTITY, { center: scale(add(min, max), 0.5), half: scale(sub(max, min), 0.5) }));
+
+/**
+ * A convex shape in its part's frame that holds all a solid is drawn as. A turned solid's collision hull lies inside
+ * its drawn facets, so its bounds stand for it, which refuses in doubt.
+ */
 const shapeOf = (solid: Solid): ConvexPolyhedron | undefined => {
   if (solid.kind === 'box') {
     return obbPolyhedron(worldBox(IDENTITY, solid.box));
   }
-  return solid.kind === 'revolved' ? revolvedLocalPolyhedron(solid) : clippedExtrudedPolygonPolyhedron(solid);
+  return solid.kind === 'revolved' ? boxShape(...localSolidBounds(solid)) : clippedExtrudedPolygonPolyhedron(solid);
+};
+
+/**
+ * Where the voxel file draws a solid beyond its authored shape, as bounds reached `depth` along a normal: a smooth
+ * part's boxes on the port it mounts by, and a smooth piece on its seat (see thing-export's `glb.ts`, `seatedDef` and
+ * `reachedThrough`). Every port is taken as the mounting one, which refuses in doubt.
+ */
+const reachedBy = (def: PartDef, solid: Solid, depth: number): ConvexPolyhedron[] => {
+  const [min, max] = localSolidBounds(solid);
+  const seat = solid.display?.smooth?.seat;
+  const mounts =
+    def.tags?.includes(SMOOTH) && solid.kind === 'box'
+      ? def.ports.filter(({ pos, normal }) =>
+          normal.some(
+            (along, axis) => Math.abs(along) === 1 && Math.abs((along > 0 ? max : min)[axis]! - pos[axis]!) <= 1e-9,
+          ),
+        )
+      : [];
+  return [...mounts.map(({ normal }) => normal), ...(seat ? [seat] : [])].map((normal) =>
+    boxShape(
+      add(min, scale(normal.map((along) => Math.min(along, 0)) as unknown as Vec3, depth)),
+      add(max, scale(normal.map((along) => Math.max(along, 0)) as unknown as Vec3, depth)),
+    ),
+  );
 };
 
 const centroidOf = (points: readonly Vec3[]): Vec3 =>
@@ -144,16 +175,18 @@ export interface OpticsContext {
   readonly resolved: Resolved;
   readonly drawn: DrawnGeometry;
   readonly metresPerUnit: number;
+  /** The voxel file's class grain in metres, none for an export without one. */
+  readonly voxelGrain: number | undefined;
   /** The finish of each slot of a part. */
   readonly finishOf: (part: string) => Readonly<Record<string, string>>;
 }
 
 /**
  * The first thing of a part that stands in `sight`, given in the part's frame, in either copy of the file: a solid as
- * authored, which the smooth copy draws, or a voxel of a voxelized part.
+ * authored, which the smooth copy draws, as the voxel file reaches it into a mount, or a voxel of a voxelized part.
  */
 const coverIn = (
-  { drawn, metresPerUnit }: OpticsContext,
+  { drawn, metresPerUnit, voxelGrain }: OpticsContext,
   part: string,
   def: PartDef,
   sight: ConvexPolyhedron,
@@ -162,15 +195,7 @@ const coverIn = (
   const [low, high] = boundsOfPoints(sight.vertices);
   const stands = (shape: ConvexPolyhedron): boolean => penetrationConvex(sight, shape) > contact;
   const boxStands = (min: Vec3, max: Vec3): boolean =>
-    min.every((value, axis) => value < high[axis]! && max[axis]! > low[axis]!) &&
-    stands(
-      obbPolyhedron(
-        worldBox(IDENTITY, {
-          center: scale(add(min, max), 0.5),
-          half: scale(sub(max, min), 0.5),
-        }),
-      ),
-    );
+    min.every((value, axis) => value < high[axis]! && max[axis]! > low[axis]!) && stands(boxShape(min, max));
   const solids = def.displaySolids ?? def.solids;
   const authored = solids.find((solid) => {
     const shape = solid.display?.voxelOnly ? undefined : shapeOf(solid);
@@ -178,6 +203,12 @@ const coverIn = (
   });
   if (authored) {
     return `${part}/${authored.id}`;
+  }
+  if (voxelGrain !== undefined) {
+    const reached = solids.find((solid) => reachedBy(def, solid, voxelGrain / metresPerUnit).some(stands));
+    if (reached) {
+      return `${part}/${reached.id}, which the voxel file reaches a grain into what it stands on`;
+    }
   }
   const voxelized = solids.filter((solid) => !drawn.authored(part, solid));
   if (voxelized.length === 0) {

@@ -731,6 +731,7 @@ export const buildItem = (item: ToolItem, settings: CatalogueSettings, voxel?: V
     resolved: report.resolved,
     drawn,
     metresPerUnit: settings.units.metresPerUnit,
+    voxelGrain: voxel?.voxelGrain,
     finishOf: (part: string) => item.parts.find(({ id }) => id === part)?.finish ?? {},
   };
   // The rules on the paths themselves are the sidecar's, so the build refuses what a consumer would.
