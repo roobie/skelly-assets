@@ -49,7 +49,7 @@ local squadHole(side) = k.hatchHole(s.squadHatch.x, side * s.squadHatch.z, s.hat
 local squadOpenings = [opening.hatch('squad_hatch_' + name[0], squadHole(name[1]), s.roofTop, s.roof, [0, 0, name[1]], k.grain) for name in [['near', 1], ['far', -1]]];
 // The ramp's door fills the rear frame, between its posts and from its sill to its header.
 local rampOpening = opening.endDoor('ramp', { z: [-0.62, 0.62], y: [0.81, 2.19], inner: s.rear, outer: s.rear - 0.14 }, k.grain);
-frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, prisms.rows('apc_driver', 'APC driver', s.roofTop - s.roof, scopes.stem) + [
+frame.vehicleRows({ tags: { 'vehicle-body': ['armoured'] } }, prisms.rows('apc_driver', 'APC driver', s.roofTop - s.roof, scopes.stem, scopes.rise) + [
   prisms.beamRow('apc_bench', 'APC bench', s.roofTop - s.roof),
   k.compound('apc_hull_belly', 1660, [
     k.xPrism('v_hull', 'paint', [[s.belly, -0.55], [0.8, -s.wall], [s.floor, -s.wall], [s.floor, s.wall], [0.8, s.wall], [s.belly, 0.55]], [s.rear, 2.81]),

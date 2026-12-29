@@ -108,18 +108,18 @@ test("each of the APC's bench periscopes looks out over its own side", () => {
   }
 });
 
-/**
- * The roof a fitting covers: under the footprint of what stands on the roof, through the roof's thickness below the
- * fitting's origin on its top.
- */
-const coveredBy = (/** @type {Vehicle} */ vehicle, /** @type {Site} */ site) => {
-  const standing = solidsOf(vehicle, site)
-    .map(localSolidBounds)
-    .filter(([min]) => min[1] >= -1e-9);
-  assert.ok(standing.length > 0, `${site.id} does not stand on a plate`);
+/** A block of space in the vehicle frame. */
+/** @typedef {{ x: readonly number[]; y: readonly number[]; z: readonly number[] }} Region */
+
+/** The footprint of solids of a fitting, set at its site, between two heights. */
+const under = (
+  /** @type {Site} */ site,
+  /** @type {readonly (readonly [Vec3, Vec3])[]} */ bounds,
+  /** @type {readonly number[]} */ y,
+) => {
   const span = (/** @type {0 | 2} */ axis) => [
-    Math.min(...standing.map(([min]) => min[axis])),
-    Math.max(...standing.map(([, max]) => max[axis])),
+    Math.min(...bounds.map(([min]) => min[axis])),
+    Math.max(...bounds.map(([, max]) => max[axis])),
   ];
   const [x = 0, , z = 0] = site.at;
   const [x0 = 0, x1 = 0] = span(0);
@@ -128,11 +128,40 @@ const coveredBy = (/** @type {Vehicle} */ vehicle, /** @type {Site} */ site) => 
         .map((value) => -value)
         .reverse()
     : span(2);
-  return /** @type {const} */ ({
-    x: [x + x0, x + x1],
-    y: [site.at[1] - vehicle.thickness, site.at[1]],
-    z: [z + z0, z + z1],
-  });
+  return { x: [x + x0, x + x1], y, z: [z + z0, z + z1] };
+};
+
+/**
+ * The plate a fitting with `solids` covers: under the footprint of what stands on the roof, from the fitting's origin on
+ * the roof's top down to the top of what hangs under it, which must meet the plate there. Where the insert reaches
+ * deeper than the roof's plate, into sloped armour, the rest is probed over the insert's own footprint.
+ */
+const coveredBy = (
+  /** @type {Vehicle} */ vehicle,
+  /** @type {Site} */ site,
+  /** @type {readonly Solid[]} */ solids = solidsOf(vehicle, site),
+) => {
+  const bounds = solids.map(localSolidBounds);
+  const standing = bounds.filter(([min]) => min[1] >= -1e-9);
+  const depth = Math.max(...bounds.filter(([, max]) => max[1] < -1e-9).map(([, max]) => max[1]));
+  assert.ok(standing.length > 0 && Number.isFinite(depth), `${site.id} does not stand through a plate`);
+  const top = site.at[1];
+  const plate = top - vehicle.thickness;
+  /** @type {Region[]} */
+  const regions = [under(site, standing, [Math.max(top + depth, plate), top])];
+  if (top + depth < plate - 1e-9) {
+    const inserts = solidsOf(vehicle, siteOf(vehicle, 'roof'))
+      .filter((solid) => solid.id.startsWith('prism_relay_'))
+      .map(localSolidBounds);
+    const [x = 0, , z = 0] = site.at;
+    const own = inserts.filter(
+      ([min, max]) => Math.abs((min[0] + max[0]) / 2 - x) < 0.14 && Math.abs((min[2] + max[2]) / 2 - z) < 0.14,
+    );
+    assert.equal(own.length, 1, `${site.id} has no insert of its own`);
+    // The inserts are the roof's pieces, so they are placed already.
+    regions.push(under({ id: site.id, part: site.part, at: [0, 0, 0] }, own, [top + depth, plate]));
+  }
+  return regions;
 };
 
 /** The middles of the cells of `step` from `origin` that lie inside a span. */
@@ -147,18 +176,19 @@ const middles = (
   return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => origin + (first + i + 0.5) * step);
 };
 
-/** The points of a grid over a covered region that `filled` does not hold. */
+/** The points of a grid over the covered regions that `filled` does not hold. */
 const openIn = (
-  /** @type {ReturnType<typeof coveredBy>} */ region,
+  /** @type {readonly Region[]} */ regions,
   /** @type {number} */ step,
   /** @type {(point: Vec3) => boolean} */ filled,
-) => {
-  const [xs, ys, zs] = [region.x, region.y, region.z].map(([from, to]) => middles(from, to, step, 0));
-  assert.ok(xs?.length && ys?.length && zs?.length, 'nothing to probe');
-  return xs.flatMap((x) =>
-    ys.flatMap((y) => zs.flatMap((z) => (filled([x, y, z]) ? [] : [/** @type {Vec3} */ ([x, y, z])]))),
-  );
-};
+) =>
+  regions.flatMap(({ x: across, y: upward, z: aside }) => {
+    const [xs, ys, zs] = [across, upward, aside].map(([from = 0, to = 0]) => middles(from, to, step, 0));
+    assert.ok(xs?.length && ys?.length && zs?.length, 'nothing to probe');
+    return xs.flatMap((x) =>
+      ys.flatMap((y) => zs.flatMap((z) => (filled([x, y, z]) ? [] : [/** @type {Vec3} */ ([x, y, z])]))),
+    );
+  });
 
 /**
  * What closes the hull under the periscopes with every fitting absent: the roof, and on a tracked hull the upper
@@ -174,10 +204,10 @@ const plateSolids = (/** @type {Vehicle} */ vehicle) =>
 /** Where the authored solids of the plates leave the region open. */
 const openAsAuthored = (
   /** @type {readonly (readonly Solid[])[]} */ plates,
-  /** @type {ReturnType<typeof coveredBy>} */ region,
+  /** @type {readonly Region[]} */ regions,
 ) => {
   const fields = plates.flat().map((solid) => distanceFieldConvex(shapeOf(solid)));
-  return openIn(region, 0.005, (point) => fields.some((distance) => distance(point) <= 1e-9));
+  return openIn(regions, 0.005, (point) => fields.some((distance) => distance(point) <= 1e-9));
 };
 
 /** The fill of the row at `id` with `solids` for its pieces, baked as the build bakes it. */
@@ -202,13 +232,14 @@ const bake = (/** @type {Vehicle} */ vehicle, /** @type {string} */ id, /** @typ
 };
 
 /** Where the voxels the plates' files are drawn with leave the region open. */
-const openAsBaked = (/** @type {readonly Set<string>[]} */ fills, /** @type {ReturnType<typeof coveredBy>} */ region) =>
-  openIn(region, grain, (point) => {
+const openAsBaked = (/** @type {readonly Set<string>[]} */ fills, /** @type {readonly Region[]} */ regions) =>
+  openIn(regions, grain, (point) => {
     const cell = point.map((v) => Math.floor(v / grain)).join();
     return fills.some((filled) => filled.has(cell));
   });
 
 const shiftedZ = (/** @type {Vec3} */ [x, y, z], /** @type {number} */ by) => /** @type {Vec3} */ ([x, y, z + by]);
+const shiftedY = (/** @type {Vec3} */ [x, y, z], /** @type {number} */ by) => /** @type {Vec3} */ ([x, y + by, z]);
 
 for (const [name, vehicle] of Object.entries(vehicles)) {
   test(`the ${name} roof stays closed, as authored and as baked, where a periscope is taken out`, () => {
@@ -252,6 +283,14 @@ for (const [name, vehicle] of Object.entries(vehicles)) {
         `${fault} passes as baked`,
       );
     }
+
+    // A fitting whose lower part hangs a voxel too low leaves air between itself and the roof.
+    const lowered = solidsOf(vehicle, middle).map((solid) =>
+      solid.kind === 'box' && solid.box.center[1] < 0
+        ? { ...solid, box: { ...solid.box, center: shiftedY(solid.box.center, -grain) } }
+        : solid,
+    );
+    assert.ok(openAsAuthored(plates, coveredBy(vehicle, middle, lowered)).length > 0, 'a low hood passes');
   });
 }
 

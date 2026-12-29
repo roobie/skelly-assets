@@ -25,6 +25,9 @@
   periscopes: {
     driver: [[$.driverX + $.driverHatch.radius + 0.12, $.driverZ + (i - 1) * 0.32] for i in std.range(0, 2)],
     stem: 0.3125,
+    // The driver's glass stands this much higher than a plain head's, so that the engine deck beside the hatch stays
+    // out of the middle of the right-hand picture.
+    rise: 0.072,
     // One over each bench, looking out over the side: aft of the cupola's ring, and inboard so that its hood clears the
     // rifle rack.
     bench: [-1.59375, 0.96875],

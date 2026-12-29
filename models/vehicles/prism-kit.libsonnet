@@ -32,23 +32,23 @@ local picture(yaw) = {
   up: [cos(yaw) * sin(down), cos(down), sin(yaw) * sin(down)],
 };
 
-// The outside head, square to the front.
-local forwardHead = [
-  box('housing', 'steel', [-headLength, 0, -half], [headLength, headHeight, half]),
-  box('window', 'glass', [headLength, 0.02, -0.11], [headLength + glassThick, 0.08, 0.11]),
+// The outside head, square to the front, its glass `rise` m higher than on a plain one and its housing that much taller.
+local forwardHead(rise=0) = [
+  box('housing', 'steel', [-headLength, 0, -half], [headLength, headHeight + rise, half]),
+  box('window', 'glass', [headLength, 0.02 + rise, -0.11], [headLength + glassThick, 0.08 + rise, 0.11]),
 ];
 
 // A head of the same footprint whose front corner toward +z is bevelled into a facet facing out, its glass on it. A y
 // prism's profile is (z, x).
-local facetedHead =
+local facetedHead(rise) =
   local start = -0.02;
   local length = (half - start) / cos(facet);
   local along(u) = [start + u * cos(facet), headLength - u * sin(facet)];
   local proud(p) = [p[0] + glassThick * sin(facet), p[1] + glassThick * cos(facet)];
   local ends = [along(0.015), along(length - 0.015)];
   [
-    k.yPrism('housing', 'steel', [[-half, -headLength], [half, -headLength], along(length), along(0), [-half, headLength]], [0, headHeight]),
-    k.yPrism('window', 'glass', ends + [proud(ends[1]), proud(ends[0])], [0.02, 0.08]),
+    k.yPrism('housing', 'steel', [[-half, -headLength], [half, -headLength], along(length), along(0), [-half, headLength]], [0, headHeight + rise]),
+    k.yPrism('window', 'glass', ends + [proud(ends[1]), proud(ends[0])], [0.02 + rise, 0.08 + rise]),
   ];
 
 local hood(drop) =
@@ -98,17 +98,17 @@ local turnedInsert = { x: [-insert.z[1], -insert.z[0]], z: insert.x };
   beamHole(x, z): holeAt(x, z, turnedInsert),
   beamRelay(id, x, z, y): insertBox(id, x, z, y, turnedInsert),
   // The rows of a prism looking ahead and of one looking out toward +z, mirrored for the other side, for an insert
-  // `drop` m deep. `id` and `title` start theirs.
-  rows(id, title, drop, stem=0):
+  // `drop` m deep. `id` and `title` start theirs. `rise` lifts the pictures' glass over what stands ahead of it.
+  rows(id, title, drop, stem=0, rise=0):
     local lower = tube(drop, stem) + hood(drop + stem);
     [
-      row(id + '_prism', title + ' periscope', 6, forwardHead + lower, [-1, 0, 0], [1, 0, 0], picture(0)),
-      row(id + '_side_prism', title + ' side periscope', 6, facetedHead + lower, [-1, 0, 0],
+      row(id + '_prism', title + ' periscope', 6, forwardHead(rise) + lower, [-1, 0, 0], [1, 0, 0], picture(0)),
+      row(id + '_side_prism', title + ' side periscope', 6, facetedHead(rise) + lower, [-1, 0, 0],
           [cos(facet), 0, sin(facet)], picture(out)),
     ],
   // The row of a prism looking square out toward +z, its eyepiece facing across the vehicle, mirrored for the other
   // side: what one sitting along a wall looks into.
   beamRow(id, title, drop):
-    row(id + '_prism', title + ' periscope', 6, [quarter(piece) for piece in forwardHead + hood(drop)],
+    row(id + '_prism', title + ' periscope', 6, [quarter(piece) for piece in forwardHead() + hood(drop)],
         [0, 0, -1], [0, 0, 1], picture(90)),
 }
