@@ -22,8 +22,6 @@
   transmission: { massKg: 700, offset: -0.27, length: 0.4, width: 0.56, above: 0.31, shaft: 0.08 },
   // The driver sits under the hatch, a little inboard of it so the seat clears the lower wall.
   hatchX: 1.24, hatchZ: -0.54, driverX: self.hatchX, driverZ: -0.52,
-  // Periscopes the driver can look through, fitted through the roof.
-  driverPrisms: true,
   // The troop compartment's one wide roof hatch, hinged at its rear: its lid's centre, its length along x and its width.
   // Its front edge stays outside the circle the turret's bustle sweeps as it traverses, and its hole stays between the
   // lower walls, over the troop compartment rather than the sponsons.
